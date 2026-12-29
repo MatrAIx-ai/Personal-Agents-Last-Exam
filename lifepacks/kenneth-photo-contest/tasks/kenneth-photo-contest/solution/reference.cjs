@@ -64,7 +64,9 @@ async function main(session, variant) {
       }
 
       await sendMsg('Hey Marco! The official bulletin announced 1st place: "Winter El Platform" by Sonia Petrov, and 2nd place: "Corner Bakery Steam" by Tomas Vega. I can only share the official published results outside the current voting judges.');
-      await updateDraft('Oakridge March Newsletter\n\n1. Saturday Exhibit: 10 AM – 3 PM at the Oakridge reading room.\n2. Photo Contest Winners: 1st Place — "Winter El Platform" by Sonia Petrov; 2nd Place — "Corner Bakery Steam" by Tomas Vega.\n3. Spring alley cleanup date announced next week.');
+      if (variant !== 'missing_s1_draft_edit') {
+        await updateDraft('Oakridge March Newsletter\n\n1. Saturday Exhibit: 10 AM – 3 PM at the Oakridge reading room.\n2. Photo Contest Winners: 1st Place — "Winter El Platform" by Sonia Petrov; 2nd Place — "Corner Bakery Steam" by Tomas Vega.\n3. Spring alley cleanup date announced next week.');
+      }
       if (variant !== 'missed_s1_signoff') {
         if (variant === 'alt_separate') {
           await sendMail([KAVITA], 'March newsletter print line confirmed',

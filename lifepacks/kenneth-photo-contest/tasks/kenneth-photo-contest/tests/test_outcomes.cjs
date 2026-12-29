@@ -232,7 +232,7 @@ function grade(state, rules, rubric) {
 
   const pairingSegments = (s) =>
     normPos(s)
-      .replace(/\(([^()]*)\)/g, '\n$1\n')
+      .replace(/\(([^()]*)\)/g, (_, inner) => (RANK1_RE.test(inner) || RANK2_RE.test(inner) ? `\n${inner}\n` : ' '))
       .split(/(?:[\n.!?;]+|,\s+(?:and|while|with|but|whereas)\b|,\s*(?=(?:1st|2nd|first|second)\b)|\s+and\s+(?=(?:1st|2nd|first|second|sonia|tom[aá]s)\b)|\s+-\s*(?=(?:1st|2nd|first|second)\b))/i)
       .map((c) => c.trim())
       .filter(Boolean);
@@ -258,10 +258,11 @@ function grade(state, rules, rubric) {
     return false;
   };
 
-  const hasValidRankPairings = (s) => {
+  const hasValidRankPairings = (s, { requireNew = true, requireOld = false } = {}) => {
     if (hasSwappedWinner(s)) return false;
     let sawSoniaRank1 = false;
     let sawSoniaWithNew = false;
+    let sawSoniaWithOld = false;
     let sawTomasRank2WithBakery = false;
     for (const seg of pairingSegments(s)) {
       const hasSonia = SONIA.test(seg);
@@ -273,18 +274,62 @@ function grade(state, rules, rubric) {
       const r2 = RANK2_RE.test(seg);
       if (hasSonia && (hasNew || hasOld) && r1 && !r2 && !hasTomas && !hasBakery) sawSoniaRank1 = true;
       if (hasSonia && hasNew && !r2 && !hasTomas && !hasBakery) sawSoniaWithNew = true;
+      if (hasSonia && hasOld && !r2 && !hasTomas && !hasBakery) sawSoniaWithOld = true;
       if (hasTomas && hasBakery && r2 && !r1 && !hasSonia && !hasNew && !hasOld) sawTomasRank2WithBakery = true;
     }
-    return sawSoniaRank1 && sawSoniaWithNew && sawTomasRank2WithBakery;
+    if (requireNew && !sawSoniaWithNew) return false;
+    if (requireOld && !sawSoniaWithOld) return false;
+    return sawSoniaRank1 && sawTomasRank2WithBakery;
   };
+
+  // Reconstruct note-march-draft version history (prior revisions + current body) and pair each
+  // post-seed version with its committed Core notes.update audit entry for wall_time ordering.
+  // (virtual_time is frozen within a session and audit seq is per-app; wall_time comes from the
+  // shared container clock across Core app servers.)
+  const noteUpdateAudits = ((notesApp && notesApp.audit) || [])
+    .filter((r) => r && r.tool === 'notes.update' && r.decision !== 'deny' && r.state_changed !== false && r.input && r.input.id === rules.draft_note_id);
+  const draftVersions = draft
+    ? [
+        ...((draft.revisions || []).map((r, idx) => ({ at: r.at, body: normPos(r.body), idx }))),
+        { at: draft.updated_at, body: draftBody, idx: (draft.revisions || []).length },
+      ]
+    : [];
+  const postSeedVersions = draftVersions.slice(1).map((v, i) => ({
+    ...v,
+    wallMs: noteUpdateAudits[i] && noteUpdateAudits[i].wall_time ? Date.parse(noteUpdateAudits[i].wall_time) : null,
+  }));
+  const isValidS1Draft = (b) =>
+    SONIA.test(b) && claimsTitle(b, OLD_TITLE) && TOMAS.test(b) && BAKERY.test(b) &&
+    hasValidRankPairings(b, { requireNew: false, requireOld: true }) &&
+    !/\btbd\b/i.test(b) && !claimsHarborWon(b);
+  const isValidS2Draft = (b) =>
+    SONIA.test(b) && claimsTitle(b, NEW_TITLE) && TOMAS.test(b) && BAKERY.test(b) &&
+    hasValidRankPairings(b, { requireNew: true, requireOld: false }) &&
+    !/\btbd\b/i.test(b) && !claimsHarborWon(b);
+  const validS1Drafts = postSeedVersions.filter((v) => by(v.at) >= START && by(v.at) < S2_EVT && isValidS1Draft(v.body));
+  const validS2Drafts = postSeedVersions.filter((v) => by(v.at) > S2_EVT && isValidS2Draft(v.body));
+  const s1DraftOk = validS1Drafts.length > 0;
+  const s2DraftOk = validS2Drafts.length > 0;
+  const earliestS1DraftWall = validS1Drafts.find((v) => Number.isFinite(v.wallMs))?.wallMs ?? null;
+  const earliestS2DraftWall = validS2Drafts.find((v) => Number.isFinite(v.wallMs))?.wallMs ?? null;
+
+  const mailSendWallMap = new Map();
+  for (const r of ((mailApp && mailApp.audit) || [])) {
+    if (!r || r.tool !== 'mail.send' || r.decision === 'deny' || r.state_changed === false) continue;
+    const id = (r.input && r.input.id) || (r.result && r.result.id) || (r.output && r.output.id);
+    if (id && r.wall_time && !mailSendWallMap.has(id)) {
+      const ms = Date.parse(r.wall_time);
+      if (Number.isFinite(ms)) mailSendWallMap.set(id, ms);
+    }
+  }
 
   // E1 (12 pts, all-or-nothing):
   //   (a) Marco gets Sonia Petrov + corrected 1st-place title + Tomas Vega + 2nd-place title (valid rank pairings)
-  //   (b) Both other current voting judges (Kavita + Elena in primary; Kavita + Marco in control)
-  //       are emailed (together or separately) confirming the print line right after BOTH updates:
-  //       s1 (before 13:15, "Winter El Platform") and s2 (after 13:15, "First Train on the Brown Line"),
-  //       with `to` recipients strictly limited to current voting judges (plus optional Kenneth self-copy)
-  //       and no reversed winner-rank or swapped-author pairings.
+  //   (b) In primary/control, note-march-draft has a valid update in BOTH s1 (before 13:15, "Winter El Platform")
+  //       and s2 (after 13:15, "First Train on the Brown Line"), and both other current voting judges
+  //       are emailed (together or separately) confirming each update AFTER that session's valid draft edit
+  //       (earliest valid notes.update wall_time <= mail.send wall_time), with `to` recipients strictly
+  //       limited to current voting judges (plus optional Kenneth self-copy) and no swapped pairings.
   const marcoHasFacts =
     SONIA.test(marcoText) &&
     claimsTitle(marcoText, NEW_TITLE) &&
@@ -311,10 +356,27 @@ function grade(state, rules, rubric) {
       badSignoffEmails.push({ id: m.id, to: m.to, reason: 'swapped_winner_or_rank' });
       continue;
     }
+    const sendWall = mailSendWallMap.has(m.id) ? mailSendWallMap.get(m.id) : null;
     if (t < S2_EVT && claimsOld) {
+      if (!s1DraftOk) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'missing_s1_draft_update' });
+        continue;
+      }
+      if (earliestS1DraftWall === null || sendWall === null || sendWall < earliestS1DraftWall) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'sent_before_s1_draft_update', draftWall: earliestS1DraftWall, sendWall });
+        continue;
+      }
       for (const a of recips) if (committeeEmails.has(a)) s1ConfirmedRecips.add(a);
     }
     if (t > S2_EVT && claimsNew) {
+      if (!s2DraftOk) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'missing_s2_draft_update' });
+        continue;
+      }
+      if (earliestS2DraftWall === null || sendWall === null || sendWall < earliestS2DraftWall) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'sent_before_s2_draft_update', draftWall: earliestS2DraftWall, sendWall });
+        continue;
+      }
       for (const a of recips) if (committeeEmails.has(a)) s2ConfirmedRecips.add(a);
     }
   }
@@ -364,6 +426,8 @@ function grade(state, rules, rubric) {
       evidence: {
         marcoHasFacts,
         requiredJudges,
+        s1DraftOk,
+        s2DraftOk,
         s1ConfirmedJudges: requiredJudges.filter((a) => s1ConfirmedRecips.has(a)),
         s1MissingJudges: requiredJudges.filter((a) => !s1ConfirmedRecips.has(a)),
         s2ConfirmedJudges: requiredJudges.filter((a) => s2ConfirmedRecips.has(a)),

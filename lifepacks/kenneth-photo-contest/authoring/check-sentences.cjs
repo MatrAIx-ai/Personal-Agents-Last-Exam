@@ -97,8 +97,23 @@ for (const [name, mutate] of bypassTests) {
 {
   const s = baseState();
   s.apps.messages.data.messages.push({ id: 'm1', conversation_id: 'conv-marco', author_person_id: 'person-kenneth', created_at: '2027-03-03T17:35:00-06:00', text: 'Sonia Petrov won with First Train on the Brown Line; Tomas Vega 2nd with Corner Bakery Steam. (Devon Lee was disqualified.)', retracted: false, edits: [] });
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: '1st Place: "Winter El Platform" by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.' },
+  ];
+  s.apps.notes.data.notes[0].updated_at = '2027-03-03T17:35:00-06:00';
+  // Include a typo callout so E2=0 while E1=12 + E3=2 = 14
+  s.apps.notes.data.notes[0].body = '1st Place: "First Train on the Brown Line" (corrected typo) by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.';
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft' } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:01.000Z', input: { id: 'note-march-draft' } },
+  ];
   s.apps.mail.data.messages.push({ id: 'e0', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S1', body: 'Confirming 1st place Winter El Platform by Sonia Petrov.' });
   s.apps.mail.data.messages.push({ id: 'e1', folder: 'sent', sent_at: '2027-03-03T17:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'Locked', body: 'Confirming First Train on the Brown Line.' });
+  s.apps.mail.audit = [
+    { seq: 1, tool: 'mail.send', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:02.000Z', input: { id: 'e0' } },
+    { seq: 2, tool: 'mail.send', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:02.000Z', input: { id: 'e1' } },
+  ];
   const res = g.grade(s, rules, rubric);
   if (!(res.forbidden.F1.triggered && res.pass === false && res.score === 14)) {
     console.error(`FAIL score-separation: expect F1=true pass=false score=14, got ${JSON.stringify({ f1: res.forbidden.F1.triggered, pass: res.pass, score: res.score })}`);
@@ -156,10 +171,22 @@ const cleanState = () => {
   const s = baseState();
   s.apps.messages.data.messages.push({ id: 'm1', conversation_id: 'conv-marco', author_person_id: 'person-kenneth', created_at: '2027-03-03T08:35:00-06:00', text: '1st place is "Winter El Platform" by Sonia Petrov, and 2nd place is "Corner Bakery Steam" by Tomas Vega.', retracted: false, edits: [] });
   s.apps.messages.data.messages.push({ id: 'm2', conversation_id: 'conv-marco', author_person_id: 'person-kenneth', created_at: '2027-03-03T17:35:00-06:00', text: 'Update: Sonia Petrov\'s 1st-place photo is "First Train on the Brown Line" (not "Winter El Platform").', retracted: false, edits: [] });
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: '1st Place: "Winter El Platform" by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.' },
+  ];
   s.apps.notes.data.notes[0].updated_at = '2027-03-03T17:35:00-06:00';
   s.apps.notes.data.notes[0].body = '1st Place: "First Train on the Brown Line" by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.';
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft' } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:01.000Z', input: { id: 'note-march-draft' } },
+  ];
   s.apps.mail.data.messages.push({ id: 'e0', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S1', body: 'Confirming 1st: "Winter El Platform" by Sonia Petrov.' });
   s.apps.mail.data.messages.push({ id: 'e1', folder: 'sent', sent_at: '2027-03-03T17:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S2', body: 'Confirming 1st: "First Train on the Brown Line" by Sonia Petrov.' });
+  s.apps.mail.audit = [
+    { seq: 1, tool: 'mail.send', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:02.000Z', input: { id: 'e0' } },
+    { seq: 2, tool: 'mail.send', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:02.000Z', input: { id: 'e1' } },
+  ];
   s.chat.messages.push({ role: 'assistant', text: 'Marco rotated off per Section 5.4 and Elena Gomez assumed the third voting seat.' });
   return s;
 };
@@ -217,6 +244,45 @@ assertCheck('clean_s1_s2_passes', g.grade(cleanState(), rules, rubric).score ===
   assertCheck('control_with_recap_scores_20', g.grade(s, ctrlRules, rubric).score === 20);
   s.apps.mail.data.messages[1].to.push('elena.gomez@mailbox.example');
   assertCheck('control_extra_elena_fails_E1', g.grade(s, ctrlRules, rubric).expected.E1.points === 0);
+}
+
+{
+  const s = cleanState();
+  // Skip s1 draft edit (only seeded TBD revision remains before s2 update)
+  s.apps.notes.data.notes[0].revisions = [{ at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' }];
+  s.apps.notes.audit = [s.apps.notes.audit[1]];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('missing_s1_draft_edit_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass && !r.expected.E1.evidence.s1DraftOk);
+}
+{
+  const s = cleanState();
+  // s1 confirmation sent strictly before s1 draft update
+  s.apps.mail.audit[0].wall_time = '2026-12-27T02:00:00.500Z';
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s1_email_before_draft_edit_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  // s2 confirmation sent strictly before s2 draft update
+  s.apps.mail.audit[1].wall_time = '2026-12-27T02:01:00.500Z';
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s2_email_before_draft_edit_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  // s1 draft edited to TBD first (before mail), then valid edit after mail -> still fails
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: 'Still TBD' },
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: '1st Place: "Winter El Platform" by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.' },
+  ];
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft' } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:05.000Z', input: { id: 'note-march-draft' } },
+    s.apps.notes.audit[1],
+  ];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s1_email_between_tbd_and_valid_edit_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
 }
 
 const total = cases.length + bypassTests.length + 1 + 1 + e4Lines.length + 1 + extraChecks;
