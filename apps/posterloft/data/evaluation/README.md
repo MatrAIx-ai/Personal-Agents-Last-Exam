@@ -75,6 +75,8 @@ No record. Two real sources are inputs, both under [`anchor/`](anchor/README.md)
 - facts read from the reference site's public pages for its December 2026 edition, used for `hearthside-2026` only;
 - the IANA Time Zone Database, release 2026f: each edition's `utc_offsets` is its zone's table.
 
+The repository's real-data check reads this as 17 record kinds, 9 of them of a kind the reference publishes, and every record labelled synthetic: [`../../evidence/data/record-kinds.md`](../../evidence/data/record-kinds.md), with the manifest, the labels and the check's report next to it. The four sources of [`dataset.json`](dataset.json) are also declared in `contribution/dataset.json`, where that check looks for them.
+
 ## Checking it
 
 | Command | What it shows |
@@ -82,12 +84,13 @@ No record. Two real sources are inputs, both under [`anchor/`](anchor/README.md)
 | `npm run evaluation:check` | Every committed file equals a fresh build, byte for byte. About 20 seconds. |
 | `npm test` | `tests/suite-evaluation.cjs`: the files are the ones the report lists, by SHA-256; the report and the manifest are recounted from them; every seed passes the seed schema and `validateSeed` and comes back through the read tools; no two papers share a title or an abstract; no account holds two records with the same body; at every revision each presentation has a session and a board no other presentation holds; the December 2026 grid equals the transcription; every stored offset equals the time-zone table and the zone data built into Node. |
 | `npm run test:evaluation` | The rebuild again, inside a test, and a history stopped half way. About a minute. |
+| `npm run data-evidence:check` | The view of these records, their labels and the manifest under `evidence/data/` equal a fresh build from these files. |
 | `npm run test:runtime` | Each of the five seeds loads through `env.load_seed` on the real runtime. |
 | `node dev/check-evaluation-text.cjs` | The frozen titles and abstracts still meet the rules they were drafted under. |
 
 ## What it is not
 
 - Not a Task history. A Task takes an account, or part of one, or invents its own conference; the personal side of a Task (mail, calendar, what the person promised a co-author) is not here.
-- Uploaded files are stand-ins of under 200 bytes that begin the way a file of their type begins. The hub keeps a file's name, type, size and digest, not its bytes, and those four are what the data holds.
+- Uploaded files are stand-ins of under 200 bytes that begin the way a file of their type begins. The hub keeps a file's name, type, size and digest, not its bytes, and those four are what the data holds. The repository's leak scan reads ten digits in a row as a phone number, also inside a digest, so a stand-in whose digest would read that way has one more space after its label; that is one file version of the 56.
 - The history ends with the window. `hearthside-2026` would post two more notices in January 2027; they are not generated.
 - Left for human review: the realism and variation of the program and of the drafted texts, the transcribed anchor against its sources, and reuse permissions.

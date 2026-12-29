@@ -436,7 +436,17 @@ function buildEdition(spec, texts, pool) {
 }
 
 // ---------------------------------------------------------------- files an author uploads
+// The repository's real-data check (skills/env/skills/env-real-data) scans every string of a seed for
+// phone numbers with the pattern below, and a hex digest can end up holding ten digits in a row that
+// read as one. The content of a stand-in is ours to choose, so a stand-in whose digest would read
+// that way gets one more space after its label until it does not.
+const PHONE_LIKE = /(?<!\d)(?:\+?1[\s.-]?)?\(?(\d{3})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})(?!\d)/;
 function fileOf(filename, kind, text) {
+  let file = standIn(filename, kind, text);
+  for (let pad = 1; PHONE_LIKE.test(file.sha256); pad += 1) file = standIn(filename, kind, text + ' '.repeat(pad));
+  return file;
+}
+function standIn(filename, kind, text) {
   let bytes, mime_type;
   if (kind === 'thumbnail') {
     // The PNG signature and an IHDR chunk, then the label; the hub checks the leading bytes only.
@@ -1178,4 +1188,4 @@ if (require.main === module && process.argv.includes('--as-of')) {
     + `${t.counted} dated records on ${t.distinct_dates} distinct dates (${t.earliest} to ${t.latest}), ${t.months_with_records} of 24 months`);
 }
 
-module.exports = {build, strays, coverageOf, datasetOf, markdownOf, serialize, pretty, instant, PLANNED, FROM, TO, WINDOW_END, ZONES};
+module.exports = {build, strays, coverageOf, datasetOf, markdownOf, serialize, pretty, instant, PLANNED, FROM, TO, WINDOW_END, ZONES, PHONE_LIKE};

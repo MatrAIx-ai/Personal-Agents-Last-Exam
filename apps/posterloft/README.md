@@ -68,7 +68,7 @@ Time comes only from `ctx.virtual_now` and each event's `at`: the two cutoffs, e
 Node.js 18 or newer. The App has no dependencies.
 
 ```sh
-# App-only: 121 business tests and a walk-through, no runtime needed
+# App-only: 128 business tests and a walk-through, no runtime needed
 cd apps/posterloft
 npm test
 npm run example
@@ -91,7 +91,7 @@ node apps/posterloft/dev/build-gui-evidence.cjs
 
 The browser run needs no network. Its fifth sequence starts the repository's real Calendar package on the same run and imports the files the My agenda page offers. How the reference pages were captured and the layout comparison measured is in [`evidence/layout/README.md`](evidence/layout/README.md).
 
-`npm run contracts` regenerates `tools.json`, the seed and event schemas, the fixture policies and the contribution descriptor from `dev/contracts.cjs`; `npm run fixture` regenerates the smoke fixture; `npm run evaluation` regenerates the evaluation data. Each has a `:check` form, or takes `--check`, that writes nothing and fails on a difference.
+`npm run contracts` regenerates `tools.json`, the seed and event schemas, the fixture policies and the contribution descriptor from `dev/contracts.cjs`; `npm run fixture` regenerates the smoke fixture; `npm run evaluation` regenerates the evaluation data; `npm run data-evidence` rewrites the data evidence under `evidence/data/` from it. Each has a `:check` form, or takes `--check`, that writes nothing and fails on a difference.
 
 ## Connections to other Apps
 
@@ -118,6 +118,8 @@ node dev/generate-evaluation.cjs --as-of 2026-11-20T15:00:00Z --account dara > s
 ```
 
 A Task loads an account's seed, or part of one, or a conference of its own, through the same seed schema.
+
+For the repository's real-data check, [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md) classifies the 17 record kinds of the seed as public or private and says what was read from the reference site: schedule facts from three public pages, and no record. Every record is labelled synthetic. The manifest, the labels and the check's report are next to it, and [`contribution/dataset.json`](contribution/dataset.json) declares the sources of both sets of data.
 
 **What is sourced and what is generated.** Two real sources are pinned in [`data/evaluation/anchor/`](data/evaluation/anchor/README.md), each with where and when it was read and the facts taken from it.
 

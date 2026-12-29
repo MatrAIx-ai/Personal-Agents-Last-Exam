@@ -102,9 +102,9 @@ Written by `node dev/generate-evaluation.cjs` from the delivered files (do not e
 | `bindings/dara.json` | `3206f4f91515d4ae32d9e323a47906b43138c301410b1674297f13e43b19f098` |
 | `accounts/henrik.json` | `0ab5bc7ed3bcbe4244070a827df5a09230947a4ff0cd7687dd80b323c98cd87b` |
 | `bindings/henrik.json` | `d2ed58214c8a91c60e0008706be337b107d6af1032a9e6498fa59f7737b10bf5` |
-| `accounts/priyanka.json` | `e54bfa868524c1f5ecdaa77e5681f248cdb3d0c7c6be9f08657730cb94434afb` |
+| `accounts/priyanka.json` | `d857f97f38a2baba324a6cb49fc6800ead111b4d18c024ca7c62c05a217bbca4` |
 | `bindings/priyanka.json` | `5ed31a6a566d54a6e317141277f61223b30ffa904461c5228dfeefbceeec715b` |
 | `accounts/marcus.json` | `6b0b66def771078587dd8b5c965c9c575ef1d8e200af62adc391c83cf8709f45` |
 | `bindings/marcus.json` | `4dd79dd6ddd867100af1b3ad9b55455f85a3424e5d4bdab7416395f39f5fa967` |
 | `events.json` | `2acb0503f3a7dccdad38f4f9e143bbfe7b8bc7f907a8ef3b4ba18203829cd8df` |
-| `coverage.json` | `bc9d5ab121d14404d960e1ab520a23bf8d6eb5c044f2ee7c51a58e49320e5411` |
+| `coverage.json` | `96f3cc6d77fe788394283265207d1e9f20bf770d0d25b38afa43814fcfcfdc58` |
