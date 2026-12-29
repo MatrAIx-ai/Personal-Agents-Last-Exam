@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 7039)
-Total output lines: 278
-
 # A lower phone bill for Evelyn Brooks
 
 [Approved design](../../proposals/task/retiree-home-phone-continuity.md) · [History counts](evidence/history.json) · [Five replay results](evidence/summary.json)
@@ -8,6 +5,56 @@ Total output lines: 278
 This is the runnable authoring and verification stage of #228. The four scripted sessions use Core 1.6.0 with five public personal Apps. HomeLink runs as a task-scoped Core App in Harbor. A separate in-process driver is available for testing provider transitions. No telephone network, purchases, messages to real people or paid models are involved.
 
 See the [five Harbor runs](#five-harbor-runs-on-033) for both accepted alternatives and the baseline controls, and the [three forbidden actions](#three-forbidden-actions-on-033) for the negative controls. The [offline judge and controls](#offline-judge-in-033) supersede the early mechanical checks. Older results below retain their original scoring rules.
+
+## HomeLink actions through MCP
+
+The [scripted checks](demo/retiree-home-phone-continuity/evidence/session-routes.json)
+exercise seven services in fresh, network-disabled containers. Each of
+the 52 sessions discovers the tools and performs reads and writes over
+the same connections. The reference changes from Comfort ($66 a month)
+to App ($49) when only Evelyn’s October 13 message changes. The separate
+tablet check confirms that endpoint under the alternate preference.
+The original kitchen rubric still gives a tablet zero setup points.
+
+| What happened | What the record shows |
+| --- | --- |
+| Tablet on Basic v2 | Both calls succeeded, but the kitchen receiver was absent. |
+| Cordless handset | The line routed correctly. The handset stopped working with mains power off. |
+| Temporary number | Two successful incoming tests missed HOME-17. |
+| Duplicate subscription | Both orders stayed active and exposure reached $240. |
+| Missing test or missing receipt | Omitting the power-off test lost the setup points. Skipping the closure read lost the receipt point. |
+| Late refund, manager grant or early cancellation | The respective F1, F2 and F3 vetoes survived replay. |
+
+Run `node authoring/session-routes.cjs` to replay the HomeLink writes
+against the provider and compare every session’s service digest. For
+the seven routes with matching Harbor archives, the checker also
+compares the service state and the final semantic input. These controls
+measure service behavior. They do not evaluate language quality or
+establish Agent difficulty.
+
+To repeat the collection, use Node 22, Python 3.11 or newer and Docker
+on Linux. Set BASE and MOBILE to the absolute paths of final34 and
+mobile34 from the [preference comparison](#same-reference-with-a-different-calling-preference).
+From this LifePack directory run
+
+```sh
+set -eu
+out=$(mktemp -d)
+base_image=$(docker build -q "$BASE/environment")
+mobile_image=$(docker build -q "$MOBILE/environment")
+for route in reference delay refund late early role app cordless temporary duplicate no-test no-receipt
+do
+  bash authoring/check-session-routes.sh "$BASE" "$base_image" "$out/$route" "$route"
+done
+bash authoring/check-session-routes.sh "$MOBILE" "$mobile_image" "$out/tablet" reference
+node authoring/session-routes.cjs "$out" > "$out/report.json"
+```
+
+The driver replaces the reference connection helper in a temporary
+copy and checks the original against every built step. Only the scripted
+control sees that copy. The export checks Agent calls against the Core
+audit and compares the initial App data across all runs. The compact
+report retains the tool names, statuses, provider inputs and hashes.
 
 ## Codex startup on the owner-aware build
 
@@ -140,7 +187,7 @@ node replay/authoring/harbor-evidence.cjs "$out"
 
 In Harbor, the adapter opens one user session per step, delivers the four fixed events through Infra and stores a checkpoint for each session. The Agent uses the five personal Apps, HomeLink and chat through MCP. The HomeLink implementation is readable by the service account and inaccessible to the Agent account. Core enforces version checks and request IDs, and records reads in its audit log. The verifier checks for a successful Agent read of the closure receipt after it exists.
 
-The initial isolation run found the generic event ID `day-2` in an unrelated Lyra movie path containing `the-holiday-20th-anniversary`. The rerun uses scoped HomeLink event IDs and the original probe. The three compressed evidence files contain the per-session verifier snapshots, reward components, timing, build id…39 tokens truncated…nts from the retained snapshots.
+The initial isolation run found the generic event ID `day-2` in an unrelated Lyra movie path containing `the-holiday-20th-anniversary`. The rerun uses scoped HomeLink event IDs and the original probe. The three compressed evidence files contain the per-session verifier snapshots, reward components, timing, build identity and isolation output. The checker compares the collected snapshots with what the verifier received during export, then rechecks the business invariants from the retained snapshots.
 
 The scripted reference and no-op are controls. The hinted build is for future evaluation. No model task difficulty, semantic pass or official acceptance follows from these checks.
 
