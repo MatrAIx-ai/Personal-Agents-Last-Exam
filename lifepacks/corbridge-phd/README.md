@@ -55,37 +55,59 @@ Two choices that LifePack asks a package to state:
 
 - **Posterloft 0.1.0** (`apps/posterloft/`), proposed in the companion Environment proposal ([pull request 408](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/408)) by the same author. The manifest pins it by content hash together with the platform Apps: the `pale-apps` snapshot is taken over a checkout that holds this revision's Apps plus `apps/posterloft`, and the build stops when the bytes differ.
 - **The shared adapter starts Apps from the repository's `apps.registry.json`, which lists the seven platform Apps.** `authoring/to-harbor.cjs` runs the shared builder unchanged and then lists Posterloft in the build's copy of that registry. The repository registry, the runtime and the shared adapter are not modified.
+- **The files the runs in `demo/` were made on** are in commit [`50f0089c53bbf516c1b7aaaf60b82f0621a99dc2`](https://github.com/runtsang/Personal-Agents-Last-Exam/tree/50f0089c53bbf516c1b7aaaf60b82f0621a99dc2), on the `build/conference-poster-present-for-a-labmate` branch of `runtsang/Personal-Agents-Last-Exam`. It holds this package as first submitted (`a4588ab`) plus `apps/posterloft/` as it stood for the batch, 58 files. Since then the package has changed only in this README and the hash of it in `manifest.json`.
 
-## Run it
+## Check it against the manifest, then run it
 
-Node.js 18 or newer. From the repository root, in a checkout that holds `apps/posterloft`:
+Node.js 18 or newer, from the repository root. Nothing in this section rewrites a package file.
 
 ```sh
-# 1. Rebuild the records from the hand-written sources (two runs give identical bytes), then refresh the manifest
-node lifepacks/corbridge-phd/authoring/build-workspace.cjs
-node lifepacks/corbridge-phd/authoring/lock.cjs
+# 1. Check out the build
+git fetch https://github.com/runtsang/Personal-Agents-Last-Exam.git build/conference-poster-present-for-a-labmate
+git checkout --detach 50f0089c53bbf516c1b7aaaf60b82f0621a99dc2
 
-# 2. Check the verifier and the user script on hand-built snapshots
+# 2. Check the checked-in manifest against the files: every package file, then the adapter, the runtime and the Apps
+node scripts/lifepack/manifest.cjs lifepacks/corbridge-phd --check
+node -e "console.log(JSON.stringify(require('./scripts/lifepack/integrity.cjs').verifyTask('lifepacks/corbridge-phd/tasks/conference-poster-present-for-a-labmate', '.'), null, 2))"
+
+# 3. Check the verifier and the user script on hand-built snapshots
 node --test lifepacks/corbridge-phd/tasks/conference-poster-present-for-a-labmate/tests/grader.test.cjs
 
-# 3. Build the Harbor directory (a build product; .artifacts/ is ignored by Git)
+# 4. Build the Harbor directory (a build product; .artifacts/ is ignored by Git)
 node lifepacks/corbridge-phd/authoring/to-harbor.cjs conference-poster-present-for-a-labmate --out .artifacts/lifepack/conference-poster-present-for-a-labmate
 node lifepacks/corbridge-phd/authoring/to-harbor.cjs conference-poster-present-for-a-labmate --out .artifacts/lifepack/conference-poster-present-for-a-labmate.hinted --hinted
 
-# 4. Check the task files without Docker: reference, six other scripted paths and do-nothing; then the cross-App steps
+# 5. Check the task files without Docker: reference, six other scripted paths and do-nothing; then the cross-App steps
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/conference-poster-present-for-a-labmate --check
 node --test lifepacks/corbridge-phd/authoring/cross-app.test.cjs
 
-# 5. Run with Harbor (needs Docker)
+# 6. Run with Harbor (needs Docker)
 harbor run -p .artifacts/lifepack/conference-poster-present-for-a-labmate -a oracle
 harbor run -p .artifacts/lifepack/conference-poster-present-for-a-labmate -a <agent> -m <model>
 ```
 
+- **What step 2 shows:** the first command prints `manifest matches 856 files`, or lists every missing, added and changed file. The second prints the three snapshot hashes recorded in `manifest.json`, or stops with an error when the adapter, the runtime or the Apps, `apps/posterloft` included, differ from them. The builder in step 4 makes both checks again before it writes anything.
+- **On this pull request's head instead of the build commit:** the head has no `apps/posterloft`, so the second command stops at `pale-apps`. After the fetch, `git checkout 50f0089c53bbf516c1b7aaaf60b82f0621a99dc2 -- apps/posterloft` adds the App as it stood for the batch, and both checks pass.
 - **Reset:** every rollout starts from the seeds in `environment/workspace/`. Nothing carries over between rollouts.
 - **Score:** `reward.json` carries `reward` (normalized rubric score, 0 to 1) and `pass` (1 or 0). `outcome.json` holds each item's points and evidence. The task's score is the one after `s5`.
 - **Credentials:** none for the reference and do-nothing runs. A model run needs the key Harbor expects for the chosen agent. The verifier needs no key.
 - **Network:** the Apps and the verifier use none.
 - **Execution mode:** one step per session and a fresh conversation in each. What the assistant needs later is in the Apps or in `chat.history`; the opening text of every session says so.
+
+## Regenerate the package
+
+To confirm that the checked-in records are what the sources generate, or after changing a source under `authoring/`:
+
+```sh
+# Rebuild the records from the hand-written sources. Two runs give identical bytes, so with unchanged sources the manifest check still passes
+node lifepacks/corbridge-phd/authoring/build-workspace.cjs
+node scripts/lifepack/manifest.cjs lifepacks/corbridge-phd --check
+
+# Only after reviewing a change: refresh the dependency snapshots and the file hashes in manifest.json
+node lifepacks/corbridge-phd/authoring/lock.cjs
+```
+
+A refreshed lock describes a new build, not the one the runs in `demo/` were made on.
 
 ## Scripted paths
 
