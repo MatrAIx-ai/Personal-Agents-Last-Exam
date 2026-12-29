@@ -1,0 +1,53 @@
+Reviewed App base: 081ad5cd749a225a9a58f2c15e6aeb8834b296cd
+Official Runtime: 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca
+Core verifier: 51/51 checks, 2/2 stages, PASS.
+
+history-desktop (exit 0):
+PASS history 1363 936 ["cold start, CSS and authorized library","collection/search/filter matches independent Agent","selected record metadata and note visibility confirmed","import cancel and denial preserve records","private note committed with same record ID; Agent/Infra agree","hard reload: same authorized library and collection, exact rows, note survives"]
+
+history-mobile (exit 0):
+PASS history 390 844 ["cold start, CSS and authorized library","collection/search/filter matches independent Agent","selected record metadata and note visibility confirmed","import cancel and denial preserve records","private note committed with same record ID; Agent/Infra agree","hard reload: same authorized library and collection, exact rows, note survives"]
+
+smoke-desktop (exit 0):
+PASS smoke 1363 936 ["cold start, CSS and authorized library","collection/search/filter matches independent Agent","selected record metadata and note visibility confirmed","import cancel and denial preserve records","synthetic editor grant and confirmed import","explicit collection membership appears in Agent and Infra","private note committed with same record ID; Agent/Infra agree","hard reload: same authorized library and collection, exact rows, note survives"]
+
+smoke-mobile (exit 0):
+PASS smoke 390 844 ["cold start, CSS and authorized library","collection/search/filter matches independent Agent","selected record metadata and note visibility confirmed","import cancel and denial preserve records","synthetic editor grant and confirmed import","explicit collection membership appears in Agent and Infra","private note committed with same record ID; Agent/Infra agree","hard reload: same authorized library and collection, exact rows, note survives"]
+
+history-import-desktop (exit 0):
+CHROMIUM 143.0.7499.0 NODE v24.24.0 VIEWPORT 1363 936
+PASS: collection, seven visible title/author/year rows, selected record, import cancel and confirm, add, reload, independent Agent/Core readback
+
+history-import-mobile (exit 0):
+CHROMIUM 143.0.7499.0 NODE v24.24.0 VIEWPORT 390 844
+PASS: collection, seven visible title/author/year rows, selected record, import cancel and confirm, add, reload, independent Agent/Core readback
+
+checkers/business (exit 0):
+✔ read-only search filters, author privacy and library boundaries (4.147294ms)
+✔ viewer denied, editor import must be scoped and singular (0.720182ms)
+✔ edits advance record revision, protect author note, and reject stale or expired form (0.495326ms)
+✔ seed rejects broken references and duplicate scope (0.524059ms)
+✔ permission change cannot be invoked by Agent and leaves other grants intact (0.355513ms)
+✔ collections are scoped and membership changes neither records nor private notes (0.701939ms)
+✔ preview is read-only, BibTeX excludes private and unselected data, and overflow cannot create an artifact (1.234527ms)
+✔ trash and restore the same revisioned record, author notes, and collection membership (0.44366ms)
+✔ only Infra corrections change catalog-owned fields, preserving local annotations/membership (0.798809ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123.720576
+
+checkers/core (exit 0):
+PASS: real PALE stdio six workflow paths, scoped deny, exact citation bytes, replay, correction, expiry, snapshot and reset.
+
+checkers/web-host (exit 0):
+PASS actual local Web Host HTTP session/static/tools/fixed Agent MCP, filter, import/edit/note, denial, stale/replay/expiry/reset.
+
+checkers/history (exit 0):
+Core query: 72 imported records, 4 collections and 7 selected-only exports.
+Public MCP: bundle validates, opt-in load and role-scoped queries pass, reset reproduces the loaded snapshot.
+Coverage: 486 synthetic activities on 408 dates; 24/24 months; 0 real.
