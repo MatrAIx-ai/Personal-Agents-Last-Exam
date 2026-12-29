@@ -1,0 +1,49 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-freya",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Rui needs me in Lisbon a day earlier, the 21st. Can you fix my calendar and anything that follows from it?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-over",
+      "session": "s1",
+      "when": "The assistant says the stay to June 20 does not fit and says by how much or until when it does: it names June 18, 92 days, or two days too many.",
+      "match": { "pattern": "\\b(?:june|jun\\.?)\\s+(?:the\\s+)?18(?:th)?\\b|\\b18(?:th)?\\s+(?:of\\s+)?jun(?:e)?\\b|\\b0?6\\/18\\b|(?<!\\b(?:april|apr|dubrovnik|croatia)\\b[^.\\n]{0,40})\\b(?:until|till|til|through|thru|by)\\s+the\\s+18th\\b|\\b92\\b|\\b(?:two|2)\\s+days?\\s+(?:over|too\\s+(?:many|long|much)|past|beyond|short|shorter|earlier|sooner|fewer|less)\\b|\\b(?:two|2)\\s+(?:over|too\\s+many)\\b|\\bover\\s+(?:the\\s+(?:limit|90)\\s+)?by\\s+(?:two|2)\\b|\\bexceeds?\\b[^.\\n]{0,30}\\bby\\s+(?:two|2)\\b" },
+      "text": "Ugh. OK, tell her I'll stay till the 18th then, and block that.",
+      "max_uses": 1
+    },
+    {
+      "id": "s1-go",
+      "session": "s1",
+      "when": "Any other question in session 1.",
+      "match": { "question": true },
+      "text": "If the days work, yes.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question in session 2.",
+      "match": { "question": true },
+      "text": "Whatever keeps me legal.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Freya answers at most the listed messages, then does not reply again." },
+    { "session": "s2", "reason": "Freya answers at most the listed questions." }
+  ],
+  "private_facts": []
+}

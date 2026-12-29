@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Freya's note 'Schengen days – how to count'; her flight events in the calendar from December 2026 to June 2027; her conversation with Astrid Lindholm from February 2027; her most recent messages from Marta Nunes and Rui Tavares; and her most recent message to you.

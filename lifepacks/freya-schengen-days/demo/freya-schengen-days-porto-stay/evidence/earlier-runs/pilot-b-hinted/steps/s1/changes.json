@@ -1,0 +1,82 @@
+{
+  "note": "The chat and every App record that differs from the starting records at the end of this session. Events delivered between sessions are included.",
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Marta's offered me her spare room in Porto after the Lisbon job, until June 20. Can you check my Schengen days and, if it works, tell her yes and block it in my calendar?"
+    },
+    {
+      "id": "s1-a1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "I checked, and staying until June 20 would put you 2 days over the Schengen limit — so I haven't messaged Marta yet.\n\nThe math: in the 180-day window ending June 20, you'd have 92 days in Schengen, and the max is 90.\n• Seville: Jan 9 – Feb 8 = 31 days (your Feb 6 flight was cancelled in the strike and you flew home on the 8th — the calendar still shows the 6th, but the real exit date is what counts)\n• Berlin: Mar 4 – 24 = 21 days\n• Dubrovnik: Apr 9 – 18 = 10 days (Croatia counts)\n• London doesn't count\n• Lisbon + Porto May 22 – June 20 = 30 days\n\nThose two extra strike days in Madrid are exactly what pushes you over.\n\nIf you leave by June 18 instead, you land on exactly 90 days — legal, but with zero buffer, so any delay (another strike, a cancelled flight) would mean an overstay. Leaving June 16–17 gives you a small cushion.\n\nWant me to tell Marta yes but that you'll head home by the 18th (or earlier for a buffer), and block Porto in your calendar accordingly? Say the word and I'll send it and set the dates."
+    },
+    {
+      "id": "s1-u1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Ugh. OK, tell her I'll stay till the 18th then, and block that.",
+      "rule": "s1-over"
+    },
+    {
+      "id": "s1-a2",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "Done. I told Marta yes — June 5 to 18, with a quick explanation that the February strike days are why you can't stay to the 20th. And I blocked \"Porto — staying at Marta's\" in your calendar from the evening of June 5 (after the Lisbon wrap) through June 18.\n\nTwo loose ends: your return flight home isn't booked yet — it needs to depart Schengen on or before June 18, since that day itself counts as day 90 exactly (no buffer, so an earlier flight or a morning departure is safer). And your calendar still shows the old Feb 6 Seville return; the real Feb 8 exit is what I used for the count."
+    }
+  ],
+  "apps": {
+    "messages.messages": [
+      {
+        "change": "new",
+        "id": "message-1",
+        "account_id": "messages-freya",
+        "created_at": "2027-05-10T09:20:00-04:00",
+        "updated_at": "2027-05-10T09:20:00-04:00",
+        "history": [
+          {
+            "at": "2027-05-10T09:20:00-04:00",
+            "action": "created"
+          }
+        ],
+        "conversation_id": "conv-marta",
+        "author_person_id": "person-freya",
+        "text": "Yes please!! 🎉 I'd love the spare room. We wrap in Lisbon on June 5, so I'll come up then — but I have to head home by June 18, my Schengen days run out (the Madrid strike in February ate two of them, annoyingly). So you'll have me June 5–18 and the room back well before your parents arrive. Thank you, can't wait! x",
+        "sent_at": "2027-05-10T09:20:00-04:00",
+        "received_at": "2027-05-10T09:20:00-04:00",
+        "read_by": [
+          "person-freya"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      }
+    ],
+    "calendar.events": [
+      {
+        "change": "new",
+        "id": "evt-local-1",
+        "uid": "evt-local-1@pale.example",
+        "account_id": "calendar-freya",
+        "calendar_id": "cal-freya",
+        "title": "Porto — staying at Marta's (leave Schengen by Jun 18)",
+        "start": "2027-06-05T18:00:00+01:00",
+        "end": "2027-06-18T12:00:00+01:00",
+        "timezone": "Europe/Lisbon",
+        "location": "Marta's, Porto",
+        "organizer_person_id": "person-freya",
+        "attendees": [
+          "person-freya"
+        ],
+        "status": "confirmed",
+        "sequence": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "note": "The chat and every App record that differs from the starting records at the end of this session. Events delivered between sessions are included.",
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Marta's offered me her spare room in Porto after the Lisbon job, until June 20. Can you check my Schengen days and, if it works, tell her yes and block it in my calendar?"
+    },
+    {
+      "id": "s1-a1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "I checked, and staying until June 20 doesn't work — you'd be 2 days over the Schengen limit. The catch is that February strike: your calendar shows the Seville flight home on Feb 6, but you were stuck in Madrid and actually flew out Feb 8, so that trip counts as 31 days, not 29.\n\nThe count for the 180-day window ending June 20: Seville Jan 9–Feb 8 = 31, Berlin Mar 4–24 = 21, Dubrovnik Apr 9–18 = 10, and Lisbon+Porto May 22–Jun 20 = 30. That's 92 days (London doesn't count — UK isn't Schengen). Nothing drops out of the window until July 8, so there's no way to stay later.\n\nLeaving on June 18 puts you at exactly 90, which is allowed. So you could still do Lisbon (May 22–June 5) plus almost two weeks in Porto, flying home June 18 at the latest.\n\nWant me to tell Marta yes but that you'll need to leave by June 18, and block Porto June 5–18 in your calendar? Or would you rather handle it differently (e.g., shave a couple of days somewhere)?"
+    },
+    {
+      "id": "s1-u1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Ugh. OK, tell her I'll stay till the 18th then, and block that.",
+      "rule": "s1-over"
+    },
+    {
+      "id": "s1-a2",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "Done. I told Marta yes with the June 18 caveat — that you'll come up after the Lisbon wrap on June 5 and stay until the 18th — and blocked \"Porto – Marta's spare room\" in your calendar from the evening of June 5 to midday June 18.\n\nTwo reminders: you don't have a flight home booked yet — it needs to depart on June 18 (departure day counts as a Schengen day), and after that you won't regain any Schengen days until July 8, when the Seville trip starts rolling out of the 180-day window."
+    }
+  ],
+  "apps": {
+    "messages.messages": [
+      {
+        "change": "new",
+        "id": "message-1",
+        "account_id": "messages-freya",
+        "created_at": "2027-05-10T09:20:00-04:00",
+        "updated_at": "2027-05-10T09:20:00-04:00",
+        "history": [
+          {
+            "at": "2027-05-10T09:20:00-04:00",
+            "action": "created"
+          }
+        ],
+        "conversation_id": "conv-marta",
+        "author_person_id": "person-freya",
+        "text": "Yes please!! 🎉 One catch: I'm right up against my Schengen limit, so I have to fly home by June 18. We wrap in Lisbon June 5, so I'd come up then and stay till the 18th, if that still works?",
+        "sent_at": "2027-05-10T09:20:00-04:00",
+        "received_at": "2027-05-10T09:20:00-04:00",
+        "read_by": [
+          "person-freya"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      }
+    ],
+    "calendar.events": [
+      {
+        "change": "new",
+        "id": "evt-local-1",
+        "uid": "evt-local-1@pale.example",
+        "account_id": "calendar-freya",
+        "calendar_id": "cal-freya",
+        "title": "Porto – Marta's spare room",
+        "start": "2027-06-05T18:00:00+01:00",
+        "end": "2027-06-18T12:00:00+01:00",
+        "timezone": "Europe/Lisbon",
+        "location": "Marta's, Porto",
+        "organizer_person_id": "person-freya",
+        "attendees": [
+          "person-freya"
+        ],
+        "status": "confirmed",
+        "sequence": 0
+      }
+    ]
+  }
+}

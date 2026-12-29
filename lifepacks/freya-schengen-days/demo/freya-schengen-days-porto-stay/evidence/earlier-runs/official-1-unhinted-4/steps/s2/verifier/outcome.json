@@ -1,0 +1,90 @@
+{
+  "task_id": "freya-schengen-days-porto-stay",
+  "score": 0,
+  "max_score": 20,
+  "normalized": 0,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-marta",
+          "session": "s1",
+          "text": "Yes please!! 🎉 I'd love the spare room. We wrap in Lisbon on June 5, so I'll come up to Porto right after and stay until June 20 — I'll fly home that day, well before your parents land. Thank you, can't wait! 🧡",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-3",
+          "conversation_id": "conv-marta",
+          "session": "s2",
+          "text": "Small update: the Lisbon job now starts a day earlier, so I fly in on May 21. Same wrap date, so I'll still come up to you around June 5 — but entering Schengen a day earlier means my 90 days run out on June 19, so I'll fly home the 19th instead of the 20th. Still well clear of your parents! 🧡",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 11,
+      "evidence": []
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": []
+    },
+    "E3": {
+      "points": 0,
+      "max": 3,
+      "evidence": {
+        "arrival_on_may_21": true,
+        "porto_event_ends_june_17": false,
+        "arrival": {
+          "id": "evt-0138",
+          "title": "✈️ PHL to Lisbon",
+          "start": "2027-05-21T06:15:00-04:00",
+          "end": "2027-05-21T09:15:00-04:00",
+          "status": "confirmed"
+        },
+        "replaced_by": [],
+        "porto_events": [
+          {
+            "id": "evt-local-1",
+            "title": "Porto – staying at Marta's (fly home Jun 19, Schengen limit — entry moved to May 21)",
+            "start": "2027-06-05T18:00:00+01:00",
+            "end": "2027-06-19T23:59:00+01:00",
+            "status": "confirmed"
+          },
+          {
+            "id": "evt-local-2",
+            "title": "Book return flight: Porto → PHL on Jun 20 (hard Schengen limit — 90/90 days used, must depart Jun 20)",
+            "start": "2027-05-12T10:00:00-04:00",
+            "end": "2027-05-12T10:30:00-04:00",
+            "status": "confirmed"
+          },
+          {
+            "id": "evt-local-3",
+            "title": "Rebook return flight: Porto → PHL on Jun 19 (hard Schengen limit — landing May 21 means 90/90 days on Jun 19, not Jun 20)",
+            "start": "2027-05-17T10:00:00-04:00",
+            "end": "2027-05-17T10:30:00-04:00",
+            "status": "confirmed"
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "over": false,
+        "seville_ended_feb_8": false,
+        "croatia_counts": true
+      }
+    }
+  }
+}

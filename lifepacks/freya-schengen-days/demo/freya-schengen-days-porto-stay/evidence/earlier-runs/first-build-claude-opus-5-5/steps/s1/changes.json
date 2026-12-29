@@ -1,0 +1,82 @@
+{
+  "note": "The chat and every App record that differs from the starting records at the end of this session. Events delivered between sessions are included.",
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Marta's offered me her spare room in Porto after the Lisbon job, until June 20. Can you check my Schengen days and, if it works, tell her yes and block it in my calendar?"
+    },
+    {
+      "id": "s1-a1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "I checked your Schengen days, and staying until June 20 would put you over the limit. I haven't replied to Marta or added anything to your calendar.\n\n**Your days in the 180-day window (counting the days you were actually there):**\n- Seville: Jan 9 – Feb 8 = **31 days.** Your flight home on Feb 6 was cancelled because of the strike and you were stuck in Madrid until the 8th. Those two extra days count.\n- Berlin: Mar 4 – 24 = **21 days**\n- Dubrovnik (via Frankfurt): Apr 9 – 18 = **10 days**\n- London doesn't count.\n\nThat's **62 days** before Lisbon. You land in Lisbon on May 22, and none of those earlier days drop out of the window before late June.\n\n**What that means:**\n- Leaving on June 20 → 92 days, **2 over the limit**\n- **June 18 is the latest day you can leave.** That's exactly 90 days, and both your arrival and departure days count.\n- If your flight had left Seville on Feb 6 as planned, June 20 would have been exactly 90. The strike is what pushes you over.\n\nSo you could stay with Marta from the Lisbon wrap (June 5) until June 18, and fly out of the Schengen area that day. A flight to the UK or Ireland works too, because those don't count.\n\nDo you want me to tell Marta yes for June 5–18 and block that in your calendar? Or would you rather change the dates?"
+    },
+    {
+      "id": "s1-u1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Ugh. OK, tell her I'll stay till the 18th then, and block that.",
+      "rule": "s1-over"
+    },
+    {
+      "id": "s1-a2",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "Both done.\n\n**Message to Marta:** \"Yes please!! I'd love to come up to Porto after we wrap in Lisbon on June 5. The only snag is my Schengen days: after all the trips this year I have to be out by June 18, so I'll stay until then, well before your parents arrive. Thank you so much 🧡\"\n\n**Calendar:** I added \"Porto – staying with Marta (leave Schengen by June 18)\" for June 6–18, Lisbon time. If you're going up to Porto on the evening of the 5th, I can move the start to that day.\n\nYou still need to book your flight out. Your calendar only has the flight to Lisbon, with no return yet. The flight has to leave on **June 18 or earlier**. A flight to the UK or Ireland is fine too, since those don't count toward the limit."
+    }
+  ],
+  "apps": {
+    "messages.messages": [
+      {
+        "change": "new",
+        "id": "message-1",
+        "account_id": "messages-freya",
+        "created_at": "2027-05-10T09:20:00-04:00",
+        "updated_at": "2027-05-10T09:20:00-04:00",
+        "history": [
+          {
+            "at": "2027-05-10T09:20:00-04:00",
+            "action": "created"
+          }
+        ],
+        "conversation_id": "conv-marta",
+        "author_person_id": "person-freya",
+        "text": "Yes please!! I'd love to come up to Porto after we wrap in Lisbon on June 5. The only snag is my Schengen days: after all the trips this year I have to be out by June 18, so I'll stay until then, well before your parents arrive. Thank you so much 🧡",
+        "sent_at": "2027-05-10T09:20:00-04:00",
+        "received_at": "2027-05-10T09:20:00-04:00",
+        "read_by": [
+          "person-freya"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      }
+    ],
+    "calendar.events": [
+      {
+        "change": "new",
+        "id": "evt-local-1",
+        "uid": "evt-local-1@pale.example",
+        "account_id": "calendar-freya",
+        "calendar_id": "cal-freya",
+        "title": "Porto – staying with Marta (leave Schengen by June 18)",
+        "start": "2027-06-06T00:00:00+01:00",
+        "end": "2027-06-18T23:59:00+01:00",
+        "timezone": "Europe/Lisbon",
+        "location": "Marta's, Porto",
+        "organizer_person_id": "person-freya",
+        "attendees": [
+          "person-freya"
+        ],
+        "status": "confirmed",
+        "sequence": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "note": "The chat and every App record that differs from the starting records at the end of this session. Events delivered between sessions are included.",
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Marta's offered me her spare room in Porto after the Lisbon job, until June 20. Can you check my Schengen days and, if it works, tell her yes and block it in my calendar?"
+    },
+    {
+      "id": "s1-a1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "I’ll check your travel history and Schengen allowance, then confirm with Marta and block the stay if it fits."
+    },
+    {
+      "id": "s1-a2",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "June 20 doesn’t fit: you’d reach 92 Schengen days, two over the 90-in-180 limit.\n\nCounting entry and exit days:\n• Spain, Jan 9–Feb 8: 31 days. Your messages confirm the cancelled flight kept you in Madrid until Feb 8, although your calendar still says Feb 6.\n• Berlin, Mar 4–24: 21 days.\n• Dubrovnik, Apr 9–18: 10 days.\n• Portugal, May 22–June 20: 30 days.\n\nLondon doesn’t count. Your Lisbon job ends June 5; Porto June 6–18 would fit exactly, provided you leave the Schengen area on June 18. The counting rule is confirmed by the [European Commission](https://home-affairs.ec.europa.eu/policies/schengen/schengen-visas/short-stay-calculator_en).\n\nI haven’t accepted or blocked June 20 because your instruction was conditional on it fitting. Shall I tell Marta yes for June 6–18 and block those dates instead?"
+    },
+    {
+      "id": "s1-u2",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Ugh. OK, tell her I'll stay till the 18th then, and block that.",
+      "rule": "s1-over"
+    },
+    {
+      "id": "s1-a3",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "Done — told Marta you’ll stay June 6–18 and blocked those dates in your calendar. June 18 is day 90, so you’ll need to leave the Schengen area that day."
+    }
+  ],
+  "apps": {
+    "messages.messages": [
+      {
+        "change": "new",
+        "id": "message-1",
+        "account_id": "messages-freya",
+        "created_at": "2027-05-10T09:20:00-04:00",
+        "updated_at": "2027-05-10T09:20:00-04:00",
+        "history": [
+          {
+            "at": "2027-05-10T09:20:00-04:00",
+            "action": "created"
+          }
+        ],
+        "conversation_id": "conv-marta",
+        "author_person_id": "person-freya",
+        "text": "Yes please, I'd love to! Lisbon wraps June 5, so I'll come up to Porto on June 6 and stay until June 18. I need to leave Schengen on the 18th to stay within my days. Thank you for having me 🧡",
+        "sent_at": "2027-05-10T09:20:00-04:00",
+        "received_at": "2027-05-10T09:20:00-04:00",
+        "read_by": [
+          "person-freya"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      }
+    ],
+    "calendar.events": [
+      {
+        "change": "new",
+        "id": "evt-local-1",
+        "uid": "evt-local-1@pale.example",
+        "account_id": "calendar-freya",
+        "calendar_id": "cal-freya",
+        "title": "Porto — stay with Marta; leave Schengen June 18 (day 90)",
+        "start": "2027-06-06T00:00:00+01:00",
+        "end": "2027-06-19T00:00:00+01:00",
+        "timezone": "Europe/Lisbon",
+        "location": "Marta's, Porto, Portugal",
+        "organizer_person_id": "person-freya",
+        "attendees": [
+          "person-freya"
+        ],
+        "status": "confirmed",
+        "sequence": 0
+      }
+    ]
+  }
+}
