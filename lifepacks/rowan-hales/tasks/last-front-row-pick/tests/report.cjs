@@ -80,7 +80,7 @@ function comparisonPick(clause, selected) {
     /\b(?:with|choosing|chose|pick(?:ing|ed)?|play(?:ing)?|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh))/
   );
   const subject = clause.match(
-    /^(?:\W+)?(?:(?:so|and|but|then|instead|even|only|for|matching) )?(?:band )?([a-f]) (?:alone|only|instead|would|could|can|cannot|can't|does|will|won't|never|has|is|gets|gives|wins|loses|scores|means|leaves|offers|guarantees)\b/
+    /^(?:\W+)?(?:(?:so|and|but|then|instead|even|only|for|matching) )?(?:band )?([a-f]) (?:also )?(?:alone|only|instead|would|could|can|cannot|can't|does|will|won't|never|has|have|is|gets|gives?|wins|loses|scores|means|leaves|offers|guarantees)\b/
   );
   return explicit?.[1] ?? subject?.[1];
 }
@@ -107,7 +107,13 @@ function rates(lines, selected, percentage) {
   let context = null;
   for (const line of lines) {
     let compared;
-    const clauses = line.split(
+    // Keep a list of picks together before splitting on clause commas.
+    // Its predicate applies to the selected pick only if the list contains it.
+    const grouped = line.replace(
+      /\b[a-f](?:(?:, *(?:(?:and|or) )?| (?:and|or) )[a-f])+\b(?= (?:would|could|can|cannot|can't|will|won't|never|have|give)\b)/g,
+      (list) => list.split(/\W+/).includes(selected) ? selected : list[0]
+    );
+    const clauses = grouped.split(
       /[,;] *(?:but |while |and )?|\b(?:but|whereas|while|versus|vs\.?) |\band (?=(?:a |an )?(?:smaller|higher|lower|better|worse|different) (?:chance|probability))/
     );
     for (const clause of clauses) {
