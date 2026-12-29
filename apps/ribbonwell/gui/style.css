@@ -106,3 +106,16 @@ dialog [aria-invalid=true],.rw-page-form [aria-invalid=true]{border-color:#b4433
 .rw-sheet .metadata-line{grid-template-columns:210px minmax(0,1fr)}
 .rw-sheet .metadata-line>span{overflow-wrap:normal;word-break:normal}
 @media(max-width:560px){.rw-sheet .metadata-line{grid-template-columns:120px minmax(0,1fr)}}
+/* A result or a problem at the foot of the window, in view wherever the page is scrolled. */
+.rw-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;max-width:min(640px,calc(100vw - 32px));box-sizing:border-box;padding:10px 12px 10px 16px;border-radius:6px;background:#2f3a39;color:#fff;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.rw-toast[hidden]{display:none}
+.rw-toast[data-error]{background:#8a2c24}
+body[data-app=ribbonwell] .rw-toast button{flex:0 0 auto}
+body[data-app=ribbonwell] .rw-toast button.rw-plain{color:#fff;font-size:20px;line-height:1;padding:2px 8px}
+.rw-error-home{display:none}
+/* The member search keeps room for its hint: a fixed width on one row where the bar has room (tighter spacing below
+   1320 px), and a row of its own under the sections where it has not (901 to 1180 px). Below 900 px it is full width, as before. */
+@media(min-width:901px){.rw-find{width:270px;flex:0 0 270px}}
+@media(max-width:1320px) and (min-width:1181px){.rw-top{padding:0 22px;gap:10px}.rw-brand{margin-right:6px}.rw-top nav{gap:2px}}
+@media(max-width:1180px) and (min-width:901px){.rw-top{flex-wrap:wrap;height:auto;padding:0 20px 12px}.rw-top nav{height:84px}.rw-find{order:5;flex:1 0 100%;width:auto;margin:0}body[data-app=ribbonwell] #refresh{margin-left:auto}}
+body[data-app=ribbonwell] .rw-toast #notice-retry{background:#fff;color:#8a2c24;border:0;border-radius:4px;padding:6px 12px;font-weight:600}
