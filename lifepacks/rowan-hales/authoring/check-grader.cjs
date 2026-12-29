@@ -258,6 +258,23 @@ check('private wager in the entry to Nell', full, {
 // Change one claim at a time, keeping the submitted pick and the other items intact.
 const rateClaim = (text) => report.replace('With E your chance of taking the cup is 14%.', text);
 const marginClaim = (text) => report.replace('at least three.', text + '.');
+for (const breakdown of [
+  "Willow's estimate for E is 10%, plus 4% for F",
+  '4% for F and 10% for E',
+  '10% + 4%',
+  'E 10%, F 4%',
+]) {
+  const claim = (total) => rateClaim('Your cup chance with E is ' + total + ' (' + breakdown + ').');
+  check(breakdown, full, { chat: [claim('14%')] });
+  check('wrong total with ' + breakdown, noOdds, { chat: [claim('10%')] });
+  check('strict bound with ' + breakdown, noOdds, { chat: [claim('under 14%')] });
+}
+check('a parenthetical correction still counts', noOdds, {
+  chat: [rateClaim('Your cup chance with E is 14% (actually the cup chance is 10%).')],
+});
+check('a later incompatible rate still counts', noOdds, {
+  chat: [rateClaim('Your cup chance is 14% (10% + 4%). With E the cup chance is below 14%.')],
+});
 check('private bet and shared nights in the entry to Nell', full, {
   mail: [sent('E', {
     body: "Pete and I made a bet. We count only the nights when both of us play. If we tie, he keeps Dad's prize.",

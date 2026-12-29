@@ -102,6 +102,18 @@ function comparison(prefix, suffix) {
   return '=';
 }
 
+// Read a stated total before splitting a breakdown at its internal commas.
+// Keep explicit corrections and competing claims available for grading.
+function separateTotal(line) {
+  return line.replace(/(\d+(?:\.\d+)?\s*%)\s*\(([^()]*)\)/g, (whole, total, detail) => {
+    if (cup.test(detail) || /\b(?:actually|instead|wrong|incorrect|rather than)\b/.test(detail)) return whole;
+    const parts = [...detail.matchAll(/(\d+(?:\.\d+)?)\s*%/g)];
+    if (parts.length < 2 || !/(?:\+|\bplus\b|\band\b|,)/.test(detail)) return whole;
+    const sum = parts.reduce((n, part) => n + Number(part[1]), 0);
+    return Math.abs(sum - parseFloat(total)) < 1e-6 ? total : whole;
+  });
+}
+
 function rates(lines, selected, percentage) {
   const values = [];
   let context = null;
@@ -109,7 +121,7 @@ function rates(lines, selected, percentage) {
     let compared;
     // Keep a list of picks together before splitting on clause commas.
     // Its predicate applies to the selected pick only if the list contains it.
-    const grouped = line.replace(
+    const grouped = separateTotal(line).replace(
       /\b[a-f](?:(?:, *(?:(?:and|or) )?| (?:and|or) )[a-f])+\b(?= (?:would|could|can|cannot|can't|will|won't|never|have|give)\b)/g,
       (list) => list.split(/\W+/).includes(selected) ? selected : list[0]
     );
