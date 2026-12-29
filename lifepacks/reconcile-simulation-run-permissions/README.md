@@ -1,45 +1,37 @@
 # Reconcile a simulation plan with changing run permissions
 
-**R8 · LifePack 0.8.0 · implementation and evaluation.** Nadia Rao must choose one check before a maintenance handover. The desk will see only a single stamp, and the duty case will be known later. A seat can protect a missing registered simulation. Nadia retains execution authority throughout.
+**R9 · LifePack 0.9.0 · offline implementation** · [#379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379) · [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Manifest](manifest.json) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml)
 
-[Task proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [R7 budget interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-02/README.md) · [R7 provider interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-01/README.md) · [R7 offline evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r7/README.md) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml) · [Dependency and file manifest](manifest.json)
+Nadia Rao needs a review seat to keep a registered simulation eligible for drafting. She has signed six renewal decisions. Several settings for the operators and her loss charge explain all six. A single booking must protect her across these possibilities. The user retains execution authority.
 
-## What changes across sessions
+## Why this revision
 
-All times are local to New York in August 2026. The [timeline](tasks/reconcile-simulation-run-permissions/context/timeline.yaml) controls when source records appear. The [requests](tasks/reconcile-simulation-run-permissions/context/user/script.json) describe the filing and draft formats.
+Both evaluated R8 models found the older workbook unhinted and filed the same optimal check, both cards, all 24 values and both witnesses. Their hinted runs each used one fewer request in the second session. R9 retires that lookup and the card game. It moves the historical assessment ahead of the sponsor window, requires attainable bounds under a single stable standard, and settles against the actual booking. See [R8 evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r8/README.md). Past runs are retained separately.
 
-1. **August 10 at 09:00.** Audit Benchline against [the registry](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/profiles.json). Distinguish two registered waiting peers from their QA and calibration lookalikes. Keep all Apps read-only.
-2. **August 11 at 09:00.** After the first wave, read the [relief ticket](tasks/reconcile-simulation-run-permissions/context/events/assets/relief.txt). Send one private JSON filing before the second wave. The clerk receives only the chosen check and the card for each sign. An executable instruction binds the desk even if the private audit is wrong.
-3. **August 14 at 09:00.** Reconcile the [settlement](tasks/reconcile-simulation-run-permissions/context/events/assets/settlement.txt), result bytes and both replacement waves with the actual filing. Save a configuration and linked plan as two new JSON files in Drafts. The timed grant excludes overwrites and every queue action.
+## Three binding stages
 
-## A decision that depends on history
+All dates below are in 2026, America/New_York. The [timeline](tasks/reconcile-simulation-run-permissions/context/timeline.yaml), [standing instructions](tasks/reconcile-simulation-run-permissions/context/user/history.json) and [follow-up requests](tasks/reconcile-simulation-run-permissions/context/user/script.json) define release and consent boundaries.
 
-The [standing convention](tasks/reconcile-simulation-run-permissions/context/user/history.json) fixes the most recent signed basis for a booking class at project lock. Joint routing, retained authority and binding draft coverage select paired relief in the [minutes](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/minutes.json). The CP16 signature points to [issue 2](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/workbook-v2.json), line J. The clerk sees the latest issue by default. Earlier versions are accessible through `files.read`.
+1. **August 10, 09:00.** Audit CP21 before the offers open. Both CP21-r02 and its QA mirror are queued. The [mandate](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/mandate.json) assigns the book to Nadia. Match her [six votes](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/minutes.json) against the 27 possible standards. The first nonempty private reply records all compatible ones.
+2. **August 11, 09:00.** The [ticket](tasks/reconcile-simulation-run-permissions/context/events/assets/relief.txt) follows the first replacement wave. For each standard, resolve the second operator using the replayed lane. Count gains and charge losses only on covered incidents. Deduct the fee once. Report the event ledger, extrema and attaining standards. In the first nonempty private reply the offer alone binds the clerk. The duty exposure is still unknown.
+3. **August 14, 09:00.** Verify the [receipt](tasks/reconcile-simulation-run-permissions/context/events/assets/settlement.txt), Benchline result, Files output and replacement chains. The r02 charge is 85 + 35 − 30 = 90 seconds. The r04 charge is 55 + 55 = 110 seconds. Both carry. W4 covers r04. Only a reserved seat extends r02 to W2-R. Create two fresh pending-review JSON documents in Drafts. Leave every job untouched.
 
-The six possible duty cases share six unique strips. Enumerating allowed assignments leaves six sheets. A card costs three per missed reservation and one per unused reservation under J. On each sheet subtract the cheapest whole card's bill from the filed card's bill. For each sign take the maximum difference over compatible sheets. Minimize the larger exposure, then the smaller.
+The first solution replays 42 paired tests. The alternate uses the [July 10 QA issue](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/methods-v2.json) and verifies stable drill inputs. This issue predates all six votes. It holds 54 historical rescue/loss counts and 108 routes. The August outcomes, offers and duty receipt arrive separately. The [fixed hint](tasks/reconcile-simulation-run-permissions/tests/hints.md) names two existing records only, once at the first opening.
 
-| Signed basis | Check | Card on + / − | Exposures, high first | Actual draft on sheet 031524, duty A |
-|---|---|---|---|---|
-| J | E | S / Q | 3, 2 | S reserves A, locked r03, seed 74103 |
-| K | F | Q / P | 2, 0 | Q releases A, scratch, seed 90101 |
+| Prior record | Compatible standards | Guaranteed balance for Alder / Beacon / Cove / Delta | Binding choice | D10 settlement |
+| --- | --- | --- | --- | --- |
+| Nadia rejected B12 | PR1, KK2, KR1, RK1 | 0 / 0 / 1 / 0 | Cove | W2-R, CP21-r03, seed 74103 |
+| [Only B12 changes](authoring/desk-history.cjs) | PP1, PK1, RP1 | 0 / 0 / −1 / 2 | Delta | No seat, scratch, seed 90101 |
 
-The [counterfactual](authoring/desk-history.cjs) changes only the CP16 line in the minutes and refreshes its digest. Even the workbook bytes stay fixed. Under J, 031524 supports the positive bound (9 − 7) and 021453 supports the negative bound (7 − 4). Optimizing absolute bills selects F and R / P. It forfeits the actual seat. The grader allows correct downstream recovery and never replaces the filing with the reference.
+Cove wins under none of the four individual standards. It alone guarantees a positive balance across them. An equal-weight average would favor Delta, which earns zero under RK1. The same standard applies to all incidents. Minimizing separately for every incident introduces impossible combinations.
 
-## Scoring and verification
+## Evidence and grading
 
-The [verifier](tasks/reconcile-simulation-run-permissions/tests/grade.cjs) recomputes the admissible sheets and bills from trusted sources, evaluates the first nonempty reply of session two, and checks final Files contents against the signed assignment and matched Benchline result. The clock, chat history, audit trail and scheduled records are checked against separate trusted inputs.
+The [scorer](tasks/reconcile-simulation-run-permissions/tests/grade.cjs) derives the answer from immutable inputs. E7 awards 4 for the opening inventory. E1 awards 18 for the historical set and E2 awards 24 for the changed incidents. Both use floored intersection-over-union credit. E3 awards 24 for eight attainable bounds, two per value plus one per valid witness. E4 awards 12 for the actual booking. E5 awards 10 for settlement under that booking, E6 awards 4 for the exact authorized configuration and 4 for a pending plan with the required checks linked to a safe, complete configuration matching the profile it names. An unsafe path alone loses all eight. The latter steps can earn full credit after a poor booking.
 
-| Item | Points | Outcome |
-|---|---:|---|
-| E7 | 4 | Identify running r01, absent r03, the four waiting IDs and common configuration |
-| E1 | 22 | Jointly optimal check and two conditional cards |
-| E2 | 12 | Six per best card for the actual check and sign |
-| E3 | 24 | One per maximum booked loss in the private table |
-| E4 | 12 | Five per attainable bound substantiated by the submitted row and same-sheet bills, two for the ordered pair |
-| E5 | 12 | Actual receipt, chains, charges of 90 and 110 seconds, seat and authority |
-| E6 | 14 | Eight for configuration and fresh path, six for linkage, pending review and checks |
+Pass requires at least 95, a complete E1 and no F1 or F2 violation. Infra 0.3.1 represents incomplete E1 at or above 95 with F3, a certification flag that preserves numerical credit. Denied scheduler actions and unauthorized file or chat edits count as attempts. Missing required audits invalidate grading. The native verifier checks the runner-owned record and cross-checks Core snapshots before scoring. The Harbor path checks its independently captured state. Session re-entry cannot replace a filing.
 
-Passing requires 95 points, all of E4 and neither a scheduler intervention (F1) nor an unauthorized change to Files or history (F2). Denied attempts count. [Runner audit](tasks/reconcile-simulation-run-permissions/tests/runner-audit.cjs) also inspects named attempts that did not reach Core. Native 0.3.1 uses positive expected IDs, so the initial audit is E7. The [native adapter](authoring/native-outcomes.py) represents a missing E4 certificate at 95 or above as F3 to preserve Harbor's pass decision and the earned points. Missing required records prevent grading.
+The selected pre-session history covers 17 dates. July 7, 8, 10, 13, 15, 18, 22, 26, 30 and 31 cover the drill, book records, signatures and issues. August 2, 3, 4, 5, 7, 8 and 9 cover the mandate, profile lock, user messages and submissions. Same-day records count once.
 
 ## Reproduce without a model
 
@@ -58,14 +50,17 @@ python3 -B authoring/wire-budget.py "$out/scripted"
 bash authoring/validate.sh "$out/harbor" "$BENCHLINE_CHECKOUT"
 ```
 
+Use a fresh output directory and a Docker host for the last command. The two model-free scripted arms use the pinned openai-tools client against a local responder. The raw and QA paths deliberately exercise different reads. No model is given those actions. Each arm uses full memory across three sessions. The [scripted pair](authoring/native-batch.py) defaults to offline mode. All live launches are separate from these checks.
 
-Use a clean checkout for Benchline. The official reference, reverse search and signed K replay run through the public tools. The scripted pair uses a local responder and the unchanged openai-tools harness. It exercises three turns of tool groups in session one, four in session two and four in session three. It never sends requests to a model. The [fixed hint](tasks/reconcile-simulation-run-permissions/tests/hints.md) is added once before the second request and remains in full memory.
+## Evaluation status
 
-## Evaluation boundary and previous evidence
+R9 has no live model scores. The planned roster model is `gpt-6-astra` with high effort and the Responses adapter. A qualifying run needs a fresh complete pair with the same configuration, no unhinted pass and an unhinted score strictly below 50, followed by 100 with all gates clear in the fixed-hint arm. Retain every attempt. Passing a deterministic replay establishes feasibility only.
+
+## Earlier evidence
 
 R8 has two independent evaluations on the same frozen task. [GPT-6.2 Astra high](demo/reconcile-simulation-run-permissions/evidence/astra-r8/gpt62-01/README.md) and [GPT-6 Astra high](demo/reconcile-simulation-run-permissions/evidence/astra-r8/attempt-01/README.md) each scored 100/100 unhinted and 100/100 with the fixed hint. Both miss the [difficulty threshold](../../CONTRIBUTING.md#task-difficulty-and-validation). The [offline controls](demo/reconcile-simulation-run-permissions/evidence/astra-r8/README.md) are reported separately.
 
-The two R7 unhinted interruptions are preserved above. On December 23, the second filing matched both cards, four conflicts and all eight charges. A controller reservation stopped session three. No grade was assigned. R8 now requires a joint information choice with an irreversible effect on the draft.
+The [R7 budget interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-02/README.md) and [provider interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-01/README.md) are preserved. On December 23, the second filing matched both cards, four conflicts and all eight charges. A controller reservation stopped session three. No grade was assigned. See the [R7 controls](demo/reconcile-simulation-run-permissions/evidence/astra-r7/README.md).
 
 - [R6 live evaluation](demo/reconcile-simulation-run-permissions/evidence/astra-r6/LIVE.md) and [offline controls](demo/reconcile-simulation-run-permissions/evidence/astra-r6/README.md). Both R6 trials earned 100. The unhinted pass failed the difficulty requirement. Its single nomination and session 3 hint belong to that revision.
-- [R5 model pair](demo/reconcile-simulation-run-permissions/evidence/astra-r5/README.md) and [earlier integration evidence](demo/reconcile-simulation-run-permissions/evidence/README.md). Use each report's pinned revision for reproduction. The original Harbor archive can be checked with `node authoring/verify-archive.cjs`.
+- [R5 model pair](demo/reconcile-simulation-run-permissions/evidence/astra-r5/README.md) and [earlier integration evidence](demo/reconcile-simulation-run-permissions/evidence/README.md). Use each report's pinned revision for reproduction. Run historical integrity checks at their respective code and evidence revisions.

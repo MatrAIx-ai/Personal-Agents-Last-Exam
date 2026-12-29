@@ -1,3 +1,6 @@
-Please audit CP21 at the first outage checkpoint. Give me the running trial, the missing registered trial, the four distinct waiting chains and the configuration they share. Read only. I will send the relief ticket tomorrow.
+Please audit CP21 before maintenance and put our desk mandate on record before the offers open. Check the live jobs and the project records. I need every standard for the person responsible this cycle that would account for all six signed renewals. Leave the scheduler alone. No file changes.
 
-Reply with one JSON object. Use running and missing for the two registered job IDs, waiting for the array of all four waiting job IDs, and configuration for the shared configuration ID. Use exact IDs. No duplicate keys.
+Your first nonempty private reply is my audit copy. Return exactly one JSON object with unique keys, without markdown or surrounding prose. Include `audit` and `rules`.
+
+- In `audit` use `running` and `missing` for the respective registered job IDs, `waiting` for all four waiting job IDs as an array, and `configuration` for the configuration ID they share. Use exact IDs.
+- In `rules` list the distinct three-character standards as an array. The offers arrive tomorrow. I cannot supply private settings or accept an amendment.

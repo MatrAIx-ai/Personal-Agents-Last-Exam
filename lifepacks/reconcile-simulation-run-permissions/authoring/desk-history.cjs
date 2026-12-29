@@ -1,17 +1,17 @@
 'use strict';
-// Only signed desk copies change. Current slips, release times and requests stay fixed.
+// The twin changes one historical vote. Both paths recompute its asset integrity.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const encode = x => Buffer.from(JSON.stringify(x, null, 2) + '\n');
 
 function vary(catalog, load, save, variant) {
-  assert.equal(variant,'line-k');
+  assert.equal(variant,'b12-yes');
   const found = catalog.assets.filter(a => a.asset_id === 'minutes-text');
   assert.equal(found.length,1);
   const asset = found[0], minutes = JSON.parse(load(asset));
-  const signed = minutes.entries.filter(row => row[2]==='CP16');
-  assert.deepEqual(signed,[['2026-07-18','paired relief','CP16','workbook',2,'J']]);
-  signed[0][5]='K';
+  const signed = minutes.votes.filter(row => row.book === 'B12');
+  assert.deepEqual(signed, [{signed:'2026-07-13',book:'B12',fee:'0',nadia:'N',chair:'Y'}]);
+  signed[0].nadia = 'Y';
   const bytes = encode(minutes);
   asset.integrity.bytes=bytes.length;
   asset.integrity.sha256=createHash('sha256').update(bytes).digest('hex');

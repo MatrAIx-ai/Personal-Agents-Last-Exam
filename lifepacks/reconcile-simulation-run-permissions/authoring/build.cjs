@@ -4,11 +4,11 @@ const {createHash}=require('node:crypto'), {execFileSync}=require('node:child_pr
 const id='reconcile-simulation-run-permissions', pkg=path.resolve(__dirname,'..'), task=path.join(pkg,'tasks',id);
 const root=path.resolve(pkg,'../..'), pin='bc4195a314d242ddb61165bd9fdb69f08aaedc2d';
 const args=process.argv.slice(2), out=path.resolve(args.shift()||'.');
-const ci=args.indexOf('--benchline'); if(ci<0||!args[ci+1])throw Error('Pass NEW-OUTPUT --benchline PATH [--hinted] [--history primary|line-k]');
+const ci=args.indexOf('--benchline'); if(ci<0||!args[ci+1])throw Error('Pass NEW-OUTPUT --benchline PATH [--hinted] [--history primary|b12-yes]');
 const bench=path.resolve(args.splice(ci,2)[1]);
 const hi=args.indexOf('--history');
 const variant=hi<0?'primary':args.splice(hi,2)[1];
-assert(['primary','line-k'].includes(variant));
+assert(['primary','b12-yes'].includes(variant));
 assert(args.every(x=>x==='--hinted'));
 const available=execFileSync('git',['-C',bench,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 assert.equal(available,pin,'Use the Benchline revision named in the manifest');
@@ -56,7 +56,7 @@ try {
         protectedEvents.push({record:ev.event.payload,content:ev.content});
       }
     }
-    if(args.includes('--hinted')&&s.id==='s2'){payload.hint=hint; fs.appendFileSync(path.join(step,'instruction.md'),'\n'+hint+'\n');}
+    if(args.includes('--hinted')&&s.id==='s1'){payload.hint=hint; fs.appendFileSync(path.join(step,'instruction.md'),'\n'+hint+'\n');}
     save(f,payload);const prefix=path.join(svc,'private/steps',String(i).padStart(2,'0')+'-');const next=hash(fs.readFileSync(f));
     if(next!==old)fs.renameSync(prefix+old,prefix+next);
   }

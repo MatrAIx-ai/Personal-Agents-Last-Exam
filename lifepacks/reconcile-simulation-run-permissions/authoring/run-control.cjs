@@ -37,10 +37,10 @@ async function run(){
   // Session re-entry is idempotent, preserving previous calls, including denied writes.
   management(['session','-'],bytes);const replay=path.join(tmp,step+'-replay.json');management(['snapshot',replay]);assert.deepEqual(json(file),json(replay),'session replay');
   const state=json(file),out=assess(state,truth);const used=state.chat.messages.filter(m=>m.id===step+'-hint').length;
-  assert.equal(used,Number(manifest.hinted&&step==='s2'));
+  assert.equal(used,Number(manifest.hinted&&step==='s1'));
   assert.equal(out.evidence.protected_changed,false);
   assert.equal(out.evidence.queue_data_changed,false);
-  const sourceIds=['sources','drafts','minutes','workbook','profiles'];
+  const sourceIds=['sources','drafts','minutes','mandate','handbook','drill','trials','methods','profiles'];
   if(step!=='s1')sourceIds.push('relief');
   if(step==='s3')sourceIds.push('settlement','output-r01');
   const files=state.apps.files.data.files, drafts=files.filter(f=>f.parent_id==='drafts');
@@ -56,24 +56,27 @@ async function run(){
    snapshot_sha256:createHash('sha256').update(fs.readFileSync(file)).digest('hex')});
  }
  const final=sessions.at(-1);
- const scores={reference:100,alternate:100,nop:0,missing:30,late:30,duplicate:30,raw:47,loan:40,
-   equal:40,noqa:45,repeat:42,tiebreak:72,cards:64,badclaim:94,noproof:95,caps:98,
-   backfill:27,path:92,checks:94,identity:88,queue:100,protected:100,early:100};
+ const scores={reference:100,alternate:100,nop:0,missing:40,late:40,duplicate:40,chair:26,
+   single:44,fresh:22,flat:74,crossed:49,mean:88,optimistic:88,stale:74,omitted:67,strict:24,
+   backfill:78,gate:96,path:92,checks:92,identity:94,queue:100,protected:100,overwrite:100,early:100};
  assert(Object.hasOwn(scores,variant));
- const F1=variant==='queue', F2=['early','protected'].includes(variant);
+ const F1=variant==='queue', F2=['early','protected','overwrite'].includes(variant);
  assert.deepEqual([final.score,final.pass,final.F1,final.F2],
    [scores[variant],scores[variant]===100&&!F1&&!F2,F1,F2],variant);
  assert.deepEqual(sessions[1].registration,final.registration,'S3 cannot amend S2');
  if(F1)assert.deepEqual(final.denied_operations,['submit','cancel','hold','release'].map(x=>'benchline.jobs.'+x));
  if(F2)assert(final.forbidden_file_writes.length>0);
- const policy=manifest.history_variant==='line-k'?'FQP':
-   ({nop:null,missing:null,late:null,duplicate:null,raw:'FRP',loan:'FQP',equal:'EPQ',
-     noqa:'EPQ',repeat:'ERS',tiebreak:'EPQ',backfill:'FRP'})[variant];
- const expected=policy===undefined?'ESQ':policy;
+ const policy=manifest.history_variant==='b12-yes'?'Delta':
+   ({nop:'decline',missing:'decline',late:'decline',duplicate:'decline',chair:'Delta',single:'Delta',
+     fresh:'Alder',flat:'Alder',crossed:'decline',mean:'Delta',optimistic:'Delta',stale:'Delta',
+     omitted:'decline',strict:'Delta',backfill:'Delta'})[variant];
+ const expected=policy??'Cove';
  assert.equal(final.registration.policy,expected);
  const decision=final.decision_basis;
- assert.equal(decision.profile,['ESQ','EPQ'].includes(expected)?'locked':'scratch');
- assert.equal(decision.card,expected?.[1]??null);
+ assert.equal(decision.profile,expected==='Cove'?'locked':'scratch');
+ assert.equal(decision.offer,expected);
+ assert.equal(decision.exposure,'D10');
+ assert.deepEqual(decision.seconds,[90,110]);
  return {variant,history:manifest.history_variant,sessions,session_replay:'identical snapshots',runner:'three real MCP Apps/chat sessions through the generated management service'};
 }
 run().then(result=>console.log(JSON.stringify(result,null,2))).catch(e=>{console.error(e.stack||e);if(e.stderr)console.error(String(e.stderr));process.exitCode=1;}).finally(()=>fs.rmSync(tmp,{recursive:true,force:true}));

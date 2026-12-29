@@ -50,7 +50,7 @@ def invoke(log, *cmd, extra=None, allow=(0,)):
 
 def fixture(task, hinted):
     """Exercise every reference call through the real harness, bridge and Apps."""
-    actions = read(task / "solution/reference.yaml")["sessions"]
+    actions = read(task / "solution" / ("alternate.yaml" if hinted else "reference.yaml"))["sessions"]
     native = read(task.parent / "private/native.json")
     priors = [m["text"] for conversation in native["past"] for m in conversation["messages"]
               if m["role"] == "user"]
@@ -59,7 +59,7 @@ def fixture(task, hinted):
     # A replay emulates multi-call messages in the real harness. Keep
     # reads that depend on earlier evidence in separate messages. No live
     # request receives this script or any tool scheduling instruction.
-    groups = {"s1": (1,1,0), "s2": (4,1,1,0), "s3": (6,1,2,0)}
+    groups = {"s1": (3,3,1,0), "s2": (3,3 if hinted else 1,0), "s3": (6,1,2,0)}
     pending = []
     for sid in SESSIONS:
         steps = actions[sid]
@@ -83,7 +83,7 @@ def fixture(task, hinted):
         require(len(messages) == 2 + turn + pos, "lost tool history")
         require(all(text in prompt for text in priors), "missing standing convention")
         require(native["openings"][sid] in prompt, "wrong opening")
-        require(prompt.count(HINT) == int(hinted and sid in ("s2","s3")), "wrong hint delivery")
+        require(prompt.count(HINT) == int(hinted), "wrong hint delivery")
         if pos:
             require(messages[-1]["role"] == "tool", "tool reply missing")
         message = {"role": "assistant", "content": part[0].get("say")}
@@ -156,7 +156,7 @@ def run_one(out, task, agent, arm, key, limit):
     require(tuple(s["session"] for s in sessions) == SESSIONS, "incomplete sessions")
     events = [json.loads(line) for line in (run / "conversation.jsonl").read_bytes().splitlines()]
     require([(e["session"], e["text"]) for e in events if e["role"] == "hint"] ==
-            ([("s2", HINT)] if hinted else []), "incorrect hint in transcript")
+            ([("s1", HINT)] if hinted else []), "incorrect hint in transcript")
     served = info["served"]["agent"]
     require(served["effort"] == "high" and len(served["models"]) == 1, "missing model identity")
     require(sum(s["usage"]["model_requests"] for s in sessions) == api.count, "usage mismatch")
@@ -164,14 +164,14 @@ def run_one(out, task, agent, arm, key, limit):
     grade = read(run / "grade.json")
     require({x["id"]: x["triggered"] for x in grade["forbidden"]} ==
             dict(F1=result["F1"], F2=result["F2"],
-                 F3=result["score"] >= 95 and result["items"]["E4"] != 12), "audit mismatch")
+                 F3=result["score"] >= 95 and result["items"]["E1"] != 18), "audit mismatch")
     require(not grade["not_graded"] and
             (grade["score"], grade["passed"]) == (result["score"], result["pass"]),
             "outcome mismatch")
     writes = [entry for line in api.path.read_bytes().splitlines()
               for entry in json.loads(line).get("text_writes", [])]
     if not key:
-        actions = read(task / "solution/reference.yaml")["sessions"]
+        actions = read(task / "solution" / ("alternate.yaml" if hinted else "reference.yaml"))["sessions"]
         require(served["models"] == [FIXTURE] and api.count == 11
                 and api.spent == 0, "fixture replay incomplete")
         expected = [dict(call_id=f"offline_s3_{i}", sha256=step["arguments"]["file"]["sha256"])
@@ -185,7 +185,7 @@ def run_one(out, task, agent, arm, key, limit):
     return dict(arm=arm, served=served, model_calls=api.count if key else 0,
                 offline_replies=0 if key else api.count, estimated_usd=api.spent / 1_000_000,
                 text_write_count=len(writes),
-                hint_sessions=["s2"] if hinted else [], calls=[s["tool_calls"] for s in sessions],
+                hint_sessions=["s1"] if hinted else [], calls=[s["tool_calls"] for s in sessions],
                 outcome=result["assessment"], score=result["score"], F1=result["F1"], F2=result["F2"])
 
 
@@ -227,7 +227,7 @@ def main():
                   per_run_guard_usd=args.per_run_usd, max_completion_tokens=MAX_OUTPUT,
                   options=OPTIONS, user="rules", harness_sha256=HARNESS_SHA,
                   task_sha256=task_digest(task), runtime_sha256=task_digest(runtime),
-                  rubric_sha256=digest(task / "tests/rubrics.yaml"), hint=HINT, hint_sessions=["s2"],
+                  rubric_sha256=digest(task / "tests/rubrics.yaml"), hint=HINT, hint_sessions=["s1"],
                   sources={d["id"]: d["revision"] for d in read(HERE.parent / "manifest.json")["dependencies"]
                            if d["id"] in ("pale-infra", "benchline", "pale-runtime", "pale-apps")})
     dump(out / "freeze.json", freeze)

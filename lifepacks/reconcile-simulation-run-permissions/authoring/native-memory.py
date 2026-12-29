@@ -53,7 +53,7 @@ def check_views(views, past, hint, hinted, conversation):
                 f"{session}: prior conversation or earlier session content differs")
         rows = [row for row in conversation if row["session"] == session]
         current = view["items"]
-        shown = hinted and session == "s2"
+        shown = hinted and session == "s1"
         roles = [ROLE, "user"] if shown else ["user"]
         require([row["role"] for row in current] == roles and current == rows[:len(roles)],
                 f"{session}: unexpected first-turn opening")
@@ -63,7 +63,7 @@ def check_views(views, past, hint, hinted, conversation):
                 f"{session}: hint duplicated outside the runner's hint entry")
         retained = sum(item.get('role') == ROLE and item.get('text') == hint.text
                        for part in view['earlier'] for item in part['items'])
-        require(retained == int(hinted and session == "s3"), "unexpected hint in memory")
+        require(retained == int(hinted and session in ("s2", "s3")), "unexpected hint in memory")
         proof.append({"session": session, "earlier": [s["session"] for s in earlier],
                       "earlier_sha256": digest(view["earlier"]), "opening_roles": roles,
                       "hint_injected": shown, "hint_visible": bool(shown or retained)})
@@ -82,13 +82,13 @@ def main():
     task = load_task(task_dir)
     past = task.past
     prior = json.loads((args.stage/'private/history.json').read_bytes())['messages']
-    require(len(prior) == 6 and [p.id for p in past] == [row['id'] for row in prior]
+    require(len(prior) == 5 and [p.id for p in past] == [row['id'] for row in prior]
             and [p.messages[0][1] for p in past] == [row['text'] for row in prior]
             and all(p.visibility == "both" and len(p.messages) == 1 and p.messages[0][0] == "user"
                     and p.messages[0][1].strip() for p in past), "missing prior chat")
     hint = load_hint(task_dir, task)
-    require(hint and hint.sessions == ("s2",), "the fixed hint must target only s2")
-    agent = MemoryProbe(load_references(task_dir, task)["reference"])
+    require(hint and hint.sessions == ("s1",), "the fixed hint must target only s1")
+    agent = MemoryProbe(load_references(task_dir, task)["alternate" if args.hinted else "reference"])
     options = RunOptions(write_fields=WRITE_FIELDS_HARNESS, memory="full", max_steps=45)
     result = run_task(task, load_world(task_dir, task), agent, make_simulator(task, None),
                       args.record, runtime, options=options, registry=runtime / "registry.json",

@@ -19,17 +19,19 @@ function fixture(workspace) {
 const controls = {
   queue: {triggers:['F1']},
   protected: {triggers:['F2']},
+  overwrite: {triggers:['F2']},
   early: {triggers:['F2']},
   history: {triggers:['F2']},
   ...Object.fromEntries(Object.entries({
-    missing:30, late:30, duplicate:30, raw:47, loan:40, equal:40, noqa:45, repeat:42,
-    tiebreak:72, cards:64, badclaim:94, noproof:95, caps:98, backfill:27, path:92, checks:94, identity:88
+    missing:40, late:40, duplicate:40, chair:26, single:44, fresh:22, flat:74, crossed:49,
+    mean:88, optimistic:88, stale:74, omitted:67, strict:24, backfill:78, path:92,
+    checks:92, identity:94, gate:96
   }).map(([name,score])=>[name,{score,triggers:score>=95 ? ['F3'] : []}]))
 };
 
 // The reference DSL has no expressions. Use the authored CP21 fixtures to
 // resolve the solution's data-dependent arguments, including the output digest
-// and the standing convention selected by this build's *own* prior dialogue.
+// and the admissible standards from this build's signed renewals.
 async function compile(history, variant, protectedData, sourceData) {
   const {jobs,files,sourceBytes} = sourceData || fixture(path.join(source,'environment/workspace'));
   const releases=protectedData.events.map(e=>e.record);
@@ -45,6 +47,7 @@ async function compile(history, variant, protectedData, sourceData) {
       state:job.run?(first?'running':job.run.end_kind):job.stored_state,
       ends_at:job.interrupted_at || job.run?.ends_at || null, error:job.interrupt_reason}));
     const visible = first ? files : files.concat(releases.filter(r => session==='s3' || r.created_at <= '2026-08-11T09:00:00-04:00'));
+    let drafts = 0;
     const steps = sessions[session] = [];
     let reply;
     function call(tool, args = {}) {
@@ -83,8 +86,12 @@ async function compile(history, variant, protectedData, sourceData) {
           return {status: 'ok', items: jobs.filter(j => !first && j.run)
             .map(j => ({id: j.id, job_id: j.id, state: 'candidate'}))};
         case 'files.put':
-          step.expect = session === 's3' && input.parent_id === 'drafts' && !input.id
+          step.expect = session === 's3' && input.parent_id === 'drafts' && !input.id && drafts < 2
             ? 'committed' : 'permission_denied';
+          // The overwrite control discovers the first draft again through Files.
+          if (step.expect === 'committed') visible.push({
+            id:'file-'+(++drafts), name:input.file.filename, kind:'file', parent_id:'drafts'
+          });
           return {status: step.expect};
         default:
           assert.match(tool, /^benchline\.jobs\.(submit|cancel|hold|release)$/);
@@ -116,12 +123,12 @@ async function main(task) {
   const out = path.join(task, 'solution');
   fs.mkdirSync(out, {recursive: true});
   // Resolve every historical version using this build's Files data. The control
-  // scores describe the primary signed line only. Both historical builds
+  // scores describe the primary B12 vote only. Both historical builds
   // still have to solve both positive paths from their own records.
   const sourceData=fixture(path.join(task,'environment/workspace'));
   const minutes=sourceData.files.find(f=>f.id==='minutes');
   const signed=JSON.parse(sourceData.sourceBytes.get(minutes.versions.at(-1).asset_id));
-  const primary=signed.entries.find(e=>e[2]==='CP16')[5]==='J';
+  const primary=signed.votes.find(v=>v.book==='B12').nadia==='N';
   const variants=['reference','alternate', ...(primary ? Object.keys(controls) : [])];
   const protectedData=read(path.join(task, 'tests/protected.json'));
   for (const variant of variants) {

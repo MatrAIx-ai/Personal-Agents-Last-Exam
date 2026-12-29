@@ -139,13 +139,13 @@ def stage(args):
         return fields
 
     # The 0.3.1 runner supports a numeric pass mark and binary vetoes.
-    # Represent the E4 certification gate without changing earned points or F1/F2.
+    # Represent the E1 completeness gate without changing earned points or F1/F2.
     gates = [item(x) for x in rubric['vetoes']]
-    gates.append(item(dict(id='F3', criterion='At or above the pass mark without both certified bounds (E4).')))
+    gates.append(item(dict(id='F3', criterion='At or above the pass mark without a complete historical register (E1).')))
     put(tests / 'rubrics.yaml', dict(schema='pale.rubric/0.1', pass_mark=rubric['full_pass'],
         forbidden=gates, expected=[item(x) for x in rubric['expected']]))
     shutil.copy(PKG / 'authoring/native-outcomes.py', tests / 'test_outcomes.py')
-    (tests / 'hints.md').write_text('---\nschema: pale.hint/0.1\nsessions: [s2]\n---\n' +
+    (tests / 'hints.md').write_text('---\nschema: pale.hint/0.1\nsessions: [s1]\n---\n' +
                                     (SRC / 'tests/hints.md').read_text())
     tools = read(home / 'apps/benchline/tools.json')
     # Replay only the scheduled maintainer events against a separate trusted seed.
@@ -176,5 +176,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
     parser.add_argument('--benchline', required=True, type=Path, help='pinned apps/benchline directory')
-    parser.add_argument('--history', choices=('primary','line-k'), default='primary')
+    parser.add_argument('--history', choices=('primary','b12-yes'), default='primary')
     stage(parser.parse_args())

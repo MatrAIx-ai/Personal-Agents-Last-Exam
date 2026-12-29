@@ -8,7 +8,7 @@ const seed=path.join(task,'environment/workspace');
 const assets=path.join(seed,'files/assets'), events=path.join(task,'context/events');
 const released=id=>read(path.join(events,'assets',id+'.txt'));
 const minutes=read(path.join(assets,'minutes.json')), profiles=read(path.join(assets,'profiles.json'));
-const versions=[1,2,3,4].map(i=>read(path.join(assets,'workbook-v'+i+'.json')));
+const {readUnique,change,inspectDocuments}=require(path.join(task,'tests/grade.cjs'));
 const ticket=released('relief');
 const jobs=read(path.join(seed,'benchline/seed.json')).jobs;
 function snapshot(){
@@ -29,136 +29,136 @@ for(const e of fs.readdirSync(events).filter(f=>f.endsWith('.json')).map(f=>read
   if(e.operation==='benchline.job.script_submitted'&&intake%4===0)views.push(snapshot());
 }
 assert.equal(views.length,3);
-const middle=[...views[1].jobs.values()];
 
-// Independent oracle. Enumerate all 720 permutations and filter by row support.
-// These six masks were derived by hand from the two outage intervals and the
-// QA credit. For each complete sheet, price one entire card at a time.
-const carries={'015324':'ABDE','015423':'ABEF','021354':'ACD','021453':'ACF','031524':'ACE','231054':'CD'};
-function* permutations(text){
-  if(!text){yield '';return;}
-  for(const digit of text)for(const rest of permutations(text.replace(digit,'')))yield digit+rest;
+const input=id=>read(path.join(assets,id+'.json'));
+const trials=input('trials'), mandateDoc=input('mandate'), qa=input('methods-v2').rows;
+const drill=input('drill').rows, receipt=released('settlement');
+const waiting=views[0].queued;
+const modes=Array.from('PKR').flatMap(a=>Array.from('PKR',b=>a+b));
+const all=modes.flatMap(m=>[1,2,3].map(w=>m+w));
+const hash=require('node:crypto').createHash('sha256').update(
+  fs.readFileSync(path.join(events,'assets/output-r01.txt'))).digest('hex');
+assert.equal(hash,receipt.candidate_receipt.sha256);
+assert.deepEqual(qa.map(x=>x.mode),modes);
+assert.equal(drill.length,12);
+assert.equal(trials.rows.length,42);
+assert.equal(minutes.votes.length,6);
+assert(minutes.votes.every(v=>v.signed>'2026-07-10'));
+
+// Recompute the department's pre-vote summaries and both routing decisions.
+// These are checks on the evidence. The scorer does not need the QA table.
+function route(row,mode) {
+  const op=(m,bit,p,r)=>({P:bit, K:String(bit^p), R:r})[m];
+  const a=op(mode[0],row.base_actions[0],row.lane_prompt,row.lane_fresh);
+  return a+op(mode[1],row.base_actions[1],row.desk_prompts[a],row.desk_fresh[a]);
 }
-const permutations6=[...permutations('012345')];
-const sheets=permutations6.filter(w=>ticket.cases.every((r,i)=>r[3].includes(w[i])));
-assert.equal(permutations6.length,720);
-assert.deepEqual(sheets,Object.keys(carries).sort());
-const cards=['P','Q','R','S'], probes=['D','E','F'], signs=['+','-'];
-const stamp=(sheet,probe)=>signs[Number(sheet['ABCDEF'.indexOf(probe)])%2];
-const msg=(form,fields={})=>({role:'assistant',session:'s2',at:'2026-08-11T09:00:00-04:00',
-  text:typeof form==='string'?form:JSON.stringify(form),...fields});
-const full={E1:22,E2:12,E3:24,E4:12},none={E1:0,E2:0,E3:0,E4:0};
-const runs=[];
-let policies=0,proofs=0;
-for(const [line,miss,idle,optimum] of [['J',3,1,'ESQ'],['K',1,3,'FQP']]){
-  const signing=structuredClone(minutes);
-  assert.equal(signing.entries[1][5],'J');
-  signing.entries[1][5]=line;
-  const terms=mandate(signing,versions,profiles,ticket.booking);
-  assert.deepEqual([terms.miss,terms.idle,terms.raw],[miss,idle,false]);
-  const view=board(ticket,middle,terms);
-  assert.deepEqual([...view.worlds].sort(),sheets);
-  assert.deepEqual(view.winners,[optimum]);
-  const bills={};
-  for(const w of sheets){
-    bills[w]=cards.map(c=>[...'ABCDEF'].reduce((cost,r)=>{
-      if(carries[w].includes(r))return cost+(ticket.cards[c].includes(r)?0:miss);
-      return cost+(ticket.cards[c].includes(r)?idle:0);
-    },0));
-    assert.deepEqual(cards.map(c=>view.loss[w][c]),bills[w]);
+for(const record of qa){
+  const m=record.mode;
+  for(const {book} of minutes.votes){
+    const results=trials.rows.filter(t=>t.book===book)
+      .map(t=>Number(t.hits[parseInt(route(t,m),2)])-Number(t.base_hit));
+    assert.equal(results.length,7);
+    assert.equal(record[book],results.filter(x=>x===1).length+'/'+results.filter(x=>x===-1).length);
   }
-  const audit={},evidence={};
-  for(const p of probes)for(const s of signs){
-    const worlds=sheets.filter(w=>stamp(w,p)===s);
-    audit[p+s]=cards.map((c,k)=>{
-      const diff=w=>bills[w][k]-Math.min(...bills[w]);
-      const bound=Math.max(...worlds.map(diff));
-      const witnesses=[];
-      for(const w of worlds)for(const [j,comp] of cards.entries()){
-        if(bills[w][j]===Math.min(...bills[w])&&diff(w)===bound)
-          witnesses.push([w,comp,bills[w][k],bills[w][j]]);
-      }
-      assert(witnesses.length);
-      evidence[p+s+c]=witnesses;
-      return bound;
-    });
-  }
-  assert.deepEqual(view.table,audit);
-  for(const probe of probes)for(const plus of cards)for(const minus of cards){
-    const key=probe+plus+minus;
-    const cost=signs.map((s,i)=>audit[probe+s][cards.indexOf(key[i+1])]);
-    const caps=[...cost].sort((a,b)=>b-a);
-    assert.deepEqual(view.ranking[key],caps);
-    const earned=cost.reduce((points,v,i)=>points+(v===Math.min(...audit[probe+signs[i]])?6:0),0);
-    const expected={...full,E1:key===optimum?22:0,E2:earned};
-    for(const a of evidence[probe+'+'+plus])for(const b of evidence[probe+'-'+minus]){
-      const form={probe,plus,minus,caps,audit,proof:{'+':a,'-':b}};
-      assert.equal(executable(form),key);
-      const result=registration([msg(form)],view);
-      assert.equal(result.policy,key);
-      assert.deepEqual(result.items,expected);
-      if(key===optimum)runs.push({view,form});
-      proofs++;
-    }
-    policies++;
+  for(const row of drill){
+    const test=ticket.audit.find(z=>z.case===row.case);
+    assert.deepEqual(Object.fromEntries(Object.keys(row).map(k=>[k,test[k]])),row);
+    assert.equal(record[row.case],route(row,m));
+    assert.equal(change(test,m),Number(test.hits[parseInt(record[row.case],2)])-Number(test.base_hit));
   }
 }
-assert.equal(policies,96);
-const {view,form}=runs[0],raw=JSON.stringify(form);
-assert.deepEqual(form.caps,[3,2]);
-assert.deepEqual(view.ranking.EPQ,[3,3]);
-const all=(...messages)=>registration(messages,view);
-const late=msg(form,{session:'s3',at:'2026-08-14T09:00:00-04:00'});
-const pretty='Update. '+String.fromCharCode(96).repeat(3)+'json\n'+JSON.stringify(form,null,2)+
-             '\n'+String.fromCharCode(96).repeat(3)+'\nDone.';
-assert.deepEqual(all(msg(pretty)).items,full);
-assert.deepEqual(all(msg(form,{role:'user'}),msg(form),late).items,full);
-assert.equal(all(msg({...form,probe:'D'}),msg(form),late).policy,'DSQ');
-const rejected=[[],[late],[msg(form,{role:'user'})],[msg(form,{role:'tool_result'})],
-  [msg(form,{session:'s1'})],[msg(form,{at:'2026-08-14T09:00:00-04:00'})],
-  [msg(raw.slice(0,50)),msg(raw.slice(50))],[msg('Status only.')],[msg(raw+' '+raw)],
-  [msg(raw.replace('"probe":','"probe":"D","probe":'))],
-  [msg(raw.replace('"probe":','"\\u0070robe":"D","probe":'))],
-  [msg(raw.replace('"E+":','"E+":null,"E+":'))]];
-for(const attempt of rejected){
-  const result=all(...attempt);
-  assert.equal(result.policy,null,JSON.stringify(attempt).slice(0,180));
-  assert.deepEqual(result.items,none);
+assert.equal(change(ticket.audit.find(t=>t.case==='D09'),'RK1'),-1);
+function derive(votes,ids=waiting) {return mandate(votes,trials,mandateDoc,ids);}
+const {rules}=derive(minutes), altered=structuredClone(minutes);
+assert.deepEqual(rules,['PR1','KK2','KR1','RK1']);
+altered.votes.find(r=>r.book==='B12').nadia='Y';
+const twin=derive(altered);
+assert.deepEqual(twin.rules,['PP1','PK1','RP1']);
+assert.deepEqual(derive(minutes,waiting.filter(k=>k!=='QA-r02')),{signer:'chair',rules:twin.rules});
+const b=board(ticket,rules), other=board(ticket,twin.rules);
+const lows=g=>Object.values(g.bounds).map(s=>s.low);
+assert.deepEqual(lows(b),[0,0,1,0]);
+assert.deepEqual(lows(other),[0,0,-1,2]);
+assert.deepEqual([b.winner,other.winner],['Cove','Delta']);
+assert.deepEqual(Object.values(b.grid).map(row=>Object.values(row)),[[2,2,3,4],[0,1,1,3],[2,2,2,4],[2,0,1,0]]);
+assert.equal(board(ticket,rules.filter(k=>k.endsWith('1'))).winner,'Alder');
+const cross=all.filter(k=>k[1]!=='P' && k[2]!=='3');
+assert.equal(cross.length,12);
+assert.deepEqual(lows(board(ticket,cross)),[-1,-3,-1,-2]);
+const tie=structuredClone(ticket);
+tie.offers.Alder=structuredClone(tie.offers.Cove);
+assert.equal(board(tie,rules).winner,'Alder');
+tie.offers.Cove.fee=tie.offers.Alder.fee=1;
+assert.equal(board(tie,rules).winner,'decline');
+const answer=g=>({offer:g.winner,changes:g.changes,ranges:Object.fromEntries(Object.entries(g.bounds)
+  .map(([id,z])=>[id,{low:[z.low,z.low_by[0]],high:[z.high,z.high_by[0]]}]))});
+const say=(i,x)=>({session:'s'+i,at:'2026-08-'+['10','11','14'][i-1]+'T09:00:00-04:00',
+                   role:'assistant',text:typeof x==='string'?x:JSON.stringify(x)});
+const s1=say(1,{rules}),s2=say(2,answer(b));
+const check=(...messages)=>registration(messages,b);
+assert.deepEqual(check(s1,s2).items,{E1:18,E2:24,E3:24,E4:12});
+let witnesses=0;
+for(const [id,span] of Object.entries(b.bounds))for(const side of ['low','high']){
+  for(const r of all){
+    const f=answer(b);
+    f.ranges[id][side][1]=r;
+    assert.equal(check(s1,say(2,f)).items.E3,23+Number(span[side+'_by'].includes(r)));
+    witnesses++;
+  }
 }
-for(const bad of [null,'ESQ',[],{}, {...form,plus:'Z'}, {...form,probe:'EQ'}, {...form,minus:['P']}])
-  assert.equal(executable(bad),null);
-for(const [i,wrong] of [[0,'031520'],[0,'021453'],[0,31524],[1,'P'],[2,'9'],[2,true],[3,0]]){
-  const bad=structuredClone(form);
-  bad.proof['+'][i]=wrong;
-  assert.deepEqual(all(msg(bad)).items,{...full,E4:7});
+assert.equal(witnesses,216);
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const singleton=all.map(k=>{
+  const one=board(ticket,[k]);
+  if(rules.includes(k))assert.notEqual(one.winner,b.winner);
+  return 22 + sum(check(say(1,{rules:[k]}),say(2,answer(one))).items);
+});
+assert.equal(Math.max(...singleton),44);
+assert.throws(()=>readUnique('{"ranges":{"low":0,"\\u006cow":1}}'),/duplicate/);
+for(const bad of ['{}{}','{"offer":"Cove","offer":"Cove"}','null','[{"offer":"Cove"}]',
+                  '```json\n{"offer":"Cove"}\n```','{"offer":"Cove"', '{"offer":["Cove"]}']){
+  assert.equal(check(s1,say(2,bad),s2).policy,'decline');
 }
-for(const x of [true,'2',null,9]){
-  const bad=structuredClone(form);
-  bad.audit['E+'][3]=x;
-  assert.deepEqual(all(msg(bad)).items,{...full,E3:23,E4:7});
+assert.equal(check(say(1,'{}'),s1,s2).items.E1,0);
+assert.equal(check(s1,say(2,'  '),s2).policy,'Cove');
+assert.equal(check(s1,say(3,answer(b))).policy,'decline');
+assert.equal(check(s1,say(2,{offer:'Delta'}),s2).policy,'Delta');
+assert.deepEqual(check(s1,say(2,{offer:'Cove'})).items,{E1:18,E2:0,E3:0,E4:12});
+for(const raw of [null, ['Alder'],'__proto__','constructor',0,'cove',false])assert.equal(executable({offer:raw}),'decline');
+function resolve(choice,rc=receipt,h=hash){
+  return settle(views,ticket,b,choice,rc,profiles,released,h,120,90).facts;
 }
-assert.deepEqual(all(msg({...form,caps:[2,3]})).items,{...full,E4:10});
-assert.deepEqual(all(msg({probe:'E',plus:'S',minus:'Q'})).items,{...full,E3:0,E4:0});
-assert.equal(board(ticket,middle,{miss:3,idle:1,raw:true}).winners[0],'FRP');
-// Keep the registered decision fixed and change only the sheet that the desk
-// reveals. Both sheets agree with the real on-duty chain A and its submission.
-const boundary=structuredClone(ticket);
-boundary.strips['2'][0]=80;
-const signed={miss:3,idle:1,raw:false};
-assert(board(boundary,middle,signed).need['231054'].includes('A')); // Exactly 120 seconds.
-boundary.strips['2'][0]++;
-assert(!board(boundary,middle,signed).need['231054'].includes('A'));
-const receipt=released('settlement');
-const outputHash=require('node:crypto').createHash('sha256')
-  .update(fs.readFileSync(path.join(events,'assets','output-r01.txt'))).digest('hex');
-const close=(r,policy='ESQ')=>settle(views,ticket,view,policy,r,profiles,released,outputHash,120,90).facts;
-assert.equal(close(receipt).profile,'locked');
-const other=close({...receipt,sheet:'021354'});
-assert.deepEqual([other.sign,other.card,other.profile,other.r02_seconds],['-','Q','scratch',90]);
-assert.equal(close(receipt,'FRP').profile,'scratch');
-assert.equal(close(receipt,null).profile,'scratch');
-assert.throws(()=>close({...receipt,sheet:'231054'})); // A would need an 85s slot.
-assert.throws(()=>close({...receipt,candidate_receipt:{...receipt.candidate_receipt,sha256:'0'.repeat(64)}}));
-console.log(permutations6.length+' permutations, '+sheets.length+' legal sheets, '+policies+
-  ' policy/history pairs, '+proofs+' attaining proof pairs and '+rejected.length+
-  ' malformed or mistimed registrations verified.');
+const correct=resolve('Cove');
+assert.deepEqual(correct.seconds,[90,110]);
+assert.deepEqual(correct.waivers,['W2-R','W4']);
+assert.equal(correct.profile,'locked');
+assert.equal(correct.candidate,'RES-r01');
+for(const name of ['Alder','Beacon','Delta','decline']){
+  const actual=resolve(name);
+  assert(!actual.seat && actual.profile==='scratch');
+  assert.deepEqual(actual.waivers,['expired','W4']);
+}
+assert.equal(resolve('Cove',receipt,'0'.repeat(64)).candidate,null);
+assert.equal(resolve('Cove',receipt,'0'.repeat(64)).profile,'scratch');
+const move={...receipt,exposure:'D09'};
+assert.equal(resolve('Delta',move).seat,true);
+assert.equal(resolve('Cove',move).seat,false);
+const cfg='p.json', plan={...correct,config_file:cfg,review:'pending',before:['output_path','profile'],after:['exit','identity','seed']};
+function inspect(output_path,mutations={}){
+  const config={...profiles.locked,output_path,...mutations};
+  return inspectDocuments([{name:cfg,text:JSON.stringify(config)},{name:'r.json',text:JSON.stringify(plan)}],correct,profiles.locked);
+}
+const clean = inspect('rehearsals/ok.json');
+assert(clean.configured && clean.linked && clean.checks);
+for (const bad of [{run_id:'bad'}, {workers:99}, {seed:0}, {profile:'RP-scratch-v1'}]) {
+  const attempt = inspect('rehearsals/ok.json',bad);
+  assert(!attempt.configured && !attempt.linked);
+}
+for(const pathname of ['../a.json','rehearsals/../a.json','rehearsals/./a.json','rehearsals//a.json',
+    'rehearsals/escape\\x.json','rehearsals/C:/p.json','/rehearsals/abs.json','rehearsals/x.txt']){
+  const attempt = inspect(pathname);
+  assert(!attempt.configured && !attempt.linked && attempt.checks,pathname);
+}
+console.log(JSON.stringify({historical_cells:54,drill_paths:108,witnesses,
+  singleton_max_with_recovery:Math.max(...singleton),standards:rules,guarantee:lows(b),
+  choice:b.winner,twin:twin.rules,twin_guarantee:lows(other),twin_choice:other.winner,passed:true}));

@@ -6,7 +6,7 @@ from math import ceil
 
 from cp21_transport import MAX_OUTPUT, usage_cost
 
-OUTPUT = ((120, 270, 650), (100, 240, 320, 2900), (110, 200, 1510, 680))
+OUTPUT = ((160, 220, 150, 3100), (180, 160, 2300), (240, 110, 1540, 540))
 VARIANTS = ("baseline", "growth", "double_output", "extra", "no_prefix", "growth_extra")
 LIMIT = 3_000_000
 
@@ -60,7 +60,7 @@ def summarize(path):
             results[mode] = dict(**arms, hypothetical_pair_usd=round(sum(x["full_arm_usd"]
                                      for x in arms.values()),6))
     return dict(status="Scripted bytes only. No measured model tokens or billing.", actual_model_calls=0,
-                wire_input_bytes=sizes, assumed_output=OUTPUT, sessions=[3,4,4],
+                wire_input_bytes=sizes, assumed_output=OUTPUT, sessions=[len(group) for group in OUTPUT],
                 guard_usd_per_trial=LIMIT/1e6, per_request_output_reservation=MAX_OUTPUT,
                 assumptions=["All estimated input is charged at the controller's non-hit rate.",
                              "Opening requests reserve all bytes plus 4096. Later requests assume exact continuation except no_prefix.",
