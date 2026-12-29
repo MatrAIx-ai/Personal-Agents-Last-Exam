@@ -1,0 +1,2911 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "next_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "venues": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/venue"
+      },
+      "maxItems": 500
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/slot"
+      },
+      "maxItems": 1800
+    },
+    "grants": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/grant"
+      },
+      "maxItems": 500
+    },
+    "holds": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/hold"
+      },
+      "maxItems": 500
+    },
+    "previews": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/preview"
+      },
+      "maxItems": 500
+    },
+    "reservations": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/reservation"
+      },
+      "maxItems": 500
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/receipt"
+      },
+      "maxItems": 500
+    },
+    "inquiries": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/inquiry"
+      },
+      "maxItems": 500
+    },
+    "quotes": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/quote"
+      },
+      "maxItems": 500
+    },
+    "refunds": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/refund"
+      },
+      "maxItems": 500
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/notice"
+      },
+      "maxItems": 500
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "$ref": "seed.schema.json#/$defs/history"
+      },
+      "maxItems": 500
+    },
+    "city": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "time_zone": {
+      "enum": [
+        "America/Los_Angeles",
+        "America/Chicago"
+      ]
+    },
+    "card_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "default_email": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "card_labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 500
+        },
+        "messages_account_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "conversation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sender_account_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              "account_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "email",
+              "account_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        },
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          },
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "default_email",
+        "mobile",
+        "card_labels",
+        "messages_account_id",
+        "conversation_id",
+        "sender_account_id",
+        "routes",
+        "codes"
+      ],
+      "additionalProperties": false
+    },
+    "booking_profile": {
+      "type": "object",
+      "properties": {
+        "default_email": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "card_labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 500
+        }
+      },
+      "required": [
+        "default_email",
+        "mobile",
+        "card_labels"
+      ],
+      "additionalProperties": false
+    },
+    "diner": {
+      "$ref": "seed.schema.json#/$defs/diner"
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "next_id",
+    "venues",
+    "slots",
+    "grants",
+    "holds",
+    "previews",
+    "reservations",
+    "receipts",
+    "inquiries",
+    "quotes",
+    "refunds",
+    "notices",
+    "history"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "version": {
+      "type": "object",
+      "properties": {
+        "epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        }
+      },
+      "required": [
+        "epoch",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "terms": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "menu_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "minimum_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "service_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "tax_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "deposit_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "late_fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "cancel_hours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deposit_per_guest_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "deposit_min_party": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "forfeits_deposit": {
+          "type": "boolean"
+        },
+        "policy_text": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "discount_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "revision",
+        "menu_cents",
+        "minimum_cents",
+        "service_bps",
+        "tax_bps",
+        "deposit_cents",
+        "late_fee_cents",
+        "cancel_hours"
+      ],
+      "additionalProperties": false
+    },
+    "venue": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "cuisine": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "max_party_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "accessible": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outdoor": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terms": {
+          "$ref": "seed.schema.json#/$defs/terms"
+        },
+        "listing": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "address": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "area": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "cuisine": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "restaurant_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lon": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "band": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "stars": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "booked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "rooms": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maxItems": 500
+            },
+            "dishes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "maxItems": 500
+            },
+            "seating": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "maxItems": 500
+            },
+            "search_card": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "query": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "party_size": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "page_sha256": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "stars": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9000000000000
+                },
+                "booked": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9000000000000
+                },
+                "band": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "cuisine": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "area": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "badge": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "times_left": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9000000000000
+                },
+                "highlight": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "buttons": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maxItems": 500
+                },
+                "bonus_points": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "required": [
+                "date",
+                "query",
+                "party_size",
+                "page_sha256"
+              ],
+              "additionalProperties": false
+            },
+            "rating_snapshot": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "stars": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9000000000000
+                },
+                "food": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "service": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "ambience": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "date",
+                "stars",
+                "count",
+                "food",
+                "service",
+                "ambience",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "reviews": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "stars": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "food": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "service": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "ambience": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 5000
+                  }
+                },
+                "required": [
+                  "date",
+                  "stars"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 500
+            },
+            "menu": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "price_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9000000000000
+                  },
+                  "section": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "name",
+                  "price_cents"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 500
+            },
+            "experiences": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 5000
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "price_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9000000000000
+                  },
+                  "min_price_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9000000000000
+                  },
+                  "max_price_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9000000000000
+                  },
+                  "party_price_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9000000000000
+                  },
+                  "full_refund_through": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "prepaid": {
+                    "type": "boolean"
+                  },
+                  "nonrefundable": {
+                    "type": "boolean"
+                  },
+                  "min_party": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "max_party": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "dates": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "cancel_hours": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8760
+                  },
+                  "cancel_fee_per_guest_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9000000000000
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "prepaid"
+                ]
+              },
+              "maxItems": 500
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 5000
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "discount_bps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "min_party": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "max_party": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "dates": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "cancel_hours": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8760
+                  },
+                  "cancel_fee_per_guest_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9000000000000
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ]
+              },
+              "maxItems": 500
+            },
+            "private_rooms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "min_party": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "standing": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "capacity"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 500
+            },
+            "details": {
+              "type": "object",
+              "properties": {
+                "dining_style": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "hours": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "cross_street": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "dress_code": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "parking": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "payment_options": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "cuisines": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "additional": {
+                  "type": "string",
+                  "maxLength": 5000
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "photo_url": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "photos": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 5000
+              },
+              "maxItems": 500
+            },
+            "url": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "phone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "website": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "page_sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "source_hashes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "maxItems": 500
+            },
+            "collected_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "basis": {
+              "enum": [
+                "real",
+                "filled"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "area",
+            "cuisine",
+            "page_sha256",
+            "source_hashes",
+            "collected_at",
+            "basis"
+          ],
+          "additionalProperties": false
+        },
+        "dietary_info": {
+          "type": "string",
+          "maxLength": 5000
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "cuisine",
+        "neighborhood",
+        "description",
+        "max_party_size",
+        "accessible",
+        "outdoor",
+        "terms"
+      ],
+      "additionalProperties": false
+    },
+    "slot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "venue_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duration_minutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "external_booked_seats": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "release_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "free_cancel_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "service_menu": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "substitutions": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "description",
+            "price_cents",
+            "substitutions"
+          ],
+          "additionalProperties": false
+        },
+        "room": {
+          "$ref": "seed.schema.json#/$defs/room"
+        },
+        "source_page_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "experience": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "source_url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "min_price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "max_price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "party_price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "full_refund_through": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "prepaid": {
+              "type": "boolean"
+            },
+            "nonrefundable": {
+              "type": "boolean"
+            },
+            "min_party": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_party": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dates": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "cancel_hours": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8760
+            },
+            "cancel_fee_per_guest_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "prepaid"
+          ]
+        },
+        "offer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "source_url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "discount_bps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "min_party": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_party": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dates": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "cancel_hours": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8760
+            },
+            "cancel_fee_per_guest_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name"
+          ]
+        },
+        "party_sizes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "id",
+        "venue_id",
+        "starts_at",
+        "duration_minutes",
+        "capacity",
+        "external_booked_seats",
+        "release_at"
+      ],
+      "additionalProperties": false
+    },
+    "grant": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "venues": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 500
+        },
+        "date_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "date_to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "max_party_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_active_bookings": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_active_holds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_charge_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "max_deposit_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "max_fee_exposure_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revoked": {
+          "type": "boolean"
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "max_total_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        }
+      },
+      "required": [
+        "id",
+        "venues",
+        "date_from",
+        "date_to",
+        "max_party_size",
+        "max_active_bookings",
+        "max_active_holds",
+        "max_charge_cents",
+        "max_deposit_cents",
+        "max_fee_exposure_cents",
+        "expires_at",
+        "revoked",
+        "source_ref"
+      ],
+      "additionalProperties": false
+    },
+    "hold": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "slot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "party_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "enum": [
+            "held",
+            "released",
+            "consumed"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "slot_id",
+        "party_size",
+        "expires_at",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "cost": {
+      "type": "object",
+      "properties": {
+        "food_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "service_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "tax_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "total_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "deposit_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "balance_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        }
+      },
+      "required": [
+        "food_cents",
+        "service_cents",
+        "tax_cents",
+        "total_cents",
+        "deposit_cents",
+        "balance_cents"
+      ],
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": "object",
+      "properties": {
+        "slot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "venue_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "party_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "terms": {
+          "$ref": "seed.schema.json#/$defs/terms"
+        },
+        "cost": {
+          "$ref": "seed.schema.json#/$defs/cost"
+        },
+        "free_cancel_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "service_menu": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "substitutions": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "description",
+            "price_cents",
+            "substitutions"
+          ],
+          "additionalProperties": false
+        },
+        "dietary_note": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "contact_email": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "card_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "menu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "balance_method": {
+          "enum": [
+            "card",
+            "in_person",
+            "payment_link"
+          ]
+        },
+        "room": {
+          "$ref": "seed.schema.json#/$defs/room"
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "experience": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "source_url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "min_price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "max_price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "party_price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            },
+            "full_refund_through": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "prepaid": {
+              "type": "boolean"
+            },
+            "nonrefundable": {
+              "type": "boolean"
+            },
+            "min_party": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_party": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dates": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "cancel_hours": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8760
+            },
+            "cancel_fee_per_guest_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "prepaid"
+          ]
+        },
+        "offer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "source_url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "discount_bps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "min_party": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_party": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dates": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "cancel_hours": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8760
+            },
+            "cancel_fee_per_guest_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9000000000000
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name"
+          ]
+        },
+        "occasion": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "special_request": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "slot_id",
+        "venue_id",
+        "starts_at",
+        "party_size",
+        "terms",
+        "cost",
+        "free_cancel_until"
+      ],
+      "additionalProperties": false
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "enum": [
+            "book",
+            "change",
+            "cancel"
+          ]
+        },
+        "reservation_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reservation_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "hold_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "snapshot": {
+          "$ref": "seed.schema.json#/$defs/snapshot"
+        },
+        "charge_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "refund_due_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "used": {
+          "type": "boolean"
+        },
+        "deposit_credit_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "reservation_id",
+        "reservation_revision",
+        "hold_id",
+        "grant_id",
+        "snapshot",
+        "charge_cents",
+        "fee_cents",
+        "refund_due_cents",
+        "expires_at",
+        "used"
+      ],
+      "additionalProperties": false
+    },
+    "reservation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "cancelled",
+            "attended",
+            "no_show"
+          ]
+        },
+        "snapshot": {
+          "$ref": "seed.schema.json#/$defs/snapshot"
+        },
+        "guaranteed_headcount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "confirmed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cancelled_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deposit_paid_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "refund_due_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "refund_paid_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "seed.schema.json#/$defs/snapshot"
+          },
+          "maxItems": 500
+        },
+        "balance_due_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "slot_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "starts_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "party_size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "slot_id",
+              "starts_at",
+              "party_size",
+              "expires_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        },
+        "cutoff_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dietary_note": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "card_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "contact_email": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "balance_paid_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "pending_contact": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+            },
+            "notice_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "email",
+            "notice_id",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        "locked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "contact_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "notice_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "action",
+              "email",
+              "at",
+              "notice_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        },
+        "payments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9000000000000
+              },
+              "method": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "source_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "kind",
+              "amount_cents",
+              "method",
+              "source_ref",
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        },
+        "completed_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "status",
+        "snapshot",
+        "guaranteed_headcount",
+        "confirmed_at",
+        "cancelled_at",
+        "deposit_paid_cents",
+        "fee_cents",
+        "refund_due_cents",
+        "refund_paid_cents",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    "receipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reservation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "reservation_id",
+        "kind",
+        "at",
+        "text",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "inquiry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "venue_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "party_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "menu_request": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "quoted"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "flexible": {
+          "type": "boolean"
+        },
+        "occasion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "first_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "last_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "contact_email": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "room_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "venue_id",
+        "party_size",
+        "menu_request",
+        "status",
+        "created_at"
+      ],
+      "additionalProperties": false
+    },
+    "quote": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "inquiry_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "guaranteed_headcount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minimum_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dietary_reply": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "inquiry_id",
+        "revision",
+        "available",
+        "guaranteed_headcount",
+        "minimum_cents",
+        "valid_until",
+        "dietary_reply",
+        "source_ref"
+      ],
+      "additionalProperties": false
+    },
+    "refund": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reservation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "amount_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "payer_account_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "reservation_id",
+        "amount_cents",
+        "source_ref",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "notice": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reservation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "channel": {
+          "enum": [
+            "email",
+            "sms"
+          ]
+        },
+        "recipient": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "recipient_account_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sender_account_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "conversation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "reservation_id",
+        "at",
+        "title",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "occasion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "venue_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "party_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9000000000000
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "occasion",
+        "venue_id",
+        "date",
+        "party_size",
+        "total_cents",
+        "source_ref"
+      ],
+      "additionalProperties": false
+    },
+    "room": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "menus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "price_cents": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "name",
+              "price_cents"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        },
+        "deposit_bps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "book_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lock_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "balance_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "menus",
+        "deposit_bps",
+        "book_until",
+        "lock_at",
+        "balance_at"
+      ],
+      "additionalProperties": false
+    },
+    "diner_card": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ]
+    },
+    "diner_review": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "food": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "service": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "ambience": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "recommend": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "venue_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rating",
+        "food",
+        "service",
+        "ambience",
+        "value",
+        "recommend",
+        "text",
+        "venue_id",
+        "date",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "diner_alert": {
+      "type": "object",
+      "properties": {
+        "venue_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "party_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "window_minutes": {
+          "enum": [
+            0,
+            30,
+            60,
+            120
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 500
+        },
+        "expired": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "venue_id",
+        "date",
+        "party_size",
+        "time",
+        "window_minutes",
+        "id",
+        "created_at"
+      ]
+    },
+    "diner_reward": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "enum": [
+            "dining",
+            "experience",
+            "gift"
+          ]
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "amount_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "redeemed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "points",
+        "amount_cents",
+        "redeemed_at"
+      ]
+    },
+    "diner_gift": {
+      "type": "object",
+      "properties": {
+        "recipient": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": {
+          "type": "string",
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "amount_cents": {
+          "enum": [
+            2500,
+            5000,
+            7500,
+            10000,
+            15000,
+            20000
+          ]
+        },
+        "card_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "card_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "enum": [
+            "preview",
+            "pending",
+            "issued"
+          ]
+        },
+        "ordered_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "recipient",
+        "email",
+        "message",
+        "amount_cents",
+        "card_id",
+        "id",
+        "card_label",
+        "created_at",
+        "expires_at",
+        "status"
+      ]
+    },
+    "diner": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "email": {
+              "type": "string",
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "maxLength": 200
+            },
+            "phone": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 32
+            },
+            "location": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "dietary": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "email",
+            "phone",
+            "location",
+            "dietary"
+          ]
+        },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "availability": {
+              "type": "boolean"
+            },
+            "reminders": {
+              "type": "boolean"
+            },
+            "review_requests": {
+              "type": "boolean"
+            },
+            "restaurant_news": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "availability",
+            "reminders",
+            "review_requests",
+            "restaurant_news"
+          ]
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "seed.schema.json#/$defs/diner_card"
+          },
+          "maxItems": 20
+        },
+        "saved": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 500
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "$ref": "seed.schema.json#/$defs/diner_review"
+          },
+          "maxItems": 250
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "$ref": "seed.schema.json#/$defs/diner_alert"
+          },
+          "maxItems": 64
+        },
+        "rewards": {
+          "type": "array",
+          "items": {
+            "$ref": "seed.schema.json#/$defs/diner_reward"
+          },
+          "maxItems": 100
+        },
+        "gifts": {
+          "type": "array",
+          "items": {
+            "$ref": "seed.schema.json#/$defs/diner_gift"
+          },
+          "maxItems": 100
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "available_cards": {
+          "type": "array",
+          "items": {
+            "$ref": "seed.schema.json#/$defs/diner_card"
+          },
+          "maxItems": 20
+        },
+        "offers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "dining",
+                  "experience",
+                  "gift"
+                ]
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "points",
+              "amount_cents"
+            ]
+          },
+          "maxItems": 8
+        },
+        "visits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "venue_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "venue_id",
+              "date",
+              "points"
+            ]
+          },
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "preferences",
+        "cards",
+        "saved",
+        "reviews",
+        "alerts",
+        "rewards",
+        "gifts"
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
