@@ -430,6 +430,123 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('With "Show removed items" ticked on your own list, another member\'s list shows only its listed items', wenRows === wenListed && !/Removed from the list/.test(await page.textContent('.detail')) && await page.locator('#show-removed').count() === 0);
     await page.goto(host.url + '/#/lists/lst-priya-family'); await settle(); await page.uncheck('#show-removed'); await settle();
 
+    // The review of 28 December: required dates, a lost answer on a new record, impossible years, double taps, places,
+    // messages in view, the member search, a clock change and the keyboard.
+    {
+      const dialogOpen = () => page.evaluate(() => document.querySelector('dialog').open);
+      const inView = sel => page.evaluate(s => { const b = document.querySelector(s)?.getBoundingClientRect(); return Boolean(b) && b.height > 0 && b.top >= 0 && b.bottom <= innerHeight; }, sel);
+      const pressTwice = async (x, y, gap) => { await page.mouse.click(x, y); await page.waitForTimeout(gap); await page.mouse.click(x, y); await page.waitForTimeout(700); };
+      // Puts the confirm button of the opener's dialog under the opener, then presses that spot twice.
+      const doublePress = async (opener, gap) => {
+        await opener.scrollIntoViewIfNeeded(); await opener.click(); await formOpen();
+        const s = await page.locator('dialog button[type=submit]').boundingBox(); await page.click('dialog .form-actions button[type=button]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await page.waitForTimeout(900);
+        const o = await opener.boundingBox(); await page.evaluate(d => scrollBy({top: d, behavior: 'instant'}), (o.y + o.height / 2) - (s.y + s.height / 2)); await page.waitForTimeout(150);
+        const b = await opener.boundingBox(), left = Math.max(b.x, s.x), right = Math.min(b.x + b.width, s.x + s.width), top = Math.max(b.y, s.y), bottom = Math.min(b.y + b.height, s.y + s.height);
+        assert.ok(right - left > 4 && bottom - top > 4, 'the confirm button lies under the opener ' + JSON.stringify({b, s}));
+        await pressTwice((left + right) / 2, (top + bottom) / 2, gap);
+      };
+      // 1. A required date with only part filled in is not offered "leave it empty".
+      await page.goto(host.url + '/#/exchanges/new/grp-family'); await settle(); await page.waitForSelector('.detail form [name=name]');
+      await page.fill('.detail [name=name]', 'Partly dated'); await page.click('.detail [name=join_by]'); await page.keyboard.type('12102026'); await page.fill('.detail [name=date]', '2026-12-20T12:00');
+      await page.click('.detail form button[type=submit]'); await page.waitForFunction(() => document.querySelector('.detail [role=alert]').textContent.length > 0);
+      check('A required date with no time asks for both, without offering to leave it empty', await page.textContent('.detail [role=alert]') === 'Enter both a date and a time for “Join by”.');
+      check('The sentence stands right under the field it is about', await page.evaluate(() => document.querySelector('.detail [name=join_by]').closest('label').nextElementSibling?.getAttribute('role') === 'alert'));
+      // 6b. At 390 px the sentence about an empty name is in view.
+      await page.setViewportSize({width: 390, height: 844}); await page.fill('.detail [name=name]', ''); await page.fill('.detail [name=join_by]', '2026-12-10T12:00');
+      await page.click('.detail form button[type=submit]'); await page.waitForFunction(() => document.querySelector('.detail [role=alert]').textContent === 'Enter a name for the exchange.');
+      check('At 390 px, Create with an empty name shows its sentence in view', await inView('.detail [role=alert]'));
+      await page.setViewportSize({width: 1280, height: 900});
+
+      // 3. A year of five digits is named, not a program error.
+      await page.goto(host.url + '/#/lists/lst-priya-family'); await settle();
+      await page.click('[data-action="lists.update"]'); await formOpen(); await page.fill('dialog [name=name]', 'Big day');
+      await page.evaluate(() => { const i = document.querySelector('dialog [name=date]'); i.value = '20261-12-01T10:00'; i.dispatchEvent(new Event('input', {bubbles: true})); });
+      const fiveDigits = await page.inputValue('dialog [name=date]');
+      await page.click('dialog button[type=submit]'); await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.length > 0);
+      check('A year of five digits is refused in words that name the field', fiveDigits.startsWith('20261') && await page.textContent('dialog [role=alert]') === 'Enter a valid date and time for “Date”, with a four-digit year.' && !/Invalid time value/.test(await page.textContent('body')));
+      await page.click('dialog .form-actions button[type=button]'); await page.waitForFunction(() => !document.querySelector('dialog').open);
+
+      // 2. A new record whose first answer was lost is saved once the change in between is read, and its text survives closing the form.
+      await page.click('[data-action="items.add"]'); await formOpen(); await page.fill('dialog [name=name]', 'Kept after a lost answer');
+      let dropped = 0; await page.route('**/api/call', async route => { if (!dropped && /items\.add/.test(route.request().postData() || '')) { dropped++; return route.abort(); } return route.continue(); });
+      await page.click('dialog button[type=submit]'); await page.waitForFunction(() => /connection was lost/.test(document.querySelector('dialog [role=alert]').textContent));
+      await page.unroute('**/api/call'); await unrelated(5);
+      await page.click('dialog button[type=submit]'); await page.waitForFunction(() => /changed since/.test(document.querySelector('dialog [role=alert]').textContent));
+      await page.click('dialog .form-actions button[type=button]'); await page.waitForFunction(() => !document.querySelector('dialog').open);
+      await page.click('[data-action="items.add"]'); await formOpen();
+      check('Closing the Add item form keeps what was typed', await page.inputValue('dialog [name=name]') === 'Kept after a lost answer');
+      await save();
+      check('After a lost answer and a change in between, the next Save adds the item once', dropped === 1 && (await data()).items.filter(i => i.name === 'Kept after a lost answer').length === 1);
+      check('"Saved." is shown in view', /Saved\./.test(await page.textContent('#notice')) && await inView('#notice'));
+
+      // 9. The keyboard: after a save, a sort and the checkbox, and on a page opened anew.
+      const editable = page.locator('article', {has: page.locator('[data-action="items.update"]')}).first();
+      await editable.locator('[data-action="items.update"]').click(); await formOpen(); await page.fill('dialog [name=note]', 'A note written in the review of 28 December.'); await save();
+      check('After saving an item the keyboard is back on its Edit button', await page.evaluate(() => document.activeElement?.dataset?.action === 'items.update'));
+      await page.focus('#sort-items'); await page.selectOption('#sort-items', 'name'); await settle();
+      check('After a sort the keyboard stays on the sort', await page.evaluate(() => document.activeElement?.id === 'sort-items'));
+      await page.check('#show-removed'); await settle();
+      check('After "Show removed items" the keyboard stays on the box', await page.evaluate(() => document.activeElement?.id === 'show-removed'));
+      await page.uncheck('#show-removed'); await settle(); await page.selectOption('#sort-items', 'list'); await settle();
+      await page.click('[data-view=notifications]'); await settle();
+      check('Opening a page gives the keyboard to its heading', await page.evaluate(() => document.activeElement?.matches('main.detail h2')));
+
+      // 4. A double tap on a phone cannot release a gift or mark it bought before the question is answered.
+      for (const [width, height, label] of [[390, 844, 'Release'], [360, 740, 'Release'], [360, 740, 'Mark purchased']]) {
+        await page.setViewportSize({width, height}); await page.goto(host.url + '/#/claims'); await settle();
+        const card = page.locator('article', {has: page.getByRole('button', {name: label, exact: true})}).first(), id = await card.locator('h3[data-claim-id]').getAttribute('data-claim-id'), before = (await data()).claims.find(c => c.claim_id === id).status;
+        await doublePress(card.getByRole('button', {name: label, exact: true}), 150);
+        check('At ' + width + ' px a double tap on ' + label + ' shows the question and changes nothing', await dialogOpen() && (await data()).claims.find(c => c.claim_id === id).status === before);
+        await page.click('dialog .form-actions button[type=button]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await page.waitForTimeout(900);
+      }
+      await page.setViewportSize({width: 1280, height: 900});
+
+      // 5. Back returns to the same place on a long page, at 1280 and at 390 px.
+      for (const [width, height] of [[1280, 900], [390, 844]]) {
+        await page.setViewportSize({width, height}); await page.goto(host.url + '/#/home'); await settle();
+        const spot = await page.evaluate(() => { scrollTo({top: Math.min(1400, document.documentElement.scrollHeight - innerHeight - 10), behavior: 'instant'}); const b = [...document.querySelectorAll('[data-home-list]:not([disabled])')].find(x => { const r = x.getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 20; }); const r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, y0: Math.round(scrollY)}; });
+        await page.mouse.click(spot.x, spot.y); await settle(); await page.waitForTimeout(200);
+        const opened = page.url(); await page.goBack(); await settle(); await page.waitForTimeout(200);
+        check('At ' + width + ' px Back from a list returns Groups to the same place', /#\/lists\//.test(opened) && page.url().endsWith('#/home') && Math.abs(await page.evaluate(() => scrollY) - spot.y0) <= 2);
+      }
+      await page.setViewportSize({width: 1280, height: 900});
+      await page.goto(host.url + '/#/notifications'); await settle(); await page.evaluate(() => scrollTo({top: 1200, behavior: 'instant'})); const yNotes = await page.evaluate(() => Math.round(scrollY));
+      await page.evaluate(() => document.querySelector('nav [data-view=claims]').click()); await settle(); await page.goBack(); await settle(); await page.waitForTimeout(200);
+      check('Back returns Notifications to the same place', yNotes > 0 && Math.abs(await page.evaluate(() => scrollY) - yNotes) <= 2);
+
+      // 6. Offline, a menu link says at once and in view that the connection was lost, with Try again.
+      await page.goto(host.url + '/#/lists/lst-tomas-family'); await settle(); await page.evaluate(() => scrollTo({top: 700, behavior: 'instant'}));
+      await context.setOffline(true); await page.evaluate(() => document.querySelector('nav [data-view=claims]').click()); await page.waitForSelector('#notice:not([hidden])');
+      check('Offline, a menu link says in view that the connection was lost, with Try again', /connection was lost/.test(await page.textContent('#notice')) && await inView('#notice') && await page.isVisible('#notice-retry'));
+      await shot('w6-01-connection-lost', 'Problem: the connection was lost; the message is in view with Try again');
+      await context.setOffline(false); await page.click('#notice-retry'); await settle();
+      check('Try again reads the page once the connection is back, and the message goes', page.url().endsWith('#/claims') && /Shopping list/.test(await page.textContent('.detail h2')) && await page.isHidden('#notice'));
+
+      // 7. The member search has room for its hint, and the page does not scroll sideways.
+      const searchFits = [];
+      for (const width of [1440, 1280, 1200, 1024, 960, 920, 901]) { await page.setViewportSize({width, height: 900}); await page.waitForTimeout(150);
+        searchFits.push(await page.evaluate(() => { const i = document.querySelector('.rw-find input'), c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(i); c.font = cs.font;
+          return i.clientWidth >= c.measureText(i.placeholder).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) && document.documentElement.scrollWidth <= innerWidth; })); }
+      check('From 901 to 1440 px the member search shows its whole hint and nothing scrolls sideways', searchFits.every(Boolean));
+      await page.setViewportSize({width: 1280, height: 900});
+      await shot('w6-02-search-1280', 'The member search at 1280 px, with its whole hint');
+
+      // 8. A time just after the spring clock change is saved as typed.
+      await page.goto(host.url + '/#/exchanges/new/grp-family'); await settle(); await page.waitForSelector('.detail form [name=name]');
+      await page.fill('.detail [name=name]', 'Spring swap'); await page.fill('.detail [name=join_by]', '2027-03-01T12:00'); await page.fill('.detail [name=date]', '2027-03-14T04:00');
+      await page.click('.detail form button[type=submit]'); await page.waitForSelector('.detail [data-exchange-id]'); await settle();
+      const spring = () => data().then(d => d.exchanges.find(x => x.name === 'Spring swap'));
+      check('March 14, 2027, 4:00 AM is stored and shown as 4:00 AM', Date.parse((await spring()).exchange_date) === Date.parse('2027-03-14T08:00:00Z') && /Sun, Mar 14, 2027, 4:00 AM/.test(await page.textContent('.detail')));
+      await page.click('[data-action="exchanges.update"]'); await formOpen(); await page.fill('dialog [name=budget]', '30'); await save();
+      check('Saving the exchange again leaves that time as it was', Date.parse((await spring()).exchange_date) === Date.parse('2027-03-14T08:00:00Z') && (await spring()).budget_cents === 3000);
+      // 6c. At 390 px the sentence of Edit exchange is in view.
+      await page.setViewportSize({width: 390, height: 844}); await page.click('[data-action="exchanges.update"]'); await formOpen(); await page.fill('dialog [name=name]', ''); await page.click('dialog button[type=submit]');
+      await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent === 'Enter a name for the exchange.');
+      check('At 390 px, Edit exchange with an empty name shows its sentence in view', await inView('dialog [role=alert]'));
+      await page.click('dialog .form-actions button[type=button]'); await page.waitForFunction(() => !document.querySelector('dialog').open);
+      await page.setViewportSize({width: 1280, height: 900});
+    }
+
     const meta = {app: APP, browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'ribbonwell-priya (synthetic, fixtures/minimal.json)', shots};
     if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(meta, null, 2) + '\n');
     console.log(JSON.stringify({app: APP, node: process.version, browser: 'Chromium ' + browser.version(), passed: true, screenshots: shots.length, checks}, null, 2));
