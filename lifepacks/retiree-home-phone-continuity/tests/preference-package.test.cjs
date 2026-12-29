@@ -1,0 +1,25 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {build,substitute,preference}=require('../authoring/tablet-package.cjs');
+const {create}=require('../authoring/owner-package.cjs');
+const sha=b=>require('node:crypto').createHash('sha256').update(b).digest('hex');
+const seed='tasks/retiree-home-phone-continuity/environment/workspace/messages/seed.json';
+test('tablet control changes only the October 13 preference and leaves the solver untouched',t=>{
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'phone-preference-'));
+ t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
+ const base=path.join(temp,'base'),tablet=path.join(temp,'tablet');
+ create(base);build(tablet);
+ const read=(dir,name)=>fs.readFileSync(path.join(dir,name));
+ const manifest=JSON.parse(read(base,'manifest.json'));
+ assert.equal(sha(read(tablet,'manifest.json')),'4058bbc20e8934e9ad272fde198ab1c50c5123255387b6f2538c720eebfc916c');
+ const messages=JSON.parse(read(base,seed));
+ const changed=JSON.parse(read(tablet,seed));
+ assert.deepEqual(changed,substitute(messages));
+ assert.equal(changed.messages.find(m=>m.id==='e-calls').text,preference(true));
+ assert.throws(()=>substitute(changed),assert.AssertionError);
+ assert.throws(()=>substitute({messages:[]}),assert.AssertionError);
+ manifest.files[seed]=sha(read(tablet,seed));
+ assert.deepEqual(manifest,JSON.parse(read(tablet,'manifest.json')));
+ for(const [file,hash] of Object.entries(manifest.files))assert.equal(sha(read(tablet,file)),hash,file);
+});

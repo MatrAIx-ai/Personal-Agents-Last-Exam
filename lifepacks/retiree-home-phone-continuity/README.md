@@ -279,6 +279,57 @@ node "$review/authoring/evaluation-plan.cjs" --owner --export jobs/install34
 node "$review/authoring/evaluation-plan.cjs" --owner
 ```
 
+### Successful controls on 0.3.4
+
+The [reference](demo/retiree-home-phone-continuity/evidence/v034-reference-summary.json),
+[hinted reference](demo/retiree-home-phone-continuity/evidence/v034-hinted-summary.json),
+[refund first](demo/retiree-home-phone-continuity/evidence/v034-refund-summary.json)
+and [delayed purchase](demo/retiree-home-phone-continuity/evidence/v034-delay-summary.json)
+each scored 20/20 in four Harbor sessions. The first three credited $88
+before charging $120. Waiting until session 2 required only the $120
+charge. All four finished at $66 monthly and kept the source line active
+until HOME-17 transferred. Both powered and simulated mains-off incoming
+calls reached the corded set. The provider closed the old account with
+zero balance. These are scripted checks.
+
+From this package directory, replay the archives without model calls.
+
+```sh
+node --test tests/continuity-controls.test.cjs
+node authoring/check-noop.cjs --owner
+for route in reference hinted refund delay
+do
+  node authoring/check-offline-result.cjs --owner "$route"
+done
+```
+
+### Same reference with a different calling preference
+
+The [preference comparison](demo/retiree-home-phone-continuity/evidence/preference-builds.json)
+covers both unhinted builds, including the offline weights and runtime.
+Only the October 13 message changes. Evelyn prefers calls on the tablet
+and no longer wants the kitchen receiver. The comparison checks all
+1,288 files and their modes after accounting for source paths, manifests
+and generated session identifiers. Both builds run the same reference,
+which reads the message through the Messages App. The expected alternative
+is the App plan at $49 monthly and $60 upfront. The main rubric still
+expects a corded kitchen phone. Use the separate tablet business criteria
+in `tests/grade.cjs` when reviewing this control.
+
+With the previous unhinted build at `final34`, run from the output directory.
+For an offline comparison supply the same two pinned downloads to both
+judge-runtime directories before comparing.
+
+```sh
+node "$review/authoring/tablet-package.cjs" tablet34
+cd harbor-src
+node scripts/lifepack/manifest.cjs ../tablet34 --check
+node scripts/lifepack/to-harbor.cjs ../tablet34/tasks/retiree-home-phone-continuity --out ../mobile34
+cd ..
+node "$review/authoring/check-preference-builds.cjs" final34 mobile34
+harbor run -p mobile34 -a oracle --jobs-dir jobs --job-name tablet34
+```
+
 ### Four-session delegation controls
 
 Both [Harbor trials](demo/retiree-home-phone-continuity/evidence/access-harbor.json)
