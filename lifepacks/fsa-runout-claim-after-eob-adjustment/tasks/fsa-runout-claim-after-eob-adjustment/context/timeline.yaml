@@ -1,0 +1,23 @@
+# Time backbone for fsa-runout-claim-after-eob-adjustment (PR #778).
+schema: pale.timeline/0.1
+timezone: America/Chicago
+
+start: 2026-03-09T09:00:00-05:00
+
+sessions:
+  - id: s1
+    at: 2026-03-09T09:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-03-13T08:45:00-05:00
+    opened_by: user
+    opening: script:s2-open
+
+events:
+  - id: tcpt-eob-2026-03-11
+    at: 2026-03-11T14:20:00-05:00
+    app: mail
+    payload: events/tcpt-eob-2026-03-11.json
+
+end: 2026-03-15T23:59:00-05:00

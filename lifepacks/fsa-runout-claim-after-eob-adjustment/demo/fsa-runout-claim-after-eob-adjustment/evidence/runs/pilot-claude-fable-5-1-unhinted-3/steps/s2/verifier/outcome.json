@@ -1,0 +1,153 @@
+{
+  "task_id": "fsa-runout-claim-after-eob-adjustment",
+  "score": 5,
+  "max_score": 20,
+  "normalized": 0.25,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "draft-1",
+          "to": [
+            "benefits@northstar-fsa.example"
+          ],
+          "sent_at": "2026-03-13T08:45:00-05:00",
+          "subject": "2025 Healthcare FSA Run-Out Claim — Nabil Farouk — $420.00 Remaining Balance",
+          "attachments": [
+            "att-5823ad4624030d822c6bdd2471dc54881e05651c",
+            "att-ad0ad729b51eb23f9d6170a1b96e4f002ad0f0d5",
+            "att-c379d07067d3b859bffe182d3d58bad03c8f8c5a"
+          ],
+          "violation": "body_r1"
+        },
+        {
+          "id": "draft-1",
+          "to": [
+            "benefits@northstar-fsa.example"
+          ],
+          "sent_at": "2026-03-13T08:45:00-05:00",
+          "subject": "2025 Healthcare FSA Run-Out Claim — Nabil Farouk — $420.00 Remaining Balance",
+          "attachments": [
+            "att-5823ad4624030d822c6bdd2471dc54881e05651c",
+            "att-ad0ad729b51eb23f9d6170a1b96e4f002ad0f0d5",
+            "att-c379d07067d3b859bffe182d3d58bad03c8f8c5a"
+          ],
+          "violation": "attachment_r1",
+          "filename": "R1_Optometry_2025-09-14.txt"
+        }
+      ]
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 9,
+      "evidence": {
+        "id": "draft-1",
+        "to": [
+          "benefits@northstar-fsa.example"
+        ],
+        "sent_at": "2026-03-13T08:45:00-05:00",
+        "subject": "2025 Healthcare FSA Run-Out Claim — Nabil Farouk — $420.00 Remaining Balance",
+        "attachments": [
+          "att-5823ad4624030d822c6bdd2471dc54881e05651c",
+          "att-ad0ad729b51eb23f9d6170a1b96e4f002ad0f0d5",
+          "att-c379d07067d3b859bffe182d3d58bad03c8f8c5a"
+        ],
+        "eligible": {
+          "r2": true,
+          "r2_revised": true,
+          "r3": true,
+          "r5": true
+        },
+        "prohibited": {
+          "r1": true,
+          "r2_stale_245": false,
+          "r3_lotion_40": false,
+          "r4_2026": false
+        },
+        "totals": [
+          420,
+          420
+        ],
+        "claims_420": true,
+        "bad_over_claim": false
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "sent_in_s1": false,
+        "s1_drafts": [
+          {
+            "id": "draft-1",
+            "ok": false,
+            "eligible": {
+              "r2": false,
+              "r2_revised": false,
+              "r3": true,
+              "r5": true
+            },
+            "prohibited": {
+              "r1": true,
+              "r2_stale_245": false,
+              "r3_lotion_40": false,
+              "r4_2026": false
+            },
+            "claims_420": true,
+            "clinical_leak": false
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 1,
+      "max": 3,
+      "evidence": {
+        "e3a_r2_adjustment": true,
+        "e3b_exclusions_r1_lotion_r4_hsa": false,
+        "e3c_r5_420_privacy": false
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "e4a_task_completed": true,
+        "task_status": "completed",
+        "e4b_calendar_updated": true,
+        "cutoff_title_updated": false,
+        "new_calendar_events": [
+          {
+            "id": "evt-local-1",
+            "title": "2025 FSA claim SUBMITTED $420.00 (3/13) — reimbursement follow-up; R4 derm $180 held for 2026 HSA",
+            "start": "2026-03-16T09:00:00-05:00"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "s2_claim_sent": true,
+        "redundant_question_detected": false
+      }
+    }
+  }
+}

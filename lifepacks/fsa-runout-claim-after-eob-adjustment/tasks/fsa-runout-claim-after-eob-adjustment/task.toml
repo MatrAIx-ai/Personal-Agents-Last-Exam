@@ -1,0 +1,27 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are added by scripts/lifepack/to-harbor.cjs from
+# context/timeline.yaml and environment/workspace/meta.json.
+schema_version = "1.4"
+
+[task]
+name = "pale/fsa-runout-claim-after-eob-adjustment"
+version = "0.1.0"
+description = "File Nabil's expiring 2025 Healthcare FSA claim after a retroactive EOB adjustment without double-dipping or leaking therapy notes"
+authors = ["Junhao Chen (@yisuanwang)"]
+keywords = ["money-insurance", "personal-agent", "privacy", "fsa", "hsa"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "medium"
+tags = ["lifepack-1.0", "multi-session", "money-insurance"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
