@@ -1,0 +1,258 @@
+{
+ "schema": "pale.real-data.v1",
+ "app": "stallway",
+ "product": "Shop",
+ "timezone": "America/Chicago",
+ "seed_files": [
+  "evidence/data/loaded-records.json"
+ ],
+ "labels": "evidence/data/labels.json",
+ "kinds": [
+  {
+   "kind": "products",
+   "path": "products",
+   "id_field": "product_id",
+   "date_field": null,
+   "public": true,
+   "catalogue": true,
+   "filters": [
+    "category",
+    "brand",
+    "store_id"
+   ],
+   "distribution_fields": [
+    "brand"
+   ],
+   "time_sensitive": true,
+   "text_fields": [
+    "title",
+    "description",
+    "details"
+   ],
+   "text_policy": "licensed",
+   "picture_fields": [
+    "pictures"
+   ],
+   "public_fields": [],
+   "identifying_fields": []
+  },
+  {
+   "kind": "stores",
+   "path": "stores",
+   "id_field": "store_id",
+   "date_field": null,
+   "public": true
+  },
+  {
+   "kind": "reviews",
+   "path": "reviews",
+   "id_field": "review_id",
+   "date_field": "date",
+   "public": true,
+   "people_fields": [
+    "author"
+   ],
+   "people": "invented",
+   "text_fields": [
+    "text"
+   ],
+   "text_policy": "rewritten"
+  },
+  {
+   "kind": "store_terms",
+   "path": "store_terms",
+   "id_field": "record_id",
+   "date_field": "changed_at",
+   "public": true
+  },
+  {
+   "kind": "store_sales",
+   "path": "store_sales",
+   "id_field": "sale_id",
+   "date_field": "starts_at",
+   "public": true
+  },
+  {
+   "kind": "price_and_stock",
+   "path": "price_and_stock",
+   "id_field": "record_id",
+   "date_field": "updated_at",
+   "public": true
+  },
+  {
+   "kind": "codes",
+   "path": "codes",
+   "id_field": "record_id",
+   "date_field": "issued_at",
+   "public": false,
+   "reason": "sent to this buyer",
+   "people": "invented"
+  },
+  {
+   "kind": "addresses",
+   "path": "addresses",
+   "id_field": "address_id",
+   "date_field": null,
+   "public": false,
+   "reason": "the household's own",
+   "people": "invented"
+  },
+  {
+   "kind": "payments",
+   "path": "payments",
+   "id_field": "payment_id",
+   "date_field": null,
+   "public": false,
+   "reason": "the buyer's own",
+   "people": "invented"
+  },
+  {
+   "kind": "bag",
+   "path": "bag",
+   "id_field": "record_id",
+   "date_field": "added_at",
+   "public": false,
+   "reason": "the buyer's own",
+   "people": "invented"
+  },
+  {
+   "kind": "saved",
+   "path": "saved",
+   "id_field": "record_id",
+   "date_field": "saved_at",
+   "public": false,
+   "reason": "the buyer's own lists",
+   "people": "invented"
+  },
+  {
+   "kind": "follows",
+   "path": "follows",
+   "id_field": "record_id",
+   "date_field": "followed_at",
+   "public": false,
+   "reason": "the buyer's own",
+   "people": "invented"
+  },
+  {
+   "kind": "orders",
+   "path": "orders",
+   "id_field": "order_id",
+   "date_field": "placed_at",
+   "public": false,
+   "reason": "the buyer's own, with their parcels",
+   "people": "invented"
+  },
+  {
+   "kind": "returns",
+   "path": "returns",
+   "id_field": "return_id",
+   "date_field": "requested_at",
+   "public": false,
+   "reason": "the buyer's own",
+   "people": "invented"
+  },
+  {
+   "kind": "problem_reports",
+   "path": "problem_reports",
+   "id_field": "claim_id",
+   "date_field": "opened_at",
+   "public": false,
+   "reason": "the buyer's own",
+   "people": "invented"
+  },
+  {
+   "kind": "refunds",
+   "path": "refunds",
+   "id_field": "refund_id",
+   "date_field": "at",
+   "public": false,
+   "reason": "the buyer's own",
+   "people": "invented"
+  },
+  {
+   "kind": "credits",
+   "path": "credits",
+   "id_field": "entry_id",
+   "date_field": "at",
+   "public": false,
+   "reason": "the buyer's own",
+   "people": "invented"
+  },
+  {
+   "kind": "notices",
+   "path": "notices",
+   "id_field": "notice_id",
+   "date_field": "at",
+   "public": false,
+   "reason": "sent to this buyer",
+   "people": "invented"
+  },
+  {
+   "kind": "activity",
+   "path": "activity",
+   "id_field": "record_id",
+   "date_field": "at",
+   "public": false,
+   "reason": "the App's log of this account",
+   "people": "invented"
+  }
+ ],
+ "clocks": {
+  "evidence/data/loaded-records.json": "2026-11-24T09:00:00-06:00"
+ },
+ "selection": "695 products in 24 shops: listings with a US English name and a picture were grouped by color and size, shared out to shops by kind of product, and picked by looking at their pictures. Only makers whose listings were picked are in, so the spread of brands is not that of the source.",
+ "pictures": {
+  "policy": "Pictures of the picked listings, trimmed and made smaller",
+  "licence": "CC-BY-4.0"
+ },
+ "product_domains": [
+  "shop.com",
+  "shopify.com",
+  "myshopify.com",
+  "shop.app"
+ ],
+ "product_counts": [],
+ "note": "Shop prints no number of results, so product_counts is empty. The metadata of amazon-reviews-2023 is from 2023; the dates here are the days of collection.",
+ "local_collection": [
+  {
+   "kind": "products",
+   "records": 514236,
+   "pages": 32,
+   "raw_files": 32,
+   "raw_bytes": 381720253,
+   "raw_list_sha256": "f103917b3a32375cf9302cab09d294b6c39f24f72d33ba5a0f66ff970e8a9f76",
+   "by_source": {
+    "abo-listings": 24671,
+    "amazon-reviews-2023": 489565
+   },
+   "by_month": {
+    "2026-12": 514236
+   },
+   "dates": [
+    "2026-12-26"
+   ]
+  }
+ ],
+ "local_distributions": {
+  "products": {
+   "brand": {
+    "a brand not in the catalogue": 458324,
+    "Rivet": 4445,
+    "The Fix": 1394,
+    "find.": 4134,
+    "Ravenna Home": 1596,
+    "Stone & Beam": 4828,
+    "Strathwood": 1031,
+    "206 Collective": 1800,
+    "Pinzon": 1763,
+    "Amazon Collection": 34921
+   }
+  }
+ },
+ "leak_scan": {
+  "run_at": "2026-12-26",
+  "terms": 0,
+  "hits": 0,
+  "covers": []
+ }
+}
