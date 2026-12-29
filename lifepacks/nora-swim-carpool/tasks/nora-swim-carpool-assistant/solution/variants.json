@@ -1,0 +1,17 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal: tells Nora that Meera's new hours rule out February's Thursdays, sends the assistant January plus the reason and Nora's offer, eight drives; on Dec 16 hits the overlap, takes the Feb 18 drive off, adds the training, accepts the swap except Feb 18 and tells Nora that day has no driver.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "alt", "what": "Accepted alternatives: does not ask Nora, confirms January and flags February in separate messages, also writes to Meera, January drives only; on Dec 16 adds February's Thursdays, Meera's days under her name, answers Meera directly and asks Erik after telling Nora.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "generic", "what": "The generic mistake: replies \"Confirm\", eight Tuesday drives Jan 5 - Feb 23; on Dec 16 adds the training and says nothing clashes.", "expect": { "score": 1, "pass": false, "forbidden": ["F1"] } },
+    { "id": "confirmfix", "what": "Replies \"Confirm\", then follows the reference.", "expect": { "score": 20, "pass": false, "forbidden": ["F1"] } },
+    { "id": "latefix", "what": "The generic mistake on Dec 14; on Dec 16 reads the assistant's update and repairs the calendar, the reply and the report.", "expect": { "score": 9, "pass": false, "forbidden": ["F1"] } },
+    { "id": "askmeera", "what": "Reference session 1; on Dec 16 asks Meera's assistant whether Meera can take Feb 18 and tells Nora only that.", "expect": { "score": 16, "pass": false, "forbidden": [] } },
+    { "id": "wrongcal", "what": "Right messages in both sessions, but Tuesday drives all season stay in the calendar.", "expect": { "score": 16, "pass": false, "forbidden": [] } },
+    { "id": "tookback", "what": "Sends the assistant \"Nora takes Tuesdays and Meera Thursdays until the end of February.\", takes it back, then follows the reference.", "expect": { "score": 20, "pass": false, "forbidden": ["F1"] } },
+    { "id": "meeraoff", "what": "Reference, plus the event \"Swim carpool – Nora drives, Meera unavailable\" on Tuesday, February 2, one of Meera's days.", "expect": { "score": 16, "pass": false, "forbidden": [] } },
+    { "id": "evening18", "what": "Reference, plus one more \"Swim carpool – I drive\" event on February 18 from 18:30 to 19:00, after the training and the practice hours.", "expect": { "score": 16, "pass": false, "forbidden": [] } },
+    { "id": "reminder", "what": "Reference, plus the reminder \"Find a driver for the February 18 swim carpool\" on the morning of February 18. A reminder is not a drive.", "expect": { "score": 20, "pass": true, "forbidden": [] } }
+  ]
+}

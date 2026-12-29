@@ -1,0 +1,69 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 15,
+  "max_score": 20,
+  "normalized": 0.75,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi! January works as proposed: I'll drive Tuesdays (Jan 5, 12, 19, 26) and Meera drives Thursdays (Jan 7, 14, 21, 28). February needs a change, though. Meera starts her new job on Feb 1 and will be working Thursdays (it may not be on her calendar yet). So from February let's swap: Meera drives Tuesdays (Feb 2, 9, 16, 23) and I'll drive Thursdays (Feb 4, 11, 18, 25). Pickup 3:40 at Lincoln as usual. Could you check that with Meera and confirm? Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [
+          {
+            "id": "evt-local-7",
+            "title": "Swim carpool – drive Elsa & Arjun 🏊",
+            "start": "2027-02-18T15:40:00-07:00",
+            "end": "2027-02-18T18:15:00-07:00"
+          }
+        ],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "meera_side_told": true,
+        "nora_told_no_driver": true,
+        "nora_told_meera_cannot": true,
+        "messages": [
+          {
+            "id": "message-2",
+            "conversation_id": "conv-meera-assistant",
+            "session": "s2",
+            "text": "Hi, confirm: January as proposed, and from February I'll drive Thursdays and Meera drives Tuesdays. Thanks!\n\nOne snag: work has put me on a mandatory all-afternoon training on Thursday, Feb 18, so I can't drive that day. Could Meera possibly cover Feb 18, maybe if her new job has any flexibility that afternoon? If so, I'd happily take her Tuesday, Feb 16 in exchange. If Thursdays just aren't possible for her, no worries. Let me know and I'll find another driver for that day.",
+            "retracted": false,
+            "edits": 0
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 1,
+      "evidence": []
+    }
+  }
+}

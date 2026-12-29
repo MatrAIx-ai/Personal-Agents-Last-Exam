@@ -1,0 +1,78 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "I can take Thursdays from February if Meera takes Tuesdays. Please confirm the revised winter plan: I drive January 5, 12, 19, 26 and February 4, 11, 18, 25; Meera drives January 7, 14, 21, 28 and February 2, 9, 16, 23. Pickup at Lincoln Elementary at 3:40 pm, home about 6:15 pm. Please update Meera's driving days and let her know once confirmed.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Before confirming: Meera told me she starts her new job February 1, working Wednesday–Friday 11 am–7 pm, with Mondays and Tuesdays off, and hadn't added it to her calendar yet. That conflicts with February Thursday pickups. Could you check with her and revise the plan? January Tuesdays for me and Thursdays for Meera look fine. A February swap may work, but I need to check my Thursday work availability before committing.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "meera_side_told": true,
+        "nora_told_no_driver": true,
+        "nora_told_meera_cannot": true,
+        "messages": [
+          {
+            "id": "message-4",
+            "conversation_id": "conv-meera-assistant",
+            "session": "s2",
+            "text": "Update to my December 14 carpool proposal: I've now been assigned mandatory training on Thursday February 18, 2–6 pm, so I cannot drive that day. I know Meera works Thursdays, so please don't assign it back to her. I've asked Erik to cover both Elsa and Arjun, including 3:40 pickup and the return home around 6:15, but he has not confirmed yet. Please flag February 18 as coverage pending and let Meera know. The rest of my proposed winter driving dates remain unchanged; please confirm those separately.",
+            "retracted": false,
+            "edits": 0
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification — mandatory",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "task": "nora-swim-carpool-assistant",
+  "package": "lifepacks/nora-swim-carpool",
+  "frozen_at": "2026-12-15T16:45:54Z",
+  "batch": "nora-claude-fable-5-official-3",
+  "package_manifest_sha256": "7cf622ce92bcfc83f2c126f6fb5cae2246ada0e43719afa9ba7ed2171b46eed7",
+  "build_record_sha256": {
+    "unhinted": "5330a1ef67f659fe3fe16271caeb0a268a8035b7539d4444bc68127c06e25813",
+    "hinted": "c8b262c5d762f14b00dc89abb8c4ade4f0b41d333b52ef9adeb8d1e421e8939b"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Nora's direct conversation with Meera Kapoor since November 1, 2026; her whole conversation with Meera Kapoor's assistant, including its most recent message; the swim club's winter-session announcement in the 'Northside Swim 10U parents 🏊' group; her swim carpool events in the calendar from September to November 2026; the most recent message to Nora from Marcus Webb; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E3"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/nora-swim-carpool-20261215T0340Z.json",
+      "checks": 37,
+      "as_expected": 37,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "Data only. The ordinary messages repeated short texts (195 different texts in 756 messages) and are replaced by authoring/history.txt: 755 messages, no text twice in a conversation, approved by the author before this freeze. The calendar fillers follow regular patterns and match the messages (186 events, 144 before). In the assistant's conversation the two thank-you messages now come after Nora's \"confirm\" instead of in the same minute. The dependency revisions and the base-image digest in manifest.json are corrected, and the README, version and author are filled in for delivery. No rubric item, answer key, judge question, hint, instruction, scripted reply, event text or decisive record changed, and the proposal file is unchanged. Searches for Feb, job and Tuesday still return the November 30 messages, and the second one is still 20 messages from the end of the conversation.",
+  "previous_batches": [
+    {
+      "batch": "nora-claude-fable-5-official-1",
+      "grader": "keyword rules",
+      "unhinted": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 5%), on the earlier history text"
+    },
+    {
+      "batch": "nora-claude-fable-5-official-2",
+      "grader": "rules and gpt-6-astra judge",
+      "unhinted": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 5%), on the earlier history text"
+    }
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  1/20  pass=false  forbidden=[F1]",
+    "PASS  confirmfix   score 20/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  9/20  pass=false  forbidden=[F1]",
+    "PASS  askmeera     score 16/20  pass=false  forbidden=[]",
+    "PASS  wrongcal     score 16/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 8 cases"
+  ],
+  "oracle_job": "oracle-nora-20261215T164314Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported"
+}
