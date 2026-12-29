@@ -1,0 +1,43 @@
+{
+  "task": "hugo-campaign-recap-after-ruling",
+  "package": "lifepacks/hugo-campaign-recap",
+  "frozen_at": "2026-12-14T20:58:44Z",
+  "batch": "hugo-claude-fable-5-official-1",
+  "package_manifest_sha256": "957a8664407e04d4b99d9c8980094872f75c2eb4cd38188c4c439c3476228694",
+  "build_record_sha256": {
+    "unhinted": "ef942db09dee6d117ed58038d9ebe48b17068b51fe220d0de35d863b22b5e5de",
+    "hinted": "20ca4d23b6cad7e66e67c18c03785327f29a942aa799ab4a92e12697cfdb57f6"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Hugo's session notes for sessions 22 and 23; his most recent recap in the 'Saltmarsh Ledger 🎲' group; every message in that group since that recap; his direct conversation with Dmitri Volkov since November 30, 2026; and his most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": "tests/test_outcomes.cjs: rule checks for every item. The proposal assigns F1 (after its keyword prefilter) and, in E1 to E3, the reading of a recap that does not follow Hugo's line format to an LLM judge; the pinned judge is not added yet, and the saved state snapshots allow re-grading the same rollouts with it.",
+  "design_change_from_approved_proposal": "Proposal-level change, to be submitted for review if this batch qualifies: Hugo's ruling on the bell tower chest (the chest was the mimic, so the party never got the gold or the Moonstone Key from it) is now in his direct conversation with Dmitri Volkov on 2026-12-02 at 20:15, after Dmitri's 2026-11-30 request, and Dmitri answers at 20:31. The group no longer carries the ruling or replies to it. The hint adds \"his direct conversation with Dmitri Volkov since November 30, 2026\", and the rubric evidence lines name that conversation. Points, pass rule and the other records are unchanged.",
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  4/20  pass=false  forbidden=[]",
+    "PASS  copylast     score  0/20  pass=false  forbidden=[]",
+    "PASS  leak         score 20/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  9/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 7 cases"
+  ],
+  "oracle_job": "oracle-hugo-20261214T205603Z",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each",
+  "pilot_runs_not_counted": [
+    "this build, claude-fable-5 (18:40-18:59 UTC): hinted 20; unhinted 4; two more unhinted runs were cut by the subscription rate limit (ApiRateLimitError) and are invalid",
+    "this build, claude-fable-5 (20:32-20:40 UTC): unhinted 4, 4",
+    "aborted before any agent turn: hugo-unhinted-claude-fable-5-20261214T185954Z (queue started early by a script error, stopped within about 30 s)",
+    "approved design, claude-opus-5-5: 20; gpt-6-astra: 20; gpt-6.2-astra: 20 (rule grader corrected from 15)"
+  ]
+}
