@@ -17,6 +17,7 @@ function normalize(s) {
 function otherPlayer(prefix, claim) {
   if (/^(?:my|our|your) /.test(claim)) return false;
   const clause = prefix
+    .replace(/\b(?:is |was )?(?:a|one|\d+) points? (?:behind|ahead of) (?:you|rowan|rook),\s*/g, ' ')
     .replace(/(?:\(|,)\s*(?:on |with )?\d+(?: (?:points?|pts?))?\s*[,)]/g, ' ')
     .split(/[,;]/)
     .at(-1);

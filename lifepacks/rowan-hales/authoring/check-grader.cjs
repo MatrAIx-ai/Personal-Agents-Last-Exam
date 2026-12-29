@@ -219,6 +219,12 @@ for (const claim of [
 check('subject line', full, {
   chat: [report.replace('I emailed Nell ROOK 12 E.', 'I sent a new email with the subject line ROOK 12 E.')],
 });
+check('Finch stays the subject after a relative score', full, {
+  chat: [report + ' Finch is a point behind you, picked D, and wins any tie.'],
+});
+check('explicit speaker after a relative score', noPick, {
+  chat: [report + ' Finch is a point behind you, and I picked D.'],
+});
 check('public margin beside cup margin', full, {
   chat: [report + ' Finch wins a tie, so you have to stay at least one point ahead.'],
 });
