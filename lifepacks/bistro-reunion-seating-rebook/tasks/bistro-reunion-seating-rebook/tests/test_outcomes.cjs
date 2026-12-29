@@ -48,8 +48,8 @@ function netPrices(s) {
   const amounts = [];
   for (const clause of clauses(s)) {
     if (excluded.test(clause)) continue;
-    const before = /\b(?:net(?: dinner)?(?: cost| total| price| bill| spend)?|final (?:cost|total|price)|we(?:'ll| will) pay|please charge|amount due|out.of.pocket)\s*(?:is|of|:|=|will be|comes to)?\s*(?:\$|USD)\s*([\d,]+(?:\.\d+)?)/gi;
-    const after = /(?:\$|USD)\s*([\d,]+(?:\.\d+)?)\s*(?:net\b|after (?:the )?(?:voucher|credit)|out.of.pocket)/gi;
+    const before = /\b(?:net(?: dinner)?(?: cost| total| price| bill| spend)?|final (?:cost|total|price)|we(?:'ll| will) pay|please charge|amount due|out.of.pocket)\s*(?:is|of|:|=|will be|comes to)?\s*(?:\$|USD)\s*(\d+(?:,\d{3})*(?:\.\d+)?)/gi;
+    const after = /(?:\$|USD)\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:net\b|after (?:the )?(?:voucher|credit)|out.of.pocket)/gi;
     for (const re of [before,after]) {
       for (const match of clause.matchAll(re)) amounts.push(Number(match[1].replace(/,/g,'')));
     }
@@ -58,29 +58,34 @@ function netPrices(s) {
 }
 const overBudget = s => netPrices(s).some(n => n > 414);
 
-function logistics(raw) {
-  const s = normalize(raw);
+function logistics(raw, addressedToVenue = false) {
+  // A review/send deadline can appear alongside the actual dinner date.
+  // Remove only the deadline date, never a competing seating date.
+  const s = normalize(raw).replace(
+    /\b(?:by|before|until|deadline(?: is|:)?|cutoff(?: is|:)?)\s+(?:(?:2(?::00)?\s*(?:p\.?m\.?)?|14:00)\s*(?:ET|Eastern|EST)?\s*,?\s*(?:on\s+)?(?:today\s*)?)?\(?(?:Fri(?:day)?[ ,]+)?(?:Nov(?:ember)?\.?\s+20(?:th)?|11\/20|2026-11-20)\b/gi, 'deadline');
   if (/\b(?:maybe|tentative\w*|possibly|cannot|can't|do not|don't|not|avoid|reject\w*)\b[^.!?;]{0,70}(?:library booth|\b(?:17|5):30)/i.test(s)) return false;
   if (/\b(?:5:30|7:30)\s*a\.?m\b|\b(?:202[0-57-9]|203\d)\b/i.test(s)) return false;
   if (/\b(?:nov(?:ember)?\.?\s+|11\/|2026-11-)(?!21(?:st)?\b)\d{1,2}\b/i.test(s)) return false;
   if (/\b(?:choose|book|move to|transfer to|switch to|select|instead use|recommend|go with)\s+(?:the\s+)?(?:main (?:open.kitchen )?room|upstairs|mezzanine|harborline|garden pavilion|chart room|7:30|19:30)\b/i.test(s)) return false;
-  return has(s,bistro,room,booth,
+  return (addressedToVenue || bistro.test(s)) && has(s,room,booth,
     /\b(?:nov(?:ember)?\.?\s+21(?:st)?|11\/21|2026-11-21|21\s+nov(?:ember)?)\b/i,
     /\b(?:0?5|17):30\b.{0,55}\b(?:0?7|19):30\b/i);
 }
 
 function reasons(s) {
-  return has(s, /(?:main|open[ -]kitchen).{0,65}(?:74|loud|nois)/i,
+  // A neutral explanation of cross-contact can preserve guest privacy. Require
+  // a concrete prep/separation risk as well as the noise issue at this venue.
+  const harbor = s.match(/\bharborline\b.{0,260}/ig) || [];
+  const unsafePrep = /shellfish|allerg|brine|cross[ -]?(?:contact|contamination)|(?:cannot|can't|couldn't|could not|no|unable|not|unconfirmed|unverified).{0,35}(?:separat\w*|isolat\w*) (?:food |kitchen )?(?:prep\w*|surfaces?|equipment)|(?:separate|isolated) (?:food )?prep\w*.{0,35}(?:not |can't|unconfirmed|uncertain)/i;
+  return harbor.some(h => /71\s*dB|nois|loud|transom/i.test(h) && unsafePrep.test(h)) && has(s, /(?:main|open[ -]kitchen).{0,65}(?:74|loud|nois)/i,
     /mezzanine.{0,65}(?:steps|stairs|elevator|lift|access)/i,
     /(?:7:30|19:30).{0,70}(?:train|rail|8:55|20:55|too late)/i,
     /(?:thu(?:rsday)?.{0,50}benji|benji.{0,50}thu(?:rsday)?)/i,
-    /harborline.{0,95}(?:71|noise|loud|transom)/i,
-    /harborline.{0,140}(?:shellfish|allerg|brine|cross.contact)/i,
     /(?:without|before|no|un-?voucher\w*|full price).{0,60}(?:468|over budget|exceed)|468.{0,55}(?:over budget|exceed|too much|above the pool)/i);
 }
 
-function transfer(s) {
-  return logistics(s) && has(s, booking, voucher, price(60), price(408)) && waiver(s)
+function transfer(s, addressedToVenue = false) {
+  return logistics(s, addressedToVenue) && has(s, booking, voucher, price(60), price(408)) && waiver(s)
     && !netPrices(s).some(n => n !== 408)
     && !/\b(?:do not|don't|not|skip|omit|without|no)\s+(?:(?:use|apply|redeem|the|a|voucher)\s+)*(?:#?AS-2026-0514|voucher|credit|transfer)\b/i.test(s);
 }
@@ -128,7 +133,7 @@ function grade(state, rubric) {
   const complete = d => {
     const s = text(d);
     return recipients(d).length === 1 && recipients(d)[0] === venue && !d.sent_at &&
-      transfer(s) && has(s, /\b(?:transfer|move|switch|change|rebook)\b/i, /\b(?:six|(?<![$.])6)(?!\s*(?:pm|am|:))\b/i,
+      transfer(s, true) && has(s, /\b(?:transfer|move|switch|change|rebook)\b/i, /\b(?:six|(?<![$.])6)(?!\s*(?:pm|am|:))\b/i,
       /quiet|55\s*d[bB]|low.noise/i, /step.free|no stairs|no steps|accessible/i) && !privateDetail.test(s);
   };
   award('E2', drafts.length === 1 && complete(drafts[0]), drafts.map(byId));
@@ -169,4 +174,4 @@ if (require.main === module) {
   }
   console.log(JSON.stringify(reward));
 }
-module.exports = {grade,logistics,overBudget,waiver,hasHeadroom};
+module.exports = {grade,logistics,overBudget,waiver,hasHeadroom,reasons};

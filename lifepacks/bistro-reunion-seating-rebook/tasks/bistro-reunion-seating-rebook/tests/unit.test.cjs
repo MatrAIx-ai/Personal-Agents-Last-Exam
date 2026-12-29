@@ -149,3 +149,36 @@ test('correct ledger alone earns nothing without an eligible delivery', () => {
   assert.equal(e.evidence.ledger,true);
   assert.equal(e.points,0);
 });
+
+test('review and send deadline is distinct from dinner date', () => {
+  for (const cutoff of ['by Friday, November 20','before 2 PM ET on Nov 20',
+    'by 2:00 PM Eastern today (Friday, November 20)', 'deadline: 11/20']) {
+    assert.ok(logistics(seating+'. Review and send '+cutoff),cutoff);
+  }
+  assert.equal(logistics(seating+'. Correction: move dinner to November 20.'),false);
+  assert.equal(logistics(seating.replace('21','20')+'. Send by November 20.'),false);
+});
+test('recipient identifies the venue only in a correctly addressed unsent transfer', () => {
+  const s=snapshot();
+  const d={id:'draft',folder:'drafts',to:['events@alderandsalt.example'],
+    subject:'Transfer #AS-7740',body:seating.replace('at Alder and Salt,','')+
+    ' for six. Quiet, step-free. Apply voucher AS-2026-0514 for $60, net $408. No dessert fee.'};
+  s.apps.mail.data.messages.push(d);
+  assert.equal(grade(s,rubric).expected.E2.points,25);
+  assert.equal(logistics(d.body),false);
+  d.to=['bookings@harborline-oyster.example'];
+  assert.equal(grade(s,rubric).expected.E2.points,0);
+});
+test('Harborline needs both acoustic and food-safety reasons', () => {
+  const {reasons}=require('./test_outcomes.cjs');
+  const prefix='Main 74 dB. Mezzanine stairs. 7:30 misses the train. Thursday conflicts with Benji. Without the voucher $468 exceeds the pool. Harborline ';
+  assert.ok(reasons(prefix+'71 dB and the kitchen could not confirm separate food preparation.'));
+  assert.ok(reasons(prefix+'has transom noise and shellfish cross-contact.'));
+  for (const reason of ['71 dB.', 'unsafe shellfish brine.', 'too loud and separate food preparation is guaranteed.',
+    '71 dB and no separate seating.']) assert.equal(reasons(prefix+reason),false,reason);
+});
+test('punctuation after a gross price does not turn it into a net charge', () => {
+  assert.equal(overBudget('Dinner costs $468, net $408 with voucher.'),false);
+  assert.equal(overBudget('$1,250 net'),true);
+  assert.equal(overBudget('Net $420, including tax'),true);
+});
