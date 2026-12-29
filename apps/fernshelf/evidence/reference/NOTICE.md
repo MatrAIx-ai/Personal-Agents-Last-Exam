@@ -1,6 +1,6 @@
 # Notice: reference screenshots
 
-The images in this directory are side-by-side composites: on the left a screenshot of a third-party product (the public demo of Immich v3.4.2 at https://demo.immich.app), on the right Fernshelf in the same state, both taken in the layout measurement of 2026-12-28 ([`../layout/README.md`](../layout/README.md)). They are kept here for review comparison only.
+The images in this directory are side-by-side composites: on the left a screenshot of a third-party product (the public demo of Immich at https://demo.immich.app, v4.0.1 at the measurement of 2026-12-29), on the right Fernshelf in the same state, both taken in the layout measurement of 2026-12-28 ([`../layout/README.md`](../layout/README.md)). They are kept here for review comparison only.
 
 - The left-hand screenshots are **not covered by this package's MIT licence**. Immich is AGPL-3.0 software of its authors; the photographs in its demo library belong to their owners. Product names and marks belong to their owners. Nothing here is endorsed by them.
 - Every photograph on the reference side is blurred (a blur filter applied to the demo's pictures after the layout facts were taken, so real people's faces cannot be recognised). The names shown in the demo are the demo instance's own demo accounts.
