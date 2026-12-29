@@ -84,7 +84,7 @@ function validateSeed(ctx, data) {
     if (s.questionnaire_due !== expectedQuestionnaireDue(data, s.original_service_date)) invalid('Summons ' + s.id + ' has a questionnaire due time that does not follow the court rule.');
     if (s.deferrals_used !== (deferralsOf.get(s.id) || 0) || s.deferrals_used > data.rules.deferrals_per_summons) invalid('Summons ' + s.id + ' counts its deferrals wrongly.');
     const moved = s.service_date !== s.original_service_date;
-    if ((s.status === 'deferred' && !moved) || (moved && ['issued', 'qualified', 'disqualified'].includes(s.status))) invalid('Summons ' + s.id + ' must read deferred exactly while its moved date stands.');
+    if ((s.status === 'deferred' && !moved) || (moved && ['issued', 'qualified'].includes(s.status))) invalid('Summons ' + s.id + ' must read deferred exactly while its moved date stands.');
     const q = questionnaireOf.get(s.id);
     const answered = q && q.status === 'submitted';
     if (s.status !== 'issued' && !answered) invalid('Summons ' + s.id + ' left issued without a submitted questionnaire.');

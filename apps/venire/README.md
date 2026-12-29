@@ -13,7 +13,9 @@ npm test                 # business tests against the App, no Core
 npm run check            # tools.json, schemas and fixture are up to date
 npm run check:runtime    # real MCP sessions through the public runtime
 npm run check:integrations  # notices delivered to Mail 1.3.0 through Infra Messaging
+npm run check:files      # a document read in Files 1.0.0 and attached to an excuse request
 npm run check:browser    # the pages in Chromium (needs `npm ci` at the repository root)
+npm run check:states     # the pages when saves are refused, connections drop and forms close
 npm run example          # a short scripted walk through the workflows
 ```
 
@@ -52,21 +54,23 @@ Venire is a send-only publisher on Mail 1.3.0's `channel.email` receive contract
 
 ### Rules worth knowing
 
-- **Deadlines** are in the court's time zone. The questionnaire is due by 23:59:59 on the fourth day before the service date. After that, reads say `locked` and saves are refused. Requests close, and documents the court asked for are due, at 23:59:59 on the fifth day before.
+- **Deadlines** are in the court's time zone. The questionnaire is due by 23:59:59 on the fourth day before the service date. After that, reads say `locked` and saves are refused. Requests close at 23:59:59 on the fifth day before. Documents the court asked for are due then too, or earlier if the court sets an earlier `documents_by`. A later one is `invalid_event`.
 - **Order.** Orientation and every service request need a submitted questionnaire. Reporting instructions go only to jurors who did both; otherwise the instruction is stored as `withheld` and no notice is sent.
-- **One open request** per summons. **One deferral** per summons. Confirming a deferral holds a seat and uses the deferral at once, even if it is later denied or withdrawn. A denial or withdrawal gives the seat back. A granted deferral moves the summons and raises its `sequence`.
+- **One open request** per summons. **One deferral** per summons. Confirming a deferral holds a seat and uses the deferral at once, even if it is later denied or withdrawn. A denial or withdrawal gives the seat back. A granted deferral moves the summons and raises its `sequence`. A part 1 "no" saved afterwards still disqualifies the juror, and an instruction posted for the old date no longer applies.
+- **Impossible answers** are `invalid_value`: a date of birth in the future or more than 120 years ago, a last service date in the future, an unusable email address or phone number, and "18 or older: yes" with a date of birth that says otherwise.
+- **What a page needs to know** is in the reads. `request_block` on a summons says in words why no request can be sent now (null when one can), and `can_change` on the questionnaire says whether an answer can still be saved.
 - **Excuse documents.** Each published reason states what it needs (`venire.policies.get`). Reasons that need documents are refused with `missing_documents` if none are attached. `age_over_75` is checked against the date of birth on the questionnaire. `prior_service` is granted at once when this court's attendance records show service within three years. Otherwise it waits for the court like any other request.
-- **Documents** are references (`name`, and optionally a Files `file_id`, `version` and `sha256`). Venire never reads file contents.
+- **Documents** are references (`name`, and optionally a Files `file_id`, `version` and `sha256`). A request holds at most 20. Venire never reads file contents. `tests/files.check.cjs` carries one from Files 1.0.0 and compares ID, version and hash.
 - **Time-derived state.** There is no scheduler and no clock event. Reads derive `overdue`, `locked` and a lapsed `more_info_needed` (it reads `denied`) from the virtual clock without storing anything. The next write or event stores the lapsed denial, stamped with the time it fell due, and adds one `request.decided` notice.
 - **Attendance and pay.** `venire.attendance.record` takes court days on or after the service date, not later than the event, after the last recorded day, and only once the court has told the juror to report. Pay follows the day's place in the summons's attendance: $5 a day for days 1 to 3 and $40 a day from day 4. `service_complete: true` marks the summons `served`.
 - **Payroll.** `venire.payment.issue` runs only on a Friday that is not a court holiday, only for days that are recorded and not yet paid, and only for exactly the pay due for them; anything else is `invalid_event`. It adds one `payment.issued` notice.
-- **Profile.** Email, mobile phone, mailing address and the text opt-out are editable. The name is not (`name_change_by_office`), and a mailing address outside the court's county is `outside_jurisdiction`: moving away is a questionnaire answer. Each update adds one `profile.updated` notice.
+- **Profile.** Email, mobile phone, mailing address and the text opt-out are editable. The name is not (`name_change_by_office`), and a mailing address outside the court's county is `outside_jurisdiction`: moving away is a questionnaire answer. An update that changes something adds one `profile.updated` notice naming only the fields that differ. One that changes nothing commits without a notice.
 - **Calendar export.** `venire.summons.export_ics` returns one VEVENT in the subset Calendar 1.3.0's `calendar.import_ics` accepts: UTC times from the report time for nine hours, UID `<summons id>@venire.pale.example`, and the summons's `sequence`. The sequence rises whenever the export would change: a granted deferral, a granted excuse, a disqualification or its reversal, a release, or a moved report time. An excused, disqualified or released summons exports as `STATUS:CANCELLED`, so importing each export in turn creates, moves and then cancels one event.
 - **Notices** are records created in the same commit as their cause. They never repeat a request's reason, notes or document names. Each one ends with the court's warning that it never asks for banking details, a Social Security number or a payment.
 
 ### Refusal statuses
 
-`not_found`, `invalid_state`, `questionnaire_required`, `incomplete_questionnaire`, `certification_required`, `already_submitted`, `questionnaire_locked`, `already_completed`, `missing_documents`, `not_eligible`, `request_pending`, `deadline_passed`, `deferral_limit`, `date_full`, `not_available`, `quote_changed`, `no_attendance`, `name_change_by_office`, `outside_jurisdiction`, plus Core's `invalid_arguments`, `permission_denied`, `stale_version` and `idempotency_conflict`.
+`not_found`, `invalid_state`, `questionnaire_required`, `incomplete_questionnaire`, `certification_required`, `already_submitted`, `questionnaire_locked`, `already_completed`, `missing_documents`, `not_eligible`, `request_pending`, `deadline_passed`, `deferral_limit`, `date_full`, `not_available`, `quote_changed`, `no_attendance`, `name_change_by_office`, `outside_jurisdiction`, `invalid_value`, plus Core's `invalid_arguments`, `permission_denied`, `stale_version` and `idempotency_conflict`.
 
 ## Pages
 
@@ -97,8 +101,12 @@ The layout follows the court's portal. The public site has a masthead, a section
 
 How the pages work:
 
-- They call only the Host's `POST /api/call` on the Agent connection, so they get the same tools, policy and refusals an agent gets, and they have no route of their own. A refusal is shown in the court's words, and the form stays as it was.
-- Writes carry the last version the page read as `expected_version`, and a new `request_id`. If the answer is lost, the same request is sent once more, and Core returns the stored result. A change made elsewhere in the meantime makes the write fail with `stale_version`. The page then shows the current data instead of overwriting it. A write the session's policy forbids is explained on the page and not sent again.
+- They call only the Host's `POST /api/call` on the Agent connection, so they get the same tools, policy and refusals an agent gets, and they have no route of their own. A refusal is shown in the court's words, and what the juror typed is still in the form.
+- Writes carry the last version the page read as `expected_version`, and a new `request_id`. If the answer is lost, the same request is sent once more, and Core returns the stored result. If that answer is lost too, the page says it cannot tell whether the change was saved and offers Check again, which finds out. Reading a page never sends an unconfirmed write again. A change made elsewhere in the meantime makes the write fail with `stale_version`. The page then shows the current data instead of overwriting it. A write the session's policy forbids is explained on the page and not sent again.
+- A second press on the same spot within 0.4 seconds is ignored, so a double click acts once.
+- The county in the header and footer comes from the account's court. Before login it is the court of the loaded account.
+- When the deferral is used, requests have closed or the questionnaire can no longer change, the page explains why and shows no form. Excused, released and disqualified jurors are not asked to do anything more.
+- At 640 px and below, tables become stacked lists.
 - The page keeps only the signed-in summons and an unsent service request for the tab (`sessionStorage`), so reload, Back, Forward and direct links work. Sign out clears both.
 - The Host's content policy allows no inline script or style, so all styling is in `gui/style.css`. Icons are text glyphs, because the GUI contract disables SVG in pages.
 

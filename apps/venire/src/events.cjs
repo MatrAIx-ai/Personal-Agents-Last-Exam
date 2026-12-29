@@ -4,7 +4,7 @@
 // already set ctx.virtual_now to the event's `at`. An event that does not fit the current
 // state is rejected and changes nothing.
 const { fail, local, nextId } = require('./util.cjs');
-const { isCourtDay, isHoliday, expectedQuestionnaireDue, dayRate } = require('./court.cjs');
+const { isCourtDay, isHoliday, expectedQuestionnaireDue, deadlines, dayRate } = require('./court.cjs');
 const { submitted, latestInstruction } = require('./views.cjs');
 const { OPEN, objects } = require('./model.cjs');
 const { settle } = require('./settle.cjs');
@@ -48,6 +48,9 @@ function decide(ctx, data, event) {
   if (decision === 'more_info_needed') {
     if (request.status !== 'submitted') reject('Request ' + id + ' is already waiting for documents.');
     if (documentsBy === null || Date.parse(documentsBy) <= Date.parse(event.at)) reject('A request for documents needs a later due time.');
+    // Documents are never accepted after the court's own cutoff, so a later time would be a promise the portal breaks.
+    const cutoff = deadlines(data, summons).documents_due;
+    if (Date.parse(documentsBy) > Date.parse(cutoff)) reject('Documents for request ' + id + ' are due by ' + cutoff + ' at the latest.');
     Object.assign(request, { status: 'more_info_needed', documents_by: documentsBy, decision_note: note, updated_at: event.at });
   } else {
     if (documentsBy !== null) reject('Only a request for more information carries a documents due time.');

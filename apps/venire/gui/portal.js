@@ -1,8 +1,8 @@
 // The signed-in Juror Portal: home tiles, questionnaire, orientation, juror service
 // requests, reporting, service and payment history, profile, resources and notices.
-import { read, write } from '/bridge.js';
-import { el, icon, slashDate, weekdayDate, longDate, monthLabel, clock, dateTime, money, yesNo, statusLabel, download } from '/ui.js';
-import { go, link, session, attempt, notify, messageBox, render } from '/app.js';
+import { read, write, Refusal } from '/bridge.js';
+import { el, icon, table, newestFirst, slashDate, weekdayDate, longDate, monthLabel, clock, dateTime, money, yesNo, statusLabel, download } from '/ui.js';
+import { go, link, session, attempt, notify, say, messageBox, refresh } from '/app.js';
 
 const NOTES_LIMIT = 250;
 
@@ -21,9 +21,11 @@ const NAV = [
 let contactOpen = true;
 let resourcesOpen = false;
 
+const missing = error => { if (error instanceof Refusal && error.status === 'not_found') return null; throw error; };
 async function context() {
   const id = session.summonsId;
-  const result = await read('venire.summons.get', { id }).catch(() => null);
+  // Only a summons that no longer exists signs the juror out. A lost connection does not.
+  const result = await read('venire.summons.get', { id }).catch(missing);
   if (!result) { session.signOut(); return null; }
   const profile = (await read('venire.profile.get')).profile;
   return { summons: result.summons, profile };
@@ -67,29 +69,36 @@ const card = (title, ...body) => el('section', { class: 'card' }, el('h2', { cla
 const field = (label, value) => el('div', { class: 'field' }, el('span', { class: 'label' }, label), el('span', { class: 'value' }, value ?? '—'));
 const required = () => el('span', { class: 'required', 'aria-hidden': 'true' }, ' *');
 
+// Summonses that ask nothing more of the juror.
+const OVER = ['excused', 'disqualified', 'served', 'released'];
+
 // ---- home --------------------------------------------------------------------------------
 async function home(ctx) {
   const s = ctx.summons;
   const questionnaire = s.questionnaire_status;
   const done = questionnaire === 'submitted';
+  const over = OVER.includes(s.status);
+  const instruction = (await read('venire.status.get', { id: s.id })).instruction;
+  const orient = done && !over ? (await read('venire.orientation.get', { id: s.id })).orientation : null;
   const tile = (href, title, glyph, status, id) => link(href, { class: 'tile', id }, el('span', { class: 'tile-title' }, title), icon(glyph),
     status ? el('span', { class: 'tile-status ' + status[1] }, status[0]) : null);
   const tiles = [];
   if (done) tiles.push(tile('/portal/orientation', 'Mandatory Juror Orientation Video', 'video',
-    s.orientation_status === 'completed' ? ['Completed', 'ok'] : ['Not completed', 'warn'], 'tile-orientation'));
+    s.orientation_status === 'completed' ? ['Completed', 'ok'] : over ? ['Not needed', 'muted'] : ['Not completed', 'warn'], 'tile-orientation'));
   tiles.push(tile('/portal/questionnaire', 'Questionnaire', 'questionnaire', [statusLabel(questionnaire), done ? 'ok' : questionnaire === 'locked' ? 'bad' : 'warn'], 'tile-questionnaire'));
   if (done) {
     tiles.push(tile('/portal/requests', 'Juror Service Request', 'request', s.open_request_id ? ['Request open', 'warn'] : null, 'tile-requests'));
-    tiles.push(tile('/portal/reporting', 'Reporting Instructions', 'reporting', [statusLabel(s.reporting_status), s.reporting_status === 'posted' ? 'ok' : 'muted'], 'tile-reporting'));
+    tiles.push(tile('/portal/reporting', 'Reporting Instructions', 'reporting', [over && s.reporting_status === 'not_posted' ? 'Not needed' : statusLabel(s.reporting_status), s.reporting_status === 'posted' ? 'ok' : 'muted'], 'tile-reporting'));
   }
   tiles.push(tile('/portal/history', 'Jury Service, Payment History and Attendance Letter', 'history', null, 'tile-history'));
   tiles.push(tile('/portal/profile', 'My Profile', 'profile', null, 'tile-profile'));
-  const notices = (await read('venire.notifications.list')).notifications.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const notices = newestFirst((await read('venire.notifications.list')).notifications);
   return portalShell(ctx, '/portal', 'Juror Portal Home',
     contactPanel(s.courthouse),
     questionnaire === 'locked' ? el('p', { class: 'alert alert-bad' }, 'Your questionnaire was due ' + dateTime(s.deadlines.questionnaire_due) + ' and can no longer be completed online. Contact the jury management office.')
       : !done ? el('p', { class: 'alert' }, 'You must complete the questionnaire below prior to making any requests. It is due ' + longDate(s.deadlines.questionnaire_due) + '.') : null,
-    done && s.orientation_status !== 'completed' ? el('p', { class: 'alert alert-warn' }, 'Watch the mandatory juror orientation video and certify that you watched it before your service date.') : null,
+    over ? el('p', { class: 'alert alert-info', id: 'summons-over' }, instruction.explanation) : null,
+    orient && orient.warning ? el('p', { class: 'alert alert-warn', id: 'home-orientation' }, 'Watch the mandatory juror orientation video and certify that you watched it before your service date.') : null,
     el('div', { class: 'tiles' }, tiles),
     card('Your summons',
       el('div', { class: 'grid4' }, field('Status', statusLabel(s.status)), field('Service date', weekdayDate(s.service_date)), field('Report at', clock(s.report_at)), field('Court', s.courthouse.name)),
@@ -119,17 +128,18 @@ async function questionnaire(ctx, step) {
   const q = (await read('venire.questionnaire.get', { id: s.id })).questionnaire;
   const answers = q.answers || {};
   const p1 = answers.part1 || {}, p2 = answers.part2 || {};
-  const locked = q.status === 'locked' || ['excused', 'disqualified', 'served', 'released', 'overdue'].includes(s.status);
   const index = Math.max(0, STEPS.findIndex(([key]) => key === step));
   const tabs = el('nav', { class: 'steps', 'aria-label': 'Questionnaire steps' }, STEPS.map(([key, label], i) =>
     link('/portal/questionnaire/' + key, { class: 'step' + (i === index ? ' active' : ''), 'aria-current': i === index ? 'step' : null }, label, i < 3 ? el('span', { class: 'step-sep', 'aria-hidden': 'true' }, ' ›') : null)));
   const status = el('p', { class: 'muted', id: 'questionnaire-status' }, 'Status: ' + statusLabel(q.status) + ' · Due ' + dateTime(q.due) + (q.submitted_at ? ' · Submitted ' + dateTime(q.submitted_at) : ''));
-  if (locked && q.status !== 'submitted') {
+  if (!q.can_change) {
+    const submitted = q.status === 'submitted' ? 'You submitted and certified this questionnaire on ' + dateTime(q.certified_at) + ' ' : '';
     return portalShell(ctx, '/portal/questionnaire', 'Questionnaire', status,
-      el('p', { class: 'alert alert-bad', id: 'questionnaire-locked' }, q.status === 'locked'
-        ? 'This questionnaire was due ' + dateTime(q.due) + ' and can no longer be completed online. Contact the jury management office at ' + s.courthouse.jury_office.phone + '.'
-        : 'This summons is ' + statusLabel(s.status).toLowerCase() + '; its questionnaire can no longer change.'),
-      card('Your saved answers', reviewList(answers)));
+      el('p', { class: 'alert ' + (submitted ? 'alert-info' : 'alert-bad'), id: 'questionnaire-locked' }, submitted + (OVER.includes(s.status)
+        ? 'This summons is closed, so its questionnaire can no longer change.'
+        : submitted ? 'Its due time has passed, so your answers can no longer change online. To correct one, contact the jury management office at ' + s.courthouse.jury_office.phone + '.'
+          : 'This questionnaire was due ' + dateTime(q.due) + ' and can no longer be completed online. Contact the jury management office at ' + s.courthouse.jury_office.phone + '.')),
+      card('Your answers', reviewList(answers)));
   }
   const next = key => go('/portal/questionnaire/' + key);
   const save = (patch, then) => attempt(() => write('venire.questionnaire.save', { id: s.id, patch }), { success: 'Your answers are saved.', then });
@@ -210,7 +220,9 @@ async function orientation(ctx) {
     o.warning ? el('p', { class: 'alert alert-warn', id: 'o-warning' }, o.warning) : null,
     card('Juror orientation', el('div', { class: 'video-frame', role: 'img', 'aria-label': 'Juror orientation video chapters' },
       el('span', { class: 'video-title' }, 'Juror Orientation'), el('ol', {}, ORIENTATION.map(text => el('li', {}, text))))),
-    done ? card('Certification', el('p', { class: 'alert alert-ok', id: 'o-done' }, 'Completed. You certified on ' + dateTime(o.certified_at) + ' that you watched the whole video.'))
+    !done && OVER.includes(s.status) ? card('Certification', el('p', { class: 'alert alert-info', id: 'o-closed' }, 'This summons is closed, so you do not need to certify the orientation.'))
+      : !done && s.questionnaire_status !== 'submitted' ? card('Certification', el('p', { class: 'alert', id: 'o-closed' }, 'Complete the questionnaire before you certify the orientation. ', link('/portal/questionnaire', {}, 'Open the questionnaire')))
+      : done ? card('Certification', el('p', { class: 'alert alert-ok', id: 'o-done' }, 'Completed. You certified on ' + dateTime(o.certified_at) + ' that you watched the whole video.'))
       : card('Certification', el('form', { class: 'form', id: 'o-form', onsubmit: event => { event.preventDefault();
         attempt(() => write('venire.orientation.certify', { id: s.id, certify: certify.checked }), { success: 'Orientation certified. The tile now shows Completed.', then: () => go('/portal') }); } },
         el('label', { class: 'check certify' }, certify, ' I certify that I watched the entire Juror Orientation Video.'),
@@ -218,20 +230,32 @@ async function orientation(ctx) {
 }
 
 // ---- juror service requests --------------------------------------------------------------
-const docsList = docs => docs.length ? el('ul', { class: 'docs' }, docs.map(d => el('li', {}, d.name))) : el('span', { class: 'muted' }, 'None');
+const docsList = docs => docs.length ? el('ul', { class: 'docs' }, docs.map(d => el('li', {}, d.name, d.file_id ? el('span', { class: 'muted' }, ' (Files ' + d.file_id + (d.version ? ', version ' + d.version : '') + ')') : null))) : el('span', { class: 'muted' }, 'None');
 
+const DOCUMENTS_LIMIT = 10;
 function documentPicker(id, documents) {
   const input = el('input', { id, maxlength: '200', placeholder: 'Document name, for example: letter from employer.pdf' });
   const list = el('ul', { class: 'docs', id: id + '-list' });
   const draw = () => list.replaceChildren(...documents.map((d, i) => el('li', {}, d.name, ' ',
     el('button', { type: 'button', class: 'button-link', 'aria-label': 'Remove ' + d.name, onclick: () => { documents.splice(i, 1); draw(); } }, 'Remove'))));
-  const add = el('button', { type: 'button', class: 'button-secondary', id: id + '-add', onclick: () => {
+  const attach = () => {
     const name = input.value.trim();
-    if (name && documents.length < 10) { documents.push({ name }); input.value = ''; draw(); }
+    if (name && documents.length >= DOCUMENTS_LIMIT) say('error', 'You can attach up to ' + DOCUMENTS_LIMIT + ' documents. Remove one first.');
+    else if (name) { documents.push({ name }); input.value = ''; draw(); }
     input.focus();
-  } }, 'Attach');
+  };
+  // Enter attaches the document; without this it would send the whole request.
+  input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); if (!event.isComposing) attach(); } });
   draw();
-  return el('div', { class: 'picker' }, el('label', { for: id }, 'Documents'), el('div', { class: 'inline' }, input, add), list);
+  return el('div', { class: 'picker' }, el('label', { for: id }, 'Documents'), el('div', { class: 'inline' }, input, el('button', { type: 'button', class: 'button-secondary', id: id + '-add', onclick: attach }, 'Attach')), list);
+}
+// A name still in the box is not attached. Say so instead of sending the request without it.
+function leftInBox(id) {
+  const input = document.getElementById(id), name = input.value.trim();
+  if (!name) return false;
+  say('error', '"' + name + '" is not attached yet. Press Attach to add it, or clear the box.');
+  input.focus({ preventScroll: true });
+  return true;
 }
 
 function notesField(id, value = '') {
@@ -247,12 +271,12 @@ async function requests(ctx) {
   const blocked = s.questionnaire_status !== 'submitted';
   return portalShell(ctx, '/portal/requests', 'Juror Service Request',
     blocked ? el('p', { class: 'alert' }, 'You must complete the questionnaire prior to making any requests. ', link('/portal/questionnaire', {}, 'Open the questionnaire')) : null,
-    el('div', { class: 'actions left' }, blocked ? null : link('/portal/requests/new', { class: 'button-primary', id: 'create-request' }, '+ Create Juror Service Request')),
-    el('p', { class: 'muted' }, 'Requests close ' + dateTime(s.deadlines.requests_close) + ' Deferrals left on this summons: ' + s.deferrals_remaining + '.'),
-    card('Requests for this summons', list.length ? el('table', { class: 'table', id: 'requests-table' },
-      el('thead', {}, el('tr', {}, ['Request', 'Type', 'Reason', 'New date', 'Status', 'Submitted'].map(h => el('th', { scope: 'col' }, h)))),
-      el('tbody', {}, list.map(r => el('tr', {}, el('td', {}, link('/portal/requests/' + r.id, {}, r.id)), el('td', {}, r.kind === 'excuse' ? 'Excuse' : 'Deferral'),
-        el('td', {}, r.reason_label), el('td', {}, r.deferral_date ? slashDate(r.deferral_date) : '—'), el('td', {}, el('span', { class: 'badge badge-' + r.status }, statusLabel(r.status))), el('td', {}, dateTime(r.submitted_at))))))
+    !blocked && s.request_block ? el('p', { class: 'alert alert-info', id: 'request-block' }, s.request_block) : null,
+    s.request_block ? null : el('div', { class: 'actions left' }, link('/portal/requests/new', { class: 'button-primary', id: 'create-request' }, '+ Create Juror Service Request')),
+    s.request_block ? null : el('p', { class: 'muted' }, 'Requests close ' + dateTime(s.deadlines.requests_close) + ' Deferrals left on this summons: ' + s.deferrals_remaining + '.'),
+    card('Requests for this summons', list.length ? table(['Request', 'Type', 'Reason', 'New date', 'Status', 'Submitted'], list.map(r => [link('/portal/requests/' + r.id, {}, r.id),
+      r.kind === 'excuse' ? 'Excuse' : 'Deferral', r.reason_label, r.deferral_date ? slashDate(r.deferral_date) : '—',
+      el('span', { class: 'badge badge-' + r.status }, statusLabel(r.status)), dateTime(r.submitted_at)]), { id: 'requests-table' })
       : el('p', { class: 'muted' }, 'No requests yet.')));
 }
 
@@ -271,10 +295,14 @@ function freshDraft(id) { return persisted({ summons: id, kind: null, reason: ''
 
 async function newRequest(ctx, stage) {
   const s = ctx.summons;
+  if (s.request_block) {
+    return portalShell(ctx, '/portal/requests', 'Juror Service Request', el('p', { class: 'alert alert-info', id: 'request-block' }, s.request_block),
+      el('div', { class: 'actions left' }, link('/portal/requests', { class: 'button-secondary' }, 'Back to requests')));
+  }
   if (!draft || draft.summons !== s.id) draft = freshDraft(s.id);
   const policies = await read('venire.policies.get');
   if (stage === 'review') {
-    if (draft.kind !== 'deferral' || !draft.date_id || !draft.quote) { history.replaceState({}, '', '/portal/requests/new'); return newRequest(ctx); }
+    if (draft.kind !== 'deferral' || !s.deferrals_remaining || !draft.date_id || !draft.quote) { history.replaceState({}, '', '/portal/requests/new'); return newRequest(ctx); }
     const q = draft.quote;
     return portalShell(ctx, '/portal/requests', 'Juror Service Request', card('Review your deferral',
       el('div', { class: 'grid4' }, field('Current service date', weekdayDate(s.service_date)), field('New service date', weekdayDate(q.service_date)),
@@ -286,16 +314,22 @@ async function newRequest(ctx, stage) {
       el('div', { class: 'actions' },
         el('button', { type: 'button', class: 'button-secondary', onclick: () => go('/portal/requests/new') }, 'Back'),
         el('button', { type: 'button', class: 'button-primary', id: 'deferral-submit', onclick: () => attempt(
-          () => write('venire.deferral.confirm', { id: s.id, date_id: draft.date_id, reason: draft.reason, notes: draft.notes, documents: draft.documents, quote: draft.quote }),
-          { success: r => 'Deferral request ' + r.id + ' submitted for ' + slashDate(r.request.deferral_date) + '.', then: r => { draft = clearDraft(); return go('/portal/requests/' + r.id, { replace: true }); } }) }, 'Submit'))));
+          () => write('venire.deferral.confirm', { id: s.id, date_id: draft.date_id, reason: draft.reason, notes: draft.notes, quote: draft.quote }),
+          { success: r => 'Deferral request ' + r.id + ' submitted for ' + slashDate(r.request.deferral_date) + '.', done: () => { draft = clearDraft(); }, then: r => go('/portal/requests/' + r.id, { replace: true }),
+            // The review shows the new terms, so the juror decides on those.
+            refused: async error => {
+              if (!['quote_changed', 'stale_version'].includes(error.status)) return;
+              const now = await read('venire.deferral.preview', { id: s.id, date_id: draft.date_id }).catch(() => null);
+              if (now) draft.quote = now.quote;
+            } }) }, 'Submit'))));
   }
   const form = el('form', { class: 'form', id: 'request-form' });
   const typeField = el('fieldset', { class: 'yesno' }, el('legend', {}, 'Request type', required()),
     [['excuse', 'Excuse'], ['deferral', 'Deferral']].map(([v, label]) => el('label', { class: 'radio' },
-      el('input', { type: 'radio', name: 'kind', value: v, checked: draft.kind === v, onchange: () => { draft.kind = v; draft.reason = ''; render(); } }), ' ' + label)));
+      el('input', { type: 'radio', name: 'kind', value: v, checked: draft.kind === v, onchange: () => { draft.kind = v; draft.reason = ''; refresh(); } }), ' ' + label)));
   form.append(typeField);
   if (draft.kind === 'excuse') {
-    const reason = el('select', { id: 'excuse-reason', required: true, onchange: () => { draft.reason = reason.value; render(); } }, el('option', { value: '' }, 'Select a reason'),
+    const reason = el('select', { id: 'excuse-reason', required: true, onchange: () => { draft.reason = reason.value; refresh(); } }, el('option', { value: '' }, 'Select a reason'),
       policies.excuse_reasons.map(r => el('option', { value: r.reason, selected: draft.reason === r.reason }, r.label)));
     const rule = policies.excuse_reasons.find(r => r.reason === draft.reason);
     const [notesLabel, notes, left] = notesField('excuse-notes', draft.notes);
@@ -306,13 +340,17 @@ async function newRequest(ctx, stage) {
       el('div', { class: 'actions' }, el('button', { type: 'button', class: 'button-secondary request-cancel', onclick: () => { draft = clearDraft(); go('/portal/requests'); } }, 'Cancel'),
         el('button', { type: 'submit', class: 'button-primary', id: 'excuse-submit' }, 'Submit')));
     form.addEventListener('submit', event => { event.preventDefault();
+      if (leftInBox('excuse-docs')) return;
       attempt(() => write('venire.excuse.submit', { id: s.id, reason: draft.reason, documents: draft.documents, notes: draft.notes }),
-        { success: r => 'Excuse request ' + r.id + ' submitted.', then: r => { draft = clearDraft(); return go('/portal/requests/' + r.id, { replace: true }); } }); });
+        { success: r => 'Excuse request ' + r.id + ' submitted.', done: () => { draft = clearDraft(); }, then: r => go('/portal/requests/' + r.id, { replace: true }) }); });
+  } else if (draft.kind === 'deferral' && !s.deferrals_remaining) {
+    form.append(el('p', { class: 'alert alert-info', id: 'deferral-used' }, 'You have already used the one deferral for this summons. If you still cannot serve, ask to be excused.'),
+      el('div', { class: 'actions' }, el('button', { type: 'button', class: 'button-secondary request-cancel', onclick: () => { draft = clearDraft(); go('/portal/requests'); } }, 'Cancel')));
   } else if (draft.kind === 'deferral') {
     const options = await read('venire.deferral.options', { id: s.id });
     const months = [...new Set(options.options.map(o => o.month))];
     if (!draft.month || !months.includes(draft.month)) draft.month = months[0] || '';
-    const month = el('select', { id: 'deferral-month', onchange: () => { draft.month = month.value; draft.date_id = ''; render(); } },
+    const month = el('select', { id: 'deferral-month', onchange: () => { draft.month = month.value; draft.date_id = ''; refresh(); } },
       months.map(m => el('option', { value: m, selected: m === draft.month }, monthLabel(m))));
     const dates = el('fieldset', { class: 'dates', id: 'deferral-dates' }, el('legend', {}, 'Select from available deferral dates', required()),
       options.options.filter(o => o.month === draft.month).map(o => el('label', { class: 'radio' },
@@ -329,7 +367,7 @@ async function newRequest(ctx, stage) {
       el('div', { class: 'actions' }, el('button', { type: 'button', class: 'button-secondary request-cancel', onclick: () => { draft = clearDraft(); go('/portal/requests'); } }, 'Cancel'),
         el('button', { type: 'submit', class: 'button-primary', id: 'deferral-next' }, 'Next')));
     form.addEventListener('submit', event => { event.preventDefault();
-      if (!draft.date_id || !draft.reason) { notify('error', 'Select a deferral date and a reason.'); render(); return; }
+      if (!draft.date_id || !draft.reason) { say('error', 'Select a deferral date and a reason.'); return; }
       attempt(() => read('venire.deferral.preview', { id: s.id, date_id: draft.date_id }), { then: r => { draft.quote = r.quote; return go('/portal/requests/new/review'); } }); });
   } else {
     form.append(el('p', { class: 'muted' }, 'Choose Excuse to ask to be released from this summons, or Deferral to move your service to a later date.'),
@@ -338,10 +376,12 @@ async function newRequest(ctx, stage) {
   return portalShell(ctx, '/portal/requests', 'Juror Service Request', card('Juror request', form));
 }
 
+// Documents attached but not sent yet, for one request. A refused send leaves them here.
+let more = { id: null, documents: [] };
 async function requestDetail(ctx, id) {
   const r = (await read('venire.service_requests.get', { id })).request;
   const open = ['submitted', 'more_info_needed'].includes(r.status);
-  const documents = [];
+  if (more.id !== id) more = { id, documents: [] };
   return portalShell(ctx, '/portal/requests', 'Juror Service Request', card('Request ' + r.id,
     el('div', { class: 'grid4' }, field('Type', r.kind === 'excuse' ? 'Excuse' : 'Deferral'), field('Status', el('span', { class: 'badge badge-' + r.status, id: 'request-status' }, statusLabel(r.status))),
       field('Submitted', dateTime(r.submitted_at)), field('Decided', r.decided_at ? dateTime(r.decided_at) : '—')),
@@ -349,11 +389,13 @@ async function requestDetail(ctx, id) {
     r.notes ? field('Additional Notes', r.notes) : null, field('Documents', docsList(r.documents)),
     r.decision_note ? el('p', { class: 'alert ' + (r.status === 'denied' ? 'alert-bad' : r.status === 'granted' ? 'alert-ok' : 'alert-warn'), id: 'decision-note' }, r.decision_note) : null,
     r.status === 'more_info_needed' ? el('p', { class: 'alert alert-warn' }, 'The court needs more documents by ' + dateTime(r.documents_by)) : null,
-    r.status === 'denied' && r.decided_by === 'deadline' ? el('p', { class: 'alert alert-bad', id: 'deadline-denied' }, 'The documents did not arrive in time, so this request was denied. Report on your service date.') : null),
-    ['more_info_needed', 'denied'].includes(r.status) && (r.status === 'more_info_needed' || r.decided_by === 'deadline') ? card('Send documents',
+    r.status === 'denied' && r.decided_by === 'deadline' ? el('p', { class: 'alert alert-bad', id: 'deadline-denied' }, 'The documents did not arrive in time, so this request was denied.' + (OVER.includes(ctx.summons.status) ? '' : ' Report on your service date.')) : null),
+    r.status === 'more_info_needed' ? card('Send documents',
       el('form', { class: 'form', id: 'add-docs', onsubmit: event => { event.preventDefault();
-        attempt(() => write('venire.service_requests.add_documents', { id: r.id, documents }), { success: 'Documents sent to the court.' }); } },
-        documentPicker('more-docs', documents), el('div', { class: 'actions' }, el('button', { type: 'submit', class: 'button-primary', id: 'send-docs' }, 'Send documents')))) : null,
+        if (leftInBox('more-docs')) return;
+        if (!more.documents.length) { say('error', 'Attach at least one document first.'); return; }
+        attempt(() => write('venire.service_requests.add_documents', { id: r.id, documents: more.documents }), { success: 'Documents sent to the court.', done: () => { more = { id: null, documents: [] }; } }); } },
+        documentPicker('more-docs', more.documents), el('div', { class: 'actions' }, el('button', { type: 'submit', class: 'button-primary', id: 'send-docs' }, 'Send documents')))) : null,
     el('div', { class: 'actions left' }, link('/portal/requests', { class: 'button-secondary' }, 'Back to requests'),
       open ? el('button', { type: 'button', class: 'button-danger', id: 'withdraw', onclick: () => attempt(() => write('venire.service_requests.withdraw', { id: r.id }), { success: 'Request ' + r.id + ' withdrawn.' }) }, 'Withdraw request') : null));
 }
@@ -365,14 +407,11 @@ async function reporting(ctx) {
   const county = await read('venire.reporting.message', { id: s.courthouse.id });
   const instruction = status.instruction;
   return portalShell(ctx, '/portal/reporting', 'Reporting Instructions',
-    card('Your reporting instruction', el('div', { class: 'grid4' }, field('Service date', weekdayDate(s.service_date)), field('Instruction', statusLabel(instruction.status)),
+    card('Your reporting instruction', el('div', { class: 'grid4' }, field('Service date', weekdayDate(s.service_date)), field('Instruction', OVER.includes(s.status) && instruction.status === 'not_posted' ? 'Not needed' : statusLabel(instruction.status)),
       field('Report at', instruction.report_at ? clock(instruction.report_at) : '—'), field('Room', instruction.room)),
       el('p', { class: 'alert ' + (instruction.status === 'posted' ? (instruction.instruction === 'report' ? 'alert-ok' : 'alert-info') : instruction.status === 'withheld' ? 'alert-bad' : ''), id: 'instruction' }, instruction.explanation),
       instruction.message ? el('p', {}, instruction.message) : null,
-      el('div', { class: 'actions left' }, el('button', { type: 'button', class: 'button-secondary', id: 'export-ics', onclick: async () => {
-        const result = await read('venire.summons.export_ics', { id: s.id }).catch(e => { notify('error', e.message); render(); return null; });
-        if (result) download(s.id + '.ics', 'text/calendar', result.ics);
-      } }, icon('calendar'), ' Add to calendar'))),
+      el('div', { class: 'actions left' }, el('button', { type: 'button', class: 'button-secondary', id: 'export-ics', onclick: () => attempt(() => read('venire.summons.export_ics', { id: s.id }), { then: result => download(s.id + '.ics', 'text/calendar', result.ics) }) }, icon('calendar'), ' Add to calendar'))),
     card(s.courthouse.county + ' County reporting message', county.message.split('\n\n').map(text => el('p', {}, text)),
       el('p', { class: 'muted' }, 'Updated each court day after ' + clock('2000-01-01T' + county.check_after_local))));
 }
@@ -383,16 +422,12 @@ async function historyPage(ctx) {
   const served = (await read('venire.summons.list')).summonses.filter(x => x.status === 'served');
   return portalShell(ctx, '/portal/history', 'Jury Service, Payment History and Attendance Letter',
     card('Payment history', el('div', { class: 'row-between' }, el('p', { class: 'strong' }, h.attendance.length + ' results found'),
-      el('button', { type: 'button', class: 'button-link', id: 'history-refresh', onclick: () => { notify('info', 'Payment history refreshed.'); render(); } }, icon('refresh'), ' Refresh')),
-      el('table', { class: 'table striped', id: 'payments' }, el('thead', {}, el('tr', {}, ['Attendance date', 'Total amount', 'Paid'].map(x => el('th', { scope: 'col' }, x)))),
-        el('tbody', {}, h.attendance.map(a => el('tr', {}, el('td', {}, slashDate(a.date)), el('td', {}, money(a.pay_cents)), el('td', {}, a.status === 'paid' ? 'Paid ' + slashDate(a.paid_on) : 'Due'))))),
+      el('button', { type: 'button', class: 'button-link', id: 'history-refresh', onclick: () => { notify('info', 'Payment history refreshed.'); refresh(); } }, icon('refresh'), ' Refresh')),
+      table(['Attendance date', 'Total amount', 'Paid'], h.attendance.map(a => [slashDate(a.date), money(a.pay_cents), a.status === 'paid' ? 'Paid ' + slashDate(a.paid_on) : 'Due']), { class: 'striped', id: 'payments' }),
       el('div', { class: 'grid4' }, field('Total paid', money(h.totals.paid_cents)), field('Due', money(h.totals.due_cents))),
-      served.map(x => el('button', { type: 'button', class: 'button-link letter', 'data-summons': x.id, onclick: async () => {
-        const letter = await read('venire.attendance.letter', { id: x.id }).catch(e => { notify('error', e.message); render(); return null; });
-        if (letter) download('attendance-letter-' + x.id + '.txt', 'text/plain', letter.letter.text);
-      } }, icon('letter'), ' Attendance Letter (' + slashDate(x.service_date) + ')'))),
-    card('Payments', h.payments.length ? el('table', { class: 'table' }, el('thead', {}, el('tr', {}, ['Payment', 'Date', 'Amount'].map(x => el('th', { scope: 'col' }, x)))),
-      el('tbody', {}, h.payments.map(p => el('tr', {}, el('td', {}, p.id), el('td', {}, slashDate(p.issued_at)), el('td', {}, money(p.amount_cents)))))) : el('p', { class: 'muted' }, 'No payments yet.')),
+      served.map(x => el('button', { type: 'button', class: 'button-link letter', 'data-summons': x.id, onclick: () => attempt(() => read('venire.attendance.letter', { id: x.id }),
+        { then: result => download('attendance-letter-' + x.id + '.txt', 'text/plain', result.letter.text) }) }, icon('letter'), ' Attendance Letter (' + slashDate(x.service_date) + ')'))),
+    card('Payments', h.payments.length ? table(['Payment', 'Date', 'Amount'], h.payments.map(p => [p.id, slashDate(p.issued_at), money(p.amount_cents)])) : el('p', { class: 'muted' }, 'No payments yet.')),
     card('Service history', el('ul', { class: 'timeline' }, h.service_history.map(e => el('li', {}, el('span', { class: 'strong' }, slashDate(e.date)), ' ', e.text)))));
 }
 
@@ -420,8 +455,11 @@ async function profile(ctx, editing) {
     el('div', { class: 'actions' }, link('/portal/profile', { class: 'button-secondary', id: 'profile-cancel' }, 'Cancel'), el('button', { type: 'submit', class: 'button-primary', id: 'profile-save' }, 'Save')));
   form.addEventListener('submit', event => { event.preventDefault();
     const v = id => form.querySelector('#' + id).value.trim();
-    const patch = { email: v('p-email') || null, mobile_phone: v('p-mobile') || null, text_opt_out: form.querySelector('#p-optout').checked,
+    const now = { email: v('p-email') || null, mobile_phone: v('p-mobile') || null, text_opt_out: form.querySelector('#p-optout').checked,
       mailing_address: { line1: v('p-line1'), line2: v('p-line2'), city: v('p-city'), county: v('p-county'), postal_code: v('p-zip') } };
+    // Send what differs from the profile on this page, nothing else.
+    const patch = Object.fromEntries(Object.entries(now).filter(([key, value]) => key === 'mailing_address' ? Object.keys(value).some(k => value[k] !== a[k]) : value !== p[key]));
+    if (!Object.keys(patch).length) { notify('info', 'You made no changes, so nothing was saved.'); go('/portal/profile', { replace: true }); return; }
     attempt(() => write('venire.profile.update', { patch }), { success: 'Your profile is updated.', then: () => go('/portal/profile', { replace: true }) }); });
   return portalShell(ctx, '/portal/profile', 'My Profile', card('Modify Personal Information', form));
 }
@@ -431,14 +469,12 @@ async function resources(ctx) {
   const policies = await read('venire.policies.get');
   return portalShell(ctx, '/portal/resources', 'Resources',
     card('Quick links', el('ul', { class: 'link-list' }, RESOURCES.slice(0, -1).map(([href, label]) => el('li', {}, link(href, {}, label))))),
-    card('Excuse reasons and the documents they need', el('table', { class: 'table', id: 'excuse-reasons' },
-      el('thead', {}, el('tr', {}, ['Reason', 'What to submit', 'Documents'].map(x => el('th', { scope: 'col' }, x)))),
-      el('tbody', {}, policies.excuse_reasons.map(r => el('tr', {}, el('td', {}, r.label), el('td', {}, r.needs), el('td', {}, String(r.documents_required))))))),
+    card('Excuse reasons and the documents they need', table(['Reason', 'What to submit', 'Documents'], policies.excuse_reasons.map(r => [r.label, r.needs, String(r.documents_required)]), { id: 'excuse-reasons' })),
     card('Deferral reasons', el('ul', {}, policies.deferral_reasons.map(r => el('li', {}, el('strong', {}, r.label), ': ', r.needs)))));
 }
 
 async function notices(ctx) {
-  const list = (await read('venire.notifications.list')).notifications.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const list = newestFirst((await read('venire.notifications.list')).notifications);
   return portalShell(ctx, '/portal/notices', 'Notices', list.length
     ? el('ul', { class: 'notices', id: 'notices' }, list.map(n => el('li', { class: 'notice' }, el('div', { class: 'row-between' }, el('span', { class: 'strong' }, n.title), el('span', { class: 'muted' }, dateTime(n.created_at))),
       el('p', {}, n.text))))
@@ -457,7 +493,7 @@ export async function portalRoutes(path) {
     case 'requests':
       if (!parts[1]) return requests(ctx);
       if (parts[1] === 'new') return newRequest(ctx, parts[2]);
-      return requestDetail(ctx, parts[1]).catch(() => null);
+      return requestDetail(ctx, parts[1]).catch(missing);
     case 'reporting': return reporting(ctx);
     case 'history': return historyPage(ctx);
     case 'profile': return profile(ctx, parts[1] === 'edit');

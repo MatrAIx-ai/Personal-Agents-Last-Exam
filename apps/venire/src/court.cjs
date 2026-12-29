@@ -33,7 +33,8 @@ function ageOn(birth, date) {
 }
 
 // Requested documents are due by the time the court gave or the end of the cutoff day,
-// whichever comes first.
+// whichever comes first. The decide event refuses a later time, so the two differ only in a
+// seed that was written that way.
 function documentsDue(data, request) {
   const summons = data.summonses.find(s => s.id === request.summons_id);
   const cutoff = deadlines(data, summons).documents_due;

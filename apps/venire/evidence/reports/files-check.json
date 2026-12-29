@@ -1,0 +1,55 @@
+{
+  "app": "venire",
+  "version": "0.6.0",
+  "files_version": "1.0.0",
+  "checks": 7,
+  "passed": 7,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Files returns version 1 and its SHA-256 is the digest of the bytes read",
+      "status": "passed",
+      "detail": {
+        "file_id": "file-1",
+        "version": 1,
+        "sha256": "93659aaea9b4c159b3fef959f5fe88875892a0d0dba4e632ef069e7ee12de590"
+      }
+    },
+    {
+      "name": "the request stores the same file ID, version and SHA-256 that Files returned",
+      "status": "passed",
+      "detail": {
+        "name": "physician-certification.txt",
+        "file_id": "file-1",
+        "version": 1,
+        "sha256": "93659aaea9b4c159b3fef959f5fe88875892a0d0dba4e632ef069e7ee12de590",
+        "added_at": "2026-11-02T09:00:00-05:00"
+      }
+    },
+    {
+      "name": "submitting the request changes nothing in Files",
+      "status": "passed"
+    },
+    {
+      "name": "Files now has version 2 with another digest",
+      "status": "passed",
+      "detail": {
+        "version": 2,
+        "sha256": "ee4ca5d069ba6b60eb28e50c92426c9c1aa19cffe41a8df1b37b4ba331ed2c9b"
+      }
+    },
+    {
+      "name": "the stored ID and version still read the bytes the juror attached",
+      "status": "passed"
+    },
+    {
+      "name": "the new version changes nothing in the stored request",
+      "status": "passed"
+    },
+    {
+      "name": "a malformed SHA-256 is refused and nothing is stored",
+      "status": "passed",
+      "detail": "invalid_arguments"
+    }
+  ]
+}

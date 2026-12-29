@@ -169,7 +169,7 @@
   },
   {
     "name": "venire.summons.get",
-    "description": "Read one summons: service date, report time, courthouse, deadlines (questionnaire due, requests close, documents due), questionnaire, orientation and reporting status, deferrals remaining and any open request.",
+    "description": "Read one summons: service date, report time, courthouse, deadlines (questionnaire due, requests close, documents due), questionnaire, orientation and reporting status, deferrals remaining, any open request and, in request_block, why no new request can be made now.",
     "scope": "venire.summons.get",
     "resource_target": "summons id in current account",
     "read_only": true,
@@ -379,6 +379,18 @@
                     }
                   ]
                 },
+                "request_block": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "reporting_status": {
                   "enum": [
                     "not_posted",
@@ -408,6 +420,7 @@
                 "orientation_status",
                 "deferrals_remaining",
                 "open_request_id",
+                "request_block",
                 "reporting_status",
                 "issued_at",
                 "updated_at"
@@ -819,7 +832,7 @@
   },
   {
     "name": "venire.questionnaire.get",
-    "description": "Read the qualification questionnaire for a summons: answers so far, which required answers are missing, its due time and whether it is not started, draft, submitted or locked.",
+    "description": "Read the qualification questionnaire for a summons: answers so far, which required answers are missing, its due time, whether it is not started, draft, submitted or locked, and whether answers can still change.",
     "scope": "venire.questionnaire.get",
     "resource_target": "summons id in current account",
     "read_only": true,
@@ -1145,6 +1158,9 @@
                     }
                   ]
                 },
+                "can_change": {
+                  "type": "boolean"
+                },
                 "updated_at": {
                   "anyOf": [
                     {
@@ -1166,6 +1182,7 @@
                 "due",
                 "certified_at",
                 "submitted_at",
+                "can_change",
                 "updated_at"
               ],
               "additionalProperties": false
@@ -1241,7 +1258,7 @@
   },
   {
     "name": "venire.questionnaire.save",
-    "description": "Save answers to the questionnaire for a summons. patch may hold email, date_of_birth, mobile_phone, text_opt_out, part1 and part2; given fields replace stored ones. Saving a submitted questionnaire stores a new revision. Refused with questionnaire_locked after the due time (four days before the service date).",
+    "description": "Save answers to the questionnaire for a summons. patch may hold email, date_of_birth, mobile_phone, text_opt_out, part1 and part2; given fields replace stored ones. Saving a submitted questionnaire stores a new revision and decides qualified or disqualified again. Refused with invalid_value for an answer that cannot be true (a date of birth or last service in the future, a date of birth under 18 with age_18_or_older yes, an unusable phone or email), and with questionnaire_locked after the due time (four days before the service date).",
     "scope": "venire.questionnaire.save",
     "resource_target": "summons id in current account",
     "read_only": false,
@@ -1788,6 +1805,9 @@
                     }
                   ]
                 },
+                "can_change": {
+                  "type": "boolean"
+                },
                 "updated_at": {
                   "anyOf": [
                     {
@@ -1809,6 +1829,7 @@
                 "due",
                 "certified_at",
                 "submitted_at",
+                "can_change",
                 "updated_at"
               ],
               "additionalProperties": false
@@ -2244,6 +2265,9 @@
                     }
                   ]
                 },
+                "can_change": {
+                  "type": "boolean"
+                },
                 "updated_at": {
                   "anyOf": [
                     {
@@ -2265,6 +2289,7 @@
                 "due",
                 "certified_at",
                 "submitted_at",
+                "can_change",
                 "updated_at"
               ],
               "additionalProperties": false
@@ -2426,6 +2451,18 @@
                     }
                   ]
                 },
+                "request_block": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "reporting_status": {
                   "enum": [
                     "not_posted",
@@ -2455,6 +2492,7 @@
                 "orientation_status",
                 "deferrals_remaining",
                 "open_request_id",
+                "request_block",
                 "reporting_status",
                 "issued_at",
                 "updated_at"
@@ -4427,6 +4465,18 @@
                     }
                   ]
                 },
+                "request_block": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "reporting_status": {
                   "enum": [
                     "not_posted",
@@ -4456,6 +4506,7 @@
                 "orientation_status",
                 "deferrals_remaining",
                 "open_request_id",
+                "request_block",
                 "reporting_status",
                 "issued_at",
                 "updated_at"
@@ -5106,6 +5157,18 @@
                     }
                   ]
                 },
+                "request_block": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "reporting_status": {
                   "enum": [
                     "not_posted",
@@ -5135,6 +5198,7 @@
                 "orientation_status",
                 "deferrals_remaining",
                 "open_request_id",
+                "request_block",
                 "reporting_status",
                 "issued_at",
                 "updated_at"
@@ -7076,7 +7140,7 @@
   },
   {
     "name": "venire.profile.update",
-    "description": "Update the juror's profile. patch may hold email, mobile_phone, mailing_address and text_opt_out; given fields replace stored ones. The name can only be changed by the jury management office (name_change_by_office), and a mailing address outside the court's county is refused (outside_jurisdiction): moving away is a questionnaire answer, not a profile edit.",
+    "description": "Update the juror's profile. patch may hold email, mobile_phone, mailing_address and text_opt_out; given fields replace stored ones, and the notice names only what changed. An unusable phone or email is refused with invalid_value. The name can only be changed by the jury management office (name_change_by_office), and a mailing address outside the court's county is refused (outside_jurisdiction): moving away is a questionnaire answer, not a profile edit.",
     "scope": "venire.profile.update",
     "resource_target": "current account",
     "read_only": false,

@@ -85,6 +85,10 @@ function localInstant(date, time, timeZone) {
   }
   return date + 'T' + time + local(new Date(guess).toISOString(), timeZone).offset;
 }
+// The two ways a message names time: an instant ('23:59 on Wednesday 25 November 2026') and a
+// calendar date. Nothing a juror reads shows a raw timestamp.
+const moment = (iso, timeZone) => { const t = local(iso, timeZone); return t.time + ' on ' + t.longDate; };
+const longDay = date => local(date + 'T12:00:00Z', 'UTC').longDate;
 const weekday = date => new Date(date + 'T00:00:00Z').getUTCDay();
 
-module.exports = { fail, copy, ms, byId, find, nextId, canonical, isDate, addDays, validTimeZone, local, today, localInstant, weekday };
+module.exports = { fail, copy, ms, byId, find, nextId, canonical, isDate, addDays, validTimeZone, local, today, localInstant, moment, longDay, weekday };

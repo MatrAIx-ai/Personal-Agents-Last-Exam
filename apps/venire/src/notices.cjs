@@ -5,7 +5,7 @@
 // repeats a request's reason, notes or document names, so a mail copy discloses no more
 // than the portal shows, and every notice ends with the court's warning about scams.
 const { nextId, local } = require('./util.cjs');
-const { courthouseOf, notificationView } = require('./views.cjs');
+const { courthouseOf, notificationView, ENDED_TEXT } = require('./views.cjs');
 const { log } = require('./diagnostics.cjs');
 
 const WARNING = 'The court never asks for banking information, your Social Security number or payment by phone or email.';
@@ -72,7 +72,7 @@ function requestDecided(ctx, data, request, cause, at) {
   } else {
     title = 'Juror service request denied';
     text = 'Your ' + KIND_WORDS[request.kind] + ' request ' + request.id + ' for ' + pid(summons) + ' was denied' +
-      (request.decided_by === 'deadline' ? ' because the requested documents did not arrive in time' : '') + '. You must report on ' + when(data, summons).long + '.';
+      (request.decided_by === 'deadline' ? ' because the requested documents did not arrive in time' : '') + '. ' + (ENDED_TEXT[summons.status] || 'You must report on ' + when(data, summons).long + '.');
   }
   if (request.decision_note && request.decided_by === 'court') text += ' Note from the court: ' + request.decision_note.trim().replace(/([^.!?])$/, '$1.');
   return notify(ctx, data, 'request.decided', 'service_request', request.id, title, text, cause, at);

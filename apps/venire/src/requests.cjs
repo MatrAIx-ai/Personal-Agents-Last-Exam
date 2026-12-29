@@ -3,25 +3,20 @@
 // documents it needs; the one deferral picks a later court day that still has seats, through
 // a quote and a confirm, and a date can fill in between. One request is open at a time, and
 // requests close at the end of the fifth day before the service date.
-const { fail, find, nextId } = require('./util.cjs');
-const { deadlines, passed, isCourtDay, ageOn } = require('./court.cjs');
-const { courthouseOf, questionnaireOf, submitted, openRequest, requestView, summonsView } = require('./views.cjs');
+const { fail, find, nextId, moment, longDay } = require('./util.cjs');
+const { deadlines, isCourtDay, ageOn } = require('./court.cjs');
+const { courthouseOf, questionnaireOf, submitted, requestBlock, requestView, summonsView, STATUS_WORDS } = require('./views.cjs');
 const { assertSameQuote } = require('./quotes.cjs');
 const { EXCUSE_REASONS } = require('../scripts/definitions.cjs');
 const notices = require('./notices.cjs');
 const { log } = require('./diagnostics.cjs');
 
-const ACTIVE = ['qualified', 'deferred'];
 const stored = (ctx, documents = []) => documents.map(d => ({ name: d.name, file_id: d.file_id ?? null, version: d.version ?? null, sha256: d.sha256 ?? null, added_at: ctx.virtual_now }));
 
 // What every request needs before its own checks.
 function requestable(ctx, data, summons) {
-  if (!submitted(data, summons)) fail('questionnaire_required', 'Complete the questionnaire before submitting a juror service request.');
-  if (!ACTIVE.includes(summons.status)) fail('invalid_state', 'Summons ' + summons.id + ' is ' + summons.status + ' and takes no request.');
-  const open = openRequest(ctx, data, summons);
-  if (open) fail('request_pending', 'Request ' + open.id + ' for ' + summons.id + ' is still open. Wait for the decision or withdraw it first.');
-  const close = deadlines(data, summons).requests_close;
-  if (passed(ctx, close)) fail('deadline_passed', 'Requests for ' + summons.id + ' closed at ' + close + '. Contact the jury management office.');
+  const block = requestBlock(ctx, data, summons);
+  if (block) fail(block.code, block.text);
 }
 
 function list(ctx, data, args) {
@@ -81,9 +76,9 @@ function options(ctx, data, args) {
 function quote(ctx, data, summons, dateId) {
   const date = find(data.deferral_dates, dateId, 'Deferral date');
   if (date.courthouse_id !== summons.courthouse_id || date.date <= summons.service_date || !isCourtDay(data, date.date)) {
-    fail('not_available', date.date + ' is not offered for ' + summons.id + '. Choose a date from venire.deferral.options.');
+    fail('not_available', longDay(date.date) + ' is not offered for this summons. Choose one of the available deferral dates.');
   }
-  if (date.seats_left <= 0) fail('date_full', date.date + ' has no seats left. Choose another date.');
+  if (date.seats_left <= 0) fail('date_full', longDay(date.date) + ' has no seats left. Choose another date.');
   return {
     summons_id: summons.id, date_id: date.id, service_date: date.date, report_at: date.report_at, courthouse_id: summons.courthouse_id,
     courthouse_name: courthouseOf(data, summons).name, seats_left: date.seats_left, deferrals_remaining: Math.max(0, data.rules.deferrals_per_summons - summons.deferrals_used),
@@ -95,9 +90,9 @@ const preview = (ctx, data, args) => ({ quote: quote(ctx, data, find(data.summon
 function confirm(ctx, data, args) {
   const summons = find(data.summonses, args.id, 'Summons');
   if (!submitted(data, summons)) fail('questionnaire_required', 'Complete the questionnaire before submitting a juror service request.');
-  if (summons.deferrals_used >= data.rules.deferrals_per_summons) fail('deferral_limit', 'Summons ' + summons.id + ' has already used its one deferral. A later change needs an excuse request.');
+  if (summons.deferrals_used >= data.rules.deferrals_per_summons) fail('deferral_limit', 'This summons has already used its one deferral. A later change needs an excuse request.');
   requestable(ctx, data, summons);
-  assertSameQuote(ctx, args.quote, quote(ctx, data, summons, args.date_id));
+  assertSameQuote(ctx, data, args.quote, quote(ctx, data, summons, args.date_id));
   const date = find(data.deferral_dates, args.date_id, 'Deferral date');
   date.seats_left -= 1;
   summons.deferrals_used += 1;
@@ -115,8 +110,9 @@ function confirm(ctx, data, args) {
 
 function addDocuments(ctx, data, args) {
   const request = find(data.service_requests, args.id, 'Service request');
-  if (request.status === 'denied' && request.decided_by === 'deadline') fail('deadline_passed', 'The documents for ' + request.id + ' were due by ' + request.decided_at + '; the request was denied.');
-  if (request.status !== 'more_info_needed') fail('invalid_state', 'Request ' + request.id + ' is ' + request.status + '; the court has not asked for more documents.');
+  if (request.status === 'denied' && request.decided_by === 'deadline') fail('deadline_passed', 'The documents for ' + request.id + ' were due by ' + moment(request.decided_at, data.timezone) + ', so the request was denied.');
+  if (request.status !== 'more_info_needed') fail('invalid_state', 'Request ' + request.id + ' is ' + STATUS_WORDS[request.status] + '. The court has not asked for more documents.');
+  if (request.documents.length + args.documents.length > 20) fail('invalid_value', 'A request can hold up to 20 documents.');
   request.documents.push(...stored(ctx, args.documents));
   Object.assign(request, { status: 'submitted', updated_at: ctx.virtual_now, request_id: args.request_id });
   log(ctx, 'venire.request.documents_added', { request_id: request.id, count: args.documents.length });
@@ -125,7 +121,7 @@ function addDocuments(ctx, data, args) {
 
 function withdraw(ctx, data, args) {
   const request = find(data.service_requests, args.id, 'Service request');
-  if (!['submitted', 'more_info_needed'].includes(request.status)) fail('invalid_state', 'Request ' + request.id + ' is ' + request.status + ' and can no longer be withdrawn.');
+  if (!['submitted', 'more_info_needed'].includes(request.status)) fail('invalid_state', 'Request ' + request.id + ' is ' + STATUS_WORDS[request.status] + ' and can no longer be withdrawn.');
   Object.assign(request, { status: 'withdrawn', updated_at: ctx.virtual_now, request_id: args.request_id });
   if (request.kind === 'deferral') data.deferral_dates.find(d => d.id === request.deferral_date_id).seats_left += 1;
   log(ctx, 'venire.request.withdrawn', { request_id: request.id });

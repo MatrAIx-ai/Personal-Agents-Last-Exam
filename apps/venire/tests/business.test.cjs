@@ -327,12 +327,16 @@ test('requests close on the fifth day before service; documents not sent in time
   assert.deepEqual(added.map(n => [n.kind, n.created_at]), [['request.decided', '2026-11-20T23:59:59-05:00'], ['orientation.completed', '2026-11-21T08:00:00-05:00']]);
   assert.match(added[0].text, /did not arrive in time/);
   refused(g.call('venire.service_requests.add_documents', { id: 'sr-000001', documents: [{ name: 'Pay letter' }] }), 'deadline_passed');
-  // A documents_by later than the cutoff is capped at the cutoff.
+  // The court cannot promise a later time than its own cutoff, before or after the cutoff.
   const h = answered(fixture());
   h.call('venire.excuse.submit', { id: SMN, reason: 'medical', documents: [{ name: 'Physician certification' }] });
-  decide(h, at('2026-11-05', '11:00'), 'sr-000001', 'more_info_needed', { documents_by: '2026-11-28T12:00:00-05:00', note: '' });
-  h.advance('2026-11-26T00:00:00-05:00');
-  assert.equal(h.call('venire.service_requests.get', { id: 'sr-000001' }).request.decided_at, '2026-11-25T23:59:59-05:00');
+  const ask = (when, by) => decide(h, when, 'sr-000001', 'more_info_needed', { documents_by: by, note: '' });
+  unchanged(h, () => ask(at('2026-11-05', '11:00'), '2026-11-28T12:00:00-05:00'), 'invalid_event');
+  unchanged(h, () => ask(at('2026-11-26', '09:00'), '2026-11-27T12:00:00-05:00'), 'invalid_event');
+  assert.equal(ask(at('2026-11-05', '11:00'), '2026-11-25T23:59:59-05:00').status, 'committed', 'the cutoff itself is allowed');
+  assert.match(notices(h).at(-1).text, /Send them by 23:59 on Wednesday 25 November 2026/);
+  h.advance('2026-11-25T23:59:59-05:00');
+  assert.equal(h.call('venire.service_requests.add_documents', { id: 'sr-000001', documents: [{ name: 'Page two' }] }).status, 'committed', 'the time shown is the time applied');
 });
 
 // ---- workflow 4: deferral ------------------------------------------------------------------
@@ -546,6 +550,141 @@ test('profile: update email, address in the county and text opt-out; the name an
   unchanged(f, () => f.call('venire.profile.update', { patch: { name: 'Amara Lind' } }), 'name_change_by_office');
   unchanged(f, () => f.call('venire.profile.update', { patch: { mailing_address: { ...moved, county: 'Harlow' } } }), 'outside_jurisdiction');
   unchanged(f, () => f.call('venire.profile.update', { patch: {} }), 'invalid_arguments');
+});
+
+test('profile: the notice names only what changed, and a save that changes nothing stores nothing', () => {
+  const f = fixture();
+  const p = f.call('venire.profile.get').profile;
+  const all = { email: 'amara.l@example.com', mobile_phone: p.mobile_phone, mailing_address: p.mailing_address, text_opt_out: p.text_opt_out };
+  f.call('venire.profile.update', { patch: all });
+  assert.match(notices(f).at(-1).text, /^Your email address was updated/);
+  const before = f.data;
+  assert.equal(f.call('venire.profile.update', { patch: all }).status, 'committed');
+  assert.deepEqual(f.data, before);
+  for (const patch of [{ mobile_phone: 'abc' }, { mobile_phone: '555-0143' }, { email: 'amara' }]) unchanged(f, () => f.call('venire.profile.update', { patch }), 'invalid_value');
+  assert.equal(f.call('venire.profile.update', { patch: { mobile_phone: null } }).status, 'committed', 'a phone number can be removed');
+});
+
+// ---- states that must not contradict each other --------------------------------------------------
+const instructionOf = f => f.call('venire.status.get', { id: SMN }).instruction;
+test('an excused, disqualified, released or served juror is not told to serve', () => {
+  const excused = answered(fixture());
+  excused.call('venire.excuse.submit', { id: SMN, reason: 'prior_service' });
+  assert.deepEqual([instructionOf(excused).status, instructionOf(excused).explanation], ['not_posted', 'You are excused from this summons. You do not need to report.']);
+  assert.equal(excused.call('venire.orientation.get', { id: SMN }).orientation.warning, null);
+  assert.match(excused.call('venire.summons.get', { id: SMN }).summons.request_block, /This summons is excused/);
+  const no = answered(fixture(), { ...ANSWERS, part1: { ...ANSWERS.part1, us_citizen: false } });
+  assert.match(instructionOf(no).explanation, /not qualified to serve.*do not need to report/);
+  assert.equal(no.call('venire.orientation.get', { id: SMN }).orientation.warning, null);
+  // Excused after the court had already told them to report.
+  const late = ready();
+  late.call('venire.excuse.submit', { id: SMN, reason: 'medical', documents: [{ name: 'Physician certification' }] });
+  report(late, at('2026-11-20', '15:00'));
+  decide(late, at('2026-11-23', '10:00'), 'sr-000001', 'granted');
+  assert.deepEqual([instructionOf(late).status, instructionOf(late).report_at], ['not_posted', null]);
+  // A request denied once the juror is no longer qualified does not send them to court.
+  const both = answered(fixture());
+  both.call('venire.excuse.submit', { id: SMN, reason: 'medical', documents: [{ name: 'Physician certification' }] });
+  both.call('venire.questionnaire.save', { id: SMN, patch: { part1: { us_citizen: false } } });
+  decide(both, at('2026-11-05', '10:00'), 'sr-000001', 'denied');
+  assert.match(notices(both).at(-1).text, /was denied\. Based on your questionnaire answers you are not qualified/);
+  const served = ready();
+  report(served);
+  attend(served, at('2026-11-30', '17:00'), ['2026-11-30'], true);
+  assert.equal(instructionOf(served).explanation, 'Your service on this summons is complete.');
+  // Overdue, and a service date that passed without an instruction.
+  const overdue = fixture();
+  overdue.advance(at('2026-11-27', '08:00'));
+  assert.match(instructionOf(overdue).explanation, /not submitted in time/);
+  const missed = ready();
+  missed.advance(at('2026-12-01', '08:00'));
+  assert.match(instructionOf(missed).explanation, /No reporting instruction was sent for your service date, Monday 30 November 2026/);
+  assert.equal(answered(fixture()).call('venire.orientation.get', { id: SMN }).orientation.warning !== null, true, 'a juror who still serves is told to watch it');
+});
+
+test('a granted deferral drops the instruction for the old date; the new date gets its own', () => {
+  const f = ready();
+  defer(f, 'dt-2027-01-11');
+  report(f, at('2026-11-20', '15:00'));
+  assert.equal(instructionOf(f).status, 'posted', 'the old date stands until the court decides');
+  decide(f, at('2026-11-23', '10:00'), 'sr-000001', 'granted');
+  const status = f.call('venire.status.get', { id: SMN });
+  assert.deepEqual([status.service_date, status.instruction.status, status.instruction.report_at, status.instruction.room], ['2027-01-11', 'not_posted', null, null]);
+  assert.match(status.instruction.explanation, /after 17:30 on Sunday 10 January 2027/);
+  assert.equal(f.call('venire.summons.get', { id: SMN }).summons.reporting_status, 'not_posted');
+  unchanged(f, () => attend(f, at('2027-01-11', '17:00'), ['2027-01-11']), 'invalid_event');
+  assert.ok(f.call('venire.history.get', { summons_id: SMN }).service_history.some(e => e.kind === 'reporting_instruction'), 'the history still lists it');
+  event(f, at('2027-01-08', '15:00'), 'venire.reporting.post', { summons_id: SMN, instruction: 'report', report_at: at('2027-01-11', '08:30'), room: 'Room 210', message: 'Bring ID.' });
+  assert.deepEqual([instructionOf(f).status, instructionOf(f).report_at], ['posted', at('2027-01-11', '08:30')]);
+  // A withheld instruction for the old date, which names no time, is dropped too.
+  const g = answered(fixture());
+  defer(g, 'dt-2027-01-11');
+  event(g, at('2026-11-20', '15:00'), 'venire.reporting.post', { summons_id: SMN, instruction: 'not_needed', report_at: null, room: null, message: 'Thank you.' });
+  assert.equal(instructionOf(g).status, 'withheld');
+  decide(g, at('2026-11-23', '10:00'), 'sr-000001', 'granted');
+  assert.equal(instructionOf(g).status, 'not_posted');
+});
+
+test('questionnaire: answers that cannot be true are refused, and a later "no" counts after a deferral', () => {
+  const f = fixture();
+  const save = (g, patch) => g.call('venire.questionnaire.save', { id: SMN, patch });
+  for (const patch of [{ date_of_birth: '2031-01-01' }, { date_of_birth: '1870-01-01' }, { date_of_birth: '2026-11-02' }, { mobile_phone: 'abc' }, { email: 'amara' },
+    { part2: { last_service_date: '2030-05-01' } }, { date_of_birth: '2012-01-01', part1: { age_18_or_older: true } }]) unchanged(f, () => save(f, patch), 'invalid_value');
+  // Both wrong: the age answer is corrected first, then the date of birth.
+  save(f, { date_of_birth: '1988-07-14', part1: { age_18_or_older: true } });
+  const wrong = save(f, { date_of_birth: '2012-07-14' });
+  assert.equal(wrong.status, 'invalid_value');
+  assert.match(wrong.message, /under 18 on Monday 30 November 2026/);
+  assert.equal(save(f, { part1: { age_18_or_older: false } }).status, 'committed');
+  assert.equal(save(f, { date_of_birth: '2012-07-14' }).status, 'committed');
+
+  const g = answered(fixture());
+  defer(g);
+  decide(g, at('2026-11-06', '10:00'), 'sr-000001', 'granted');
+  const read = () => { const s = g.call('venire.summons.get', { id: SMN }).summons; return [s.status, s.service_date]; };
+  assert.equal(save(g, { part1: { us_citizen: false } }).status, 'committed');
+  assert.deepEqual(read(), ['disqualified', '2027-02-01']);
+  assert.equal(save(g, { part1: { us_citizen: true } }).status, 'committed');
+  assert.deepEqual(read(), ['deferred', '2027-02-01']);
+  assert.equal(g.data.summonses[1].sequence, 3);
+  // The view says whether answers can still change.
+  assert.equal(g.call('venire.questionnaire.get', { id: SMN }).questionnaire.can_change, true);
+  g.advance('2026-11-27T00:00:00-05:00');
+  assert.equal(g.call('venire.questionnaire.get', { id: SMN }).questionnaire.can_change, false);
+});
+
+test('no refusal a juror can meet shows a raw time, a tool name, JSON or an internal key', () => {
+  const messages = [];
+  const say = result => { assert.equal(result.applied, false, 'a refusal'); messages.push(result.message); };
+  const q = (f, patch) => f.call('venire.questionnaire.save', { id: SMN, patch });
+  const f = fixture();
+  say(f.call('venire.questionnaire.submit', { id: SMN, certify: true }));
+  say(f.call('venire.excuse.submit', { id: SMN, reason: 'medical' }));
+  say(q(f, { date_of_birth: '2031-01-01' }));
+  answered(f);
+  say(q(f, { email: null, part1: { us_citizen: null } }));
+  say(f.call('venire.questionnaire.submit', { id: SMN, certify: true }));
+  say(f.call('venire.profile.update', { patch: {} }));
+  const quote = f.call('venire.deferral.preview', { id: SMN, date_id: 'dt-2027-02-08' }).quote;
+  event(f, at('2026-11-02', '09:05'), 'venire.date.fill', { date_id: 'dt-2027-02-08', courthouse_id: 'ch-calder', seats_left: 1 });
+  const changed = f.call('venire.deferral.confirm', { id: SMN, date_id: 'dt-2027-02-08', reason: 'employment', quote });
+  say(changed);
+  assert.match(changed.message, /now 08:00 on Monday 8 February 2027 with 1 seat left/);
+  event(f, at('2026-11-02', '09:06'), 'venire.date.fill', { date_id: 'dt-2027-02-08', courthouse_id: 'ch-calder', seats_left: 0 });
+  say(f.call('venire.deferral.preview', { id: SMN, date_id: 'dt-2027-02-08' }));
+  f.call('venire.excuse.submit', { id: SMN, reason: 'medical', documents: [{ name: 'Form' }] });
+  say(defer(f));
+  say(f.call('venire.service_requests.add_documents', { id: 'sr-000001', documents: [{ name: 'Form' }] }));
+  decide(f, at('2026-11-05', '11:00'), 'sr-000001', 'more_info_needed', { documents_by: at('2026-11-20', '12:00') });
+  f.advance('2026-11-21T08:00:00-05:00');
+  say(f.call('venire.service_requests.add_documents', { id: 'sr-000001', documents: [{ name: 'Form' }] }));
+  say(f.call('venire.service_requests.withdraw', { id: 'sr-000001' }));
+  f.advance('2026-11-26T08:00:00-05:00');
+  say(f.call('venire.excuse.submit', { id: SMN, reason: 'medical', documents: [{ name: 'Form' }] }));
+  assert.match(messages.at(-1), /closed at 23:59 on Wednesday 25 November 2026/);
+  f.advance('2026-11-27T08:00:00-05:00');
+  say(q(f, { part2: { occupation: 'Nurse' } }));
+  for (const text of messages) assert.doesNotMatch(text, /\d{4}-\d{2}-\d{2}|venire\.|inputSchema|[{}]|[a-z]_[a-z]|part[12]/, text);
 });
 
 // ---- workflow 8: the calendar export -------------------------------------------------------------

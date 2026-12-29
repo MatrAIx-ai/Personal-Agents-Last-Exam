@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "venire-minimal",
-  "version": "0.5.0",
-  "description": "Two datasets with one set of sources. fixtures/minimal.json is the smoke fixture: the invented Calder County court and one juror account, 81 records, history from January 2025 to its clock on 2 November 2026 (the counts below are this fixture's). fixtures/evaluation/ is the evaluation dataset: 40 juror accounts over 21 fictional county courts, 26,994 records, each a loadable seed with its clock between March 2025 and December 2026. The county courts carry facts from the New Jersey Judiciary's public county reporting pages, rewritten with every name, place and contact invented; the court holidays and recess days are the Supreme Court's published court-year orders; everything inside a juror account is generated. Raw pages stay on the collector's machine.",
+  "version": "0.6.0",
+  "description": "Two datasets with one set of sources. fixtures/minimal.json is the smoke fixture: the invented Calder County court and one juror account, 81 records, history from January 2025 to its clock on 2 November 2026 (the counts below are this fixture's). fixtures/evaluation/ is the evaluation dataset: 40 juror accounts over 21 fictional county courts, 26,993 records, each a loadable seed with its clock between March 2025 and December 2026. The county courts carry facts from the New Jersey Judiciary's public county reporting pages, rewritten with every name, place and contact invented; the court holidays and recess days are the Supreme Court's published court-year orders; everything inside a juror account is generated. Raw pages stay on the collector's machine.",
   "record_source_ids": [
     "scripted",
     "court-reporting-pages",
@@ -21,7 +21,7 @@
       "generation": {
         "method": "deterministic template script with scripted replay through the App handlers",
         "tool": "apps/venire/scripts/build-fixture.cjs",
-        "tool_version": "0.5.0",
+        "tool_version": "0.6.0",
         "seed": null,
         "parameters": {
           "courthouses": 1,
@@ -70,7 +70,7 @@
       "generation": {
         "method": "seeded generator replaying scripted juror histories through the App handlers",
         "tool": "apps/venire/scripts/generate-dataset.cjs",
-        "tool_version": "0.5.0",
+        "tool_version": "0.6.0",
         "seed": 20261216,
         "parameters": {
           "accounts": 40,

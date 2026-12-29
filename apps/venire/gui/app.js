@@ -3,8 +3,8 @@
 // questionnaire, orientation, juror service requests, reporting, history, profile).
 // Every value shown comes from a Venire tool over the Host's Agent connection; every
 // change is a Venire write. The page keeps only navigation and the signed-in summons.
-import { connect, read, write, Refusal } from '/bridge.js';
-import { el, icon, slashDate, longDate, clock } from '/ui.js';
+import { connect, read, write, settlePending, hasPending, Refusal, Unreachable, Unconfirmed } from '/bridge.js';
+import { el, icon, table, slashDate, longDate, clock } from '/ui.js';
 import { portalRoutes } from '/portal.js';
 
 const app = document.querySelector('#app');
@@ -17,9 +17,17 @@ export const session = {
 };
 
 // ---- navigation --------------------------------------------------------------------------
-export function go(path, { replace = false } = {}) {
+export async function go(path, { replace = false } = {}) {
+  const from = location.pathname;
   if (replace) history.replaceState({}, '', path); else history.pushState({}, '', path);
-  return render();
+  try { await render(); } catch (error) {
+    if (!(error instanceof Unreachable) || !shown) throw error;
+    // The page that was open is still on the screen, so the address goes back to it.
+    history.replaceState({}, '', from);
+    say('error', UNREACHABLE, ['Try again', () => go(path, { replace })]);
+    return;
+  }
+  scrollTo(0, 0);
 }
 export const link = (path, attrs, ...children) => el('a', { href: path, 'data-link': '', ...attrs }, ...children);
 document.addEventListener('click', event => {
@@ -28,48 +36,163 @@ document.addEventListener('click', event => {
   event.preventDefault();
   go(anchor.getAttribute('href')).catch(showFatal);
 });
-addEventListener('popstate', () => render().catch(showFatal));
+addEventListener('popstate', () => refresh().catch(showFatal));
+// Renders the current address again; without a connection the page on the screen is left alone.
+export async function refresh() {
+  try { await render(); } catch (error) {
+    if (!(error instanceof Unreachable) || !shown) throw error;
+    say('error', UNREACHABLE, ['Try again', refresh]);
+  }
+}
 
 // ---- messages ----------------------------------------------------------------------------
+const UNREACHABLE = 'The Juror Portal cannot be reached. Check your connection and try again. Nothing you typed is lost.';
+const UNCONFIRMED = 'The connection was lost before the court answered, so this page cannot tell whether your change was saved. Check again when you are back online.';
 let flash = null;
 export function notify(kind, text) { flash = { kind, text }; }
+function messageLine(kind, text, button) {
+  return el('p', { class: 'message message-' + kind, role: kind === 'error' ? 'alert' : null }, text,
+    button ? [' ', el('button', { type: 'button', class: 'button-link message-action', onclick: button[1] }, button[0])] : null);
+}
 export function messageBox() {
   const box = el('div', { id: 'messages', role: 'status', 'aria-live': 'polite' });
-  if (flash) { box.append(el('p', { class: 'message message-' + flash.kind, role: flash.kind === 'error' ? 'alert' : null }, flash.text)); flash = null; }
+  if (flash) { box.append(messageLine(flash.kind, flash.text)); flash = null; }
   return box;
 }
-// A refused write shows the court's own explanation and leaves the form as it was.
+// Shows a message on the page as it stands, without reading or drawing anything again.
+export function say(kind, text, button) {
+  const box = document.querySelector('#messages');
+  if (!box) return;
+  box.replaceChildren(messageLine(kind, text, button));
+  box.scrollIntoView({ block: 'nearest' });
+  drawn();
+}
 export function explain(error) {
-  if (error instanceof Refusal && error.status === 'stale_version') return 'Your account changed since this page loaded. The page now shows the current details; review them and try again.';
+  if (error.status === 'stale_version') return 'Your account changed since this page loaded. The page now shows the current details. Review them and try again.';
+  if (error.status === 'permission_denied') return 'This session does not allow that change.';
+  if (error.status === 'invalid_arguments' && /inputSchema/.test(error.message)) return 'Something on this page is missing or not in the expected form. Check what you entered and try again.';
   return error.message;
 }
-export async function attempt(action, { success, then } = {}) {
+
+// ---- one change at a time ----------------------------------------------------------------
+let running = false;
+let lost = null;
+// The second click of a double click must not reach whatever the next page puts in that place.
+let pressed = null, claimed = null;
+const near = (event, press) => performance.now() - press.at < 400 && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 12;
+document.addEventListener('pointerdown', event => {
+  if (claimed && !near(event, claimed)) claimed = null;
+  pressed = { x: event.clientX, y: event.clientY, at: performance.now() };
+}, true);
+document.addEventListener('input', () => { claimed = null; }, true);
+document.addEventListener('click', event => {
+  if (claimed && event.detail && near(event, claimed)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
+
+// Runs one change with the page's buttons blocked. success is the message, done tidies up
+// after a stored change, then opens the next page. A refusal shows the court's explanation
+// and leaves what the juror typed; refused can bring the page up to date first.
+export async function attempt(action, options = {}) {
+  if (running) return null;
+  running = true;
+  claimed = pressed && performance.now() - pressed.at < 400 ? pressed : null;
+  const blocked = [...app.querySelectorAll('#main button:not(:disabled)')];
+  for (const button of blocked) button.disabled = true;
   try {
     const result = await action();
-    if (success) notify('success', typeof success === 'function' ? success(result) : success);
-    if (then) await then(result); else await render();
+    options.done?.(result);
+    fresh = true;
+    if (options.success) notify('success', typeof options.success === 'function' ? options.success(result) : options.success);
+    if (options.then) await options.then(result); else await render();
     return result;
   } catch (error) {
-    notify('error', explain(error));
-    await render();
+    claimed = null; // the same page is still open, so pressing again is harmless
+    if (error instanceof Unconfirmed) {
+      lost = options;
+      say('error', UNCONFIRMED, ['Check again', () => attempt(recheck, options)]);
+    } else if (error instanceof Unreachable) say('error', UNREACHABLE);
+    else {
+      if (error instanceof Refusal) await options.refused?.(error);
+      notify('error', explain(error));
+      await refresh();
+      document.querySelector('#messages')?.scrollIntoView({ block: 'nearest' });
+    }
     return null;
+  } finally {
+    running = false;
+    for (const button of blocked) button.disabled = false;
   }
+}
+async function recheck() {
+  let late;
+  try { late = await settlePending(); } catch (error) { throw error instanceof Unreachable ? new Unconfirmed(error.message) : error; }
+  if (!late || !late.stored) throw new Refusal({ status: 'not_saved', message: 'Your change was not saved. What you typed is still here, so you can send it again.' });
+  return late.result;
+}
+// A change whose answer was lost, followed by another page instead of Check again.
+async function reportLost() {
+  const late = await settlePending();
+  if (!late) return;
+  if (late.stored) {
+    lost?.done?.(late.result);
+    notify('success', 'The connection was lost earlier, but your last change was saved.');
+  } else notify('info', 'The connection was lost earlier, and your last change was not saved.');
 }
 function showFatal(error) {
   app.setAttribute('aria-busy', 'false');
-  app.replaceChildren(el('main', { class: 'fatal' }, el('h1', {}, 'Venire is not available'), el('p', {}, error.message),
-    el('p', {}, 'Open the access link printed by the Host to start a session.')));
+  const away = error instanceof Unreachable;
+  app.replaceChildren(el('main', { class: 'fatal' }, el('h1', {}, 'Venire is not available'), el('p', {}, away ? UNREACHABLE : error.message),
+    away ? el('button', { type: 'button', class: 'button-primary', onclick: () => location.reload() }, 'Try again') : el('p', {}, 'Open the access link printed by the Host to start a session.')));
 }
+
+// ---- typed text --------------------------------------------------------------------------
+// Drawing the same page again (after a refusal, or when a choice changes the form) keeps
+// what the juror typed and refreshes everything they did not touch. A certification is
+// never carried over: it has to be given for what the page shows now.
+let shown = null; // { path, values } of the page on the screen
+let fresh = false; // true after a stored change: the next page starts from what Venire holds
+const controls = () => [...app.querySelectorAll('#main input, #main select, #main textarea')].filter(c => !c.disabled && !c.closest('.certify'));
+const keyOf = c => (c.type === 'radio' ? 'radio:' + c.name : c.id);
+function values() {
+  const map = new Map();
+  for (const c of controls()) {
+    if (c.type === 'radio') { if (c.checked || !map.has(keyOf(c))) map.set(keyOf(c), c.checked ? c.value : null); }
+    else map.set(keyOf(c), c.type === 'checkbox' ? c.checked : c.value);
+  }
+  return map;
+}
+function typed() {
+  const now = values();
+  return new Map([...now].filter(([key, value]) => shown.values.has(key) && shown.values.get(key) !== value));
+}
+function retype(map) {
+  for (const c of controls()) {
+    const key = keyOf(c);
+    if (!map.has(key)) continue;
+    // A date or month that is no longer offered cannot be chosen again.
+    if (c.type === 'select-one' && ![...c.options].some(o => o.value === map.get(key))) continue;
+    if (c.type === 'radio') { if (c.value === map.get(key)) c.checked = true; }
+    else if (c.type === 'checkbox') c.checked = map.get(key);
+    else c.value = map.get(key);
+  }
+}
+const drawn = () => { app.dataset.renders = String(Number(app.dataset.renders || 0) + 1); };
 
 // ---- the court's public site -------------------------------------------------------------
 const PUBLIC_NAV = [
   ['/', 'Complete Your Questionnaire'], ['/jurors/contact', 'Contact Jury Manager'], ['/jurors/excusal-requests', 'Excusal Requests'],
   ['/jurors/reporting', 'Reporting Information'], ['/jurors/rescheduling-requests', 'Rescheduling Requests'],
 ];
+// Every account has one court; its county names the site. Set by court() before a page is drawn.
+let county = null;
+const courtName = () => (county ? county + ' County Courts' : 'County Courts');
 function brand() {
-  return link('/', { class: 'brand', 'aria-label': 'Calder County Courts home' },
+  return link('/', { class: 'brand', 'aria-label': courtName() + ' home' },
     el('span', { class: 'brand-mark', 'aria-hidden': 'true' }, el('span', {}), el('span', {}), el('span', {})),
-    el('span', { class: 'brand-text' }, el('span', { class: 'brand-name' }, 'Calder County Courts'), el('span', { class: 'brand-tag' }, 'Jury Management Office')));
+    el('span', { class: 'brand-text' }, el('span', { class: 'brand-name' }, courtName()), el('span', { class: 'brand-tag' }, 'Jury Management Office')));
 }
 function siteShell({ title, path, side, body }) {
   return el('div', { class: 'site' },
@@ -81,8 +204,8 @@ function siteShell({ title, path, side, body }) {
     el('section', { class: 'banner' }, el('div', { class: 'wrap' }, el('h1', {}, title),
       el('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, link('/', {}, 'Home'), el('span', { 'aria-hidden': 'true' }, ' › '), el('span', {}, title)))),
     el('div', { class: 'wrap page' }, el('aside', { class: 'sidenav' }, side), el('main', { class: 'content', id: 'main' }, messageBox(), body)),
-    el('footer', { class: 'footer' }, el('div', { class: 'wrap' }, el('p', {}, 'Calder County Courts · Jury Management Office'),
-      el('p', { class: 'footer-note' }, 'Venire is a benchmark environment. Calder County, its court and every juror record here are fictional.'))));
+    el('footer', { class: 'footer' }, el('div', { class: 'wrap' }, el('p', {}, courtName() + ' · Jury Management Office'),
+      el('p', { class: 'footer-note' }, 'Venire is a benchmark environment. ' + (county ? county + ' County, its court' : 'The court') + ' and every juror record here are fictional.'))));
 }
 function jurorSide(path) {
   return [link('/', { class: 'side-back' }, icon('back'), ' Jurors'),
@@ -90,8 +213,9 @@ function jurorSide(path) {
 }
 async function court() {
   const list = (await read('venire.summons.list')).summonses;
-  if (!list.length) return null;
-  return (await read('venire.summons.get', { id: list[0].id })).summons.courthouse;
+  const courthouse = list.length ? (await read('venire.summons.get', { id: list[0].id })).summons.courthouse : null;
+  county = courthouse && courthouse.county;
+  return courthouse;
 }
 
 async function landing() {
@@ -130,7 +254,7 @@ async function landing() {
     el('h3', {}, 'Where to find login information:'),
     el('p', {}, 'Postcard Summons'),
     el('p', { class: 'indent' }, el('strong', {}, 'Finding Password'), ': the password is the zip code on the front of the postcard.'),
-    el('figure', { class: 'postcard' }, el('img', { src: '/postcard-front.svg', width: '800', height: '530', alt: 'Sample summons postcard, front: Calder County Courts, Jury Service Notice, addressed to Jordan Q Sample, 12 Sample Road, Larkfield 08891-0000. The zip code 08891 is marked as the password.' })),
+    el('figure', { class: 'postcard' }, el('img', { src: '/postcard-front.svg', width: '800', height: '530', alt: 'Sample summons postcard, front: County Courts, Jury Service Notice, addressed to Jordan Q Sample, 12 Sample Road, Sampletown 01234-0000. The zip code 01234 is marked as the password.' })),
     el('p', { class: 'indent' }, el('strong', {}, 'Finding User ID'), ': the User ID is the Participant ID on the back of the postcard.'),
     el('figure', { class: 'postcard' }, el('img', { src: '/postcard-back.svg', width: '800', height: '560', alt: 'Sample summons postcard, back: you are summoned to serve as a petit juror, three steps, and the Participant ID 0005550142 printed under the barcode and marked as the User ID.' })),
     el('h3', {}, 'Check Juror Reporting Message'),
@@ -158,6 +282,7 @@ async function reportingPublic() {
 }
 
 async function excusalPublic() {
+  await court();
   const policies = await read('venire.policies.get');
   const body = [
     el('h2', {}, 'Excusal Requests & Required Documentation'),
@@ -172,6 +297,7 @@ async function excusalPublic() {
 }
 
 async function reschedulingPublic() {
+  await court();
   const policies = await read('venire.policies.get');
   const rules = policies.rules;
   const body = [
@@ -193,9 +319,8 @@ async function contactPublic() {
   const courthouse = await court();
   const body = courthouse ? [
     el('h2', {}, 'Jury Management Office Contact List'),
-    el('table', { class: 'table' }, el('thead', {}, el('tr', {}, ['County', 'Address', 'Phone', 'Email', 'Hours'].map(h => el('th', { scope: 'col' }, h)))),
-      el('tbody', {}, el('tr', {}, el('td', {}, courthouse.county), el('td', {}, courthouse.name, el('br'), courthouse.address), el('td', {}, courthouse.jury_office.phone),
-        el('td', { class: 'mono' }, courthouse.jury_office.email), el('td', {}, courthouse.jury_office.hours)))),
+    table(['County', 'Address', 'Phone', 'Email', 'Hours'], [[courthouse.county, [courthouse.name, el('br'), courthouse.address], courthouse.jury_office.phone,
+      el('span', { class: 'mono' }, courthouse.jury_office.email), courthouse.jury_office.hours]]),
     el('p', {}, 'Have your 10-digit Participant ID ready when you call.'),
   ] : el('p', {}, 'No courthouse is set up for this account yet.');
   return siteShell({ title: 'Contact Jury Manager', path: '/jurors/contact', side: jurorSide('/jurors/contact'), body });
@@ -204,6 +329,7 @@ async function contactPublic() {
 const publicRoutes = { '/': landing, '/jurors/reporting': reportingPublic, '/jurors/excusal-requests': excusalPublic, '/jurors/rescheduling-requests': reschedulingPublic, '/jurors/contact': contactPublic };
 
 async function notFound() {
+  await court();
   return siteShell({ title: 'Page not found', path: '', side: jurorSide(''), body: [el('h2', {}, 'This page does not exist.'), el('p', {}, link('/', {}, 'Go to the juror home page'))] });
 }
 
@@ -212,7 +338,11 @@ let rendering = 0;
 export async function render() {
   const number = ++rendering;
   app.setAttribute('aria-busy', 'true');
+  try { await draw(number); } catch (error) { if (number === rendering) app.setAttribute('aria-busy', 'false'); throw error; }
+}
+async function draw(number) {
   await connect();
+  if (hasPending()) await reportLost();
   const path = location.pathname.replace(/\/+$/, '') || '/';
   let view;
   if (path.startsWith('/portal')) {
@@ -223,10 +353,19 @@ export async function render() {
     }
   } else view = await (publicRoutes[path] || notFound)();
   if (number !== rendering) return;
-  app.replaceChildren(view || await notFound());
+  view = view || await notFound();
+  if (number !== rendering) return;
+  // The address can have changed while the page was made (a review without a quote).
+  const same = shown !== null && shown.path === location.pathname && !fresh;
+  const kept = same ? typed() : new Map(), focus = same ? document.activeElement?.id : null;
+  fresh = false;
+  app.replaceChildren(view);
+  shown = { path: location.pathname, values: values() };
+  retype(kept);
+  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
   document.title = (document.querySelector('h1')?.textContent || 'Venire') + ' · Venire';
-  app.dataset.renders = String(Number(app.dataset.renders || 0) + 1);
   app.setAttribute('aria-busy', 'false');
+  drawn();
 }
 
 render().catch(showFatal);

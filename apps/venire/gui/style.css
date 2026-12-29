@@ -1,4 +1,4 @@
-/* Venire: Calder County Courts juror pages. Public site: white masthead, navy banner,
+/* Venire: the county courts' juror pages. Public site: white masthead, navy banner,
    left section menu. Juror Portal: pale blue-grey canvas, left navigation, teal panels,
    white tiles. All styling lives here: the Host's content policy forbids inline styles. */
 :root {
@@ -157,7 +157,8 @@ fieldset legend { font-size: 14px; margin-bottom: 4px; }
 .inline { display: flex; gap: 8px; }
 .inline input { flex: 1; }
 .docs { margin: 4px 0; padding-left: 20px; }
-.review { display: grid; grid-template-columns: minmax(200px, 1fr) 1fr; gap: 6px 16px; margin: 0 0 12px; font-size: 14px; }
+.message-action { color: inherit; text-decoration: underline; }
+.review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow-wrap: anywhere; gap: 6px 16px; margin: 0 0 12px; font-size: 14px; }
 .review dt { color: var(--muted); }
 .review dd { margin: 0; }
 .video-frame { background: #10202e; color: #dce6ef; padding: 18px 24px; border-radius: 4px; }
@@ -175,4 +176,18 @@ fieldset legend { font-size: 14px; margin-bottom: 4px; }
   .grid4, .contact-grid { grid-template-columns: 1fr 1fr; }
   .resources-menu { position: static; width: auto; }
   .portal-nav { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+
+/* A table becomes a list of labelled rows, so no page scrolls sideways on a phone. */
+@media (max-width: 640px) {
+  .wrap { padding-left: 16px; padding-right: 16px; }
+  .table, .table tbody, .table tr, .table td { display: block; width: auto; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table tr { border: 1px solid var(--line); margin-bottom: 10px; }
+  .table td { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; padding: 7px 10px; overflow-wrap: anywhere; }
+  .table td::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
+  .review { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .review dd { margin-bottom: 8px; }
+  .inline { flex-wrap: wrap; }
+  .inline input { min-width: 0; flex-basis: 100%; }
 }

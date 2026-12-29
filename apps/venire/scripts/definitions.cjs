@@ -269,6 +269,8 @@ const summonsView = obj({
   orientation_status: oneOfValues('not_completed', 'completed'),
   deferrals_remaining: int(0, 5),
   open_request_id: nullable(id),
+  // Why no new request can be made now, or null when one can.
+  request_block: nullable(str(300)),
   reporting_status: oneOfValues('not_posted', 'posted', 'withheld'),
   issued_at: dateTime,
   updated_at: dateTime,
@@ -291,6 +293,7 @@ const questionnaireView = obj({
   due: dateTime,
   certified_at: nullable(dateTime),
   submitted_at: nullable(dateTime),
+  can_change: bool,
   updated_at: nullable(dateTime),
 });
 const orientationView = obj({ summons_id: id, status: oneOfValues('not_completed', 'completed'), certified_at: nullable(dateTime), warning: nullable(str(300)) });
@@ -346,14 +349,14 @@ const TOOLS = [
   // Home and summonses
   read('summons.list', 'List this juror\'s summonses, newest service date first, with their status as of now. A summons whose questionnaire was not submitted by its due time reads overdue.',
     ACCOUNT, {}, [], { summonses: list(summonsSummary, { maxItems: 100 }) }),
-  read('summons.get', 'Read one summons: service date, report time, courthouse, deadlines (questionnaire due, requests close, documents due), questionnaire, orientation and reporting status, deferrals remaining and any open request.',
+  read('summons.get', 'Read one summons: service date, report time, courthouse, deadlines (questionnaire due, requests close, documents due), questionnaire, orientation and reporting status, deferrals remaining, any open request and, in request_block, why no new request can be made now.',
     SUMMONS, { id }, [], { summons: summonsView }),
   read('policies.get', 'Read the court\'s rules: deadlines, the one deferral, pay per day, payroll day, the excuse reasons with the documents each needs and the deferral reasons. Changes nothing.',
     ACCOUNT, {}, [], { rules, excuse_reasons: reasonList, deferral_reasons: reasonList, courthouses: list(courthouseView, { maxItems: 50 }) }),
   // Questionnaire
-  read('questionnaire.get', 'Read the qualification questionnaire for a summons: answers so far, which required answers are missing, its due time and whether it is not started, draft, submitted or locked.',
+  read('questionnaire.get', 'Read the qualification questionnaire for a summons: answers so far, which required answers are missing, its due time, whether it is not started, draft, submitted or locked, and whether answers can still change.',
     SUMMONS, { id }, [], { questionnaire: questionnaireView }),
-  write('questionnaire.save', 'Save answers to the questionnaire for a summons. patch may hold email, date_of_birth, mobile_phone, text_opt_out, part1 and part2; given fields replace stored ones. Saving a submitted questionnaire stores a new revision. Refused with questionnaire_locked after the due time (four days before the service date).',
+  write('questionnaire.save', 'Save answers to the questionnaire for a summons. patch may hold email, date_of_birth, mobile_phone, text_opt_out, part1 and part2; given fields replace stored ones. Saving a submitted questionnaire stores a new revision and decides qualified or disqualified again. Refused with invalid_value for an answer that cannot be true (a date of birth or last service in the future, a date of birth under 18 with age_18_or_older yes, an unusable phone or email), and with questionnaire_locked after the due time (four days before the service date).',
     SUMMONS, { id, patch: answersPatch }, [], { id, questionnaire: questionnaireView }),
   write('questionnaire.submit', 'Certify and submit the questionnaire once. certify must be true. Moves the summons to qualified, or to disqualified when a part 1 answer is no. Refused with incomplete_questionnaire, certification_required, already_submitted or questionnaire_locked.',
     SUMMONS, { id, certify: bool }, [], { id, questionnaire: questionnaireView, summons: summonsView }),
@@ -395,7 +398,7 @@ const TOOLS = [
   // Profile
   read('profile.get', 'Read the juror\'s profile: name, email, mobile phone, mailing address and the text-message opt-out.',
     ACCOUNT, {}, [], { profile }),
-  write('profile.update', 'Update the juror\'s profile. patch may hold email, mobile_phone, mailing_address and text_opt_out; given fields replace stored ones. The name can only be changed by the jury management office (name_change_by_office), and a mailing address outside the court\'s county is refused (outside_jurisdiction): moving away is a questionnaire answer, not a profile edit.',
+  write('profile.update', 'Update the juror\'s profile. patch may hold email, mobile_phone, mailing_address and text_opt_out; given fields replace stored ones, and the notice names only what changed. An unusable phone or email is refused with invalid_value. The name can only be changed by the jury management office (name_change_by_office), and a mailing address outside the court\'s county is refused (outside_jurisdiction): moving away is a questionnaire answer, not a profile edit.',
     ACCOUNT, { patch: profilePatch }, [], { profile }),
   // Notices and calendar
   read('summons.export_ics', 'Export a summons\'s service date as one iCalendar VEVENT in UTC, with a stable UID and a SEQUENCE that rises whenever the date, time or status changes, so importing each export into a calendar creates, moves or cancels one event. A summons that no longer needs the juror (excused, disqualified or not needed) exports as STATUS:CANCELLED. Changes nothing.',

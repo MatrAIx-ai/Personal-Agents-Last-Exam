@@ -16,6 +16,11 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// A table whose cells carry their column's name, so a narrow screen can stack them.
+export const table = (headers, rows, attrs = {}) => el('table', { ...attrs, class: 'table ' + (attrs.class || '') },
+  el('thead', {}, el('tr', {}, headers.map(h => el('th', { scope: 'col' }, h)))),
+  el('tbody', {}, rows.map(cells => el('tr', {}, cells.map((cell, i) => el('td', { 'data-label': headers[i] }, el('div', {}, cell)))))));
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -37,6 +42,8 @@ export function clock(value) {
   h = h % 12 || 12;
   return h + ':' + min + ' ' + suffix;
 }
+// Notices come oldest first. Newest first, and of two with the same time the later one first.
+export const newestFirst = notices => notices.map((n, i) => [n, i]).sort(([a, i], [b, j]) => Date.parse(b.created_at) - Date.parse(a.created_at) || j - i).map(([n]) => n);
 export const dateTime = value => value ? slashDate(value) + ' ' + clock(value) : '—';
 export const money = cents => (cents / 100).toFixed(2);
 export const yesNo = value => value === true ? 'Yes' : value === false ? 'No' : '—';
