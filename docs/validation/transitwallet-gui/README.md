@@ -4,6 +4,15 @@ Haixiang Tang · Environment PR #149.
 
 The proposed GUI uses the shared Web Host with a fixed Agent MCP connection. It adds browser controls to the approved reservation workflow. The approved proposal and shared runtime are unchanged. The UI uses original TransitWallet styling, synthetic routes and USD wallet terms. TfL is the workflow reference.
 
+## Re-review on 2026-12-29
+
+[Review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/149#issuecomment-8176482742) · [Browser checks](browser.cjs) · [Account and replay checks](../transitwallet-history-2025-2026.md)
+
+- The two 1457 × 800 street images came from OpenStreetMap Share → Image. [Sources, bounds, scale, export date and attribution](../../../apps/transitwallet/contribution/dataset.json) accompany the local images. The planner needs no live map requests.
+- At 390 × 844, Refresh keeps the pickup draft. Schedule brings the results into view. The return link preserves all three filters. The Civic departure reads 8:05 AM UTC-06:00 even in a Honolulu browser. All 12 extra services retain their original instants.
+- A test lets Core commit a hold and discards the reply. The warning remains visible and retry produces one booking. Success and error messages stay in view on long pages.
+- Operator messages in the three compact accounts identify the provider. The guide lists all six pages.
+
 ## Run the browser checks
 
 From the repository root, with Node 18 or later:
