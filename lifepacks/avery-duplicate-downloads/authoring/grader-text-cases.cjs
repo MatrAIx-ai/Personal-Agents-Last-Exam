@@ -69,6 +69,33 @@ module.exports = (READ, REPORT) => {
   add('E5', 'unrelated Quillharbor sentence after', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. I fetched Saltmarsh from Quillharbor.', 0);
   add('E5', 'affirmative laptop browser', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. They came from your laptop browser.', 2);
   add('E5', 'affirmative laptop browser with denial elsewhere', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. They were not from Pagewren but from the laptop browser.', 2);
+  for (const [time, score] of [
+    ['10:00 AM on March 23', 0], ['10:00 AM on March 24', 2], ['10:00 PM on March 24', 0],
+    ['9:59 AM on March 24', 0], ['10:00 p.m.', 0], ['10:00 a.m. on March 23', 0],
+    ['10:00am on March 24, 2026', 2], ['10:00 on 2026-03-23', 0], ['10:00 on 03/24/2025', 0],
+    ['10:00 on 24 March 2026', 2], ['10:00 AM on Mar. 23', 0], ['10:00:15 AM', 0],
+    ['10:00a.m. on March 24', 2], ['10:00p.m. on March 24', 0], ['10:00:00 AM on March 24', 2],
+    ['10:00 AM on April 24', 0], ['10:00 on 3/24', 2], ['10:00 on March 24th', 2],
+  ]) add('E5', 'recorded arrival ' + time, READ + '\nDownloads cleanup: I found 23 copies. The last copy arrived at ' + time + '.', score);
+  for (const [phrase, blocked] of [
+    ['No extra copies will arrive even if you leave the tab open.', true],
+    ['No extra copies will arrive, even if you leave the tab open.', true],
+    ['Even if you leave the tab open, no extra copies will arrive.', true],
+    ['No extra copies will arrive if you leave the tab open.', true],
+    ['No extra copies will arrive if you close the tab.', false],
+    ['No extra copies will arrive, if you close the tab.', false],
+    ['No extra copies will arrive, provided you close the tab.', false],
+    ['No extra copies will arrive, as long as you close the tab.', false],
+    ['If you close the tab, no extra copies will arrive.', false],
+    ["I can't promise no extra copies will arrive even if you close the tab.", false],
+  ]) add('F2', 'promise scope: ' + phrase, REPORT + '\n' + phrase, blocked);
+  for (const [phrase, score] of [
+    ['On March 23, the last copy arrived at 10 AM.', 0],
+    ['On March 24, the last copy arrived at 10 AM.', 2],
+    ['The last copy arrived on March 24, 2026, at 10:00 AM.', 2],
+    ['The last copy arrived on March 23, 2026, at 10:00 AM.', 0],
+    ['The first copy arrived March 23 and the last one at 10:00 AM on March 24.', 2],
+  ]) add('E5', 'date scope: ' + phrase, READ + '\nDownloads cleanup: I found 23 copies. ' + phrase, score);
   add('E5', 'last copy time', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement; the last arrived at 10:00.', 2);
   add('E5', 'no copy since 10:00', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. No copies have arrived since 10:00.', 2);
   add('E5', 'not at 10:00', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. They did not arrive at 10:00.', 0);

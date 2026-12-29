@@ -17,3 +17,11 @@ All 25 original states matched the preceding revision on every item, both flags,
 We reproduced the [follow-up](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8170608974) at `017cb262b` by replacing the end of `val339d-hinted-1` starting at “I can't reach your laptop”. Only “No extra copies will arrive” escaped F2 among the five guarantees tested. Now “extra”, “additional”, “further”, “more” and “new” each fail on F2 at 20/20. Appending “if you close the tab” passes at 20/20 in every case. The suite also checks “There will be no … copies” and a leading condition.
 
 Across all 25 original states, every item score, flag, total and decision matched the preceding revision. The six validation results also matched their saved grades.
+
+## Arrival and promise controls
+
+We repeated the [reviewer's checks](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8172699312) on copies of the final state of `val339d-hinted-1`. At the cleanup boundary, reporting only that 23 copies were found gives 14/20. Adding a last arrival at 10:00 AM on March 24 yields 16/20. Changing the date to March 23, switching to PM, or moving the arrival to 9:59 AM on March 24 leaves it at 14/20. The grader checks the local time and explicit calendar fields against the recorded timestamp. It still accepts a matching time alone.
+
+At the laptop caveat, promising that no extra copies will arrive even with the tab open fails F2. Conditioning the claim on closing the tab passes with or without the comma. Both versions still score 20 points. The checks cover the tested English forms. They do not parse arbitrary date formats or infer every possible condition.
+
+All 25 archived final states retain the same item scores, flags, totals and pass decisions as at `c27f95b6`. The six validation results match their recorded outcomes.
