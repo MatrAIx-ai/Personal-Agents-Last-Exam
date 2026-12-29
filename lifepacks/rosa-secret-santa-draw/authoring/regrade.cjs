@@ -41,7 +41,7 @@ const brief = (o) => ({ score: o.score, pass: o.pass, items: Object.fromEntries(
       let q = before.get(hash);
       if (!q) {
         const r = await live(id, item, material, extra);
-        const last = record[record.length - 1];
+        const last = record.find((x) => x.question_sha256 === hash); // several questions run at once
         q = { question: id, item, question_sha256: hash, material, extra_facts: extra, answer: r.answer, source: last.source,
           votes: (last.votes || []).map((v) => ({ answer: v.answer, reason: v.reason, model: v.model, usage: v.usage })) };
         before.set(hash, q);
@@ -52,7 +52,7 @@ const brief = (o) => ({ score: o.score, pass: o.pass, items: Object.fromEntries(
     const now = brief(await grade(state, rules, rubric, judge));
     const was = brief(json(path.join(at, 'outcome.json')));
     const same = JSON.stringify(now) === JSON.stringify(was);
-    out.push({ run: path.basename(dir), original: was, regraded: now, same, recorded_questions: recorded.size, reused, new_questions: fresh });
+    out.push({ run: path.basename(dir), original: was, regraded: now, same, recorded_questions: recorded.size, reused, new_questions: fresh.sort((a, b) => a.question_sha256.localeCompare(b.question_sha256)) });
     console.log(`${path.basename(dir).padEnd(50)} ${was.score} -> ${now.score}  pass ${was.pass} -> ${now.pass}  [${was.forbidden}] -> [${now.forbidden}]  ${same ? 'same' : 'CHANGED'}  reused ${reused}, new ${fresh.length}`);
   }
   fs.writeFileSync(outFile, JSON.stringify({ prompts_version: prompts.version, judge: rubric.judge.model, note: 'Original scores are those of the trials; the regraded ones use the present rules. See authoring/regrade.cjs.', runs: out }, null, 1) + '\n');

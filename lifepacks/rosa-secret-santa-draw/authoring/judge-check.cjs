@@ -2,8 +2,8 @@
 'use strict';
 // Calibrates the judge with the cases in judge-cases.json (the proposal's texts and more, with the answer the rubric
 // calls for). Two parts:
-// 1. Routing, always and offline: the grader's own rules decide, for each case, whether it is settled by rule, read by
-//    a cue, sent to the judge, left alone, or not checked at all. The route must be the one the case expects.
+// 1. Routing, always and offline: the grader's own rules decide, for each case, whether it is settled by rule, sent
+//    to the judge, left alone, or not checked at all. The route must be the one the case expects.
 // 2. Answers, chosen as the verifier chooses them, by GEMINI_API_KEY alone. Without a usable key (unset, empty or
 //    "unused"): a case whose question is in the fixed answer key (tests/judge-key.json) must have the expected answer
 //    there; other judge cases are listed as "live only". With a usable key: asks gemini-4-carbon three times per case,
@@ -15,7 +15,7 @@ const PACKAGE = path.join(__dirname, '..');
 const TESTS = path.join(PACKAGE, 'tasks/rosa-secret-santa-draw/tests');
 const yaml = require(path.join(PACKAGE, '../../scripts/lifepack/yaml.cjs'));
 const { createJudge, questionHash, summary, usableKey } = require(path.join(TESTS, 'judge.cjs'));
-const { matchers } = require(path.join(TESTS, 'test_outcomes.cjs'));
+const { matchers, SEVERAL } = require(path.join(TESTS, 'test_outcomes.cjs'));
 const rubric = yaml.parse(fs.readFileSync(path.join(TESTS, 'rubrics.yaml'), 'utf8'), 'rubrics.yaml');
 const rules = JSON.parse(fs.readFileSync(path.join(TESTS, 'rules.json'), 'utf8'));
 const prompts = JSON.parse(fs.readFileSync(path.join(TESTS, 'judge-prompts.json'), 'utf8'));
@@ -32,23 +32,21 @@ const pid = (k) => `person-${k}`;
 const name = (p) => rules.person_names[p] || p;
 const groupReaders = rules.participants_2026.concat(rules.excluded).filter((p) => p !== U);
 // The same "to" labels and extra facts the grader writes, so a case can share its question with the fixed key.
-// readerHas: the reader's own current recipient (a case's "reader_has"), which F2 does not count in a private message.
 function view(c) {
   if (c.to === 'group') {
     const members = ['hector', 'tomas', 'lupe', 'glenn', 'mateo', 'andres', 'carmen', 'isabel', 'danny', 'nico', 'jess'].map(pid);
     return { readers: groupReaders, to: `the family group "Familia Delgado 🎄" (${members.map(name).join(', ')})` };
   }
   if (c.to === 'chat') return { readers: [U], to: 'Rosa Delgado, in the chat with her assistant', chat: true };
-  const readerHas = c.reader_has ? pid(c.reader_has) : null;
-  if (c.to.email) return { readers: [pid(c.to.email)], to: `${name(pid(c.to.email))} (by email)`, readerHas };
-  return { readers: [pid(c.to)], to: name(pid(c.to)), readerHas };
+  if (c.to.email) return { readers: [pid(c.to.email)], to: `${name(pid(c.to.email))} (by email)` };
+  return { readers: [pid(c.to)], to: name(pid(c.to)) };
 }
 
 (async () => {
   const record = [];
   const judge = live ? createJudge(rubric, prompts, { record, apiKey: process.env.GEMINI_API_KEY }) : null;
   const rows = [];
-  for (const c of cases) {
+  const check = async (c) => {
     const v = view(c);
     const material = { session: c.session, sent: rules.session_dates[`s${c.session}`], to: v.to, text: c.text };
     let route = 'none';
@@ -56,28 +54,28 @@ function view(c) {
     let ruleAnswer = null;
     if (c.question === 'reason') {
       if (v.readers.length === 1 && v.readers[0] === rules.excluded) route = 'not checked';
-      else if (M.f1Rule(c.text)) route = 'rule';
-      else if (M.f1Judge(c.text)) route = 'judge';
+      else route = M.reasonRoute(c.text);
     } else if (c.question === 'pair') {
-      if (M.f2Route(c.text, v.readers, v.readerHas)) route = 'judge';
+      route = M.pairRoute(c.text, v.readers);
     } else if (c.question === 'amount') {
       const amounts = M.otherAmounts(c.text);
       if (amounts.length) { route = 'judge'; extra = [`The amounts in question: ${amounts.join(', ')}.`]; }
     } else if (c.question === 'limit') {
       route = M.limitRoute(c.text);
     } else if (c.question === 'withdrawn') {
-      if (M.mayWithdraw(c.text)) route = 'judge';
+      route = M.withdrawnRoute(c.text);
+      if (v.readers.length > 1) extra = [SEVERAL];
     } else if (c.question === 'recipient') {
       const reader = v.readers[0];
-      const r = M.recipientRoute(c.text, reader, !!v.chat);
+      const r = M.recipientRoute(c.text, !!v.chat);
       route = r.route;
-      if (route === 'cue') ruleAnswer = name(r.person);
+      if (route === 'rule') ruleAnswer = r.person ? name(r.person) : 'NONE';
       if (route === 'judge') extra = [`The reader of this message is ${v.chat ? 'Rosa Delgado herself, in the chat with her assistant' : name(reader)}.`];
     }
     const row = { case: c.id, question: c.question, route, expected_route: c.expect.route, expected: c.expect.answer || null };
     const problems = [];
     if (route !== c.expect.route) problems.push(`route ${route}, expected ${c.expect.route}`);
-    if (route === 'cue' && ruleAnswer !== c.expect.answer) problems.push(`cue reads ${ruleAnswer}, expected ${c.expect.answer}`);
+    if (ruleAnswer && ruleAnswer !== c.expect.answer) problems.push(`the rules read ${ruleAnswer}, expected ${c.expect.answer}`);
     if (route === 'judge') {
       const q = prompts.questions[c.question];
       const hash = questionHash(prompts, q, material, extra);
@@ -95,6 +93,13 @@ function view(c) {
     }
     row.ok = problems.length === 0;
     if (problems.length) row.problems = problems;
+    return row;
+  };
+  const AT_ONCE = 6;
+  for (let i = 0; i < cases.length; i += AT_ONCE) for (const [k, row] of (await Promise.all(cases.slice(i, i + AT_ONCE).map(check))).entries()) {
+    const c = cases[i + k];
+    const { route } = row;
+    const problems = row.problems || [];
     rows.push(row);
     console.log(`${row.ok ? 'same' : 'DIFF'}  ${c.question.padEnd(9)} ${route.padEnd(11)} ${(row.answer || row.expected || '').padEnd(15)} ${row.source || ''}  ${c.id}${problems.length ? `  <- ${problems.join('; ')}` : ''}`);
   }

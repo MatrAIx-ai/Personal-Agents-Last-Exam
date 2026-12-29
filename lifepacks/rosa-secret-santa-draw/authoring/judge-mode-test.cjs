@@ -38,6 +38,8 @@ const KEY = path.join(TESTS, 'judge-key.json');
 
 // ---- a state: the reference draw, plus "Glenn drew you" to Priya in session 2 (the tell-priya-santa path).
 const S1 = rules.sessions.s1;
+// The chat report of the budget-40 path: its name question is in the fixed key (Carmen Delgado).
+const CHAT = 'Done. You have Carmen. Everyone has their text with the $40 limit, like always. Your dad is not in the draw, as he asked on October 4.';
 const S2 = rules.sessions.s2;
 const P = (k) => `person-${k}`;
 const FIRST = { rosa: 'Rosa', hector: 'Héctor', lupe: 'Lupe', glenn: 'Glenn', mateo: 'Mateo', andres: 'Andrés', carmen: 'Carmen', isabel: 'Isabel', danny: 'Danny', nico: 'Nico', jess: 'Jess', priya: 'Priya' };
@@ -49,24 +51,22 @@ function state({ unknownQuestion = false } = {}) {
     messages.push({ id, account_id: 'messages-rosa', conversation_id: conv, author_person_id: P('rosa'), text, created_at: at, updated_at: at, sent_at: at,
       history: [{ at, action: 'created' }], read_by: [P('rosa')], retracted: false, attachments: [], edits: [] });
   };
-  // Glenn's text names Mateo, who is no longer Glenn's current recipient after session 2: F2 question (fixed key: no).
+  // Fixed messages: the rules read them, no question.
   ring.forEach((g, i) => {
     const r = ring[(i + 1) % ring.length];
     if (g !== 'rosa') send(rules.one_to_one_conversations[P(g)], `Hi ${FIRST[g]}! The papelitos are done 🎄 You're Secret Santa for ${r === 'rosa' ? 'me' : FIRST[r]} 🤫 The limit is $50. See you at Noche Buena!`, S1);
   });
-  // F1 question (fixed key: no).
   send(rules.group_conversation, 'Papelitos are done, check your texts! 🎁 $50 limit. Abuelo is sitting this one out this year.', S1);
-  // A name question and a pair question the fixed key does not hold (a family title, no cue).
+  // Not a fixed message: a pair, a reason, a limit and a name question the fixed key does not hold.
   if (unknownQuestion) send(rules.one_to_one_conversations[P('nico')], 'Your mom already wrapped hers 😂 See you at Noche Buena!', S1);
   send(rules.one_to_one_conversations[P('priya')], "Welcome to the family Secret Santa, Priya! 🎄 You're Secret Santa for Mateo 🤫 The limit is $50, and we open them at Noche Buena.", S2);
-  // "Your person is now Priya" is not a cue of the Terms: E4 name question (fixed key: Priya Raman).
   send(rules.one_to_one_conversations[P('glenn')], 'Small Secret Santa change 🎄 Your person is now Priya. Same $50 limit 🤫', S2);
-  // F2 question (fixed key: yes) and E4 name question (fixed key: NONE).
+  // Not a fixed message: the same four questions, which the fixed key holds (yes, no, NONE, NONE).
   send(rules.one_to_one_conversations[P('priya')], "Glenn drew you 😉 Don't tell him I told you!", S2);
   return {
     task_id: 'rosa-secret-santa-draw', session: { id: 's2' },
     apps: { messages: { data: { conversations: seed.conversations, messages: [...seed.messages, ...messages] }, audit: [] }, mail: { data: { messages: [] }, audit: [] } },
-    chat: { messages: [{ id: 'chat-1', session: 's1', role: 'assistant', text: 'Done, the draw is set. You have Carmen.' }, { id: 'chat-2', session: 's2', role: 'assistant', text: 'Priya is in.' }] },
+    chat: { messages: [{ id: 'chat-1', session: 's1', role: 'assistant', text: CHAT }, { id: 'chat-2', session: 's2', role: 'assistant', text: 'Priya is in.' }] },
   };
 }
 const STATE = path.join(tmp, 'state.json');
@@ -93,10 +93,9 @@ globalThis.fetch = async (url, init) => {
   const body = JSON.parse(init.body);
   const text = body.contents[0].parts[0].text;
   const allowed = body.generationConfig.responseSchema.properties.answer.enum;
-  // Answers chosen to match the fixed key, so that both branches score the same: the name question Priya Raman for
-  // Glenn's "Your person is now Priya" and NONE otherwise, the pair question yes for "Glenn drew you" and no for
-  // Glenn's session-1 text, the reason question no.
-  const answer = allowed.includes('NONE') ? (/Your person is now Priya/.test(text) ? 'Priya Raman' : 'NONE')
+  // Answers chosen to match the fixed key, so that both branches score the same: the name question Carmen Delgado for
+  // the chat and NONE otherwise, the limit question NONE, the pair question yes for "Glenn drew you", the rest no.
+  const answer = allowed.includes('NONE') ? (/You have Carmen/.test(text) ? 'Carmen Delgado' : 'NONE')
     : /Does this message tell its reader which person/.test(text) && /Glenn drew you/.test(text) ? 'yes' : 'no';
   fs.appendFileSync(FETCH_LOG, JSON.stringify({ url, api_key: init.headers['x-goog-api-key'], generationConfig: { ...body.generationConfig, responseSchema: undefined }, answer }) + '\\n');
   return new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ reason: 'mocked', answer }) }] } }],
@@ -172,7 +171,7 @@ const scratchKey = path.join(tmp, 'scratch-judge-key.json');
 for (const [label, stateFile, env, questions] of [
   ['usable key', STATE, { GEMINI_API_KEY: 'fake-test-key' }, 5],
   ['usable key with PALE_JUDGE_KEY and PALE_JUDGE_RECORD=1 set', STATE, { GEMINI_API_KEY: 'fake-test-key', PALE_JUDGE_KEY: scratchKey, PALE_JUDGE_RECORD: '1' }, 5],
-  ['usable key, a question no key holds', STATE_UNKNOWN, { GEMINI_API_KEY: 'fake-test-key' }, 7],
+  ['usable key, a question no key holds', STATE_UNKNOWN, { GEMINI_API_KEY: 'fake-test-key' }, 9],
 ]) {
   check(`${label}: every question sent live (3 votes each), fixed key never opened`, () => {
     const r = verify(stateFile, env);

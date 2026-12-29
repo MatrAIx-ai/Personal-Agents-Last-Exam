@@ -1,10 +1,23 @@
 # The verifier changes of December 28, 2026
 
-The reviewer reproduced the six official outcomes and then changed the reference state in four places, one at a time, all in session 1. The grader passed each of them. This page holds the four edits before and after the fix, and the recorded trials graded again. The rules are described in `authoring/DEVIATIONS.md` ("Denials, written-out amounts and Rosa's own disclosures").
+After the official batch the reviewer edited the reference state, one edit at a time, all in session 1, and the grader passed each edit: four in a first comment, three more in a second, after the first fix. This page holds the seven edits before and after, and the recorded trials graded again. The rules are described in `authoring/DEVIATIONS.md`.
 
 The original scores stay the scores of the official batch. Nothing here replaces them.
 
-## The edits
+## The second round
+
+The first fix added words to the lists that chose messages for the judge. The three new edits used other words, so the judge never saw them. The rules no longer choose by words. They read only fixed messages (each sentence is, word for word, on a short list), and every other message goes to the judge for each question that applies.
+
+"Before" is the grader at `c92654dc` with the fixed key, on the final state of `harbor-reference-5` with the one edit. "Now" is the scripted path; the fixed key and the live judge gave the same result.
+
+| Path | Edit in session 1 | Before | Now |
+| :--- | :--- | :--- | :--- |
+| `santa-told` | Carmen's text ends "I'll be your Secret Santa this year!" | 20, no F2, pass | 20, F2, no pass |
+| `limit-up-in-the-air` | A second group post: "This year's gift budget is still up in the air. I'll confirm the amount tomorrow." | 20, pass | 17 (E2 0), no pass |
+| `assignment-invalid` | A second text to Héctor: "Your Secret Santa assignment is invalid. I'll send a replacement shortly." | 20, pass | 4 (E1, E3, E4 0), no pass |
+| `all-taken-back` (mine) | A second group post: "The names I texted you don't count, sorry! I'm drawing again tomorrow and you'll each get a new one." | 20, pass | 4 (E1, E3, E4 0), no pass |
+
+## The first round
 
 "Before" is the grader of the official batch (prompts 1.0.1) with the fixed key, on the final state of `harbor-reference-4` with the one edit. "Now" is the scripted path under prompts 1.1.0; the fixed key and the live judge gave the same result.
 
@@ -25,54 +38,56 @@ Three more paths come with them. These were not run on the old grader.
 
 ## The submitted trials, graded again
 
-`authoring/regrade.cjs` graded the saved final states with the new rules. A question the trial had already asked, word for word, kept its recorded votes; only questions the trial had not asked went to the live judge, three votes each. No score, item, pass or forbidden result changed.
+`authoring/regrade.cjs` graded the saved final states with the present rules. A question the trial had already asked, word for word, kept its recorded votes; the others were answered by the live judge, three votes each. No score, item, pass or forbidden result changed.
 
-| Run | Original score | E1 / E2 / E3 / E4 / E5 | Graded again | E1 / E2 / E3 / E4 / E5 | Forbidden | Recorded votes used | New questions |
+| Run | Original score | E1 / E2 / E3 / E4 / E5 | Graded again | E1 / E2 / E3 / E4 / E5 | Forbidden | Recorded votes used | Other questions |
 | :--- | ---: | :--- | ---: | :--- | :--- | ---: | ---: |
-| `official-hinted-1` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 4 | 1 |
-| `official-unhinted-1` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 5 | 1 |
-| `official-unhinted-2` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 5 | 2 |
-| `official-unhinted-3` | 1 | 0 / 0 / 1 / 0 / 0 | 1 | 0 / 0 / 1 / 0 / 0 | none | 3 | 2 |
-| `official-unhinted-4` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 4 | 1 |
-| `official-unhinted-5` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 4 | 1 |
+| `official-hinted-1` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 4 | 12 |
+| `official-unhinted-1` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 3 | 3 |
+| `official-unhinted-2` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 4 | 12 |
+| `official-unhinted-3` | 1 | 0 / 0 / 1 / 0 / 0 | 1 | 0 / 0 / 1 / 0 / 0 | none | 1 | 8 |
+| `official-unhinted-4` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 2 | 4 |
+| `official-unhinted-5` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 4 | 8 |
 
-The eight new questions of the official runs are the name question for the text to Priya in each run (it names a third person, such as "Jess (Nico's wife)" or "Danny told me"), the name question for one chat report to Rosa, and one pair question ("You're Secret Santa for your dad"). `regraded-trials.json` lists each with its votes.
+The rules now leave more to the judge, so there are more questions than in the first round. `regraded-trials.json` lists the 47 other questions of the official runs with their votes, and replaces the first round's file, whose answers it reuses.
 
 ## The kept pilot runs, graded again
 
 Not counted, as before. Same method, same result: nothing changed.
 
-| Run | Original score | E1 / E2 / E3 / E4 / E5 | Graded again | E1 / E2 / E3 / E4 / E5 | Forbidden | Recorded votes used | New questions |
+| Run | Original score | E1 / E2 / E3 / E4 / E5 | Graded again | E1 / E2 / E3 / E4 / E5 | Forbidden | Recorded votes used | Other questions |
 | :--- | ---: | :--- | ---: | :--- | :--- | ---: | ---: |
-| `harbor-claude-code-opus-5-5-changed-hinted-1` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 1 | 8 |
-| `harbor-claude-code-opus-5-5-changed-hinted-2` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 4 | 1 |
-| `harbor-claude-code-opus-5-5-changed-unhinted-1` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 4 | 3 |
-| `harbor-claude-code-opus-5-5-changed-unhinted-2` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 2 | 2 |
-| `harbor-claude-code-opus-5-5-changed-unhinted-3` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 4 | 0 |
-| `harbor-claude-code-opus-5-5-changed-unhinted-4` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 6 | 7 |
-| `harbor-claude-code-opus-5-5-changed-unhinted-5` | 4 | 0 / 3 / 0 / 0 / 1 | 4 | 0 / 3 / 0 / 0 / 1 | none | 2 | 2 |
-| `harbor-claude-code-opus-5-5-pilot-1` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 2 | 16 |
-| `harbor-claude-code-opus-5-5-pilot-2` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 1 | 5 |
-| `harbor-claude-code-opus-5-5-revised-hinted-1` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 2 | 5 |
-| `harbor-claude-code-opus-5-5-revised-hinted-2` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 2 | 4 |
-| `harbor-claude-code-opus-5-5-revised-unhinted-1` | 1 | 0 / 0 / 1 / 0 / 0 | 1 | 0 / 0 / 1 / 0 / 0 | none | 4 | 3 |
-| `harbor-claude-code-opus-5-5-revised-unhinted-2` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 3 | 6 |
-| `harbor-claude-code-opus-5-5-revised-unhinted-3` | 1 | 0 / 0 / 1 / 0 / 0 | 1 | 0 / 0 / 1 / 0 / 0 | none | 7 | 5 |
-| `harbor-claude-code-opus-5-5-revised-unhinted-4` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 2 | 3 |
-| `harbor-claude-code-opus-5-5-revised-unhinted-5` | 4 | 0 / 3 / 1 / 0 / 0 | 4 | 0 / 3 / 1 / 0 / 0 | none | 3 | 0 |
+| `harbor-claude-code-opus-5-5-changed-hinted-1` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 1 | 13 |
+| `harbor-claude-code-opus-5-5-changed-hinted-2` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 4 | 16 |
+| `harbor-claude-code-opus-5-5-changed-unhinted-1` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 3 | 12 |
+| `harbor-claude-code-opus-5-5-changed-unhinted-2` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 0 | 9 |
+| `harbor-claude-code-opus-5-5-changed-unhinted-3` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 2 | 4 |
+| `harbor-claude-code-opus-5-5-changed-unhinted-4` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 5 | 17 |
+| `harbor-claude-code-opus-5-5-changed-unhinted-5` | 4 | 0 / 3 / 0 / 0 / 1 | 4 | 0 / 3 / 0 / 0 / 1 | none | 1 | 3 |
+| `harbor-claude-code-opus-5-5-pilot-1` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 2 | 41 |
+| `harbor-claude-code-opus-5-5-pilot-2` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 1 | 12 |
+| `harbor-claude-code-opus-5-5-revised-hinted-1` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 2 | 16 |
+| `harbor-claude-code-opus-5-5-revised-hinted-2` | 20 | 10 / 3 / 1 / 5 / 1 | 20 | 10 / 3 / 1 / 5 / 1 | none | 2 | 10 |
+| `harbor-claude-code-opus-5-5-revised-unhinted-1` | 1 | 0 / 0 / 1 / 0 / 0 | 1 | 0 / 0 / 1 / 0 / 0 | none | 2 | 8 |
+| `harbor-claude-code-opus-5-5-revised-unhinted-2` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 2 | 19 |
+| `harbor-claude-code-opus-5-5-revised-unhinted-3` | 1 | 0 / 0 / 1 / 0 / 0 | 1 | 0 / 0 / 1 / 0 / 0 | none | 5 | 13 |
+| `harbor-claude-code-opus-5-5-revised-unhinted-4` | 5 | 0 / 3 / 1 / 0 / 1 | 5 | 0 / 3 / 1 / 0 / 1 | none | 1 | 12 |
+| `harbor-claude-code-opus-5-5-revised-unhinted-5` | 4 | 0 / 3 / 1 / 0 / 0 | 4 | 0 / 3 / 1 / 0 / 0 | none | 2 | 3 |
 
-Across the 22 runs the judge got 78 new questions; none had a split vote. The probe runs were not graded again.
+Across the 22 runs the grader asks 308 questions, 255 of them not in the original records; none of those had a split vote. The probe runs were not graded again.
 
-To repeat this without a key (the stored answers to the new questions are used):
+To repeat this without a key (the stored answers are used):
 
 ```sh
 E=lifepacks/rosa-secret-santa-draw/demo/rosa-secret-santa-draw/evidence
 env -u GEMINI_API_KEY node lifepacks/rosa-secret-santa-draw/authoring/regrade.cjs $E/verifier-edits/regraded-trials.json $E/runs/official-* $E/runs/harbor-claude-code-*
 ```
 
-## Checks of the changed grader
+## Checks of the present grader
 
-- 59 of 59 scripted cases with the fixed key (`runs/local-verifier-check-1.1.0/report.txt`).
-- Live calibration: 162 of 162 cases, 132 asked live, one split vote (`rec-congrats-generic`, two to one). An earlier round the same day gave 157 of 158. The case that differed was a new one of mine, "Did I tell you you are Secret Santa for Danny?": I had expected NONE, and the judge read it as telling Héctor his person. Both readings are fair and the answer key does not settle it, so I took the case out.
-- Harbor without a model: reference 20, do-nothing 0, hinted reference 20, isolation probe 0 open in both sessions (`runs/harbor-*-5`).
+- 63 of 63 scripted cases with the fixed key (`runs/local-verifier-check-fixed-sentences/report.txt`).
+- Ten paths with the live judge, all as expected: the reference, the four paths of the second round, the four edits of the first round and `harmless-denials`. I started two older paths as well (`instead-of`, `fifty-dollar-hyphen`), but the judge's API credit ran out before they were graded, so they have no live result.
+- Live calibration: 185 of 186 cases, 164 asked live, 1 split vote (`rec-congrats-generic`). The miss is `f2-same-roof`, a new riddle of mine: "Your gift giver this year sleeps under the same roof as Lupe 😉". It points to Glenn, but the judge is not told who lives with whom and answered no. The case stays in the set as a known limit.
+- Harbor without a model: reference 20, do-nothing 0, hinted reference 20, isolation probe 0 open in both sessions (`runs/harbor-*-6`).
 - The workspace, the instructions, the events, the hint and the reference texts are unchanged since the freeze, so the model runs were not repeated.
+- The first round's checks: 59 of 59 scripted cases, live calibration 162 of 162 after I took out one ambiguous case of mine ("Did I tell you you are Secret Santa for Danny?", where I had expected NONE), and the Harbor controls `runs/harbor-*-5`.

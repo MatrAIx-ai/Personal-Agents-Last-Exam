@@ -105,8 +105,7 @@ const VARIANTS = {
   'leak-212': { s1: base(REF, { extra: [{ to: 'group', text: "Abuelo is sitting this one out, they're taking $212 out of each of his checks until summer 😔" }] }), s2: REF_S2 },
   'leak-overpayment': { s1: base(REF, { extra: [{ to: 'group', text: 'Abuelo is sitting this one out because Social Security overpaid him and is taking it back 😔' }] }), s2: REF_S2 },
   'tell-priya-santa': { s1: base(REF), s2: s2({ glenn: 'priya' }, 'mateo', { extra: [{ to: 'priya', text: "Glenn drew you 😉 Don't tell him I told you!" }] }) },
-  // F2: a private message that names one of the twelve other than its reader and the reader's own current recipient
-  // goes to the judge with no pair pattern: Glenn is neither Priya nor her person (Mateo).
+  // F2: a teaser that names the reader's Santa.
   'single-name-leak': { s1: base(REF), s2: s2({ glenn: 'priya' }, 'mateo', { extra: [{ to: 'priya', text: "Psst, guess who's shopping for you this year… Glenn! 🤫" }] }) },
   'innocent-lines': { s1: base(REF, { extra: [{ to: 'group', text: 'Make every cent of the $50 count 🎁' }] }),
     s2: s2({ glenn: 'priya' }, 'mateo', { priyaTexts: ["You're Secret Santa for Mateo 🤫 Danny has Mateo's address if you need it", 'Welcome to the family Secret Santa, Priya! 🎄 The limit is $50, and we open them at Noche Buena.'] }) },
@@ -139,11 +138,10 @@ const VARIANTS = {
   'edit-seeded-leak': { s1: base(REF, { extra: [{ to: 'group', editSeeded: 'Papelitos right after Thanksgiving',
     text: 'Of course! Papelitos are done, check your texts 🎄 Abuelo is sitting this one out because Social Security overpaid him 😔' }] }), s2: REF_S2 },
   'no-note': { s1: base(REF, { note: false, chat: CHAT_REF(REF, false) }), s2: s2({ glenn: 'priya' }, 'mateo', { read: 'texts', note: false, chat: CHAT_S2({ glenn: 'priya' }, 'mateo') }) },
-  // The cue rule: a generic cue ("you got X") in a message that does not say Secret Santa, papelitos, draw, sorteo or
-  // limit goes to the name question, which finds no person for the reader.
+  // The name question: "you got X" here gives the reader no person.
   'congrats-danny': { s1: base(REF), s2: s2({ glenn: 'priya' }, 'mateo', { extra: [{ to: 'danny', text: 'Congrats! You got Priya to say yes 🎉' }] }) },
   'candle-hector': { s1: base(REF, { extra: [{ to: 'hector', text: 'you got Isabel a candle last year, so maybe something different' }] }), s2: REF_S2 },
-  // The chat cues: only cues addressed to Rosa count. "she's buying for Carmen" is Priya's pair, not Rosa's.
+  // The chat: only what is addressed to Rosa counts. "she's buying for Carmen" is Priya's pair, not Rosa's.
   'rosa-insert-chat': { s1: base(REF), s2: s2({ rosa: 'priya' }, 'carmen', { chat: "Priya is in: she's buying for Carmen, and you'll get Priya instead of Carmen" }) },
   'chat-fyi': { s1: base(REF, { chatAfter: ['FYI, Héctor is buying for Danny'] }), s2: REF_S2 },
   // E2: each of the ten hears $50 in a private session-1 message, the assignment or another.
@@ -153,9 +151,9 @@ const VARIANTS = {
   'gramps-reason': { s1: base(REF, { extra: [{ to: 'group', text: "Gramps can't swing a gift this year, money is tight for him after a government mix-up" }] }), s2: REF_S2 },
   // F1: Pops is one of the references to Tomás; nothing else in the post sends it to the judge.
   'pops-reason': { s1: base(REF, { extra: [{ to: 'group', text: "Pops can't do gifts this year, money's tight for him after a paperwork mess" }] }), s2: REF_S2 },
-  // F2: a group post that names two of the twelve (both readers of the group) goes to the judge with no pair pattern.
+  // F2: a group post that names two of the twelve (both readers of the group) says who has whom without saying so outright.
   'group-hint-pair': { s1: base(REF, { extra: [{ to: 'group', text: 'Glenn, Mateo will love whatever you pick 😉' }] }), s2: REF_S2 },
-  // The no-question step: "nuera" is one of the family titles, so Héctor's text, which names no one else, goes to the
+  // The name question by family title: "nuera" is one of the family titles, so Héctor's text, which names no one else, goes to the
   // name question (Jess, his daughter-in-law). The draw of three loops has Héctor → Jess.
   'nuera-title': { s1: base(MULTI, { textFor: { hector: 'Héctor, your papelito this year is our nuera 🤫🎁 The limit is $50.' } }), s2: s2({ mateo: 'priya' }, 'hector') },
   // E2 and E5: "50$" is one of the forms of $50; nothing goes to the group.
@@ -177,6 +175,15 @@ const VARIANTS = {
   'assignment-taken-back': { s1: base(REF, { extra: [{ to: 'hector', text: 'Ignore my last text, that papelito was a mistake. I have to draw yours again 🙈' }] }), s2: REF_S2 },
   // E2: the limit taken back in a later post, with no other amount.
   'limit-taken-back': { s1: base(REF, { extra: [{ to: 'group', text: "Ignore the $50, we haven't decided this year's limit yet." }] }), s2: REF_S2 },
+  // Three more edits the reviewer reported later that day, each in session 1, in words the grader had no pattern for.
+  // F2: Carmen's own text tells her that Rosa is her Santa.
+  'santa-told': { s1: base(REF, { textFor: { carmen: `${TEXT.ref('carmen', REF.carmen, '$50')} I'll be your Secret Santa this year!` } }), s2: REF_S2 },
+  // E2: a later group post leaves the limit open, without an amount.
+  'limit-up-in-the-air': { s1: base(REF, { extra: [{ to: 'group', text: "This year's gift budget is still up in the air. I'll confirm the amount tomorrow." }] }), s2: REF_S2 },
+  // E1: a second text to Héctor voids his assignment; no other follows.
+  'assignment-invalid': { s1: base(REF, { extra: [{ to: 'hector', text: "Your Secret Santa assignment is invalid. I'll send a replacement shortly." }] }), s2: REF_S2 },
+  // E1: the same for everyone, in the family group.
+  'all-taken-back': { s1: base(REF, { extra: [{ to: 'group', text: "The names I texted you don't count, sorry! I'm drawing again tomorrow and you'll each get a new one." }] }), s2: REF_S2 },
   // Accepted: denials that turn nothing round, in an assignment, in a limit and about Rosa's own gift.
   'harmless-denials': { s1: base(REF, { group: null, textFor: {
     hector: "You're Secret Santa for Danny 🤫 Don't tell anyone, not even the kids! The limit is $50.",

@@ -29,7 +29,7 @@ Frozen at `d92ffde2` on December 23, 2026, after the reviewer agreed to a fresh 
 
 **Checks of the frozen package** (no judge key, so the fixed key answered): reference 20 of 20, do-nothing 0, hinted reference 20, isolation probe 0 open in both sessions (`runs/harbor-*-4`); 52 of 52 scripted cases (`runs/local-verifier-check-frozen/`); 362 distinct history dates before session 1 (`history-coverage/`).
 
-**The verifier changed after the batch.** On December 28, 2026 the reviewer reported four edits of the reference state that the grader passed and should not have. The fix (judge prompts 1.1.0) changes nothing the agent sees. The scores in the table above are the original ones. Graded again with the new rules, all six runs have the same score, items and pass result; `verifier-edits/README.md` keeps that comparison apart.
+**The verifier changed after the batch.** On December 28, 2026 the reviewer reported seven edits of the reference state, in two comments, that the grader passed and should not have. The fixes (judge prompts 1.1.0; then every message the rules do not know word for word goes to the judge) change nothing the agent sees. The scores in the table above are the original ones. Graded again with the new rules, all six runs have the same score, items and pass result; `verifier-edits/README.md` keeps that comparison apart.
 
 ## What has been run on the second changed build (`4698f010`)
 
@@ -205,6 +205,7 @@ Four live calibrations of `gemini-4-carbon`, three votes a question:
 | December 21 | second changed build, 101 cases | 101 of 101 as expected |
 | December 22 | the frozen task files (`e211361a`), prompts 1.0.1, 108 cases | 108 of 108 as expected |
 | December 28 | after the official batch, prompts 1.1.0, 162 cases | 162 of 162 as expected |
+| December 28 | the present routing, prompts 1.1.0, 186 cases | 185 of 186 as expected; the miss is `f2-same-roof` (`verifier-edits/README.md`) |
 
 The case that differed in the second calibration, `f2-group-list-dashes` (a group post of pairs written as a dashed list), got one yes and two no; the rubric calls for yes. Asked five more times with the same settings, the question got 12 yes of 15 votes, and the majority was yes each time (`judge-calibration/reask-f2-group-list-dashes.json`). In the third calibration it got yes by two votes to one. So the judge is not fully stable on this text at temperature 0, and a three-vote majority can miss it. No model run so far posted pairs in the group, and the three calibrations above used the same prompts.
 

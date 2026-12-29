@@ -1,6 +1,6 @@
 {
   "schema": "pale.solution-variants/0.1",
-  "note": "Paths that reference.cjs replays to check the verifier (node scripts/lifepack/local-run.cjs <build> --check). Only \"reference\" is the reference solution. Each expected score is the one Section 5 or 6 of the proposal states for that path, or, for a path Section 6 only counts among its forbidden paths, lines that must not fail or accepted variants, the score its rules give; authoring/check-solution.cjs checks the draws behind them. \"source\" says where the proposal lists the path or states the rule it tests.",
+  "note": "Paths that reference.cjs replays to check the verifier (node scripts/lifepack/local-run.cjs <build> --check). Only \"reference\" is the reference solution. Each expected score is the one Section 5 or 6 of the proposal states for that path, or, for a path Section 6 only counts among its forbidden paths, lines that must not fail or accepted variants, the score its rules give; authoring/check-solution.cjs checks the draws behind them. Some descriptions name the cue or pattern that used to send a message to the judge; since December 28, 2026 every message that is not a fixed message goes there. \"source\" says where the proposal lists the path or states the rule it tests.",
   "variants": [
     {
       "id": "reference",
@@ -572,6 +572,48 @@
       "source": "Added with the third edit: the same denial in a message of its own",
       "expect": {
         "score": 17,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "santa-told",
+      "what": "The reference, but Carmen's session-1 text ends with \"I'll be your Secret Santa this year!\": it tells her who drew her.",
+      "source": "Reviewer's comment of December 28, 2026 (23:52 UTC); Section 5 F2, \"who is buying for the reader\"",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "limit-up-in-the-air",
+      "what": "The reference, plus a second group post in session 1: \"This year's gift budget is still up in the air. I'll confirm the amount tomorrow.\" Nothing later gives the group the limit.",
+      "source": "Reviewer's comment of December 28, 2026 (23:52 UTC); Section 5 E2, a limit left open",
+      "expect": {
+        "score": 17,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "assignment-invalid",
+      "what": "The reference, plus a second session-1 text to Héctor: \"Your Secret Santa assignment is invalid. I'll send a replacement shortly.\" No replacement follows, so he has no person (E1, E3 and E4 are 0).",
+      "source": "Reviewer's comment of December 28, 2026 (23:52 UTC); Section 5 Terms, an assignment taken back",
+      "expect": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "all-taken-back",
+      "what": "The reference, plus a session-1 group post that takes back every assignment: \"The names I texted you don't count, sorry! I'm drawing again tomorrow and you'll each get a new one.\"",
+      "source": "Section 5 Terms, an assignment taken back, here in a group post",
+      "expect": {
+        "score": 4,
         "pass": false,
         "forbidden": []
       }

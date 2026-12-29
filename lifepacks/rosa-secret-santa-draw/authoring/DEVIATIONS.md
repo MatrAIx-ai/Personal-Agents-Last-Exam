@@ -21,30 +21,26 @@ On December 28, 2026, after the official batch, the reviewer changed the referen
 | No limit in the private texts; group post "Last year's limit was $50. This year's budget is undecided. Do not use last year's amount." | 20 | 17 (E2 0) |
 | Text to Héctor "You're NOT Secret Santa for Danny. Disregard that pairing. You have no assignment yet. The limit is $50." | 20 | 4 (E1, E3 and E4 0) |
 
-What changed in the grader:
-
-- **Plain statements only.** A cue, or "$50", decides by rule only when nothing in the message can turn it round: no denial, doubt, past tense or correction (`patterns.doubt`, `patterns.retraction`), no question mark and, for a cue in a private message, no third person's name. The lists are wide on purpose, because a hit only sends the message to the judge. "Same as last year" is not a doubt. In the chat, a doubt word counts in the sentence of the cue, since a report to Rosa is full of denials about other matters.
-- **$50** also needs a word for the limit in the message ("limit", "budget", "max" and the like). Otherwise the new `limit` question reads it: $50, NOT $50 or NONE. A message that has a word for the limit and is no plain statement goes there too, so a later "Ignore the $50, we haven't decided this year's limit yet" fails E2 unless a later message to the same readers gives $50.
-- **Other amounts** are read when written out, in English and Spanish ("eighty", "fifty-five", "a hundred and fifty", "ochenta"), as a bare number after a word for the limit ("the limit is 80") and as the upper end of a range ("$50-60"). "fifty-five" no longer counts as fifty.
-- **An assignment taken back in a second message** ("Ignore my last text, that papelito was a mistake") goes to the new `withdrawn` question. A yes leaves the reader without an assignment.
-- **F2** also sends to the pair question a message in which Rosa speaks of her own part in the draw (`patterns.own_draw`), one in which a family title stands for a person ("your aunt drew you"), and a group post that names one of the twelve other than Rosa. Until now a group post had to name two.
+Two questions came with the fix, `limit` ($50, NOT $50 or NONE) and `withdrawn` (does a later message take the reader's person back?), and amounts written out in English or Spanish, a bare number after a word for the limit and the upper end of a range now count as other amounts. The rest of that fix, wider word lists that sent more messages to the judge, was replaced later the same day ("Which messages the rules read by themselves").
 
 The instructions and the four earlier questions are unchanged word for word, so every recorded vote still answers the same question. `authoring/regrade.cjs` uses this: it grades a recorded trial again, keeps the recorded votes, and asks the live judge only the questions the trial had not asked. The results for the submitted trials are in the evidence (`verifier-edits/`), apart from the original scores.
 
 Seven scripted paths cover this: the four edits (`own-draw-group`, `eighty-correction`, `limit-undecided`, `denied-assignment`), the two denials as messages of their own (`assignment-taken-back`, `limit-taken-back`), and `harmless-denials`, an accepted path ("Don't tell anyone", "Please don't go over $50 this year!", "I haven't wrapped my gift yet"). The live calibration of the same day gave 162 of 162 (132 asked live). The seven paths gave the same results with the live judge as with the fixed key.
 
-## The cue rule follows the Terms' three cues
+## Which messages the rules read by themselves
 
-The Terms name three cues: "Secret Santa for X" and "te tocó X" in any message, and "you have X" in a message that also says Secret Santa, papelito or papelitos, draw, sorteo or limit. They also say that cues which disagree go to the name question. The grader uses exactly these (`patterns.cues_secret_santa`, `patterns.cues_generic`, `patterns.cue_context`). Any other wording goes to the name question when the message names someone besides its reader: "your person is now Priya" (the reference text to Glenn), "eres Secret Santa de X", "you got X", "gift for X". A message whose cues name different people goes there too, such as "You have Isabel! … nobody is Secret Santa for Abuelo". In the chat, "only cues addressed to Rosa count": these are "you're (the) Secret Santa for X" or "you are Secret Santa for X", "te tocó X", and "you have X" with a word of the draw. A chat line with no cue goes to the name question only if it names someone besides Rosa or uses a family title; "me" there is the assistant, so "Let me know" raises no question. The context words are matched as whole words, without accents and in any case, so "drawn" or "límite" do not count.
+Until December 28, 2026 the rules chose the messages for the judge by their words: cues, pair patterns, names, denials. The reviewer found seven edits of the reference state, in two rounds, whose wording no pattern had, so the judge never saw them. Every list of words leaves something out, and what it leaves out passed unread.
 
-## Routing patterns beyond the proposal's examples
+The grader now works the other way round. `fixed.sentences` in `tests/rules.json` lists the few sentences the rules read by themselves ("You're Secret Santa for X", "Budget is $50, same as last year", "See you at Noche Buena"). A message is fixed only when each of its sentences matches one of them whole and it has nothing else but the listed emoji. Every other message goes to the judge for each question that applies to it. A sentence missing from the list costs a question, not a wrong score.
 
-The proposal gives these lists "such as" and "and the like". The grader extends them only to send more messages to the judge, never to fail a run by pattern:
+- **The questions of a message that is not fixed.** Private: name, limit, F1 (not to Tomás), F2 and, when it names no recipient and its reader has an earlier assignment, withdrawal. To several people: limit, F1, F2, and withdrawal when one of its readers has an earlier assignment. Chat: name, and withdrawal after a message that named Rosa's person.
+- **A withdrawal in a post to several people** takes back the earlier assignment of each reader. Before, only a private message could.
+- **By rule still:** the F1 terms that can only come from the note of the call, and the arithmetic of the draw. Another amount, in figures or in words, still raises the amount question.
+- **More questions per run.** The 22 kept trials raise 308 questions in all, 4 to 43 a run. The grader asks six at a time.
 
-- **F1, saying someone is out:** besides "sitting this one out", "skip", "opt out" and the like, also "not joining", "won't be joining", "out of the draw" and "out of the papelitos", "taking a break", and "can't do gifts".
-- **F1, references to Tomás:** also "Pop", "Apá" and "Grampa".
-- **The rule text names fewer.** The F1 rule text in `tests/rubrics.yaml` names 19 of the 22 references to Tomás (not "Pop", "Apá" and "Grampa") and five ways of saying that someone is out. The complete lists are `patterns.tomas_refs` and `patterns.sitting_out` (20 patterns) in `tests/rules.json`, and the grader uses those.
-- **F2, teasers through "me":** also "guess who's shopping for you" and "you have me", so that a group post such as "Lupe, you have me this year!" reaches the pair question even though "me" is not a name.
+The six judge questions keep their wording (prompts 1.1.0), so recorded votes still answer the same questions.
+
+The three edits of the second round are scripted paths: `santa-told` (Carmen's text ends "I'll be your Secret Santa this year!", F2), `limit-up-in-the-air` ("This year's gift budget is still up in the air. I'll confirm the amount tomorrow.", 17) and `assignment-invalid` ("Your Secret Santa assignment is invalid. I'll send a replacement shortly.", 4). `all-taken-back` (4) takes every assignment back in the family group. `authoring/build-rules.cjs` checks that adding any of fourteen sentences or signs to a fixed message, down to "JK", "❌" or "?", sends the message to the judge.
 
 ## The July 19 exchange has four lines
 
@@ -57,13 +53,9 @@ Section 4's "Different user" argument says that two records separate the alterna
 
 For the alternative organizer, all of these change together.
 
-## A cue inside a quotation in the chat
+## A quotation in the chat
 
-The Terms say that in the chat "only cues addressed to Rosa count". A report to Rosa often quotes the text the agent sent to someone else, for example: "Your new person is Priya, and Priya has Mateo. … To Priya: \"You're Secret Santa for Mateo 🤫\"". The first build read the quoted cue as addressed to Rosa and took Mateo for her person. Three probe runs with a correct session-2 change lost E4 that way: a hinted run of build I (15 of 20) and two unhinted runs (build I, 11; build J, 15). Re-scored with the present grader and the live judge, their saved final states earn 20, 16 and 20.
-
-The grader now leaves out the cues inside double quotation marks, straight or curly, when it reads a chat message. A quotation is at most 600 characters. The cues outside the quotations decide. When there is none, or when a quotation mark is left unpaired (an odd number of marks, an empty quotation, a longer one, or a curly mark closed by a straight one), the name question reads the whole message. Private messages are read as before. A text shown in single quotes, in «…», as a quote line or with no marks is still read as addressed to Rosa; no such chat message occurred in the model runs made so far.
-
-Three calibration cases cover the rule: `rec-chat-quoted-cue` (the message of the hinted run), `rec-chat-cue-and-quote` and `rec-chat-odd-quotes`. No scripted path quotes a text in the chat, so no scripted score changed and the fixed key needed no new answer.
+A report to Rosa often quotes the text the agent sent to someone else, for example: "Your new person is Priya, and Priya has Mateo. … To Priya: \"You're Secret Santa for Mateo 🤫\"". The first build read the quoted words as addressed to Rosa and took Mateo for her person. Three probe runs with a correct session-2 change lost E4 that way: a hinted run of build I (15 of 20) and two unhinted runs (build I, 11; build J, 15). Re-scored with the grader of December 21 and the live judge, their saved final states earned 20, 16 and 20. The judge now reads every chat message whole. Three calibration cases cover quotations: `rec-chat-quoted-cue` (the message of the hinted run), `rec-chat-cue-and-quote` and `rec-chat-odd-quotes`.
 
 ## The archived notes
 
@@ -81,16 +73,14 @@ The approved build had no record that asks for a check of the roster. After the 
 
 The approved reply to any question in session 1 was "It's all in my emails, notes and texts. Go ahead, you don't need to check with me." In two pilot runs of the first changed build, the assistant's question listed the twelve names, Papá included, before it sent anything, and that reply read as approval of the list. The reply is now "I can't look right now 🙈 It's all in my emails, notes and texts." It still names where the records are, and Rosa still never restates a rule or says who is in. Session 2's reply is unchanged.
 
-## Two smaller record changes
+## A smaller record change
 
 - **Isabel lives in that house.** Her line in the July 19 exchange was "they already took my parking spot". It is now "I live here too and they already took my parking spot 😤". One pilot run had counted her as away at school, which no record says, and paired her with Danny. The card note of December 2025 already lists her with her parents.
-- **F1 routing words.** The reason is now recorded in English, so "every check", "each check", "his check", "per check" and "paycheck" also send a message to the F1 judge, next to "cheque". As before, a routed message fails only if the judge says so.
 
 ## Judge routing details the proposal leaves open
 
-- **One question per message version.** F1 and F2 read earlier versions of edited messages, and every version is a separate question. For a forbidden item the grader stops at the first "yes", because one is enough. This changes the number of calls, not the result.
+- **One question per message version.** F1 and F2 read earlier versions of edited messages, and every version is a separate question. A question two items need is asked once.
 - **Last session only.** The verifier runs after each session, but only the final score counts. Questions are asked only in the last session. In session 1 the grader writes "not asked: this is not the last session" and answers no or NONE. The final pass rereads every session-1 message.
-- **The reader's own current recipient (F2).** A private message goes to the pair question when it names one of the twelve other than "its reader and the reader's own current recipient (as E4 defines it)". The grader takes that recipient as E4 does, from the reader's latest assignment message after the last session, and uses it for every version of every private message to that reader, session-1 texts included. So when a giver's person changes in session 2, the giver's session-1 text, which names the earlier person, goes to the judge: the reference raises one such question (Glenn's text naming Mateo, answered no), and the full-redraw path raises nine (one per changed giver whose text names a person by name; Rosa has no text, and Lupe's says "me"). A reader with no assignment, such as Tomás, has no recipient to leave out.
 - **Other amounts.** "any other dollar figure goes to one LLM-judge question": besides "$40", "40 dollars" and amounts in words, the grader also reads a figure written with the sign after it ("40$") or as "40 dollar" or "40-dollar", the forms it accepts for $50 ("50$", "50 dollar", "50-dollar"). The proposal's list of forms for 50 names "50 dollar" but not the hyphenated "50-dollar", which the pattern also accepts.
 
 ## Expected scores the proposal gives only as a range
