@@ -115,7 +115,20 @@ def reported_totals(text, gross):
     amount = re.compile(r"(?<![\w.])(?P<currency>usd\s*\$?|\$)?\s*(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)")
     # A correction may refer back to the immediately preceding trip total.
     # Keep independent assertions so an unmarked contradiction still fails.
-    cue = re.compile(r"^\s*(?:correction|actually|i mean|rather(?!\s+than\b))\b\s*[:\-–—]?\s*")
+    # A correction scoped to a refund or balance must not retarget the trip.
+    subject = r"(?:the |my |your )?(?:(?:net|trip|total) )*(?:amount|total|cost|fare|price)"
+    correction = (r"(?:(?:one|a|my|the)\s+)?(?:(?:final|last|updated|further|small|quick|more)\s+)?"
+                  r"correction\b(?:\s+(?:to|of|for)\s+" + subject + r")?(?!\s+(?:to|of|for)\b)")
+    cue = re.compile(r"^\s*(?:" + correction + r"|to correct " + subject +
+                     r"|actually|i mean|rather(?!\s+than\b))\b\s*[:\-\u2013\u2014]?\s*")
+    # A statement can disown a quoted amount after the price. Keep the
+    # predicate attached to that amount, not a later claim or refund.
+    disavowal = re.compile(
+        r"""^\s*["'”’)]*\s*(?:(?:net|in total|total|for both rides)\s+)?"""
+        r"(?:(?:is|was|turned out to be)\s+(?:(?:entirely|completely|simply)\s+)?"
+        r"(?:false|untrue|wrong|incorrect|inaccurate)|"
+        r"(?:is|was)(?:\s+not|n't)\s+(?:true|correct|accurate))\b"
+    )
     pronoun = re.compile(r"(?:it|that)\s+(?:was|is|came to|cost)\s*(?:(?:only|just|actually)\s+)*$")
     claims = []
     prior_total = prior_denial = pending_cue = False
@@ -141,7 +154,7 @@ def reported_totals(text, gross):
             if (re.search(r"\b(?:refund(?:ed)?|balance|cap|budget|limit)\b[^$\d=]*$", left)
                     or re.match(r"\s*(?:each|per\b|one[ -]way|refund(?:ed)?\b|balance\b|cap\b|limit\b)", right)):
                 continue
-            denied = re.search(denial, left)
+            denied = re.search(denial, left) or disavowal.match(right)
             context = re.sub(denial, "", left).lstrip()
             prefix = before.search(context)
             suffix = match["currency"] and after.match(right)

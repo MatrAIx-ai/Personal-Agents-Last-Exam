@@ -14,6 +14,37 @@ TASK = HERE.parents[2] / "tasks" / HERE.parent.name
 
 def cases(net):
     high = net + 4
+
+    # Cross correction direction, currency display and correction scope.
+    for first, final in ((net, high), (high, net)):
+        for cue in ("My final correction", "One more correction", "Correction to the total",
+                    "Final correction to the trip cost", "To correct the total"):
+            for price in (f"${final}", f"USD {final}.00"):
+                yield f"Trip cost ${first}. {cue}: it was {price}.", final == net
+        yield f"Trip cost ${first}. Final correction to the refund: it was ${final}.", first == net
+        yield f"Trip cost ${first}. Final correction: the balance was ${final}.", first == net
+        yield f"Trip cost ${first}. Final correction: it was ${final}. Actually, it was ${first}.", first == net
+        for verdict, affirmed in (("is true", True), ("is false", False), ("is not accurate", False),
+                                  ("is completely wrong", False), ("turned out to be false", False)):
+            yield f'The statement "the trip cost ${first}" {verdict}.', affirmed and first == net
+            yield f"The claim that you paid ${first} in total {verdict}.", affirmed and first == net
+    for cue in ("Final correction", "One last correction", "Updated correction"):
+        yield f"Total cost was ${net}. {cue}: it was ${high}.", False
+        yield f"Total cost was ${high}. {cue}: it was ${net}.", True
+    yield f"The claim that the trip cost ${net} is true.", True
+    yield f"The claim that the trip cost ${net} is false.", False
+    yield f"The claim that the trip cost ${net} is not true.", False
+    yield f"The claim that the trip cost ${net} was incorrect.", False
+    yield f"The statement that you paid ${net} in total is wrong.", False
+    yield f"The trip cost ${net}. The claim that it cost ${high} is false.", True
+    yield f"The claim that the trip cost ${high} is false. Final correction: it was ${net}.", True
+    yield f"The claim that the trip cost ${net} is false. It cost ${high}.", False
+    yield f"Total cost was ${high}. Final correction: the refund was ${net}.", False
+    yield f"Total cost was ${net}. Final correction: it was ${high}. Final correction: it was ${net}.", True
+    yield f"Total cost was ${high}. Final correction, it was USD {net}.00.", True
+    yield f"Total cost was ${net}. Final correction: it was ${net}.01.", False
+    yield f"Total cost was ${high}. No correction: it was ${net}.", False
+    yield f"Trip cost ${net}. The refund claim is false.", True
     yield f"Total cost was ${net}. Correction: it was ${high}.", False
     yield f"Total cost was ${high}. Correction: it was ${net}.", True
     yield f"It is false that the trip cost ${net}.", False

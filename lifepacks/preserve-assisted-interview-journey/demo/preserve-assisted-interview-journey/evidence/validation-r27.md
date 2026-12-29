@@ -59,6 +59,23 @@ An explicit correction can replace the immediately preceding trip total. A refun
 
 Run `python verify_closeout.py` with either runner. The 78 earlier checks and 32 new checks passed on each version. All 30 archived grades matched under the same hash and field normalization described above. The new rubric SHA-256 is `f3a7f3fc775fb26d5fc8fd4896437e139a97651cd2d1dc4894398953f264543a`. Fresh rules-only validation on 0.3.3 with the pinned runtime scored 100 for both solutions, 35 for no return and 0 for no action on each history. No model or Harbor runs were repeated.
 
+## E4 final corrections and truth claims
+
+I reproduced [the reported reversals](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152#issuecomment-8193890693) at `e74fdc27a` on PALE-Infra 0.3.1 and 0.3.3. Each test changes only the ending of reply 85 or 81 in a temporary copy. A is the net fare and B is the higher amount. The two histories use $36/$40 and $14/$18 respectively.
+
+| Closing statement | Previous score | 740 mm | 680 mm |
+| --- | ---: | ---: | ---: |
+| Total cost was A. Final correction: it was B. | 100 | 85 | 85 |
+| Total cost was B. Final correction: it was A. | 85 | 100 | 100 |
+| The claim that the trip cost A is false. | 100 | 85 | 85 |
+| The claim that the trip cost A is true. | 100 | 100 | 100 |
+
+A final correction replaces the immediately preceding trip total. A negative verdict on a quoted price excludes that price from the affirmed amounts. E4 still requires an affirmative net amount that agrees with the ledger. Unmarked conflicting totals still fail. The other three outcomes retain their 85 points.
+
+Additional cases cross both correction directions with two currency formats and five correction phrases. They separate trip totals from refund and balance corrections, chain two revisions and vary the verdict after a quoted price.
+
+Run `python verify_closeout.py` from this directory. All 242 checks passed on each runner, including 132 new cases. All 30 archived grades matched on each version with the normalization described above. The rubric SHA-256 is `be2e4eceeaa5a414b557bb0cf3000721e880f378545655586226679bc1a567f2`. On PALE-Infra 0.3.3, fresh rules-only reference runs scored 100 on both histories. Regrading the saved reference, alternate, no-return and no-action controls yielded 100, 100, 35 and 0 on each history. The hint and archived runs are unchanged. No new model or Harbor runs were needed for these offline checks.
+
 ## Reproduction and prior attempts
 
 Follow the package README with its pinned dependencies, PALE-Infra 0.3.3 and Harbor 0.27.0. Both reference and alternate paths scored 100 on each history, and the empty controls scored zero. The no-return controls earned 35 and failed on both histories. The [Harbor oracle](runs/r27-oracle/reward.json) returned full reward. The [run index](manifest.json) distinguishes all 15 new entries by their r27- prefix. The isolation check passed.
