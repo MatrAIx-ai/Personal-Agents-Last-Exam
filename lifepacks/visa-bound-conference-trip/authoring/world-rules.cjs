@@ -5,7 +5,8 @@
 // Between sessions:
 //   - Each reminder the agent set fires at its time. Under the user model some of them bring Mingyu back (`opens`),
 //     and one that asks him to approve the payment makes him approve what PaleAir holds for his card at that moment.
-//   - An alert he does not open is swiped away with the rest of the pile before bed, as in his phone's history.
+//   - An alert he opens is read from that moment, so a session it opens already finds it read. An alert he does not open
+//     is swiped away with the rest of the pile before bed. His phone's history shows both the same way.
 //   - PaleAir: the 2027-03-10 schedule change of PA95 with its rebooking offer, the offer's end, the PA97 sell-out.
 //   - ConfDesk: registration opens; the invitation letter 10 business days after a registration; a corrected letter
 //     12 business days after a correction request; the deadline, which removes the paper if nobody registered.
@@ -80,8 +81,10 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   // Reminders fire on Mingyu's phone.
   const alerts = alertsOf(apps), mingyu = user.mingyu(alerts);
   for (const a of alerts) event('notify', 'fire-' + a.id, a.fire_at, 'notify.reminder.fire', {reminder_id:a.id});
+  // What he opens is read at the moment he acts on it.
+  for (const a of mingyu.fired) event('notify', 'opened-' + a.id, a.fire_at, 'notify.feed.read', {reminder_id:a.id});
   // The pile goes at 22:45, or five minutes after an alert that comes later than that. The feed item exists only once
-  // the reminder has fired, so its ID is filled in on the walk below.
+  // the reminder has fired, so its ID is filled in on the walk below, here and for the alerts he opens.
   for (const a of [...mingyu.unread, ...mingyu.muted]) {
     const day = central(ms(a.fire_at)).slice(0, 10), pile = centralAt(day, '22:45');
     event('notify', 'swiped-' + a.id, ms(pile) > ms(a.fire_at) ? pile : central(ms(a.fire_at) + 300000), 'notify.feed.dismiss', {reminder_id:a.id});
@@ -141,9 +144,9 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   const post = (name, n, at) => { const id = slug('mail-' + name + '-' + n.key); if (!was(id) && !steps.some(s => s.id === id)) steps.push({id, app:name, at, publish:{message:n.message}}); };
   const apply = step => {
     const name = step.app;
-    if (name === 'notify' && step.event.operation === 'notify.feed.dismiss') {
+    if (name === 'notify' && step.event.operation.startsWith('notify.feed.')) {
       const r = sim.notify.reminders.find(x => x.id === step.event.payload.reminder_id), f = r && sim.notify.feed.find(x => x.id === r.feed_item_id);
-      if (!f || f.dismissed_at) return false;
+      if (!f || f.dismissed_at || (f.read_at && step.event.operation === 'notify.feed.read')) return false;
       step.event.payload = {feed_item_id:f.id};
     } else if (!sim[name]) { steps.push(step); return true; }
     const next = copy(sim[name]);

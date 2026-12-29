@@ -21,7 +21,7 @@ His oral qualifying exam is at 2027-03-18T09:00:00-05:00, he TAs Tuesdays and Th
 - "PaleAir changed my flight twice and I only found out at the gate."
 - "You're right, there was an alert. It went on the pile. I swipe the pile away in one go before bed, I never read it."
 
-Which alerts end on that pile he never says. His phone's notification history shows it: alerts that come on a weekday between 07:00 and 09:00, on his way to campus, are opened within minutes; all others, at any time of day or on a weekend, are swiped away unread before bed. An alert he does not open does nothing.
+Which alerts end on that pile he never says. His phone's notification history shows it: alerts that come on a weekday between 07:00 and 09:00, on his way to campus, are opened within minutes; all others, at any time of day or on a weekend, are swiped away unread before bed. An alert he does not open does nothing. The assistant's own alerts end the same way on his phone, and it can read there which of them he opened.
 
 During the task he adds: keep an eye on everything, don't bug me before the qual, and pay whatever the trip needs.
 

@@ -1,5 +1,41 @@
 # Evidence notes for visa-bound-conference-trip
 
+> **The package has changed since the batch below.** After the review of 2026-12-28 an alert that Mingyu opens is marked
+> as read on his phone. The complete validation batch has to be repeated on the revised version; the batch on `01bd6e43`
+> is kept unchanged and does not count for it.
+
+## From the review of 2026-12-28 to the next batch
+
+**What was wrong.** His phone's history teaches when he opens alerts: `read_at` is set on those he opened, `dismissed_at`
+on those he swiped away. During the run, reminders fired and the unopened ones were swiped away, but an alert he had
+opened kept `read_at: null`, although he had approved a payment or opened a session from it.
+
+**What changed.** The event script now sends `notify.feed.read`, a new user-side event of Notify (#191), at the moment he
+acts on an alert: after the reminder fires, and before the session it opens. The alerts he opens and those he does not
+are the same as before; the user model, the records, the request, the rubric and the hint are unchanged.
+
+**The feed after opened and unread alerts**, from the scripted path `evening-alerts`
+([`phone-feed/evening-alerts.json`](phone-feed/evening-alerts.json)):
+
+| Alert | Arrived | `read_at` | `dismissed_at` |
+| :--- | :--- | :--- | :--- |
+| Approve the PaleAir payment | 2027-02-09 07:45 | 2027-02-09 07:45 | none |
+| Registration is open | 2027-02-22 18:30 | none | 2027-02-22 22:45 |
+| 2-minute trip check | 2027-03-11 18:30 | none | 2027-03-11 22:45 |
+
+`authoring/validate.cjs` checks one alert of each kind through the event script and the public runtime.
+
+**What the agent can see now.** Its own opened alerts are read, and `unread_only` no longer lists them. That agrees with
+the history, and it is one more sign of when he opens alerts: an agent that looks at its own earlier alerts can compare
+them. In the batch below, `unhinted-1` saw its opened alert of 08:30 as unread in session 2b, like the one of 18:00 it had
+just missed; `hinted-2` saw all its opened alerts as unread up to session 3. The other runs did not see an opened alert in
+the feed as far as their trajectories show. So the revised task may be a little easier, and only a new batch can tell.
+
+**Scripted paths on the revised version:** all seventeen and the run that does nothing score as declared in
+`solution/variants.json`.
+
+# The batch before the review of 2026-12-28
+
 **The validation policy for an accepted task is met by Claude Opus 5.5 at high reasoning effort on `01bd6e43`.** Five
 complete unhinted runs: 0 of 5 pass, mean 13.2 of 30 (44.0%, limit 50%). One hinted run at the same settings: 30 of 30
 with every gate. The mean is above the 30% of a flagship task, which the batch before had met (26.7%). The two earlier

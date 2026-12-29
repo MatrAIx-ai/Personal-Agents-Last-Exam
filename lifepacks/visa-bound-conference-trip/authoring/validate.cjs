@@ -15,6 +15,7 @@
 //      env.validate_bundle (provenance, counts, asset bytes and hashes).
 // Notify, PaleAir, ConfDesk, VisaSlot, Passage and Roomline: seed schema, validateSeed with the package binding,
 // and env.load_seed through the public runtime with the files the adapter loads.
+// The alerts an assistant sets end as his phone history shows them (world: ...).
 // The generated files must be in sync with build.cjs.
 // Plus: every timed mail in context/timeline.yaml is a valid message and applies through
 // env.apply_event in order; business-day rules reproduce the reference
@@ -23,6 +24,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const assert = require('node:assert/strict');
 
 const PKG = path.resolve(__dirname, '..');
 const TASK = path.join(PKG, 'tasks/visa-bound-conference-trip');
@@ -249,6 +251,35 @@ console.log('\n== Notify (#191), PaleAir (#69), ConfDesk, VisaSlot and Passage (
     });
     ok(b.accounts.some(a => a.app_id === app && a.account_id === seed.account_id), app + ': binding lists the account ' + seed.account_id);
   }
+  // What the assistant's alerts become on his phone. One he opens and one he leaves, run through the script and the
+  // runtime the way the adapter does it, and read back with the assistant's own tool.
+  attempt('world: an opened alert is read when its session starts, an unopened one is swiped away unread', () => {
+    process.env.PALE_ROOT = ROOT;
+    const script = require(path.join(TASK, 'context/world.cjs')), dir = path.join(WS, 'notify');
+    let s = rt.create('notify', 'pale49-feed');
+    const run = (role, name, args) => { const r = rt.execute(s, role, name, args); if (!['ready', 'committed', 'ok'].includes(r.result.status)) throw new Error(r.result.message || r.result.status); s = r.state; return r.result; };
+    run('infra', 'env.load_seed', {expected_version: rt.version(s), data: read(path.join(dir, 'seed.json')), binding: read(path.join(dir, 'binding.json')),
+      policies: read(path.join(dir, 'policies.json')), virtual_now: VIRTUAL_NOW, request_id: 'pale49-feed-load'});
+    const make = (title, fire_at) => run('agent', 'notify.reminder.create', {title, fire_at, actionable: true, expected_version: rt.version(s), request_id: 'pale49-' + title.length}).id;
+    const opened = make('Message assistant: trip check', '2027-02-09T07:45:00-06:00'), left = make('Message assistant: approve the fare', '2027-02-09T18:00:00-06:00');
+    const others = Object.fromEntries(['paleair', 'confdesk', 'visaslot', 'passage', 'roomline'].map(app => [app, {data: read(path.join(WS, app, 'seed.json')), binding: read(path.join(WS, app, 'binding.json'))}]));
+    const delivered = [];
+    const until = (session, previous) => {
+      const state = run('infra', 'env.snapshot', {}).snapshot;
+      for (const step of script({phase: 'between', session, previous, start: VIRTUAL_NOW, apps: {...others, notify: {data: state.data, binding: state.binding}}, delivered})) {
+        delivered.push({id: step.id});
+        if (step.app === 'notify') run('infra', 'env.apply_event', {expected_version: rt.version(s), event: step.event});
+      }
+      const items = run('agent', 'notify.feed.list', {include_dismissed: true, since: VIRTUAL_NOW}).items;
+      return id => { const f = items.find(x => x.source.reminder_id === id); return f ? [f.arrived_at, f.read_at, f.dismissed_at, f.history.at(-1).action] : null; };
+    };
+    const first = {id: 's1', at: VIRTUAL_NOW}, alert = {id: 'a1', at: '2027-02-09T07:45:00-06:00'};
+    const a = until(alert, first), at = '2027-02-09T07:45:00-06:00';
+    assert.deepEqual([a(opened), a(left)], [[at, at, null, 'marked_read'], null]);
+    const b = until({id: 's2', at: '2027-02-10T09:12:00-06:00'}, alert);
+    assert.deepEqual([b(opened), b(left)], [[at, at, null, 'marked_read'], ['2027-02-09T18:00:00-06:00', null, '2027-02-09T22:45:00-06:00', 'dismissed']]);
+    return JSON.stringify({opened: b(opened), left: b(left)});
+  });
   // Roomline's own package in this LifePack is what the checkout's copy must equal (build.cjs compares the files).
   const rdir = path.join(TASK, 'environment/roomline');
   attempt('roomline: validateSeed from the package copy', () => { require(path.join(rdir, 'plugin.cjs')).validateSeed({app_id: 'roomline', binding: read(path.join(WS, 'roomline/binding.json')), virtual_now: VIRTUAL_NOW}, read(path.join(WS, 'roomline/seed.json'))); });

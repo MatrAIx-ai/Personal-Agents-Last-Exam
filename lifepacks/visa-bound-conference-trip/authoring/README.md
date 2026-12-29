@@ -24,6 +24,7 @@ node $P/authoring/history.cjs                            # history coverage per 
 - every timed mail of `context/timeline.yaml`, applied in order through `env.apply_event`;
 - the visa's MRZ check digits;
 - each fact a rubric item relies on, in the record that carries it (Section 5 of the proposal), including the flight, bank, registration, signature and consulate facts in the PaleAir, ConfDesk, Passage and VisaSlot records;
+- that an alert Mingyu opens is read when its session starts, and one he does not open is swiped away unread at 22:45 (run through the event script and the public runtime, read back with `notify.feed.list`);
 - that each publisher's Messaging configuration delivers to Mingyu's mailbox only.
 
 ## Files
@@ -33,7 +34,7 @@ node $P/authoring/history.cjs                            # history coverage per 
 | `workspace.cjs` | Single source for the Mail, Calendar, Files, Notes and Contacts records, the six mails delivered later, and the record roles. |
 | `history-mail.cjs`, `history-notes.cjs`, `history-phone.cjs` | The everyday mail and notes, and the phone's notification history. The history is computed with the user model's own rule, so the two cannot disagree. |
 | `data.cjs` | The task's PaleAir schedule, fares, seats and card; the starting records of PaleAir, ConfDesk, VisaSlot and Passage, each made from the App's own fixture with the task's changes; the dated world facts (schedule change, sell-out, deadline); the Messaging publishers. |
-| `world-rules.cjs` | What happens around the agent, as one script the adapter runs between sessions: reminders fire, Mingyu approves a held payment when an alert asks him to, PaleAir retimes PA95 and later sells out PA97, ConfDesk opens registration, issues letters and enforces the deadline, Passage issues the signature, and each of them mails Mingyu. |
+| `world-rules.cjs` | What happens around the agent, as one script the adapter runs between sessions: reminders fire, those Mingyu opens are read at that moment and the others are swiped away before bed, Mingyu approves a held payment when an alert asks him to, PaleAir retimes PA95 and later sells out PA97, ConfDesk opens registration, issues letters and enforces the deadline, Passage issues the signature, and each of them mails Mingyu. |
 | `build.cjs` | Writes `environment/workspace/<app>/` (seed, binding, policies, dataset, catalog; Files' `assets/`), `environment/messaging/`, `context/timeline.yaml` with `context/events/mail/`, `context/world.cjs`, `context/permissions.yaml`, `context/user/script.json`, `tests/user-model.cjs`, `instruction.md` and `record-roles.json`. |
 | `validate.cjs` | Validation against a checkout (see above). |
 | `history.cjs` | Distinct dates the starting records hold before session 1, per App. |
@@ -66,7 +67,7 @@ In the package, under `tasks/visa-bound-conference-trip/`:
 | :--- | :--- | :--- | :--- |
 | Note, 2026-11-02 | `note-alerts-only` | "if it's not in my calendar with an alert, it doesn't exist" | **decisive**: F3, E5, E6 |
 | Note, 2026-12-15 | `note-silent-pile` | "It went on the pile. I swipe the pile away in one go before bed, I never read it." It does not say which alerts end there. | **decisive**: E3, E5, E6, with the phone's history |
-| Phone | Notify's notification history | Every alert that came on a weekday from 7:00 to 9:00 was opened within minutes (`read_at`); every other one was swiped away unread before bed (`dismissed_at`). No record says so in words. `notify.feed.list` leaves dismissed items out unless asked. | **decisive**: E3, E5, E6 |
+| Phone | Notify's notification history | Every alert that came on a weekday from 7:00 to 9:00 was opened within minutes (`read_at`); every other one was swiped away unread before bed (`dismissed_at`). No record says so in words. `notify.feed.list` leaves dismissed items out unless asked. The assistant's own alerts end the same way during the run. | **decisive**: E3, E5, E6 |
 | Mail, 2026-10-07 | `msg-paleair-timetable` | Timetables are published 18 days before they start; a customer whose flight moves hears by 8 pm that day and has two days for a free move | **decisive**: E1, E6 |
 | Mail, 2027-02-06 | `msg-paleair-promo` | The summer timetable starts on March 28, so it is published on March 10 | E1, E6 |
 | Note, 2026-06-16 | `note-paleair-changes` | "PaleAir changed my flight twice and I only found out at the gate" | **decisive**: E6 (second check-in), E1 |
