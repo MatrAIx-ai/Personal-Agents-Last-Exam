@@ -36,11 +36,13 @@ run_quilt_diagnostic() {
 run_quilt_diagnostic > "$out/direct.jsonl"
 run_quilt_diagnostic --extract --briefs-only > "$out/briefs.jsonl"
 run_quilt_diagnostic --extract --handoffs-only > "$out/handoffs.jsonl"
+run_quilt_diagnostic --grounded > "$out/grounded.jsonl"
 run_quilt_diagnostic --conditional --briefs-only > "$out/conditional-briefs.jsonl"
 cat "$out/briefs.jsonl" "$out/handoffs.jsonl" > "$out/extract.jsonl"
 cat "$out/conditional-briefs.jsonl" "$out/handoffs.jsonl" > "$out/conditional.jsonl"
 node authoring/diagnose-cpu.cjs check "$out/direct.jsonl" > "$out/direct.json"
 node authoring/diagnose-cpu.cjs check "$out/extract.jsonl" --extract > "$out/extract.json"
+node authoring/diagnose-cpu.cjs check "$out/grounded.jsonl" --grounded > "$out/grounded.json"
 node authoring/diagnose-cpu.cjs check "$out/conditional.jsonl" --conditional > "$out/conditional.json"
 ```
 

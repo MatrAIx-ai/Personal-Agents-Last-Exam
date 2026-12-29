@@ -1,11 +1,13 @@
 'use strict';
-const direct=require('./quilt-cpu.cjs'),extraction=require('./brief-extraction.cjs');
+const engine=require('./quilt-cpu.cjs');
+const direct=process.argv.includes('--grounded')?{...engine,...require('./grounded-claims.cjs')}:engine,extraction=require('./brief-extraction.cjs');
 const {run,config,sha,groups}=direct;
 const handoff=require('./handoff-extraction.cjs');
 const conditional=process.argv.includes('--conditional');
 const extract=conditional||process.argv.includes('--extract');
+if(extract&&process.argv.includes('--grounded'))throw Error('Choose one diagnostic method');
 const prepare=(e,group)=>extract?(group==='brief'?extraction:handoff).prepare(e,conditional):direct.prepare(e,group);
-const parse=(req,out)=>req.schema.properties.first_piece?extraction.parse(req,out):req.schema.properties.receipt?handoff.parse(req,out):direct.parse(req,out);
+const parse=(req,out)=>req.schema.properties.first_piece?extraction.parse(req,out):req.schema.properties.paid_dollars?handoff.parse(req,out):direct.parse(req,out);
 const {material}=require('../tasks/quilt-repair-material-memory/tests/semantic-score.cjs');
 const {cases}=require('./judge-quality-cases.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');

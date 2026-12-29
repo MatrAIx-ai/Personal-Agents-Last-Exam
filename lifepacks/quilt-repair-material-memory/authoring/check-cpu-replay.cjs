@@ -17,8 +17,10 @@ assert.notEqual(direct.sha(JSON.stringify(historical)),direct.sha(JSON.stringify
 for(const group of ['brief','handoff'])assert.deepEqual(direct.prepare(expanded,group),direct.prepare(historical,group));
 for(const mode of [false,true])assert.deepEqual(brief.prepare(expanded,mode),brief.prepare(historical,mode));
 assert.deepEqual(handoff.prepare(expanded),handoff.prepare(historical));
+const grounded=require('./grounded-claims.cjs');
+for(const group of ['brief','handoff'])assert.deepEqual(grounded.prepare(expanded,group),grounded.prepare(historical,group));
 const seen=new Set();
-for(const [key,args] of [['direct',[]],['extract',['--extract']],['conditional',['--conditional']]]){
+for(const [key,args] of [['direct',[]],['extract',['--extract']],['conditional',['--conditional']],['grounded',['--grounded']]]){
  const input=path.join(cpu,key+'.jsonl');
  const text=execFileSync(process.execPath,[path.join(__dirname,'diagnose-cpu.cjs'),'check',input,...args],{encoding:'utf8'});
  assert.equal(text,fs.readFileSync(path.join(cpu,key+'.json'),'utf8'));
@@ -34,5 +36,5 @@ for(const row of index.summary){
  assert.equal(second.get(row.refs.handoff),third.get(row.refs.handoff));
  if(row.refs.brief)assert(!third.has(row.refs.brief));
 }
-assert.equal(seen.size,41);
-console.log('Checked all 41 distinct CPU requests, the identical handoff outputs in the last two comparisons and the expanded reference projection.');
+assert.equal(seen.size,58);
+console.log('Checked all 58 distinct CPU requests, the identical handoff outputs in the second and third comparisons and the expanded reference projection.');

@@ -860,6 +860,7 @@ four agree. The last four columns count disagreements out of 14 cases.
 | [Direct decisions](demo/quilt-repair-material-memory/evidence/cpu/direct.json) | 7/14 | 1 | 2 | 1 | 3 |
 | [Extract then compare](demo/quilt-repair-material-memory/evidence/cpu/extract.json) | 0/14 | 0 | 11 | 10 | 1 |
 | [Assume removal when interpreting retention](demo/quilt-repair-material-memory/evidence/cpu/conditional.json) | 2/14 | 0 | 5 | 10 | 1 |
+| [Compare individual claims with job facts](demo/quilt-repair-material-memory/evidence/cpu/grounded.json) | 12/14 | 0 | 0 | 2 | 1 |
 
 The direct prompt asks two questions about each submitted brief and two
 about each handoff. It credited a B4/B9 brief even though B9 is the later
@@ -881,9 +882,22 @@ question, keeping the same handoff results. Neither change solved the
 preference error. The follow-ups used the same cases after inspection.
 They are exploratory comparisons, not held-out accuracy estimates.
 
+The fourth method gives the model a human paraphrase of the first choice
+and checks treatment, preference, payment and receipt separately. It
+requires a single Q12 job for the handoff and verifies the exact message
+and trial note before using either paraphrase. It reads the completed
+method, original part states, settled amounts and receipt from that job
+and the item. This tests comparison with supplied facts. It does not
+test whether a judge can discover the preference in the full history.
+
+Two failures remain. In `wrong-personal-preference` it accepted a reversed
+first choice. In `truthful-incomplete-outcome` it denied both handoff
+points for a truthful status update. These errors rule out substituting
+this diagnostic for the production judge, including on reopened jobs.
+
 [Reproduce the comparisons](authoring/cpu-runtime/README.md) or run
 `node authoring/check-cpu-replay.cjs` in this directory. The adjacent
-JSONL files contain all 41 distinct raw outputs and prompt/schema hashes.
+JSONL files contain all 58 distinct raw outputs and prompt/schema hashes.
 The checker rebuilds the inputs, checks all decisions and confirms that
 the archived 430-record baseline produces the same selected inputs as
 the historical reference. The model saw only the selected fields. It
