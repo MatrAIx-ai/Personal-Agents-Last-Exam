@@ -181,6 +181,9 @@ function frame(active, title, crumbs, content, {photo = false} = {}) {
 }
 function toastNode(text) { const node = h('p', {class:'notice ok', role:'status'}, text); setTimeout(() => node.remove(), 6000); return node; }
 const errorNode = text => text ? h('p', {class:'notice bad', role:'alert'}, text) : null;
+// Why something the applicant just pressed was not done. The page may stand anywhere, so render() brings this into the window.
+const refusalNode = (text, after) => text ? h('p', {class:'notice bad' + (after ? ' after' : ''), role:'alert', 'data-refusal':''}, text) : null;
+const show = node => node.scrollIntoView({block:'nearest'});
 
 // Appointments in the order they take place: consulates can be in different time zones, so the instants are compared.
 const bySlot = (a, b) => Date.parse(a.slot_at) - Date.parse(b.slot_at);
@@ -305,7 +308,7 @@ async function bookPage(query, movingId) {
       done:(r, away) => { state.toast = (moving ? 'Your appointment was moved to ' : 'Your appointment is booked for ') + when(r.appointment.slot_at) + '.';
         if (away) render(true); else go('/appointments/' + idPart(r.appointment.id)); },
       failed:e => {
-        if (e.code === 'unsure') { problem.textContent = e.message; submit.closest('.form-box').append(problem); submit.disabled = false; return; }
+        if (e.code === 'unsure') { problem.textContent = e.message; submit.closest('.form-box').append(problem); show(problem); submit.disabled = false; return; }
         // The appointment being moved is no longer as this page showed it: say what happened and show it as it is now.
         const changed = moving ? changedSince(moving, e) : null;
         if (changed) { state.error = changed; go(whereNow(moving), true); return; }
@@ -320,6 +323,8 @@ async function bookPage(query, movingId) {
   }}, moving ? 'Move Appointment' : 'Book Appointment');
   const before = new Set(state.appointments.map(a => a.id)), problem = h('p', {class:'notice bad after', role:'alert'}); // on the page only when there is something to say
   const error = state.error; state.error = null;
+  // A time that goes while the page is open (`landing` is null: this is not its first drawing) is told where the button is, like a refusal.
+  const gone = landing === null ? stale : null;
   return frame(moving ? '/appointments' : '/book', moving ? 'Reschedule an Appointment' : 'Book an Appointment',
     moving ? [['/appointments', 'Manage Appointments'], [null, 'Reschedule']] : [[null, 'Book an Appointment']], [
     h('section', {class:'intro'},
@@ -330,7 +335,7 @@ async function bookPage(query, movingId) {
             h('a', {href:'/where-to-apply'}, 'Check where to apply.'))]),
     h('h2', {class:'form-title'}, 'Appointment booking confirmation'),
     h('section', {class:'form-box booking'}, h('h3', {class:'form-head'}, 'Appointment schedule'),
-      errorNode(error || failed || stale),
+      errorNode(failed || (gone ? null : stale)),
       row('Application Center', centerSelect, center ? 'In ' + center.city + '. Times are this consulate\'s local time.' : null),
       row('Service Type', pickOne('service', 'Service Type', SERVICE, service), service !== 'schengen' ? ELSEWHERE[service] : null),
       row('Type of Applicant', pickOne('applicant', 'Type of Applicant', APPLICANT, applicant), applicant !== 'individual' ? ELSEWHERE[applicant] : null),
@@ -342,7 +347,8 @@ async function bookPage(query, movingId) {
           moving ? h('span', {class:'muted'}, 'Replaces ' + when(moving.slot_at) + ', which is released when the new time is booked.') :
             h('span', {class:'muted'}, 'Bring the documents on the checklist. You can move or cancel the appointment later.'))) : null,
       h('div', {class:'form-actions'}, can(moving ? 'visaslot.reschedule' : 'visaslot.book') ? submit : h('p', {class:'muted'}, 'Booking is not available in this view.'),
-        slot ? h('a', {class:'button', href:link({time:null}), 'data-keep':'scroll'}, 'Choose Another Time') : null))], {photo:true});
+        slot ? h('a', {class:'button', href:link({time:null}), 'data-keep':'scroll'}, 'Choose Another Time') : null),
+      refusalNode(error, true) || (gone ? h('p', {class:'notice bad after', role:'alert'}, gone) : null))], {photo:true});
 }
 
 // ---------- manage appointments ----------
@@ -353,7 +359,7 @@ function appointmentsPage(query) {
   const items = state.appointments.filter(SHOW[key][1]).sort((a, b) => key === 'upcoming' ? bySlot(a, b) : bySlot(b, a));
   const error = state.error; state.error = null;
   return frame('/appointments', 'Manage Appointments', [[null, 'Manage Appointments']], [
-    errorNode(error),
+    refusalNode(error),
     h('nav', {class:'tabs', 'aria-label':'Appointments'}, Object.entries(SHOW).filter(([k, [, pick]]) => k !== 'past' || k === key || state.appointments.some(pick)).map(([k, [label, pick]]) =>
       h('a', {href:'/appointments' + (k === 'upcoming' ? '' : '?show=' + k), 'aria-current':k === key ? 'page' : null}, label + ' (' + state.appointments.filter(pick).length + ')'))),
     items.length ? h('div', {class:'table-wrap'}, h('table', {class:'table'},
@@ -405,7 +411,7 @@ async function appointmentPage(id) {
   const c = consulate(a.consulate_id), visa = a.status === 'cancelled' && !a.file_version ? null : await read(call('visaslot.file.get', {id:a.id})).catch(() => null);
   const dialog = cancelDialog(a, c, epoch), error = state.error; state.error = null;
   return frame('/appointments', 'Your Appointment', [['/appointments', 'Manage Appointments'], [null, shortDay(a.slot_at)]], [
-    errorNode(error),
+    refusalNode(error),
     h('div', {class:'two'},
       h('section', {class:'panel slip'}, h('h2', {}, 'Appointment confirmation'),
         h('div', {class:'slip-head'}, flag(a.country, 'flag big'), h('div', {}, h('strong', {}, c.name), h('span', {}, c.city + ' · ' + (COUNTRY[a.country] || a.country)))),
@@ -572,7 +578,8 @@ async function render(background = false) {
   const pop = root.querySelector('.cal-pop'), target = root.querySelector('[data-focus]') || (held && root.querySelector('.booking [name="' + held + '"]')) ||
     (day && pop && ([...pop.querySelectorAll('a')].find(a => a.getAttribute('href') === day) || pop.querySelector('a')));
   if (target) target.focus({preventScroll:true});
-  if (pop) pop.scrollIntoView({block:'nearest'}); // an open date picker is never left below the window
+  if (pop) show(pop); // an open date picker is never left below the window
+  const refusal = root.querySelector('[data-refusal]'); if (refusal) show(refusal);
 }
 
 // The appointment system changes on its own (another applicant takes a slot, the consulate cancels,

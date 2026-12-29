@@ -1,6 +1,6 @@
 'use strict';
 // VisaSlot's web pages when something goes wrong or is done in haste, in a real browser on the dataset account
-// gui-demo.cjs prepares: a double click, a lost connection, a page that is left with something entered, Back, and an
+// gui-demo.cjs prepares: a double click, a lost connection, a page that is left with something entered, Back, a refusal on a phone, and an
 // appointment whose time passes. browser.cjs covers every page and control; the two can run side by side.
 //
 //   node apps/visaslot/tests/browser-care.cjs
@@ -153,8 +153,32 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     }
     check('At 390 px Back returns to the same place on Documents and on the booking page, and a new page opens at its top', places.flat().every(Boolean));
 
+    // 5. On a phone, why something was not done is said where the applicant is looking: the message is in the window,
+    // wherever on it the button was pressed.
+    const inWindow = async text => { const alert = page.getByRole('alert').filter({hasText:text}); await alert.waitFor(); await page.waitForTimeout(100); return alert.evaluate(n => { const b = n.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }); };
+    const placed = async (name, part) => { const button = page.getByRole('button', {name}); await page.waitForFunction(() => [...document.images].every(i => i.complete));
+      await button.evaluate((b, p) => window.scrollBy(0, b.getBoundingClientRect().top - (innerHeight - b.offsetHeight) * p), part); await page.waitForTimeout(100); return button; };
+    const taken = async slot => { const r = await infra.call('env.apply_event', {expected_version:await version(), event:{event_id:'care-taken-' + slot.slot_at, at:(await infra.call('env.snapshot')).snapshot.virtual_now, operation:'visaslot.slot.taken', payload:{consulate_id:DE, slot_at:slot.slot_at}}}); assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300)); };
+    const moving = await bookOver(await nextSlot(), 'phone'), moveUrl = s => host.url + '/appointments/' + moving.id + '/reschedule?date=' + s.slot_at.slice(0, 10) + '&time=' + s.slot_at.slice(11, 16);
+    const forms = [['Book Appointment', bookUrl, 'visaslot.book', 'booked'], ['Move Appointment', moveUrl, 'visaslot.reschedule', 'moved']], seen = {taken:[], lost:[], unsure:[]};
+    for (const [button, url, tool, done] of forms) for (const part of [0.02, 0.5, 1]) {
+      const slot = await nextSlot(); await page.goto(url(slot)); await page.locator('.confirm').waitFor();
+      await lose({name:tool}); await (await placed(button, part)).click(); seen.lost.push(await inWindow('The connection was lost and your appointment was not ' + done + '. You can try again.')); await restore();
+      await lose({}); await (await placed(button, part)).click(); seen.unsure.push(await inWindow('it is not known yet whether your appointment was ' + done)); await restore();
+      await page.goto(host.url + '/'); await page.goto(url(slot)); await page.locator('.confirm').waitFor();
+      const press = await placed(button, part); await taken(slot); await press.click(); seen.taken.push(await inWindow('is no longer available. Search again.'));
+      if (part === 0.5 && done === 'booked') await shot('03-taken-on-a-phone');
+    }
+    check('At 390 px a time taken by another applicant is told in the window, for Book and for Move', seen.taken.length === 6 && seen.taken.every(Boolean));
+    check('At 390 px a lost connection is told in the window too, when nothing was done and when it is not known yet', [...seen.lost, ...seen.unsure].length === 12 && [...seen.lost, ...seen.unsure].every(Boolean));
+    const going = await nextSlot(); await page.goto(bookUrl(going)); await page.locator('.confirm').waitFor(); await placed('Book Appointment', 0.5); await taken(going);
+    check('A time that goes while the page is open is told near the button, before anything is pressed', await inWindow(/^(That time on|No time is open on)/));
+    await page.goto(moveUrl(await nextSlot())); await page.locator('.confirm').waitFor(); const pressMove = await placed('Move Appointment', 0.5);
+    await agentWrite('visaslot.cancel', {id:moving.id, appointment_version:moving.version}, 'phone-cancel'); await pressMove.click(); await title('Your Appointment').waitFor();
+    check('An appointment that was cancelled meanwhile is shown with the reason in the window', await inWindow('This appointment was cancelled in the meantime.'));
+
     await page.setViewportSize({width:1280, height:800});
-    // 5. The clock passes an appointment that the consulate has not dealt with yet.
+    // 6. The clock passes an appointment that the consulate has not dealt with yet.
     const [soon, later] = [await bookOver((await slots(DE))[0], 'pass-1'), await bookOver((await slots(DE))[0], 'pass-2')];
     const nextIs = async () => { await page.goto(host.url + '/'); await title('Schengen Visa Appointments').waitFor(); return page.locator('.next a').getAttribute('href'); };
     await page.goto(host.url + '/appointments/' + soon.id); await page.getByRole('link', {name:'Reschedule'}).waitFor();
