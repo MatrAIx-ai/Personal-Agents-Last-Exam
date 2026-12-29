@@ -151,7 +151,7 @@ After a purchase, the confirmation replaces the review page in the browser histo
 ### 6.5 Focus and announcements
 
 - `#app` is `aria-busy` until a page has drawn its first data.
-- After a link is followed, the window title names the page, the page starts at the top and focus moves to the h1. Back and forward keep the browser's own behavior.
+- After a link is followed, the window title names the page, the page starts at the top and focus moves to the h1. Back and Forward restore the vertical scroll position of each visit after the page loads its data. Positions stay in memory for the life of the document.
 - A polite status line (`role="status"`) announces quiet outcomes such as "Updated" and "Change previewed", and the result of every action. Errors use `role="alert"`.
 - A redraw keeps focus on the same control (found by its id, or by its group and value for radio buttons and checkboxes). A control that is disabled while a request is out gets focus back when it is enabled again.
 - When a choice fills the side box (a reviewed price, a change preview, a cancellation, an answer to an offer), focus moves to the box's heading. After a change, cancellation or offer answer is confirmed, focus moves to the banner that says what happened.
@@ -187,7 +187,7 @@ After a purchase, the confirmation replaces the review page in the browser histo
 | --- | --- | --- |
 | Formatting and date helpers | `tests/gui-format.test.cjs` | `node --test tests/*.test.cjs` |
 | Host, routes and edge inputs to every tool the pages call | `tests/gui-host.test.cjs` | same |
-| Workflows in a real browser (30 tests): booking, live updates, lost answers, races with an Agent, time passing, every page at phone size, and the interaction rules of section 6 (an open offer named before paying, a codeshare twin counted as the booked flight, drafts that follow outside changes, an edit made elsewhere named before it is replaced, a stale write sent again only when what it edits is unchanged) | `tests/gui-browser.cjs` | `npm run test:gui` |
+| Workflows in a real browser (35 tests): booking, live updates, lost answers, races with an Agent, time passing, every page at phone size, and the interaction rules of section 6 (an open offer named before paying, a codeshare twin counted as the booked flight, drafts that follow outside changes, an edit made elsewhere named before it is replaced, a stale write sent again only when what it edits is unchanged) | `tests/gui-browser.cjs` | `npm run test:gui` |
 | Design rules on every page at 390, 768 and 1280 px: no horizontal overflow, one h1 and no skipped heading levels, named controls, alerts for errors, fares inside their flight's row, 44 px primary controls, the lines of a list item closer together than to the next item, and a table at least 12 px below the text above it | `tests/gui-design.cjs` | `npm run test:gui` |
 | Screenshots of every page at three widths, with a manifest (commit, browser, viewport, run, clock) | `scripts/gui-screenshots.cjs` | `node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui` |
 

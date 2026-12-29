@@ -64,7 +64,7 @@ class HostError extends Error {
 async function openSession() {
   const token = new URLSearchParams(location.hash.slice(1)).get('access');
   if (token) {
-    history.replaceState(null, '', location.pathname + location.search);
+    replaceAddress(location.pathname + location.search);
     ({ csrf } = await hostRequest('/session', 'POST', { token }));
   } else ({ csrf } = await hostRequest('/session'));
 }
@@ -201,9 +201,28 @@ const placePhoto = (code, cls) => photoFigure(ref.photos?.airport.get(code), cls
 // ---------- Router ----------
 const routes = [];
 const route = (pattern, render) => routes.push({ pattern, render });
+// The browser would restore scroll while the list is still waiting for MCP.
+// Keep offsets in this tab, indexed by visit so repeated URLs stay independent.
+history.scrollRestoration = 'manual';
+const scrollPositions = [];
+let entry = history.state?.entry ?? 0;
 let navigated = false;
+function rememberPosition() {
+  // Rapid history traversal can skip a page before it has drawn its rows.
+  if (!rendering) scrollPositions[entry] = window.scrollY;
+}
+function replaceAddress(path) {
+  history.replaceState(history.state, '', path);
+}
 function go(path, replace = false) {
-  if (replace || path === location.pathname + location.search + location.hash) history.replaceState(null, '', path); else history.pushState(null, '', path);
+  if (replace || path === location.pathname + location.search + location.hash) {
+    replaceAddress(path);
+  } else {
+    rememberPosition();
+    history.pushState({ entry: entry + 1 }, '', path);
+    entry++;
+    scrollPositions.length = entry; // A new branch discards the forward history.
+  }
   navigated = true;
   render().catch(showFatal);
 }
@@ -213,7 +232,12 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   go(a.getAttribute('href'));
 });
-window.addEventListener('popstate', () => render().catch(showFatal));
+window.addEventListener('popstate', (event) => {
+  rememberPosition();
+  entry = event.state?.entry ?? 0;
+  navigated = false;
+  render().catch(showFatal);
+});
 
 let stopLive = null;
 // Pages re-read PaleAir when the tab regains focus and every few seconds, so a
@@ -304,11 +328,15 @@ function syncTitle() {
 }
 // After a page is drawn: the window title names it, and after a click on a
 // link the page starts at the top with focus on its heading (screen readers
-// announce the new page). Back and forward keep the browser's own behavior.
+// announce the new page). Restore history only after the final render finishes.
 function afterRender() {
   const h1 = app().querySelector('main h1');
   syncTitle();
-  if (!navigated) return;
+  if (!navigated) {
+    const top = scrollPositions[entry];
+    if (top != null) window.scrollTo(0, top);
+    return;
+  }
   navigated = false;
   if (!location.hash) window.scrollTo(0, 0);
   if (h1 && !app().contains(document.activeElement)) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
@@ -611,7 +639,7 @@ route(/^\/flights$/, async () => {
       if (value == null || value === 'any' || (key === 'sort' && value === 'departure')) q.delete(key);
       else q.set(key, value);
     }
-    history.replaceState(null, '', '/flights?' + q);
+    replaceAddress('/flights?' + q);
     const focused = body.querySelector('select:focus')?.getAttribute('aria-label');
     showResults(results);
     if (focused) body.querySelector('select[aria-label="' + focused + '"]')?.focus();
@@ -1510,7 +1538,7 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
     }
     if (!current()) return;
     // A visit by confirmation number shows the trip's own address.
-    if (t.trip_id !== asked && location.pathname === '/trips/' + id) history.replaceState(null, '', tripHref(t));
+    if (t.trip_id !== asked && location.pathname === '/trips/' + id) replaceAddress(tripHref(t));
     const json = JSON.stringify(t);
     if (!force && json === last) return;
     // A change made elsewhere: earlier success notes may no longer be true.
@@ -1542,7 +1570,7 @@ async function readManagedTrip(box, asked, id, page) {
     fill(box, el('h1', {}, 'Trip not found'), el('p', { class: 'page-error', role: 'alert' }, 'No trip on this account matches ' + asked + '.'), el('p', {}, el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')));
     return null;
   }
-  if (t.trip_id !== asked && location.pathname === '/trips/' + id + '/' + page) history.replaceState(null, '', tripHref(t, page) + location.search);
+  if (t.trip_id !== asked && location.pathname === '/trips/' + id + '/' + page) replaceAddress(tripHref(t, page) + location.search);
   return t;
 }
 const manageHead = (t, title) => [
@@ -1661,7 +1689,7 @@ route(/^\/trips\/([^/]+)\/seats$/, async (id) => {
   }
   const switchTo = (sid) => act(async () => {
     segmentId = sid; active = null;
-    history.replaceState(null, '', tripHref(trip, 'seats') + '?flight=' + encodeURIComponent(sid));
+    replaceAddress(tripHref(trip, 'seats') + '?flight=' + encodeURIComponent(sid));
     return null;
   });
   function onSeat(s, st) {
@@ -1899,7 +1927,7 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
     if (date && !sliceOpen(sliceOf(sliceIndex)) && sliceOpen(sliceOf(1 - sliceIndex))) {
       sliceIndex = 1 - sliceIndex; date = null; results = null; searched = null; searchError = ''; drop(); opened.clear();
       info = 'Your ' + (sliceIndex === 1 ? 'departing' : 'return') + ' flight has departed, so this page now changes your ' + (sliceIndex === 1 ? 'return' : 'departing') + ' flight.';
-      history.replaceState(null, '', tripHref(t, 'change') + '?slice=' + sliceIndex);
+      replaceAddress(tripHref(t, 'change') + '?slice=' + sliceIndex);
     } else if (!sliceOpen(sliceOf(sliceIndex)) && sliceOpen(sliceOf(1 - sliceIndex))) sliceIndex = 1 - sliceIndex;
     let first = false;
     if (!date && sliceOf(sliceIndex)?.segments.length) { date = sliceDate(sliceOf(sliceIndex)); dateInput.value = date; first = sliceOpen(sliceOf(sliceIndex)); }
@@ -2034,7 +2062,7 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
     const s = sliceOf(sliceIndex);
     const sliceChoice = t.slices.length > 1 ? el('fieldset', { class: 'check-list slice-choice' }, el('legend', {}, 'Which flight do you want to change?'),
       ...t.slices.map((x) => el('label', {}, el('input', { type: 'radio', name: 'slice', value: String(x.slice_index), checked: x.slice_index === sliceIndex, disabled: !sliceOpen(x) || acting,
-        onchange: () => { sliceIndex = x.slice_index; date = sliceDate(x); dateInput.value = date; results = null; searched = null; searchError = ''; drop(); opened.clear(); history.replaceState(null, '', tripHref(t, 'change') + '?slice=' + x.slice_index); act(() => runSearch(begin())); } }),
+        onchange: () => { sliceIndex = x.slice_index; date = sliceDate(x); dateInput.value = date; results = null; searched = null; searchError = ''; drop(); opened.clear(); replaceAddress(tripHref(t, 'change') + '?slice=' + x.slice_index); act(() => runSearch(begin())); } }),
       el('span', {}, el('strong', {}, (x.slice_index === 0 ? 'Departing: ' : 'Returning: ') + airportLabel(x.origin) + ' to ' + airportLabel(x.destination)),
         el('small', {}, x.segments.map(flightLabel).join(' · ') + (sliceOpen(x) ? '' : ' · ' + segClosed(x.segments.find(segDeparted) || x.segments[0]) + ' It can no longer be changed.')))))) : null;
     const shown = searched && results ? results : null;
@@ -3026,7 +3054,7 @@ route(/^\/account$/, async () => {
       el('h1', {}, 'Account'),
       el('p', { class: 'locator' }, 'Saved travelers, payment methods, travel credits and notices for this PaleAir account.'),
       el('nav', { class: 'section-links', 'aria-label': 'Account sections' }, el('span', { class: 'panel-note' }, 'Jump to'),
-        ...[['travelers', 'Travelers'], ['payment', 'Payment'], ['credits', 'Travel credits'], ['notices', 'Notices']].map(([id, label]) => el('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); history.replaceState(null, '', '/account#' + id); document.getElementById(id)?.scrollIntoView(); } }, label))),
+        ...[['travelers', 'Travelers'], ['payment', 'Payment'], ['credits', 'Travel credits'], ['notices', 'Notices']].map(([id, label]) => el('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); replaceAddress('/account#' + id); document.getElementById(id)?.scrollIntoView(); } }, label))),
       travelersSection(),
       el('section', { class: 'panel', id: 'payment', 'aria-label': 'Payment methods' }, el('h2', {}, 'Payment methods'),
         acct.labels.length ? el('ul', { class: 'plain' }, ...acct.labels.map((l) => el('li', {}, l.display))) : el('p', {}, 'No payment methods.'),

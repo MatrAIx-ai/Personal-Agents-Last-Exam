@@ -2099,29 +2099,101 @@ test('interaction rules, account: an edit made elsewhere is named before it is o
   await ctx.close();
 });
 
+async function loadEvaluation(run) {
+  const seed = JSON.parse(fs.readFileSync(path.join(APP, 'data/seed.json'), 'utf8'));
+  const dataset = JSON.parse(fs.readFileSync(path.join(APP, 'data/dataset.json'), 'utf8'));
+  const catalog = JSON.parse(fs.readFileSync(path.join(APP, 'data/catalog.json'), 'utf8'));
+  const clockData = JSON.parse(fs.readFileSync(path.join(APP, 'data/clock.json'), 'utf8'));
+  const binding = JSON.parse(fs.readFileSync(path.join(APP, 'examples/task-data/binding.json'), 'utf8'));
+  const policies = JSON.parse(fs.readFileSync(path.join(APP, 'examples/task-data/policies.json'), 'utf8'));
+  const snap = await run.infra.call('env.snapshot', {});
+  const loaded = await run.infra.call('env.load_seed', {
+    expected_version: snap.version,
+    data: seed,
+    bundle: { dataset, catalog, blobs: {} },
+    binding,
+    policies,
+    virtual_now: clockData.initial_time,
+    request_id: 'load-real-dataset',
+  });
+  assert.equal(loaded.status, 'ready', 'load real dataset: ' + loaded.message);
+}
+
+test('Back and Forward restore each visit to a long trip list or flight search after the data loads', T, async () => {
+  const run = await openRun('gui-browser-history');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  const position = () => page.evaluate(() => window.scrollY);
+  try {
+    await loadEvaluation(run);
+    for (const width of [1280, 390, 768]) {
+      await page.setViewportSize({ width, height: 850 });
+      for (const [path, selector, destination] of [
+        ['/trips?view=past', '.trip-card .card-actions a.btn', '/trips/'],
+        ['/flights?from=HBC&to=PNR&depart=2027-01-22&travelers=1', '.fare-row .fare-cell:enabled', '/book/review'],
+      ]) {
+        await visit(page, run, path);
+        const row = page.locator(selector).last();
+        await row.evaluate(node => node.scrollIntoView({ block: 'center' }));
+        const start = await position();
+        const label = path + ' at ' + width;
+        assert.ok(start > 300, 'expected a long list for ' + label);
+        await row.click();
+        await idle(page);
+        assert.ok(new URL(page.url()).pathname.startsWith(destination));
+        assert.equal(await position(), 0, 'new page starts at the top');
+        await page.evaluate(() => window.scrollTo(0, 240));
+        const detail = await position();
+        await page.goBack();
+        await idle(page);
+        assert.equal(page.url(), run.host.url + path);
+        assert.equal(await position(), start, 'Back to ' + label);
+        assert.ok(await row.evaluate(node => {
+          const rect = node.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= innerHeight;
+        }), 'the opened row is visible on ' + label);
+        await page.evaluate(() => window.scrollBy(0, -180));
+        const moved = await position();
+        await page.goForward();
+        await idle(page);
+        assert.equal(await position(), detail, 'Forward from ' + label);
+        await page.goBack();
+        await idle(page);
+        assert.equal(await position(), moved, 'Back to revised position on ' + label);
+
+        // Visit the same URL again, then skip the intermediate entries in both directions.
+        if (width === 1280 && path === '/trips?view=past') {
+          await page.goForward();
+          await idle(page);
+          await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My trips' }).click();
+          await idle(page);
+          await page.locator('.tabs a[href="/trips?view=past"]').click();
+          await idle(page);
+          assert.equal(await position(), 0);
+          await page.evaluate(() => window.scrollTo(0, 620));
+          for (let i = 0; i < 3; i++) await page.goBack();
+          await idle(page);
+          assert.equal(await position(), moved, 'original visit to the list');
+          for (let i = 0; i < 3; i++) await page.goForward();
+          await idle(page);
+          assert.equal(await position(), 620, 'second visit to the same list');
+        }
+      }
+    }
+    noProblems(page);
+  } finally {
+    await ctx.close();
+    await run.close();
+  }
+});
+
 test('real dataset in browser: traveler drafts, released trips, missing photos, BTS status, maps and limited offers', T, async () => {
   const F = await openRun('gui-browser-real');
   const ctx = await desktop();
   const page = await newPage(ctx);
   try {
     // 1. Load data/seed.json (real BTS + united.com flights) into the run.
-    const seed = JSON.parse(fs.readFileSync(path.join(APP, 'data/seed.json'), 'utf8'));
-    const dataset = JSON.parse(fs.readFileSync(path.join(APP, 'data/dataset.json'), 'utf8'));
-    const catalog = JSON.parse(fs.readFileSync(path.join(APP, 'data/catalog.json'), 'utf8'));
-    const clockData = JSON.parse(fs.readFileSync(path.join(APP, 'data/clock.json'), 'utf8'));
-    const binding = JSON.parse(fs.readFileSync(path.join(APP, 'examples/task-data/binding.json'), 'utf8'));
-    const policies = JSON.parse(fs.readFileSync(path.join(APP, 'examples/task-data/policies.json'), 'utf8'));
-    const snap = await F.infra.call('env.snapshot', {});
-    const loaded = await F.infra.call('env.load_seed', {
-      expected_version: snap.version,
-      data: seed,
-      bundle: { dataset, catalog, blobs: {} },
-      binding,
-      policies,
-      virtual_now: clockData.initial_time,
-      request_id: 'load-real-dataset',
-    });
-    assert.equal(loaded.status, 'ready', 'load real dataset: ' + loaded.message);
+    await loadEvaluation(F);
 
     await visit(page, F, '/account');
     const action = (name) => page.getByRole('button', { name, exact: true }).click();

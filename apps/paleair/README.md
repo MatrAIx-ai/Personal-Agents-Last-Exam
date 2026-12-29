@@ -94,7 +94,7 @@ From `apps/paleair` (needs the repository's `npm ci` for Playwright; set `PALE_B
 npm run test:gui
 ```
 
-It runs 21 formatting and Host tests, 34 browser workflows and the design audit at three widths. The browser tests cover booking, bank holds, races, lost answers, live updates, trip management, mobile controls and flight maps on both seeds. To refresh the screenshots, from the repository root:
+It runs 21 formatting and Host tests, 35 browser workflows and the design audit at three widths. The browser tests cover booking, bank holds, races, lost answers, live updates, trip management, mobile controls and flight maps on both seeds. To refresh the screenshots, from the repository root:
 
 ```sh
 node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui
@@ -184,7 +184,7 @@ Business and MCP tests run on the package alone; the web-page tests in `tests/gu
 | Mail notices | wire messages for all 11 notice types against Mail's schemas, file bytes, stable IDs, `email_notices` off | `tests/notices.test.cjs`; real delivery of ticketing, hold, schedule-change, change and cancellation notices in `tests/mail-delivery.cjs` | |
 | Dataset | generator and coverage report match `data/`, monthly coverage, real, mixed and synthetic labels, generator checks, the anchor, calibration and photographs, loading and reads | `tests/dataset.test.cjs` | |
 | Review fixes | money on split bookings and free cancellations, refunds after PaleAir cancels a flight, offer rules, event checks, name corrections, fare reads, documents, saved travelers, time zones, duplicates, special services | `tests/review-fixes.test.cjs` | |
-| Web pages | every tool the pages call, through the Host's MCP bridge | `tests/gui-format.test.cjs`, `tests/gui-host.test.cjs` | the 34 tests, including "access", "untrusted text" and "real dataset in browser"; design rules on every page in `tests/gui-design.cjs` (see [Web pages](#web-pages)) | |
+| Web pages | every tool the pages call, through the Host's MCP bridge | `tests/gui-format.test.cjs`, `tests/gui-host.test.cjs` | the 35 tests, including "access", "untrusted text" and "real dataset in browser"; design rules on every page in `tests/gui-design.cjs` (see [Web pages](#web-pages)) | |
 | Real MCP | loading `data/` and `examples/task-data/`, search to booking, clock boundaries, Infra-only operations, stale versions, atomic rejections | `tests/mcp.cjs` | |
 
 Each core example of the approved proposal is a test whose name starts with `W<n> core:`.
