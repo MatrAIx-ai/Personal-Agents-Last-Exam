@@ -24,7 +24,7 @@ const unmatched=j=>j.status==='quoted'&&!j.quotes.some(q=>q.generation===j.quote
 const repairStatus=j=>unmatched(j)?'No matching offers':human(j.status);
 
 const laterJobs=j=>jobs.slice(jobs.indexOf(j)+1).filter(other=>other.item_id===j.item_id&&other.service_episode===j.service_episode);
-const returnedLater=j=>j.status==='cancelled'&&!j.returns?.length&&laterJobs(j).some(other=>other.returns?.some(r=>r.status==='delivered'));
+const returnedLater=j=>['cancelled','closed'].includes(j.status)&&!j.returns?.length&&laterJobs(j).some(other=>other.returns?.some(r=>r.status==='delivered'));
 function neverHandedOver(j,i){return j.status==='cancelled'&&i.custody==='household'&&!j.production&&!j.production_history?.length&&!j.returns?.length&&!i.inbound_receipts?.some(r=>r.service_episode===j.service_episode);}
 
 let diagramUrls=[];
@@ -76,7 +76,7 @@ function partIdentities(item,ids=item.parts.map(p=>p.id)){
 
 async function request(url,body){const r=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','x-pale-csrf':csrf}:{},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw Error(data.error||'Connection failed');return data;}
 async function call(name,args={}){const r=await request('/api/call',{name:'mendline.'+name,arguments:args});if(!['ok','committed'].includes(r.status)){const e=Error(r.status==='invalid_bundle'&&r.message?.includes('bundle_size')?'There is no space for this photo. Remove it to send the request without a photo.':r.message||human(r.status));e.business=true;e.stale=r.status==='stale_version';throw e;}return r;}
-let writes=0,submitting=null;
+let writes=0,submitting=null,saved=null;
 function clearNotice(){status.textContent='';status.removeAttribute('data-error');status.classList.remove('feedback');}
 let lastWrite=0,lastTool='',lastJob,lastPatch;
 async function action(fn,form=null){
@@ -94,12 +94,18 @@ async function action(fn,form=null){
     submitting=null;busy=false;root.setAttribute('aria-busy','false');
   }
 }
-async function write(name,args){
+async function write(name,args,afterRefresh){
+  const key=JSON.stringify({name,args,version});
+  // Once the service confirms a change, retries only need to reload the records.
+  if(saved){
+    if(saved.key!==key)throw Error('Your previous change was saved. Select Refresh before making another change.');
+    return refresh();
+  }
   const resuming=name==='ticket.approve'&&jobs.find(j=>j.id===args.job_id)?.status==='production_held';
   if(lastJob===args.job_id&&performance.now()-lastWrite<1300&&((name==='ticket.amend'&&lastTool===name&&lastPatch===JSON.stringify(args.patch))||(name==='ticket.hold'&&lastTool==='resume')))throw Error('The previous change was just saved. Check the ticket before changing it again.');
-  const key=JSON.stringify({name,args,version});
   if(!pending.has(key))pending.set(key,crypto.randomUUID());
-  try{await call(name,{...args,expected_version:version,request_id:pending.get(key)});pending.delete(key);writes++;lastWrite=performance.now();lastTool=resuming?'resume':name;lastJob=args.job_id;lastPatch=JSON.stringify(args.patch);await refresh();}
+  let result;
+  try{result=await call(name,{...args,expected_version:version,request_id:pending.get(key)});}
   catch(e){
     if(e.business)pending.delete(key);
     if(e.stale){
@@ -108,6 +114,9 @@ async function write(name,args){
     }
     throw e;
   }
+  lastWrite=performance.now();lastTool=resuming?'resume':name;lastJob=args.job_id;lastPatch=JSON.stringify(args.patch);
+  saved={key,form:submitting,finish:()=>afterRefresh?.(result)};
+  await refresh();
 }
 function button(label,fn){return el('button',{type:'button',onclick:()=>action(fn)},label);}
 function input(label,name,value='',type='text'){const node=el('input',{name,value,type,required:true,'aria-label':label});return el('label',{},label,node);}
@@ -286,7 +295,10 @@ function intakeForm(showEvidence=true){
     }
     const brief=(a.request_type==='scoped'?'Scoped quote request':'Assessment only')+' — no work authorized.\n'+a.brief+(a.material_notes?.trim()?'\nMaterial or fit requirements: '+a.material_notes.trim():'');
     const photo=damagePhoto.value();
-    await write('intake.create',{item_id:a.item_id,brief,requirements,...(photo?{damage_photo:photo}:{})});damagePhoto.node.querySelector('button').click();intakeDraft=null;selected=jobs.at(-1)?.id;sessionStorage.setItem('mendline-job',selected);navigate('overview',selected);
+    await write('intake.create',{item_id:a.item_id,brief,requirements,...(photo?{damage_photo:photo}:{})},result=>{
+      damagePhoto.node.querySelector('button').click();intakeDraft=null;selected=result.job.id;
+      sessionStorage.setItem('mendline-job',selected);navigate('overview',selected);
+    });
   });});
   f.sync=()=>{
     const chosen=new Set([...parts.selectedOptions].map(o=>o.value));
@@ -586,7 +598,21 @@ function render(){
     field.dispatchEvent(new Event('change',{bubbles:true}));
   }
 }
-async function refresh(){items=(await call('item.list')).items;const list=await call('jobs.list');jobs=list.jobs;version=list.version;clock=list.virtual_now;render();}
+async function refresh(){
+  let inventory,list;
+  try{inventory=await call('item.list');list=await call('jobs.list');}
+  catch(e){
+    if(saved)throw Error('Your change was saved, but the records could not be refreshed. Select Refresh to try again.');
+    throw e;
+  }
+  items=inventory.items;jobs=list.jobs;version=list.version;clock=list.virtual_now;
+  const completed=saved;
+  if(completed){
+    submitting=completed.form;pending.delete(completed.key);saved=null;writes++;
+  }
+  render();
+  completed?.finish();
+}
 navigation.id='repair-finder';
 const toggleRecords=el('button',{type:'button',class:'toggle-records','aria-controls':navigation.id,'aria-expanded':'false',onclick:()=>{
   const visible=navigation.classList.toggle('expanded');
