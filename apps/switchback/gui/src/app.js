@@ -25,6 +25,7 @@ const ICONS={
  pets:'iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAmklEQVR42mOoCjFhoCVmGBEWFADxfiiNT4wsC0AG/EfCBTjEyLZgP5ph+3GIDT4fOJARBw7EWGAAxO+hLnsP5RPyJV496Irno3l/PhEW4NVDdwvweTcBiBugOIHcIMIWYSAN59Fc+R8qZkBqJGPD2AxHtoSinJyAx3AYTqDEggYiLGgY1BbQPIhoHsmkJFOKazRcGW20TqYMAwC3g8RpV0k4xQAAAABJRU5ErkJggg==',
  alert:'iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAA00lEQVR42s2VwQ3DIAxFGaEjZISMkBEyQs49MQKbZIRIXcCjeARGoKnkSG5qbGhAyuFdCPgZ+Cju9XSuJ+5ugonoJkCii2DZScTSWvDYiUwQaayZILDiB6GVYBCKHwwtBBsVAzYGNLZdFUysW0mQrNhaAigQwL+C5XTeOYEaWy2WWCHAXGxrYqkJsrEteVS8y0Cg8F18fJJgVXJvsVqCUVn86XAmojJv1ASgLAzGHYmx5cVnY/tQ2EiiWj8CLDhjrJj3JfAXLjaHPwtCY/wtf/rVvAHHtj18gBD31QAAAABJRU5ErkJggg==',
  closure:'iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAnklEQVR42mPYZKXHQEvMMGrBqAVUs6ABiP9D8Xo0RQFIciTLo1vwHogVkBQIAPF9JM2kymNY0IDmugY015Eqj2LBeTRJAzTNpMpjWOCAJrkfzQBS5Q2QLVBAk0xA0zyfRPkAWHBhS1oN0MjaD2U3QCMTWU0BklwDkoENSPIOuCzAGWF4MHJkE8xooxaMWkC5BQ04cjY+7ICWD4ZRhQMAia3h7CSTdoUAAAAASUVORK5CYII=',
+ bell:'iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAs0lEQVR42mNQTV7BQEvMMJgsEADiAigWoIUFIIP/Q3HBkLIAFjT3kSwAsROICSpiLNiPZDA63k+pBQ54DIdhB0os2E+EBfvJtYAY1xP0BT4L+kmwoIEcC/aTYMF+ciy4T4IF58mx4D+JmCQLDMiwQIEUCxzIsMCBGAscoCliPxkWrIfqdcBnQQMZBuNNsrh8gA2D8sV7KO7Ho86B3OJ6PymFHDkWEJUsKbGA5j6geZ1MFgYADxRXfRFeMacAAAAASUVORK5CYII=',
  receipt:'iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAWklEQVR42mPQz/ZnoCVmGCgL/pOJRy2gvgX7gbiBAN5PiQUNRKSUhtE4GI2DwRkHVLOggUQfjhZ2Q8iC90DsAMTnkTSD2AoExIi2IAGJPR+KGYgQGzyVPtUwAN+V8kIFcgiUAAAAAElFTkSuQmCC',
 };
 // ICONS:END
@@ -170,7 +171,7 @@ const attrCells=s=>Object.keys(attrText).map(k=>el('td',{'data-attr':k},attrText
 const P={home:'/',search:'/search',facility:id=>'/camping/campgrounds/'+encodeURIComponent(id),
   site:(id,a,d)=>'/camping/campsites/'+encodeURIComponent(id)+(a&&d?'?arrival='+a+'&departure='+d:''),
   cart:'/cart',reservations:'/account/reservations',reservation:id=>'/account/reservations/'+refNo(id),receipt:id=>'/account/reservations/'+refNo(id)+'/receipt',
-  account:'/account/profile',rules:id=>'/rules-reservation-policies'+(id?'/'+encodeURIComponent(id):''),credits:'/photo-credits',help:'/help'};
+  account:'/account/profile',rules:id=>'/rules-reservation-policies'+(id?'/'+encodeURIComponent(id):''),credits:'/photo-credits',help:'/help',article:slug=>'/help/articles/'+slug};
 const withQuery=(path,params)=>{const q=new URLSearchParams();for(const[k,v]of Object.entries(params))if(v!==undefined&&v!==null&&v!=='')q.set(k,v);const s=q.toString();return path+(s?'?'+s:'');};
 const cardText=c=>`${c.label} (${c.holder_name}, expires ${String(c.exp_month).padStart(2,'0')}/${c.exp_year})`;
 function cardLine(c){
@@ -398,11 +399,31 @@ function locationSketch(list,home,W=640,H=560){
   const miles=[5,10,20,50,100,200].find(m=>m/69*s>=60)||200,len=miles/69*s;
   g.strokeStyle='#4f5b6b';g.lineWidth=2;g.beginPath();g.moveTo(20,H-24);g.lineTo(20+len,H-24);g.stroke();g.fillStyle='#4f5b6b';g.font='14px sans-serif';g.fillText(miles+' miles',20,H-32);
   g.font='bold 14px sans-serif';
-  pts.forEach((p,i)=>{const [x,y]=at(p);
-    if(p.home){g.fillStyle='#2b3036';g.fillRect(x-7,y-7,14,14);g.fillText('Home',x+12+g.measureText('Home').width>W-8?x-12-g.measureText('Home').width:x+12,y+5);return;}
+  // Campgrounds a few miles apart would sit on each other: their dots are pushed just clear, then each name
+  // takes the first place beside, above or below its dot that no dot, name or the scale bar already has.
+  const spot=pts.map(at);
+  for(let pass=0;pass<12;pass++)for(let i=0;i<spot.length;i++)for(let j=i+1;j<spot.length;j++){
+    let dx=spot[j][0]-spot[i][0],dy=spot[j][1]-spot[i][1],d=Math.hypot(dx,dy);
+    if(d>=28)continue;
+    if(!d){dx=1;d=1;}
+    const push=(28-d)/2/d;spot[i][0]-=dx*push;spot[i][1]-=dy*push;spot[j][0]+=dx*push;spot[j][1]+=dy*push;
+  }
+  const taken=[[16,H-48,24+Math.max(len,70),H-18],...spot.map(([x,y])=>[x-14,y-14,x+14,y+14])];
+  const free=box=>box[0]>=4&&box[1]>=4&&box[2]<=W-4&&box[3]<=H-4&&!taken.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]);
+  pts.forEach((p,i)=>{const [x,y]=spot[i];
+    if(p.home){g.fillStyle='#2b3036';g.fillRect(x-7,y-7,14,14);return;}
     g.fillStyle='#2c5e43';g.beginPath();g.arc(x,y,13,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.textAlign='center';g.fillText(String(i+1),x,y+5);g.textAlign='left';
-    // The name goes right of the dot, or left of it when it would run off the drawing.
-    const tw=g.measureText(p.f.name).width;g.fillStyle='#1a1e23';g.fillText(p.f.name,x+17+tw>W-8?x-17-tw:x+17,y+5);});
+  });
+  pts.forEach((p,i)=>{const [x,y]=spot[i],name=p.home?'Home':p.f.name,tw=g.measureText(name).width,mid=Math.min(Math.max(x-tw/2,4),W-4-tw);
+    const places=[];
+    for(const dy of [0,-18,18,-36,36,-54,54]){
+      places.push([x+17,y-8+dy],[x-17-tw,y-8+dy]);
+      if(dy<=0)places.push([mid,y-32+dy]);
+      if(dy>=0)places.push([mid,y+16+dy]);
+    }
+    const boxes=places.map(([l,top])=>[l,top,l+tw,top+16]);
+    const box=boxes.find(free)||[mid,Math.min(y+16,H-20),mid+tw,Math.min(y+32,H-4)];
+    taken.push(box);g.fillStyle=p.home?'#2b3036':'#1a1e23';g.fillText(name,box[0],box[1]+13);});
   return toImg(c,'Drawing of where the campgrounds lie relative to home, from their coordinates (not a map)',{'data-sketch':''});
 }
 // The campground's three photos on a site page, one at a time, with dots and
@@ -652,11 +673,13 @@ const pages={
             el('div',{class:'sb-row'},el('span',{class:'sb-kind'},icon('tent'),'Camping'),x.active_alerts.length?el('span',{class:'sb-badge warn'},x.active_alerts.length+' active alert'+(x.active_alerts.length===1?'':'s')):'',
               ...closureBadgeText(closureNow[x.id]).map(t=>el('span',{class:'sb-badge','data-closure-badge':''},t))),
             el('h2',{},link(P.facility(x.id),x.name)),
-            el('div',{class:'sb-meta'},x.region),
+            el('div',{class:'sb-meta','data-agency':x.agency||''},[x.agency,x.region].filter(Boolean).join(' · ')),
             el('div',{class:'sb-meta','data-distance':String(x.distance_miles??'')},distanceText(x)),
             accessible?el('div',{class:'sb-meta','data-accessible-count':String(accessible)},icon('accessible'),' '+accessible+' Accessible Campsite'+(accessible===1?'':'s')):null),
           el('div',{class:'sb-result-foot'},
-            el('span',{class:'sb-rating','data-rating':x.rating?String(x.rating.average):'','data-review-count':x.rating?String(x.rating.count):''},...ratingText(x)),
+            el('span',{class:'sb-rating','data-rating':x.rating?String(x.rating.average):'','data-review-count':x.rating?String(x.rating.count):'',
+              ...(x.rating?{role:'img','aria-label':x.rating.average.toFixed(1)+' out of 5 stars, '+x.rating.count.toLocaleString('en-US')+' reviews'}:{})},
+              ...(x.rating?[stars(x.rating.average),' ('+x.rating.count.toLocaleString('en-US')+')']:['No reviews yet'])),
             el('span',{class:'sb-price','data-price-range':lo+'-'+hi},el('strong',{},priceRange(lo,hi)),' / night'))));
     };
     const by=CSORT[campOrder][1],ordered=by?[...facilities].sort(by):facilities,total=ordered.length,pageCount=Math.max(1,Math.ceil(total/PAGE_SIZE));
@@ -697,7 +720,10 @@ const pages={
     // Expanded, as the reference's expand control at the bar's right: the list takes the whole width, without the
     // location drawing, and shows fourteen nights (the longest stay) instead of ten.
     const wide=q.get('wide')==='true';
-    const start=isDate(q.get('start'))?q.get('start'):today,DAYS=wide?14:10,end=start?addDays(start,DAYS-1):null;
+    // The two date fields are empty until the camper picks a stay, as the reference's; the arrows move the list only.
+    const arrive=isDate(q.get('arrive'))&&q.get('arrive')>=today?q.get('arrive'):'',depart=arrive&&isDate(q.get('depart'))&&q.get('depart')>arrive?q.get('depart'):'';
+    const start=isDate(q.get('start'))?q.get('start'):arrive||today,DAYS=wide?14:10;
+    const chosen=d=>depart&&d>=arrive&&d<depart,siteHref=s=>depart?P.site(s.id,arrive,depart):P.site(s.id);
     // The list's filters are sites.search arguments; its order and the site search only arrange the rows the
     // tool returned. All of them live in the address, so a reload shows the same list.
     const CG_FILTER=[['ada','ada_accessible','Accessible sites only'],['pets','pets','Pets allowed'],['free','available_only','Free every night']];
@@ -715,7 +741,7 @@ const pages={
     // Grid or list, as the reference's switch: the same sites and nights, as the table or as a list. Presentation only.
     let view=q.get('view')==='list'?'list':'grid';
     const listView=el('div',{class:'sb-sitelist','aria-label':'Sites as a list'},...rows.map(s=>el('article',{'data-site-id':s.id,'data-site-name':s.name,'data-loop':s.loop},
-      el('div',{},link(P.site(s.id),siteTitle(s.name)),s.ada_accessible?el('span',{},' ',icon('accessible','Accessible')):''),el('span',{class:'sb-meta'},'Loop '+s.loop),
+      el('div',{},link(siteHref(s),siteTitle(s.name)),s.ada_accessible?el('span',{},' ',icon('accessible','Accessible')):''),el('span',{class:'sb-meta'},'Loop '+s.loop),
       el('span',{},el('strong',{},dollars(s.nightly_cents)),' / night'),el('span',{class:'sb-meta'},free(s)+' of '+s.nights.length+' nights available'))));
     let pick=null;const pickBar=el('div',{class:'sb-pickbar','aria-live':'polite',hidden:''});
     const matrix=el('table',{class:'sb-campmatrix','aria-label':'Availability by site and night'});
@@ -752,9 +778,9 @@ const pages={
       for(const d of days){const m=asDate(d).getUTCMonth();if(months.length&&months.at(-1).m===m)months.at(-1).n++;else months.push({m,n:1});}
       matrix.append(el('thead',{},el('tr',{class:'sb-monthrow'},el('th',{colspan:'2'}),...months.map(x=>el('th',{colspan:String(x.n),'data-month':MONTH_LONG[x.m]},el('span',{},MONTH_LONG[x.m].toUpperCase())))),
         el('tr',{},el('th',{},'Site'),el('th',{},'Loop'),...days.map(d=>{const x=asDate(d);return el('th',{title:dayLong(d)},DAY[x.getUTCDay()].toUpperCase(),el('br'),String(x.getUTCDate()));}))),
-        el('tbody',{},...rows.map(s=>el('tr',{'data-site-id':s.id,'data-site-name':s.name,'data-loop':s.loop},el('td',{},link(P.site(s.id),s.name),s.ada_accessible?el('span',{},' ',icon('accessible','Accessible')):''),el('td',{},s.loop),
+        el('tbody',{},...rows.map(s=>el('tr',{'data-site-id':s.id,'data-site-name':s.name,'data-loop':s.loop},el('td',{},link(siteHref(s),s.name),s.ada_accessible?el('span',{},' ',icon('accessible','Accessible')):''),el('td',{},s.loop),
           ...s.nights.map(n=>{const k=nightKind(n),[l,t]=NIGHT[k];
-            return el('td',{class:'sb-cell '+k,'data-night':n.date,'data-state':n.state,title:dayLong(n.date)+': '+t},
+            return el('td',{class:'sb-cell '+k+(chosen(n.date)?' inrange':''),'data-night':n.date,'data-state':n.state,title:dayLong(n.date)+': '+t},
               k==='open'?el('button',{type:'button','aria-label':siteTitle(s.name)+', '+dayLong(n.date)+': available. Select','data-pick':n.date,onclick:()=>choose(s,n.date)},l):l);})))));
       findSites();
     }
@@ -766,17 +792,19 @@ const pages={
       el('div',{},el('dt',{},'Power'),el('dd',{},count(y=>!unknown(y.electric_amps))+' sites with a hookup')),
       el('div',{},el('dt',{},'Vehicles'),el('dd',{},longest?'RVs and trailers up to '+longest+' ft':'Tents only')),
       el('div',{},el('dt',{},'Pets'),el('dd',{},count(y=>y.pets_allowed===true)+' pet-friendly sites')));
-    const tabUrl=(over={})=>withQuery(P.facility(id),{tab:tab==='sites'?'':tab,start:start===today?'':start,sort:order==='site'?'':order,view:view==='grid'?'':view,
+    const tabUrl=(over={})=>withQuery(P.facility(id),{tab:tab==='sites'?'':tab,arrive,depart,start:start===(arrive||today)?'':start,sort:order==='site'?'':order,view:view==='grid'?'':view,
       electric:amps,ada:q.get('ada'),pets:q.get('pets'),free:q.get('free'),site:siteQuery.value.trim(),wide:wide?'true':'',...over});
     // The toolbar, as the reference's: the dates and the site search in a grey bar across the tab, then Sort and
     // Filters on the left and the paging by five days on the right.
-    const startInput=el('input',{type:'date',name:'start','aria-label':'Start date',value:start||''});
-    startInput.addEventListener('change',()=>{if(isDate(startInput.value))navigate(tabUrl({start:startInput.value}),{replace:true});});
+    const dateNote=el('p',{class:'sb-muted','aria-live':'polite','data-date-note':''});
+    const startInput=el('input',{type:'date',name:'arrive','aria-label':'Start date',min:today,value:arrive});
+    const endInput=el('input',{type:'date',name:'depart','aria-label':'End date',min:arrive?addDays(arrive,1):today,value:depart});
+    startInput.addEventListener('change',()=>{const v=startInput.value;if(v&&(!isDate(v)||v<today))return;navigate(tabUrl({arrive:v,depart:v&&depart>v?depart:'',start:''}),{replace:true});});
+    endInput.addEventListener('change',()=>{const v=endInput.value;if(v&&!(arrive&&isDate(v)&&v>arrive)){dateNote.textContent='Pick a start date first, then an end date after it.';return;}navigate(tabUrl({depart:v,start:''}),{replace:true});});
     const shift=n=>navigate(tabUrl({start:addDays(start,n)}),{replace:true});
     // "← 5 Days" is greyed alone while the list starts on the campground's today, with no sentence beside it, as on
     // the reference; it is tied to the dates shown in the bar above, and its tooltip says why.
-    const datesPill=el('div',{class:'sb-pill dates',role:'group','aria-label':'Dates shown',id:'cg-dates'},icon('calendar'),startInput,el('span',{'aria-hidden':'true'},'→'),
-      el('span',{class:'sb-enddate','data-end':end||''},end?dayShort(end):''));
+    const datesPill=el('div',{class:'sb-pill dates',role:'group','aria-label':'Dates',id:'cg-dates'},icon('calendar'),startInput,el('span',{'aria-hidden':'true'},'→'),endInput);
     const atToday=start<=today;
     const back=button('← 5 Days',()=>shift(-5),{'data-action':'days-back',disabled:atToday?'':false,...(atToday?{'aria-describedby':'cg-dates',title:'Earlier nights have passed'}:{})});
     // Next Available moves the list to the next night after the first one shown on which a listed site is free
@@ -810,14 +838,19 @@ const pages={
     const refreshBtn=el('button',{type:'button',class:'sb-roundbtn','data-action':'refresh-availability','aria-label':'Refresh availability',title:'Refresh availability'},'↻');
     refreshBtn.addEventListener('click',()=>{refreshNote='Availability read again. The nights below are as they stand now.';navigate(tabUrl(),{replace:true});});
     if(refreshNote){nextNote.textContent=refreshNote;refreshNote=null;}
+    // The bell, as the reference's "Set Availability Alert". No alert is sent yet, and the panel says so.
+    const bellPanel=el('p',{class:'sb-note',id:'cg-bell','data-availability-alert':'',hidden:''},el('strong',{},'Set Availability Alert. '),
+      'Availability alerts are not built in Switchback yet: no message is sent when a booked night opens up.');
+    const bellBtn=el('button',{type:'button',class:'sb-roundbtn','data-action':'availability-alert','aria-controls':'cg-bell','aria-expanded':'false','aria-label':'Set Availability Alert',title:'Set Availability Alert'},icon('bell'));
+    bellBtn.addEventListener('click',()=>{bellPanel.hidden=!bellPanel.hidden;bellBtn.setAttribute('aria-expanded',String(!bellPanel.hidden));});
     const expandBtn=el('button',{type:'button',class:'sb-expand','data-action':'expand-list','aria-pressed':String(wide),'aria-label':wide?'Show the list beside the location drawing':'Expand the list to the full width',title:wide?'Collapse':'Expand'},wide?'⤡':'⤢');
     expandBtn.addEventListener('click',()=>navigate(tabUrl({wide:wide?'':'true'}),{replace:true}));
     const panels={
       sites:el('div',{},el('div',{class:'sb-cgbar'},viewSwitch,datesPill,el('label',{class:'sb-pill sitefind'},icon('search'),siteQuery),expandBtn),
         el('div',{class:'sb-cgcols'+(wide?' wide':'')},el('div',{},
-          el('div',{class:'sb-cgtools'},el('div',{class:'sb-row'},sortMenuEl,filtersBtn),
-            el('div',{class:'sb-row sb-paging'},keyBtn,refreshBtn,back,sites.length?nextAvailable:null,button('5 Days →',()=>shift(5),{'data-action':'days-next'}))),
-          filterPanel,nextNote,
+          el('div',{class:'sb-cgtools'},el('div',{class:'sb-row sb-cgleft'},sortMenuEl,filtersBtn,keyBtn,refreshBtn,bellBtn),
+            el('div',{class:'sb-row sb-paging'},back,sites.length?nextAvailable:null,button('5 Days →',()=>shift(5),{'data-action':'days-next'}))),
+          filterPanel,bellPanel,dateNote,nextNote,
           ...(rows.length?[gridWrap,listView]:[el('p',{class:'sb-lead'},sites.length?'No site matches these filters.':'This campground has no sites.')]),noMatch,
           el('p',{class:'sb-muted'},'Select an available night, then the last night of your stay, to see the site and book it.'),legendKey,pickBar),
           // Where the reference has its campground map: a drawing of where the campground lies from home.
@@ -844,9 +877,12 @@ const pages={
     tabButtons.forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;for(const x of tabButtons)x.setAttribute('aria-selected',String(x===b));for(const p of panelEls)p.hidden=p.id!=='panel-'+tab;
       history.replaceState(null,'',tabUrl());}));
     pageTitle=f.name;
-    return [el('div',{class:'sb-wrap sb-banners'},el('div',{class:'sb-flash-slot'}),...f.active_alerts.map(a=>alertBox({...a,active:true},off)),...shownClosures.map(c=>closureBox(c,off,c.when))),
+    const notices=[...f.active_alerts.map(a=>el('p',{'data-alert-id':a.id},el('strong',{},(ALERT[a.kind]||human(a.kind))+': '),a.text)),
+      ...shownClosures.map(c=>el('p',{'data-closure-id':c.id,'data-closure-when':c.when},el('strong',{},(c.when==='upcoming'?'Upcoming closure: ':'Closed: ')+c.reason),', '+closureNights(c).replace(/^N/,'n')))];
+    return [el('div',{class:'sb-wrap sb-banners'},el('div',{class:'sb-flash-slot'})),
       el('div',{class:'sb-gallery','aria-label':'Photos'},picture(f,'',2),picture(f,''),picture(f,'',3)),
       el('div',{class:'sb-wrap sb-photonote','data-photo-note':''},'Photos may show other public campgrounds. ',link(P.credits,'See where each was taken')),
+      notices.length?el('div',{class:'sb-wrap'},el('div',{class:'sb-noticeband',role:'note'},icon('alert','Alert'),el('div',{},...notices))):null,
       el('div',{class:'sb-wrap'},el('div',{class:'sb-cg'},
         el('span',{class:'sb-kind'},icon('tent'),'Campground'),title('facility',f.name),
         el('div',{class:'sb-underhead'},el('span',{},f.region),distanceText(f)?el('span',{},distanceText(f)):null),
@@ -1277,23 +1313,35 @@ const pages={
         el('dl',{class:'sb-defs'},...g.rules.map((r,i)=>el('div',{class:'sb-defrow'},el('dt',{id:anchor(g,i)},(RULE[i]||'Rule '+(i+1))+':'),el('dd',{},el('p',{'data-rule':String(i)},camperRule(i,r)))))),
         el('h3',{id:anchor(g,'ladder')},'Refunds and Changes'),ladderTable(g.ladder)))))];
   },
-  // 11. Help Center, where the header's Help leads, as the reference's Help opens its Help Center: topics that
-  // lead to the App's pages, then common questions answered with the rules switchback.policy.get returns.
+  // 11. Help Center, where the header's Help leads, as the reference's Help opens its Help Center: a photo banner
+  // with "How can we help?" and a search of the articles, five Getting Started links and the categories.
   async help(){
-    const policies=(await call('switchback.policy.get',{})).policies,rules=policies[0]?.rules||[];
-    const TOPICS=[['search','Find Camping','Search campgrounds, pick dates and see which sites are free.',P.search],
-      ['policy','Rules & Reservation Policies','Booking windows, holds, refunds, changes and no-shows, campground by campground.',P.rules()],
-      ['reservations','My Reservations','See your stays, change dates or site, cancel, or tell the campground you will arrive late.',P.reservations],
-      ['card','Account & Wallet','Your saved cards, equipment and the people who camp with you.',P.account]];
-    const QUESTIONS=['How far ahead can I reserve a campsite?','How long is a site held in my cart?','What does checkout check about my site?','What if I arrive late or do not arrive?',
-      'How do refunds work when I cancel?','Can I change my dates or site?','What happens when an alert or a closure is posted?'];
+    const rules=(await call('switchback.policy.get',{})).policies[0]?.rules||[],all=helpArticles(rules);
+    const q=(Q().get('q')||'').trim(),words=q.toLowerCase().split(/\s+/).filter(Boolean);
+    const input=el('input',{type:'search',name:'q',value:q,placeholder:'Search help articles','aria-label':'Search help articles'});
+    const form=el('form',{class:'sb-helpsearch',role:'search'},el('label',{},icon('search'),input),el('button',{type:'submit',class:'primary'},'Search'));
+    form.addEventListener('submit',e=>{e.preventDefault();navigate(withQuery(P.help,{q:input.value.trim()}));});
     pageTitle='Help Center';
-    return [wrap(...heading('help','Help Center','Answers about finding, booking, changing and cancelling a campsite. Each campground\'s own refund and change periods are on its rules page.'),
-      el('section',{class:'sb-section'},el('h2',{},'Browse by Topic'),el('div',{class:'sb-helptopics'},...TOPICS.map(([ic,t,d,href])=>el('a',{class:'sb-helptopic',href,'data-help-topic':ic},
-        icon(ic==='search'?'search':ic==='reservations'?'receipt':ic,'',true),el('strong',{},t),el('span',{},d))))),
-      el('section',{class:'sb-section'},el('h2',{},'Common Questions'),el('div',{class:'sb-faq'},...rules.map((r,i)=>el('details',{'data-help-question':String(i)},
-        el('summary',{},QUESTIONS[i]||RULE_NAMES[i]||'Rule '+(i+1)),el('p',{},camperRule(i,r)))),
-        el('p',{class:'sb-muted'},link(P.rules(),'All rules and reservation policies')))))];
+    const banner=el('section',{class:'sb-helphero'},el('img',{src:'/photos/home.webp',alt:'Photo of a river valley below a campground'}),
+      el('a',{class:'sb-photo-credit',href:P.credits},'Photo credits'),el('div',{},el('h1',{'data-page-title':'help'},'How can we help?'),form));
+    const START=[['search','Find Camping',P.search],['calendar','Booking Window',P.article('booking-window')],['receipt','My Reservations',P.reservations],
+      ['policy','Refunds',P.article('refunds')],['person','Your Account',P.account]];
+    const found=all.filter(a=>{const text=(a.heading+' '+a.category+' '+a.paragraphs.join(' ')).toLowerCase();return words.every(w=>text.includes(w));});
+    const body=words.length?[el('section',{class:'sb-section'},el('h2',{'data-help-results':String(found.length)},found.length+' article'+(found.length===1?'':'s')+' match'+(found.length===1?'es':'')+' "'+q+'"'),
+        el('ul',{class:'sb-helpresults'},...found.map(a=>el('li',{},el('a',{href:P.article(a.slug),'data-help-article':a.slug},a.heading),el('span',{class:'sb-muted'},' '+a.category)))),
+        el('p',{},link(P.help,'All help topics')))]
+      :[el('section',{class:'sb-section'},el('h2',{},'Getting Started'),el('div',{class:'sb-helpstart'},...START.map(([ic,label,href])=>el('a',{href,'data-help-topic':ic},el('span',{},icon(ic,'',true)),label)))),
+        el('section',{class:'sb-section'},el('h2',{},'Browse by Category'),el('div',{class:'sb-helpcats'},...HELP.map(([category])=>el('div',{class:'sb-helpcat','data-help-category':category},el('h3',{},category),
+          el('ul',{},...all.filter(a=>a.category===category).map(articleLink))))))];
+    return [banner,wrap(...body)];
+  },
+  // 12. One help article.
+  async article([slug]){
+    const rules=(await call('switchback.policy.get',{})).policies[0]?.rules||[],all=helpArticles(rules),a=all.find(x=>x.slug===slug);
+    if(!a)throw Object.assign(Error('There is no help article at this address.'),{code:'not_found'});
+    return [wrap(el('article',{class:'sb-helparticle'},el('p',{class:'sb-crumbs'},link(P.help,'Help Center'),' / ',a.category),title('article',a.heading),
+      ...a.paragraphs.map(p=>el('p',{'data-help-body':''},p)),a.more?el('p',{},link(a.more[1],a.more[0])):el('p',{},link(P.rules(),'All rules and reservation policies')),
+      el('h2',{class:'sb-sub'},'More in '+a.category),el('ul',{},...all.filter(x=>x.category===a.category&&x.slug!==slug).map(articleLink))))];
   },
   // 10. Photo credits: every photograph's source, author and licence.
   async credits(){
@@ -1303,6 +1351,39 @@ const pages={
       el('figcaption',{},el('strong',{},p.title),el('br'),p.author+'. '+p.license+'. ',el('a',{href:p.source_page,rel:'noopener',target:'_blank'},'Source page'))))))];
   }
 };
+// Help articles, in Switchback's own words. An article given as a number is that rule of switchback.policy.get
+// said to the camper, so its figures stay with what the App enforces.
+const HELP=[
+  ['Making a Reservation',[
+    ['booking-window','How far ahead can I reserve a campsite?',0],
+    ['cart-hold','How long is a site held in my cart?',1],
+    ['checkout-checks','What does checkout check about my site?',2]]],
+  ['Finding a Campsite',[
+    ['search','How do I search for a campground?',['Type a campground or region in the search box on the home page or the search page.',
+      'Add dates to see how many sites are free for your whole stay. Filters narrow the list by power, vehicle length, accessibility, walk-in distance, party size and pets.'],['Find camping',P.search]],
+    ['availability','How do I read the availability table?',['Each row is a site and each column a night. A means available, R reserved, H in someone\'s cart, X closed, NR not yet released and P already past.',
+      'Select an available night, then the last night of your stay, to see the site and book it.'],['Find camping',P.search]],
+    ['site-page','What does a site page tell me?',['A site page lists power, vehicle length, accessibility, walk-in distance, how many people may stay and whether pets are allowed, beside a two-month calendar of its nights.',
+      'A detail that is not recorded says so, and a site without it does not match that filter.'],['Find camping',P.search]]]],
+  ['Changes, Cancellations and Refunds',[
+    ['refunds','How do I cancel, and what do I get back?',5],
+    ['changes','Can I change my dates or site?',6],
+    ['reservation-fee','What is the reservation fee?',4]]],
+  ['At the Campground',[
+    ['late-arrival','What if I arrive late or do not arrive?',3],
+    ['alerts','What happens when an alert or a closure is posted?',7],
+    ['campground-rules','Where are a campground\'s own rules?',['Each campground page has a Rules & Cancellations tab and a Reservation Rules link, with its refund and change periods. Its alerts and closures are under the Alerts tab.'],['Rules and reservation policies',P.rules()]]]],
+  ['Your Account',[
+    ['cards','Which card pays for a booking?',['Checkout starts from your default card, and you can choose another saved card there. An expired card cannot pay.',
+      'Set the default card on your account page.'],['Account and wallet',P.account]],
+    ['equipment','How do I save equipment and companions?',['Save your trailer, RV, van or tent, and the people who camp with you, on your account page.',
+      'Checkout fills them in, and you can change them for one booking.'],['Account and wallet',P.account]],
+    ['my-reservations','Where do I find my reservations?',['My Reservations lists your upcoming stays and your past and cancelled ones.',
+      'Open one to see its payments and history, change it, cancel it or say you will arrive late.'],['My reservations',P.reservations]]]]
+];
+const helpArticles=rules=>HELP.flatMap(([category,list])=>list.map(([slug,heading,body,more])=>({category,slug,heading,more,
+  paragraphs:typeof body==='number'?[camperRule(body,rules[body]||'')]:body})));
+const articleLink=a=>el('li',{},el('a',{href:P.article(a.slug),'data-help-article':a.slug},a.heading));
 const PAYMENT={booking:'Booking',change:'Change',cancellation:'Cancellation',closure:'Closure',no_show:'No-show'};
 const PAY_STATUS={pending:'Pending',posted:'Posted',settled:'Settled'};
 function paymentTable(payments,cardOf,off){
@@ -1315,8 +1396,8 @@ const cartUrl=h=>withQuery(P.cart,{hold:h.id,site:h.site_id,arrival:h.arrival,de
 // ---- Router ----------------------------------------------------------------------
 const ROUTES=[[/^\/$/,'home'],[/^\/search$/,'search'],[/^\/camping\/campgrounds\/([^/]+)$/,'facility'],[/^\/camping\/campsites\/([^/]+)$/,'site'],[/^\/cart$/,'checkout'],
   [/^\/account\/reservations$/,'reservations'],[/^\/account\/reservations\/(\d+)$/,'reservation'],[/^\/account\/reservations\/(\d+)\/receipt$/,'receipt'],
-  [/^\/account\/profile$/,'account'],[/^\/rules-reservation-policies(?:\/([^/]+))?$/,'policy'],[/^\/photo-credits$/,'credits'],[/^\/help$/,'help']];
-const SECTION={search:'search',facility:'search',site:'search',checkout:'search',reservations:'reservations',reservation:'reservations',receipt:'reservations',account:'account',policy:'policy',credits:'credits',help:'help'};
+  [/^\/account\/profile$/,'account'],[/^\/rules-reservation-policies(?:\/([^/]+))?$/,'policy'],[/^\/photo-credits$/,'credits'],[/^\/help$/,'help'],[/^\/help\/articles\/([a-z-]+)$/,'article']];
+const SECTION={search:'search',facility:'search',site:'search',checkout:'search',reservations:'reservations',reservation:'reservations',receipt:'reservations',account:'account',policy:'policy',credits:'credits',help:'help',article:'help'};
 let renderTicket=0;
 async function render(){
   const ticket=++renderTicket,path=location.pathname.replace(/\/+$/,'')||'/';
@@ -1325,7 +1406,7 @@ async function render(){
   nav.replaceChildren(...navItems.map(([id,label,href])=>el('a',{href,'aria-current':SECTION[page]===id?'page':false,'data-nav':id},label)));
   setMenu(false);reasonSeq=0;
   helpLink.toggleAttribute('aria-current',false);accountLink.toggleAttribute('aria-current',false);
-  if(page==='help')helpLink.setAttribute('aria-current','page');if(SECTION[page]==='account')accountLink.setAttribute('aria-current','page');
+  if(SECTION[page]==='help')helpLink.setAttribute('aria-current','page');if(SECTION[page]==='account')accountLink.setAttribute('aria-current','page');
   headQuery.value=page==='search'?Q().get('q')||'':'';
   document.querySelector('#app').setAttribute('aria-busy','true');
   try{

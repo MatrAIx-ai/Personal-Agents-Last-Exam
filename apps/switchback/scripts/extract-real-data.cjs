@@ -113,6 +113,9 @@ function extract() {
   const campsites = readCsv(path.join(D, 'Campsites_API_v1.csv'), r => wanted.has(r.FacilityID) && r.TypeOfUse === 'Overnight');
   const siteIds = new Set(campsites.map(s => s.CampsiteID));
   const recAreas = Object.fromEntries(readCsv(path.join(D, 'RecAreas_API_v1.csv'), () => true).map(r => [r.RecAreaID, r.RecAreaName.trim()]));
+  // The managing agency of each recreation area, by the organization RIDB names as its parent.
+  const orgNames = Object.fromEntries(readCsv(path.join(D, 'Organizations_API_v1.csv'), () => true).map(r => [r.OrgID, r.OrgName.trim()]));
+  const agencyOf = Object.fromEntries(readCsv(path.join(D, 'RecAreas_API_v1.csv'), () => true).map(r => [r.RecAreaID, orgNames[r.ParentOrgID] || null]));
   const attrs = {};
   for (const a of readCsv(path.join(D, 'CampsiteAttributes_API_v1.csv'), r => siteIds.has(r.EntityID))) (attrs[a.EntityID] ||= {})[a.AttributeName] = a.AttributeValue.trim();
 
@@ -155,7 +158,7 @@ function extract() {
       if (!area) throw Error(`${sel.slot}: no recreation area`);
       // A closure of some loops is stored by sort key; it is written with the published loop names.
       const closures = sel.closures.map(c => c.loops ? {...c, loops: Object.keys(sel.loops).filter(l => c.loops.includes(sel.loops[l]))} : c);
-      fxOut.push({slot: sel.slot, name: f.FacilityName.trim(), region: area, ridb_facility_id: sel.ridb, listing: LISTING + sel.ridb, utc_offset: sel.utc_offset, policy: sel.policy,
+      fxOut.push({slot: sel.slot, name: f.FacilityName.trim(), region: area, agency: agencyOf[f.ParentRecAreaID], ridb_facility_id: sel.ridb, listing: LISTING + sel.ridb, utc_offset: sel.utc_offset, policy: sel.policy,
         location: {lat: Number(f.FacilityLatitude), lon: Number(f.FacilityLongitude)},
         description: sel.description, sources: {facility: ['ridb-full-export'], fees: sourceIds(sel.fee_source, manifest), season: sourceIds(sel.season_source, manifest)},
         closures, sites});

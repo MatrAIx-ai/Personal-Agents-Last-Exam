@@ -80,6 +80,9 @@ small{display:block;font-size:12px;color:var(--muted)}
 .sb-alert.closure{border-color:#efc4bd;background:#fff5f3}
 .sb-alert p{margin:4px 0}
 .sb-banners{padding-top:10px}
+.sb-noticeband{display:flex;gap:10px;background:#fdf3cd;border-radius:4px;padding:10px 14px;margin-top:8px}
+.sb-noticeband p{margin:0}
+.sb-noticeband p+p{margin-top:4px}
 .sb-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
 .sb-table{border-collapse:collapse;width:100%;font-size:13px}
 .sb-table th,.sb-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -289,7 +292,7 @@ button.sb-pill.dates{min-width:164px;white-space:nowrap;font-weight:400;color:#2
 .sb-paging button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 .sb-nextavail{font-size:13px;padding:3px 10px}
 .sb-paging .sb-roundbtn{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;font-size:16px;font-weight:700;line-height:1}
-.sb-expand{margin-left:auto;width:38px;height:38px;padding:0;font-size:20px;line-height:1;color:#2a5b8d;background:#fff;border:1px solid #2a5b8d;border-radius:4px}
+.sb-expand{width:38px;height:38px;padding:0;font-size:20px;line-height:1;color:#2a5b8d;background:#fff;border:1px solid #2a5b8d;border-radius:4px}
 .sb-cgcols.wide{grid-template-columns:minmax(0,1fr)}
 [data-next-note]:empty{display:none}
 .sb-viewswitch{display:inline-flex;border:1px solid #2a5b8d;border-radius:4px;overflow:hidden;background:#fff}
@@ -314,6 +317,7 @@ button.sb-pill.dates{min-width:164px;white-space:nowrap;font-weight:400;color:#2
 .sb-campmatrix td{border:1px solid #c9d0d8;height:48px;text-align:center;padding:0}
 .sb-campmatrix td:first-child,.sb-campmatrix td:nth-child(2){text-align:left;padding:0 8px}
 .sb-campmatrix td button{width:100%;height:46px;border:0;border-radius:0;background:transparent;color:inherit;font-weight:700;padding:0}
+.sb-campmatrix td.inrange{box-shadow:inset 0 0 0 3px var(--link)}
 .sb-campmatrix td.sel{background:#16568f;color:#fff}
 .sb-pickbar{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding:12px 16px;background:#fff;border:1px solid var(--line);box-shadow:0 -4px 12px #20314d14}
 .sb-pickbar[hidden]{display:none}
@@ -411,6 +415,8 @@ button.sb-outline{padding:10px 24px;font-size:15px}
 .sb-rules details ul{margin:10px 0 0;line-height:2}
 .sb-rules h2{font-size:28px;font-weight:600;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .sb-rules h3{font-size:18px;font-weight:600;margin:22px 0 8px}
+.sb-rules h4{font-size:16px;font-weight:600;margin:22px 0 8px}
+.sb-rules h4~p{margin:0 0 8px}
 .sb-rules dl{margin:16px 0}
 .sb-defrow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;padding:12px 0;border-bottom:1px solid var(--line)}
 .sb-rules details ul{width:max-content;max-width:100%}
@@ -420,15 +426,23 @@ button.sb-outline{padding:10px 24px;font-size:15px}
 .sb-rules .sb-pick{display:flex;gap:8px;align-items:center;margin:14px 0 4px}
 .sb-rules .sb-pick .sb-sortwrap{display:inline-block}.sb-rules .sb-pick .sb-sortlist{left:0;right:auto;max-height:360px;overflow-y:auto}
 /* Help Center */
-.sb-helptopics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:14px}
-.sb-helptopic{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);border-radius:6px;text-decoration:none;color:inherit;background:#fff}
-.sb-helptopic strong{font-size:16px;font-weight:600;color:var(--link)}
-.sb-helptopic span{font-size:13px;color:var(--muted)}
-.sb-helptopic:hover strong{text-decoration:underline}
-.sb-faq{max-width:830px;margin-top:10px}
-.sb-faq details{border-bottom:1px solid var(--line);padding:12px 0}
-.sb-faq summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--link)}
-.sb-faq details p{margin:8px 0 2px}
+.sb-helphero{position:relative;height:280px;display:flex;align-items:center;justify-content:center;text-align:center}
+.sb-helphero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#3c4a3e}
+.sb-helphero>div{position:relative;width:min(640px,92%)}
+.sb-helphero h1{font-size:34px;font-weight:600;color:#fff;text-shadow:0 2px 8px #000a;margin-bottom:16px}
+.sb-helpsearch{display:flex;gap:8px;padding:8px;background:#fff;border-radius:6px;box-shadow:0 4px 18px #0003}
+.sb-helpsearch label{flex:1;display:flex;align-items:center;gap:8px;padding:0 8px;margin:0}
+.sb-helpsearch input{flex:1;border:0;min-width:0}
+.sb-helpstart{display:flex;flex-wrap:wrap;justify-content:center;gap:40px;margin-top:16px}
+.sb-helpstart a{display:flex;flex-direction:column;align-items:center;gap:8px;width:130px;text-align:center;font-weight:600;text-decoration:none}
+.sb-helpstart a>span{display:flex;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;border:1px solid var(--line);background:#f4f6f8}
+.sb-helpstart .sb-icon.big{margin:0}
+.sb-helpcats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:14px}
+.sb-helpcat{border:1px solid var(--line);border-radius:6px;padding:18px;background:#fff}
+.sb-helpcat h3{font-size:17px;font-weight:600;margin-bottom:8px}
+.sb-helpcat ul,.sb-helparticle ul,.sb-helpresults{margin:0;padding-left:18px;line-height:1.9}
+.sb-helparticle{max-width:760px}
+.sb-helparticle p{margin:10px 0}
 .sb-credits{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:16px}
 .sb-credits figure{margin:0;font-size:12px}
 .sb-credits img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px}
@@ -436,7 +450,7 @@ button.sb-outline{padding:10px 24px;font-size:15px}
 @media(max-width:900px){
 .sb-header .sb-wrap{flex-wrap:wrap;gap:8px 16px;padding-top:8px;padding-bottom:8px}.sb-headsearch{margin-left:0;width:100%}
 .sb-searchcols,.sb-cgcols,.sb-rulecols,.sb-explore,.sb-sitehead,.sb-sitebody,.sb-split{grid-template-columns:minmax(0,1fr)}
-.sb-tiles,.sb-glance,.sb-helptopics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sb-tiles,.sb-glance,.sb-helpcats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sb-mapcol,.sb-sidenav,.sb-summary,.sb-rulenav{position:static}
 .sb-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sb-homesearch{grid-template-columns:minmax(0,1fr)}

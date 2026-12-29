@@ -351,7 +351,7 @@ function large(name, calibration = null) {
   const policies = [...new Set(REAL.fixtures[name].map(f => f.policy))].sort((a, b) => (a === 'standard' ? -1 : b === 'standard' ? 1 : a.localeCompare(b))).map(realPolicy);
   const facilities = spec.facilities.map(([id]) => {
     const r = real[id];
-    return {id, name: r.name, region: r.region, description: r.description, utc_offset: r.utc_offset, policy_id: REAL.policies[r.policy].id,
+    return {id, name: r.name, region: r.region, ...(r.agency ? {agency: r.agency} : {}), description: r.description, utc_offset: r.utc_offset, policy_id: REAL.policies[r.policy].id,
       scene: DETAILS[id].scene, location: r.location, rating: DETAILS[id].rating};
   });
   const off = id => facilities.find(f => f.id === id).utc_offset;

@@ -68,7 +68,7 @@ function distanceMiles(home, at) {
 
 function facilityView(data, f, now) {
   const p = R.policy(data, f.policy_id);
-  return {id: f.id, name: f.name, region: f.region, utc_offset: f.utc_offset, description: f.description,
+  return {id: f.id, name: f.name, region: f.region, agency: f.agency ?? null, utc_offset: f.utc_offset, description: f.description,
     policy_id: f.policy_id, policy_name: p.name,
     scene: f.scene ?? null, rating: f.rating ? copy(f.rating) : null, location: f.location ? copy(f.location) : null,
     distance_miles: distanceMiles(data.holder.home, f.location), distance_from: data.holder.home ? data.holder.home.label : null,

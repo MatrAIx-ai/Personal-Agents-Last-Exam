@@ -197,8 +197,8 @@ What the pages say about how far ahead sites fill: Buffalo, five months out, was
 | Source | File | Provenance | SHA-256 | Clock | Records counted | In window | Outside window | Invalid | Distinct dates | Earliest | Latest | Empty months |
 | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- |
 | fixture-minimal | `fixtures/minimal.json` | synthetic | `deca7a35ce620df9be8f7cb43390820f949850088dbc00d2840077b19010ab72` | 2027-05-20T09:00:00-07:00 | 158 | 141 | 17 | 0 | 85 | 2025-01-01 | 2026-12-30 | none |
-| fixture-high-country | `fixtures/high-country.json` | real catalogue (mixed labels), synthetic account | `96f4bb5d427b44c24617468cc725058d3fac0b088f2822710d0cca8cb3af0d83` | 2026-06-12T08:00:00-06:00 | 12172 | 12172 | 0 | 0 | 243 | 2025-01-01 | 2026-10-15 | 2026-11, 2026-12 |
-| fixture-desert-rivers | `fixtures/desert-rivers.json` | real catalogue (mixed labels), synthetic account | `bbce1973fd1263f7251f8a52c2b3b456e006ece01463fb9acd0f64ce83988d85` | 2026-10-02T07:30:00-07:00 | 6814 | 3903 | 2911 | 0 | 251 | 2025-01-01 | 2026-12-31 | none |
+| fixture-high-country | `fixtures/high-country.json` | real catalogue (mixed labels), synthetic account | `1ab477c597369baeb93ff4b3d946233e9a2a2a4036dd60ea1fb67673142a2b25` | 2026-06-12T08:00:00-06:00 | 12172 | 12172 | 0 | 0 | 243 | 2025-01-01 | 2026-10-15 | 2026-11, 2026-12 |
+| fixture-desert-rivers | `fixtures/desert-rivers.json` | real catalogue (mixed labels), synthetic account | `795439a91218ae924c3db585ef08ea20db40bee0e5c80719aeb8964f9c21ee2c` | 2026-10-02T07:30:00-07:00 | 6814 | 3903 | 2911 | 0 | 251 | 2025-01-01 | 2026-12-31 | none |
 | mail-seed | `examples/messaging/mail-seed.json` | synthetic | `ab5f3b38f6fd2f3c5e6c3fd96d6efdb99eece8c2cb768e6661a1627e372fa0d3` | none | 0 | 0 | 0 | 0 | 0 | none | none | all (no dated records) |
 
 ## Authoritative date field per collection

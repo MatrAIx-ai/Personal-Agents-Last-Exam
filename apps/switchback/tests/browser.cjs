@@ -203,12 +203,12 @@ async function smallText(page) {
     record('Each campground card shows the nightly price range of its sites', JSON.stringify(cards) === JSON.stringify(ranges));
     const listing = await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => ({id: e.dataset.facilityId, photo: e.querySelector('img[data-photo]')?.dataset.photo,
       loaded: !!e.querySelector('img[data-photo]')?.complete && e.querySelector('img[data-photo]')?.naturalWidth > 0,
-      rating: e.querySelector('[data-rating]').dataset.rating, reviews: e.querySelector('[data-rating]').dataset.reviewCount, rated: e.querySelector('[data-rating]').innerText,
+      rating: e.querySelector('[data-rating]').dataset.rating, reviews: e.querySelector('[data-rating]').dataset.reviewCount, rated: e.querySelector('[data-rating]').innerText, said: e.querySelector('[data-rating]').getAttribute('aria-label'),
       distance: e.querySelector('[data-distance]').dataset.distance, far: e.querySelector('[data-distance]').innerText})));
     record('Each card shows its picture, rating with review count and distance from facilities.search', listing.length === facilities.length && listing.every((c, i) => {
       const x = facilities[i];
       return c.id === x.id && c.photo === x.id && c.loaded && c.rating === String(x.rating.average) && c.reviews === String(x.rating.count) &&
-        c.rated.includes(x.rating.average.toFixed(1)) && c.rated.includes(x.rating.count + ' reviews') && c.distance === String(x.distance_miles) && c.far.includes(x.distance_miles + ' miles from ' + x.distance_from);
+        c.said.startsWith(x.rating.average.toFixed(1) + ' out of 5') && c.rated.includes('(' + x.rating.count.toLocaleString('en-US') + ')') && c.distance === String(x.distance_miles) && c.far.includes(x.distance_miles + ' miles from ' + x.distance_from);
     }));
     await sortBy('campgrounds', 'distance');
     const near = await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => e.dataset.facilityId));
@@ -223,13 +223,15 @@ async function smallText(page) {
       JSON.stringify(matrixRows) === JSON.stringify(tenNights.map(x => [x.id, x.nights.map(n => n.date + ':' + n.state).join(',')])));
     const toolbar = await page.evaluate(() => ({months: [...document.querySelectorAll('.sb-campmatrix th[data-month]')].map(t => t.innerText), legendShut: !document.querySelector('.sb-key').open,
       left: [...document.querySelectorAll('.sb-cgtools > .sb-row:first-child button')].map(b => b.dataset.action), right: [...document.querySelectorAll('.sb-paging button')].map(b => b.dataset.action),
-      bar: !!document.querySelector('.sb-cgbar [name=start]') && !!document.querySelector('.sb-cgbar [name=site]')}));
-    record('The Campsite List has a month label over the dates, the dates and site search in a bar, Sort and Filters on the left, the paging on the right, and the letter key folded away',
-      JSON.stringify(toolbar.months) === JSON.stringify(['MAY']) && toolbar.legendShut && JSON.stringify(toolbar.left) === JSON.stringify(['sort-campsites', 'site-filters']) &&
-      JSON.stringify(toolbar.right) === JSON.stringify(['open-key', 'refresh-availability', 'days-back', 'days-available', 'days-next']) && toolbar.bar);
-    // The (i) beside the pagers opens the letter key under the table.
+      bar: ['arrive', 'depart'].every(n => document.querySelector(`.sb-cgbar [name=${n}]`)?.value === '') && !!document.querySelector('.sb-cgbar [name=site]')}));
+    record('The Campsite List has a month label over the dates, two empty date fields and the site search in a bar, Sort, Filters, key, refresh and alert on the left, the paging on the right, and the letter key folded away',
+      JSON.stringify(toolbar.months) === JSON.stringify(['MAY']) && toolbar.legendShut && JSON.stringify(toolbar.left) === JSON.stringify(['sort-campsites', 'site-filters', 'open-key', 'refresh-availability', 'availability-alert']) &&
+      JSON.stringify(toolbar.right) === JSON.stringify(['days-back', 'days-available', 'days-next']) && toolbar.bar);
+    await page.locator('[data-action=availability-alert]').click();
+    record('The alert button says that no availability alert is sent', /not built/.test(await page.locator('[data-availability-alert]').innerText()));
+    // The (i) beside Filters opens the letter key under the table.
     await page.locator('[data-action=open-key]').click();
-    record('The (i) beside the pagers opens the letter key under the table', await page.locator('#cg-key').evaluate(d => d.open) && await page.locator('#cg-key').isVisible());
+    record('The (i) beside Filters opens the letter key under the table', await page.locator('#cg-key').evaluate(d => d.open) && await page.locator('#cg-key').isVisible());
     // Refresh reads the nights again: a night another session holds after the page loaded shows as held after it.
     const freshNight = tenNights0 => tenNights0.find(x => x.nights.some(n => n.state === 'open' && !n.past));
     const cgBefore = (await agent('sites.search', {facility_id: 'cedar-flat', arrival: '2027-05-20', departure: '2027-05-30'})).sites;
@@ -253,8 +255,8 @@ async function smallText(page) {
     record('Collapsed again: ten nights beside the location drawing', await page.locator('table.sb-campmatrix tbody tr:first-child td[data-night]').count() === 10 && await page.locator('#panel-sites .sb-mapcol').count() === 1);
     const backButton = await page.evaluate(() => { const b = document.querySelector('[data-action=days-back]'); return {disabled: b.disabled, next: b.nextElementSibling?.dataset.action, alone: !b.parentElement.querySelector('.reason'),
       tied: document.getElementById(b.getAttribute('aria-describedby'))?.getAttribute('aria-label'), crumbs: !!document.querySelector('.sb-crumbs'), backLink: /Back to search/.test(document.querySelector('#page').innerText)}; });
-    record('On the campground\'s today "← 5 Days" is greyed alone (no sentence), tied to the dates shown, with Next Available between the two; no back link above the chip',
-      backButton.disabled && backButton.next === 'days-available' && backButton.alone && backButton.tied === 'Dates shown' && !backButton.crumbs && !backButton.backLink);
+    record('On the campground\'s today "← 5 Days" is greyed alone (no sentence), tied to the date fields, with Next Available between the two; no back link above the chip',
+      backButton.disabled && backButton.next === 'days-available' && backButton.alone && backButton.tied === 'Dates' && !backButton.crumbs && !backButton.backLink);
     await page.locator('[data-action=days-available]').click(); await page.waitForURL(/start=/); await settled();
     record('Next Available moves the list to the next night after the first one shown on which a listed site is free', new URL(page.url()).searchParams.get('start') === '2027-05-21');
     await go('/camping/campgrounds/cedar-flat', 'facility');
@@ -514,14 +516,20 @@ async function smallText(page) {
       JSON.stringify(await page.locator('[data-policy-facility] h2').allInnerTexts()) === JSON.stringify(await page.locator('.sb-rules details > ul > li > a').allInnerTexts()));
     await shot('10-policy');
 
-    // Help: the header's Help opens the Help Center, whose answers are the rules policy.get returns.
+    // Help: the header's Help opens the Help Center; its rule articles are the rules policy.get returns.
     await page.locator('.sb-header [data-nav=help-head]').click(); await page.locator('#page[data-page=help]').waitFor(); await idle();
     const helpRules = (await agent('policy.get')).policies[0].rules;
-    await page.locator('[data-help-question="1"] summary').click();
-    record('Help opens the Help Center: topics that lead to the App\'s pages and one question per rule, each opening to the rule said to the camper',
-      new URL(page.url()).pathname === '/help' && (await page.title()) === 'Help Center · Switchback' && await page.locator('[data-help-topic]').count() === 4 &&
-      await page.locator('[data-help-question]').count() === helpRules.length && (await page.locator('[data-help-question="1"]').getAttribute('open')) !== null &&
-      (await page.locator('[data-help-question="1"] p').innerText()).includes((/hold lasts (\d+) minutes/.exec(helpRules[1]) || [])[1] + ' minutes'));
+    record('Help opens the Help Center: "How can we help?" with a search, five Getting Started links and five categories of three articles each',
+      new URL(page.url()).pathname === '/help' && (await page.title()) === 'Help Center · Switchback' && (await page.locator('h1').innerText()) === 'How can we help?' &&
+      await page.locator('.sb-helpsearch input').count() === 1 && await page.locator('[data-help-topic]').count() === 5 &&
+      JSON.stringify(await page.locator('[data-help-category]').evaluateAll(l => l.map(e => e.querySelectorAll('[data-help-article]').length))) === JSON.stringify([3, 3, 3, 3, 3]));
+    await page.locator('.sb-helpsearch input').fill('cart held'); await page.locator('.sb-helpsearch button').click(); await settled();
+    record('The help search lists the articles that hold every word typed', new URL(page.url()).searchParams.get('q') === 'cart held' &&
+      await page.locator('[data-help-article=cart-hold]').count() === 1 && (await page.locator('[data-help-results]').getAttribute('data-help-results')) === String(await page.locator('.sb-helpresults li').count()));
+    await page.locator('[data-help-article=cart-hold]').click(); await page.locator('#page[data-page=article]').waitFor(); await idle();
+    record('A rule article opens with the rule said to the camper, under its category', new URL(page.url()).pathname === '/help/articles/cart-hold' &&
+      (await page.locator('h1').innerText()) === 'How long is a site held in my cart?' && (await page.locator('[data-help-body]').innerText()).includes((/hold lasts (\d+) minutes/.exec(helpRules[1]) || [])[1] + ' minutes') &&
+      (await page.locator('.sb-crumbs').innerText()).includes('Making a Reservation'));
 
     // A missing record replaces the page and its title.
     await go('/account/reservations/9999', 'error');
@@ -628,7 +636,7 @@ async function smallText(page) {
     record('Each search row\'s closure badge counts the closures in force and the upcoming ones, as the campground page shows them', badgesOk);
     const elk = hcFacilities.find(x => x.id === 'elk-meadow');
     await hcGo('/camping/campgrounds/elk-meadow', 'facility');
-    const banners = await hc.locator('.sb-banners [data-closure-id]').evaluateAll(l => l.map(e => [e.dataset.closureId, e.dataset.closureWhen]));
+    const banners = await hc.locator('.sb-noticeband [data-closure-id]').evaluateAll(l => l.map(e => [e.dataset.closureId, e.dataset.closureWhen]));
     const wantBanners = [...elk.closures.filter(c => whenAt(c) === 'now'), ...elk.closures.filter(c => whenAt(c) === 'upcoming')].map(c => [c.id, whenAt(c)]);
     await hc.locator('[data-tab=alerts]').click();
     const folded = await hc.locator('[data-closure-row]').evaluateAll(l => l.map(e => [e.dataset.closureRow, e.dataset.closureWhen]));

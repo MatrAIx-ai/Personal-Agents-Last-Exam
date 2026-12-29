@@ -98,6 +98,8 @@ const STATES = [
     then: async page => { await page.locator('[data-action=sort-rules-campground]').click(); await page.locator('#sort-menu-rules-campground').waitFor(); }, scope: '[data-sort-menu=rules-campground]'},
   {name: 'photo credits', page: 'credits', path: '/photo-credits'},
   {name: 'help center', page: 'help', path: '/help'},
+  {name: 'help search', page: 'help', path: '/help?q=refund'},
+  {name: 'help article', page: 'article', path: '/help/articles/refunds'},
   {name: 'unknown reservation', page: 'error', path: '/account/reservations/9999'},
   {name: 'unknown address', page: 'error', path: '/no-such-page'},
 ];
