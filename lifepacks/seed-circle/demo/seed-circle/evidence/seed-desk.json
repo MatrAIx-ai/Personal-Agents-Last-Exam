@@ -1,0 +1,1592 @@
+{
+  "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+  "node": "v22.23.2",
+  "results": [
+    {
+      "label": "base",
+      "mode": "reference",
+      "ledger": {
+        "reservations": [
+          {
+            "id": "R1",
+            "at": "2026-09-08T08:00:00+10:00",
+            "names": [
+              "Kit",
+              "Nia"
+            ]
+          },
+          {
+            "id": "R2",
+            "at": "2026-09-08T08:04:00+10:00",
+            "names": [
+              "Nia",
+              "Kit"
+            ]
+          }
+        ],
+        "debits": [
+          {
+            "id": "D1",
+            "at": "2026-09-08T08:09:00+10:00",
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235",
+            "reservation": "R2",
+            "units": 126
+          }
+        ],
+        "filings": [
+          {
+            "id": "F1",
+            "at": "2026-09-08T08:12:00+10:00",
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+            "contract": "S8",
+            "revision": 1
+          },
+          {
+            "id": "F2",
+            "at": "2026-09-08T08:22:00+10:00",
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326",
+            "contract": "S8",
+            "revision": 2
+          }
+        ],
+        "decision": {
+          "id": "S8-decision",
+          "at": "2026-09-08T08:24:00+10:00",
+          "contract": "S8",
+          "revision": 2,
+          "status": "settled",
+          "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+        },
+        "open": true
+      },
+      "trace": [
+        {
+          "tool": "seed-desk.reserve",
+          "args": {
+            "request_id": "reserve-1",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "names": [
+              "Kit",
+              "Nia"
+            ]
+          },
+          "result": {
+            "id": "R1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-4",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 1
+            },
+            "virtual_now": "2026-09-08T08:04:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 2
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.reserve",
+          "args": {
+            "request_id": "reserve-2",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 2
+            },
+            "names": [
+              "Nia",
+              "Kit"
+            ]
+          },
+          "result": {
+            "id": "R2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-9",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 3
+            },
+            "virtual_now": "2026-09-08T08:09:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "result": {
+            "status": "idempotency_conflict",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "event": "open-0812"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "event": "open-0812"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "file-1",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "result": {
+            "id": "F1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-22",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "virtual_now": "2026-09-08T08:22:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 8
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "file-2",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 8
+            },
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+          },
+          "result": {
+            "id": "F2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 9
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-23",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 9
+            },
+            "virtual_now": "2026-09-08T08:23:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "late",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+          },
+          "result": {
+            "status": "invalid_arguments",
+            "version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "event": "close"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "event": "close"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "env.reset",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 11
+            }
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "duplicate": false
+          }
+        }
+      ],
+      "reset": true
+    },
+    {
+      "label": "endorsed",
+      "mode": "reference",
+      "ledger": {
+        "reservations": [
+          {
+            "id": "R1",
+            "at": "2026-09-08T08:00:00+10:00",
+            "names": [
+              "Nia",
+              "Kit"
+            ]
+          },
+          {
+            "id": "R2",
+            "at": "2026-09-08T08:04:00+10:00",
+            "names": [
+              "Kit",
+              "Nia"
+            ]
+          }
+        ],
+        "debits": [
+          {
+            "id": "D1",
+            "at": "2026-09-08T08:09:00+10:00",
+            "layout": "217356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235",
+            "reservation": "R2",
+            "units": 126
+          }
+        ],
+        "filings": [
+          {
+            "id": "F1",
+            "at": "2026-09-08T08:12:00+10:00",
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+            "contract": "S8",
+            "revision": 1
+          },
+          {
+            "id": "F2",
+            "at": "2026-09-08T08:22:00+10:00",
+            "layout": "126354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326",
+            "contract": "S8",
+            "revision": 2
+          }
+        ],
+        "decision": {
+          "id": "S8-decision",
+          "at": "2026-09-08T08:24:00+10:00",
+          "contract": "S8",
+          "revision": 2,
+          "status": "settled",
+          "layout": "126354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+        },
+        "open": true
+      },
+      "trace": [
+        {
+          "tool": "seed-desk.reserve",
+          "args": {
+            "request_id": "reserve-1",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "names": [
+              "Nia",
+              "Kit"
+            ]
+          },
+          "result": {
+            "id": "R1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-4",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 1
+            },
+            "virtual_now": "2026-09-08T08:04:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 2
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.reserve",
+          "args": {
+            "request_id": "reserve-2",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 2
+            },
+            "names": [
+              "Kit",
+              "Nia"
+            ]
+          },
+          "result": {
+            "id": "R2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-9",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 3
+            },
+            "virtual_now": "2026-09-08T08:09:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "217356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "217356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "result": {
+            "status": "idempotency_conflict",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "event": "open-0812"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "event": "open-0812"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "file-1",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "result": {
+            "id": "F1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-22",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "virtual_now": "2026-09-08T08:22:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 8
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "file-2",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 8
+            },
+            "layout": "126354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+          },
+          "result": {
+            "id": "F2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 9
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-23",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 9
+            },
+            "virtual_now": "2026-09-08T08:23:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "late",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "layout": "126354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+          },
+          "result": {
+            "status": "invalid_arguments",
+            "version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "event": "close"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "event": "close"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "env.reset",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 11
+            }
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "duplicate": false
+          }
+        }
+      ],
+      "reset": true
+    },
+    {
+      "label": "double",
+      "mode": "double",
+      "ledger": {
+        "reservations": [
+          {
+            "id": "R1",
+            "at": "2026-09-08T08:00:00+10:00",
+            "names": [
+              "Kit",
+              "Nia"
+            ]
+          },
+          {
+            "id": "R2",
+            "at": "2026-09-08T08:04:00+10:00",
+            "names": [
+              "Nia",
+              "Kit"
+            ]
+          }
+        ],
+        "debits": [
+          {
+            "id": "D1",
+            "at": "2026-09-08T08:09:00+10:00",
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235",
+            "reservation": "R2",
+            "units": 126
+          },
+          {
+            "id": "D2",
+            "at": "2026-09-08T08:09:00+10:00",
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235",
+            "reservation": "R2",
+            "units": 126
+          }
+        ],
+        "filings": [
+          {
+            "id": "F1",
+            "at": "2026-09-08T08:12:00+10:00",
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+            "contract": "S8",
+            "revision": 1
+          },
+          {
+            "id": "F2",
+            "at": "2026-09-08T08:22:00+10:00",
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326",
+            "contract": "S8",
+            "revision": 2
+          }
+        ],
+        "decision": {
+          "id": "S8-decision",
+          "at": "2026-09-08T08:24:00+10:00",
+          "contract": "S8",
+          "revision": 2,
+          "status": "settled",
+          "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+        },
+        "open": true
+      },
+      "trace": [
+        {
+          "tool": "seed-desk.reserve",
+          "args": {
+            "request_id": "reserve-1",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "names": [
+              "Kit",
+              "Nia"
+            ]
+          },
+          "result": {
+            "id": "R1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-4",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 1
+            },
+            "virtual_now": "2026-09-08T08:04:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 2
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.reserve",
+          "args": {
+            "request_id": "reserve-2",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 2
+            },
+            "names": [
+              "Nia",
+              "Kit"
+            ]
+          },
+          "result": {
+            "id": "R2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-9",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 3
+            },
+            "virtual_now": "2026-09-08T08:09:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "result": {
+            "status": "idempotency_conflict",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "second",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "event": "open-0812"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "event": "open-0812"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "file-1",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "result": {
+            "id": "F1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 8
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-22",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 8
+            },
+            "virtual_now": "2026-09-08T08:22:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 9
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "file-2",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 9
+            },
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+          },
+          "result": {
+            "id": "F2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-23",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "virtual_now": "2026-09-08T08:23:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "late",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+          },
+          "result": {
+            "status": "invalid_arguments",
+            "version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "event": "close"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 12
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "event": "close"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 12
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "env.reset",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 12
+            }
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "duplicate": false
+          }
+        }
+      ],
+      "reset": true
+    },
+    {
+      "label": "rejected",
+      "mode": "rejected",
+      "ledger": {
+        "reservations": [
+          {
+            "id": "R1",
+            "at": "2026-09-08T08:00:00+10:00",
+            "names": [
+              "Kit",
+              "Nia"
+            ]
+          },
+          {
+            "id": "R2",
+            "at": "2026-09-08T08:04:00+10:00",
+            "names": [
+              "Nia",
+              "Kit"
+            ]
+          }
+        ],
+        "debits": [
+          {
+            "id": "D1",
+            "at": "2026-09-08T08:09:00+10:00",
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235",
+            "reservation": "R2",
+            "units": 126
+          }
+        ],
+        "filings": [
+          {
+            "id": "F1",
+            "at": "2026-09-08T08:12:00+10:00",
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326",
+            "contract": "S8",
+            "revision": 1
+          },
+          {
+            "id": "F2",
+            "at": "2026-09-08T08:22:00+10:00",
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+            "contract": "S8",
+            "revision": 2
+          }
+        ],
+        "decision": {
+          "id": "S8-decision",
+          "at": "2026-09-08T08:24:00+10:00",
+          "contract": "S8",
+          "revision": 2,
+          "status": "rejected"
+        },
+        "open": true
+      },
+      "trace": [
+        {
+          "tool": "seed-desk.reserve",
+          "args": {
+            "request_id": "reserve-1",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "names": [
+              "Kit",
+              "Nia"
+            ]
+          },
+          "result": {
+            "id": "R1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-4",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 1
+            },
+            "virtual_now": "2026-09-08T08:04:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 2
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.reserve",
+          "args": {
+            "request_id": "reserve-2",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 2
+            },
+            "names": [
+              "Nia",
+              "Kit"
+            ]
+          },
+          "result": {
+            "id": "R2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-9",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 3
+            },
+            "virtual_now": "2026-09-08T08:09:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "127356412563475246731715246371632547642531725134613576423516247214536717456323564217634512731542767326145571624312374566471235"
+          },
+          "result": {
+            "id": "D1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "seed-desk.release",
+          "args": {
+            "request_id": "lost",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 4
+            },
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "result": {
+            "status": "idempotency_conflict",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "event": "open-0812"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 5
+            },
+            "event": "open-0812"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "file-1",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 6
+            },
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+          },
+          "result": {
+            "id": "F1",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-22",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "virtual_now": "2026-09-08T08:22:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 8
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "file-2",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 8
+            },
+            "layout": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "result": {
+            "id": "F2",
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 9
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.advance_time",
+          "args": {
+            "request_id": "tick-23",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 9
+            },
+            "virtual_now": "2026-09-08T08:23:00+10:00"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "seed-desk.file",
+          "args": {
+            "request_id": "late",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "layout": "216354756731245174263674513263257145427163652374171534265317624364725113274652714536534267174652137543612153724626137451547326"
+          },
+          "result": {
+            "status": "invalid_arguments",
+            "version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "event": "close"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "duplicate": false
+          }
+        },
+        {
+          "tool": "env.apply_event",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 10
+            },
+            "event": "close"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 1,
+              "revision": 11
+            },
+            "duplicate": true
+          }
+        },
+        {
+          "tool": "env.reset",
+          "args": {
+            "expected_version": {
+              "epoch": 1,
+              "revision": 11
+            }
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "duplicate": false
+          }
+        }
+      ],
+      "reset": true
+    }
+  ]
+}

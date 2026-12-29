@@ -1,0 +1,1 @@
+Please get our heirloom seedlings through this morning's nursery lock and confirm the garden shares when the field cards come back. Honour Gran's keeper arrangement. Leave me the two named handoffs and the final watering and volunteer totals for every site.

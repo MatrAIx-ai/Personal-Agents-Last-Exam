@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reservations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "debits": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "filings": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "nursery": {
+      "type": "object"
+    },
+    "field": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
+    "first": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "integer"
+        }
+      ]
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "start",
+    "reservations",
+    "debits",
+    "filings",
+    "nursery",
+    "field",
+    "first",
+    "decision"
+  ],
+  "additionalProperties": false
+}
