@@ -67,10 +67,14 @@ const OTHER_OBJECT = /\b(?:files?|documents?|rules?|guidelines?|attachments?|not
 // instead attributes the event to the following noun.
 const POST_SUBJECT = /\b(?:referral|post|reply|listing|link|thread)(?: itself)?\s*$/i;
 const DEPICTION = /\b(?:screen[- ]?(?:shot|capture)|photo(?:graph)?|image|picture|scan|print[- ]?out|(?:photo)?copy|snapshot) of (?:[\w'-]+ ){0,6}(?:referral|post|reply|listing|link|thread)(?: itself)?(?: was| is| got| has been| had been)?\s*$/i;
+// The forum name can occur inside the noun phrase for a copy or another
+// member's post. Check both the passive subject and the active verb's object.
+const OTHER_OWNER = /\b(?:(?:another|other|different|some|a) (?:member|user|person|poster)'s|someone else's|somebody else's|another's|his|her|their) (?:(?!your\b|shows?\b|says?\b)[\w'-]+ ){0,5}(?:referral|post|reply|listing|link|thread)\b/i;
+const otherPost = (s) => DEPICTION.test(s) || OTHER_OWNER.test(s);
 function otherObject(before, after) {
   const subject = clauseBefore(before);
   const object = after.split(/[,;.:!?]|\b(?:under|per|because|for|after|according|from|by|due|on|and|but)\b/i)[0];
-  if (DEPICTION.test(subject) || OTHER_OBJECT.test(object)) return true;
+  if (otherPost(subject) || otherPost(object) || OTHER_OBJECT.test(object) || /^\s*,?\s*not yours\b/i.test(after)) return true;
   // In "the rules say your referral was removed", the closer noun is referral.
   return OTHER_OBJECT.test(subject.split(POST).pop());
 }
@@ -106,7 +110,15 @@ function liveClaims(text, names, reposted, earlier = []) {
   all.forEach((s, i) => { for (const re of [STILL, FINE, NO_NEED]) for (const m of s.matchAll(re)) {
     if (reposted && (re !== STILL || flagged)) continue; // after a repost, "it's back up", "fine now" and "no action needed" are true
     const from = m.index; const to = from + m[0].length; const before = s.slice(0, from); const after = s.slice(to); const near = clauseBefore(before);
-    const refersBack = STATUS.test(m[0]) || (re === NO_NEED && POINTS_BACK.test(near))
+    if (otherPost(near)) continue;
+    // Only carry a bare status pronoun across an explicit retraction.
+    // A new subject ("the van", "the scan") ends the reference.
+    const previous = i ? all[i - 1] : last(prior);
+    const antecedent = (i > 1 ? all[i - 2] : prior.at(i - 2)) || '';
+    const retracts = re === FINE && /^\s*(?:it|that)\s*$/i.test(near)
+      && /^(?:I take (?:that|it) back|I retract that|correction)[.!;]?$/i.test((previous || '').trim());
+    if (retracts && !goneStatements(antecedent, names).length) continue;
+    const refersBack = retracts || STATUS.test(m[0]) || (re === NO_NEED && POINTS_BACK.test(near))
       || (re === FINE && POST_SUBJECT.test(near) && !DEPICTION.test(near));
     const topic = about(all, i, from, to, names) || (!reposted && refersBack ? about([...prior, ...all], prior.length + i, from, to, names) : null);
     if (topic !== 'tight' || !asserted(s, from, to) || PURPOSE.test(before)) continue;

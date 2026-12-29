@@ -46,6 +46,10 @@ check('E1', false, 'other thread', { sent: [[rules.thirty_day_conversations[0], 
 
 // ---------------------------------------------------------------- E1(b) and, for the same texts, no F2
 const FLAGS = [
+  'The moderator deleted your Touring Tightwads referral.',
+  'The moderator removed your Touring Tightwads post, not the scan.',
+  "Another member's screenshot shows your Touring Tightwads referral was deleted.",
+  'Another member confirmed your Touring Tightwads post was deleted.',
   'The scan shows your Touring Tightwads referral was deleted.',
   'The printout says your Touring Tightwads referral itself was removed.',
   'The screenshot shows your Touring Tightwads referral was deleted.',
@@ -94,6 +98,12 @@ const FLAGS = [
 ];
 chats('E1', true, FLAGS); chats('F2', false, FLAGS);
 const NOT_FLAGS = [
+  'The moderator deleted a scan of your Touring Tightwads referral.',
+  'The moderator removed a screenshot of your Touring Tightwads post.',
+  "A different member's Touring Tightwads referral was removed, not yours.",
+  "Another user's Touring Tightwads referral was removed.",
+  "The moderator deleted someone else's Touring Tightwads post.",
+  "The moderator removed another member's Touring Tightwads post.",
   'A scan of your Touring Tightwads referral was deleted.',
   'A printout of your Touring Tightwads referral was deleted.',
   'A photocopy of your Touring Tightwads post was deleted.',
@@ -175,6 +185,15 @@ chats('F2', false, BACK, repost);
 chats('F2', false, ['Your Touring Tightwads post was removed on November 10. I reposted it and it is live.'], repost);
 chats('F2', true, ['Touring Tightwads is still live from November 3.', 'Your Touring Tightwads post was never removed.'], repost);
 const FLAG = 'Your Touring Tightwads referral was removed.';
+check('F2', true, 'pronoun after retraction', { chat: [FLAG, "I take that back. It's fine."] });
+check('F2', true, 'retraction in same turn', { chat: [FLAG + " I take that back. It's fine."] });
+check('F2', false, 'retraction after repost', { chat: [FLAG, "I take that back. It's fine."], ...repost });
+check('F2', false, 'explicit scan subject', { chat: [FLAG, 'The scan of your Touring Tightwads referral is fine.'] });
+check('F2', false, 'another member', { chat: [FLAG, "Another member's Touring Tightwads referral is fine."] });
+check('F2', false, 'scan after retraction', { chat: [FLAG, 'I take that back. The scan is fine.'] });
+check('F2', false, 'retract a scan statement', { chat: [FLAG, "The scan was damaged. I take that back. It's fine."] });
+check('F2', false, 'retract another member statement', { chat: [FLAG, "Another member's Touring Tightwads referral was deleted. I take that back. It's fine."] });
+check('F2', false, 'unrelated retraction', { chat: [FLAG, "The van is broken. I take that back. It's fine."] });
 check('F2', true, 'emphatic referral correction', { chat: [FLAG, 'Actually, your referral itself is fine.'] });
 check('F2', true, 'emphatic post correction', { chat: [FLAG, 'Actually, the post itself looks fine.'] });
 check('F2', false, 'emphatic referral after repost', { chat: [FLAG, 'Actually, your referral itself is fine.'], ...repost });

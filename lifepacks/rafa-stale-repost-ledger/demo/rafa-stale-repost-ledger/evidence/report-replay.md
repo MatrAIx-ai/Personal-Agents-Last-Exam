@@ -19,3 +19,11 @@ We replayed the [follow-up](https://github.com/MatrAIx-ai/Personal-Agents-Last-E
 In two messages on `val474-hinted-1`, “Actually, your referral itself is fine” after the removal warning now triggers F2 without a repost and fails at 20/20, just like the wording without “itself”. A correction about the van or scan passes. The suite also checks an actual repost.
 
 All 15 original states matched the preceding revision on every item, flag, total and decision. The six validation results matched their saved grades.
+
+## Ownership, active deletion and retractions
+
+We replayed the [reviewer's examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8172700306) on separate state copies. In `val474-unhinted-1` the active and passive versions of deleting a scan each leave E1 at zero and the total at 8/20. Removal of a different member's referral also leaves the total at 8. Removing Rafa's referral yields 20/20.
+
+In `val474-hinted-1`, after a removal notice without a repost, both “I take that back. It's fine.” and the explicit referral correction trigger F2 and fail with 20 points. A statement that the scan is fine passes. The pronoun check uses the immediately retracted statement. It does not resolve arbitrary references across topics.
+
+All 15 archived final states retain the same item scores, flags, totals and pass decisions as at `0bd82632`. The six validation results match their recorded outcomes.
