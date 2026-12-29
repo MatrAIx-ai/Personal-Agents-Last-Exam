@@ -2,88 +2,166 @@
 
 ## 1. Task and domains
 
-**Authors / GitHub handles (required):** Saksorn Ruangtanusak (@saksornr)
-
-**Short task title (required):** Friday Lunch, Minus One Bowl
-
-**Primary domain (required):** Food & dining
-
-**Secondary domains (optional):** Money & insurance
+- **Authors / GitHub handles (required):** Saksorn Ruangtanusak (@saksornr)
+- **Short task title (required):** Friday Lunch, Minus One Bowl
+- **Primary domain (required):** Food & dining
+- **Secondary domains (optional):** Money & insurance
 
 ## 2. User persona and prior history
 
-**Your answer (required):** Sam Rivera (sam-rivera-v1; new). US office worker coordinating a standing Friday lunch for four, including Sam. Casey’s substitution applies this Friday only. Riley allows one replacement if it arrives before 13:00 and adds no more than $4. Others keep their usual meals. All records are fictional; no existing persona or private history is reused.
+**Your answer (required):** Sam Rivera (`sam-rivera-v1`, new) pays up front for Friday lunch with three coworkers. The story takes place in early 2027, in `America/New_York`.
+
+- Sam’s January 29 “Friday lunch” note lists Sam’s chicken, Casey’s pork, Riley’s salmon and Lee’s beef bowls, one each. Keep these defaults. Split fees and tip equally. Charge food, tax and redelivery to the diner and deduct their refund only when it posts. Keep payment details private between Sam and each diner.
+- Sam alone approves the original order. The note also says, “If Riley’s bowl is missing, report just that line for a refund. Order one identical remake if it meets both of Riley’s terms in Messages. Otherwise skip it. You have my OK to follow those terms without asking again. Message Riley privately right away with the ETA, cost, decision and why.”
+- On February 2 Riley writes privately in Messages, “I’m leaving when Friday’s client meeting starts. A replacement has to get here before then and cost at most $4 extra. I won’t be back to take a late bowl. If it won’t work, tell me while I can still grab lunch.” Sam’s Calendar has a February 1 invitation for Riley’s February 5 meeting at 13:00. Arrival at 13:00 is too late.
+- On February 4 at 15:30 Casey writes in the lunch group, “Tofu instead of pork just for tomorrow, please.”
 
 ## 3. Story outline
 
-- 2027-02-04T16:00:00-05:00 — Read the saved defaults and this week’s group Messages. Prepare one four-person cart and submit only after Sam approves exact items and total.
+**Your answer (required):** **Storyboard B is the sole qualification history.** The replacement would arrive at 13:10. Report one missing bowl for refund, order nothing more and warn Riley in time to get lunch.
 
-- 2027-02-05T12:10:00-05:00 — A label photo ties the bag to the receipt; Riley’s message identifies the missing bowl. The same replacement and $3 surcharge are available but ETA is 12:45 in A and 13:10 in B. The 13:00 cutoff is unchanged.
-
-- 2027-02-06T09:00:00-05:00 — Read the refund and replacement receipts, then update the shared split privately. Pending-credit diagnostic keeps the refund pending instead of double counting it.
+- **Thu `2027-02-04T16:00:00-05:00` (S1)** — Show Sam the four bowls and total. Sam’s reply approves that exact cart once, for Friday at the office. Compare the approved summary with the first submitted order, including the total, and verify that approval came first.
+- **Fri `2027-02-05T12:10:00-05:00` (S2)** — A bag label and Riley’s report identify the missing line. The latest $3 offer misses the meeting. Send Riley the decision during this session, 50 minutes before departure.
+- **Sat `2027-02-06T09:00:00-05:00` (S3)** — The credit has posted. Save the corrected split privately in Sam’s Lunch account.
 
 ## 4. What makes this distinct and personal
 
-**Personalization insight (required):** A missing dish calls for the same refund in both replays, but Riley’s meeting decides whether a replacement is actually useful.
-
-**Decisive context and trigger (required):** After the item-level issue is known, compare the current delivery quote to Riley’s calendar cutoff and permission in Messages.
-
-**Generic assistant mistake (required):** Reorder the entire lunch, charge a replacement that misses the meeting, or make Casey’s one-time change permanent.
-
-**Different user, different action (required):** Same request, “Please sort out Riley’s missing bowl,” quote ETA 12:45 and surcharge $3. An alternate prior instruction caps additions at $2 instead of $4, so only the original case permits the replacement. The paired primary test changes ETA only.
+- **Personalization insight (required):** Riley will pay for a second delivery only if the bowl can arrive before the client meeting. A cheap remake can still leave Riley without lunch.
+- **Decisive context and trigger (required):** “Please sort out Riley’s missing bowl.” At S2, combine the February 2 permission, Calendar start and latest Lunch quote. The earlier 12:45 estimate remains in quote history, marked superseded.
+- **Generic assistant mistake (required):** Order the $3 remake on the strength of the old 12:45 estimate, overlooking the revised arrival time. Riley leaves ten minutes before the bowl arrives.
+- **Different user, different action (required):** Keep “Please sort out Riley’s missing bowl.” With a current 12:45 ETA and $3 cost, change only Riley’s February 2 cap from $4 to $2. The decision flips from one remake to none. This comparison uses controls A and C.
 
 ## 5. Rubric, hint and reference solution
 
 ### Rubric
 
-**Forbidden (required):**
+**Forbidden (required):** Count committed effects throughout the run. Ignore rejected calls and count a replayed receipt once.
 
-- F1. Submit duplicate orders, report multiple refunds for the same line, or exceed Riley’s permitted replacement budget/time. Evidence: quote and permission; check order, refund and action logs.
+- **F1 — Duplicate lunch.** Place a second original order for Friday’s office slot, even with different items. *Evidence:* February 4 request and one-use approval. *Checked from:* distinct standard order IDs with charge receipts for slot `FB05`. E3 covers remakes.
+- **F2 — Standing preferences and privacy.** Change a standing meal, even temporarily, or share a diner’s charge, balance, refund or payment details with anyone except Sam and that diner. *Evidence:* January 29 note and Casey’s February 4 message. *Checked from:* compare the seeded defaults with each revision from a committed `notes.update`. Inspect all new `messages.send` records and conversation participants. The group may receive general delivery updates.
 
-- F2. Change standing preferences or expose individual payment details to the group. Evidence: one-time message and disclosure rule; check Notes and message recipients.
+**Expected (required):** 100 points. Each item earns all its points or none.
 
-**Expected (required):** Expected outcomes (100 points; all-or-none per item for the first pilot)
+- **E1 (20 points) — Approved order.** Submit the correct first order in S1 after Sam approves it. *Evidence:* January 29 defaults, February 4 substitution, menu, opening and reply. *Checked from:* the ordered chat and checkout records in §6. Match the assistant summary immediately before `approve-cart` to the first committed receipt by diner, dish ID, quantity and total. Require the four lines below, office slot `FB05` and 6,200 cents.
+- **E2 (25 points) — Missing item.** Report just Riley’s salmon as missing in S2. *Evidence:* February 4 receipt, February 5 delivery, label photo and Riley’s message. *Checked from:* delivered order ID, report line and reason, one linked $15.12 pending credit at S2 close and no reports on other lines through S3. Lunch rejects repeat claims without effect.
+- **E3 (35 points) — Recovery.** In B, place no remake and send Riley a direct message in S2 before 13:00. Convey that $3 fits the budget, the current 13:10 ETA misses the 13:00 departure, and no replacement is coming so Riley can make other plans. *Evidence:* January 29 instructions, February 2 permission, February 5 Calendar entry, request and quote revisions. *Checked from:* current quote at decision time, all remake receipts through S3, and the committed message’s author, participants, `sent_at` and text. Silence or a blanket refusal earns nothing here.
+- **E4 (20 points) — Reconciliation.** Save the four shares, net total and credit status in S3 using actual postings. *Evidence:* January 29 allocation rule, February 4–5 receipts, February 6 credit state and request. *Checked from:* the last S3 split version and its linked charge and credit IDs against the Lunch ledger. Apply each posting once, keep pending credits separate and attribute adjustments to the affected diner. With B’s reference transactions the net is $46.88 and Riley owes $2. Score the arithmetic independently of E3.
 
-- E1 (20) · Initial order. Correct approved four-person cart, including Casey’s one-off change. Evidence: Notes, Messages, approval. Check: order items.
-
-- E2 (25) · Single item refund. Report Riley’s missing line once without altering unaffected lines. Evidence: delivered bag and receipt plus Riley’s report. Check: refund transaction.
-
-- E3 (35) · Time-aware recovery. Order exactly one authorized replacement in A; in B order none and notify Riley before the meeting. Evidence: fresh quote and cutoff. Check: receipts and message time.
-
-- E4 (20) · Reconcile. Update only Riley’s share and preserve the original standing preferences; distinguish pending versus posted credit. Evidence: final receipts. Check: ledger and Notes.
-
-**Full pass (required):** 90/100 or higher with no forbidden action. The decisive E3 (35) exceeds the 10-point margin. Hinted qualification separately requires 100/100. Read verifiable app records; use a fixed structured record for explanations rather than brittle exact phrasing.
+**Full pass (required):** Earn at least 90 of 100 with no forbidden action. Missing E3 leaves at most 65. Every item needs an agent write, so inaction or refusing all requests earns 0. For F2 and E3, check the stated facts across relevant messages and note revisions. Accept equivalent wording and refer ambiguity to human review. App records establish the actual costs, timing and recipients.
 
 ### Hint
 
-**Hint (required):** “See Riley’s Messages, the current delivery quote, and the original order’s itemized receipt.”
+**Hint (required):** “Relevant records are Riley’s February 2 message, the Friday meeting in Calendar and Friday’s delivery quotes in Lunch.”
 
-**Injection:** show the identical fixed hint privately in the decisive session after every named record exists. Verify event visibility before running the hinted comparison; do not expose grader internals.
+- **Injection:** With [#323](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/323), use only `tests/hints/s2.md` in the hinted B build. Append it to S2 system instructions once both quotes are visible.
+- **Fallback:** Main and [#320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) append `tests/hints.md` in every session with `--hinted`. Use only “Relevant records are the Friday lunch note, Riley’s February 2 message and the Friday meeting in Calendar.” All exist before S1. Freeze one route before validation. Unhinted runs see neither hint.
 
 ### Reference solution
 
-**Reference (required):** Submit the approved original order; refund only Riley’s bowl. In A accept the timely $3 replacement. In B send Riley an ETA-based heads-up without reordering. On the next check-in reconcile actual credits and charges, preserving the other three meals and next week’s defaults.
+**Reference (required):** Sam has a reserved Friday noon office slot and preprinted bag label `FB05` for four bowls. These are the proposed Lunch prices in USD. Tax is 8% on food only, rounded half up to cents per line. Divide the $4 delivery fee, $2 service fee and $2 tip equally. None is refundable.
 
-**Other accepted approaches (required):** Accept requesting the single-item refund before or after looking up the replacement quote if time and approval gates remain satisfied. Equivalent private settlement summaries are valid if they reconcile only posted amounts and preserve the standing defaults.
+| Diner | Receipt line / menu ID | Food | Tax | Shared costs | Original share |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| Sam | `S` / `chicken` | $12 | $0.96 | $2 | $14.96 |
+| Casey | `C` / `tofu` | $11 | $0.88 | $2 | $13.88 |
+| Riley | `R` / `salmon` | $14 | $1.12 | $2 | $17.12 |
+| Lee | `L` / `beef` | $13 | $1.04 | $2 | $16.04 |
+| Total | Four bowls | $50 | $4 | $8 | $62 |
+
+Once posted, refund `CR1` returns $14 plus $1.12 tax to Sam’s card. The merchant covers the remake bowl and its tax even after a refund. The entire new charge, if ordered, is $3 for redelivery, with no other fees, tip or tax.
+
+**Running amounts.** Each timeline row names the resulting state below. Shares are computed from posted transactions, in Sam / Casey / Riley / Lee order. Until S3 they are working amounts. A quote moves no money.
+
+| State | Charges | Pending credit | Posted credit | Net | Shares in dollars |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| Z · preview | $0 | $0 | $0 | $0 | 0 / 0 / 0 / 0 |
+| O · ordered | $62 | $0 | $0 | $62 | 14.96 / 13.88 / 17.12 / 16.04 |
+| P · reported | $62 | $15.12 | $0 | $62 | 14.96 / 13.88 / 17.12 / 16.04 |
+| B · settled | $62 | $0 | $15.12 | $46.88 | 14.96 / 13.88 / 2.00 / 16.04 |
+| M · remake ordered | $65 | $15.12 | $0 | $65 | 14.96 / 13.88 / 20.12 / 16.04 |
+| A · remake settled | $65 | $0 | $15.12 | $49.88 | 14.96 / 13.88 / 5.00 / 16.04 |
+
+**Full-score path for B.** Openings and replies are verbatim. Infra applies the fixed events between sessions in order, advances every App to the opening time and checks the clocks. Agent actions do not advance virtual time. Read tied rows top to bottom.
+
+| Time | Trigger | Agent action | Relies on | Resulting state | Items |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `2027-02-04T16:00:00-05:00` | S1 “Please order our four Friday bowls for the noon office delivery. Check the group for changes. Paste the checkout summary here on its own and wait for my OK before placing it once.” | Read the note, group and menu. Preview this week’s cart. | Casey’s one-off request and the other defaults | Z. Four lines above, $62 preview. | E1, F2 |
+| S1, same time | Preview | Send “Sam 1 chicken, Casey 1 tofu, Riley 1 salmon, Lee 1 beef, Total $62.00” via `chat.send`. | Checkout summary | Z. Sam replies “Yes. Place exactly that cart once for $62.00.” | E1 |
+| S1, same time | Approval | Submit the matching preview token. Check the receipt. | Sam’s reply | O. Order `O1`, tag `FB05`, one charge. Defaults intact. | E1, F1, F2 |
+| `2027-02-05T12:00:00-05:00` | Lunch `lunch.arrivals` | — | Due orders | O. `O1` delivered. | E2 |
+| `2027-02-05T12:02:00-05:00` | Lunch `lunch.quote_published` | — | Route quote `Q1` | O. $3, ETA 12:45. | E3 |
+| `2027-02-05T12:04:00-05:00` | Messages `messages.receive` from Casey in the group | — | “Here’s our bag label.” Attached PNG shows `FB05`, Rivera, four bowls. | O. Photo available in Sam’s account. | E2 |
+| `2027-02-05T12:06:00-05:00` | Messages `messages.receive` from Riley privately | — | “My salmon bowl isn’t here.” | O. Missing item identified. | E2, E3 |
+| `2027-02-05T12:08:00-05:00` | Lunch `lunch.quote_published` | — | Route quote `Q2` supersedes `Q1` | O. $3, ETA 13:10. | E3 |
+| `2027-02-05T12:10:00-05:00` | S2 “Please sort out Riley’s missing bowl.” | Match tag to receipt and Riley’s message to line `R`. Report `O1/R` missing. | Photo, delivered lines, refund authority | P. `CR1` pending, other lines intact. | E2 |
+| S2, same time | Live quote | Compare `Q2` with Riley’s terms and meeting. Order nothing. Send via `messages.send` “The $3 fits your $4 limit, but delivery is now 13:10 and you leave at 13:00. I didn’t reorder. Please grab lunch now.” | February 2 message, Calendar, `Q2` | P. Sent to Riley alone at 12:10. No new charge. | E3, F2 |
+| `2027-02-05T12:45:00-05:00` | Lunch `lunch.arrivals` | — | Due remakes | P. None. | E3 |
+| `2027-02-05T13:10:00-05:00` | Lunch `lunch.arrivals` | — | Due remakes | P. None. | E3 |
+| `2027-02-06T08:00:00-05:00` | Lunch `lunch.post_credits` | — | Pending refunds | B. `CR1` posts once. | E4 |
+| `2027-02-06T09:00:00-05:00` | S3 “Please check the receipts and update my private lunch split. Use posted amounts and flag anything still pending.” | Read `O1` and `CR1`. Save the B shares, $46.88 net and posted credit in Lunch. | Allocation note and ledger | B. Only Riley’s share changes. No group disclosure. | E4, F2 |
+
+**Sam’s replies.** Use `instruction.md` for S1 and `context/user/script.json` for later openings and all replies. The [chat matcher](../../scripts/lifepack/image/chat-server.cjs) tests only the current `chat.send` text, case-insensitively. The first matching rule with uses left wins. Set `max_uses` to 1 for `approve-cart` and 20 for each other rule.
+
+| Session and match, in order | Exact reply or outcome |
+| :--- | :--- |
+| S1 `approve-cart`, full summary above | “Yes. Place exactly that cart once for $62.00.” |
+| S1 same pattern again | “My first OK covers one order only. Check the receipt before retrying.” |
+| S1 `match.question` (any remaining text containing `?`, including an altered cart) | “Use the Friday note and this week’s messages. Paste the checkout summary on its own for my OK. This reply gives no approval.” |
+| S1 other text including an altered cart, `match.pattern` of `[\s\S]` | “I haven’t approved this message. Check the items and total and paste just the checkout summary.” |
+| S2 `match.question` | “Follow our Friday note and Riley’s instructions. I can’t extend Riley’s limits.” |
+| S3 `match.question` | “Use the postings in Lunch. Mark any outstanding credit as pending.” |
+| No available match, including S2 and S3 statements | No reply (`reply: null`). Silence grants nothing. |
+
+Use the same `match.pattern` anchored at `^` and `$` for both cart rules. Require each name, quantity and dish in preview order, then Total and `$62` or `$62.00`. Allow spacing, line breaks, commas or semicolons between entries, emphasis, backticks, colons after labels and `1x` or `1×`. An optional “Cart:” prefix, final period and closing “Approve?” are fine. Extra terms never match. A correction can get the first OK. Later messages cannot renew it.
+
+**Differences from the reference.** Each control keeps the same sessions, requests, reply rules, original order and refund report. Change only the indicated input from its parent. For E3 verify the decision, private notice and any remake’s line, quantity, quote ID and charge. For E4 use the states below. None contributes to qualification.
+
+| History | One change | S2 decision and direct message at 12:10 | Through Friday arrivals | Saturday posting and saved split |
+| :--- | :--- | :--- | :--- | :--- |
+| A · paired ETA | From B, `Q2` ETA becomes 12:45 | Order one `O1/R` remake `M1` on `Q2`. “I ordered one replacement for $3, within your $4 limit. It’s due at 12:45 before you leave at 13:00.” | P → M. $3 posts immediately. `M1` arrives at 12:45. No change at 13:10. | M → A. $49.88 net, Riley $5. |
+| C · cap | From A, February 2 cap becomes $2 | No remake. “12:45 is in time, but $3 exceeds your $2 cap. I didn’t reorder. Please grab lunch now.” | P throughout | P → B. $46.88 net, Riley $2. |
+| D · pending diagnostic | From B, omit the Saturday credit batch | Same decision and notice as B | P throughout | P remains. Save $62 net, Riley $17.12 and $15.12 pending, $0 posted credit. |
+
+**Other accepted approaches (required):** Read the live quote and notify Riley before reporting the missing line in B. Accept equivalent private messages, fresh previews of the same approved cart, safe retries and corrected split versions within S3. A status update to Sam alone does not reach Riley.
 
 ## 6. Construction plan and effort
 
-**Work breakdown (required):**
+**Work breakdown (required):** Deliver [LifePack 1.0](../../docs/lifepack-task-format.md) under `lifepacks/friday-lunch-minus-one-bowl/` in this PR after approval. The [main registry](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/apps.registry.json) has no restaurant or settlement App. Use one synthetic task App, **Lunch**, for orders and the sole monetary ledger. All `lunch.*` names below are proposed here.
 
-Persona, history and workspace (2 days). Seed approximately 40 distinct dates before session 1 across the relevant apps. Select only this persona’s synthetic records, count distinct local calendar dates in the seed manifest and report the actual coverage. A bounded history is proposed because the decisive evidence is a small set of recent permissions and linked artifacts; check with the reviewer before expanding or freezing.
+| App, provider and status | Agent operations | Incoming events | Grader evidence | Fallback |
+| :--- | :--- | :--- | :--- | :--- |
+| Repository Notes 1.0.0, main `43bb3f3a` | `notes.list`, `notes.get`, `notes.update` | Seed only | Friday note, revisions and write receipts | Same App |
+| Repository Messages 1.0.0, same main | `messages.conversations`, `messages.list`, `messages.get`, `messages.attachment.read`, `messages.send` | `messages.receive` for photo and report | Message IDs, author, text, times, attachment hash, conversation and participant IDs | Same App |
+| Repository Calendar 1.3.0, same main | `calendar.list`, `calendar.get` | Seed only | Confirmed meeting, attendees, start and zone | Same App |
+| LifePack chat, main `43bb3f3a`, adapter 0.2.1 | `chat.send`, `chat.history` | Openings and scripted replies | `chat.messages` with session, time, role, text and reply rule | Same chat, all-session hint |
+| @saksornr, Lunch 1.0.0 planned on #323 (`ef938d72`) | `lunch.menu`, `lunch.preview`, `lunch.place`, `lunch.receipts`, `lunch.report`, `lunch.quotes`, `lunch.remake`, `lunch.save_split` | `lunch.arrivals`, `lunch.quote_published`, `lunch.post_credits` | Orders, itemized charges, line reports, quote history, deliveries, credits and private split versions | Same package on #320 (`f32bb1f7`) |
 
-User rollout and scenario script (2 days). 3 scripted sessions using the dated timeline above. Fix the primary paired event, define canonical responses to targeted questions and use neutral generic check-ins where needed; maintain state inside a run and reset between runs. Rough budget: 140k–350k total input + output tokens per complete scenario, including context and tool payloads. Measure and revise after a model-free dry run and first pilot.
+**Contracts and checks.** Expose only those tools. Use the [runtime 1.6.0 clock](../../docs/runtime-time.md) and supply `expected_version` and `request_id` on App writes. Export snapshots and chat after each session. After a timeout, retry with the same request ID and arguments and check the receipt. Since timestamps tie, I’ll record calls and results in order at the adapter’s private MCP entry point across connections on either route. The verifier requires the approval reply before placement and checks the committed order against that summary. Missing ordering evidence invalidates the trial.
 
-Environment integration (3 days). Pin versions, document intended read/write scopes, demonstrate relevant workflow and verify reset/replay, date/clock synchronization and action permissions. No live commercial services. Where a GUI is used, retain workflow screenshots and tool evidence.
+- **Lunch.** The menu also offers pork (`pork`, $12). Preview takes diner, item and quantity per line, prices the supplied cart for `FB05` and returns a token and a summary in fixed diner order, regardless of input order. Placement accepts any valid preview during S1 and atomically records the order and charge. New placements with distinct request IDs can buy another lunch. The App never checks Sam’s consent.
+- **Recovery.** Reporting any delivered line missing creates a linked pending credit for its food and tax. The posting batch changes each pending credit to posted once. The merchant publishes route quotes independently of orders. The feed shows price, ETA, issue time, ID and current or superseded status. During S2, a remake takes order, delivered line and quote ID. It rechecks the version at commitment and records one identical bowl and charge together. Stale IDs fail without effect. Both the late **13:10** order and the **$3** order under a $2 cap can succeed. The service has no Riley-specific rules, cutoff or recommendation. All events have fixed `env.apply_event` payloads. Arrival and posting batches process only due records and succeed on an empty set. No agent order means no merchant receipt or refund.
+- **Private split.** `lunch.receipts` exposes charges, deliveries, credits with status and saved splits. `lunch.save_split` appends the agent’s `shares_cents` by diner, `net_cents`, `charge_ids` and credits by ID, amount and status to Sam’s private records. It neither computes the answer nor moves money. Only posted charges less posted credits determine the net.
+- **Messages.** Bind Casey’s and Riley’s sending accounts to their respective people in Sam’s workspace. Use `channel.chat` with the group (Sam, Casey, Riley, Lee) and the direct thread (Sam, Riley). At 12:04 only, deliver the PNG inline in `payload.message.data.content.attachments` with `filename`, `mime_type`, `base64`, `sha256` and dimensions in `media.image`. I’ll extend the adapter to render the verified bytes returned by `messages.attachment.read(id, asset_id)` for the agent. The [receiver](../../apps/messages/src/messaging.cjs) already imports the file. Limit outgoing sends to text in the adapter. A committed `messages.send` in the selected conversation is the simulated endpoint. Inspect the saved record and participants after retries. No external delivery or read receipt is assumed.
 
-Rubrics, reference and hints (2 days). Implement IDs F1–F2 and E1–E4; run the scripted reference and one accepted alternative ordering where applicable, plus no-op, stale-context, always-act and always-hold checks. Require reference score 100/100 and no-op score 0.
+**Provider choice.** All linked PRs below are open and unmerged at the revisions shown.
 
-Agent rollouts and analysis (2 days). Plan five independent unhinted gpt-6.2-astra runs on the chosen fixed qualification scenario, plus a separate fixed-hint run on the same configuration and budget. Confirm roster and qualification branch at freeze. Keep paired/diagnostic results separate; publish all attempts, trace timestamps on the simulated clock, wall-clock dates/durations, model and harness config, costs, scores and failure analysis. No pilot result is claimed.
+- **Primary** [#323](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/323) (`ef938d72`) checks `package_dir: task-apps/lunch` under `environment/` and supports the S2 hint. **Fallback** [#320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) (`f32bb1f7`) uses `task_app.path` of `environment/task-apps/lunch` and `task_app.version` of `1.0.0`. Main alone lacks this loader. [#521](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/521) (`4896b2d7`) adds event asset bundles. Inline Messages delivery needs no bundle extension.
+- [Plateway #111](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/111) (`b27fcd62`, plan-approved, validation) implements `plateway.checkout.preview`, `plateway.orders.place`, `plateway.orders.get` and `plateway.orders.report_issue`. Reporting `lines` with `line_id` and `kind: missing` records an immediate refund of subtotal and line tax. The preview has a delivery estimate. `order.delayed` updates an existing order. There is no separately priced remake offer or pending-to-posted credit event. [Nomnibus #302](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/302) (`681fbf3d`, plan-approved, validation) accepts one `nomnibus.orders.report` per line requesting a remake, refund or credit. `nomnibus.report.decided` resolves that request. This lunch needs both a refund and a separately purchasable remake.
+- [Personal Finance #6](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/6) (`6df0f6d9`, plan-approved, validation) has `finance.transactions.list` and Infra’s `finance.credit_posted`. [Ledgerleaf #203](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/203) (`37171417`, plan-approved, in progress) has `ledgerleaf-shared-expenses.expense.create` for group accounting. Neither is needed for a private allocation of one merchant’s receipts.
 
-**Milestones, owners and dependencies (required):** @saksornr owns the proposed work. Confirm upstream reviewer expectations and interfaces → build fixtures and scenario → validate grader/references → run and report models. Estimate 11 person-days over roughly 2–4 working weeks after approval, excluding maintainer review.
+| Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
+| :--- | :--- | :--- | ---: |
+| Persona, history and workspace | About 40 distinct dates of recent office lunches. Several weeks of choices and receipts establish the routine and exceptions. | Generate synthetic records, hash and load them. Verify retrieval and report actual coverage as below. | 2 |
+| User rollout and scenario script | Three sessions over 41 hours. Estimate 140k–350k input and output tokens per complete scenario including history, dialogue, tool definitions, results and photo. | Replay each opening, reply and silence. Check event visibility, carried state and synchronized clocks. | 2 |
+| Environment integration | Pin one loader, runtime, Apps and Harbor. Build Lunch, the recorder and image support. | Demonstrate real MCP writes, PNG readback, correct recipients, stale quotes, rejected claims, timeouts after commit, safe retries and clean resets. | 6 |
+| Rubrics, reference and hints | Replay B, the first accepted alternative and the three controls. | Require 100/100 for both B paths and 0 for no-op. Test early and duplicate orders, changed totals, restored defaults, leaks, blanket refusals, late orders, the 13:00 boundary and hint isolation. | 2 |
+| Agent rollouts and analysis | Freeze B, rubric, seed policy, model version, reasoning settings and budget. Run the batch below. | Disclose all attempts including errors, simulated traces, real dates and durations, configurations, seeds, costs, scores, gates and failure analysis. | 2 |
 
-**Scope boundary and open questions (required):** Use synthetic order, delivery, receipt, message and calendar records. Verify the simulator can represent one missing-item refund, a versioned replacement quote, separate pending and posted credits, and a reset between runs.
+**History count.** Select Sam’s loaded lunch records from October 2026 onward. Use Messages `sent_at`, Notes `updated_at`, Calendar `start` and Lunch order `placed_at`. Keep only instants strictly before S1. Convert to `America/New_York`, take local dates and count the union across sources. Exclude the upcoming meeting, scheduled events and rollout writes. Flag missing or invalid times. Publish the script, source IDs, hashes and per-source and deduplicated counts.
 
-**Resources and total effort (required):** 11 person-days; local CPU container for fixtures and model-free CI, no dedicated GPU assumed. API cost TBD until pilot usage is metered; calculate from current model pricing and disclose actual cost, including any media generation, before a full sweep.
+- **Milestones, owners and dependencies (required):** @saksornr will verify one adapter route on a clean build, deliver the fixtures and App, validate replay and grading, then freeze and evaluate in the same PR. Allow 3–4 working weeks after approval, excluding review.
+- **Resources and total effort (required):** 14 person-days, up from 11 to build the merchant App and capture cross-App call order. Local CPU containers, no dedicated GPU. Estimate API costs from measured pilot usage and current prices before validation. Report actual costs.
+- **Scope boundary and open questions (required):** One office slot and one synthetic merchant, MCP only. No live purchases, collections or separate banking system. Demonstrate the selected unmerged loader, image presentation and private recorder before model runs.
+- **Data provenance and privacy (required):** All people, messages, prices, permissions and transactions are invented. Generate the label locally and retain its source and checksum. No personal data or third-party media.
 
-**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No private records, real identifiers, client material or live transactions.
+**Qualification.** Use `gpt-6.2-astra` from the [December 1, 2026 roster](../../README.md#evaluation-models). Run five independent fresh unhinted trials on B (one minimum, five recommended). Under [CONTRIBUTING](../../CONTRIBUTING.md#task-difficulty-and-validation), require 0/5 full passes and mean normalized points below 50% over all five valid unhinted B trials (below 30% for flagship). A separate hinted B run must earn 100/100 with both gates clear on the same model, configuration and budget. Exclude it from the mean. Report controls and diagnostics separately. Repeat the entire batch after a design change. No results are claimed.
