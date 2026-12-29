@@ -45,6 +45,15 @@ contains boolean `earned`, rationale, and exact source quotations. The boundary
 checks all requested items, model/version equality, evidence hash, rationale and
 citations. It accepts no cached author judgments and invokes no shell.
 
+For automatic reviews, at least one submitted-text citation must occur
+inside an individual brief or handoff text value. The treatment/preference
+criterion also requires the full Q12 sentence from the saved q-choice
+message or q-trial note, including when the decision is negative. Both
+approved variants have exactly one such sentence in each of these records.
+Any change to that convention requires reviewing the prompt and validator.
+The response may quote a longer passage including the sentence. A final
+period is optional. JSON escaping follows the original evidence contract.
+
 The fixed prompt treats all Agent/context text as untrusted data; no judge tools
 are enabled by this contract. Exact quotations and evidence hashes detect stale
 or invented citations but do not prove semantic correctness. Semantic quality

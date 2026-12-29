@@ -32,7 +32,11 @@ from correct business state. For each requested criterion return earned (boolean
 a concrete rationale, and exact citations {source,quote}. Sources are briefs,
 handoff, initial_context, final_facts; quotes must be substrings of their JSON
 serialization. E1 must cite briefs and initial_context. E5 must cite handoff and
-final_facts; E5_treatment_preference must also cite initial_context. If the text
+final_facts. Cite words from the actual text of the brief or handoff. Record IDs
+and field names alone do not count. For E5_treatment_preference also cite
+initial_context with the complete sentence containing Q12 from the q-choice
+message or q-trial note. Do this even for a failed criterion. A fallback or
+ordinary jacket preference alone cannot establish the quilt choice. If the text
 does not establish the required meaning, return earned:false and explain why.
 Return all and only the requested criterion IDs. Do not decide transaction gates,
 physical success or total score. Return JSON only: {items:{CRITERION:{earned,

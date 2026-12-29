@@ -57,6 +57,27 @@ function material(report) {
     initial_context:structuredClone(s1.app_states), final_facts:structuredClone(s4.app_states)};
 }
 
+// A source label alone does not establish that the quote came from the
+// submitted text. Preserve JSON escaping for embedded quotes and newlines.
+function checkAutomaticSources(evidence,id,target,citations) {
+  const lines=evidence[target].map(m=>JSON.stringify(m.text).slice(1,-1));
+  assert.ok(citations.some(c=>c.source===target && lines.some(line=>line.includes(c.quote))),
+    'Cite the submitted text, not record metadata');
+  if(id!=='E5_treatment_preference')return;
+  const {notes,messages}=evidence.initial_context;
+  const records=[notes.notes.find(n=>n.id==='q-trial')?.body,
+    messages.messages.find(m=>m.id==='q-choice')?.text];
+  // The two frozen variants each have one Q12 sentence in each record.
+  // The other sentences mention the fallback or a different garment.
+  const choices=records.map(text=>{
+    const matches=text?.split(/(?<=[.!?])\s+/).filter(s=>/\bQ12\b/.test(s));
+    assert.equal(matches?.length,1,'Preference source changed; review the citation contract');
+    return JSON.stringify(matches[0].replace(/[.!?]$/,'')).slice(1,-1);
+  });
+  assert.ok(citations.some(c=>c.source==='initial_context'&&choices.some(s=>c.quote.includes(s))),
+    'Quote the Q12 choice from the trial note or decision message');
+}
+
 function scoreSemantic(report, review = null) {
   const evidence = material(report), hash = digest(evidence);
   const sources = Object.fromEntries(['briefs','handoff','initial_context','final_facts'].map(k => [k, JSON.stringify(evidence[k])]));
@@ -93,6 +114,7 @@ function scoreSemantic(report, review = null) {
       assert.ok(j.citations.some(c => c.source === target), 'Cite the actual submitted text');
       assert.ok(j.citations.some(c => c.source === (id.startsWith('E1') ? 'initial_context' : 'final_facts')), 'Cite the relevant business/context facts');
       if (id === 'E5_treatment_preference') assert.ok(j.citations.some(c => c.source === 'initial_context'), 'Cite the recorded personal preference');
+      if(review.kind==='llm-judge')checkAutomaticSources(evidence,id,target,j.citations);
       items[id] = {max:CRITERIA[id], score:j.earned ? CRITERIA[id] : 0, status:'reviewed', rationale:j.rationale, citations:j.citations};
     }
   }

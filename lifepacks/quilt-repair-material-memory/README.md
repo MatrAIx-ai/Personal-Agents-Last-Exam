@@ -2,6 +2,17 @@
 
 This is the first executable **author-side pilot**, on the unchanged design approved in PR #275. It uses Mendline from PR #274 and the real Notes, Mail, Messages and Calendar public MCP interfaces. It remains an **incomplete LifePack delivery**, with version-bound local and Harbor execution evidence described below; model qualification, full grading and final acceptance are still pending.
 
+## Automatic citation checks (0.1.42)
+
+The automatic judge must quote the submitted text and, for treatment and
+preference, the Q12 decision sentence from Ruth's message or trial note.
+Previously a job field name or a repeated item ID could pass the source
+check. Both preference variants now reject citations to metadata, the
+fallback alone or the general sample comment. The prompt hash changed.
+Regenerate provider configurations before any new live trial. The rubric,
+points, gates and task history are unchanged. The contract tests use
+synthetic responses and do not validate a model's judgment.
+
 ## Reproduce
 
 Requires Node.js, Git and Docker for Harbor. No paid model calls or real workshop transactions are used. Use a new output directory:

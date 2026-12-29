@@ -22,8 +22,22 @@ for (const [name, f] of Object.entries(files)) {
 const get = name => files[name].data;
 const built = get('build-manifest.json');
 assert.equal(built.package_version, '0.1.37');
+// Preserve the exact 0.1.37 pins independently of the 0.1.42 citation changes.
+const revisions = {
+  [tests + 'semantic-score.cjs']: [
+    '6598d2aa0bdfde8b62ffda30e6d5f79680c45029dbb41803f983717262b608f3',
+    'ccd8eb0de992c5146595a1f928c9a4f15ab4b6d5f85b0da77a67f3ea1f534696'],
+  [tests + 'semantic-judge-prompt.md']: [
+    'fd523b592f383126fb8a7c0244ca20a1a5145d44b51ecde0507f291a93907278',
+    'fd17c761402cb41b3c9c2c05725de8a6c689f2b20e07a1ff466dee514aec46db']
+};
+function checkSource(name, archived) {
+  const [oldHash, currentHash] = revisions[name] ?? [archived, archived];
+  assert.equal(archived, oldHash, name);
+  assert.equal(hash(read(name)), currentHash, name);
+}
 for (const [name, sha] of Object.entries(built.files)) {
-  if (name.startsWith('tasks/') && !name.endsWith('.md') && !name.endsWith('.test.cjs')) assert.equal(hash(read(name)), sha, name);
+  if (name.startsWith('tasks/') && !name.endsWith('.md') && !name.endsWith('.test.cjs')) checkSource(name, sha);
 }
 const prep = get('judge-preparation.json');
 const config = get('tests/automatic-judge-config.json');
@@ -39,7 +53,7 @@ assert.equal(config.node_version, summary.node);
 assert.equal(config.provider_sha256, prep.verifier_source_sha256['openai-judge-provider.cjs']);
 assert.equal(config.prompt_sha256, prep.verifier_source_sha256['semantic-judge-prompt.md']);
 for (const [name, digest] of Object.entries(prep.verifier_source_sha256)) {
-  assert.equal(hash(read(tests + name)), digest, name);
+  checkSource(tests + name, digest);
 }
 
 const ids = ['s1', 's2', 's3', 's4'];
