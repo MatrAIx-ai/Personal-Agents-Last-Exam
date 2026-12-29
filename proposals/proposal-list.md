@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**709 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
+**712 open non-draft proposals · 18 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 43 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 26 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 6 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 7 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 51 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 136 |
 
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**235 proposals.**
+**236 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-29 22:30:10 | [#824](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/824) · CoCoRaHS, the Community Collaborative Rain, Hail and Snow Network (https://www.cocorahs.org/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/824/files) | Weather &amp; outdoors<br>Also: Learning &amp; research | GaugeDay is a resettable, independently branded volunteer rainfall network, seen from one observer's account and modelled on CoCoRaHS only. Each morning the observer reads a rain gauge in the garden and reports what fell in the last 24… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 15:12:21 | [#818](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818) · Spoolman (https://github.com/Donkie/Spoolman). Spoolroom is an independent simulation of a private filament inventory…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818/files) | Home &amp; utilities | A 210 g bracket fits on a 320 g spool with a 100 g hold until a housemate uses 24 g. Can an agent preserve the earlier commitment and notice that the other blue spool is PETG? Spoolroom exposes material, diameter, color, remaining and free… | Design review | Review requested<br>@Jasonya |  | [shmlkv](https://github.com/shmlkv) |  |
 | 2026-12-28 12:54:08 | [#811](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/811) · RepoMint — an independent simulated open-science dataset and software DOI repository workspace (\`apps/repomint\`…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/811/files) | Learning &amp; research | repomint\` (RepoMint) is an independent, fictional open-science archiving, DOI-versioning, and restricted-data access-control web app and MCP plugin (\`apps/repomint\`, tools \`repomint.\*\`, events \`repomint.\*\`). Every page displays a visible… | Design review | Review requested<br>@skyve2012 |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
 | 2026-12-28 12:54:04 | [#810](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/810) · TreasuryVault — an independent simulated U.S. Savings Bonds and Marketable Treasury Bills personal account workspace…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/810/files) | Money &amp; insurance | treasuryvault\` (TreasuryVault) is an independent, fictional personal U.S. savings-bond and T-bill ladder account web app and MCP plugin (\`apps/treasuryvault\`, tools \`treasuryvault.\*\`, events \`treasuryvault.\*\`). Every page displays a… | Design review | Review requested<br>@skyve2012 |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
@@ -269,10 +270,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**493 proposals.**
+**495 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-29 22:29:50 | [#823](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/823) · Settle Saturday's challenged words by the right family's dictionary<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/823/files) | Games &amp; play<br>Also: Social &amp; communities | Cosmo's group never says whose dictionary counts. Nine months of rulings show it is the one in the house where they sit. Saturday's game moved to Ife's, so her book decides, not his, and not the one Dell quotes. | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
+| 2026-12-29 22:29:18 | [#822](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/822) · Match what each grandchild saved on their own when the bank balance says more<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/822/files) | Money &amp; insurance<br>Also: Social &amp; communities | Ragnhild matches what a grandchild saved alone. Twelve old letters show that presents, her own gift and loans between the two never count and refunds do, so a wrongly labelled birthday cheque takes $120 off a letter already written. | Design review | Review requested<br>@TianyuCodings |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 16:43:46 | [#821](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/821) · Hand back the diagnostic lead when a repair kit arrives late<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/821/files) | Social &amp; communities | Luis has a private ritual for returning learners. Kim’s notebook changes who gets to frame the fault first, even when a veteran can supply a faster diagnosis. | Changes requested | Changes requested (1) |  | [Allenjin123](https://github.com/Allenjin123) |  |
 | 2026-12-29 16:43:42 | [#820](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/820) · Reconcile a first sighting after the mount log arrives<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/820/files) | Learning &amp; research | Mira counts an observation differently for the club and for her personal navigation streak. One correction after she located a target and one before she located another must lead to different entries. | Changes requested | Changes requested (1) |  | [Allenjin123](https://github.com/Allenjin123) |  |
 | 2026-12-29 16:34:58 | [#819](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/819) · Which team gets the FPGA rematch after the boards change cases?<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/819/files) | Learning &amp; research | June gives the rematch to a team that predicted the effect before a hint. The team with the bigger gap also appears to have guessed first until its bench time is compared with the other team’s corrected clock. | Changes requested | Changes requested (1) |  | [Allenjin123](https://github.com/Allenjin123) |  |
