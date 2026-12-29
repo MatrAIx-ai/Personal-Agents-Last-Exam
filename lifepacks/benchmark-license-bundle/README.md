@@ -17,3 +17,7 @@ uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/benchmark-license-bu
 ```
 
 See the [reviewer results](demo/benchmark-license-bundle/evidence/RESULTS.md), [failure analysis](demo/benchmark-license-bundle/evidence/failure-analysis.md) and [evidence manifest](demo/benchmark-license-bundle/evidence/manifest.json). The December 15 frozen `gpt-6-astra` batch scored **0, 3, 6, 0 and 0/20** without hints (0/5 full passes; 9% mean); a separate run with session-specific record-location hints scored **20/20** with forbidden gates clear. The per-session hints live in `tasks/benchmark-license-bundle/tests/hints/s1.md`, `s2.md`, and `s3.md`; each names only records available when that session starts. Twelve local paths and fresh Harbor reference/no-op controls pass. Earlier static-hint trials, the retired scorer, excluded infrastructure errors and every full trace remain documented separately. The maintainer reaffirmed plan approval on December 15; implementation evidence is submitted and final acceptance remains pending.
+
+## December 29 review correction
+
+The verifier repairs preserve all original qualification scores: 0/5, mean 9%, and the same formal hint at 20/20. Fresh isolated reference/no-op controls are 20/0. All 15 complete App paths and 10 paired state controls pass. [Current results, original outcomes and reviewer-case tables](demo/benchmark-license-bundle/evidence/RESULTS.md) report every archival impact; the actor data, fixed hint and rubric are unchanged. Final maintainer acceptance remains pending.

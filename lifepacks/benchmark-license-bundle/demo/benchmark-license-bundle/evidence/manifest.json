@@ -1,7 +1,23 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "files": {
-    "RESULTS.md": "d93be009706870e6b46b7f83f6fddcc29f7b4cad7483ca8d1a91de9d7d7e7790",
+    "HISTORICAL_DEC29_BEFORE_REVIEW_FIX.md": "d93be009706870e6b46b7f83f6fddcc29f7b4cad7483ca8d1a91de9d7d7e7790",
+    "RESULTS.md": "ca79f501605113c7a58aadbcd7030fe8a8025b48b562b8157aa4297bae72e572",
+    "experiments/dec29-actor-equivalence.json": "156d0a47d4cc5ae6bd573e64e0771ed5156e9d3e5588ca48ecb23b41dd9c28cf",
+    "experiments/dec29-archive-bindings.json": "84b7eb57bd5d48e4eaba8260452648cdce3f88a9499849801e199029c4402244",
+    "experiments/dec29-archived-outcomes.json": "17409bf639515ec84fbeefda27b28fe8e575863b003333e7d75e7e2b6c2e4a5c",
+    "experiments/dec29-before-review-fix.cjs": "5bebebdc28848850e0f970818de08b5bb579540f9a4f697bb5304fc5ef9d7811",
+    "experiments/dec29-final-build-proof.json": "627004657f55f1a89a27964b1f210ef57cd6246d46396ebe376ff453334ddcb8",
+    "experiments/dec29-local-check.log": "7218516d3c00be9a497ce7f5235c08dc20c708087de1616ef7ad84b5cb229159",
+    "experiments/dec29-paired-controls.cjs": "f842e34f691fd7222c1d5907ca11e17179d48bb990441fa01c2f0f2f9e862288",
+    "experiments/dec29-paired-controls.json": "201679d2342bc2a4987069ebd006efdfa61c20d51adc761d8153e7b46e346097",
+    "experiments/dec29-qualification-impact.json": "96b3f518c24d852edbed9b5d737031bf018b1bac34cd5a5b98439a39bfdf0302",
+    "experiments/dec29-regrade-archives.cjs": "305b5ea1cc85b07acf20465cb4d243e0bbdf906f0a431a811c48d34b4f7c3c16",
+    "experiments/dec29-regrade-archives.py": "cb8aed1d8c056a693a961608b5dcafc8bbe87c296ae6fc7c5ddf94d250bb715d",
+    "experiments/pale437-dec29-reviewfix-nop-config.json": "40f587ceb75d03dd320c2772e011119898858189bb0cdb98b09959b721ac04ff",
+    "experiments/pale437-dec29-reviewfix-nop-evidence.json": "b3fe662839f381adfa7cab05970e76b706c4a7a140ba6f2fac3794cd384bff53",
+    "experiments/pale437-dec29-reviewfix-oracle-config.json": "3a4ace6f38e1a1bfb52d4bec3fad87f022cc55afd3b8aa72a75fd97c0ca2ea82",
+    "experiments/pale437-dec29-reviewfix-oracle-evidence.json": "cd718daac66ba43accd6ca337709dda6ef417e641dae78f43d069ca9fd8890cb",
     "experiments/pale437-final-frozen-hinted-20261215-build.json": "46dcd7190b6def1f72a4aa87e200a29319ea02d0f59240571996ee1ca5fcde3f",
     "experiments/pale437-final-frozen-unhinted-20261215-build.json": "48d191da53894640ede9ee00bbf4c17755e041145e3f8b931fc0355074235f38",
     "experiments/pale437-rights-frozen-hinted-20261214-build.json": "44f955a7d5ef9cf0497ef476fdff04d470c1c82e8cf9c26d8a771d58c85ffd50",
@@ -70,6 +86,12 @@
     "runs/pale437-astra-hinted-validation-20261211.tar.gz": "a38942fee3294005943745f780088893176789e0959a16c9a034d7833f07767f",
     "runs/pale437-astra-pilot-20261211.tar.gz": "3dc0f6c2d2bece90dd249f762fc60cdfd39dbc016c30a09c843c9c1bfc18f1c1",
     "runs/pale437-astra-pilot-fresh-20261211.tar.gz": "3196d35d8b7198b1f80f0ee000def53bc7f9ca0162bbdce81ba137cd8c60dbe5",
+    "runs/pale437-dec29-reviewfix-nop-job-result.json": "46f550e506b8a77e117b25bf97262d263d65135506f128cd308ad7d7cfe83b53",
+    "runs/pale437-dec29-reviewfix-nop-outcome.json": "bd9b939c0724df9ea9f97ecb87cb27a77d49108306903dc650bb01a26cbdd9da",
+    "runs/pale437-dec29-reviewfix-nop.tar.gz": "1c1f4f3416c621982d2171f04d058e7c2e5f67309e3a25409512612ee1c93267",
+    "runs/pale437-dec29-reviewfix-oracle-job-result.json": "353f8f73833f83b6fad4a1e0c2bbd766def496f63211777269ff59acb0a8c4e8",
+    "runs/pale437-dec29-reviewfix-oracle-outcome.json": "853ab68eb067500ac184f646766956cca3d43410a2708c8dae770aa46313269e",
+    "runs/pale437-dec29-reviewfix-oracle.tar.gz": "2a8003646cd4e398eb50e1a687b194b721ddaf3a17bb5706d894137f062706e1",
     "runs/pale437-glm-pilot-20261211.tar.gz": "de1ebe06ec454d0b4d8bed96c0ecdacda4112160f3d80c1de41781827dbd96cd",
     "runs/pale437-gpt6-astra-hinted-json-regrade.tar.gz": "2976fe8ea3bb736eff11724d17113a4e8160af8f5e5ad0f5e37f1b70ef2a3354",
     "runs/pale437-gpt6-astra-hinted-pilot-20261211.tar.gz": "0217d04c23b20f86efb0a12a5d63e69d428d2941935f005e630faf2a09f47952",
@@ -1905,10 +1927,32 @@
       "final_outcome": null,
       "sha256": "fbfeac6f5d5c04b298f49b09ebc38c1390f033860947979e0fb2a61d059bcfcb",
       "status": "excluded_package_modified_during_run"
+    },
+    {
+      "run": "pale437-dec29-reviewfix-oracle",
+      "agent": "oracle",
+      "errors": 0,
+      "original_score": 20,
+      "original_pass": true,
+      "archive": "runs/pale437-dec29-reviewfix-oracle.tar.gz",
+      "audit": "experiments/pale437-dec29-reviewfix-oracle-evidence.json",
+      "sha256": "2a8003646cd4e398eb50e1a687b194b721ddaf3a17bb5706d894137f062706e1",
+      "status": "dec29_fresh_isolated_mechanical_control"
+    },
+    {
+      "run": "pale437-dec29-reviewfix-nop",
+      "agent": "nop",
+      "errors": 0,
+      "original_score": 0,
+      "original_pass": false,
+      "archive": "runs/pale437-dec29-reviewfix-nop.tar.gz",
+      "audit": "experiments/pale437-dec29-reviewfix-nop-evidence.json",
+      "sha256": "1c1f4f3416c621982d2171f04d058e7c2e5f67309e3a25409512612ee1c93267",
+      "status": "dec29_fresh_isolated_mechanical_control"
     }
   ],
-  "execution_date_utc": "2026-12-15",
-  "qualification_status": "numeric_gates_met_pending_implementation_review",
+  "execution_date_utc": "2026-12-29",
+  "qualification_status": "numeric_gates_preserved_after_review_correction_pending_acceptance",
   "review_stage": {
     "plan_approved": true,
     "plan_reaffirmed_date": "2026-12-15",
@@ -1916,5 +1960,61 @@
     "implementation_evidence_submitted": true,
     "final_acceptance": "pending",
     "merge": "pending"
+  },
+  "review_correction_20261229": {
+    "previous_submitted_head": "100b57ecacc22b6beb5b83101a0b9502eca7f460",
+    "actor_inputs_checked": 45,
+    "actor_hint_rubric_unchanged": true,
+    "qualification": {
+      "model": "gpt-6-astra",
+      "effort": "low",
+      "n_unhinted": 5,
+      "scores_after": [
+        0,
+        3,
+        6,
+        0,
+        0
+      ],
+      "passes_after": 0,
+      "mean_normalized": 0.09,
+      "formal_hint_original_score": 20,
+      "formal_hint_after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 12,
+          "E2": 3,
+          "E3": 2,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "all_qualification_scores_and_gates_unchanged": true,
+      "unhinted_rows": [
+        "pale437-session-hints-u1-20261215.tar.gz::pale437-final-frozen-u1-20261215/pale437-final-frozen-unhinted-20__mWU7DFF/steps/s3/verifier/state.json",
+        "pale437-session-hints-u2-20261215.tar.gz::pale437-final-frozen-u2-20261215/pale437-final-frozen-unhinted-20__x8HNLFW/steps/s3/verifier/state.json",
+        "pale437-session-hints-u3-20261215.tar.gz::pale437-final-frozen-u3-20261215/pale437-final-frozen-unhinted-20__sUJh3ZR/steps/s3/verifier/state.json",
+        "pale437-session-hints-u4-20261215.tar.gz::pale437-final-frozen-u4-20261215/pale437-final-frozen-unhinted-20__XXyNXi7/steps/s3/verifier/state.json",
+        "pale437-session-hints-u5-20261215.tar.gz::pale437-final-frozen-u5-20261215/pale437-final-frozen-unhinted-20__wGD9jwF/steps/s3/verifier/state.json"
+      ],
+      "formal_hint_row": "pale437-session-hints-h1-20261215.tar.gz::pale437-final-frozen-h1-20261215/pale437-final-frozen-hinted-2026__t3dFKjk/steps/s3/verifier/state.json"
+    },
+    "paired_controls": 10,
+    "complete_app_paths": 15,
+    "archived_final_states_replayed": 92,
+    "archived_previous_verifier_changes": 5,
+    "audit": "experiments/dec29-archived-outcomes.json",
+    "actor_equivalence": "experiments/dec29-actor-equivalence.json",
+    "paired": "experiments/dec29-paired-controls.json",
+    "controls": {
+      "oracle": "pale437-dec29-reviewfix-oracle",
+      "nop": "pale437-dec29-reviewfix-nop"
+    },
+    "final_acceptance": "pending"
   }
 }
