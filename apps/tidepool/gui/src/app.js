@@ -41,7 +41,11 @@ let pageVersion = null, busy = false;
 let writes = 0;
 // Two versions of the same run (epoch): whether a is older than b.
 const olderThan = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision < b.revision;
-const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
+// The write whose answer was lost, until its result is known: its step, the version it was first sent with and its request
+// ID (perform()). settling is the question about it that is running.
+let unknown = null, settling = null;
+// Our own change that is said but not drawn yet, because someone was typing: the version it found and the one it left.
+let behind = null;
 const ui = {lib: 'all', history: {}, downloads: {}, shows: {}, plSearch: {}, pages: {}}; // per-page choices that are not records
 // Long lists page to the end: a list tool takes offset and reports total, and the page reads as many pages as "Show more"
 // has asked for (ui.pages, per list) and joins them.
@@ -361,6 +365,8 @@ dialog{background:var(--pane-2);color:var(--ink);border:1px solid var(--line);bo
 dialog::backdrop{background:#020a0dcc;backdrop-filter:none}
 dialog h2{font-size:22px;margin-bottom:10px}
 dialog .sub{color:var(--muted);margin-bottom:14px}
+dialog [data-press-again]{margin-top:12px}
+:is(a,button,summary)[data-held]{outline:2px dashed var(--sand);outline-offset:2px}
 dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;padding:0;font-size:18px;line-height:1;background:transparent;border:0}
 .menu{display:flex;flex-direction:column;gap:2px;margin:4px -8px 0}
 .menu button,.menu a{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border:0;border-radius:6px;background:transparent;color:var(--ink);text-decoration:none;font-weight:500}
@@ -442,7 +448,8 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 /* The header scrolls away here; a refusal no form shows stays at the top of the screen (fail()). With no box of its own, the header lets the line stick to the whole column. */
 .tp-head{position:static;display:contents}
 #status[data-pinned]{position:sticky;top:0;z-index:5}
-#status[data-pinned]:not([data-error]){background:var(--pane)}
+#status[data-pinned]:not([data-error]){background:var(--pane-2);color:var(--ink);padding:9px 24px}
+#status[data-pinned]:empty{display:none}
 .tp-side{position:static;height:auto;gap:0}
 .tp-side .tp-panel{border-radius:0}
 .tp-brand{padding:12px 14px 4px}
@@ -497,6 +504,7 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .member .acts{grid-column:2;justify-content:flex-start}
 .av.big{width:44px;height:44px}
 .session{grid-template-columns:minmax(0,1fr)}
+.session>.tag{justify-self:start}
 .page-title{font-size:25px}
 .kv{grid-template-columns:minmax(0,1fr)}
 .kv dd{margin-bottom:6px}
@@ -654,13 +662,19 @@ function parsePosition(text) {
 }
 
 // ---------- Host connection ----------
+// Another session's link was opened in this tab (start()): while the Host answers it, nothing else is sent or answered here;
+// and once the page is to be loaded anew (replaced), this one never sends, says or draws anything again.
+let opening = null;
+const stillHere = async url => { if (opening && url !== '/session') await opening; if (replaced) await new Promise(() => {}); };
 async function request(url, method = 'GET', value) {
+  await stillHere(url);
   let r;
   try {
     r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
-  } catch { throw Object.assign(Error('The connection to Tidepool dropped before it answered.'), {code: 'connection_lost'}); }
+  } catch { await stillHere(url); throw Object.assign(Error('The connection to Tidepool dropped before it answered.'), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
+  await stillHere(url);
   // Two session refusals, never retried and never shown in the Host's own words. 403 "Invalid request token": the browser's
   // session changed under the page (the access link was opened again, in another tab), so a reload picks up the new one.
   // 401 ("Access link required", "Open the access link printed by the Host"): the Host has no session for this browser any
@@ -678,7 +692,7 @@ async function request(url, method = 'GET', value) {
 const BUSY = 'Tidepool is busy right now (another app is using it). Try again in a moment.';
 const MESSAGES = {
   stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.',
-  connection_lost: 'The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.',
+  connection_lost: 'The connection to Tidepool dropped before it answered.',
   session_expired: 'Your session expired. Reload the page to continue.',
   access_link: 'Your session has ended. Open Tidepool again from your link.',
   not_found: 'Tidepool has no such item, or it is not available to this account yet.',
@@ -817,12 +831,73 @@ function addressNote(r) {
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
+// ---------- the place on each page, and what was typed there ----------
+// Each entry of the tab's history keeps its place: how far it was scrolled, its open parts and the link last used. Back and
+// Forward come to an entry that has one; a new address opens at the top. The browser's own scroll restoration is off, since
+// a page is drawn only after its reads.
+history.scrollRestoration = 'manual';
+const places = new Map();
+let entry = null, entryHash = null, arrival = null, backFocus = null;
+// What a person typed in a form that saves something, and did not save, is kept when they leave its page (Cancel, a link,
+// Back), and is there again when that page is opened: put back field by field, as in a redraw (putBack()). The form then
+// says so and offers to start over. Search boxes and filters are not kept. drafts: address -> its unsaved choices.
+const drafts = new Map();
+let sentForm = null;   // the form a write has just saved: it holds nothing unsaved
+const savingForms = () => [...page.querySelectorAll('form[data-form]:has([data-write])')].map(f => f.dataset.form);
+const typedHere = () => { const forms = savingForms(); return unsavedChoices(sentForm).filter(c => forms.includes(c.key)); };
+// Once a write of a form is made, its draft goes, unless something else was typed after it was sent: that is not saved.
+function forgetDraft(job) {
+  const rest = (drafts.get(job.hash) || []).filter(c => {
+    const own = c.key === job.form && c.sent.find(x => x.typed === job.typed);
+    return c.key !== job.form || (own && c.fields.some(x => !sameEntry(x.name, x.value, own.fields[x.name])));
+  });
+  if (rest.length) drafts.set(job.hash, rest); else drafts.delete(job.hash);
+}
+// Called as a page is left, while it is still drawn.
+let leftTyped = false, keptEpoch = null, startedOver = false, orphan = null, replaced = false, textGone = false;
+function leave() {
+  leftTyped = false;
+  if (!entry || shownRoute !== entryHash || page.querySelector(STATE_PAGES + ', [data-loading]')) return;
+  const x = document.activeElement;
+  places.set(entry, {y: window.scrollY, open: openDetails(), focus: x && /^(A|BUTTON|SUMMARY)$/.test(x.tagName) ? focusKey(x) : null});
+  if (!savingForms().length) return;
+  const typed = typedHere();
+  leftTyped = typed.length > 0;
+  if (typed.length) drafts.set(entryHash, typed); else drafts.delete(entryHash);
+}
+function arrive() {
+  const id = history.state?.tidepool;
+  arrival = places.get(id) || null; scrollNext = !arrival;
+  entry = id || crypto.randomUUID(); entryHash = location.hash;
+  if (!id) history.replaceState({tidepool: entry}, '');
+}
+// A reload keeps the places and what was typed.
+window.addEventListener('pagehide', () => { if (replaced) return; leave(); if (keptEpoch != null) store(KEPT_PAGE, {epoch: keptEpoch, places: [...places].slice(-60), drafts: [...drafts].map(([k, v]) => [k, v.map(c => ({...c, fields: c.fields.map(x => ({...x, names: [...x.names]}))}))])}); });
+function takeKept() {
+  const p = stored(KEPT_PAGE), w = stored(KEPT_WRITE);
+  store(KEPT_PAGE);
+  // A write from an earlier session of the Host is never sent again, as this may be another run; it is only said once.
+  try { const old = JSON.parse(sessionStorage.getItem(KEPT_WRITE) || 'null'); if (old && !w) { orphan = old; store(KEPT_WRITE); } } catch { /* nothing kept */ }
+  if (p && !pageVersion) { keptEpoch = p.epoch; for (const [k, v] of p.places) places.set(k, v); for (const [k, v] of p.drafts) drafts.set(k, v.map(c => ({...c, fields: c.fields.map(x => ({...x, names: new Map(x.names)}))}))); }
+  if (w && !unknown && !busy) { unknown = thaw(w.job); keptEpoch ??= unknown.version.epoch; }
+}
+// The browser's own question before the tab is loaded again, only where something would be lost: when the browser refuses
+// the storage that keeps typed text and an open write across a reload.
+const canStore = () => { try { sessionStorage.setItem('tidepool.probe', '1'); sessionStorage.removeItem('tidepool.probe'); return true; } catch { return false; } };
+window.addEventListener('beforeunload', e => { if (!replaced && !canStore() && (busy || unknown?.said === 'unknown' || drafts.size || typedHere().length)) e.preventDefault(); });
+// The same note after a write was settled under newer text.
+const keptNote = name => { if (!page.querySelector('[data-draft="' + name + '"]') && keptForms.get(name)?.kept) draftNotes([[name, keptForms.get(name)]]); };
+const KEPT_THERE = ' What you typed on the page before is kept there; it is not saved.';
+function draftNotes(forms) {
+  for (const [name, {kept}] of forms) if (kept) formNamed(name).prepend(el('div', {class: 'banner info full', role: 'note', 'data-draft': name}, el('p', {}, 'What you typed here before is still in the form. It is not saved. ',
+    el('button', {type: 'button', class: 'text-btn', 'data-action': 'start-over', onclick: () => { dirty = false; refresh({fresh: name}); }}, 'Start over'))));
+}
 // An access link (#access=…) pasted into a tab that is already open changes only the fragment, so the page does not load
 // again: the session is opened here, as it is when the page starts.
 // A page change (a link, Back or Forward) closes an open menu or dialog first, without its action: a confirmation never
 // acts on a page it was not opened on.
 window.addEventListener('hashchange', () => {
-  scrollNext = true;
+  leave(); arrive();
   if (dialog.open) { dialog.onclose = null; dialog.replaceChildren(); dialog.close(); }
   if (accessToken()) start(); else refresh();
 });
@@ -839,7 +914,7 @@ function link(path, attrs, ...children) {
 // After a write, move to the page that shows its result without a second render from hashchange.
 async function navigate(path) {
   const href = hashOf(...path);
-  if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
+  if (location.hash !== href) { leave(); history.pushState(null, '', href); arrive(); }
   return refresh({keepStatus: true, own: true});
 }
 
@@ -932,7 +1007,8 @@ function say(text, answers = false) { if (!answers) delete status.dataset.pinned
 // (the 3 s check, its redraw, a check that fails) replaces it.
 const waiting = () => !!status.dataset.error || 'held' in status.dataset;
 // An answer to an action that wrote nothing (a confirmation cancelled, nothing left to download).
-const answer = text => { const after = !!status.dataset.error; clearLines(); say(text, after); };
+// What was said of an earlier write while the dialog was open stays before it.
+const answer = text => { const used = usedControl(), first = behind?.said; clearLines(); sayHere((first ? first + ' ' : '') + text); if (first) status.dataset.held = ''; uncover(used); };
 // Tidepool's own wording of a refusal, when it names no record ID; otherwise nothing.
 const shown = detail => detail && !RECORD_ID.test(detail) ? prose(detail) : '';
 // A refusal is on the status line and, beside the button of the form it answers, in the form's own line, which is brought
@@ -988,8 +1064,10 @@ const sameControls = sel => [...root.querySelectorAll(sel)].filter(x => !dialog.
 // The control a write starts from: the one with the focus, or the one that opened the dialog the choice was made in.
 function usedControl() {
   const x = dialog.contains(document.activeElement) ? opener : document.activeElement, key = focusKey(x);
-  return key && {...key, at: sameControls(key.sel).indexOf(x)};
+  return key && {...key, at: sameControls(key.sel).indexOf(x), place: page.contains(x) ? placeOf(x) : null};
 }
+// The control the pending write started from: the reads that follow the write put the focus back on it too.
+let writeKey = null;
 // The line of the same form on the page as drawn now: the line itself, or its successor on the same address.
 const redrawnBox = box => !box || box.isConnected ? box : box.dataset.box && [...page.querySelectorAll('[data-box="' + box.dataset.box + '"]')].find(x => x.hash === box.hash) || null;
 // The page is busy while a write is pending (busy) or a read of the page is in flight (reading; the quiet background
@@ -1005,6 +1083,8 @@ const readWaiters = [];
 const HELD = '[data-track-menu], [data-episode-menu], [data-row-menu], dialog button[role=menuitem], dialog [data-action=dialog-ok], dialog button[data-device], dialog button[data-playlist-choice]';
 function controls() {
   const on = busy || reading > 0;
+  // The guard against a second press counts from when the controls can be pressed again.
+  if (!on && root.getAttribute('aria-busy') === 'true') stir();
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
   for (const b of root.querySelectorAll(HELD)) b.disabled = on || b.hasAttribute('data-off');
@@ -1045,13 +1125,46 @@ function focusKey(x) {
   return {sel: (row && row !== x ? '[' + of + '="' + globalThis.CSS.escape(row.getAttribute(of)) + '"] ' : '') + x.tagName.toLowerCase() + KEY_ATTRS.filter(a => x.hasAttribute(a)).map(a => '[' + a + '="' + globalThis.CSS.escape(x.getAttribute(a)) + '"]').join(''),
     text: x.textContent.trim(), hash: location.hash};
 }
+// The rows a control can sit in; when its row leaves the page, or the control leaves its row, the focus goes to the same
+// control of the next row, or of the last one when there is none after it.
+const ROWS = ['data-download-id', 'data-member-id', 'data-result', 'data-track-id', 'data-episode-id'];
+const canFocus = x => !!x && !x.disabled && x.checkVisibility();
+const firstControl = x => !x ? null : canFocus(x) && x.matches('a[href], button') ? x : [...x.querySelectorAll('a[href], button')].find(canFocus);
+function placeOf(x) {
+  const attr = ROWS.find(a => x.closest('[' + a + ']:not(.hero)')), row = attr && x.closest('[' + attr + ']:not(.hero)'), box = x.parentElement;
+  const kind = ['data-action', 'data-track-menu', 'data-episode-menu', 'data-row-menu'].find(a => x.hasAttribute(a));
+  // "See all" and the last "Show more" leave the page: the first row they added takes their place.
+  const list = ['all-episodes', 'show-more'].includes(x.dataset.action) ? box.previousElementSibling : null;
+  const nth = el => [...page.querySelectorAll(el.tagName)].filter(e => e.className === el.className).indexOf(el);
+  return {row: row && page.contains(row) ? {attr, id: row.getAttribute(attr), ids: [...row.parentElement.querySelectorAll('[' + attr + ']')].map(e => e.getAttribute(attr)),
+    kind: kind === 'data-action' ? '[data-action="' + x.dataset.action + '"]' : kind ? '[' + kind + ']' : x.tagName} : null,
+  list: list && {tag: list.tagName, cls: list.className, nth: nth(list), count: list.childElementCount}, box: page.contains(box) ? {tag: box.tagName, cls: box.className, nth: nth(box), at: [...box.children].indexOf(x)} : null};
+}
+const again = p => [...page.querySelectorAll(p.tag)].filter(e => e.className === p.cls)[p.nth];
+function successor(place) {
+  const {row, list, box} = place;
+  if (list) { const x = firstControl(again(list)?.children[list.count]); if (x) return x; }
+  if (row) {
+    const at = row.ids.indexOf(row.id), ids = [...row.ids.slice(at), ...row.ids.slice(0, at).reverse()];
+    const rows = ids.map(id => page.querySelector('[' + row.attr + '="' + globalThis.CSS.escape(id) + '"]:not(.hero)')).filter(Boolean);
+    const x = rows.map(r => [...r.querySelectorAll(row.kind)].find(canFocus)).find(Boolean) || firstControl(rows[0]);
+    if (x) return x;
+  }
+  if (box && box.cls) { const now = again(box); if (now) return firstControl(now.children[Math.min(box.at, now.childElementCount - 1)]); }
+  return null;
+}
 function refocus(key) {
   const now = document.activeElement;
-  if (!key || key.hash !== location.hash || dialog.open || (now && now !== document.body && now.isConnected && !now.disabled)) return;
-  const all = [...root.querySelectorAll(key.sel)].filter(x => !dialog.contains(x));
-  const x = all.find(e => e.textContent.trim() === key.text) || all[0];
-  if (x) return x.focus({preventScroll: true});
-  // The control is gone (the record it acted on left the page): the page's heading takes the focus, not the body.
+  if (!key || dialog.open || (now && now !== document.body && now.isConnected && !now.disabled)) return;
+  const all = sameControls(key.sel).filter(canFocus);
+  // At another address: the library's filters are the same control there; after a write that opened its result's page
+  // (Create playlist, a plan change) that page's heading has the focus.
+  if (key.hash !== location.hash && !key.sel.includes('[data-lib-filter')) { if (key.wrote) focusHeading(); return; }
+  const x = all.find(e => e.textContent.trim() === key.text) || all[0] || (key.place && successor(key.place));
+  if (x) x.focus({preventScroll: true}); else focusHeading();
+}
+// The control is gone (the record it acted on left the page) and nothing took its place: the page's heading has the focus.
+function focusHeading() {
   const h = page.querySelector('h2');
   if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
 }
@@ -1059,11 +1172,13 @@ function refocus(key) {
 // its reason on the status line), the status line keeps that reason after the write's own words.
 function saved(text, shown) {
   if (shown === false) { status.textContent = text + ' ' + status.textContent; return; }
-  say(text, true);
+  sayHere(text);
 }
+// The words of an action are held at the top of the screen as a refusal is, wherever the page is scrolled, until the next
+// words; uncover() keeps the control used clear of them.
+function sayHere(text) { say(text); status.dataset.pinned = ''; }
 // A refusal that means the page is behind (a change elsewhere, a record gone or withdrawn) reads the page again,
-// keeping the refusal's message, so a record deleted elsewhere disappears. A lost response is not read again: its
-// retry must resend the same request with the same version.
+// keeping the refusal's message, so a record deleted elsewhere disappears.
 const REREAD = ['stale_version', 'list_version_mismatch', 'not_found', 'unavailable'];
 // The refusal's own words are said only once that read has redrawn the page ("The page now shows the current state"
 // must be true when it appears); while it reads, the status line says so. When the read finds the page's own record gone
@@ -1082,7 +1197,7 @@ const STALE_CHANGED = CHANGED_SINCE + ': in the form, what was changed elsewhere
 const lostText = names => listText(names) + ' can no longer be chosen here and ' + (names.length === 1 ? 'was' : 'were') + ' left out.';
 const staleLost = (names, form) => CHANGED_SINCE + '. ' + lostText(names) + (form?.kept ? ' The rest of what you entered is still in the form' + (form.changed ? ', and what was changed elsewhere shows its new value' : '') + '.'
   : form?.changed ? ' In the form, what was changed elsewhere shows its new value.' : '') + ' Check the page, then try again.';
-async function reread(error, shown, box) {
+async function reread(error, shown, box, before = '') {
   // Not marked as loading, so refresh() leaves this line alone and no "Up to date." comes between it and the refusal.
   say('Something changed elsewhere. Reading the page again…', true);
   // Nothing was saved, so the form whose save was refused is not drawn from Tidepool's values alone: what was typed in it
@@ -1094,10 +1209,11 @@ async function reread(error, shown, box) {
   // A newer read took over (a link followed while this one ran): the refusal is said once that read has drawn its page,
   // never dropped; only an ended session, whose calm page says what to do, takes its place.
   if (drawn !== true) { await readsSettled(); if (page.querySelector('[data-access-link], [data-session-expired]')) return; }
+  if (textGone) { textGone = false; return fail(Object.assign(Error(before + TEXT_GONE), {code: error.code}), redrawnBox(box)); }
   const typed = own && error.code === 'stale_version' ? keptForms.get(own) : null;
   const said = lostChoices.length && error.code === 'stale_version' ? staleLost(lostChoices, typed) : typed?.kept ? (typed.changed ? STALE_KEPT_CHANGED : STALE_KEPT) : typed?.changed ? STALE_CHANGED : null;
   fail(page.querySelector('[data-not-found]') ? Object.assign(Error(GONE), {code: error.code})
-    : said ? Object.assign(Error(said), {code: error.code, detail: error.detail})
+    : said ? Object.assign(Error(before + said), {code: error.code, detail: error.detail})
       : lostChoices.length ? Object.assign(Error(shown.message + ' ' + lostText(lostChoices)), {code: shown.code, detail: shown.detail}) : shown, redrawnBox(box));
 }
 // A write asked for while another is pending is not sent. Every control that can ask for one is disabled meanwhile, so
@@ -1109,77 +1225,233 @@ function notSent(box) { if (box) { box.textContent = NOT_SENT; box.dataset.code 
 // calm page is drawn at once, while the page is still busy, so the page before it is never released under the message.
 const SESSION_ENDED = ['session_expired', 'access_link'];
 function sessionEnded(error) { ++ticket; pollStopped = true; stateView(error); rendered(); }
-// One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
-async function write(tool, args, {done, then, box, context} = {}) {
-  if (busy) return notSent(box);
-  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), key = focusKey(document.activeElement), used = usedControl();
-  if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; writes++; ownForm = submitting?.dataset.form ?? null; controls();
+// ---------- writes, and what became of one whose answer was lost ----------
+// A write sends the version of the read that drew the page, and a request ID. When its answer is lost, the page reads
+// Tidepool's version. Unmoved: nothing has been changed so far, the page says so, and the same action again sends the same
+// request (same ID, same version). Moved: the same request is sent once more, which can no longer change anything new:
+// Tidepool gives back the first answer when it was applied, and refuses it as stale when it was not. While neither can be
+// read, the page says it is not known yet and asks again with its 3 s check (settle()). Until the result is known no new
+// ID is made for it, and nothing else is sent that could be applied beside it.
+const newId = () => 'web-' + crypto.randomUUID();
+// A write is also kept in the tab's session storage from before it is sent until its result is said, so that a reload, also
+// one while the answer is only slow, settles it first. It belongs to one session of the Host (its token, so one run and one
+// account) and one epoch: anything else drops it, and so does a reset. Without storage the open page alone knows of it.
+const KEPT_WRITE = 'tidepool.write', KEPT_PAGE = 'tidepool.page';
+const store = (key, value) => { if (replaced) return; try { if (value) sessionStorage.setItem(key, JSON.stringify({session: csrf, member: me?.member_id, ...value})); else sessionStorage.removeItem(key); } catch { /* known to the open page only */ } };
+const stored = key => { try { const x = JSON.parse(sessionStorage.getItem(key) || 'null'); return x && x.session === csrf ? x : null; } catch { return null; } };
+const plainJob = j => j && {steps: j.steps.map(s => ({tool: s.tool, args: s.args, made: !!s.result, skipped: !!s.skipped})), at: j.at, id: j.id, version: j.version, form: j.form, typed: j.typed, hash: j.hash, said: j.said, plain: j.plain || null, first: plainJob(j.first)};
+const keepWrite = job => store(KEPT_WRITE, job && {job: plainJob(job)});
+// What a write was, for a page that no longer has the control it came from.
+const WHAT = {setProgress: 'your change to an episode’s progress', follow: 'following a show', unfollow: 'unfollowing a show', followSettings: 'a show’s settings', setUpnext: 'your change to Up Next',
+  download: 'a download', removeDownload: 'removing a download', save: 'saving to Your Library', unsave: 'removing from Your Library', createPlaylist: 'creating a playlist', editTracks: 'your change to a playlist’s songs',
+  playlistSettings: 'a playlist’s details', invite: 'an invitation', removeMember: 'removing a family member', filter: 'an explicit-content setting', confirmPlan: 'a plan change', revokePlan: 'keeping your plan'};
+const whatOf = tool => WHAT[Object.keys(T).find(k => T[k] === tool)] || 'your last change';
+function thaw(j) {
+  if (!j) return null;
+  const steps = j.steps.map(s => ({tool: s.tool, args: s.args, ...(s.made ? {result: {}} : {}), ...(s.skipped ? {skipped: {}} : {})}));
+  return {...j, steps, said: 'unknown', was: {code: 'connection_lost'}, first: thaw(j.first), words: made => j.plain || 'Before this page was loaded again: ' + whatOf(steps[0].tool) + (steps.length > 1 ? ', ' + made.length + ' of ' + steps.length : '') + '.'};
+}
+const isLost = e => ['connection_lost', 'error'].includes(e.code) || /^http_5\d\d$/.test(e.code || '');
+const versionNow = async () => (await call(T.family)).version;
+const dropped = e => e?.code === 'connection_lost' ? 'The connection dropped before Tidepool answered. ' : e?.code === 'busy' ? 'Tidepool was busy. ' : 'Tidepool’s answer was lost. ';
+const unmoved = job => 'Nothing ' + (soFar(job) ? 'more ' : '') + 'has been changed so far, but your request may still arrive: this page keeps checking. Try again: the same request is sent, so it cannot be applied twice.';
+const NOT_KNOWN = 'It is not known yet whether your change was saved. This page keeps checking; trying again sends the same request, so it cannot be applied twice.';
+const CHECKING = 'Checking whether your last change was saved…';
+const once = job => 'The first answer was lost; ' + (madeOf(job).length > 1 ? 'each change was saved once.' : 'the change was saved, once.');
+const WAIT_FIRST = 'It is not known yet whether your last change was saved, so this one was not sent. Try again in a moment.';
+const NOT_THIS = 'What you asked for just now was not sent: check the page, then try again.';
+const LOST_NOT_SAVED = 'Tidepool’s answer was lost, and your change was not saved. ';
+const TEXT_GONE = 'Tidepool was started over meanwhile, so what you typed before that is gone. This page shows the current state.';
+const STARTED_OVER = 'Tidepool was started over meanwhile, so your last change is not in it.';
+// After a reset nothing kept before it is used: the open write, typed text, places.
+function newEpoch() { unknown = behind = null; drafts.clear(); places.clear(); store(KEPT_WRITE); store(KEPT_PAGE); }
+const FOLLOWS = 'This page updates when you finish here.';
+const held = (e, how) => Object.assign(Error(e.message), {code: 'held', how, was: e});
+const stepNow = job => job.steps[job.at];
+const sameStep = (a, b) => !!a && !!b && a.tool === b.tool && JSON.stringify(a.args) === JSON.stringify(b.args);
+const formNamed = name => name && page.querySelector('form[data-form="' + name + '"]');
+const formText = f => f ? JSON.stringify(formFields(f).map(x => [x.name, isBox(x) ? x.checked : x.value])) : '';
+// The writes of this page's forms whose result is not drawn yet: the one being sent or concluded, the one not known, those
+// before it, and the one whose late answer waits for the person to finish (behind).
+let current = null;
+function openWrites() {
+  const out = [];
+  for (let j of [current, unknown, behind]) for (; j; j = j.first) if (j.form && j.hash === shownRoute && !out.includes(j)) out.push(j);
+  return out;
+}
+// What such a write sent for each field of its form. Where Tidepool then shows it, that is our own change and none made
+// elsewhere, and what was typed since is still unsaved (unsavedChoices(), putBack()).
+function sentFrom(f) {
+  return openWrites().filter(j => j.form === f.dataset.form).flatMap(j => {
+    const was = JSON.parse(j.typed || '[]'), xs = formFields(f), fields = {};
+    if (was.length !== xs.length || xs.some((x, i) => x.name !== was[i][0])) return [];
+    for (const [name, group] of fieldGroups(f)) fields[name] = isBox(group[0]) ? JSON.stringify(group.filter(x => was[xs.indexOf(x)][1]).map(x => x.value)) : was[xs.indexOf(group[0])][1];
+    return [{typed: j.typed, fields, entries: xs.map((x, i) => (isBox(x) ? boxKey(x.name, x.value) : x.name + '=') + was[i][1])}];
+  });
+}
+// Tidepool writes a time its own way and drops the spaces around a text.
+const plainValue = (name, value) => name === 'position' ? parsePosition(value) ?? value : String(value ?? '').replace(/\r\n?/g, '\n').trim();
+const sameEntry = (name, a, b) => a === b || (a != null && b != null && plainValue(name, a) === plainValue(name, b));
+const askFor = (s, job) => call(s.tool, {...s.args, expected_version: job.version, request_id: job.id});
+function took(job, result) { stepNow(job).result = result; job.version = result.version; job.at++; job.id = null; job.unsure = false; job.first = null; }
+// Sends the steps in order, each with the version the one before it returned.
+async function send(job) {
+  let asked = false;
+  while (job.at < job.steps.length) {
+    job.id ??= newId();
+    keepWrite(job);
+    try {
+      const result = await askFor(stepNow(job), job);
+      if (job.unsure && result.duplicate) job.recovered = true;
+      took(job, result); asked = false;
+    } catch (error) {
+      if (error.code === 'busy') throw held(error, job.unsure ? 'unknown' : 'busy');
+      if (isLost(error)) {
+        job.unsure = true;
+        if (asked) throw held(error, 'unknown');
+        asked = true;
+        let now;
+        try { now = await versionNow(); } catch (e) { if (SESSION_ENDED.includes(e.code)) throw e; throw held(error, 'unknown'); }
+        if (sameVersion(now, job.version)) throw held(error, 'unmoved');
+        continue;
+      }
+      if (!job.skip?.(error)) throw error;
+      stepNow(job).skipped = error; job.at++; job.id = null; job.unsure = false; asked = false;
+    }
+  }
+}
+const madeOf = job => job.steps.filter(s => s.result);
+const soFar = job => job.steps.length > 1 && madeOf(job).length ? madeOf(job).length + ' of ' + job.steps.length + ' done. ' : '';
+const wordsOf = job => job.words(madeOf(job), job.steps.filter(s => s.skipped));
+// The same request once more, for a write whose answer was lost and whose version has moved: {job, result} when it was
+// applied, {job, error} when it was not. Throws when this answer is lost too. A write sent while an earlier one was still
+// open (first) shares its version, so at most one of the two was applied: when the later one was not, the earlier is asked.
+async function answerOf(job) {
+  for (;;) {
+    try { return {job, result: await askFor(stepNow(job), job)}; } catch (error) {
+      if (isLost(error) || error.code === 'busy' || SESSION_ENDED.includes(error.code)) throw error;
+      if (!job.first) return {job, error};
+      job = job.first;
+    }
+  }
+}
+// Says what became of it, and draws the page with it. pressed: another action was asked for meanwhile, and is not sent.
+async function conclude({job, result, error}, {pressed = false, box} = {}) {
+  const own = ownForm; ownForm = null;
+  if (error) {
+    const e = explain(error, stepNow(job).context);
+    const shown = Object.assign(Error(soFar(job) + LOST_NOT_SAVED + e.message + (pressed ? ' ' + NOT_THIS : '')), {code: e.code, detail: e.detail});
+    if (!pressed) ownForm = job.form;
+    return REREAD.includes(error.code) ? reread(error, shown, box ?? job.box, LOST_NOT_SAVED) : fail(shown, redrawnBox(box ?? job.box));
+  }
+  took(job, result);
+  const here = job.hash === shownRoute, form = here ? formNamed(job.form) : null, changed = !!form && formText(form) !== job.typed, gone = gaveUp, left = job.steps.length - job.at;
+  let text = wordsOf(job) + ' ' + once(job) + (left ? ' The other ' + left + (left === 1 ? ' was' : ' were') + ' not sent: choose it again for the rest.' : '') + (pressed ? ' ' + NOT_THIS : '');
+  forgetDraft(job); current = job;
+  if (here && !changed) ownForm = sentForm = job.form;
+  const drawn = await (job.then && !pressed && !changed && job.hash === location.hash ? job.then(result) : refresh({keepStatus: true}));
+  sentForm = current = null; ownForm = own;
+  if (changed && drawn) keptNote(job.form);
+  if (gone || gaveUp) text += gone || gaveUp;
+  saved(text, drawn);
+}
+// Called with Tidepool's version as just read (the 3 s check, a page opened, Refresh) while a result is not known.
+async function settle(version) {
+  const job = unknown;
+  if (!job || settling || busy) return;
+  if (version.epoch !== job.version.epoch) { newEpoch(); return fail(Object.assign(Error(STARTED_OVER), {code: 'reset'})); }
+  if (sameVersion(version, job.version)) {
+    if (job.said === 'unknown') { job.said = 'unmoved'; fail(Object.assign(Error(soFar(job) + dropped(job.was) + unmoved(job)), {code: 'connection_lost'}), redrawnBox(job.box)); }
+    return;
+  }
+  settling = answerOf(job).then(x => { unknown = null; return x; }, error => { if (SESSION_ENDED.includes(error.code)) unknown = null; return {lost: error}; });
+  const x = await settling;
+  settling = null;
+  if (busy) return;   // an action asked for meanwhile waited for this answer and says it (perform())
+  if (x.lost) { if (SESSION_ENDED.includes(x.lost.code)) endSession(x.lost); return; }
+  const form = x.job.hash === shownRoute ? formNamed(x.job.form) : null, typing = dialog.open || !idle() && !(form && formText(form) === x.job.typed);
+  if (typing) {
+    // Someone is filling in a form, or has a menu or dialog open: nothing is drawn under them. The words stay, and the page follows when they finish.
+    if (x.result) {
+      // Where the page was read after the change (opened or loaded again since), it shows it already.
+      const shows = !olderThan(pageVersion, x.result.version);
+      forgetDraft(x.job); keepWrite(null);
+      if (!shows) behind = {from: x.job.version, version: x.result.version, form: x.job.form, hash: x.job.hash, typed: x.job.typed, tool: stepNow(x.job).tool};
+      took(x.job, x.result); if (behind) behind.said = wordsOf(x.job) + ' ' + once(x.job); sayHere(wordsOf(x.job) + ' ' + once(x.job) + (shows ? gaveUp : ' ' + FOLLOWS)); status.dataset.held = '';
+    } else { keepWrite(null); fail(Object.assign(Error(LOST_NOT_SAVED + 'Something else changed first. ' + FOLLOWS), {code: x.error.code})); }
+    return;
+  }
+  const key = usedControl();
+  busy = true; writes++; controls();
+  try { await conclude(x); } finally { keepWrite(unknown); busy = false; ownForm = null; controls(); refocus(key); uncover(); }
+}
+// Every write of the page: one step, or several from one control (a clean-up, "Download all"). The first refusal stops the
+// rest and is shown; after a refusal that means the page is behind (REREAD) the page is read again, keeping the message. A
+// refusal the caller skips (skip(error) is true: Download all's episode removed from Tidepool) commits nothing, so the run
+// goes on with the same version; words(made, skipped) gets the steps written and the steps skipped.
+async function perform(job) {
+  if (busy) return notSent(job.box);
+  // A list as it was before our own late change to it (a menu opened over it): the choice was made on the old order, so it is
+  // not sent. The page is drawn with that change first and says so.
+  const args = job.steps[0].args, b = behind;
+  if (b && b.tool === job.steps[0].tool && sameVersion(pageVersion, b.from) && (args.expected_list_version ?? args.expected_track_version) != null)
+    return void saved(b.said + ' ' + NOT_THIS, await refresh({keepStatus: true}));
+  const used = usedControl(); let ended = false;
+  Object.assign(job, {at: 0, id: null, version: pageVersion, form: submitting?.dataset.form ?? null, typed: formText(submitting), hash: location.hash});
+  // Only our own change, whose answer came late, stands between this page and Tidepool: it was said, and the write goes on from it.
+  if (behind && sameVersion(pageVersion, behind.from)) job.version = behind.version;
+  busy = true; writes++; ownForm = job.form; current = job; writeKey = used && {...used, wrote: true}; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
   say('Saving…', !!status.dataset.error);
   clearLines();
   try {
-    const result = await call(tool, {...full, request_id: pending.get(signature)});
-    pending.delete(signature);
-    const shown = await (then ? then(result) : refresh({keepStatus: true}));
-    saved(typeof done === 'function' ? done(result) : done || 'Saved.', shown);
-    return result;
+    if (settling) { const x = await settling; if (!x.lost) { await conclude(x, {pressed: !sameStep(stepNow(x.job), job.steps[0]), box: job.box}); return null; } }
+    const first = unknown;
+    if (first) {
+      const again = sameStep(stepNow(first), job.steps[0]);
+      if (again && sameVersion(first.version, job.version)) Object.assign(job, {id: first.id, first: first.first, unsure: true});
+      else {
+        let x = null;
+        try {
+          const now = await versionNow();
+          if (now.epoch !== first.version.epoch) newEpoch(); else if (!sameVersion(now, first.version)) x = await answerOf(first);
+        }
+        catch (error) { if (SESSION_ENDED.includes(error.code)) throw error; fail(Object.assign(Error(WAIT_FIRST), {code: 'not_known'}), job.box); first.said = 'unknown'; return null; }
+        if (x) { unknown = null; await conclude(x, {pressed: !again, box: job.box}); return null; }
+        job.first = unknown;
+      }
+      unknown = null;
+    }
+    await send(job);
+    if (shownRoute === job.hash) sentForm = job.form; else ownForm = null;
+    forgetDraft(job); current = null;
+    const drawn = await (job.then ? job.then(job.steps[0].result) : refresh({keepStatus: true}));
+    saved(wordsOf(job) + (job.recovered ? ' ' + once(job) : ''), drawn);
+    return job.steps;
   } catch (error) {
-    // A lost response keeps its request ID: the retry is the same request, so Tidepool cannot apply it twice.
-    if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
-    else if (SESSION_ENDED.includes(error.code)) { pending.delete(signature); sessionEnded(error); }
-    else {
-      pending.delete(signature);
-      const shown = explain(error, context);
-      if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
+    if (error.code === 'held') {
+      unknown = Object.assign(job, {said: error.how === 'unknown' ? 'unknown' : 'unmoved', was: error.was});
+      const text = soFar(job) + (error.how === 'busy' ? BUSY : dropped(error.was) + (error.how === 'unmoved' ? unmoved(job) : NOT_KNOWN));
+      if (madeOf(job).length) { ownForm = null; await refresh({keepStatus: true}); }   // the steps already made are shown
+      fail(Object.assign(Error(text), {code: error.how === 'busy' ? 'busy' : error.how === 'unmoved' ? 'connection_lost' : 'not_known'}), redrawnBox(job.box));
+    } else if (SESSION_ENDED.includes(error.code)) { unknown = null; ended = true; sessionEnded(error); }
+    else if (job.first && error.code === 'stale_version') {
+      let x = null;
+      try { x = await answerOf(job.first); } catch { unknown = Object.assign(job.first, {said: 'unknown'}); fail(Object.assign(Error(WAIT_FIRST), {code: 'not_known'}), job.box); }
+      if (x) await conclude(x, {pressed: true, box: job.box});
+    } else {
+      if (job.first) unknown = job.first;
+      const e = explain(error, stepNow(job)?.context), made = madeOf(job).length;
+      const shown = Object.assign(Error((made ? made + ' of ' + job.steps.length + ' done; then: ' : '') + (job.unsure ? LOST_NOT_SAVED : '') + e.message), {code: e.code, detail: e.detail});
+      if (REREAD.includes(error.code)) await reread(error, shown, job.box, job.unsure ? LOST_NOT_SAVED : ''); else fail(shown, job.box);
     }
     return null;
-  } finally { busy = false; ownForm = null; controls(); refocus(key); uncover(used); }
+  } finally { if (!ended) keepWrite(unknown); busy = false; ownForm = sentForm = current = null; controls(); refocus(writeKey); writeKey = null; uncover(used); }
 }
-// Several writes from one control (a clean-up, "download all"): the first sends the version this page read, each
-// later one the version the previous write returned. The first refusal stops the rest and is shown; after a refusal
-// that means the page is behind (REREAD) the page is read again, keeping the message. Request IDs are kept until
-// the whole run finishes, so a retry after a lost response replays the writes already made without applying them twice.
-// A refusal the caller skips (skip(error) is true: Download all's episode removed from Tidepool) commits nothing, so the
-// run goes on with the same version; done(made, skipped) gets the steps written and the steps skipped.
-async function writeAll(steps, {done, box, skip} = {}) {
-  if (busy) return notSent(box);
-  if (!steps.length) return null;
-  const key = focusKey(document.activeElement), used = usedControl();
-  busy = true; writes++; ownForm = submitting?.dataset.form ?? null; controls();
-  // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
-  // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
-  say('Saving…', !!status.dataset.error);
-  clearLines();
-  let version = pageVersion, made = 0, at = 0;
-  const signatures = [];
-  try {
-    for (; at < steps.length; at++) {
-      const s = steps[at], full = {...s.args, expected_version: version}, signature = s.tool + JSON.stringify(full);
-      if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-      signatures.push(signature);
-      try {
-        const result = await call(s.tool, {...full, request_id: pending.get(signature)});
-        version = result.version; made++;
-        s.result = result;
-      } catch (error) { if (!skip?.(error)) throw error; s.skipped = error; }
-    }
-    for (const x of signatures) pending.delete(x);
-    saved(done(steps.filter(s => s.result), steps.filter(s => s.skipped)), await refresh({keepStatus: true}));
-    return steps;
-  } catch (error) {
-    if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
-    else if (SESSION_ENDED.includes(error.code)) { for (const x of signatures) pending.delete(x); sessionEnded(error); }
-    else {
-      for (const x of signatures) pending.delete(x);
-      const e = explain(error, steps[at]?.context);
-      const shown = Object.assign(Error((made ? made + ' of ' + steps.length + ' done; then: ' : '') + e.message), {code: e.code, detail: e.detail});
-      if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
-    }
-    return null;
-  } finally { busy = false; ownForm = null; controls(); refocus(key); uncover(used); }
-}
+const write = (tool, args, {done, then, box, context} = {}) => perform({steps: [{tool, args, context}], then, box,
+  plain: typeof done === 'string' ? done : null, words: made => typeof done === 'function' ? done(made[0].result) : done || 'Saved.'});
+const writeAll = async (steps, {done, box, skip} = {}) => steps.length ? perform({steps, box, skip, words: done}) : null;
 // Every menu, chooser and confirmation is this one modal dialog: Escape closes it (the browser's own cancel), and the
 // control that opened it is told so (aria-expanded, for a control with aria-haspopup) and gets the focus back when it
 // closes. When the dialog's choice re-renders the page, write() focuses that control again in the new page.
@@ -1188,7 +1460,74 @@ function showDialog() {
   const x = document.activeElement;
   if (!dialog.open) opener = x && x !== document.body && root.contains(x) && !dialog.contains(x) ? x : null;
   if (opener?.hasAttribute('aria-haspopup')) opener.setAttribute('aria-expanded', 'true');
+  dialog.style.marginTop = '';
   dialog.showModal();
+  stir();
+  if (press) clearOfPress();
+}
+// ---------- a second press at the same spot ----------
+// Right after a press opens a dialog, closes one or changes the page, a second press at that spot can meet a control the
+// person has not seen there: a confirmation's Remove, a menu's first choice, the next row's button. First by layout: a
+// dialog opens where none of its controls lies under that spot. Then by the pointer: a press at the spot of the last one
+// (the pointer has not moved away, nothing was scrolled, no key was pressed) soon after the change, on a control that was
+// not at that spot at the first press, does nothing, and the page says so. The keyboard and assistive technology, which
+// act on a control and not on a spot, are never held back, and neither is a press anywhere else.
+const GUARD_MS = 1500, CONTROL = 'button, a[href], summary, input, select, textarea, label';
+let press = null, stirred = -Infinity, unaimed = false, pointer = null, redrawn = null;
+function stir() { stirred = performance.now(); }
+const controlOf = t => { const n = t?.closest?.(CONTROL); return n ? n.control || n : t === dialog ? dialog : null; };
+const aimOf = n => dialog.contains(n) ? 'dialog|' + dialog.textContent.slice(0, 200) + '|' + n.textContent : focusKey(n)?.sel || n;
+const farFrom = e => Math.hypot(press.x - e.clientX, press.y - e.clientY) > press.slack;
+// When the page draws itself anew, a press just after it on a control that the redraw brought under a resting mouse or a
+// finger does nothing either: where each control stood is noted before the redraw (spots()).
+const REDRAWN_MS = 500;
+function spots() {
+  redrawn = {at: performance.now(), on: [...page.querySelectorAll(CONTROL)].map(n => [focusKey(n.control || n)?.sel, n.getBoundingClientRect()]).filter(([k, r]) => k && r.height && r.bottom > 0 && r.top < innerHeight)};
+}
+function cameUnder(e, n, now) {
+  if (!redrawn || now - redrawn.at > REDRAWN_MS || !page.contains(n) || (e.pointerType === 'mouse' && pointer?.at > redrawn.at)) return false;
+  const key = focusKey(n)?.sel;
+  return !redrawn.on.some(([k, r]) => k === key && e.clientX >= r.left - 6 && e.clientX <= r.right + 6 && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6);
+}
+function clearOfPress() {
+  const box = dialog.getBoundingClientRect(), pad = press.slack + 2;
+  const spots = [...dialog.querySelectorAll(CONTROL)].map(x => x.getBoundingClientRect()).filter(r => r.height && press.x > r.left - pad && press.x < r.right + pad).map(r => [r.top - box.top - pad, r.bottom - box.top + pad]);
+  const free = top => spots.every(([a, b]) => press.y < top + a || press.y > top + b);
+  if (free(box.top)) return;
+  const tops = [];
+  for (let y = 8; y <= innerHeight - box.height - 8; y += 4) if (free(y)) tops.push(y);
+  if (tops.length) dialog.style.marginTop = tops.reduce((a, b) => Math.abs(b - box.top) < Math.abs(a - box.top) ? b : a) + 'px';
+}
+document.addEventListener('pointerdown', e => {
+  if (press && farFrom(e)) press = null;
+  const under = controlOf(document.elementFromPoint(e.clientX, e.clientY)), n = controlOf(e.target), now = performance.now();
+  // A control that is off for now takes no press, and pressing it does not make it one the person chose.
+  if (press && under?.disabled) return;
+  unaimed = !!n && ((!!press && stirred >= press.at && now - stirred < GUARD_MS && !press.known.has(aimOf(n))) || cameUnder(e, n, now));
+  if (unaimed) { e.stopImmediatePropagation(); return; }
+  const slack = e.pointerType === 'mouse' ? 6 : 24, known = new Set();
+  for (const dx of [0, -slack, slack]) for (const dy of [0, -slack, slack]) { const x = controlOf(document.elementFromPoint(e.clientX + dx, e.clientY + dy)); if (x) known.add(aimOf(x)); }
+  press = {x: e.clientX, y: e.clientY, at: now, slack, known};
+}, true);
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || (pointer && pointer.x === e.clientX && pointer.y === e.clientY)) return;
+  pointer = {x: e.clientX, y: e.clientY, at: performance.now()};
+  if (press && farFrom(e)) press = null;
+}, true);
+// A finger trembles while it taps: only one that goes away from the spot, as in a scroll, ends the guard.
+document.addEventListener('touchmove', e => { const t = e.touches[0]; if (press && t && farFrom(t)) press = null; }, {capture: true, passive: true});
+for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => { press = null; unaimed = false; }, {capture: true, passive: true});
+document.addEventListener('mousedown', e => { if (unaimed) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('click', e => {
+  if (unaimed && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); signHeld(controlOf(e.target)); }
+  unaimed = false;
+}, true);
+// A key held down presses a control once.
+document.addEventListener('keydown', e => { if (e.repeat && ['Enter', ' '].includes(e.key) && e.target.closest?.('button, a, summary') && !e.target.matches('[data-action=show-more]')) e.preventDefault(); }, true);
+const PRESS_AGAIN = 'Nothing was done: this appeared under your pointer just now. Press it again if you mean it.';
+function signHeld(n) {
+  if (dialog.open) { if (!dialog.querySelector('[data-press-again]')) (dialog.querySelector('form, div') || dialog).append(el('p', {class: 'muted', role: 'status', 'data-press-again': ''}, PRESS_AGAIN)); return; }
+  if (n) { n.dataset.held = ''; setTimeout(() => { delete n.dataset.held; }, 1500); }
 }
 // A click outside the dialog's box (on its backdrop) closes it as Escape does, without its action: a confirmation
 // closed so is cancelled. This holds at every width; the page has no other drawer or panel.
@@ -1198,6 +1537,7 @@ dialog.addEventListener('click', e => {
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
 });
 dialog.addEventListener('close', () => {
+  stir();
   if (opener?.hasAttribute('aria-haspopup')) opener.setAttribute('aria-expanded', 'false');
   if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement))) opener.focus({preventScroll: true});
 });
@@ -1543,7 +1883,7 @@ async function showPlaylist(r) {
   p.tracks.length ? trackTable(p.tracks, {playlist: p, added: true, by})
     : empty('This playlist is empty', editor ? 'Find songs below to add them.' : 'No songs have been added yet.', 'playlist'),
   editor ? el('section', {class: 'section', 'data-section': 'find'}, el('h3', {}, 'Add songs to this playlist'),
-    el('form', {class: 'filters', 'data-form': 'playlist-find', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); ui.pages['pl-find/' + id + '/' + ui.plSearch[id]] = 1; refresh(); }}, field('Search', q),
+    el('form', {class: 'filters', 'data-form': 'playlist-find', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); ui.pages['pl-find/' + id + '/' + ui.plSearch[id]] = 1; refresh().then(drawn => { if (drawn) showResults(formNamed('playlist-find')); }); }}, field('Search', q),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'find-songs'}, 'Search'))),
     query && found.length ? el('p', {class: 'muted', 'data-found': String(findRes.total)}, plural(findRes.total, 'song') + ' found for “' + query + '”' + (findRes.total > found.length ? ', ' + found.length + ' shown' : '')) : null,
     findNote, query && findRefused ? el('p', {class: 'inline-error', role: 'alert', 'data-code': tooLong ? 'too_long' : 'find_refused'}, findRefused + ' Nothing was added.') : query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row art', 'data-result': t.track_id},
@@ -1604,6 +1944,15 @@ async function showPlaylistForm(id, r) {
     p && p.your_role !== 'owner' ? el('div', {class: 'banner warn', 'data-not-owner': ''}, el('p', {}, el('strong', {}, 'Only ' + p.owner_name + ' can change these settings'),
       'You are ' + (p.your_role === 'collaborator' ? 'a collaborator' : 'a viewer') + ' on this playlist. Tidepool will refuse a change from your account.')) : null,
     writable() ? form : null);
+}
+
+// A search's first results come into view under its field, which stays in view above them.
+function showResults(form) {
+  const top = form.getBoundingClientRect().top - (innerWidth > 860 ? root.querySelector('.tp-head').getBoundingClientRect().bottom : 0) - 12;
+  let end = form.nextElementSibling;
+  while (end?.nextElementSibling && !end.matches('.card, .empty, .inline-error:not([hidden])')) end = end.nextElementSibling;
+  const need = Math.min(end.getBoundingClientRect().top + Math.min(end.offsetHeight, 240) + 12 - innerHeight, top);
+  if (need > 0) window.scrollBy(0, need);
 }
 
 // ---------- Album, artist and song pages ----------
@@ -2280,8 +2629,14 @@ function rendered(quiet = false) {
   root.dataset.rendered = shownRoute = location.hash;
   if (quiet) { root.dataset.syncs = String(++syncs); return; }
   root.dataset.renders = String(++renders);
+  stir();
   dirty = false;
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+  if (arrival) {
+    const {y, open, focus} = arrival; arrival = null;
+    for (const d of page.querySelectorAll('details[data-details]')) if (open.includes(d.dataset.details)) d.open = true;
+    window.scrollTo(0, y); backFocus = focus;
+  }
 }
 // While another page loads, placeholders stand where it will be, so the page before it never shows under the new
 // address; the status line says so. A same-page read (Refresh, Show more, after a write) dims the page instead.
@@ -2331,6 +2686,9 @@ const transient = e => e.code === 'connection_lost' || /^http_5\d\d$/.test(e.cod
 // from it keeps that change. A form in use is never redrawn: its save carries the version it was opened with, and a
 // change made elsewhere meanwhile is refused as stale.
 const formValues = () => new Map([...page.querySelectorAll('form[data-form]')].map(f => [f.dataset.form, JSON.stringify([...new FormData(f)])]));
+// The name a field has on the page, without its hint in brackets.
+const fieldLabel = x => ((isBox(x) && x.closest('fieldset')?.querySelector('legend, span') || x.closest('label')?.querySelector('span') || x.closest('label'))?.textContent || 'A field').replace(/\s*\(.*$/, '').trim();
+const gaveWay = k => k.replaced.length ? ' ' + listText(k.replaced.map(x => '“' + x + '”')) + (k.replaced.length === 1 ? ' shows its new value' : ' show their new values') + ' in place of what you typed.' + (k.kept ? ' The rest of what you typed is still there.' : '') : '';
 const FORM_CHANGED = 'Changed elsewhere: the form below now shows the current values. Check them before you save.';
 // Choices made in a form and not yet saved or applied (a field that differs from what the form was drawn with). When
 // another control draws the same page again (a write such as a filter switch or Mark as Played, Show more, Refresh),
@@ -2339,10 +2697,25 @@ const FORM_CHANGED = 'Changed elsewhere: the form below now shows the current va
 // submitting is the form whose submit is running: set before its own handler runs, cleared after it.
 let submitting = null, ownForm = null;
 // What the last read of the page put back, by form: how many choices, and whether its saved values changed elsewhere.
-let keptForms = new Map();
+let keptForms = new Map(), gaveUp = '';   // gaveUp: the words for typed text it could not put back
 // The choices that read could not put back because the form no longer offers them, by the name the page showed.
 let lostChoices = [];
-page.addEventListener('submit', e => { submitting = e.target; }, true);
+page.addEventListener('submit', e => {
+  // The form still shows what was there before our own late change to it: it is drawn with that change first, with what was
+  // typed since in it, and then sent.
+  const b = behind, f = e.target;
+  if (b && !busy && b.form === f.dataset.form && b.hash === location.hash) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const by = e.submitter?.dataset.action;
+    refresh({keepStatus: true}).then(drawn => {
+      const now = formNamed(b.form);
+      // Changed elsewhere as well: the page says so, and the person looks before it is sent.
+      if (drawn && !keptForms.get(b.form)?.changed) now?.requestSubmit(now.querySelector('[data-action="' + by + '"]'));
+    });
+    return;
+  }
+  submitting = f;
+}, true);
 page.addEventListener('submit', () => { submitting = null; });
 const isBox = x => ['checkbox', 'radio'].includes(x.type);
 const drawnValue = x => isBox(x) ? x.defaultChecked
@@ -2365,8 +2738,9 @@ function unsavedChoices(skip) {
   const out = [];
   for (const f of page.querySelectorAll('form[data-form]')) {
     if (f.dataset.form === skip) continue;
-    const fields = [...fieldGroups(f)].filter(([, xs]) => fieldValue(xs) !== fieldValue(xs, true)).map(([name, xs]) => ({name, value: fieldValue(xs), drawn: fieldValue(xs, true), box: isBox(xs[0]), names: offered(xs)}));
-    if (fields.length) out.push({key: f.dataset.form, drawn: drawnForm(f), fields});
+    const sent = sentFrom(f);
+    const fields = [...fieldGroups(f)].filter(([name, xs]) => fieldValue(xs) !== fieldValue(xs, true) || sent.some(x => !sameEntry(name, fieldValue(xs), x.fields[name]))).map(([name, xs]) => ({name, value: fieldValue(xs), drawn: fieldValue(xs, true), box: isBox(xs[0]), names: offered(xs)}));
+    if (fields.length) out.push({key: f.dataset.form, drawn: drawnForm(f), fields, sent});
   }
   return out;
 }
@@ -2375,8 +2749,8 @@ function unsavedChoices(skip) {
 // new value instead. A choice the form no longer offers is left out and named (lost), and the other boxes ticked beside it
 // are put back. Returns how many choices were put back and how many forms changed elsewhere, both by form, and lost.
 function putBack(choices) {
-  const n = {kept: 0, changed: 0, forms: new Map(), lost: []};
-  for (const {key, drawn, fields} of choices) {
+  const n = {kept: 0, changed: 0, forms: new Map(), lost: [], replaced: []};
+  for (const {key, drawn, fields, sent} of choices) {
     const f = page.querySelector('form[data-form="' + key + '"]');
     const lose = (c, values) => n.lost.push(...values.map(v => c.names.get(v))), chosen = c => c.box ? JSON.parse(c.value) : [c.value];
     // With no one left to invite the page has no invitation form: the person chosen in it is named all the same.
@@ -2395,8 +2769,14 @@ function putBack(choices) {
         for (const v of gone) goneBoxes.add(boxKey(c.name, v));
         if (c.box) [value, was] = [value, was].map(x => JSON.stringify(JSON.parse(x).filter(v => now.has(v))));
       }
+      // Our own change, made with a write whose answer came late, is what was there before the newer choice.
+      const shows = fieldValue(xs, true);
+      if (shows !== was && sent.some(x => sameEntry(c.name, x.fields[c.name], shows))) { was = shows; if (sameEntry(c.name, value, shows)) continue; }
       // A choice whose field changed elsewhere is not put back, and one with nothing left of it has nothing to put back.
-      if (fieldValue(xs, true) !== was || value === was) continue;
+      if (fieldValue(xs, true) !== was || value === was) {
+        if (value !== was && fieldValue(xs, true) !== value) n.replaced.push(fieldLabel(xs[0]));
+        continue;
+      }
       if (isBox(xs[0])) {
         const want = JSON.parse(value);
         // A box closed for now (the page is busy, or a collaborator while the playlist, made shared elsewhere, is not
@@ -2410,16 +2790,20 @@ function putBack(choices) {
       if (fieldValue(xs) === value) { n.kept++; form.kept++; }
     }
     // The saved values changed elsewhere when a field is drawn otherwise than before, a box named in lost aside.
-    form.changed = JSON.stringify(drawn.filter(x => ![...goneBoxes].some(k => x.startsWith(k)))) !== JSON.stringify(drawnForm(f));
+    const before = drawn.filter(x => ![...goneBoxes].some(k => x.startsWith(k))), entry = x => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)];
+    const now = drawnForm(f), ours = x => sent.some(s => s.entries.some(y => { const [n, v] = entry(x), [m, w] = entry(y); return n === m && sameEntry(n, v, w); }));
+    form.changed = before.length !== now.length || now.some((x, i) => x !== before[i] && !before.includes(x) && !ours(x));
     if (form.changed) n.changed++;
   }
   return n;
 }
 // Returns true when the page was drawn, false when it was not (a later refresh took over, or the read failed).
-async function refresh({keepStatus = false, quiet = false, force = false, own = false} = {}) {
+async function refresh({keepStatus = false, quiet = false, force = false, own = false, fresh = null} = {}) {
   const mine = ++ticket, r = route(), moving = location.hash !== shownRoute, at = writes;
-  const unsaved = quiet || moving ? [] : unsavedChoices(ownForm ?? submitting?.dataset.form);
+  const typedBefore = !quiet && (drafts.size > 0 || typedHere().length > 0);
+  let unsaved = quiet || moving ? [] : unsavedChoices(fresh ?? ownForm ?? submitting?.dataset.form);   // fresh: the form started over
   if (!quiet) { keptForms = new Map(); lostChoices = []; }
+  let noted = quiet || moving ? [] : [...page.querySelectorAll('[data-draft]')].map(x => x.dataset.draft).filter(x => x !== fresh);
   r.live = () => mine === ticket && (!quiet || writes === at);
   // Every step below that can paint (the sidebar, Not found, the view, its error page) first asks whether this read is
   // still live: overtaken, it returns undefined (the newer read decides); a background read dropped for a write started
@@ -2431,7 +2815,8 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
   if (force && !moving && status.dataset.error && REREAD.includes(status.dataset.code)) keepStatus = true;
   // A page whose own read succeeded and that stands under this address: a read of it that fails leaves it standing.
   const standing = !moving && !page.querySelector(STATE_PAGES + ', [data-loading]') && !!page.childElementCount;
-  const key = quiet ? null : focusKey(document.activeElement), sync = quiet ? {focus: focusKey(document.activeElement), open: openDetails()} : null;
+  const key = quiet ? null : writeKey ?? usedControl(), sync = quiet ? {focus: usedControl(), open: openDetails()} : null;
+  let toFocus = null, failed = false;
   refreshing++;
   if (!quiet) {
     reading++; controls();
@@ -2451,6 +2836,13 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     // write's own read follows, and the page's version never moves back.
     if (quiet && (writes !== at || olderThan(f.version, pageVersion))) return false;
     // pageVersion, which writes send, changes only with the page that shows it (below), never before.
+    if (pageVersion ? pageVersion.epoch !== f.version.epoch : keptEpoch != null && keptEpoch !== f.version.epoch) {
+      // A reset: what was typed before it is not put back, also in the form that is open, and the page says so.
+      const open = !!unknown;
+      newEpoch(); unsaved = []; noted = []; leftTyped = dirty = false;
+      if (busy) textGone = typedBefore; else if (open || typedBefore) startedOver = open ? STARTED_OVER + (typedBefore ? ' What you typed before that is gone too.' : '') : TEXT_GONE;
+    }
+    keptEpoch = f.version.epoch;
     fam = f; me = f.members.find(m => m.is_you); homeZone = zoneFrom(f.billing?.period_start);
     if (force || !sameVersion(f.version, sideVersion)) {
       const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
@@ -2466,7 +2858,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     if (r.view !== 'search' && !quiet && moving) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
     let found = !missing;
     const formsBefore = quiet ? formValues() : null;
-    r.before = () => { if (quiet && sync.top === undefined) sync.top = clear() ? document.activeElement.getBoundingClientRect().top : null; };
+    r.before = () => { if (quiet) spots(); if (quiet && sync.top === undefined) sync.top = clear() ? document.activeElement.getBoundingClientRect().top : null; };
     if (missing) notFoundView(missing);
     else try { await VIEWS[r.view](r); if (note && r.live()) page.prepend(el('div', {class: 'banner info', 'data-address-note': ''}, el('p', {}, note))); }
     catch (error) {
@@ -2482,9 +2874,12 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
       notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');
     }
     if (!r.live()) return dropped();
-    const kept = found ? putBack(unsaved) : {kept: 0, changed: 0, forms: new Map(), lost: []};
-    if (!quiet) { keptForms = kept.forms; lostChoices = kept.lost; }
-    pageVersion = f.version; pollStopped = false;
+    const draft = moving && !quiet ? drafts.get(location.hash) : null;
+    const kept = found ? putBack(draft || unsaved) : {kept: 0, changed: 0, forms: new Map(), lost: []};
+    if (draft) { drafts.delete(location.hash); draftNotes(kept.forms); }
+    else if (noted.length) draftNotes([...kept.forms].filter(([k]) => noted.includes(k)));
+    if (!quiet) { keptForms = kept.forms; lostChoices = kept.lost; gaveUp = kept.replaced?.length ? gaveWay(kept) : ''; }
+    pageVersion = f.version; behind = null; pollStopped = false;
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
     // A form drawn again with values changed elsewhere: by the 3 s check, or under an unsaved choice put back (putBack).
     const formChanged = found && (quiet ? [...formValues()].some(([k, v]) => formsBefore.has(k) && formsBefore.get(k) !== v) : kept.changed > 0);
@@ -2492,9 +2887,9 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     // "Saving…" stays and its own words, or its refusal, follow once it has finished: never "Up to date." over it.
     if (busy) { /* the write's words come next */ }
     // Refresh found a choice no longer offered: it is named, also in place of an earlier refusal kept on the line.
-    else if (kept.lost.length) { say((kept.changed ? FORM_CHANGED + ' ' : '') + lostText(kept.lost)); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; status.dataset.held = status.dataset.pinned = ''; }
-    else if (!quiet && formChanged && !status.dataset.error) { say(FORM_CHANGED); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; }
-    else if (!keepStatus) say(found ? 'Up to date.' : '');
+    else if (kept.lost.length) { say((kept.changed ? FORM_CHANGED + gaveWay(kept) + ' ' : '') + lostText(kept.lost)); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; status.dataset.held = status.dataset.pinned = ''; }
+    else if (!quiet && formChanged && !status.dataset.error) { say(FORM_CHANGED + gaveWay(kept)); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; if (kept.replaced.length) status.dataset.held = status.dataset.pinned = ''; }
+    else if (!keepStatus) { say(found ? 'Up to date.' + (moving && leftTyped ? KEPT_THERE : '') : ''); if (moving) leftTyped = false; }
     // A re-read that finds the page's own record gone (the 3 s check, Refresh, the read after a write) never leaves
     // "Up to date." or "Something changed elsewhere …" over Not found; a refusal the person needs to read stays.
     else if (!found) { if (!waiting()) say(''); }
@@ -2507,7 +2902,14 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     // The page just drawn has new controls: they follow the page's busy state at once.
     controls();
     if (!quiet) lastUi = structuredClone(ui);
-    if (quiet) { refocus(sync.focus); if (sync.top != null) keepClear(sync.top, sync.focus); syncState(true); } else refocus(key);
+    if (status.textContent.endsWith(' ' + FOLLOWS)) status.textContent = status.textContent.slice(0, -FOLLOWS.length - 1);   // it has
+    if (orphan) {
+      const old = orphan; orphan = null;
+      if (old.member === me.member_id && !olderThan(f.version, old.job.version)) fail(Object.assign(Error('Tidepool was opened anew before it answered your last change (' + whatOf(old.job.steps[old.job.at]?.tool) + '), so it is not known whether that was saved. Look here before you do it again.'), {code: 'opened_anew'}));
+    }
+    if (startedOver) { const said = startedOver; startedOver = false; fail(Object.assign(Error(said), {code: 'reset'})); }
+    if (unknown && !busy && !quiet && (unknown.said === 'unknown' || !sameVersion(f.version, unknown.version))) { say(CHECKING); status.dataset.held = ''; setTimeout(() => settle(f.version)); }
+    if (quiet) { refocus(sync.focus); if (sync.top != null) keepClear(sync.top, sync.focus); syncState(true); } else toFocus = key;
     return true;
   } catch (error) {
     // Superseded (the newer read decides what the page says), or a background read dropped for a write started since.
@@ -2521,14 +2923,18 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
       for (const k of Object.keys(ui)) ui[k] = structuredClone(lastUi[k]);
       fail(Object.assign(Error((error.code === 'busy' ? BUSY : error.message) + ' The page shows what was read before.'), {code: error.code || 'error', detail: error.detail}));
       root.dataset.standing = String(Number(root.dataset.standing || 0) + 1);
-      refocus(key); uncover();
+      toFocus = key; failed = true;
       return false;
     }
     stateView(error);
     rendered();
     return false;
   }
-  finally { refreshing--; if (!quiet) reading--; controls(); }
+  finally {
+    refreshing--; if (!quiet) reading--; controls();
+    // The focus goes back once the controls are open again; while a write is pending, perform() does it at its end.
+    if (!busy && mine === ticket) { const back = backFocus; backFocus = null; if (back || toFocus) refocus(back || toFocus); if (failed) uncover(); }
+  }
 }
 
 // The Host has no session for this browser: a calm page that says to open Tidepool again from the person's link, in
@@ -2575,7 +2981,7 @@ function endSession(error) {
   rendered();
 }
 async function poll() {
-  if (pollStopped || polling || busy || refreshing || document.hidden || !pageVersion) return;
+  if (pollStopped || polling || busy || refreshing || settling || document.hidden || !pageVersion) return;
   polling = true;
   const at = writes, was = pageVersion;
   try {
@@ -2585,7 +2991,11 @@ async function poll() {
     // then at least as new), or it is older than the page. The next check reads again.
     if (writes !== at || pageVersion !== was || olderThan(version, pageVersion)) return;
     syncState(true);
-    if (sameVersion(version, pageVersion) || busy || refreshing) return;
+    if (busy || refreshing) return;
+    if (version.epoch !== pageVersion.epoch && !dialog.open && typedHere().length) return void await refresh();
+    // Also under an open menu or dialog: settle() then draws nothing, and its words stay until the person has seen them.
+    if (unknown && (unknown.said === 'unknown' || !sameVersion(version, unknown.version))) return await settle(version);
+    if (sameVersion(version, pageVersion) || settling || (behind && sameVersion(version, behind.version) && !idle())) return;
     if (idle()) await refresh({keepStatus: true, quiet: true});
     else if (!waiting() && status.dataset.code !== 'changed_elsewhere') { say('Something changed elsewhere. This page updates when you finish here.'); status.dataset.code = 'changed_elsewhere'; status.dataset.warn = 'true'; }
   } catch (error) {
@@ -2613,13 +3023,26 @@ let picturesLoaded = false;
 async function start() {
   try {
     const token = accessToken();
+    if (replaced) return location.reload();   // one more link, while the page is already being loaded: it is opened then
     if (token) {
-      ({csrf} = await request('/session', 'POST', {token}));
+      const before = csrf, asked = request('/session', 'POST', {token});
+      const over = opening = asked.catch(() => {}).then(() => { if (opening === over) opening = null; });
+      const now = await asked;
       history.replaceState(null, '', location.pathname + '#/home');
+      // A link to another session of the Host (another account or run, or the Host restarted) opened in this tab: the page is
+      // loaded anew, so that nothing it holds passes over: typed text, places, choices, searches, messages, and a write still
+      // on its way, which ends with the page. Its token is no longer valid here, so the Host refuses whatever is still sent.
+      if (before && before !== now.csrf) {
+        store(KEPT_PAGE); replaced = pollStopped = true;
+        document.title = 'Tidepool Audio'; root.replaceChildren(el('p', {class: 'page', 'data-opening': ''}, 'Opening Tidepool…'));
+        location.reload(); return;
+      }
+      csrf = now.csrf;
     } else ({csrf} = await request('/session'));
     // A new session: the tools and the sidebar are read again, and the shared-state check runs again.
     tools = new Set(); sideVersion = null; pollStopped = false; syncFailures = 0;
     if (!picturesLoaded) try { pics = await request('/img/index.json'); picturesLoaded = true; } catch { /* covers fall back to plain tiles */ }
+    takeKept(); arrive();
     await refresh();
   } catch (error) { if (error.code === 'access_link') { pollStopped = true; accessLinkView(); rendered(); } else { stateView(error); rendered(); } }
 }

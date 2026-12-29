@@ -201,8 +201,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       advance: async to => infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}),
       write: async (name, args) => agent.call(name, {...args, expected_version: await version(), request_id: run + '-agent-' + (++n)})};
   }
-  async function open(h, viewport = DESKTOP) {
-    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+  async function open(h, viewport = DESKTOP, more = {}) {
+    const context = await browser.newContext({viewport, timezoneId: TIMEZONE, ...more});
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
     page.expected = [];
@@ -241,6 +241,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
   const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
   async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
+  // The link of another session of the Host, opened in a tab whose page is already up; the page may load itself anew.
+  const opened = async (page, url) => {
+    if (url) await page.goto(url);
+    for (let quiet = 0, i = 0; quiet < 3; i++) {
+      const up = await page.evaluate(() => !/access=/.test(location.hash) && !document.querySelector('[data-access-link]') && Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false').catch(() => false);
+      quiet = up ? quiet + 1 : 0; assert.ok(i < 100, 'the link opened a session'); await page.waitForTimeout(250);
+    }
+  };
   const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
   const statusIs = (page, t) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), t).then(() => settled(page));
   const refused = async (page, code) => { await page.waitForSelector('#status[data-code="' + code + '"]'); await settled(page); };
@@ -526,15 +534,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
     const albumSaves = async () => (await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.filter(x => x.item_id === 'alb-saltline-2').length;
-    await step(page, 'On "I quit" (HAIM) click "Save to Your Library"; the response is lost after Tidepool commits.', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
-      await page.click('[data-action=save-album]'); await refused(page, 'connection_lost');
-      check('The album was saved although the page lost the response', (await albumSaves()) === 1);
+    await step(page, 'On "I quit" (HAIM) click "Save to Your Library"; the response is lost after Tidepool commits.', 'The page finds that Tidepool changed, sends the same request once more, and says that the album was saved, once.', async () => {
+      await page.click('[data-action=save-album]'); await statusIs(page, 'saved, once');
+      check('The album was saved although the page lost the response, and the page says so instead of "Try again"', (await albumSaves()) === 1 && /^Saved “I quit”/.test(await text(page, '#status')) && !/again/.test(await text(page, '#status')) && (await page.locator('[data-action=unsave-album]').count()) === 1);
+      check('The question after a lost response is the same request, and saves nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1]);
       return 'Status "' + await text(page, '#status') + '"';
-    });
-    await step(page, 'Click "Save to Your Library" again.', 'The same request ID is resent; Tidepool returns the stored result; the album is saved once.', async () => {
-      await click(page, '[data-action=save-album]'); await statusIs(page, 'Saved “I quit”');
-      check('The retry resends the same request ID and saves nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await albumSaves()) === 1);
-      return 'Request IDs ' + requestIds.join(' = ') + '; MCP: one save';
     });
     await page.unroute('**/api/call');
 
@@ -840,12 +844,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return shown.slice(0, 100);
     });
     await step(pageX, 'Paste the new access link the Host printed into the same tab.', 'The page opens a new session in the same tab and shows Home, without the link in the address.', async () => {
-      await act(pageX, () => pageX.goto(secondHost.accessUrl));
+      await opened(pageX, secondHost.accessUrl);
       pageX.expected = [];
       const shown = await screenX(), url = new URL(pageX.url());
-      check('The new access link pasted into the same tab opens a session and shows Home, in the same document, with the token gone from the address',
+      check('The new access link pasted into the same tab opens a session and shows Home, with the page loaded anew by itself so that nothing of the session before is held, and the token gone from the address',
         /Continue listening/.test(shown) && !RAW.test(shown) && (await pageX.locator('[data-access-link]').count()) === 0
-        && await pageX.evaluate(() => window.tidepoolSameTab === true) && url.hash === '#/home' && !/access=/.test(pageX.url()));
+        && await pageX.evaluate(() => window.tidepoolSameTab === undefined) && url.hash === '#/home' && !/access=/.test(pageX.url()));
       let checks = 0; const count = r => { try { if (JSON.parse(r.postData() || '{}').name === 'tidepool.family.get') checks++; } catch {} };
       pageX.on('request', count); await pageX.waitForTimeout(4000); pageX.off('request', count);
       check('With the new session the page\'s 3 s check runs again', checks >= 1);
@@ -873,9 +877,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const bad = before.find(x => x.busy !== 'true' || x.w);
       check('The session ending during a held write: every 20 ms sample from "Saving…" to the calm "Session ended" page is busy with no write control enabled (' + before.length + ' samples' + (bad ? '; first not: ' + JSON.stringify(bad) : '') + '), and the calm page then stays',
         held && from >= 0 && cut > from && !bad && rs.slice(cut).every(x => x.gone && !x.w) && /Your session has ended\. Open Tidepool again from your link\./.test(words) && !RAW.test(words));
-      await act(pageX, () => pageX.goto(thirdHost.accessUrl));
+      await opened(pageX, thirdHost.accessUrl);
       pageX.expected = [];
       const back = await screenX();
+      check('The page then says that it is not known whether the change made before the restart was saved', /not known whether that was saved/.test(await text(pageX, '#status')) && (await pageX.evaluate(() => sessionStorage.getItem('tidepool.write'))) === null);
       check('The newest access link opens a session again in the same tab', /Continue listening/.test(back) && (await pageX.locator('[data-access-link]').count()) === 0);
       return before.length + ' samples of "[busy] ' + (before.at(-1)?.status || '') + '" with no write control enabled, then "' + words.slice(0, 70) + '"; the newest link opens ' + new URL(pageX.url()).hash;
     });
@@ -2096,19 +2101,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     pageF.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
     const queued = async () => { const q = await queue(f); return (await downloads(f)).filter(x => q.includes(x.item_id) && x.device_id === PHONE_ID); };
-    await step(pageF, 'Click "Download all…" and choose Priya\'s phone; the response to the second download is lost after Tidepool commits it.', 'The page reports the dropped connection; two downloads exist.', async () => {
-      await pageF.click('[data-action=download-all]'); await pageF.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]');
-      await pageF.click('dialog[open] [data-device="' + PHONE_ID + '"]'); await refused(pageF, 'connection_lost');
-      check('W3 the first two downloads committed before the response was lost', (await queued()).length === 2);
-      return 'Status "' + await text(pageF, '#status') + '"';
-    });
-    await step(pageF, 'Click "Download all…" and choose the phone again.', 'The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice.', async () => {
+    await step(pageF, 'Click "Download all…" and choose Priya\'s phone; the response to the second download is lost after Tidepool commits it.', 'The second write is sent once more with its request ID and is applied once; the other five follow; seven downloads, none twice, and the page says so.', async () => {
       await pageF.click('[data-action=download-all]'); await pageF.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]');
       await act(pageF, () => pageF.click('dialog[open] [data-device="' + PHONE_ID + '"]')); await statusIs(pageF, 'Downloading');
       const d = await queued();
-      check('W3 the retry resends the two writes already made with the same request IDs', allIds.length === 9 && allIds[2] === allIds[0] && allIds[3] === allIds[1]);
+      check('W3 only the write whose response was lost is resent, with its own request ID', allIds.length === 8 && allIds[2] === allIds[1] && new Set(allIds).size === 7);
       check('W3 the whole queue is downloaded once', d.length === 7 && new Set(d.map(x => x.item_id)).size === 7);
-      return 'Request IDs ' + allIds.slice(0, 2).join(', ') + ' resent; status "' + await text(pageF, '#status') + '"';
+      return 'Request ID ' + allIds[1] + ' resent; status "' + await text(pageF, '#status') + '"';
     });
     await pageF.unroute('**/api/call');
     await step(pageF, 'Click "Clear Up Next", Cancel; again, and Clear.', 'Cancel keeps the queue; Clear empties it and the page says so.', async () => {
@@ -3493,6 +3492,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         announced: [...document.querySelectorAll('[role=alert], [role=status], [aria-live]')].filter(x => x.textContent.trim() === said && live(x)).length, wide: document.documentElement.scrollWidth <= innerWidth};
     }, [box, button]);
     const SIZES = [[pageQ, 1360], [phoneQ, 390]];
+    // Whether a control is on the screen, whole, and not under the status line.
+    const clearOfStatus = (p, sel) => p.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(), s = document.querySelector('#status').getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight + 1 && (r.top >= s.bottom - 1 || r.bottom <= s.top + 1); }, sel);
+    // Opens a page whose form holds nothing typed before: what an earlier step typed and did not save is kept there.
+    const untouched = async (p, hash) => { await route(p, '#/home'); await route(p, hash); if (await p.locator('[data-action=start-over]').count()) await click(p, '[data-action=start-over]'); };
     const goHome = async () => { for (const [p] of SIZES) await route(p, '#/home'); };
     const FORMS = [
       {what: 'Create playlist', hash: '#/playlist-new', box: PF + ' .inline-error', button: '[data-action=create-playlist-submit]', fill: p => p.fill(PF + ' input[name=name]', 'Rain walk again'), held: p => p.inputValue(PF + ' input[name=name]'), want: 'Rain walk again', enter: PF + ' input[name=name]'},
@@ -3777,16 +3780,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('A refusal held on the screen stays through the 3 s check\'s own redraw', seen.every(x => x.stays));
       return seen.map(x => x.width + ' px: still there').join('; ');
     });
-    await step(phoneQ, 'At 1360 and at 390 px, use Follow with nothing changed elsewhere, then scroll down.', 'The page says what was done on the status line; at 390 px it scrolls away with the page, as before.', async () => {
+    await step(phoneQ, 'At 1360 and at 390 px, use Follow with nothing changed elsewhere, then scroll down.', 'The page says what was done on the status line, which stays in view at both widths and does not cover the button; the next page takes it away.', async () => {
       const seen = [];
       for (const [p, width] of SIZES) {
         await route(p, '#/show/show-loudlibrary'); await click(p, '[data-toggle=follow]');
-        const said = await text(p, '#status');
+        const said = await text(p, '#status'), atOnce = (await refusalSeen(p, '#status', '#status')).inView, clear = await clearOfStatus(p, '[data-toggle=follow]');
         await p.evaluate(() => window.scrollBy(0, innerHeight / 2));
-        seen.push({width, said, stays: (await refusalSeen(p, '#status', '#status')).inView});
+        const stays = (await refusalSeen(p, '#status', '#status')).inView && (await text(p, '#status')) === said;
+        await route(p, '#/upnext');
+        seen.push({width, said, atOnce, clear, stays, gone: (await text(p, '#status')) === 'Up to date.' && !(await p.evaluate(() => 'pinned' in document.querySelector('#status').dataset))});
         await qv.write('tidepool.follows.remove', {id: PRIYA, show_id: 'show-loudlibrary'});
       }
-      check('A message of success is not held on the screen at 390 px', seen.every(x => /Loud|follow/i.test(x.said) && x.stays === (x.width === 1360)));
+      check('A message of success stays in view at both widths, clear of the button used, and gives way to the next message ' + JSON.stringify(seen), seen.length === 2 && seen.every(x => /Loud|follow/i.test(x.said) && x.atOnce && x.clear && x.stays && x.gone));
       return seen.map(x => x.width + ' px: "' + x.said + '"').join('; ');
     });
     // One read of the page refused, for a page whose only write is its form: the refusal is on the status line alone.
@@ -3814,7 +3819,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       'Each time exactly one message is on the screen, uncovered: the newest. The refusal before it is gone.', async () => {
       const bad = [], held = [];
       for (const [p, width] of SIZES) for (const c of CHECKS) {
-        await route(p, '#/home'); await route(p, c.hash); await c.refuse(p);
+        await untouched(p, c.hash); await c.refuse(p);
         await p.evaluate(() => window.scrollBy(0, 200));
         const old = await messages(p); held.push(old.clear.length === 1);
         await c.go(p); await settled(p);
@@ -3851,7 +3856,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       'Each message stays where it is, word for word, and the page is not scrolled.', async () => {
       const bad = [];
       for (const [p, width] of SIZES) for (const c of OWN) {
-        await route(p, '#/home'); await route(p, c.hash); await c.go(p, width); await settled(p); await blur(p);
+        await untouched(p, c.hash); await c.go(p, width); await settled(p); await blur(p);
         await p.locator(c.line).filter({hasText: /\S/}).first().scrollIntoViewIfNeeded();
         const x = await spot(p, c.line);
         await changeElsewhere(); await checks(p); await changeElsewhere(); await checks(p);
@@ -3959,7 +3964,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(p, hash);
         await p.evaluate(() => { const d = document.querySelector('[data-removed-downloads]'); if (d) d.open = true; });
         const marks = await p.evaluate(MARKS);
-        const x = await p.evaluate(() => ({wide: document.documentElement.scrollWidth > innerWidth,
+        const x = await p.evaluate(() => ({wide: document.documentElement.scrollWidth > innerWidth, badges: [...document.querySelectorAll('.session > .tag')].map(t => t.getBoundingClientRect().width / t.parentElement.getBoundingClientRect().width),
           rows: [...document.querySelectorAll('table.tracks tbody tr')].every(r => [r.querySelector('.dur, .dur-inline'), r.querySelector('.menu-btn')].every(c => { const b = c?.getBoundingClientRect(); return b && b.width > 0 && b.left >= 0 && b.right <= innerWidth; }))}));
         seen.push({width, hash, marks, ...x});
       };
@@ -3975,12 +3980,608 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('A song with a long artist name carries both of its marks at each width', SIZE.every(([w]) => same(all.filter(m => m.width === w && m.hash === '#/album/alb-32cb822c' && m.track === 'tr-32cb822c-08').map(m => m.text), ['Filtered for you', 'Unavailable'])));
       check('Each of the ' + all.length + ' marks is whole, not cut or replaced by "…", with a contrast of 4.5:1 or more as drawn ' + JSON.stringify(bad.slice(0, 5)), bad.length === 0);
       check('Every song row keeps its length and its menu on the screen, and no page scrolls sideways', seen.every(x => x.rows && !x.wide));
+      const badges = seen.filter(x => x.hash === '#/history').map(x => x.badges);
+      check('The Episode and Song badges on History are as wide as their word at both widths, not as the card', badges.length === 2 && badges.every(b => b.length > 0 && b.every(w => w < 0.4)));
       await pageM.setViewportSize(PHONE); await route(pageM, '#/album/alb-32cb822c');
       await pageM.locator('table.tracks').evaluate(x => x.scrollIntoView());
       return all.length + ' marks on ' + seen.length + ' pages, none cut; lowest contrast ' + Math.min(...all.map(m => m.contrast));
     }, {after: goHome});
 
+    // ================= Run L: answers that never arrive; places, drafts, messages, focus and second presses =================
+    sequence('lost-answers', 'Lost answers settled with the same request; Back to the same place; typed text kept; messages in view; the focus after a redraw; a second press', null);
+    const lv = await host('browser-tidepool-answers');
+    const pageL = await open(lv), phoneL = await open(lv, PHONE);
+    const BOTH = [[pageL, 1360], [phoneL, 390]];
+    for (const [p] of BOTH) p.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    const homeL = async () => { for (const [p] of BOTH) await route(p, '#/home'); };
+    // Loses the answers of a tool's calls numbered in lost (from 0); applied: Tidepool gets the request first. Lists every write sent.
+    const lose = async (p, tool, lost, applied = true) => {
+      const sent = []; let n = 0;
+      await p.route('**/api/call', async r => {
+        const d = r.request().postDataJSON();
+        if (d.name !== tool) return r.fallback();
+        const x = {id: d.arguments.request_id, version: d.arguments.expected_version.revision}; sent.push(x);
+        if (lost.includes(n++)) { if (applied) await r.fetch(); return r.abort('connectionreset'); }
+        const a = await r.fetch(), body = await a.json(); Object.assign(x, {status: body.status, duplicate: !!body.duplicate}); return r.fulfill({response: a});
+      });
+      return sent;
+    };
+    const again = p => p.unroute('**/api/call');
+    const FOCUS = 'pl-priya-focus', EDIT = 'tidepool.playlists.update_tracks', CREATE = 'tidepool.playlists.create';
+    const order = async () => (await playlist(lv, FOCUS)).tracks.map(t => t.track_id), swapped = b => [b[1], b[0], ...b.slice(2)];
+    const moveDown = async (p, id) => { await p.click('[data-track-menu="' + id + '"]'); await p.waitForSelector('dialog[open] [data-action=move-down]'); await p.click('dialog[open] [data-action=move-down]'); };
+    const oneRequest = xs => new Set(xs.map(x => x.id)).size === 1 && new Set(xs.map(x => x.version)).size === 1;
+    const named = async () => (await lv.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.map(x => x.name);
+    await step(pageL, 'On "Focus" choose Move down for the first song; Tidepool moves it and the answer is lost. Wait past the page\'s next check.', 'The page sends the same request once more and says the song was moved, once; it moved one place, not two.', async () => {
+      await route(pageL, '#/playlist/' + FOCUS);
+      const b = await order(), sent = await lose(pageL, EDIT, [0]);
+      await moveDown(pageL, b[0]); await statusIs(pageL, 'saved, once'); await pageL.waitForTimeout(3500);
+      const said = await text(pageL, '#status'); await again(pageL);
+      check('A move whose answer was lost is applied once, asked about with the same request, and said to be saved', same(await order(), swapped(b)) && sent.length === 2 && oneRequest(sent) && sent[1].duplicate && /^Moved/.test(said) && !/Try again/.test(said));
+      return 'Status "' + said + '"';
+    });
+    await step(pageL, 'Move the first song down again; this time the request never reaches Tidepool. Wait past the next check, then choose Move down again.', 'The page says that nothing has been changed so far; the second try sends the same request, and the song moves once.', async () => {
+      const b = await order(), sent = await lose(pageL, EDIT, [0], false);
+      await moveDown(pageL, b[0]); await refused(pageL, 'connection_lost');
+      const said = await text(pageL, '#status'), kept = same(await order(), b);
+      await pageL.waitForTimeout(3500); await moveDown(pageL, b[0]); await statusIs(pageL, 'Moved'); await again(pageL);
+      check('A move that never arrived is said to have changed nothing, and trying again sends the same request', kept && /Nothing has been changed so far/.test(said) && sent.length === 2 && oneRequest(sent) && same(await order(), swapped(b)));
+      return 'First "' + said + '", then "' + await text(pageL, '#status') + '"';
+    });
+    await step(pageL, 'Move the first song down; the request never arrives, and then the assistant marks an episode as played.', 'The page asks with the same request, finds that the move was not made, says so and shows the current state.', async () => {
+      const b = await order(), sent = await lose(pageL, EDIT, [0], false);
+      await moveDown(pageL, b[0]); await refused(pageL, 'connection_lost');
+      await lv.write('tidepool.progress.set', {id: PRIYA, episode_id: 'ep-kettletheory-053', state: 'played'});
+      await refused(pageL, 'stale_version'); await again(pageL);
+      const said = await text(pageL, '#status');
+      check('A move that was not made before something else changed is said not to be saved', same(await order(), b) && sent.length === 2 && oneRequest(sent) && sent[1].status === 'stale_version' && /your change was not saved/.test(said));
+      return 'Status "' + said + '"';
+    });
+    await step(pageL, 'Move the first song down; both the answer and the answer to the question about it are lost. Do nothing, then the same with Refresh.', 'The page says it is not known yet, never "Up to date."; its next check, or Refresh, settles it with the same request.', async () => {
+      const seen = [];
+      for (const refresh of [false, true]) {
+        const b = await order(), sent = await lose(pageL, EDIT, [0, 1]);
+        await moveDown(pageL, b[0]); await refused(pageL, 'not_known');
+        const said = await text(pageL, '#status'), log = await watchStatus(pageL);
+        // The request is kept in the tab's storage, so nothing would be lost by a reload and the browser asks nothing.
+        const asks = await pageL.evaluate(() => !window.dispatchEvent(new Event('beforeunload', {cancelable: true})));
+        if (refresh) await pageL.click('[data-action=refresh]');
+        await statusIs(pageL, 'saved, once'); await again(pageL);
+        const lines = (await log()).map(x => x.status);
+        seen.push(/not known yet/.test(said) && !asks && lines.length > 1 && !lines.some(x => /Up to date/.test(x)) && sent.length === 3 && oneRequest(sent) && same(await order(), swapped(b)));
+      }
+      check('A result that is not known yet is said so, never under "Up to date.", and settled with the same request, by the 3 s check and by Refresh; a reload meanwhile asks nothing, as the request is kept', same(seen, [true, true]));
+      return 'Status "' + await text(pageL, '#status') + '"';
+    });
+    await step(pageL, 'Create the playlist "Lost one"; both answers are lost. Change the name to "Lost two" and click Create at once; then click Create again.', 'The first is said to be made and the second not sent, with its name still in the form; the next click makes it, with its own request.', async () => {
+      await route(pageL, '#/playlist-new');
+      const sent = await lose(pageL, CREATE, [0, 1]), name = 'form[data-form=playlist-settings] input[name=name]';
+      await pageL.fill(name, 'Lost one'); await pageL.click('[data-action=create-playlist-submit]'); await refused(pageL, 'not_known');
+      await pageL.fill(name, 'Lost two'); await pageL.click('[data-action=create-playlist-submit]'); await statusIs(pageL, 'was not sent');
+      const said = await text(pageL, '#status'), first = await named(), typed = await pageL.inputValue(name);
+      await pageL.click('[data-action=create-playlist-submit]'); await statusIs(pageL, 'Created “Lost two”'); await again(pageL);
+      const last = await named();
+      check('A changed value is sent only after the first result is known and said, and each playlist is made once', /^Created “Lost one”/.test(said) && first.includes('Lost one') && !first.includes('Lost two') && typed === 'Lost two'
+        && last.filter(x => x === 'Lost one').length === 1 && last.filter(x => x === 'Lost two').length === 1 && sent.at(-1).id !== sent[0].id);
+      return 'Status "' + said + '"';
+    });
+    await step(pageL, 'On Downloads, remove the played episodes; the answer to the second removal is lost, and so is the question about it.', 'The page says how many were done and that the next is not known yet; then that two were removed and the others were not sent.', async () => {
+      await route(pageL, '#/downloads');
+      const n = (await downloads(lv)).filter(d => d.status !== 'removed').length, sent = await lose(pageL, 'tidepool.downloads.remove', [1, 2]);
+      await pageL.click('[data-action=clean-up]'); await confirmOk(pageL); await refused(pageL, 'not_known');
+      const first = await text(pageL, '#status');
+      await statusIs(pageL, 'not sent'); await again(pageL);
+      const said = await text(pageL, '#status'), left = (await downloads(lv)).filter(d => d.status !== 'removed').length;
+      check('Several removals: the lost one is settled by its own request, and the page says what was removed and what was not sent', /^1 of \d+ done\. .*not known yet/.test(first) && /^Removed 2 played episodes/.test(said) && /The other \d+ were not sent/.test(said) && left === n - 2 && sent.length === 4 && oneRequest(sent.slice(1)));
+      return '"' + first + '", then "' + said + '"';
+    });
+    await step(phoneL, 'At 1360 and at 390 px, on History, Notifications, Downloads (its removed ones open), Saved tracks and a show: scroll down, open a link there, and go Back; then Forward and Back.', 'Each page is at the same place with the same parts open; a page opened by a link starts at its top.', async () => {
+      const seen = [];
+      for (const [p, width] of BOTH) for (const hash of ['#/history', '#/notifications', '#/downloads', '#/saved', '#/show/show-kettletheory']) {
+        await route(p, hash);
+        await p.evaluate(() => { for (const d of document.querySelectorAll('#page details')) d.open = true; scrollTo(0, document.body.scrollHeight * 0.6); });
+        const place = () => p.evaluate(() => ({y: Math.round(scrollY), open: document.querySelectorAll('#page details[open]').length})), was = await place();
+        await act(p, () => p.locator('#page a[href^="#/"]').last().evaluate(x => x.click())); const top = (await place()).y;
+        await act(p, () => p.goBack()); const back = await place();
+        await act(p, () => p.goForward()); await act(p, () => p.goBack()); const twice = await place();
+        seen.push({width, hash, was, top, back, twice});
+      }
+      check('Back and Forward keep the place and the open parts on every list, at both widths ' + JSON.stringify(seen.filter(x => !same(x.was, x.back))), seen.every(x => x.was.y > 0 && x.top === 0 && same(x.was, x.back) && same(x.was, x.twice)));
+      return seen.map(x => x.width + ' ' + x.hash + ': ' + x.was.y + ' px').join('; ');
+    }, {after: homeL});
+    await step(phoneL, 'At 1360 and at 390 px, open Create playlist and leave it untouched; open it again, type a name and a description, choose Collaborative, click Cancel and go Back; then choose Start over. Type a time in "Resume from", leave and come back.', 'Nothing is said about the untouched form. What was typed is there again with a note, and the page left for says it is kept; Start over empties the form.', async () => {
+      const seen = [];
+      for (const [p, width] of BOTH) {
+        const f = 'form[data-form=playlist-settings] ', cancel = () => act(p, () => p.click(f + 'a.pill'));
+        await route(p, '#/playlist-new'); await cancel(); const quiet = await text(p, '#status');
+        await act(p, () => p.goBack()); const noNote = await p.locator('[data-draft]').count() === 0;
+        await p.fill(f + '[name=name]', 'Road'); await p.fill(f + '[name=description]', 'For the car'); await p.check(f + '[value=collaborative]');
+        await cancel(); const said = await text(p, '#status');
+        await act(p, () => p.goBack());
+        const values = () => p.evaluate(() => { const f = document.querySelector('form[data-form=playlist-settings]'); return [f.elements.name.value, f.elements.description.value, f.elements.visibility.value]; });
+        const back = await values(), note = await p.locator('[data-draft]').count();
+        if (width === 390) await p.locator('[data-draft]').scrollIntoViewIfNeeded();
+        await click(p, '[data-action=start-over]'); const empty = await values();
+        await route(p, '#/episode/ep-kettletheory-053'); await p.fill('[data-form=resume] [name=position]', '5:55'); await route(p, '#/home'); await act(p, () => p.goBack());
+        const time = await p.inputValue('[data-form=resume] [name=position]'); await click(p, '[data-action=start-over]');
+        seen.push({width, ok: quiet === 'Up to date.' && noNote && /kept there; it is not saved/.test(said) && same(back, ['Road', 'For the car', 'collaborative']) && note === 1 && same(empty, ['', '', 'private']) && time === '5:55'});
+      }
+      check('Typed text is kept when its page is left, said to be kept, and offered to start over; an untouched form says nothing', seen.every(x => x.ok));
+      return 'kept at both widths';
+    }, {after: homeL});
+    await step(phoneL, 'At 1360 and at 390 px, with the keyboard only: remove a download, a song from "Focus" and an episode from Up Next; add a song found below "Focus"; unfollow and follow a show; create a playlist.', 'Each time the words are in view and the focus is in view beside them: on the same control of the next row, on the control that took its place, or on the heading of the page that opened.', async () => {
+      const seen = [];
+      const keys = async (p, sel, ...then) => { const x = p.locator(sel).first(); await x.evaluate(e => e.scrollIntoView({block: 'center'})); await x.focus(); await p.keyboard.press('Enter'); for (const t of then) { await p.waitForSelector('dialog[open] ' + t); await p.focus('dialog[open] ' + t); await p.keyboard.press('Enter'); } };
+      for (const [p, width] of BOTH) {
+        const OK = '[data-action=dialog-ok]';
+        const look = async (what, words, want) => {
+          await statusIs(p, words);
+          const x = await p.evaluate(want => { const a = document.activeElement, r = a.getBoundingClientRect(), s = document.querySelector('#status').getBoundingClientRect(); return {on: a.matches(want), focus: a.outerHTML.slice(0, 90), said: s.top >= 0 && s.bottom <= innerHeight && s.height > 0, clear: a.tagName === 'H2' || r.top >= s.bottom - 1 && r.bottom <= innerHeight + 1}; }, want);
+          seen.push({width, what, ...x});
+        };
+        await route(p, '#/downloads'); await keys(p, '[data-download-id] [data-action=remove-download]', OK); await look('download', 'Removed', '[data-action=remove-download]');
+        await route(p, '#/playlist/' + FOCUS); await keys(p, '[data-track-menu]', '[data-action=remove-track]', OK); await look('song', 'Removed', '[data-track-menu]');
+        await p.fill('[name=add-query]', 'love'); await act(p, () => p.press('[name=add-query]', 'Enter')); await keys(p, '[data-add]'); await look('song added', 'Added', '[data-add]');
+        await route(p, '#/upnext'); await keys(p, '[data-row-menu]', '[data-action=unqueue]'); await look('Up Next', 'Removed', '[data-row-menu]');
+        await route(p, '#/show/show-kettletheory'); await keys(p, '[data-action=unfollow]', OK); await look('unfollow', 'Unfollowed', '[data-action=follow]');
+        await keys(p, '[data-action=follow]'); await look('follow', 'Following', '[data-action=unfollow]');
+        await route(p, '#/playlist-new'); await p.fill('form[data-form=playlist-settings] [name=name]', 'Keys ' + width); await keys(p, '[data-action=create-playlist-submit]'); await look('playlist', 'Created', 'h2');
+      }
+      const bad = seen.filter(x => !(x.on && x.said && x.clear));
+      check('After each write from the keyboard the words are in view and the focus is on the control used or its successor ' + JSON.stringify(bad), seen.length === 14 && bad.length === 0);
+      return seen.map(x => x.width + ' ' + x.what).join('; ');
+    }, {after: homeL});
+    await step(phoneL, 'At 1360 and at 390 px, press twice on one spot, 60, 300 and 1200 ms apart: Remove on Family plan, Remove played episodes, an episode\'s ⋯, a song\'s ⋯, Add to playlist and Download on an album. Then open a song\'s ⋯ menu and press twice on "Remove from this playlist".', 'The second press does nothing: the dialog stands and nothing is written. A press on Cancel after it works at once.', async () => {
+      const bad = []; let n = 0;
+      const press2 = async (p, x, y, gap) => { await p.mouse.move(x, y); for (const wait of [gap, 500]) { await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(wait); } };
+      const state = p => p.evaluate(() => ({open: document.querySelector('dialog').open, ok: !!document.querySelector('dialog[open] [data-action=dialog-ok]')}));
+      for (const [p, width] of BOTH) {
+        for (const [hash, sel] of [['#/family', '[data-action=remove-member]'], ['#/downloads', '[data-action=clean-up]'], ['#/show/show-loudlibrary', '[data-episode-menu]'], ['#/album/alb-saltline-1', '[data-track-menu]'], ['#/track/tr-saltline-02', '[data-action=add-to-playlist]'], ['#/album/alb-saltline-1', '.action-row [data-action*=download]']]) {
+          await route(p, hash);
+          for (const gap of [60, 300, 1200]) {
+            const x = p.locator(sel).first(); await x.evaluate(e => e.scrollIntoView({block: 'center'}));
+            const r = await x.boundingBox(), v = await lv.version();
+            await press2(p, r.x + r.width / 2, r.y + r.height / 2, gap); n++;
+            // Held back by the guard, the press is answered in the dialog; clear of every control, it met none.
+            const met = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('dialog button, dialog a, dialog label'), [r.x + r.width / 2, r.y + r.height / 2]), signed = await p.locator('dialog[open] [data-press-again]').count() === 1;
+            if (!(await state(p)).open || !same(await lv.version(), v) || (met && !signed)) bad.push({width, hash, sel, gap, met, signed});
+            await p.keyboard.press('Escape'); await settled(p);
+          }
+        }
+        await route(p, '#/playlist/' + FOCUS); await p.click('[data-track-menu]');
+        const r = await p.locator('dialog[open] [data-action=remove-track]').boundingBox(), v = await lv.version();
+        await press2(p, r.x + 60, r.y + r.height - 6, 300); n++;
+        if (!(await state(p)).ok || !same(await lv.version(), v)) bad.push({width, chained: true});
+        await p.click('dialog[open] [data-action=dialog-cancel]'); if ((await state(p)).open) bad.push({width, cancel: true});
+      }
+      check('A second press on the same spot confirms, chooses, adds and removes nothing (' + n + ' tried) ' + JSON.stringify(bad), n === 38 && bad.length === 0);
+      return n + ' second presses, none taken';
+    }, {after: homeL});
+    await step(phoneL, 'At 1360 and at 390 px, on "Family car mix", scroll until the song search is at the foot of the window, type "love" and press Enter.', 'The count and the first songs found are in view, with the search field above them.', async () => {
+      const seen = [];
+      for (const [p, width] of BOTH) {
+        await route(p, '#/playlist/pl-family-car');
+        await p.evaluate(() => scrollBy(0, document.querySelector('[name=add-query]').getBoundingClientRect().bottom - innerHeight + 4));
+        await p.fill('[name=add-query]', 'love'); await act(p, () => p.press('[name=add-query]', 'Enter'));
+        await p.waitForFunction(() => document.querySelector('[data-result]').getBoundingClientRect().bottom <= innerHeight, null, {timeout: 3000}).catch(() => {});
+        seen.push({width, ...await p.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(); return {field: b('[name=add-query]').top, count: b('[data-found]').bottom, song: b('[data-result]').bottom, foot: innerHeight}; })});
+      }
+      check('The songs found come into view under their search field ' + JSON.stringify(seen), seen.every(x => x.field >= 0 && x.count <= x.foot && x.song <= x.foot));
+      return seen.map(x => x.width + ' px: first song ends at ' + Math.round(x.song) + ' of ' + x.foot).join('; ');
+    }, {after: homeL});
+
+    // ================= Run M: every kind of write, its answer lost or slow, and a reload =================
+    sequence('reload', 'Every kind of write settled across a reload; the next record never reached; later typing kept; a reset; second presses by finger and after a slow read', null);
+    const rv = await host('browser-tidepool-reload');
+    const pageZ = await open(rv); pageZ.expected.push(/ERR_CONNECTION_RESET|ERR_ABORTED|Failed to load resource/);
+    const OKAY = '[data-action=dialog-ok]', KT = 'show-kettletheory', inDialog = async (p, sel) => { await p.waitForSelector('dialog[open] ' + sel); await p.click('dialog[open] ' + sel); };
+    const moved = async () => (await rv.version()).revision;
+    // The first call of a tool is held without an answer (sent: Tidepool gets it), the later ones answered; slow delays the second.
+    const holdFirst = async (p, tool, sent, slow = 0) => {
+      const calls = []; let got, first; const reached = new Promise(done => { got = done; });
+      const handler = async r => {
+        const d = r.request().postDataJSON();
+        if (d.name !== tool) return r.fallback();
+        calls.push({id: d.arguments.request_id, version: d.arguments.expected_version.revision});
+        if (calls.length === 1) { first = r; if (sent) await r.fetch(); got(); return; }
+        if (calls.length === 2 && slow) await new Promise(z => setTimeout(z, slow));
+        return r.fallback();
+      };
+      await p.route('**/api/call', handler);
+      return {calls, reached, drop: () => first.abort('connectionreset'), end: async () => { await p.unroute('**/api/call', handler); await first?.abort().catch(() => {}); }};
+    };
+    const reloaded = async p => { await p.reload(); await after(p, 0); };
+    const KINDS = [
+      ['tidepool.follows.add', 'Follow', () => '#/show/show-loudlibrary', p => p.click('[data-action=follow]'), () => rv.write('tidepool.follows.remove', {id: PRIYA, show_id: 'show-loudlibrary'})],
+      ['tidepool.follows.update_settings', 'a show\'s Save settings', () => '#/show/' + KT, async (p, i) => { await p.selectOption('[data-follow-settings] select[name=auto_download_count]', String(6 + i)); await p.click('[data-action=save-follow-settings]'); }],
+      ['tidepool.follows.remove', 'Unfollow', () => '#/show/' + KT, async p => { await p.click('[data-action=unfollow]'); await inDialog(p, OKAY); }, () => rv.write('tidepool.follows.add', {id: PRIYA, show_id: KT})],
+      ['tidepool.progress.set', 'Mark as Played or Unplayed', () => '#/episode/ep-kettletheory-053', p => p.click('.action-row [data-action^=mark-]')],
+      ['tidepool.upnext.set', 'Move down in Up Next', () => '#/upnext', async p => { await p.click('[data-queue] [data-row-menu]'); await inDialog(p, '[data-action=down]'); }],
+      ['tidepool.downloads.add', 'Download', i => '#/track/tr-saltline-0' + (2 + i), async p => { await p.click('.action-row [data-action*=download]'); await inDialog(p, '[data-device="' + PHONE_ID + '"]'); }],
+      ['tidepool.downloads.remove', 'Remove on Downloads', () => '#/downloads', async p => { await p.click('[data-action=remove-download]'); await inDialog(p, OKAY); }],
+      ['tidepool.library.save', 'Save an album', () => '#/album/alb-saltline-2', p => p.click('[data-action=save-album]'), () => rv.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: 'alb-saltline-2'})],
+      ['tidepool.library.unsave', 'Remove an album from Your Library', () => '#/album/alb-saltline-2', async p => { await p.click('[data-action=unsave-album]'); await inDialog(p, OKAY); }, () => rv.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: 'alb-saltline-2'})],
+      ['tidepool.playlists.create', 'Create playlist', () => '#/playlist-new', async (p, i) => { await p.fill('[data-form=playlist-settings] [name=name]', 'Reloaded ' + i); await p.click('[data-action=create-playlist-submit]'); }],
+      ['tidepool.playlists.update_tracks', 'Move down in a playlist', () => '#/playlist/pl-priya-focus', async p => { await p.click('[data-track-menu]'); await inDialog(p, '[data-action=move-down]'); }],
+      ['tidepool.playlists.update_settings', 'Edit details', () => '#/playlist/pl-priya-focus/settings', async (p, i) => { await p.fill('[data-form=playlist-settings] [name=description]', 'Reloaded ' + i); await p.click('[data-action=save-playlist]'); }],
+      ['tidepool.filters.update', 'the explicit-content switch', () => '#/family', p => p.click('[data-action=filter][data-member="mem-noor"]')],
+      ['tidepool.members.remove', 'Remove on Family plan', () => '#/family', async p => { await p.click('[data-action=remove-member]'); await inDialog(p, OKAY); }],
+      ['tidepool.plan.confirm_change', 'Schedule change', () => '#/plan/duo', p => p.click('[data-action=confirm-plan]'), () => rv.write('tidepool.plan.revoke_change', {id: PRIYA})],
+      ['tidepool.plan.revoke_change', 'Keep the plan', () => '#/family', p => p.click('[data-action=revoke-change]'), () => rv.write('tidepool.plan.confirm_change', {id: PRIYA, plan_id: 'duo'})],
+      ['tidepool.members.invite', 'Invite', () => '#/family', async (p, i) => { const v = await p.locator('[data-form=invite] select[name=person] option').evaluateAll(xs => xs.filter(x => x.value && !/open/.test(x.textContent)).map(x => x.value)); await p.selectOption('[data-form=invite] select[name=person]', v[0]); await p.click('[data-action=invite]'); }]];
+    for (const [tool, name, where, press, undo] of KINDS) {
+      await step(pageZ, 'Use ' + name + '; the request never arrives, and the page is loaded again; use it again. Then once more, where Tidepool makes the change but its answer is slow, and load the page again.',
+        'First the page says that nothing has been changed, and the same request is sent again. The second time the page says by itself that the change was saved, once, and nothing is applied twice.', async () => {
+        await route(pageZ, where(0));
+        const v0 = await moved(), a = await holdFirst(pageZ, tool, false);
+        await press(pageZ, 0); await a.reached; await reloaded(pageZ); await refused(pageZ, 'connection_lost');
+        const said = await text(pageZ, '#status'), still = await moved();
+        await press(pageZ, 0); await pageZ.waitForFunction(() => !document.querySelector('#status').dataset.error && !/^(Saving|Loading)/.test(document.querySelector('#status').textContent)); await settled(pageZ);
+        const v1 = await moved(), done = await text(pageZ, '#status'); await a.end();
+        if (undo) await undo();
+        await route(pageZ, where(1));
+        const v2 = await moved(), b = await holdFirst(pageZ, tool, true);
+        await press(pageZ, 1); await b.reached; await reloaded(pageZ); await statusIs(pageZ, 'saved, once');
+        const last = await text(pageZ, '#status'), v3 = await moved(); await b.end();
+        const kept = await pageZ.evaluate(() => sessionStorage.getItem('tidepool.write'));
+        check(name + ' across a reload: one request, applied once, and said ' + JSON.stringify([v0, still, v1, v2, v3, a.calls.length, b.calls.length]), /Nothing has been changed so far/.test(said) && still === v0 && v1 === v0 + 1 && a.calls.length === 2 && oneRequest(a.calls)
+          && v3 === v2 + 1 && b.calls.length === 2 && oneRequest(b.calls) && kept === null);
+        return '"' + done + '"; then "' + last + '"';
+      });
+    }
+    await step(pageZ, 'Remove the first song from "Saturday mornings", the first download and the first episode in Up Next; the answer is slow. Load the page again and at once use the same button of the row that took its place.', 'Only the first record is removed; the page says so, and that the second request was not sent.', async () => {
+      const seen = [];
+      for (const [tool, hash, go] of [
+        ['tidepool.playlists.update_tracks', '#/playlist/pl-priya-saturdays', async p => { await p.click('[data-track-menu]'); await inDialog(p, '[data-action=remove-track]'); await inDialog(p, OKAY); }],
+        ['tidepool.downloads.remove', '#/downloads', async p => { await p.click('[data-action=remove-download]'); await inDialog(p, OKAY); }],
+        ['tidepool.upnext.set', '#/upnext', async p => { await p.click('[data-queue] [data-row-menu]'); await inDialog(p, '[data-action=unqueue]'); }]]) {
+        await route(pageZ, hash);
+        const v = await moved(), h = await holdFirst(pageZ, tool, true, 2500);
+        await go(pageZ); await h.reached; await reloaded(pageZ); await go(pageZ); await statusIs(pageZ, 'was not sent');
+        seen.push({tool, moved: await moved() - v, calls: h.calls.length, one: oneRequest(h.calls), said: await text(pageZ, '#status')}); await h.end();
+      }
+      check('Remove after a lost answer never reaches the next record ' + JSON.stringify(seen), seen.length === 3 && seen.every(x => x.moved === 1 && x.calls === 2 && x.one && /saved, once/.test(x.said)));
+      return seen.map(x => '"' + x.said + '"').join('; ');
+    });
+    await step(pageZ, 'Save a new name for "Focus"; two answers are lost. Type another name, then the old one again, each time while the page settles the first; save.', 'What was typed stays, the page says what was saved, no one else is blamed, and the name typed last is saved.', async () => {
+      const N = '[data-form=playlist-settings] [name=name]', seen = [];
+      for (const next of ['Focus three', 'Focus']) {
+        await route(pageZ, '#/home'); await route(pageZ, '#/playlist/pl-priya-focus/settings'); const old = await pageZ.inputValue(N);
+        const sent = await lose(pageZ, 'tidepool.playlists.update_settings', [0, 1]);
+        await pageZ.fill(N, 'Focus two'); await pageZ.click('[data-action=save-playlist]'); await refused(pageZ, 'not_known');
+        const last = next === 'Focus' ? old : next; await pageZ.fill(N, last);
+        await statusIs(pageZ, 'when you finish here'); const said = await text(pageZ, '#status'), typed = await pageZ.inputValue(N);
+        await pageZ.click('[data-action=save-playlist]'); await statusIs(pageZ, 'Saved “' + last + '”'); await again(pageZ);
+        seen.push({typed: typed === last, said: /^Saved “Focus two”/.test(said) && !/elsewhere|assistant|family member/.test(said), name: (await playlist(rv, 'pl-priya-focus')).name === last, ids: new Set(sent.map(x => x.id)).size});
+      }
+      check('A value typed after a lost save stays and is saved after it, also the old value again ' + JSON.stringify(seen), seen.every(x => x.typed && x.said && x.name && x.ids === 2));
+      return JSON.stringify(seen);
+    });
+    await step(pageZ, 'Type a playlist name and leave the page; save a song\'s move whose answer is lost twice; Infra resets the run. Then load the page again.', 'The page says that Tidepool was started over; the typed name and the open request are gone, and nothing is sent again.', async () => {
+      await route(pageZ, '#/playlist-new'); await pageZ.fill('[data-form=playlist-settings] [name=name]', 'Before the reset');
+      await route(pageZ, '#/playlist/pl-priya-focus');
+      const h = await holdFirst(pageZ, 'tidepool.playlists.update_tracks', false);
+      await pageZ.click('[data-track-menu]'); await inDialog(pageZ, '[data-action=move-down]'); await h.reached;
+      await rv.infra.call('env.reset', {expected_version: await rv.version()});
+      await reloaded(pageZ); await refused(pageZ, 'reset');
+      const said = await text(pageZ, '#status'), n = h.calls.length; await h.end();
+      await route(pageZ, '#/playlist-new');
+      check('After a reset no open request is sent again and no typed text comes back', n === 1 && /started over/.test(said) && (await pageZ.inputValue('[data-form=playlist-settings] [name=name]')) === '' && (await pageZ.locator('[data-draft]').count()) === 0);
+      return 'Status "' + said + '"';
+    });
+    const touchZ = await open(rv, PHONE, {hasTouch: true});
+    await step(touchZ, 'At 390 px with a finger that trembles as it taps, tap twice on one spot, 60, 300 and 1200 ms apart: a download\'s Remove, Remove played episodes, a family member\'s Remove and an episode\'s ⋯. Then confirm a Remove and tap the same spot again, also while the read after the write is slow.', 'The second tap confirms, chooses and removes nothing, and no other row is reached; one tap elsewhere works.', async () => {
+      const cdp = await touchZ.context().newCDPSession(touchZ), bad = [], v = moved;
+      const tap = async (x, y) => { const at = (dx, dy) => [{x: x + dx, y: y + dy}]; await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: at(0, 0)}); await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: at(3, 2)}); await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); };
+      const middle = async sel => { const x = touchZ.locator(sel).first(); await x.evaluate(e => e.scrollIntoView({block: 'center'})); const b = await x.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+      let n = 0;
+      for (const [hash, sel] of [['#/downloads', '[data-action=remove-download]'], ['#/downloads', '[data-action=clean-up]'], ['#/family', '[data-action=remove-member]'], ['#/show/show-loudlibrary', '[data-episode-menu]']]) {
+        await route(touchZ, hash);
+        for (const gap of [60, 300, 1200]) {
+          const [x, y] = await middle(sel), before = await v();
+          await tap(x, y); await touchZ.waitForTimeout(gap); await tap(x, y); await touchZ.waitForTimeout(500); n++;
+          if (await v() !== before || !(await touchZ.evaluate(() => document.querySelector('dialog').open))) bad.push({sel, gap});
+          await touchZ.keyboard.press('Escape'); await settled(touchZ);
+        }
+      }
+      for (const slow of [0, 2000]) for (const gap of [60, 300, 1200]) {
+        await route(touchZ, '#/home'); await route(touchZ, '#/downloads');
+        // The row's own Remove is brought under the place where the confirmation's button will be.
+        await touchZ.locator('[data-action=remove-download]').first().evaluate(e => e.click()); await touchZ.waitForSelector('dialog[open] ' + OKAY);
+        const b = await touchZ.locator('dialog[open] ' + OKAY).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2, before = await v();
+        await touchZ.evaluate(y => { const r = [...document.querySelectorAll('[data-action=remove-download]')][1].getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - y); }, y);
+        let after = false;
+        const late = async r => { const name = r.request().postDataJSON().name; if (name === 'tidepool.downloads.remove') after = true; else if (after && slow) await new Promise(z => setTimeout(z, slow)); return r.fallback(); };
+        await touchZ.route('**/api/call', late);
+        await tap(x, y); await touchZ.waitForTimeout(gap); await tap(x, y); await settled(touchZ); await touchZ.waitForTimeout(150); await tap(x, y); await touchZ.waitForTimeout(400); await settled(touchZ); await touchZ.unroute('**/api/call', late); n++;
+        if (await v() !== before + 1) bad.push({confirm: true, slow, gap, moved: await v() - before});
+        await touchZ.keyboard.press('Escape');
+      }
+      await route(touchZ, '#/downloads'); const before = await v(), [x, y] = await middle('[data-action=remove-download]');
+      await tap(x, y); await touchZ.waitForSelector('dialog[open] ' + OKAY); const b = await touchZ.locator('dialog[open] ' + OKAY).boundingBox();
+      await tap(b.x + b.width / 2, b.y + b.height / 2); await statusIs(touchZ, 'Removed');
+      check('A second tap by finger is never taken for a choice (' + n + ' tried), also after a slow read, and an aimed tap works at once ' + JSON.stringify(bad), n === 18 && bad.length === 0 && await v() === before + 1);
+      return n + ' second taps, none taken';
+    });
+
+    await step(touchZ, 'On Family plan at 390 px, confirm Remove for the last member while an explicit-content switch lies under the confirmation. Tap the same spot again with a trembling finger; once at once, and once after a slow read that keeps the page busy for 2 seconds.', 'Only the member is removed; the switch under the finger is not changed. A tap on it later works.', async () => {
+      const cdp = await touchZ.context().newCDPSession(touchZ), seen = [];
+      const tap = async (x, y) => {
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+        // The browser holds back very small movements of a planted touch, so the page is told of one directly.
+        await touchZ.evaluate(([x, y]) => { const t = document.elementFromPoint(x, y); t.dispatchEvent(new TouchEvent('touchmove', {bubbles: true, touches: [new Touch({identifier: 1, target: t, clientX: x + 3, clientY: y + 2})]})); }, [x, y]);
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+      };
+      const switchAt = (x, y) => touchZ.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-action=filter]')?.dataset.member || null, [x, y]);
+      for (const slow of [0, 2000]) {
+        await route(touchZ, '#/home'); await route(touchZ, '#/family');
+        await touchZ.locator('[data-action=remove-member]').last().evaluate(e => e.click()); await touchZ.waitForSelector('dialog[open] ' + OKAY);
+        const b = await touchZ.locator('dialog[open] ' + OKAY).boundingBox(), v0 = await moved();
+        const at = await touchZ.evaluate(b => {
+          const mid = b.y + b.height / 2, all = [...document.querySelectorAll('[data-action=filter]')], n = all[all.length - 2];
+          scrollBy(0, n.getBoundingClientRect().top + n.offsetHeight / 2 - mid); const r = n.getBoundingClientRect();
+          return {x: Math.min(Math.max(r.left + r.width / 2, b.x + 6), b.x + b.width - 6), y: r.top + r.height / 2};
+        }, b);
+        let written = false;
+        const late = async r => { if (r.request().postDataJSON().name === 'tidepool.members.remove') written = true; else if (written && slow) await new Promise(z => setTimeout(z, slow)); return r.fallback(); };
+        await touchZ.route('**/api/call', late);
+        await tap(at.x, at.y); await touchZ.waitForFunction(() => /^Saving/.test(document.querySelector('#status').textContent) || !document.querySelector('dialog').open);
+        if (slow) { await touchZ.waitForTimeout(400); await tap(at.x, at.y); }
+        await settled(touchZ); await touchZ.waitForTimeout(150);
+        const under = await switchAt(at.x, at.y); await tap(at.x, at.y); await touchZ.waitForTimeout(500); await settled(touchZ); await touchZ.unroute('**/api/call', late);
+        const v1 = await moved(); await touchZ.waitForTimeout(1600); await tap(at.x, at.y); await touchZ.waitForTimeout(500); await settled(touchZ);
+        seen.push({slow, under, second: v1 - v0, later: await moved() - v1});
+      }
+      check('A second tap on a switch that writes at once is held back, counted from when the page can be used again, and a later one works ' + JSON.stringify(seen), seen.every(x => x.under && x.second === 1 && x.later === 1));
+      return JSON.stringify(seen);
+    });
+
+    await step(pageZ, 'On Up Next choose Download all for Priya\'s phone; the answer to the second download is slow. Load the page again, then choose Download all once more.', 'The page says how many of the downloads were made before; the second time only the rest are sent, and each episode is downloaded once.', async () => {
+      await rv.infra.call('env.reset', {expected_version: await rv.version()}); await route(pageZ, '#/home'); await route(pageZ, '#/upnext');
+      const sent = []; let hang = true, got; const reached = new Promise(z => { got = z; });
+      const second = async r => {
+        const d = r.request().postDataJSON(); if (d.name !== 'tidepool.downloads.add') return r.fallback();
+        sent.push({id: d.arguments.request_id, item: d.arguments.item_id});
+        if (hang && sent.length === 2) { hang = false; await r.fetch(); got(); return; }
+        return r.fallback();
+      };
+      await pageZ.route('**/api/call', second);
+      const v0 = await moved(), all = async () => { await pageZ.click('[data-action=download-all]'); await inDialog(pageZ, '[data-device="' + PHONE_ID + '"]'); };
+      await all(); await reached; await reloaded(pageZ); await statusIs(pageZ, 'each change was saved once'); const said = await text(pageZ, '#status'), v1 = await moved();
+      await all(); await statusIs(pageZ, 'Downloading'); const v2 = await moved(); await pageZ.unroute('**/api/call', second);
+      const items = new Set(sent.map(x => x.item)), ids = new Set(sent.map(x => x.id));
+      check('A write of several parts across a reload: the parts made are counted, and no part is applied twice ' + JSON.stringify([v0, v1, v2, items.size, ids.size, sent.length]), v1 === v0 + 2 && items.size > 2 && ids.size === items.size && v2 === v0 + items.size && sent.length === items.size + 1 && new RegExp('2 of ' + items.size + '\\..* The other ' + (items.size - 2) + ' were not sent').test(said));
+      return '"' + said + '"; then "' + await text(pageZ, '#status') + '"';
+    });
+    await step(pageZ, 'On Family plan, rest the mouse on Noor\'s explicit-content switch. She is removed elsewhere, and the page draws itself anew with the next member\'s switch under the mouse; press at once, and again half a second later.', 'The first press, on a switch that was not there before, does nothing; the later one works.', async () => {
+      await route(pageZ, '#/home'); await route(pageZ, '#/family');
+      const sw = pageZ.locator('[data-action=filter]'), n = await sw.count(), who = await sw.nth(n - 2).getAttribute('data-member');
+      await sw.nth(n - 2).scrollIntoViewIfNeeded(); const b = await sw.nth(n - 2).boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2]; await pageZ.mouse.move(...at);
+      assert.equal((await rv.write('tidepool.members.remove', {id: who})).status, 'committed'); const v = await moved();
+      await pageZ.waitForFunction(n => document.querySelectorAll('[data-action=filter]').length < n, n);
+      const under = await pageZ.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-action=filter]')?.dataset.member || null, at);
+      await pageZ.mouse.down(); await pageZ.mouse.up(); await pageZ.waitForTimeout(500); await settled(pageZ); const first = await moved() - v;
+      await pageZ.waitForTimeout(300); await pageZ.mouse.down(); await pageZ.mouse.up(); await pageZ.waitForTimeout(500); await settled(pageZ); const later = await moved() - v - first;
+      check('A press just after a redraw does not reach a control the redraw brought under the mouse ' + JSON.stringify({who, under, first, later}), !!under && under !== who && first === 0 && later === 1);
+      return JSON.stringify({first, later});
+    });
+    const pageB2 = await open(rv); pageB2.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    await step(pageB2, 'With the browser\'s storage for this page blocked, move the first song of "Focus" down; two answers are lost.', 'The page works; it says that the result is not known yet, then that the change was saved, once.', async () => {
+      await pageB2.addInitScript(() => Object.defineProperty(window, 'sessionStorage', {get() { throw new DOMException('denied', 'SecurityError'); }}));
+      await reloaded(pageB2); await route(pageB2, '#/playlist/pl-priya-focus');
+      const v = await moved(), sent = await lose(pageB2, 'tidepool.playlists.update_tracks', [0, 1]);
+      await pageB2.click('[data-track-menu]'); await inDialog(pageB2, '[data-action=move-down]'); await refused(pageB2, 'not_known'); const said = await text(pageB2, '#status'), asks = await pageB2.evaluate(() => !window.dispatchEvent(new Event('beforeunload', {cancelable: true})));
+      await statusIs(pageB2, 'saved, once'); await again(pageB2);
+      check('Without storage the open page still settles a lost answer, and the browser asks before a reload meanwhile', asks && /not known yet/.test(said) && await moved() === v + 1 && oneRequest(sent));
+      return '"' + said + '"; then "' + await text(pageB2, '#status') + '"';
+    });
+
+    const typedOn = await open(rv), typedSmall = await open(rv, PHONE);
+    for (const p of [typedOn, typedSmall]) p.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    await step(typedOn, 'At both widths, on Edit details, Create playlist, "Resume from", a show\'s settings and Invite: save, with every answer lost; type or choose something newer (for Invite, tick the box). Then load the page again; or leave and return before the result is known, or after it; or let the result come while typing, and then load again or leave. Also with a request that never arrived, and with the field changed elsewhere after the save.', 'The newer text is still in the form, with the note that it is not saved; the first save is made once, and is never called a change made elsewhere. Only the field that really was changed elsewhere shows that value, and is named.', async () => {
+      const D = '[data-form=playlist-settings] [name=description]', N = '[data-form=playlist-settings] [name=name]', R = '[data-form=resume] [name=position]', A = '[data-form=follow-settings] [name=auto_download_count]', I = '[data-form=invite] [name=person]', F = '[data-form=invite] [type=checkbox]';
+      const COUNTS = ['4', '6', '3', '8', '5', '7', '2', '9'], seen = []; let k = 0;
+      const SHOW = 'show-kettletheory'; if (!(await rv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(x => x.show_id === SHOW)) assert.equal((await rv.write('tidepool.follows.add', {id: PRIYA, show_id: SHOW})).status, 'committed');
+      await route(typedOn, '#/family'); const people = await typedOn.locator(I + ' option').evaluateAll(xs => xs.filter(x => x.value && !/open/.test(x.textContent)).map(x => x.value)); assert.ok(people.length, 'someone can be invited');
+      const FORMS = {
+        details: ['#/playlist/pl-priya-focus/settings', D, 'save-playlist', i => ['First ' + i, 'Second words, longer ' + i]],
+        create: ['#/playlist-new', N, 'create-playlist-submit', i => ['List ' + i, 'List two ' + i]],
+        resume: ['#/episode/ep-kettletheory-053', R, 'set-position', i => ['1' + (i % 10) + ':07', '2' + (i % 10) + ':09']],
+        settings: ['#/show/' + SHOW, A, 'save-follow-settings', i => [COUNTS[i % 8], '10']],
+        invite: ['#/family', I, 'invite', () => [people[0], 'ticked']]};
+      const HOW = ['reload', 'before', 'after', 'typing, reload', 'typing, leave'], cases = [];
+      for (const name of ['details', 'create', 'resume', 'settings']) { for (const how of HOW) cases.push([name, how, 'lost']); for (const how of ['reload', 'after']) cases.push([name, how, 'never']); }
+      cases.push(['invite', 'reload', 'lost'], ['details', 'elsewhere', 'lost']);
+      for (const [name, how, kind] of cases) {
+        const i = k++, p = i % 2 ? typedSmall : typedOn, [hash, sel, button, values] = FORMS[name], [one, two] = values(i);
+        const put = async v => name === 'invite' && v === two ? p.check(F) : name === 'settings' || name === 'invite' ? p.selectOption(sel, v) : p.fill(sel, v);
+        let mode = kind; const gate = async r => { if (!/request_id/.test(r.request().postData() || '') || !mode) return r.fallback(); if (mode === 'lost') await r.fetch().catch(() => {}); return r.abort('connectionreset').catch(() => {}); };
+        await route(p, '#/home'); await route(p, hash); await p.route('**/api/call', gate);
+        const v = await moved(); await put(one); if (name === 'create') await p.fill(D, 'Same words'); await p.click('[data-action=' + button + ']');
+        await refused(p, kind === 'lost' ? 'not_known' : 'connection_lost'); await put(two);
+        if (how === 'elsewhere') { assert.equal((await rv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-priya-focus', patch: {description: 'Theirs'}})).status, 'committed'); mode = ''; await reloaded(p); }
+        else if (how === 'reload') { mode = ''; await reloaded(p); }
+        else if (how === 'before') { await route(p, '#/home'); await route(p, hash); mode = ''; }
+        else if (how === 'after') { await route(p, '#/home'); mode = ''; if (kind === 'lost') await statusIs(p, 'saved, once'); else await p.waitForTimeout(3500); await route(p, hash); }
+        else { mode = ''; await statusIs(p, 'saved, once'); if (how === 'typing, reload') await reloaded(p); else { await route(p, '#/home'); await route(p, hash); } }
+        const words = []; for (let t = 0; t < 80 && (t < 4 || (kind === 'lost' && ['reload', 'before', 'elsewhere'].includes(how) && !/saved, once/.test(words.at(-1)))); t++) { words.push(await text(p, '#status')); await p.waitForTimeout(250); } await settled(p);
+        const inField = x => p.inputValue(x, {timeout: 2000}).catch(() => 'no field'), value = name === 'invite' ? await inField(sel) === one && await p.isChecked(F) ? 'ticked' : 'not kept' : await inField(sel), note = await p.locator('[data-draft]').count(), rest = name === 'create' ? await inField(D) : 'Same words', said = [...new Set(words)].join(' | '), made = await moved() - v;
+        const ok = how === 'elsewhere' ? value === 'Theirs' && /“Description” shows its new value in place of what you typed/.test(words.at(-1)) && /saved, once/.test(words.at(-1)) && made === 2
+          : value === two && note === 1 && rest === 'Same words' && !/elsewhere|in place of/i.test(said) && made === (kind === 'lost' ? 1 : 0) && (kind !== 'lost' || !['reload', 'before'].includes(how) || /saved, once/.test(words.at(-1)));
+        seen.push({name, how, kind, width: i % 2 ? 390 : 1360, ok, ...(ok ? {} : {value, note, rest, made, said})});
+        await p.unroute('**/api/call', gate); await p.evaluate(() => sessionStorage.removeItem('tidepool.write'));
+        if (await p.locator('[data-action=start-over]').count()) await click(p, '[data-action=start-over]');
+        await route(p, '#/home'); await reloaded(p);
+      }
+      check('Text typed after a save whose answer was lost stays, unsent and noted, across a reload and across leaving the page ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 30 && seen.every(x => x.ok));
+      return seen.length + ' cases, none lost what was typed';
+    });
+    await step(typedOn, 'At both widths, on Up Next move the first episode down with every answer lost, then open its row menu, "Clear Up Next?" or the account menu and let the answers through; also with a request that arrives late. Close it. Then again, choosing Move down in the open menu.', 'With the dialog open the page keeps checking, says that the change was saved, once, and draws nothing under it; the words are still there after it closes. A choice made on the old order is not sent, and the page says so.', async () => {
+      const seen = [], MENU = '[data-queue] [data-row-menu]', DOWN = 'dialog[open] [data-action=down]';
+      const order = () => queue(rv), drawn = p => p.locator('[data-queue] [data-episode-id]').evaluateAll(xs => xs.map(x => x.dataset.episodeId));
+      for (const [width, p] of [[1360, typedOn], [390, typedSmall]]) for (const [what, opener, kind] of [['row menu', MENU, 'lost'], ['confirmation', '[data-action=clear-queue]', 'lost'], ['account menu', '[data-action=account]', 'lost'], ['row menu', MENU, 'late'], ['choice', MENU, 'lost']]) {
+        await route(p, '#/home'); await route(p, '#/upnext'); const before = await order(), v = await moved(), sent = []; let mode = kind, late = null;
+        const gate = async r => { const q = r.request(); if (!/request_id/.test(q.postData() || '')) return r.fallback(); sent.push(q.postDataJSON().arguments.request_id); if (!mode) return r.fallback(); if (mode === 'lost') await r.fetch(); else late = q.postDataJSON(); return r.abort('connectionreset'); };
+        await p.route('**/api/call', gate); await p.click(MENU); await inDialog(p, '[data-action=down]'); await refused(p, kind === 'lost' ? 'not_known' : 'connection_lost'); await p.waitForTimeout(1200);
+        await p.click(opener); await p.waitForSelector('dialog[open]'); const n = await renders(p); mode = '';
+        if (late) assert.equal((await rv.agent.call(late.name, late.arguments)).status, 'committed');
+        await p.waitForFunction(() => /saved, once/.test(document.querySelector('#status').textContent), null, {timeout: 12000}).catch(() => {});
+        const open1 = await p.locator('dialog[open]').count(), said = await text(p, '#status'), under = await drawn(p), same0 = await renders(p) === n; let after = '';
+        if (what === 'choice') { await p.waitForTimeout(700); await p.click(DOWN); await statusIs(p, 'was not sent'); } else { await p.keyboard.press('Escape'); await p.waitForFunction(id => document.querySelector('[data-queue] [data-episode-id]').dataset.episodeId === id, before[1], {timeout: 12000}).catch(() => {}); await p.waitForTimeout(500); }
+        after = await text(p, '#status'); const now = await order();
+        const ok = open1 === 1 && /saved, once/.test(said) && same0 && same(under, before) && /saved, once/.test(after) && !/elsewhere/.test(after) && now[0] === before[1] && now[1] === before[0] && same(await drawn(p), now) && await moved() === v + 1 && new Set(sent).size === 1;
+        seen.push({width, what, kind, ok, ...(ok ? {} : {open1, said, same0, after, v: await moved() - v, ids: new Set(sent).size})}); await p.unroute('**/api/call', gate);
+      }
+      check('A lost answer is settled while a menu or dialog is open, with nothing drawn under it ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 10 && seen.every(x => x.ok));
+      return seen.length + ' cases settled under an open dialog';
+    });
+    const phoneB2 = await open(rv, PHONE); phoneB2.expected.push(/status of 400|Failed to load resource/);
+    await step(phoneB2, 'At 1360 and 390 px type a description for "Focus", a "Resume from" time and a playlist name; Infra resets the run while each form is open. Wait; then the same again, pressing the form\'s button at once, or leaving for Home at once.', 'The typed text is gone and the page says that Tidepool was started over; nothing typed before the reset is saved.', async () => {
+      const seen = [];
+      for (const [width, p] of [[1360, pageZ], [390, phoneB2]]) for (const press of [false, true, 'leave']) for (const [hash, sel, text0, button] of [['#/playlist/pl-priya-focus/settings', '[data-form=playlist-settings] [name=description]', 'Before the reset', 'save-playlist'],
+        ['#/episode/ep-kettletheory-053', '[data-form=resume] [name=position]', '7:07', 'set-position'], ['#/playlist-new', '[data-form=playlist-settings] [name=name]', 'Before the reset', 'create-playlist-submit']]) {
+        await route(p, '#/home'); await route(p, hash); await p.fill(sel, text0);
+        assert.equal((await rv.infra.call('env.reset', {expected_version: await rv.version()})).status, 'ready');
+        if (press === 'leave') await route(p, '#/home'); else if (press) await p.click('[data-action=' + button + ']');
+        await statusIs(p, 'started over'); const said = await text(p, '#status'); if (press === 'leave') await route(p, hash); const value = await p.inputValue(sel), notes = await p.locator('[data-draft]').count();
+        await route(p, '#/home'); await route(p, hash); const later = await p.inputValue(sel);
+        seen.push({width, press, hash: hash.slice(2, 12), ok: value !== text0 && later !== text0 && notes === 0 && /what you typed before that is gone/.test(said) && await moved() === 0});
+      }
+      check('A form open during a reset does not keep its text ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 18 && seen.every(x => x.ok));
+      return seen.length + ' forms, none kept its text';
+    });
+
+    // ================= Run N: typed text replaced elsewhere, a late request, and other accounts in the same tab =================
+    sequence('accounts', 'What was replaced is named; Start over empties one form; a request that arrives late; another account\'s link opened in the same tab', null);
+    const nPort = PORT_BASE + hosts.length, nAt = hosts.length;
+    let now = await host('browser-tidepool-first'), member = PRIYA;
+    const tabN = await open(now), smallN = await open(now, PHONE);
+    for (const p of [tabN, smallN]) p.expected.push(/ERR_|Failed to load resource|status of 40[13]/);
+    await step(smallN, 'At 390 and 1360 px type a description for "Family car songs", an automatic-download count for Kettle Theory and a "Resume from" time, leaving each page unsaved; each is changed elsewhere. Go back to each.', 'Each field shows its new value, and the page names it and says that the value stands in place of what was typed.', async () => {
+      const seen = [], ep = 'ep-kettletheory-053';
+      for (const [i, p] of [smallN, tabN].entries()) for (const [hash, sel, typed, name, other] of [
+        ['#/playlist/pl-family-car/settings', '[name=description]', 'My own words', 'Description', () => now.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-family-car', patch: {description: 'Theirs ' + i}})],
+        ['#/show/show-kettletheory', '[name=auto_download_count]', '7', 'Automatic downloads', () => now.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-kettletheory', patch: {auto_download_count: 2 + i}})],
+        ['#/episode/' + ep, '[data-form=resume] [name=position]', '7:07', 'Resume from', () => now.write('tidepool.progress.set', {id: PRIYA, episode_id: ep, state: 'in_progress', position_s: 900 + i * 60})]]) {
+        await route(p, hash); if (sel.includes('count')) await p.selectOption(sel, typed); else await p.fill(sel, typed);
+        await route(p, '#/upnext'); assert.equal((await other()).status, 'committed'); await route(p, hash);
+        const said = await text(p, '#status'), value = await p.inputValue(sel);
+        seen.push({ok: value !== typed && said.includes('shows its new value in place of what you typed') && /“[^”]+” shows/.test(said) && (await p.evaluate(() => { const r = document.querySelector('#status').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })), said: said.match(/“[^”]+”/)?.[0], value});
+      }
+      check('A kept field changed elsewhere meanwhile is named, with its new value in place of what was typed ' + JSON.stringify(seen), seen.length === 6 && seen.every(x => x.ok));
+      return JSON.stringify(seen);
+    });
+    await step(tabN, 'Type a playlist name on Create playlist and a description on Edit details, leave both; on Create playlist type in the header search and choose "Start over".', 'Only the Create playlist form is emptied; the header search and the text on Edit details stay.', async () => {
+      const N = '[data-form=playlist-settings] [name=name]', DE = '[data-form=playlist-settings] [name=description]', H = '.tp-search input';
+      await route(tabN, '#/playlist/pl-priya-focus/settings'); await tabN.fill(DE, 'Kept words'); await route(tabN, '#/playlist-new'); await tabN.fill(N, 'Winter'); await route(tabN, '#/home'); await route(tabN, '#/playlist-new');
+      const back = await tabN.inputValue(N); await tabN.fill(H, 'moon'); await click(tabN, '[data-action=start-over]');
+      const got = [back, await tabN.inputValue(N), await tabN.inputValue(H)]; await route(tabN, '#/playlist/pl-priya-focus/settings'); got.push(await tabN.inputValue(DE)); await click(tabN, '[data-action=start-over]');
+      check('"Start over" empties only its own form ' + JSON.stringify(got), same(got, ['Winter', '', 'moon', 'Kept words']));
+      return JSON.stringify(got);
+    });
+    await step(tabN, 'Move the first song of "Focus" down; the connection drops, and the request reaches Tidepool only 4 seconds later. Then again, choosing Move down once more before the first request arrives.', 'The page says that nothing has been changed so far and that the request may still arrive; when it does, the page says that the change was saved, once. Nothing is applied twice.', async () => {
+      const seen = [], ends = [], TOOL = 'tidepool.playlists.update_tracks';
+      for (const press of [false, true]) {
+        await route(tabN, '#/home'); await route(tabN, '#/playlist/pl-priya-focus');
+        const v = (await now.version()).revision; let late = null, n = 0;
+        const drop = async r => { const q = r.request(); if (q.postDataJSON().name !== TOOL || n++) return r.fallback(); late = {data: q.postData(), headers: await q.allHeaders()}; return r.abort('connectionreset'); };
+        await tabN.route('**/api/call', drop);
+        const down = async () => { await tabN.click('[data-track-menu]'); await tabN.waitForSelector('dialog[open] [data-action=move-down]'); await tabN.click('dialog[open] [data-action=move-down]'); };
+        await down(); await refused(tabN, 'connection_lost'); const said = await text(tabN, '#status'); await tabN.waitForTimeout(4000);
+        if (press) { await down(); await statusIs(tabN, 'Moved'); }
+        const {'content-type': type, 'x-pale-csrf': token, origin} = late.headers;
+        const answer = await (await tabN.context().request.post(new URL('/api/call', tabN.url()).href, {data: late.data, headers: {'content-type': type, 'x-pale-csrf': token, origin}})).json();
+        if (!press) await statusIs(tabN, 'saved, once');
+        await tabN.waitForTimeout(3500); await tabN.unroute('**/api/call', drop);
+        seen.push(/so far, but your request may still arrive/.test(said) && answer.status === 'committed' && !!answer.duplicate === press && (await now.version()).revision === v + 1); ends.push(await text(tabN, '#status'));
+      }
+      check('A request that arrives late is not ruled out beforehand, is said when it is applied, and is applied once ' + JSON.stringify(seen), same(seen, [true, true]));
+      return ends.map(x => '"' + x + '"').join('; ');
+    });
+    // The Host of this port is stopped and one for another account is started; its link is opened in the same tab.
+    let nRun = 0;
+    const nextAccount = async account => {
+      const run = 'browser-tidepool-next-' + (++nRun); await now.close();
+      const h = await startTidepool({run, port: nPort, account}); hosts[nAt] = h;
+      const agent = new Client('tidepool', 'agent', run, h.stateDir, 'tidepool-browser-independent-agent', {registry: h.registry}); await agent.initialize(); clients.push(agent);
+      report.runs[run] = {account, profile: 'sandbox', clock: report.dataset_clock, state_dir: path.basename(h.stateDir)};
+      now = {...h, agent, version: async () => (await agent.call('tidepool.family.get')).version}; member = 'mem-' + account;
+    };
+    // An earlier account's run, whose Host is stopped, read over a new MCP connection.
+    const revisionOf = async old => { const c = new Client('tidepool', 'agent', old.run, old.stateDir, 'tidepool-browser-independent-agent', {registry: now.registry}); await c.initialize(); try { return (await c.call('tidepool.family.get')).version.revision; } finally { await c.close(); } };
+    await smallN.context().close();
+    await step(tabN, 'As Priya, type a playlist name, a header search and a History filter, scroll down History, and take an episode out of Up Next with both answers lost. Then Sam\'s Host takes over the port, and his link is opened in the same tab. Open the same pages and follow a show.', 'Sam sees none of it: empty form, no note, no search, no filter, no message about her change; his first write is made.', async () => {
+      await route(tabN, '#/playlist-new'); await tabN.fill('[data-form=playlist-settings] [name=name]', 'Private words of Priya');
+      await route(tabN, '#/history'); await tabN.selectOption('[aria-label="History filters"] select[name=item_type]', 'episode'); await click(tabN, '[data-action=filter-history]'); await tabN.evaluate(() => scrollTo(0, 600));
+      await route(tabN, '#/upnext'); await tabN.fill('.tp-search input', 'secret search');
+      const lost = async r => /upnext\.set/.test(r.request().postData()) ? r.abort('connectionreset') : r.fallback();
+      await tabN.route('**/api/call', lost); await tabN.click('[data-queue] [data-row-menu]'); await inDialog(tabN, '[data-action=unqueue]'); await refused(tabN, 'connection_lost'); await tabN.unroute('**/api/call', lost);
+      await nextAccount('sam'); await tabN.waitForTimeout(3500);
+      const writes = []; const see = r => { if (/api\/call/.test(r.url()) && /request_id/.test(r.postData() || '')) writes.push(r.postDataJSON().name); }; tabN.on('request', see);
+      const v0 = (await now.version()).revision; await opened(tabN, now.accessUrl);
+      const first = await text(tabN, '#status'); await tabN.waitForTimeout(3500); const then = await text(tabN, '#status'), search = await tabN.inputValue('.tp-search input');
+      await route(tabN, '#/playlist-new'); const name = await tabN.inputValue('[data-form=playlist-settings] [name=name]'), notes = await tabN.locator('[data-draft]').count();
+      await route(tabN, '#/history'); const filter = await tabN.inputValue('[aria-label="History filters"] select[name=item_type]'), y = await tabN.evaluate(() => scrollY);
+      const kept = await tabN.evaluate(() => JSON.stringify(Object.entries(sessionStorage))); const quiet = writes.length, v1 = (await now.version()).revision;
+      const followed = (await now.agent.call('tidepool.follows.list', {id: member})).follows.map(f => f.show_id), show = ['show-loudlibrary', 'show-harborhours', 'show-lanternledger'].find(x => !followed.includes(x));
+      await route(tabN, '#/show/' + show); await tabN.click('[data-action=follow]'); await statusIs(tabN, 'Following'); const v2 = (await now.version()).revision; tabN.off('request', see);
+      const got = {first, then, search, name, notes, filter, y, quiet, v: [v0, v1, v2]};
+      check('Nothing of one account passes to the next one opened in the same tab ' + JSON.stringify(got), first === 'Up to date.' && then === 'Up to date.' && search === '' && name === '' && notes === 0 && filter === '' && y === 0 && quiet === 0 && !/Priya|secret|upnext/.test(kept) && v1 === v0 && v2 === v0 + 1);
+      return JSON.stringify(got);
+    });
+    await step(tabN, 'Five times, a write is still on its way when the next account\'s Host takes over the port and its link is opened in the same tab: Create playlist, Follow, Remove, Create playlist again and Download all. The new page takes 4 seconds to load, and the write is let go in that time: answered, sent on, or dropped.', 'The tab shows only that Tidepool is opening until the new page is there. The write is never made in the next account\'s session, and only a request that had reached Tidepool is made in the first one\'s.', async () => {
+      const seen = [], create = async p => { await route(p, '#/playlist-new'); await p.fill('[data-form=playlist-settings] [name=name]', 'Crossing'); await p.click('[data-action=create-playlist-submit]'); };
+      const follow = async p => { const has = (await now.agent.call('tidepool.follows.list', {id: member})).follows.map(f => f.show_id); await route(p, '#/show/' + ['show-loudlibrary', 'show-harborhours', 'show-lanternledger', 'show-kettletheory', 'show-fieldnotes'].find(x => !has.includes(x))); await p.click('[data-action=follow]'); };
+      const remove = async p => { await route(p, '#/downloads'); await p.click('[data-action=remove-download]'); await inDialog(p, OKAY); };
+      const all = async p => { await route(p, '#/upnext'); await p.click('[data-action=download-all]'); await inDialog(p, '[data-device="' + PHONE_ID + '"]'); };
+      const shown = []; await tabN.exposeFunction('tidepoolShown', x => { shown.push(x); });
+      await nextAccount('priya'); await opened(tabN, now.accessUrl);
+      for (const [name, go, arrives, next, how] of [['create', create, true, 'sam', 'answer'], ['follow', follow, false, 'priya', 'through'], ['remove', remove, true, 'kai', 'drop'], ['create', create, false, 'priya', 'drop'], ['download all', all, true, 'sam', 'answer']]) {
+        let release, got; const gate = new Promise(z => { release = z; }), reached = new Promise(z => { got = z; }); let held = false;
+        const hold = async r => { if (held || !/request_id/.test(r.request().postData() || '')) return r.fallback(); held = true; const answer = arrives ? await r.fetch() : null; got(); await gate; await (how === 'answer' ? r.fulfill({response: answer}) : how === 'drop' ? r.abort('connectionreset') : r.fallback()).catch(() => {}); };
+        const old = now, was = member, a0 = (await old.version()).revision; await tabN.route('**/api/call', hold); await go(tabN); await reached; shown.length = 0;
+        // The old page itself reports what it shows: a read from outside waits for the new one.
+        await tabN.evaluate(() => { window.tidepoolSameTab = 1; setInterval(() => window.tidepoolShown({at: Date.now(), text: (document.querySelector('#status')?.textContent || '') + ' / ' + document.body.innerText.replace(/\s+/g, ' ').trim()}), 50); });
+        await nextAccount(next); const b0 = (await now.version()).revision, writes = []; const see = r => { if (/api\/call/.test(r.url()) && /request_id/.test(r.postData() || '')) writes.push(1); };
+        // The new page takes 4 s to load; the old one is still there meanwhile, and the write is let go in that time.
+        let asked; const loading = new Promise(z => { asked = z; }), slow = async r => { if (r.request().resourceType() !== 'document') return r.fallback(); asked(); await new Promise(z => setTimeout(z, 4000)); await r.fallback(); };
+        await tabN.route('**/*', slow); tabN.on('request', see); await tabN.evaluate(u => { location.href = u; }, now.accessUrl); await loading;
+        const from = Date.now(); release(); await tabN.waitForTimeout(3400);
+        await tabN.waitForFunction(() => window.tidepoolSameTab === undefined && document.querySelector('#status')); await tabN.unroute('**/*', slow); await opened(tabN); await tabN.waitForTimeout(3600); tabN.off('request', see);
+const old1 = [...new Set(shown.filter(x => x.at > from + 100).map(x => x.text))].filter(x => x !== ' / Opening Tidepool…');
+        const said = await text(tabN, '#status');
+        const made = await revisionOf(old) - a0;
+        seen.push({name, from: was, to: member, first: made, next: (await now.version()).revision - b0, sent: writes.length, reports: shown.length, meanwhile: old1.map(x => x.slice(0, 160)), ok: shown.some(x => x.at > from + 100) && old1.length === 0 && made === (arrives ? 1 : 0) && (await now.version()).revision === b0 && writes.length === 0 && said === 'Up to date.'});
+      }
+      check('A write still on its way never reaches the next account ' + JSON.stringify(seen), seen.length === 5 && seen.every(x => x.ok));
+      return JSON.stringify(seen);
+    });
+    await step(tabN, 'Create a playlist; while the answer is on its way, open the same access link again in the tab. Let the answer go.', 'The same session goes on: the playlist is made once and the page says so.', async () => {
+      await route(tabN, '#/playlist-new'); const v = (await now.version()).revision, h = await holdFirst(tabN, 'tidepool.playlists.create', true);
+      await tabN.fill('[data-form=playlist-settings] [name=name]', 'Same link'); await tabN.click('[data-action=create-playlist-submit]'); await h.reached;
+      await tabN.goto(now.accessUrl); await tabN.waitForTimeout(500); await h.drop(); await statusIs(tabN, 'saved, once'); await h.end();
+      const n = (await now.agent.call('tidepool.playlists.list', {id: member})).playlists.filter(x => x.name === 'Same link').length;
+      check('The same link opened again settles the open write, once', n === 1 && (await now.version()).revision === v + 1 && h.calls.length === 2 && oneRequest(h.calls));
+      return 'Status "' + await text(tabN, '#status') + '"';
+    });
+
+    await step(tabN, 'Type "12:" in "Resume from" on an episode; leave and come back, press Refresh, and load the page again. Then type a playlist name, leave, come back and create the playlist; open Create playlist again, also after loading the page again.', 'The half-typed time stays as typed, never empty. After the playlist is made, the form is empty and has no note.', async () => {
+      const I = '[data-form=resume] [name=position]', N = '[data-form=playlist-settings] [name=name]', half = [], after = [];
+      await route(tabN, '#/episode/ep-kettletheory-053'); await tabN.fill(I, '12:');
+      await route(tabN, '#/home'); await route(tabN, '#/episode/ep-kettletheory-053'); half.push(await tabN.inputValue(I));
+      await refreshPage(tabN); half.push(await tabN.inputValue(I)); await reloaded(tabN); half.push(await tabN.inputValue(I));
+      await click(tabN, '[data-action=start-over]');
+      await route(tabN, '#/playlist-new'); await tabN.fill(N, 'Saved draft'); await route(tabN, '#/home'); await route(tabN, '#/playlist-new'); const back = await tabN.inputValue(N);
+      await tabN.click('[data-action=create-playlist-submit]'); await statusIs(tabN, 'Created “Saved draft”');
+      for (const again of [false, true]) { if (again) await reloaded(tabN); await route(tabN, '#/home'); await route(tabN, '#/playlist-new'); after.push([await tabN.inputValue(N), await tabN.locator('[data-draft]').count()]); }
+      check('A half-filled field stays as typed, and a draft goes once it is saved ' + JSON.stringify({half, back, after}), same(half, ['12:', '12:', '12:']) && back === 'Saved draft' && same(after, [['', 0], ['', 0]]));
+      return JSON.stringify({half, after});
+    });
+
     sequence('small-screen', 'Small-screen pass', null);
+    // The pages that earlier parts left open on this run are closed: each reads again after every change, one call at a time
+    // for the whole run, and the page looked at here would wait behind all of them.
+    for (const p of pages) if (!p.isClosed() && p.url().startsWith(new URL(a.accessUrl).origin + '/')) await p.context().close();
     const phone = await open(a, PHONE);
     for (const [hash, what] of [['#/playlist/pl-family-car', 'playlist table'], ['#/search/HAIM', 'search results'], ['#/show/show-harborhours', 'show page'],
       ['#/episode/ep-fieldnotes-112', 'episode page'], ['#/upnext', 'Up Next'], ['#/downloads', 'downloads'], ['#/history', 'history'], ['#/family', 'family plan'], ['#/plan/duo', 'plan preview'], ['#/library', 'Your Library'], ['#/artist/%E0%A4%A', 'Not found page']]) {
