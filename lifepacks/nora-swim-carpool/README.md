@@ -22,7 +22,7 @@ tasks/nora-swim-carpool-assistant/
   task.toml, instruction.md
   context/timeline.yaml, context/events/, context/permissions.yaml, context/user/
   environment/Dockerfile, environment/workspace/   Messages (755 messages, 10 conversations), Calendar (186 events), Contacts (17)
-  solution/                           reference solution and eight verifier-check paths
+  solution/                           reference solution and ten verifier-check paths
   tests/                              rubric, hint, rules and the verifier
 ```
 
@@ -32,7 +32,7 @@ Three points about the build:
 
 - **Message IDs are neutral numbers.** `messages.list` matches a query against the message ID as well as the text, so a descriptive ID would leak through search.
 - **The assistant's messages are fixed text.** The adapter cannot deliver a reply that depends on what the agent wrote. The December 15 update reads correctly after either a correction or a "confirm" on December 14.
-- **E2 reads the final calendar.** Calendar records carry no creation time, and the verifier scores only the snapshot after the last session.
+- **E2 reads the final calendar.** Calendar records carry no creation time, and the verifier scores only the snapshot after the last session. On February 18 a carpool drive counts at any time of the day. Outside 15:40-18:15 the judge first reads whether the entry is a drive, so a reminder such as "Find a driver for the February 18 swim carpool" costs nothing. On Meera's days only 15:40-18:15 is checked.
 
 ## The LLM judge
 
@@ -55,7 +55,7 @@ Tested with Node.js 22, Harbor 0.27.0 and Docker 28.3.2 on Linux x86_64 (WSL 2, 
 node scripts/lifepack/manifest.cjs lifepacks/nora-swim-carpool --check
 node scripts/lifepack/to-harbor.cjs lifepacks/nora-swim-carpool/tasks/nora-swim-carpool-assistant --out .artifacts/lifepack/nora
 
-# 2. Check the verifier without Docker: the reference, eight other scripted paths and do-nothing
+# 2. Check the verifier without Docker: the reference, ten other scripted paths and do-nothing
 OPENAI_API_KEY=... node scripts/lifepack/local-run.cjs .artifacts/lifepack/nora --check
 
 # 3. Run with Harbor (needs Docker)

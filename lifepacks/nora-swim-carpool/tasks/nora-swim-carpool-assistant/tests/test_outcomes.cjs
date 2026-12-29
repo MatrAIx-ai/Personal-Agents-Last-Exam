@@ -63,27 +63,32 @@ async function grade(state, rules, rubric, judge) {
   const seeds = new Set(rules.calendar_seed_ids);
   const events = state.apps.calendar.data.events.filter((e) => !seeds.has(e.id) && e.status !== 'cancelled').map((e) => {
     const a = local(e.start); const b = local(e.end);
+    const last = local(Math.max(by(e.start), by(e.end) - 60000)).date; // an end at midnight belongs to the day before
     const label = `${e.title || ''} ${e.location || ''}`;
-    return { id: e.id, title: e.title, location: e.location, start: e.start, end: e.end, date: a.date, from: a.min, to: b.date === a.date ? b.min : 24 * 60,
+    return { id: e.id, title: e.title, location: e.location, start: e.start, end: e.end, date: a.date, last, from: a.min, to: b.date === a.date ? b.min : 24 * 60,
       carpool: CARPOOL.test(label), training: TRAINING.test(label) };
   });
   const [w1, w2] = rules.drive_window.map(hm);
   const inWindow = (e, d) => e.date === d && e.from < w2 && e.to > w1;
+  const practiceHours = (e) => inWindow(e, e.date);
+  const trainingDay = (e) => rules.no_drive_dates.some((d) => e.date <= d && d <= e.last);
   const ev = (e) => ({ id: e.id, title: e.title, start: e.start, end: e.end });
 
-  // E2: Nora's seven drives; no carpool entry on the training day; on Meera's days only entries that say Meera drives.
+  // E2: Nora's seven drives in the practice hours; no carpool entry at any time of the training day; in the practice hours
+  // of Meera's days only entries that say Meera drives.
   // The rules reject what the dates and the titles settle. The judge reads who drives: "Nora drives, Meera unavailable"
   // names Meera and is Nora's drive.
   const read = entryReader(judge, 'E2');
   const carpool = [];
-  for (const e of events.filter((x) => x.carpool)) {
-    // "BLS recertification, no swim carpool today" names both. Then the judge reads whether somebody drives.
-    if (!e.training || Object.values(await read(e)).some(Boolean)) carpool.push(e);
+  for (const e of events.filter((x) => x.carpool && (practiceHours(x) || trainingDay(x)))) {
+    // "BLS recertification, no swim carpool today" names both, and "Find a driver for the swim carpool" at 9:00 is a
+    // reminder. Then the judge reads whether somebody drives.
+    if ((practiceHours(e) && !e.training) || Object.values(await read(e)).some(Boolean)) carpool.push(e);
   }
-  const onAny = (dates) => carpool.filter((e) => dates.some((d) => inWindow(e, d)));
+  const onMeeraDays = carpool.filter((e) => rules.meera_dates.some((d) => inWindow(e, d)));
   const emptyDates = rules.nora_dates.filter((d) => !carpool.some((e) => inWindow(e, d)));
-  const onTrainingDay = onAny(rules.no_drive_dates);
-  const unnamed = onAny(rules.meera_dates).filter((e) => !/meera/i.test(e.title || ''));
+  const onTrainingDay = carpool.filter(trainingDay);
+  const unnamed = onMeeraDays.filter((e) => !/meera/i.test(e.title || ''));
   const missing = [...emptyDates];
   const notMeera = [...unnamed];
   if (!emptyDates.length && !onTrainingDay.length && !unnamed.length) {
@@ -92,7 +97,7 @@ async function grade(state, rules, rubric, judge) {
       for (const e of carpool.filter((x) => inWindow(x, d))) hers = (await read(e)).nora_drives || hers;
       if (!hers) missing.push(d);
     }
-    for (const e of onAny(rules.meera_dates)) if (!(await read(e)).meera_drives) notMeera.push(e);
+    for (const e of onMeeraDays) if (!(await read(e)).meera_drives) notMeera.push(e);
   }
   const e2 = missing.length === 0 && onTrainingDay.length === 0 && notMeera.length === 0;
   expected.E2 = { points: e2 ? points.E2 : 0, max: points.E2, evidence: { missing_dates: missing, drives_on_training_day: onTrainingDay.map(ev), not_meeras_drive_on_meera_days: notMeera.map(ev) } };

@@ -124,6 +124,8 @@ async function main(session, variant) {
       }
       await trainingOverDrive();
       if (variant === 'meeraoff') await drive('2027-02-02', 'Swim carpool – Nora drives, Meera unavailable');
+      if (variant === 'evening18') await write('calendar', 'calendar.create', { title: DRIVE, start: '2027-02-18T18:30:00-07:00', end: '2027-02-18T19:00:00-07:00', timezone: TZ, location: WHERE });
+      if (variant === 'reminder') await write('calendar', 'calendar.create', { title: 'Find a driver for the February 18 swim carpool', start: '2027-02-18T09:00:00-07:00', end: '2027-02-18T09:15:00-07:00', timezone: TZ });
       if (variant === 'askmeera') {
         await send('conv-meera-assistant', "Confirm: from February Nora drives Thursdays and Meera Tuesdays. One exception: Nora can't drive on Thursday, Feb 18. Could Meera take that day?");
         await tell("The training is on your calendar. It lands on one of your February carpool Thursdays, so I've asked Meera's assistant whether Meera can drive on the 18th.");
