@@ -1,0 +1,1722 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kingsrow account data",
+  "description": "One player account: players it can see, follows, correspondence and Swiss games, challenges, teams, Swiss tournaments, puzzles, attempts, studies, notifications, previews and activity rows.",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "player_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 60
+    },
+    "players": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "GM",
+                  "IM",
+                  "FM",
+                  "CM",
+                  "NM",
+                  "WGM",
+                  "WIM",
+                  "WFM",
+                  "WCM",
+                  "LM"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bio": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 400
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "challenge_pref": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "friends",
+              "nobody"
+            ]
+          },
+          "ratings": {
+            "type": "object",
+            "properties": {
+              "correspondence": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "rating": {
+                        "type": "number"
+                      },
+                      "rd": {
+                        "type": "number"
+                      },
+                      "vol": {
+                        "type": "number"
+                      },
+                      "games": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "rating",
+                      "rd",
+                      "vol",
+                      "games"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rapid": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "rating": {
+                        "type": "number"
+                      },
+                      "rd": {
+                        "type": "number"
+                      },
+                      "vol": {
+                        "type": "number"
+                      },
+                      "games": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "rating",
+                      "rd",
+                      "vol",
+                      "games"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "blitz": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "rating": {
+                        "type": "number"
+                      },
+                      "rd": {
+                        "type": "number"
+                      },
+                      "vol": {
+                        "type": "number"
+                      },
+                      "games": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "rating",
+                      "rd",
+                      "vol",
+                      "games"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "puzzle": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "rating": {
+                        "type": "number"
+                      },
+                      "rd": {
+                        "type": "number"
+                      },
+                      "vol": {
+                        "type": "number"
+                      },
+                      "games": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "rating",
+                      "rd",
+                      "vol",
+                      "games"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "correspondence",
+              "rapid",
+              "blitz",
+              "puzzle"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "person_id",
+          "title",
+          "bio",
+          "joined_at",
+          "challenge_pref",
+          "ratings"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "follows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "follower_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "followed_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "follower_id",
+          "followed_id",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "games": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "correspondence",
+              "swiss"
+            ]
+          },
+          "rated": {
+            "type": "boolean"
+          },
+          "perf": {
+            "type": "string",
+            "enum": [
+              "correspondence",
+              "rapid",
+              "blitz"
+            ]
+          },
+          "white_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "black_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "white_rating": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4000
+          },
+          "black_rating": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4000
+          },
+          "white_diff": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "black_diff": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -1000,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days_per_move": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  5,
+                  7,
+                  10,
+                  14
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clock": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "limit_s": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10800
+                  },
+                  "increment_s": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 180
+                  }
+                },
+                "required": [
+                  "limit_s",
+                  "increment_s"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assistance": {
+            "type": "string",
+            "enum": [
+              "none",
+              "allowed"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "swiss_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "challenge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "eco": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 3
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "eco",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-h][1-8][a-h][1-8][qrbn]?$"
+            },
+            "maxItems": 1200
+          },
+          "move_times": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "maxItems": 1200
+          },
+          "fen": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 100
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "started",
+              "playing",
+              "mate",
+              "resign",
+              "draw",
+              "stalemate",
+              "outoftime",
+              "aborted"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "1-0",
+              "0-1",
+              "1/2-1/2",
+              "*"
+            ]
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "white",
+                  "black"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "termination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draw_offer": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "string",
+                    "enum": [
+                      "white",
+                      "black"
+                    ]
+                  },
+                  "ply": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "by",
+                  "ply",
+                  "at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "enum": [
+                  "real",
+                  "mixed",
+                  "synthetic"
+                ]
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "changed_fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 60
+                },
+                "maxItems": 20
+              },
+              "date_shifted_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "source_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "rated",
+          "perf",
+          "white_id",
+          "black_id",
+          "white_rating",
+          "black_rating",
+          "white_diff",
+          "black_diff",
+          "days_per_move",
+          "clock",
+          "assistance",
+          "created_at",
+          "started_at",
+          "ended_at",
+          "swiss_id",
+          "round",
+          "challenge_id",
+          "opening",
+          "moves",
+          "move_times",
+          "fen",
+          "status",
+          "result",
+          "winner",
+          "termination",
+          "draw_offer",
+          "rev",
+          "archived",
+          "provenance"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "challenges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "from_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "to_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "white",
+              "black",
+              "random"
+            ]
+          },
+          "days_per_move": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              5,
+              7,
+              10,
+              14
+            ]
+          },
+          "rated": {
+            "type": "boolean"
+          },
+          "assistance": {
+            "type": "string",
+            "enum": [
+              "none",
+              "allowed"
+            ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 140
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "accepted",
+              "declined",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "from_id",
+          "to_id",
+          "color",
+          "days_per_move",
+          "rated",
+          "assistance",
+          "message",
+          "created_at",
+          "status",
+          "answered_at",
+          "game_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "teams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          },
+          "leaders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 20
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "player_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "member",
+                    "requested",
+                    "declined",
+                    "left"
+                  ]
+                },
+                "since": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "player_id",
+                "status",
+                "since"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 5000
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "leaders",
+          "created_at",
+          "members"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "swiss": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "team_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "perf": {
+            "type": "string",
+            "enum": [
+              "rapid",
+              "blitz"
+            ]
+          },
+          "rated": {
+            "type": "boolean"
+          },
+          "clock": {
+            "type": "object",
+            "properties": {
+              "limit_s": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10800
+              },
+              "increment_s": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "limit_s",
+              "increment_s"
+            ],
+            "additionalProperties": false
+          },
+          "nb_rounds": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 100
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "round_interval_s": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "conditions": {
+            "type": "object",
+            "properties": {
+              "min_rated_games": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "min_rating": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "max_rating": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "min_rated_games",
+              "min_rating",
+              "max_rating"
+            ],
+            "additionalProperties": false
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "player_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "absent"
+                  ]
+                },
+                "joined_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "rating": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000
+                }
+              },
+              "required": [
+                "player_id",
+                "state",
+                "joined_at",
+                "rating"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2000
+          },
+          "rounds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "started_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "pairings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "game_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "white": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "black": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      }
+                    },
+                    "required": [
+                      "game_id",
+                      "white",
+                      "black"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 1000
+                },
+                "byes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "maxItems": 100
+                }
+              },
+              "required": [
+                "n",
+                "started_at",
+                "pairings",
+                "byes"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "final_standings": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "player_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "rank": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "points": {
+                      "type": "number"
+                    },
+                    "tie_break": {
+                      "type": "number"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "absent"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "player_id",
+                    "rank",
+                    "points",
+                    "tie_break",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "enum": [
+                  "real",
+                  "mixed",
+                  "synthetic"
+                ]
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "changed_fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 60
+                },
+                "maxItems": 20
+              },
+              "date_shifted_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "source_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "team_id",
+          "name",
+          "perf",
+          "rated",
+          "clock",
+          "nb_rounds",
+          "starts_at",
+          "round_interval_s",
+          "created_at",
+          "conditions",
+          "players",
+          "rounds",
+          "finished_at",
+          "final_standings",
+          "provenance"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "puzzles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "fen": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 100
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-h][1-8][a-h][1-8][qrbn]?$"
+            },
+            "maxItems": 40
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4000
+          },
+          "rd": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "popularity": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "nb_plays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 30
+          },
+          "opening_tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 10
+          },
+          "daily_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "enum": [
+                  "real",
+                  "mixed",
+                  "synthetic"
+                ]
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "changed_fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 60
+                },
+                "maxItems": 20
+              },
+              "date_shifted_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "source_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "fen",
+          "moves",
+          "rating",
+          "rd",
+          "popularity",
+          "nb_plays",
+          "themes",
+          "opening_tags",
+          "daily_date",
+          "provenance"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "puzzle_attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "puzzle_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "win": {
+            "type": "boolean"
+          },
+          "rated": {
+            "type": "boolean"
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-h][1-8][a-h][1-8][qrbn]?$"
+            },
+            "maxItems": 20
+          },
+          "rating_before": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating_after": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "puzzle_id",
+          "at",
+          "win",
+          "rated",
+          "moves",
+          "rating_before",
+          "rating_after"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    },
+    "studies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "owner_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "unlisted",
+              "private"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "pgn": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100000
+                },
+                "orientation": {
+                  "type": "string",
+                  "enum": [
+                    "white",
+                    "black"
+                  ]
+                },
+                "source_game_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "pgn",
+                "orientation",
+                "source_game_id",
+                "created_at",
+                "updated_at"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "id",
+          "owner_id",
+          "name",
+          "visibility",
+          "created_at",
+          "updated_at",
+          "rev",
+          "chapters"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "notifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opponent_moved",
+              "draw_offered",
+              "draw_answered",
+              "opponent_resigned",
+              "challenge_received",
+              "challenge_answered",
+              "followed",
+              "team_decision",
+              "swiss_round",
+              "swiss_game_finished"
+            ]
+          },
+          "ref_type": {
+            "type": "string",
+            "enum": [
+              "game",
+              "challenge",
+              "player",
+              "team",
+              "swiss"
+            ]
+          },
+          "ref_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "ref_type",
+          "ref_id",
+          "actor_id",
+          "read"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "reminders_read": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 150
+      },
+      "maxItems": 20000
+    },
+    "previews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "resign",
+              "study_delete"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "target_rev": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "used": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "target_id",
+          "target_rev",
+          "created_at",
+          "expires_at",
+          "used"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "infra"
+            ]
+          },
+          "op": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "object_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "before": {},
+          "after": {}
+        },
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "op",
+          "request_id",
+          "event_id",
+          "object_type",
+          "object_id",
+          "before",
+          "after"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "player_id",
+    "timezone",
+    "players",
+    "follows",
+    "games",
+    "challenges",
+    "teams",
+    "swiss",
+    "puzzles",
+    "puzzle_attempts",
+    "studies",
+    "notifications",
+    "reminders_read",
+    "previews",
+    "activity"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,628 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kingsrow incoming events",
+  "description": "Infra applies an event when virtual time reaches at; effective_at is the business time of the act and may not be later than at.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.game.opponent_moved"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "ply": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "reply_to": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-h][1-8][a-h][1-8][qrbn]?$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "uci": {
+              "type": "string",
+              "pattern": "^[a-h][1-8][a-h][1-8][qrbn]?$"
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "game_id",
+            "ply",
+            "reply_to",
+            "uci",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.game.draw_offered"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "ply": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "game_id",
+            "ply",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.game.draw_answered"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "accepted": {
+              "type": "boolean"
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "game_id",
+            "accepted",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.game.opponent_resigned"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "game_id",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.challenge.received"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "challenge_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "from_player_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "color": {
+              "type": "string",
+              "enum": [
+                "white",
+                "black",
+                "random"
+              ]
+            },
+            "days_per_move": {
+              "type": "integer",
+              "enum": [
+                1,
+                2,
+                3,
+                5,
+                7,
+                10,
+                14
+              ]
+            },
+            "rated": {
+              "type": "boolean"
+            },
+            "assistance": {
+              "type": "string",
+              "enum": [
+                "none",
+                "allowed"
+              ]
+            },
+            "message": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 140
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "challenge_id",
+            "game_id",
+            "from_player_id",
+            "color",
+            "days_per_move",
+            "rated",
+            "assistance",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.challenge.answered"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "opponent_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "accepted": {
+              "type": "boolean"
+            },
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "opponent_id",
+            "accepted",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.player.followed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "player_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "person_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "player_id",
+            "display_name",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.team.join_decided"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "team_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "accepted",
+                "declined"
+              ]
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "team_id",
+            "decision",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.swiss.round_started"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "swiss_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "pairings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "game_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "white": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "black": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "required": [
+                  "game_id",
+                  "white",
+                  "black"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 1000
+            },
+            "byes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 100
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "swiss_id",
+            "round",
+            "pairings",
+            "byes",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "kingsrow.swiss.game_finished"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "swiss_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "game_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "1-0",
+                "0-1",
+                "1/2-1/2"
+              ]
+            },
+            "termination": {
+              "type": "string",
+              "enum": [
+                "mate",
+                "resign",
+                "draw",
+                "stalemate",
+                "outoftime"
+              ]
+            },
+            "pgn": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "swiss_id",
+            "round",
+            "game_id",
+            "result",
+            "termination",
+            "pgn",
+            "effective_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

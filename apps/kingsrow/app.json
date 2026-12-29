@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "app_id": "kingsrow",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:kingsrow (Yichen Wang, @wyc0807)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "kingsrow.game.opponent_moved",
+    "kingsrow.game.draw_offered",
+    "kingsrow.game.draw_answered",
+    "kingsrow.game.opponent_resigned",
+    "kingsrow.challenge.received",
+    "kingsrow.challenge.answered",
+    "kingsrow.player.followed",
+    "kingsrow.team.join_decided",
+    "kingsrow.swiss.round_started",
+    "kingsrow.swiss.game_finished"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "interactive web",
+    "real_delivery": false
+  },
+  "limitations": [
+    "No chess engine or evaluation service; the analysis board reports legal moves, check state, material and game phase only.",
+    "Live play is out of scope: Swiss round games arrive finished by event, and correspondence opponents move only through events.",
+    "Glicko-2 updates per game without inactivity-based deviation growth.",
+    "No Lichess code, text or images; Lichess data comes only from its CC0 databases."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
