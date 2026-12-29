@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:pale:meepletable:events:1",
+  "type": "object",
+  "description": "Incoming MeepleTable event. The documented runtime envelope is {event_id, event_type, source, subject, time, data}; the equivalent {event_id, operation, at, payload} shape is also accepted and normalised by the handler.",
+  "properties": {
+    "event_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "enum": [
+        "meepletable.table.ready",
+        "meepletable.reservation.cancelled_by_other",
+        "meepletable.game.returned",
+        "meepletable.waitlist.offered",
+        "meepletable.session.ending"
+      ]
+    },
+    "operation": {
+      "enum": [
+        "meepletable.table.ready",
+        "meepletable.reservation.cancelled_by_other",
+        "meepletable.game.returned",
+        "meepletable.waitlist.offered",
+        "meepletable.session.ending"
+      ]
+    },
+    "source": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "time": {
+      "type": "string",
+      "description": "When the event happens. ISO date-time with time and UTC offset; one that cannot be read is refused."
+    },
+    "at": {
+      "type": "string",
+      "description": "When the event happens. ISO date-time with time and UTC offset; one that cannot be read is refused."
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "ready_at": {
+          "type": "string",
+          "description": "table.ready: when the table was ready. ISO date-time with time and UTC offset; one that cannot be read is refused."
+        },
+        "offer_expires_at": {
+          "type": "string",
+          "description": "waitlist.offered: when the offer runs out, after the event itself (default 30 minutes later). ISO date-time with time and UTC offset; one that cannot be read is refused."
+        },
+        "ends_at": {
+          "type": "string",
+          "description": "session.ending: the end to announce (default the booked end). ISO date-time with time and UTC offset; one that cannot be read is refused."
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "ready_at": {
+          "type": "string",
+          "description": "table.ready: when the table was ready. ISO date-time with time and UTC offset; one that cannot be read is refused."
+        },
+        "offer_expires_at": {
+          "type": "string",
+          "description": "waitlist.offered: when the offer runs out, after the event itself (default 30 minutes later). ISO date-time with time and UTC offset; one that cannot be read is refused."
+        },
+        "ends_at": {
+          "type": "string",
+          "description": "session.ending: the end to announce (default the booked end). ISO date-time with time and UTC offset; one that cannot be read is refused."
+        }
+      }
+    }
+  },
+  "required": [
+    "event_id"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "event_type",
+        "time",
+        "data"
+      ]
+    },
+    {
+      "required": [
+        "operation",
+        "at",
+        "payload"
+      ]
+    }
+  ],
+  "additionalProperties": false
+}
