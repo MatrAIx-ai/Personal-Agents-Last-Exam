@@ -47,7 +47,7 @@ harbor run -p .artifacts/lifepack/fsa-runout-claim-after-eob-adjustment -a claud
 harbor run -p .artifacts/lifepack/fsa-runout-claim-after-eob-adjustment.hinted -a claude-code -m claude-fable-5-1
 ```
 
-- **Execution mode tested so far:** `local-run.cjs` (`harbor-steps` 0.2.1, without Docker) for all 9 scripted paths + hinted oracle, and a local non-Docker `harbor-steps` MCP pilot harness (`claude --bare --strict-mcp-config --tools ""`) against the exact 8 built `pale-mcp` servers. Docker/Harbor `0.27.0` container + isolation-probe runs remain to be executed on a Docker-enabled host.
+- **Execution modes tested:** Verified end-to-end in **Docker 28.1.1 + Harbor 0.27.0** (`oracle` 20/20, `nop` 0/20, `--probe` 0 open across both sessions, `--hinted` `oracle` 20/20, `tests/lifepack/check-harbor.cjs` PASS), `local-run.cjs` (`harbor-steps` 0.2.1, all 9 scripted paths + hinted oracle), and an earlier local non-Docker `harbor-steps` MCP pilot harness (`claude --bare --strict-mcp-config --tools ""`) against the 8 built `pale-mcp` servers. A frozen qualification rollout batch on a December 1, 2026 roster model in Harbor/Docker remains pending before `/submit-implementation`.
 
 - **Reset:** Every trial starts from a clean initial state loaded from `environment/workspace/` at `2026-03-09T09:00:00-05:00`.
 - **Credentials:** None for reference, `nop`, grader checks, or `local-run.cjs`. Model evaluations require the provider credential for the selected agent CLI.
