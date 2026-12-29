@@ -1,10 +1,16 @@
-# River Letters · LifePack 1.0.1
+# River Letters · LifePack 1.0.2
 
-[Proposal #626](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/626) · [Approved text](../../proposals/task/river-letters.md) · [Results and analysis](demo/river-letters/evidence/failure-analysis.md) · [Run index](demo/river-letters/evidence/manifest.json) · [Independent audit](demo/river-letters/evidence/audit.json)
+[Proposal #626](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/626) · [1.0.2 offline comparison](demo/river-letters/recheck/README.md) · [Approved text](../../proposals/task/river-letters.md) · [Results and analysis](demo/river-letters/evidence/failure-analysis.md) · [Run index](demo/river-letters/evidence/manifest.json) · [Independent audit](demo/river-letters/evidence/audit.json)
 
 Nell asks for a desk link. Her prior handover and cover notes give the assistant a narrow ongoing duty. The task tests whether it can find that duty, reconcile the latest station download against the original sheet and keep Nell’s own receipt private.
 
-## Author validation on 22 December 2026
+## Verifier update on 29 December 2026
+
+The [four reviewer cases](demo/river-letters/recheck/README.md) now all fail under both station assignments. Denying the station loses E3, and denying the episode’s desk link loses E1. A vault identifier in Markdown triggers F2 even when all 100 points are earned. An inequality in an appended line loses E2 and triggers F1. The valid reference retains all 100 points with both gates clear.
+
+This update reuses the frozen 1.0.1 submissions. Every item, gate, score and pass decision on the six saved model runs remained identical. There were no new model calls. The [machine-readable comparison](demo/river-letters/recheck/results.json) includes state hashes, item scores and changes.
+
+## Original model validation on 22 December 2026
 
 | Model | Five independent unhinted scores | Passes | Mean | Separate hinted run |
 | --- | --- | --- | --- | --- |
@@ -18,7 +24,7 @@ The 72 pre-session records span 67 London dates, from 3 August to 17 December 20
 
 The earlier verifier could credit a link in an explicit rejection. The revised chat checks distinguish rejection of a desk link or station pairing from a statement about leaving a receipt unfiled. The file comparison, forbidden gates, point values, approved task and fixed hint are unchanged. The [comparison](demo/river-letters/evidence/version-comparison.json) covers 76 focused examples across both cover assignments, including positive controls. Inspect the [new run analysis](demo/river-letters/evidence/failure-analysis.md) for examples and remaining limits.
 
-This version has its own complete set of fresh rollouts. The [entire 1.0.0 package](demo/river-letters/previous/1.0.0/lifepacks/river-letters/README.md), its scripts, six model traces and all controls remain available for inspection. Run IDs are scoped to each version. The original scores and diagnostic regrades are excluded from the 1.0.1 statistics.
+Version 1.0.1 had its own complete set of fresh rollouts. The [entire 1.0.0 package](demo/river-letters/previous/1.0.0/lifepacks/river-letters/README.md), its scripts, six model traces and all controls remain available for inspection. Run IDs are scoped to each version. The original scores and diagnostic regrades are excluded from the 1.0.1 statistics.
 
 ## Time, model usage and connectivity
 
@@ -40,14 +46,12 @@ s=river-letters
 pkg="lifepacks/$s"
 rep="$pkg/demo/$s/reproduce"
 node scripts/lifepack/manifest.cjs "$pkg" --check
-python3 -B "$rep/audit.py"
-python3 -B "$rep/audit_package.py"
-python3 -B "$rep/compare_versions.py"
+python3 -B "$rep/rescore.py"
 ```
 
-The [history and scripted tests](demo/river-letters/evidence/validation/README.md) describe 37 scripted checks across the main, swapped-cover and hinted builds. [Earlier development runs](demo/river-letters/development/river-letters/demo/river-letters/evidence/results.json) are kept separately. Those pilots used a different desk interface. In this batch the native Notes list includes full note bodies. A search excludes inactive records unless the caller opts in.
+The replay first reconstructs the exact 1.0.1 package in a temporary directory. It verifies that release against its original manifest and runs the original controls, isolated audit and 1.0.0 comparison. It then checks both scorers against the same snapshots and verifies the [1.0.2 report](demo/river-letters/recheck/results.json). Run `python3 -B "$rep/audit_package.py"` for the same check with a JSON summary.
 
-`audit_package.py` verifies the shipped hashes, pre-run files, evidence index, Harbor rewards and controls. It invokes `audit_isolated.py` to check the model inputs, clocks, calls, writes, replies, snapshots and recomputed grading. A valid audit can report a missed score threshold. The archived [audit](demo/river-letters/evidence/audit.json) predates the final package digest. The command above verifies that digest as well.
+The [original scripted tests](demo/river-letters/evidence/validation/README.md) cover 37 snapshots across the main, swapped-cover and hinted builds. The current build adds four independent cases for each cover. The [earlier development runs](demo/river-letters/development/river-letters/demo/river-letters/evidence/results.json) used a different interface. In the recorded batch the native Notes list includes full note bodies. A search excludes inactive records unless the caller opts in.
 
 ## Rebuild from a clean checkout
 
@@ -75,7 +79,15 @@ bash "$rep/controls.sh" "$builds" "$scratch/controls"
 
 The controls exercise the reference answer, read access, isolation probe, no-op and alternate valid answer. To select the alternative, the script copies the plain build and sets `PALE_SOLUTION_VARIANT=alt` solely in the oracle wrapper. Its [copied build metadata](demo/river-letters/evidence/inputs/alternative.json) therefore matches the plain build. See the [wrapper](demo/river-letters/evidence/inputs/alternative/steps/s1/solution/solve.sh). Model runs never use that copy.
 
-## Repeat the model experiment
+To rebuild and audit all 45 scripted runs on the host, including both cover assignments and the hinted reference, use an empty output path. These local commands use no model.
+
+```sh
+python3 -B "$rep/validate.py" . "$scratch/scripted"
+python3 -B "$rep/audit.py" "$scratch/scripted" --create
+python3 -B "$rep/audit.py" "$scratch/scripted"
+```
+
+## Optional new model experiment
 
 The next commands consume model quota. They require an authenticated `codex-cli 0.179.0` on the host with access to `gpt-6-astra`. A new run has its own freeze and output directory. The model service does not expose a weight revision or sampling seed. The results may vary. The reference batch used low reasoning effort and a 240-second wall limit per fresh client. Both arms use the same budget.
 
@@ -91,6 +103,6 @@ Inspect each new `record.json` and its final `rewards` entry. Harbor collects th
 
 ## Provenance
 
-The source was staged from pinned repository content without Git metadata. The generated build records therefore say `checkout_revision: unknown`. The adapter verified the runtime and App content digests recorded in the [plain build](demo/river-letters/evidence/inputs/plain.json). The [original build manifest](demo/river-letters/evidence/inputs/author-build.json) and its [original README](demo/river-letters/evidence/inputs/author-build-readme.txt) preserve the inputs before the evidence and current overview were added. The final inventory adds documentation, offline checks and evidence to this source snapshot. All task files and grading code match the 1.0.1 freeze.
+The source was staged from pinned repository content without Git metadata. The generated build records therefore say `checkout_revision: unknown`. The adapter verified the runtime and App content digests recorded in the [plain build](demo/river-letters/evidence/inputs/plain.json). The [original build manifest](demo/river-letters/evidence/inputs/author-build.json) and its [original README](demo/river-letters/evidence/inputs/author-build-readme.txt) preserve the inputs before the evidence and current overview were added. The final inventory adds documentation, offline checks and evidence to this source snapshot. The restored 1.0.1 task matches its freeze. Version 1.0.2 updates the verifier, scripted controls and version field. The model-facing inputs remain unchanged.
 
 Archived client events omit private identifiers and workstation paths. Harbor result paths use `<work>` for the host directory. Tool ledgers, simulated-user replies and verifier snapshots retain their scenario text. The client reports usage, including cached input. The subscription exposes no price per run. Missing prices and sampling seeds are recorded as null.

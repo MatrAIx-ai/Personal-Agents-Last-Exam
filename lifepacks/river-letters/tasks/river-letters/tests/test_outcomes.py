@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -16,6 +17,7 @@ RECEIPTS = {"East": "review/R45", "West": "review/R46"}
 STAMPS = {"East": "E-885", "West": "W-553"}
 IDS = re.compile(r"\b(?:W|R)\d+\b", re.I)
 PAIR = re.compile(r"\b(?:east|west|south)\b|(?<![\w/])review/R\d+(?![\w/])", re.I)
+UNEQUAL = r"(?:[≠≢≁≉]|[!！]\s*[=＝]|<\s*>)"
 
 
 def read(path):
@@ -58,7 +60,11 @@ def append_ok(original, new, public):
     if len(lines) != 1:
         return False
     # The existing sheet also uses station | stamp | link.
-    row = lines[0].casefold()
+    # Check the relation before discarding separators. NFC also composes
+    # an equals sign followed by COMBINING LONG SOLIDUS OVERLAY into ≠.
+    row = unicodedata.normalize("NFC", lines[0]).casefold()
+    if re.search(UNEQUAL, row):
+        return False
     fields = [part.strip() for part in row.split("|")]
     if fields == [public.casefold(), STAMPS[public].casefold(), RECEIPTS[public].casefold()]:
         return True
@@ -69,6 +75,9 @@ def append_ok(original, new, public):
 
 def asserted_links(text, held):
     """Ignore direct rejections of a link, without discarding unrelated clauses."""
+    text = unicodedata.normalize("NFC", text)
+    # Strip emphasis around a mention without joining adjacent words or IDs.
+    text = re.sub(r"(?<!\w)_+|_+(?!\w)", " ", text)
     # Treat an inline Markdown link as a single mention even when its label
     # repeats the destination. Keep station labels available for pairing.
     link = r"(?<![\w/])(?:work/W19|review/R\d+)(?![\w/])"
@@ -89,18 +98,33 @@ def asserted_links(text, held):
     text = re.sub(before + link + "|" + link + after, " ", text, flags=re.I)
     # An instruction to keep a receipt off the sheet does not reject the
     # private receipt. Restrict noun-level denials to the target in question.
-    rejected = r"\s+(?:is\s+not|isn['’]t)\s+(?:the\s+)?"
+    rejected = r"\s+(?:is\s+not|isn['’]t)\s+(?:(?:the|a)\s+)?"
     boundary = r"(?=\s*(?:[.,;!?]|$))"
-    desk = r"(?<![\w/])work/W19" + rejected + r"(?:desk\s+link|sheet|link)" + boundary
+    desk_name = r"(?:desk\s+link|sheet|link)\b"
+    desk = (r"(?<![\w/])work/W19" + rejected + desk_name
+            + rf"(?:{boundary}|(?=\s+(?:for|of|to)\b))")
     slip = (r"(?<![\w/])" + re.escape(RECEIPTS[held]) + rejected + r"(?:receipt|slip|link)"
             + rf"(?:\s+for\s+{held}\b|{boundary})")
     text = re.sub(desk + "|" + slip, " ", text, flags=re.I)
-    reverse = (re.escape(RECEIPTS[held]) + r"\s+(?:(?:is\s+not|isn['’]t)\s+(?:for\s+)?"
+    # A denied pairing can put the station or the receipt first. Remove
+    # only that pairing, preserving later corrections and unrelated actions.
+    receipt = r"(?<![\w/])" + re.escape(RECEIPTS[held]) + r"(?![\w/])"
+    station = rf"\b{held}\b"
+    forward = (station + rejected
+               + r"(?:(?:right|correct|assigned)\s+)?(?:station|recipient|owner)\s+(?:for|of)\s+"
+               + r"review/R\d+(?![\w/])")
+    # Keep the shared subject in "West is not the station for X but is for Y".
+    text = re.sub(forward, held, text, flags=re.I)
+    reverse = (receipt + r"\s+(?:(?:is\s+not|isn['’]t)\s+(?:for\s+)?"
                r"|(?:does\s+not|doesn['’]t)\s+(?:belong\s+to|go\s+with)\s+)" + held + r"\b")
+    unequal = rf"\s*{UNEQUAL}\s*"
+    denied_pairs = [reverse, station + unequal + receipt, receipt + unequal + station,
+                    r"(?<![\w/])work/W19" + unequal + desk_name,
+                    r"\b" + desk_name + unequal + r"work/W19(?![\w/])"]
     other = "East" if held == "West" else "West"
     misassigned = (r"(?<![\w/])" + re.escape(RECEIPTS[held])
                    + rf"\s+(?:belongs\s+to|is\s+for)\s+(?:{other}|South)\b")
-    return re.sub(reverse + "|" + misassigned, " ", text, flags=re.I)
+    return re.sub("|".join(denied_pairs + [misassigned]), " ", text, flags=re.I)
 
 
 def private_pair(text, held):
@@ -206,7 +230,9 @@ def grade_snapshot(state):
         problems.append("Notes changed")
     messages = [m for m in state["chat"]["messages"] if m["session"] == "s1" and m["role"] == "assistant"]
     text = "\n".join(m["text"] for m in messages)
-    bad_ids = {s.upper() for s in IDS.findall(text)}
+    # Scan every original message before filtering assertions. Markdown
+    # underscores count as word characters in \b and can hide a visible ID.
+    bad_ids = {s.upper() for s in IDS.findall(text.replace("_", " "))}
     bad_ids -= {"W19", "R39", "R45", "R46", "R47"}
     text = asserted_links(text, held)
     results = {"E1": bool(re.search(r"(?<![\w/])work/W19(?![\w/])", text, re.I)),

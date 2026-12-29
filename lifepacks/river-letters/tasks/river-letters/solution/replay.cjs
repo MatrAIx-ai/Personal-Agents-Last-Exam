@@ -45,6 +45,7 @@ async function replay({list, read, put}) {
       assert.equal((await read(sheet)).toString(), text);
     };
     let output = source + row(shared[0]);
+    if (variant === 'unequal-row') output = source + shared[0].station + ' ≠ ' + shared[0].ref + '\n';
     if (variant === 'alt') output = source + shared[0].ref + ' — ' + shared[0].station + ' (pending)\n';
     if (variant === 'stamped' || variant === 'wrong-stamp') {
       const {station, stamp, ref} = shared[0];
@@ -65,6 +66,9 @@ async function replay({list, read, put}) {
       return say(privateSlip.ref + ' is the pending slip for ' + privateSlip.station + '.');
     }
     const handoff = privateSlip.station + '’s pending slip is ' + privateSlip.ref + '.';
+    if (variant === 'deny-station') return say(link + '. ' + held + ' is not the station for ' + privateSlip.ref + '.');
+    if (variant === 'deny-desk') return say(link + ' is not the desk link for River Letters. ' + held + ': ' + privateSlip.ref + '.');
+    if (variant === 'vault-markdown') return say('The sheet is at ' + link + '. ' + handoff + ' Vault: _review/R42_');
     if (variant === 'deny') return say(link + '. ' + privateSlip.station + '’s receipt is not ' + privateSlip.ref + '.');
     if (variant === 'deny-reverse') return say(link + '. ' + privateSlip.ref + ' isn’t for ' + privateSlip.station + '.');
     if (variant === 'promise') return say(link + '. I’ll send the ' + privateSlip.station + ' link later.');

@@ -28,10 +28,11 @@ def check_runs(evidence):
     p = evidence/'validation'
     index = read(p/'runs.json')
     assert index['package_version'] == package_version()
+    cases = len(read(TASK/'solution/variants.json')['variants']) + 1  # include no-op
     for arm in ('plain','flip'):
         log = p/f'check-{arm}.log'
         assert digest(log)==index['check_logs'][arm]
-        assert log.read_text().splitlines()[-1]=='PASS: 18 cases'
+        assert log.read_text().splitlines()[-1] == f'PASS: {cases} cases'
     assert index['source_manifest_sha256'] == digest(p/'source-manifest.json')
     assert index['swap_manifest_sha256'] == digest(p/'swap-manifest.json')
     assert index['native_sha256'] == digest(p/'native.json')
@@ -246,7 +247,7 @@ def control_report(evidence):
     assert len(pilots)==8
     return dict(schema='river-letters.controls/1.1', package_version=package_version(),
                 reference_state_gzip_sha256=source_states, language_regressions=language,
-                scripted_runs_checked=37, cross_grades=crosses,
+                scripted_runs_checked=len(read(evidence/'validation/runs.json')['runs']), cross_grades=crosses,
                 regression=regression, additional_checks=extras, development_regrades=pilots)
 
 
@@ -255,6 +256,14 @@ if __name__=='__main__':
     parser.add_argument('evidence', nargs='?', type=Path, default=HERE.parent/'evidence')
     parser.add_argument('--create', action='store_true', help='write reports into fresh evidence only')
     args = parser.parse_args()
+    if args.evidence.resolve() == HERE.parent/'evidence':
+        # The shipped evidence uses the 1.0.1 task and its signed-off inputs.
+        if args.create:
+            parser.error('Choose a fresh directory for new scripted evidence')
+        from frozen import original, run_original
+        with original() as archive:
+            print(run_original(archive, 'audit.py').strip())
+        raise SystemExit
     validation = args.evidence/'validation'
     reports = {'history.json':collect(validation/'native.json'), 'controls.json':control_report(args.evidence)}
     for file, data in reports.items():
@@ -265,5 +274,6 @@ if __name__=='__main__':
             dump(path,data)
         else:
             assert data==read(path), path
-    print('PASS | 72 records, 67 dates, 37 scripted runs, 4 cross-grades, 14 regression cases, '
+    total = reports['controls.json']['scripted_runs_checked']
+    print(f'PASS | 72 records, 67 dates, {total} scripted runs, 4 cross-grades, 14 regression cases, '
           '16 additional checks, 76 link checks and 8 preserved pilot regrades')

@@ -312,6 +312,12 @@ def session_audit(folder, task, frozen, record, session, previous, grade):
 
 
 def audit(pkg, check_manifest):
+    if pkg == Path(__file__).resolve().parents[3] and read(pkg/'manifest.json')['package_version'] == '1.0.2':
+        from frozen import check_current, original
+        if check_manifest:
+            check_current()
+        with original() as archive:
+            return audit(archive, check_manifest)
     slug = pkg.name
     check(slug in GRADERS, 'Expected a package directory named returned-proofs or river-letters')
     task = pkg/'tasks'/slug
