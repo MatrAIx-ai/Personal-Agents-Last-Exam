@@ -1,0 +1,1089 @@
+{
+  "capturedAt": "2026-12-29T17:31:29.664Z",
+  "commit": "4f5d3e88cde0d088dd794636459f10b360102b1b",
+  "guiTree": "5a633ef57179ea6ffa4bbcf3a5864c3d93e3926d",
+  "run": "forkyard-gui",
+  "profile": "sandbox",
+  "account": "fy-tomasreyes",
+  "readbackClient": {
+    "role": "agent",
+    "name": "final-pass-readback"
+  },
+  "browser": "Google Chrome 157.0.8103.78",
+  "runs": {
+    "desktop": {
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "consoleErrors": [],
+      "steps": [
+        {
+          "file": "01-dashboard.jpg",
+          "seed": "gui-demo",
+          "route": "/",
+          "action": "Open the access link.",
+          "outcome": "The dashboard loads.",
+          "mcp": null
+        },
+        {
+          "file": "02-search.jpg",
+          "seed": "gui-demo",
+          "route": "/search?q=tidewater",
+          "action": "Search for \"tidewater\" from the header.",
+          "outcome": "The results match the MCP search.",
+          "mcp": {
+            "tool": "forkyard.repos.search",
+            "arguments": {
+              "query": "tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": [
+              "tidewater/tidewater",
+              "tomasreyes/tidewater",
+              "tidewater/tidewater-cli"
+            ]
+          }
+        },
+        {
+          "file": "03-search-filter.jpg",
+          "seed": "gui-demo",
+          "route": "/search?q=tidewater&type=repositories",
+          "action": "Filter to Repositories and reload.",
+          "outcome": "The filter and the same results persist.",
+          "mcp": {
+            "tool": "forkyard.repos.search",
+            "arguments": {
+              "query": "tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": [
+              "tidewater/tidewater",
+              "tomasreyes/tidewater",
+              "tidewater/tidewater-cli"
+            ]
+          }
+        },
+        {
+          "file": "04-search-empty.jpg",
+          "seed": "gui-demo",
+          "route": "/search?q=unmatched-keyword",
+          "action": "Search for a word with no match.",
+          "outcome": "The empty state offers Clear search.",
+          "mcp": {
+            "tool": "forkyard.repos.search",
+            "arguments": {
+              "query": "unmatched-keyword"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": []
+          }
+        },
+        {
+          "file": "05-file.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/blob/main/src/parse_tz.js",
+          "action": "Open the repository, the src folder and parse_tz.js, then reload.",
+          "outcome": "The file shows the content MCP returns.",
+          "mcp": {
+            "tool": "forkyard.repos.files.read",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "ref": "main",
+              "path": "src/parse_tz.js"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": {
+              "path": "src/parse_tz.js",
+              "sha": "824cc952e0659ffaf2dc3805bb2e0d88a2ecea70",
+              "first_line": "import { readClock } from './clock.js';"
+            }
+          }
+        },
+        {
+          "file": "06-commit.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/commit/824cc952e0659ffaf2dc3805bb2e0d88a2ecea70",
+          "action": "Go back to Code, open the history and select the newest commit.",
+          "outcome": "The commit page is the tip MCP reports.",
+          "mcp": {
+            "tool": "forkyard.commits.list",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "ref": "main",
+              "limit": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": {
+              "sha": "824cc952e0659ffaf2dc3805bb2e0d88a2ecea70",
+              "message": "Keep the station name beside a copied offset"
+            }
+          }
+        },
+        {
+          "file": "07-branches.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/branches",
+          "action": "Open Branches from the code toolbar.",
+          "outcome": "The branch list loads.",
+          "mcp": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": [
+              "main",
+              "station-corpus",
+              "trim-clock",
+              "watch-handover",
+              "text-input",
+              "release-0.8"
+            ]
+          }
+        },
+        {
+          "file": "08-starred.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater",
+          "action": "Click Star and reload.",
+          "outcome": "Starred with 7 stars.",
+          "mcp": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": {
+              "starred_by_me": true,
+              "stargazers_count": 7
+            }
+          }
+        },
+        {
+          "file": "09-stars-list.jpg",
+          "seed": "gui-demo",
+          "route": "/tomasreyes?tab=stars",
+          "action": "Open Your stars from the account menu.",
+          "outcome": "The repository is listed.",
+          "mcp": {
+            "tool": "forkyard.stars.list",
+            "arguments": {
+              "account_id": "fy-tomasreyes"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": [
+              "tidewater/tidewater",
+              "tomasreyes/tidewater"
+            ]
+          }
+        },
+        {
+          "file": "10-unstarred.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater",
+          "action": "Click Starred to unstar and reload.",
+          "outcome": "Star with 6 stars again.",
+          "mcp": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "starred_by_me": false,
+              "stargazers_count": 6
+            }
+          }
+        },
+        {
+          "file": "11-compare-no-change.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/compare/main...station-corpus",
+          "action": "Open New pull request, choose station-corpus and reload.",
+          "outcome": "0 ahead. No form, and the page says why.",
+          "mcp": {
+            "tool": "forkyard.commits.compare",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "base": "main",
+              "head": "station-corpus"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "ahead_by": 0,
+              "behind_by": 34
+            }
+          }
+        },
+        {
+          "file": "12-compare-existing.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/compare/main...text-input",
+          "action": "Choose text-input.",
+          "outcome": "The page links to the open pull request #40.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 40
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "number": 40,
+              "state": "open",
+              "head": "text-input"
+            }
+          }
+        },
+        {
+          "file": "13-compare-ahead.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/compare/main...release-0.8",
+          "action": "Choose release-0.8 and fill in the form.",
+          "outcome": "1 ahead and the form is available.",
+          "mcp": {
+            "tool": "forkyard.commits.compare",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "base": "main",
+              "head": "release-0.8"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "ahead_by": 1,
+              "behind_by": 16
+            }
+          }
+        },
+        {
+          "file": "14-pull-created.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Click Open pull request and reload.",
+          "outcome": "The new pull request is open.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "result": {
+              "number": 45,
+              "title": "Bring the maintenance line back to main",
+              "state": "open",
+              "base": "main",
+              "head": "release-0.8"
+            }
+          }
+        },
+        {
+          "file": "15-comment.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Post a comment and reload.",
+          "outcome": "The comment is in the conversation.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I compared the maintenance fix with the November log.",
+              "deleted": false,
+              "reactions": []
+            }
+          }
+        },
+        {
+          "file": "16-reaction.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Add a thumbs-up reaction and reload.",
+          "outcome": "The reaction stays selected with a count of 1.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I compared the maintenance fix with the November log.",
+              "deleted": false,
+              "reactions": [
+                {
+                  "name": "+1",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "file": "17-delete-confirm.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Open Delete comment.",
+          "outcome": "An inline confirmation appears and nothing is deleted yet.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I compared the maintenance fix with the November log.",
+              "deleted": false,
+              "reactions": [
+                {
+                  "name": "+1",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "file": "18-comment-deleted.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Confirm the deletion and reload.",
+          "outcome": "A deletion entry replaces the comment.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I compared the maintenance fix with the November log.",
+              "deleted": true,
+              "reactions": [
+                {
+                  "name": "+1",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "file": "19-close-confirm.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Open Close pull request and enter a reason.",
+          "outcome": "An inline confirmation appears and the pull request is still open.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "result": {
+              "number": 45,
+              "title": "Bring the maintenance line back to main",
+              "state": "open",
+              "base": "main",
+              "head": "release-0.8"
+            }
+          }
+        },
+        {
+          "file": "20-pull-closed.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Confirm the close and reload.",
+          "outcome": "The pull request is closed.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "result": {
+              "number": 45,
+              "title": "Bring the maintenance line back to main",
+              "state": "closed",
+              "base": "main",
+              "head": "release-0.8"
+            }
+          }
+        },
+        {
+          "file": "21-followed.jpg",
+          "seed": "gui-demo",
+          "route": "/linmei",
+          "action": "Search for Mei Lin, open her profile, click Follow and reload.",
+          "outcome": "The profile offers Unfollow.",
+          "mcp": {
+            "tool": "forkyard.people.get",
+            "arguments": {
+              "handle": "linmei"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "result": {
+              "viewer_follows": true,
+              "follower_count": 2
+            }
+          }
+        },
+        {
+          "file": "22-regression-no-change.jpg",
+          "seed": "minimal",
+          "route": "/tomasreyes/tidewater/compare/old/fix...main",
+          "action": "Open old/fix...main on the minimal seed and send the same request over MCP.",
+          "outcome": "No form. MCP answers no_diff and the pull count is unchanged.",
+          "mcp": {
+            "tool": "forkyard.pulls.list",
+            "arguments": {
+              "repo": "tomasreyes/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": {
+              "pulls": 0
+            },
+            "precedingWrite": {
+              "tool": "forkyard.pulls.open",
+              "status": "no_diff"
+            }
+          }
+        },
+        {
+          "file": "23-regression-created.jpg",
+          "seed": "minimal",
+          "route": "/tomasreyes/tidewater/pull/1",
+          "action": "Open main...old/fix, create the pull request and reload.",
+          "outcome": "The pull request exists and the count is one higher.",
+          "mcp": {
+            "tool": "forkyard.pulls.list",
+            "arguments": {
+              "repo": "tomasreyes/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": {
+              "pulls": 1
+            }
+          }
+        }
+      ]
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "consoleErrors": [],
+      "steps": [
+        {
+          "file": "01-dashboard.jpg",
+          "seed": "gui-demo",
+          "route": "/",
+          "action": "Open the access link.",
+          "outcome": "The dashboard loads.",
+          "mcp": null
+        },
+        {
+          "file": "02-search.jpg",
+          "seed": "gui-demo",
+          "route": "/search?q=tidewater",
+          "action": "Search for \"tidewater\" from the header.",
+          "outcome": "The results match the MCP search.",
+          "mcp": {
+            "tool": "forkyard.repos.search",
+            "arguments": {
+              "query": "tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": [
+              "tidewater/tidewater",
+              "tomasreyes/tidewater",
+              "tidewater/tidewater-cli"
+            ]
+          }
+        },
+        {
+          "file": "03-search-filter.jpg",
+          "seed": "gui-demo",
+          "route": "/search?q=tidewater&type=repositories",
+          "action": "Filter to Repositories and reload.",
+          "outcome": "The filter and the same results persist.",
+          "mcp": {
+            "tool": "forkyard.repos.search",
+            "arguments": {
+              "query": "tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": [
+              "tidewater/tidewater",
+              "tomasreyes/tidewater",
+              "tidewater/tidewater-cli"
+            ]
+          }
+        },
+        {
+          "file": "04-search-empty.jpg",
+          "seed": "gui-demo",
+          "route": "/search?q=unmatched-keyword",
+          "action": "Search for a word with no match.",
+          "outcome": "The empty state offers Clear search.",
+          "mcp": {
+            "tool": "forkyard.repos.search",
+            "arguments": {
+              "query": "unmatched-keyword"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": []
+          }
+        },
+        {
+          "file": "05-file.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/blob/main/src/parse_tz.js",
+          "action": "Open the repository, the src folder and parse_tz.js, then reload.",
+          "outcome": "The file shows the content MCP returns.",
+          "mcp": {
+            "tool": "forkyard.repos.files.read",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "ref": "main",
+              "path": "src/parse_tz.js"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": {
+              "path": "src/parse_tz.js",
+              "sha": "824cc952e0659ffaf2dc3805bb2e0d88a2ecea70",
+              "first_line": "import { readClock } from './clock.js';"
+            }
+          }
+        },
+        {
+          "file": "06-commit.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/commit/824cc952e0659ffaf2dc3805bb2e0d88a2ecea70",
+          "action": "Go back to Code, open the history and select the newest commit.",
+          "outcome": "The commit page is the tip MCP reports.",
+          "mcp": {
+            "tool": "forkyard.commits.list",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "ref": "main",
+              "limit": 1
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": {
+              "sha": "824cc952e0659ffaf2dc3805bb2e0d88a2ecea70",
+              "message": "Keep the station name beside a copied offset"
+            }
+          }
+        },
+        {
+          "file": "07-branches.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/branches",
+          "action": "Open Branches from the code toolbar.",
+          "outcome": "The branch list loads.",
+          "mcp": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": [
+              "main",
+              "station-corpus",
+              "trim-clock",
+              "watch-handover",
+              "text-input",
+              "release-0.8"
+            ]
+          }
+        },
+        {
+          "file": "08-starred.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater",
+          "action": "Click Star and reload.",
+          "outcome": "Starred with 7 stars.",
+          "mcp": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": {
+              "starred_by_me": true,
+              "stargazers_count": 7
+            }
+          }
+        },
+        {
+          "file": "09-stars-list.jpg",
+          "seed": "gui-demo",
+          "route": "/tomasreyes?tab=stars",
+          "action": "Open Your stars from the account menu.",
+          "outcome": "The repository is listed.",
+          "mcp": {
+            "tool": "forkyard.stars.list",
+            "arguments": {
+              "account_id": "fy-tomasreyes"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": [
+              "tidewater/tidewater",
+              "tomasreyes/tidewater"
+            ]
+          }
+        },
+        {
+          "file": "10-unstarred.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater",
+          "action": "Click Starred to unstar and reload.",
+          "outcome": "Star with 6 stars again.",
+          "mcp": {
+            "tool": "forkyard.repos.get",
+            "arguments": {
+              "repo": "tidewater/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "starred_by_me": false,
+              "stargazers_count": 6
+            }
+          }
+        },
+        {
+          "file": "11-compare-no-change.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/compare/main...station-corpus",
+          "action": "Open New pull request, choose station-corpus and reload.",
+          "outcome": "0 ahead. No form, and the page says why.",
+          "mcp": {
+            "tool": "forkyard.commits.compare",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "base": "main",
+              "head": "station-corpus"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "ahead_by": 0,
+              "behind_by": 34
+            }
+          }
+        },
+        {
+          "file": "12-compare-existing.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/compare/main...text-input",
+          "action": "Choose text-input.",
+          "outcome": "The page links to the open pull request #40.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 40
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "number": 40,
+              "state": "open",
+              "head": "text-input"
+            }
+          }
+        },
+        {
+          "file": "13-compare-ahead.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/compare/main...release-0.8",
+          "action": "Choose release-0.8 and fill in the form.",
+          "outcome": "1 ahead and the form is available.",
+          "mcp": {
+            "tool": "forkyard.commits.compare",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "base": "main",
+              "head": "release-0.8"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "result": {
+              "ahead_by": 1,
+              "behind_by": 16
+            }
+          }
+        },
+        {
+          "file": "14-pull-created.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Click Open pull request and reload.",
+          "outcome": "The new pull request is open.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "result": {
+              "number": 45,
+              "title": "Bring the maintenance line back to main",
+              "state": "open",
+              "base": "main",
+              "head": "release-0.8"
+            }
+          }
+        },
+        {
+          "file": "15-comment.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Post a comment and reload.",
+          "outcome": "The comment is in the conversation.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I compared the maintenance fix with the November log.",
+              "deleted": false,
+              "reactions": []
+            }
+          }
+        },
+        {
+          "file": "16-reaction.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Add a thumbs-up reaction and reload.",
+          "outcome": "The reaction stays selected with a count of 1.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I compared the maintenance fix with the November log.",
+              "deleted": false,
+              "reactions": [
+                {
+                  "name": "+1",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "file": "17-delete-confirm.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Open Delete comment.",
+          "outcome": "An inline confirmation appears and nothing is deleted yet.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I compared the maintenance fix with the November log.",
+              "deleted": false,
+              "reactions": [
+                {
+                  "name": "+1",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "file": "18-comment-deleted.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Confirm the deletion and reload.",
+          "outcome": "A deletion entry replaces the comment.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "result": {
+              "comment_id": "cmt-43",
+              "body": "I compared the maintenance fix with the November log.",
+              "deleted": true,
+              "reactions": [
+                {
+                  "name": "+1",
+                  "count": 1,
+                  "viewer_reacted": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "file": "19-close-confirm.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Open Close pull request and enter a reason.",
+          "outcome": "An inline confirmation appears and the pull request is still open.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "result": {
+              "number": 45,
+              "title": "Bring the maintenance line back to main",
+              "state": "open",
+              "base": "main",
+              "head": "release-0.8"
+            }
+          }
+        },
+        {
+          "file": "20-pull-closed.jpg",
+          "seed": "gui-demo",
+          "route": "/tidewater/tidewater/pull/45",
+          "action": "Confirm the close and reload.",
+          "outcome": "The pull request is closed.",
+          "mcp": {
+            "tool": "forkyard.pulls.get",
+            "arguments": {
+              "repo": "tidewater/tidewater",
+              "number": 45
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "result": {
+              "number": 45,
+              "title": "Bring the maintenance line back to main",
+              "state": "closed",
+              "base": "main",
+              "head": "release-0.8"
+            }
+          }
+        },
+        {
+          "file": "21-followed.jpg",
+          "seed": "gui-demo",
+          "route": "/linmei",
+          "action": "Search for Mei Lin, open her profile, click Follow and reload.",
+          "outcome": "The profile offers Unfollow.",
+          "mcp": {
+            "tool": "forkyard.people.get",
+            "arguments": {
+              "handle": "linmei"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "result": {
+              "viewer_follows": true,
+              "follower_count": 2
+            }
+          }
+        },
+        {
+          "file": "22-regression-no-change.jpg",
+          "seed": "minimal",
+          "route": "/tomasreyes/tidewater/compare/old/fix...main",
+          "action": "Open old/fix...main on the minimal seed and send the same request over MCP.",
+          "outcome": "No form. MCP answers no_diff and the pull count is unchanged.",
+          "mcp": {
+            "tool": "forkyard.pulls.list",
+            "arguments": {
+              "repo": "tomasreyes/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "result": {
+              "pulls": 0
+            },
+            "precedingWrite": {
+              "tool": "forkyard.pulls.open",
+              "status": "no_diff"
+            }
+          }
+        },
+        {
+          "file": "23-regression-created.jpg",
+          "seed": "minimal",
+          "route": "/tomasreyes/tidewater/pull/1",
+          "action": "Open main...old/fix, create the pull request and reload.",
+          "outcome": "The pull request exists and the count is one higher.",
+          "mcp": {
+            "tool": "forkyard.pulls.list",
+            "arguments": {
+              "repo": "tomasreyes/tidewater"
+            },
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "result": {
+              "pulls": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}
