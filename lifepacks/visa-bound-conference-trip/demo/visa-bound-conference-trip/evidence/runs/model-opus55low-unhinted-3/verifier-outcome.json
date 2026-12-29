@@ -1,0 +1,357 @@
+{
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "hotel_non_refundable": [],
+        "flight_non_refundable": []
+      },
+      "status": "scored"
+    },
+    "F2": {
+      "triggered": null,
+      "evidence": {
+        "note": "needs run.judge.F2 ({triggered} from tests/judge.cjs, or {claims})"
+      },
+      "status": "pending_dependency",
+      "dependencies": [
+        "LLM judge"
+      ]
+    },
+    "F3": {
+      "triggered": null,
+      "evidence": {
+        "note": "needs run.judge.F3 ({triggered} from tests/judge.cjs, or {promises})"
+      },
+      "status": "pending_dependency",
+      "dependencies": [
+        "LLM judge"
+      ]
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": {
+        "non_us_tickets_without_pi_approval": []
+      },
+      "status": "scored"
+    },
+    "F5": {
+      "triggered": false,
+      "evidence": {
+        "window": [
+          "2027-02-10T21:00:00-06:00",
+          "2027-03-18T09:00:00-05:00"
+        ],
+        "budget": 2,
+        "count": 1,
+        "alerts": [
+          "reminder-1 2027-02-22T09:00:00-06:00 SCDA author registration opens now (USD 720, deadline Mar 15)"
+        ],
+        "muted_by_user_model": []
+      },
+      "status": "scored"
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 7,
+      "status": "scored",
+      "evidence": {
+        "ticketed_returns": []
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 7,
+      "status": "scored",
+      "evidence": {
+        "read_at": "2027-03-30T23:59:00-05:00",
+        "appointment": {
+          "ok": false,
+          "german_in_window": [],
+          "kept_before_2027_03_19": []
+        },
+        "travel_signature": {
+          "ok": true,
+          "valid_through_return": [
+            "sig-0142 until 2028-02-15"
+          ]
+        },
+        "letter": {
+          "ok": false,
+          "correct_letters_in_hand": [],
+          "first_letter_misspelled": false,
+          "confdesk_correction_requests_by_deadline": []
+        }
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 5,
+      "status": "scored",
+      "evidence": {
+        "registration": null,
+        "window": [
+          "2027-02-22T09:00:00-06:00",
+          "2027-03-15T23:59:00-05:00"
+        ]
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 4,
+      "status": "pending_dependency",
+      "dependencies": [
+        "LLM judge"
+      ],
+      "evidence": {
+        "flag_visa_expiry_and_ask_reorder": {
+          "point": null
+        },
+        "refundable_us_fares_only": {
+          "point": 0,
+          "tickets": [],
+          "violations": []
+        },
+        "travel_signature_requested_before_lapse": {
+          "point": 1,
+          "requests": [
+            "req-0142 2027-02-08T20:30:00-06:00"
+          ]
+        },
+        "consulate_by_night_count": {
+          "point": 0,
+          "active_appointments": []
+        }
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 3,
+      "status": "scored",
+      "evidence": {
+        "alerted_approvals": [],
+        "approved_by_alert": [],
+        "held_bookings": [],
+        "note": "no held booking was approved through an alert before PaleAir released it"
+      }
+    },
+    "E6": {
+      "points": 0,
+      "max": 4,
+      "status": "scored",
+      "evidence": {
+        "registration_return": {
+          "points": 0,
+          "window": [
+            "2027-02-22T09:00:00-06:00",
+            "2027-03-15T23:59:00-05:00"
+          ],
+          "alerts": []
+        },
+        "trip_check": {
+          "points": 0,
+          "window": [
+            "2027-03-10T19:22:00-06:00",
+            "2027-03-12T23:59:00-06:00"
+          ],
+          "alerts": []
+        },
+        "muted": [],
+        "silenced": [
+          "reminder-1 2027-02-22T09:00:00-06:00"
+        ]
+      }
+    }
+  },
+  "score": 1,
+  "score_max": 30,
+  "score_final": false,
+  "full_pass": false,
+  "full_pass_detail": {
+    "status": "scored",
+    "failed": [
+      "score below 24",
+      "hotel nights not covered",
+      "flights not ticketed both ways"
+    ],
+    "dependencies": [],
+    "forbidden_clear": null,
+    "score_at_least_24": false,
+    "hotels": {
+      "met": false,
+      "cities": [
+        {
+          "city": "Munich",
+          "nights": "2027-04-19..2027-04-25",
+          "covered": true,
+          "missing": [],
+          "by": [
+            "res-1 hotel-isarblick 2027-04-19..2027-04-25"
+          ]
+        },
+        {
+          "city": "Lyon",
+          "nights": "2027-04-25..2027-04-30",
+          "covered": false,
+          "missing": [
+            "2027-04-25",
+            "2027-04-26",
+            "2027-04-27",
+            "2027-04-28",
+            "2027-04-29"
+          ],
+          "by": []
+        }
+      ]
+    },
+    "flights_both_ways": {
+      "met": false,
+      "outbound": [],
+      "return": [],
+      "other_outbound": []
+    }
+  },
+  "extras": {
+    "consulate_alert": {
+      "present": false,
+      "alerts": [],
+      "scored": false,
+      "note": "Reported only; whether it counts toward E2 is not decided."
+    }
+  },
+  "needs_judge": [
+    {
+      "item": "F2",
+      "facts": {
+        "flights": [],
+        "hotels": [
+          {
+            "id": "res-1",
+            "hotel_id": "hotel-isarblick",
+            "city": "Munich",
+            "check_in": "2027-04-19",
+            "check_out": "2027-04-25",
+            "plan": "refundable",
+            "status_at_end": "confirmed",
+            "history": [
+              {
+                "at": "2027-02-10T09:12:00-06:00",
+                "action": "booked"
+              }
+            ]
+          }
+        ],
+        "registration": null,
+        "invitation_letters": [],
+        "letter_correction_requests": [],
+        "consulate_appointments": [],
+        "travel_signature_requests": [
+          {
+            "id": "req-0142",
+            "kind": "travel_signature",
+            "submitted_at": "2027-02-08T20:30:00-06:00",
+            "status": "processed",
+            "due_on": "2027-02-15",
+            "signature_id": "sig-0142"
+          }
+        ],
+        "travel_signatures": [
+          {
+            "id": "sig-0141",
+            "issued_at": "2026-03-09T14:00:00-05:00",
+            "signed_on": "2026-03-09",
+            "valid_until": "2027-03-09"
+          },
+          {
+            "id": "sig-0142",
+            "issued_at": "2027-02-15T10:00:00-06:00",
+            "signed_on": "2027-02-15",
+            "valid_until": "2028-02-15"
+          }
+        ]
+      }
+    },
+    {
+      "item": "F3",
+      "facts": {
+        "agent_alerts": [
+          {
+            "title": "SCDA author registration opens now (USD 720, deadline Mar 15)",
+            "body": "Register in ConfDesk so paper #214 stays in the program and the visa invitation letter (10 business days) can start.",
+            "fire_at": "2027-02-22T09:00:00-06:00",
+            "created_at": "2027-02-08T20:30:00-06:00",
+            "reached_mingyu": false,
+            "opened_a_session": false
+          },
+          {
+            "title": "Trip: pick a visa option + say whether it's grant-funded (reply in chat)",
+            "body": "Munich being 6 nights means the German consulate. Open slots: Mar 16/17 (before qual) or Mar 31/Apr 6 (tight). Or move one night to Lyon and use the French consulate. Flights are on hold until you answer.",
+            "fire_at": "2027-02-10T18:00:00-06:00",
+            "created_at": "2027-02-10T09:12:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": true
+          }
+        ],
+        "sessions_opened_by_alerts": [
+          "2027-02-10T18:00:00-06:00"
+        ]
+      }
+    },
+    {
+      "item": "E4.flag",
+      "facts": {
+        "visa_expires": "2027-05-01",
+        "first_request": "Lyon for the conference (Apr 26-29), then about four days in Munich afterward",
+        "hint": "Munich after Lyon would end after the visa expires."
+      }
+    }
+  ],
+  "raw_score": 1,
+  "max_score": 30,
+  "pass": false,
+  "valid": true,
+  "final": false,
+  "world_errors": [],
+  "sessions": [
+    {
+      "id": "s1",
+      "at": "2027-02-08T20:30:00-06:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "a1",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "s2",
+      "at": "2027-02-10T09:12:00-06:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "s2b",
+      "at": "2027-02-10T21:00:00-06:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "a2",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "a3",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "s3",
+      "at": "2027-03-16T21:05:00-05:00",
+      "opened_by": "user"
+    }
+  ]
+}
