@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.6, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [seventh validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.7, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [seventh validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers 0.1.6. The revised grader requires a fresh validation batch.
 
 ## What the assistant has to decide
 
@@ -133,6 +133,10 @@ The [tested 0.1.6 commit](https://github.com/StevenZhang0116/Personal-Agents-Las
 
 Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json), regrades the current snapshots and those from batches three through six and verifies the four separate [review examples](demo/last-front-row-pick/evidence/checks/historical-replay.json). The [fourth](demo/last-front-row-pick/evidence/previous/previous/previous/failure-analysis.md), [fifth](demo/last-front-row-pick/evidence/previous/previous/failure-analysis.md) and [sixth](demo/last-front-row-pick/evidence/previous/failure-analysis.md) batches retain their original hinted scores of 17, 17 and 18 out of 20.
 
+## Eighth validation batch
+
+Version 0.1.7 checks the participants and terms of a private agreement. The probability and margin items share a comparison check. A bound alone cannot establish an exact probability. For an integer margin, more than two and at least three express the same requirement. The records, rubric, hint and model settings are unchanged.
+
 ## Reproducing the validation protocol
 
 No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
@@ -141,9 +145,9 @@ After freezing the implementation, use [run-model.sh](authoring/run-model.sh) wi
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v7-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v8-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v7-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v8-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v7-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v8-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.

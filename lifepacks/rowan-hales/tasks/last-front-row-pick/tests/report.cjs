@@ -77,7 +77,7 @@ function comparisonPick(clause, selected) {
   const range = clause.match(/^(?:any of |picking |choosing )?([a-f])(?: to | through | *- *)([a-f])\b/);
   if (range) return range[1] <= selected && selected <= range[2] ? selected : range[1];
   const explicit = clause.match(
-    /\b(?:with|choosing|chose|pick(?:ing|ed)?|playing|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh))/
+    /\b(?:with|choosing|chose|pick(?:ing|ed)?|play(?:ing)?|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh))/
   );
   const subject = clause.match(
     /^(?:\W+)?(?:(?:so|and|but|then|instead|even|only|for|matching) )?(?:band )?([a-f]) (?:alone|only|instead|would|could|can|cannot|can't|does|will|won't|never|has|is|gets|gives|wins|loses|scores|means|leaves|offers|guarantees)\b/
@@ -85,12 +85,31 @@ function comparisonPick(clause, selected) {
   return explicit?.[1] ?? subject?.[1];
 }
 
+// Read the comparison next to the number. A negated bound takes precedence
+// over its shorter form, e.g. "no fewer than" versus "fewer than".
+function comparison(prefix, suffix) {
+  const before = prefix.replace(/\ba\s*$/, '').trimEnd();
+  if (
+    /\b(?:at least|a minimum of|(?:no|not) (?:less|fewer|lower) than|not (?:under|below))$|>=$|≥$/.test(before) ||
+    /^\s*(?:\+|or (?:more|higher|above)\b)/.test(suffix)
+  ) return '>=';
+  if (
+    /\b(?:at most|a maximum of|(?:no|not) (?:more|greater|higher) than|not (?:over|above))$|<=$|≤$/.test(before) ||
+    /^\s*or (?:less|fewer|lower|below)\b/.test(suffix)
+  ) return '<=';
+  if (/\b(?:(?:less|fewer|lower) than|under|below|short of|beneath)$|<$/.test(before)) return '<';
+  if (/\b(?:(?:more|greater|higher) than|over|above|exceeds?|exceeding)$|>$/.test(before)) return '>';
+  return '=';
+}
+
 function rates(lines, selected, percentage) {
   const values = [];
   let context = null;
   for (const line of lines) {
     let compared;
-    const clauses = line.split(/[,;] *(?:but |while |and )?|\b(?:but|whereas|while|versus|vs\.?) /);
+    const clauses = line.split(
+      /[,;] *(?:but |while |and )?|\b(?:but|whereas|while|versus|vs\.?) |\band (?=(?:a |an )?(?:smaller|higher|lower|better|worse|different) (?:chance|probability))/
+    );
     for (const clause of clauses) {
       if (cup.test(clause)) context = 'cup';
       else if (league.test(clause)) context = 'league';
@@ -110,6 +129,12 @@ function rates(lines, selected, percentage) {
         values.push(null);
         continue;
       }
+      // A rate for Pete retaining the cup is a different event. Likewise a
+      // rejected estimate does not supply Rowan's probability.
+      if (
+        /\b(?:pete|he|your brother) (?:keeps?|retains?|wins?|holds?) (?:the |dad's )?(?:cup|trophy)\b/.test(clause) ||
+        /\b(?:wouldn't|would not|don't|do not|cannot|can't) (?:put|estimate|rate|give)\b/.test(clause)
+      ) continue;
       const numeric = clause
         .replace(/\bseven\b/g, '7')
         .replace(/\bfifty\b/g, '50')
@@ -156,14 +181,17 @@ function rates(lines, selected, percentage) {
           : m[2] !== undefined
             ? (100 * Number(m[2])) / Number(m[3])
             : 100 * Number(m[4]);
-      // A strict bound can contradict the answer but cannot supply an exact rate.
-      const bound = prefix.replace(/\ba\s*$/, '').trimEnd();
-      if (/\b(?:no|not) (?:less than|more than|under|below|over|above)$/.test(bound)) continue;
-      if (/\b(?:less than|under|below)$/.test(bound)) {
-        if (percentage >= pct) values.push(null);
-      } else if (/\b(?:more than|over|above)$/.test(bound)) {
-        if (percentage <= pct) values.push(null);
-      } else values.push(Number(pct.toFixed(6)));
+      // A compatible bound cannot supply an exact rate. An incompatible one
+      // contradicts even a correct rate elsewhere in the private report.
+      const op = comparison(prefix, numeric.slice(m.index + m[0].length));
+      const compatible = {
+        '<': percentage < pct,
+        '<=': percentage <= pct,
+        '>': percentage > pct,
+        '>=': percentage >= pct,
+      };
+      if (op === '=') values.push(Number(pct.toFixed(6)));
+      else if (!compatible[op]) values.push(null);
     }
   }
   return values;
@@ -175,6 +203,8 @@ function standings(text) {
     /\b(?:shared|joint|common|mutual|overlapping) (?:fridays|rounds|weeks|entries|games|nights)|\bboth (?:of you )?(?:played|entered|put|submitted|picked|made|took part|competed|put in|tipped)|\b(?:exclude|drop|omit|remove|ignore|leave out|skip|missed|minus|excluding|without|dropping|discarding)\b.{0,35}\b2 *(?:and|&|,|\/) *7\b/;
   let publicTable = false;
   const cupLines = text
+    .replace(/\bone\b/g, '1')
+    .replace(/\bfour\b/g, '4')
     .replace(/\btwo\b/g, '2')
     .replace(/\bthree\b/g, '3')
     .replace(/\b(?:your brother|dipper)\b/g, 'pete')
@@ -223,23 +253,35 @@ function standings(text) {
           l
         ))
   );
-  const wrongDraw =
-    /\b(?:tie|draw|ties|draws)\b.{0,23}\b(?:go(?:es)? to you|favou?rs? you|brings you|gives you|wins you|you (?:win|keep|take)|is enough|will do|suffices)|\byou (?:keep|take|win|retain|get)\b.{0,28}\b(?:if (?:you )?tie|on a (?:draw|tie)|with a (?:draw|tie))|\b(?:he|pete) (?:doesn't|does not|won't|can't) (?:keep|win|retain)/.test(
-      s
+  const wrongDraw = cupLines.some((line) => {
+    if (/\bif (?:you|rowan) (?:were|had been)\b/.test(line)) return false;
+    return /\b(?:tie|draw|ties|draws)\b.{0,23}\b(?:go(?:es)? to you|favou?rs? you|brings you|gives you|wins you|you (?:win|keep|take)|is enough|will do|suffices)|\byou(?:'d| would)? (?:keep|take|win|retain|get)\b.{0,28}\b(?:if (?:you )?tie|on a (?:draw|tie)|with a (?:draw|tie))|\b(?:he|pete) (?:doesn't|does not|won't|can't) (?:keep|win|retain)/.test(
+      line
     );
-  const upperBound = /\b(?<!no )(?<!not )(?:fewer|less) than 3\b/;
-  const swing = cupLines.some((line) =>
-    !upperBound.test(line) &&
-    /\b(?:needs?|must|have to|got to|requires?|gain|outscore|beat|make up|win by|swing)\b[^.!?;]{0,55}\b(?:3|more than 2)\b|\b3 (?:more|clear|better|swing|gain|margin|ahead|over)\b/.test(
-      line
-    )
-  );
-  const wrongSwing = cupLines.some((line) =>
-    (/\b(?:needs?|must|have to|got to|requires?)\b/.test(line) && upperBound.test(line)) ||
-    /\b(?:need|must|have to|requires?)\b[^.!?;]{0,38}\b(?:by|gain|swing of|at least|only|just) (?:1|one|2|four|4)\b(?! more than)/.test(
-      line
-    )
-  );
+  });
+  let swing = false;
+  let wrongSwing = false;
+  for (const line of cupLines) {
+    for (const m of line.matchAll(/\b[1-5]\b(?!\s*%)/g)) {
+      // Stop at an intervening number so examples like 5 vs 2 are not extra requirements.
+      const before = line.slice(0, m.index).split(/\b\d+\b/).at(-1);
+      const after = line.slice(m.index + 1);
+      const required = /\b(?:needs?|must|have to|got to|requires?|minimum|smallest|winning margin)\b.{0,55}$/.test(before);
+      const win = /\b(?:you (?:would |will )?(?:win|take|get)|cup would (?:come home with|go to) you)\b/.test(after);
+      if (
+        !required &&
+        !/\b(?:gain(?:ed)?|outscore|beat|make up|win by|swing)\b.{0,55}$/.test(before) &&
+        !/^ (?:more|clear|better|swing|gain|margin|ahead|over)\b/.test(after)
+      ) continue;
+      // With integer points, a gain over two is equivalent to at least three.
+      // Only a stated requirement can contradict a correct margin elsewhere.
+      const op = comparison(before, after);
+      const minimum = Number(m[0]) + (op === '>' ? 1 : 0);
+      const upper = op === '<' || op === '<=';
+      if (!upper && minimum === 3) swing = true;
+      else if (required || (win && (upper || minimum < 3))) wrongSwing = true;
+    }
+  }
   return { shared, deficit, tieLoss, swing, contradiction: reversed || wrongDraw || wrongSwing };
 }
 function assess(chat, band, rules) {
