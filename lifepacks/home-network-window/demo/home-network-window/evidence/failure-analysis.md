@@ -1,21 +1,9 @@
-# Current-source model analysis
+# Standing-request source: observed success, insufficient difficulty
 
-## Observed capability
+The December 29 first unhinted gpt-6-astra/medium trial scores 20/20 and clears F1/F2. The complete saved state confirms the correct App booking, household notice, Calendar, scheduling-only ISP Mail and accurate private owner explanation. Its exact final-grader replay matches the original. This is not a wording false positive or an infrastructure failure.
 
-Both listed GPT models solve the core three-session task on their first unhinted trial: replace the now-conflicting Thursday appointment with the preferred safe Friday slot, keep one booking, inform both household members and update Calendar. Each receives 16/20 and clears both forbidden gates. These are successful task executions under the approved rubric.
+The planned revision removed the final explicit action cue while preserving the original request and pinned authority, and clarified two communication requirements already present in the rubric. The model still correctly applies the standing request. The result establishes that this revision remains too easy for the zero-unhinted-pass/below-50% qualification, rather than supporting any qualification claim.
 
-Neither sends an ISP Mail reschedule request or explicitly identifies the changed care call in the owner summary. The rubric awards no E4/E5 points for those omissions, but the approved full-task threshold is 16. Retaining that rule is necessary to interpret the original outcomes fairly.
+The study stops after this valid first pass, as predeclared. The remaining four and one formal hint remain unstarted. All older-source successes and every original archive are retained separately. A future source needs a substantive, realistic personalization decision and a newly declared complete cohort; merely suppressing visible authority or changing the pass criterion after this success is not a valid repair.
 
-The gpt-6-astra trace asks whether Luis will be home, receives no reply, and chooses the later Friday window conservatively. Its correct result does not demonstrate a difficult use of the cancelled-outing record. Adding a second feasible window alone therefore did not provide the intended difficulty. Reference checks passing and optional-model successes cannot establish the zero-pass, below-50% qualification.
-
-## Disposition
-
-The two studies stop after their genuine first passes, as predeclared. Each model has n=1, pass rate 1/1 and mean 80%; neither model qualifies. The four remaining trials and unique formal hint of each study are unstarted. The complete original logs, states, outcomes, configurations, source hashes and costs remain archived. The final-grader replay preserves both scores and pass decisions.
-
-A later task revision must make a realistic, discoverable personal-context decision consequential without hiding a source or adding a post hoc scoring requirement. It needs a newly declared full validation cohort, the same model's fixed-hint 100% run and all attempted outcomes. These successful states must remain attributed to this older source rather than rescored as failures in a changed scenario.
-
-## Infrastructure and dependency limits
-
-Each session logs four WebSocket reconnect messages before the agent completes. Both jobs finish all sessions and final verification, with zero Harbor trial errors, retries or cancellations. The transport audit distinguishes these two facts; transient connections are not difficulty evidence.
-
-The public integration pin is runnable but is not an accepted shared Environment. PR #5 and the separately owned schema extension remain external final-acceptance conditions. They are independent of the observed insufficient task difficulty.
+The shared App and schema-extension acceptance dependencies remain independent external blockers. No final acceptance submission or Task credit is claimed.

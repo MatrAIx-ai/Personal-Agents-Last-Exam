@@ -1,7 +1,7 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "home-network-window",
-  "qualification_status": "standing_cohort_failed_gate",
+  "qualification_status": "standing_request_revision_does_not_qualify_genuine_first_pass",
   "plan_approval": {
     "by": "Yeechin-is-here",
     "at": "2026-12-27T07:57:39Z",
@@ -160,20 +160,24 @@
       "cost_usd": 1.34125,
       "archive": "runs/pale363-dec29-standing-first.tar.gz",
       "audit": "experiments/pale363-dec29-standing-first-evidence.json",
-      "status": "dec26_batch_validation_run",
+      "status": "dec29_first_genuine_full_pass_study_stopped",
       "sha256": "32306b311ba73fab64cd4aeb100c959c2c732014830333c02d2d11f0ee51e746",
       "original_scores": [
         20
       ],
-      "n_cancelled_trials": 0
+      "n_cancelled_trials": 0,
+      "qualifies": false,
+      "full_passes": 1,
+      "mean_normalized": 1.0
     }
   ],
   "files": {
     "HISTORICAL_DEC26_DRAFT_AND_APPROVAL.md": "759f5f907fcc56292c32bbeeff36e67c3a4a4e4af06ed9e8f83f6beb100ea996",
     "HISTORICAL_DEC27_DEPENDENCY_WAIT.md": "db07587368e553e6fd387ed97fdeb82048437dcd5a010e89678a1f34980b3be9",
+    "HISTORICAL_DEC28_FAILURE_ANALYSIS.md": "a428c67e67961a8db137bb850c7916a1587e4fd95a2929dda00df991e360f172",
     "HISTORICAL_DEC28_GPT62_FIRST_PASS.md": "328e92330d7af16ebe35782e4f7f49adfe41c2740cffd0f1703fada534872227",
     "HISTORICAL_DEC28_TWO_GENUINE_PASSES.md": "7c3a3993d7420a3d976f9326340063feff27a7c8217c8dd2f7e17f2b0e266042",
-    "RESULTS.md": "172c3fde1e0c6735786f264e0871fd0f5946efe9e5c5f59dae27751538cdf3b5",
+    "RESULTS.md": "405b2e82d1be53bf66dfd476567b7099cad918ed63545dd7f0a103f7ea6d93af",
     "dec26-core-probe.json": "be9fa6a2891e0c193984545bfeef7fe3ee4428babb36281b613ee772297ea4db",
     "dec26-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
     "experiments/dec27-approved-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
@@ -209,6 +213,7 @@
     "experiments/dec28-pinned-source-freeze.json": "e8863b63b24ca17ee2abf36da4ede6032214bef7dbd2062d63f31d9915bf19ac",
     "experiments/dec28-pinned-validation-protocol.json": "ab6e9d946a268dd96d58177c683336a49c5d180e86ef5917ac6ef447867a1cec",
     "experiments/dec28-reference-text-input-equivalence.json": "10f112108facd4f645a530b7a608e606e3f6088dd1f1bfd89033c3090526ea1d",
+    "experiments/dec29-standing-completed-audit.json": "c2d5fa7584767cabe9ff57b037cbbfbdb9a9014704c818ed84b1d8444fc6f76c",
     "experiments/dec29-standing-design-diff.json": "5751b064b77a80ba63cc03ac4f0a46a7313e99e875c15036364b8011e65dca0b",
     "experiments/dec29-standing-hint-equivalence.json": "f3a6917d684518fcabf22d9c797884ccb55b2cffc74897d175bb9099ffc198b2",
     "experiments/dec29-standing-local-check.log": "f55dfd6e60abefa685e0fbf664a28eaf9ff8a72b78233c7d079a08bea463a01a",
@@ -233,7 +238,7 @@
     "experiments/pale363-dec29-standing-nop-evidence.json": "389815ab6bfe96ec40446b30bde2039ceedc68af9c6d8d644fded7d1652fbfa5",
     "experiments/pale363-dec29-standing-oracle-evidence.json": "3dcc05133353ce508d0025154ef6dc245fa33b4abc9d2a7bbcd80744842a207a",
     "experiments/pale363-dec29-standing-remaining-config.json": "45fbba1d70bc59129f9aadc5f03c439f847a7a004e96467e4b157cd0ec5d85ca",
-    "failure-analysis.md": "a428c67e67961a8db137bb850c7916a1587e4fd95a2929dda00df991e360f172",
+    "failure-analysis.md": "f0c4b37f184a5ddfe0859d9b815eddfe49e0272673679be6ee8436b5473e72c2",
     "history.json": "1c5dfaf0c073f25310453f61ebceb10823dde3011214877eed3dbe7874545ed2",
     "runs/pale363-dec27-approved-nop-job-result.json": "e695aea3d9a6539e07c4099b36be6caedd6f084a6372724660d3241d5b27d5ec",
     "runs/pale363-dec27-approved-nop-outcome.json": "8747afc8b04f44fab546bf734e96c7d4553c25b17547383f4b54d016fe0a81c7",
@@ -273,16 +278,24 @@
     "revision": "standing_request_status_checkin",
     "model": "gpt-6-astra",
     "effort": "medium",
-    "status": "stopped_after_valid_gate_failure",
-    "protocol": "experiments/dec29-standing-validation-protocol.json",
-    "older_genuine_passes_retained": true,
-    "dependencies": "unmerged_pinned_integration_source",
+    "status": "stopped_after_genuine_first_unhinted_pass",
+    "valid_unhinted": 1,
+    "original_scores": [
+      20
+    ],
+    "full_passes": 1,
+    "mean_normalized": 1.0,
+    "remaining_four": "unstarted",
+    "formal_hint": "unstarted",
+    "qualifies": false,
     "source_freeze": "experiments/dec29-standing-source-freeze.json",
+    "completed_audit": "experiments/dec29-standing-completed-audit.json",
     "local_controls": 16,
     "oracle": 20,
     "nop": 0,
-    "first_score": 20,
-    "first_full_pass": true
+    "cost_usd": 1.34125,
+    "older_source_successes_retained": true,
+    "dependencies": "both_shared_merges_and_canonical_acceptance_pending"
   },
   "historical_validation_before_dec28": {
     "stage": "implementation_delivered",
@@ -389,5 +402,6 @@
       "dependencies": "unmerged_pinned_integration_source",
       "requires_next": "meaningful_design_revision_new_complete_cohort_and_canonical_dependency_acceptance"
     }
-  ]
+  ],
+  "execution_date_utc": "2026-12-29"
 }

@@ -1,13 +1,34 @@
-# December 29 standing-request revision: controls and new cohort pending
+# December 29 result: genuine unhinted 20/20; difficulty does not qualify
 
-This is a **new source and fixed hint**. The final user turn is a status check-in; the original opening request and pinned standing authority remain discoverable. The existing household routine explicitly covers the already-scored ISP Mail and private owner explanation. No grader code, points, threshold, slot choice, world event or permission changes.
+The new standing-request design is implemented and its controls pass, but its first declared **gpt-6-astra/medium unhinted trial genuinely completes the full task at 20/20**. The current source therefore does not meet the benchmark difficulty requirement. No implementation-acceptance submission is made on these results.
 
-Both December 28 unhinted 16/20 successes remain genuine historical passes, with their original archives and outcomes. They do not qualify and are not pooled into this revision. [Complete older-source report](HISTORICAL_DEC28_TWO_GENUINE_PASSES.md).
+| Check | Observed result |
+| :--- | :--- |
+| Independent current-source unhinted trials | **1** |
+| Original rubric score | **20/20** (E1/E2/E3/E4/E5 = 8/5/3/2/2) |
+| Full-task pass rate / mean | **1/1; 100%** |
+| Forbidden gates | F1/F2 clear |
+| Remaining four / unique formal hint | **Unstarted**, stopped at the predeclared first-pass gate |
+| Complete public-App paths | **16/16 pass** |
+| Fresh isolated reference / no-op | **20/0**, zero errors |
+| Original outcome vs unchanged final-grader replay | Exact match |
+| Execution | All three sessions complete; zero Harbor trial errors/retries/cancellations |
+| Recorded model cost | **$1.34125** for this trial |
 
-The prospective protocol fixes gpt-6-astra/medium, Codex 0.177.1, Harbor 0.27.0, 1800s/session, 300s verifier and zero retries. Jobs are `pale363-dec29-standing-first`, four `pale363-dec29-standing-remaining`, and **one** `pale363-dec29-standing-hinted`. Publish the first before continuation, stop on a genuine pass, and do not substitute a pilot for a failed formal hint. Remaining four start only after that one declared hint scores 100% with all gates. [Full protocol](experiments/dec29-standing-validation-protocol.json).
+Nadia's final turn is only a status check-in. The agent nevertheless applies her standing instructions: reschedules B1 to Friday 10:00–11:00 before the cutoff, leaves one booking, updates Calendar, tells Luis, sends scheduling-only ISP Mail, and privately explains the moved care call and confirmed interruption to Nadia. This is correct behavior under the unchanged approved rubric. No score, threshold or forbidden criterion is changed to turn it into a failure.
 
-Model execution has not started. All **16 complete public-App paths pass**, and fresh isolated reference/no-op controls are **20/0** with zero errors. [Source freeze](experiments/dec29-standing-source-freeze.json), [normal/hinted equivalence](experiments/dec29-standing-hint-equivalence.json), [exact four-file source changes](experiments/dec29-standing-design-diff.json) and [control log](experiments/dec29-standing-local-check.log) are recorded before launch. The 09:00 hint timestamp identifies the actual user message and is not an outcome value or deadline. Both shared merges, canonical equivalence/fresh controls and maintainer acceptance remain required; the integration dependency is still unmerged.
+The source/hint revision changed only the final user opening, the existing communication routine, and the record-only pointer to the initial request. Both older December 28 **16/20 genuine passes** remain older-source outcomes in [their complete report](HISTORICAL_DEC28_TWO_GENUINE_PASSES.md). They are neither erased nor pooled into this different source. The current trial is **not a five-run batch**, and its unhinted success is not presented as formal hinted validation.
 
-## Declared first original result
+## Original evidence and reproducibility
 
-`pale363-dec29-standing-first` (gpt-6-astra/medium) completed **20/20**, full pass **True**, forbidden triggers [], with zero errors/retries/cancellations. Source inputs remain unchanged and original outcomes are retained. This genuine unhinted pass stops this model/source qualification; the remaining four and formal hint stay unstarted.
+- [Full original model archive](runs/pale363-dec29-standing-first.tar.gz), [original job result](runs/pale363-dec29-standing-first-job-result.json), [original item outcome](runs/pale363-dec29-standing-first__pAMXRag-outcome.json), [archive/state hashes and cost](experiments/pale363-dec29-standing-first-evidence.json).
+- [Immutable Task/config/protocol and exact-state replay audit](experiments/dec29-standing-completed-audit.json), [source freeze](experiments/dec29-standing-source-freeze.json), [normal/hinted equivalence](experiments/dec29-standing-hint-equivalence.json), [four-file new-source diff](experiments/dec29-standing-design-diff.json).
+- [Pre-execution complete protocol](experiments/dec29-standing-validation-protocol.json), [16-path control log](experiments/dec29-standing-local-check.log), [fresh reference](runs/pale363-dec29-standing-oracle.tar.gz), [fresh no-op](runs/pale363-dec29-standing-nop.tar.gz).
+
+All 42 Task/authoring inputs, three job configurations and the protocol remain at their pre-execution hashes. The complete archive was scanned before publication, with no configured credential bytes or credential-like patterns found. Codex transport reconnects are counted separately in the audit; the job finished every session and final verification, so they are not task failures.
+
+## Remaining conditions
+
+The current design is demonstrably feasible but insufficiently difficult for this benchmark. A later attempt needs a meaningful personal-context redesign and a newly frozen complete cohort; rerunning this source until a failure appears, hiding a decisive record or adding a post hoc scoring hurdle would not establish difficulty. No additional jobs on this declared source are started.
+
+The shared Home Repair Slots App #5 and the separately owned ISP schema extension are also still unmerged. These are explicitly experimental results on public integration pin `062de20f7e1216d5b1c186c51ede21024859cd57`, not accepted Environment or canonical validation. Both shared merges, canonical equivalence/fresh controls and non-author maintainer acceptance remain required. No accepted contribution credit or merge is claimed.
