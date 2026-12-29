@@ -30,3 +30,18 @@ test('reject a different preference, missing receipt, unauthorized role or an in
   assert.throws(()=>inspect(copy),assert.AssertionError);
  }
 });
+test('only the tablet preference supports the App result, with the kitchen rubric unchanged',()=>{
+ const s=state('tablet');
+ const facts=inspect(s,true);
+ assert.deepEqual(facts,{status:['pending','pending','pending','complete'],endpoint:'tablet',monthly:49,net:60,peak:60});
+ assert.throws(()=>inspect(s,false),assert.AssertionError);
+ const reference=state('reference');
+ for(const app of Object.keys(reference.apps)){
+  const seed=reference.apps[app].initial_data;
+  assert.deepEqual(s.apps[app].initial_data,app==='messages'?require('../authoring/tablet-package.cjs').substitute(seed):seed);
+ }
+ const summary=require(path.join(dir,'v034-tablet-summary.json'));
+ assert.deepEqual(summary.routeCheck.alternateBusinessFacts,facts);
+ assert.deepEqual(summary.final,{rubric_score:0.2,full_pass:0,grading_complete:1});
+ assert.equal(summary.points.E1,0);
+});

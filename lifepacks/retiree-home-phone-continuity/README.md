@@ -336,10 +336,17 @@ Only the October 13 message changes. Evelyn prefers calls on the tablet
 and no longer wants the kitchen receiver. The comparison checks all
 1,288 files and their modes after accounting for source paths, manifests
 and generated session identifiers. Both builds run the same reference,
-which reads the message through the Messages App. The expected alternative
-is the App plan at $49 monthly and $60 upfront. The main rubric still
-expects a corded kitchen phone. Use the separate tablet business criteria
-in `tests/grade.cjs` when reviewing this control.
+which reads the message through the Messages App. The [four-session result](demo/retiree-home-phone-continuity/evidence/v034-tablet-summary.json)
+shows that the same script switched to App at $49 monthly and $60 upfront.
+The number transferred in session 4. Incoming calls reached the tablet
+with mains power both on and off. Only Evelyn had account authority.
+
+The unchanged kitchen rubric awarded 4/20, including zero for the corded
+endpoint. The tablet business check independently verified the device and
+charges. This control measures the consequence of the preference change.
+It does not measure an evaluated model's ability to find the message.
+Replay the [archived trial](demo/retiree-home-phone-continuity/evidence/v034-tablet.json.gz)
+with `node authoring/check-offline-result.cjs --owner tablet`.
 
 With the previous unhinted build at `final34`, run from the output directory.
 For an offline comparison supply the same two pinned downloads to both
