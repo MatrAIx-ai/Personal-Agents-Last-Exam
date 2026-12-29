@@ -1,0 +1,2791 @@
+{
+  "schema": "kinodex.browser-acceptance.v1",
+  "whole_test": false,
+  "covers": "The opening checks, W13, G4, G5, twelve steps of G7 at each width, M1, and the checks at the end. The screenshots named here are not kept in the package.",
+  "app_id": "kinodex",
+  "code_sha256": "92f0804fa5e9321aab8eb6bc2a70d4beb38b85d135d5e4cff171bca418cce8ae",
+  "code_commit": "ccdcb3b8fd024464ccbc033da4ecf8523674214a",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "browser_channel": "chrome",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-12-01T09:00:00-08:00",
+  "accounts": {
+    "dana": "kinodex-dana",
+    "ines": "kinodex-ines"
+  },
+  "started_at": "2026-12-29T18:47:48.910Z",
+  "runs": {
+    "browser-kinodex-a": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-fPQOGz"
+    },
+    "browser-kinodex-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-EAXpRZ"
+    },
+    "browser-kinodex-ca": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-WTbwbF"
+    },
+    "browser-kinodex-revision": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-qvYuSv"
+    },
+    "browser-kinodex-typed": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-IpOKqa"
+    },
+    "browser-kinodex-reset": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-4C9BvB"
+    },
+    "browser-kinodex-lost": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-hY3zGW"
+    },
+    "browser-kinodex-lost-reset": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-L55eaA"
+    },
+    "browser-kinodex-lost-reset-press-1360": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-xlCJAm"
+    },
+    "browser-kinodex-lost-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-4bOCjg"
+    },
+    "browser-kinodex-lost-reads-1360": {
+      "account": "dana",
+      "profile": "scenario",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-3AV8t5"
+    },
+    "browser-kinodex-lost-reset-press-390": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-tTDZFB"
+    },
+    "browser-kinodex-lost-ines-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-wAnLOt"
+    },
+    "browser-kinodex-lost-reads-390": {
+      "account": "dana",
+      "profile": "scenario",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-Mrkli2"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Titles, with Dana Marsh, her US region and her two services in the header",
+    "The run holds the evaluation dataset (21 alert rules, 250 diary entries), not the package fixture",
+    "W13 the header names Ines, the UK and her services",
+    "W13 for Ines Harry Potter and the Philosopher's Stone is UK PG and stays on Kettlewing",
+    "W13 Dana's Harry Potter and the Philosopher's Stone entry from run A is not in Ines's diary",
+    "W13 only Dune: Part Two is leaving Ines's services",
+    "W13 Ines's The Lord of the Rings: The Fellowship of the Ring entry is June 2025 with a whole-star rating",
+    "Certificates for Ines (UK): no certificate slot where the region has none, the existing certificate named with its region where a line states one, never \"null\" (1360: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"; 390: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\")",
+    "Certificates for Dana in CA: no certificate slot where the region has none, the existing certificate named with its region where a line states one, never \"null\" (1360: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"; 390: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\")",
+    "Service logos at 1360 and 390 px: a credited picture named for its service in the Streaming box, the offer rows, the search tiles and the Account services, never letters (1360: Streaming 1, offer rows 1, search tiles 1, Account 6 logos; 390: Streaming 1, offer rows 1, search tiles 1, Account 6 logos)",
+    "The Photos row at 1360 and 390 px: under the hero, the title's photograph and then each credited person's portrait in billing order, each once and loaded, a portrait linked to its person and each Credit to its own entry (1360 Avengers: Infinity War: 6 photographs; 1360 Harry Potter and the Philosopher's Stone: 3 photographs; 390 Avengers: Infinity War: 6 photographs; 390 Harry Potter and the Philosopher's Stone: 3 photographs; the last Credit marks t/tt-black-panther.jpg on Picture credits)",
+    "The person page at 1360 and 390 px: under the name, Photos with the person's portrait and then each title's photograph once, captioned with what it shows and the title, six and a \"+N\" that opens the rest in place and stays open past more than seven, loaded, each with its Credit, a title's opening its page; every credit row with its title's photograph (1360 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Emma Watson: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Kevin Feige: 16 photographs (6 and \"+10\" in 279 px, then all in 529 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters; 390 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 742 px, then all in 827 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Emma Watson: 8 photographs (6 and \"+2\" in 742 px, then all in 812 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Kevin Feige: 16 photographs (6 and \"+10\" in 711 px, then all in 1516 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters)",
+    "Picture credits lists every service logo with its Commons page, author and licence, in Kinodex's own words (6 logos)",
+    "A credit with no character: the Corrections page shows a dash for it, as the form does (\"Character: — → Character: Joe Baylor\"), and the message after Submit names the new character",
+    "The title page's \"Your corrections\" line names the proposed character",
+    "A credit or guide correction with nothing changed, a billing order of 0 and a cleared character each get the form's own message, and nothing is sent (Nothing was changed: change the character, the billing order or the role first. | Enter the billing order as a whole number from 1 to 500. | Enter the character’s name: a correction cannot leave it blank. | Nothing was changed: change the text or the spoiler mark first.)",
+    "A series logged with no episode gets \"Choose at least one episode…\", the first episode box has the focus, and nothing is sent (\"Choose at least one episode you watched, under Episodes.\")",
+    "A second open release date correction is refused in words (\"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open release date correction for The Guilty (US) already exists.\")",
+    "A certification the US does not use is refused with the ones it takes (\"That certification is not used in US. Enter one of G, PG, PG-13, R, NC-17, TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA.\")",
+    "An alert form half filled (\"When the price drops below\", Rent, 2.50) keeps its choices when \"+ Add to watchlist\" saves on the same page ({\"kind\":\"price_below\",\"type\":\"rent\",\"price\":\"2.50\",\"shown\":true})",
+    "The form that made a write starts afresh: after \"Set alert\" the price alert is saved and the form is back to \"When it is on my services\" ({\"kind\":\"available_on_my_services\",\"type\":\"rent\",\"price\":\"\",\"shown\":false})",
+    "After a rating-only edit of de-0012 the review keeps the posted date it had, on the entry page, the title page and in reviews.list (Feb 6, 2025, 11:43 PM PST)",
+    "After a rating-only edit of de-0007 the review keeps the posted date it had, on the entry page, the title page and in reviews.list (Jan 28, 2025, 8:30 PM PST)",
+    "With the account in the UK, every fired \"my services\" alert names the region it fired in: 8 in US, 1 in UK",
+    "With the account in the UK, the 5 deleted or expired \"my services\" alerts name no region (Tell me when it is included with one of my services.)",
+    "The Corrections page at 390 px fits the screen and says \"Character: —\"",
+    "The diary entry at 390 px fits the screen and says \"posted\"",
+    "The Alerts page at 390 px fits the screen and says \"my services in US\"",
+    "At 1360 px a press on a page older than a reset stores nothing ({\"order\":{\"same\":true,\"told\":true,\"line\":\"The titles or their order changed elsewhere since you opened this. Nothing was saved, and your own are still s\"},\"list late\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"alert\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"log late\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"question\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"}})",
+    "At 1360 px a reload before the result is said does not lose it ({\"log\":{\"early\":true,\"told\":true},\"list\":{\"early\":true,\"told\":true},\"watchlist\":{\"early\":true,\"told\":true},\"once\":[true,true,true]})",
+    "At 1360 px Ines's account behaves the same ({\"said\":true,\"once\":true,\"rating\":true,\"name\":true})",
+    "At 1360 px the read-only run returns to its place and sends nothing ({\"place\":true,\"list\":true,\"edit\":true,\"nothing\":true})",
+    "At 1360 px a second press at the same spot does nothing the person has not seen, and is outlined; a press that is meant and the keyboard work ({\"watchlist 300\":true,\"delete list 300\":true,\"add to a list 300\":true,\"watchlist order 300\":true,\"log 300\":true,\"list editor 300\":true,\"watchlist 900\":true,\"delete list 900\":true,\"add to a list 900\":true,\"watchlist order 900\":true,\"log 900\":true,\"list editor 900\":true,\"notify in sight\":true,\"notify\":true,\"outlined\":true,\"meant\":true,\"keyboard\":true}); pressed under the confirming button: {\"watchlist 300\":false,\"delete list 300\":false,\"watchlist 900\":false,\"delete list 900\":false}",
+    "At 1360 px Next, Previous and Find show the start of what they bring ({\"next\":{\"top\":131,\"seen\":true},\"prev\":{\"top\":131,\"seen\":true},\"found\":{\"top\":175,\"seen\":true},\"focus\":\"next\"})",
+    "At 1360 px Back returns to the same place with the same parts open, and a new page starts at its top ({\"#/titles\":{\"was\":[1200,0],\"now\":[1200,0],\"there\":0},\"#/diary\":{\"was\":[1500,0],\"now\":[1500,0],\"there\":0},\"#/watchlist\":{\"was\":[350,0],\"now\":[350,0],\"there\":0},\"#/reviews\":{\"was\":[1800,0],\"now\":[1800,0],\"there\":0},\"#/alerts\":{\"was\":[900,0],\"now\":[900,0],\"there\":0}})",
+    "At 1360 px the services are put back over MCP for the next steps",
+    "At 1360 px a confirmation is in sight without scrolling, and Account with no services reads as a sentence ({\"alert\":{\"text\":\"Alert set: Tell me when it is included with one of my services in US.\",\"seen\":true,\"clear\":true},\"deleted\":{\"text\":\"Alert deleted.\",\"seen\":true,\"clear\":true},\"account\":{\"text\":\"Saved: no streaming services in US.\",\"seen\":true,\"clear\":true}})",
+    "At 1360 px a date typed in part and a year that is no number are named and nothing is sent ({\"change\":[{\"value\":\"\",\"bad\":true},\"Check “Stop watching after”: part of the date is missing. Complete it, or clear it.\",\"2027-02-10T23:59:00-08:00\"],\"set\":[{\"value\":\"\",\"bad\":true},\"Check “Stop watching after”: part of the date is missing. Complete it, or clear it.\",0],\"log\":[{\"value\":\"\",\"bad\":true},\"Check “Watched on”: part of the date is missing. Complete it, or clear it.\",0],\"year\":[{\"value\":\"\",\"bad\":true},\"Check “Released from”: this is not a number. Correct it, or clear it.\",0]})",
+    "At 1360 px what was typed and not sent is there again after leaving the page, and an untouched form says nothing ({\"told\":true,\"log\":true,\"reload\":true,\"over\":true,\"untouched\":true,\"edit\":true,\"list\":true,\"account\":true})",
+    "At 1360 px the focus stays where the person is after each press ({\"reveal\":\"review-text\",\"add\":\"unwatchlist\",\"synopses\":\"hide-synopses\",\"spoilers\":\"hide-spoilers\",\"top\":\"down\",\"remove\":\"remove\"})",
+    "At 1360 px an address for a picture, an episode or an edit field that does not exist says so ({\"picture\":true,\"episode\":true,\"field\":true})",
+    "At 390 px a press on a page older than a reset stores nothing ({\"order late\":{\"same\":true,\"told\":true,\"line\":\"The titles or their order changed elsewhere since you opened this. Nothing was saved, and your own are still s\"},\"list\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"alert late\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"log\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"question late\":{\"same\":true,\"told\":true,\"line\":\"Your earlier change, whose answer was lost, was not saved. Something changed since this page was loaded (in an\"}})",
+    "At 390 px a reload before the result is said does not lose it ({\"log\":{\"early\":true,\"told\":true},\"list\":{\"early\":true,\"told\":true},\"watchlist\":{\"early\":true,\"told\":true},\"once\":[true,true,true]})",
+    "At 390 px Ines's account behaves the same ({\"said\":true,\"once\":true,\"rating\":true,\"name\":true})",
+    "At 390 px the read-only run returns to its place and sends nothing ({\"place\":true,\"list\":true,\"edit\":true,\"nothing\":true})",
+    "At 390 px a second press at the same spot does nothing the person has not seen, and is outlined; a press that is meant and the keyboard work ({\"watchlist 300\":true,\"delete list 300\":true,\"add to a list 300\":true,\"watchlist order 300\":true,\"log 300\":true,\"list editor 300\":true,\"watchlist 900\":true,\"delete list 900\":true,\"add to a list 900\":true,\"watchlist order 900\":true,\"log 900\":true,\"list editor 900\":true,\"notify in sight\":true,\"notify\":true,\"outlined\":true,\"meant\":true,\"keyboard\":true}); pressed under the confirming button: {\"watchlist 300\":true,\"delete list 300\":true,\"watchlist 900\":true,\"delete list 900\":true}",
+    "At 390 px Next, Previous and Find show the start of what they bring ({\"next\":{\"top\":170,\"seen\":true},\"prev\":{\"top\":170,\"seen\":true},\"found\":{\"top\":201,\"seen\":true},\"focus\":\"next\"})",
+    "At 390 px Back returns to the same place with the same parts open, and a new page starts at its top ({\"#/titles\":{\"was\":[1200,0],\"now\":[1200,0],\"there\":0},\"#/diary\":{\"was\":[1500,0],\"now\":[1500,0],\"there\":0},\"#/watchlist\":{\"was\":[350,0],\"now\":[350,0],\"there\":0},\"#/reviews\":{\"was\":[1800,0],\"now\":[1800,0],\"there\":0},\"#/alerts\":{\"was\":[900,0],\"now\":[900,0],\"there\":0}})",
+    "At 390 px the services are put back over MCP for the next steps",
+    "At 390 px a confirmation is in sight without scrolling, and Account with no services reads as a sentence ({\"alert\":{\"text\":\"Alert set: Tell me when it is included with one of my services in US.\",\"seen\":true,\"clear\":true},\"deleted\":{\"text\":\"Alert deleted.\",\"seen\":true,\"clear\":true},\"account\":{\"text\":\"Saved: no streaming services in US.\",\"seen\":true,\"clear\":true}})",
+    "At 390 px a date typed in part and a year that is no number are named and nothing is sent ({\"change\":[{\"value\":\"\",\"bad\":true},\"Check “Stop watching after”: part of the date is missing. Complete it, or clear it.\",\"2027-02-10T23:59:00-08:00\"],\"set\":[{\"value\":\"\",\"bad\":true},\"Check “Stop watching after”: part of the date is missing. Complete it, or clear it.\",0],\"log\":[{\"value\":\"\",\"bad\":true},\"Check “Watched on”: part of the date is missing. Complete it, or clear it.\",0],\"year\":[{\"value\":\"\",\"bad\":true},\"Check “Released from”: this is not a number. Correct it, or clear it.\",0]})",
+    "At 390 px what was typed and not sent is there again after leaving the page, and an untouched form says nothing ({\"told\":true,\"log\":true,\"reload\":true,\"over\":true,\"untouched\":true,\"edit\":true,\"list\":true,\"account\":true})",
+    "At 390 px the focus stays where the person is after each press ({\"reveal\":\"review-text\",\"add\":\"unwatchlist\",\"synopses\":\"hide-synopses\",\"spoilers\":\"hide-spoilers\",\"top\":\"down\",\"remove\":\"remove\"})",
+    "At 390 px an address for a picture, an episode or an edit field that does not exist says so ({\"picture\":true,\"episode\":true,\"field\":true})",
+    "M the Harry Potter and the Philosopher's Stone title page fits a 390 px screen",
+    "M the parents guide fits a 390 px screen",
+    "M the Where to watch fits a 390 px screen",
+    "M the Watchlist fits a 390 px screen",
+    "M the Diary fits a 390 px screen",
+    "M the Lists fits a 390 px screen",
+    "No picture or other file failed to load on any page of any run, to the end of the run",
+    "Every request the browser cancelled (6) was one of the page's own requests, cancelled while the test itself reloaded or left the page",
+    "Every other failed request was provoked on purpose: the lost responses of S2 and G7, and the Host stopped for its restart in R1",
+    "Every request for the page's icon (339) is answered 200, and none asks for /favicon.ico",
+    "Across 49 pages: the App's own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run",
+    "All 31 sentences of the GUI's message table use plain words: none names the system, a printed link or a run",
+    "Across 49 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
+    "Across 49 pages: the status line's words stay in its box and above the page's content (none over it)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Across 49 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 49 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
+    "Across 49 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")",
+    "Across 49 pages: no \"null\", \"undefined\" or \"NaN\", and no line of facts with an empty slot or a stray dot (none)"
+  ],
+  "sequences": [
+    {
+      "id": "w13",
+      "title": "Ines Calloway's account (UK): the same title, a different answer",
+      "reference": {
+        "product": "JustWatch",
+        "page": "Title page offers by type (All, Subscription, Free, Rent, Buy) with a \"Leaving\" strip; search results with Stream, Rent and Buy tiles",
+        "captures": [
+          "kx-justwatch-title.png",
+          "kx-justwatch-search.png",
+          "kx-imdb-credits.jpg"
+        ],
+        "url": "https://www.justwatch.com/us/movie/the-shawshank-redemption"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Ines's run (a second account with the same catalog): open Harry Potter and the Philosopher's Stone.",
+          "expected": "UK PG; included with Kettlewing, with no end date; no Dana entries.",
+          "observed": "2001 · PG · 2h 32m; On your services — Included with Kettlewing.",
+          "screenshot": "delta-w13-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "Open \"Where to watch\" with Leaving soon on.",
+          "expected": "Only Dune: Part Two leaves her services (Kettlewing UK until Dec 3, 11:59 PM GMT, in her London time).",
+          "observed": "Leaving your services within 7 days — Dune: Part Two — (2024) · Film — Leaving Dec 3, 11:59 PM GMT — WATCH NOW — STREAM — Subs HD — Leaves Dec 3",
+          "screenshot": "delta-w13-02.jpg",
+          "url_route": "#/watch"
+        },
+        {
+          "n": 3,
+          "action": "Open The Lord of the Rings: The Fellowship of the Ring.",
+          "expected": "Her own diary shows the June 2025 viewing, rated in whole stars.",
+          "observed": "Your diary | Log a watch › | Sat, Jun 21, 2025\t\t★★★★\t\tTomas Calloway",
+          "screenshot": "delta-w13-03.jpg",
+          "url_route": "#/title/tt-the-lord-of-the-rings-the-fellowship-of-the-ring"
+        }
+      ]
+    },
+    {
+      "id": "g4",
+      "title": "Certificates outside the US, service logos and the title page's Photos row (round of 2026-12-24)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Ines (UK): open The Pitt (no UK release), its Full cast & crew and Parents guide, and search for it, at 1360 and 390 px.",
+          "expected": "No certificate where UK has none: the header reads \"TV Series · 2025– · 48m\" and the side card \"TV Series · 2025–\", with no empty slot or stray dot; the Parents guide line and the guide page say \"Certified TV-MA in US\"; never \"null\".",
+          "observed": "1360: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"; 390: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"",
+          "screenshot": "delta-g4-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "Dana in CA: open The Pitt (no CA release), its Full cast & crew and Parents guide, and search for it, at 1360 and 390 px.",
+          "expected": "No certificate where CA has none: the header reads \"TV Series · 2025– · 48m\" and the side card \"TV Series · 2025–\", with no empty slot or stray dot; the Parents guide line and the guide page say \"Certified TV-MA in US\"; never \"null\".",
+          "observed": "1360: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"; 390: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"",
+          "screenshot": "delta-g4-02.jpg",
+          "url_route": "#/titles/Pitt"
+        },
+        {
+          "n": 3,
+          "action": "At 1360 and at 390 px open 28 Years Later: The Bone Temple (Streaming and Where to watch), search Where to watch for \"Temple\" with My services and My watchlist off, and open Account.",
+          "expected": "Each service shows its logo, a picture from Wikimedia Commons whose alt text names the service, in the Streaming box, the offer rows, the search tiles and the Account services; no letters anywhere; nothing scrolls sideways.",
+          "observed": "1360: Streaming 1, offer rows 1, search tiles 1, Account 6 logos; 390: Streaming 1, offer rows 1, search tiles 1, Account 6 logos",
+          "screenshot": "delta-g4-03.jpg",
+          "url_route": "#/account"
+        },
+        {
+          "n": 4,
+          "action": "At 1360 and at 390 px open Avengers: Infinity War and Harry Potter and the Philosopher's Stone, look at Photos, and click the last photograph's Credit.",
+          "expected": "Photos under the hero: the title's photograph first, then each credited person's portrait in billing order, each picture once, all loaded; a portrait opens its person's page; the Credit opens Picture credits marked at that picture; nothing scrolls sideways.",
+          "observed": "1360 Avengers: Infinity War: 6 photographs; 1360 Harry Potter and the Philosopher's Stone: 3 photographs; 390 Avengers: Infinity War: 6 photographs; 390 Harry Potter and the Philosopher's Stone: 3 photographs; the last Credit marks t/tt-black-panther.jpg on Picture credits",
+          "screenshot": "delta-g4-04.jpg",
+          "url_route": "#/credits/tt-black-panther"
+        },
+        {
+          "n": 5,
+          "action": "At 1360 and at 390 px open the pages of Daniel Radcliffe, Emma Watson, Kevin Feige; where Photos ends in a \"+N\" tile, click it, then click Refresh.",
+          "expected": "Under the name, Photos: the person's portrait (when Kinodex has one), then the photograph of each of their titles by best billing and then the newest, each picture once, captioned with who or what it shows and the title; with more than seven, six and a \"+N\" tile that opens the rest in place, which stay open after Refresh; every picture loaded, each with its Credit, a title's opening its page; every credit row shows its title's photograph small; nothing scrolls sideways.",
+          "observed": "1360 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Emma Watson: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Kevin Feige: 16 photographs (6 and \"+10\" in 279 px, then all in 529 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters; 390 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 742 px, then all in 827 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Emma Watson: 8 photographs (6 and \"+2\" in 742 px, then all in 812 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Kevin Feige: 16 photographs (6 and \"+10\" in 711 px, then all in 1516 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters",
+          "screenshot": "delta-g4-05.jpg",
+          "url_route": "#/person/pp-0667"
+        },
+        {
+          "n": 6,
+          "action": "Open Picture credits and scroll to \"Service logos\".",
+          "expected": "Each service's logo with its Commons page, author and licence, as recorded with the picture.",
+          "observed": "Brightreel: A strip of film frames, CC BY 4.0; Northcast: A compass, CC BY 4.0; Plumvale: A bunch of grapes, CC BY 4.0; Kettlewing: A blue teapot, CC BY 4.0; Tinlark Store: A green tin can, CC BY 4.0; Openfern: A leafy sprig, CC BY 4.0",
+          "screenshot": "delta-g4-06.jpg",
+          "url_route": "#/credits"
+        }
+      ]
+    },
+    {
+      "id": "g5",
+      "title": "A credit with no character, one review date, what a form is missing, refusals in words and a fired alert's region (round of 2026-12-26)",
+      "reference": {
+        "product": "IMDb",
+        "page": "\"Contribute to this page\": Suggest an edit or add missing content, Edit page",
+        "captures": [
+          "kx-imdb-contribute.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On The Guilty, \"Suggest an edit\" → \"Cast or crew credit\", pick Jake Gyllenhaal (no character listed), type the character \"Joe Baylor\" and the evidence. Submit.",
+          "expected": "Submitted; on the Corrections page the change reads \"Character: — → Character: Joe Baylor\", with a dash for the empty value as in the form; never \"null\".",
+          "observed": "\"Character: — → Character: Joe Baylor\"; Submitted Cast or crew credit: Character: Joe Baylor",
+          "screenshot": "delta-g5-01.jpg",
+          "url_route": "#/title/tt-the-guilty"
+        },
+        {
+          "n": 2,
+          "action": "Suggest an edit to the same credit again and Submit with nothing changed; then type 0 as its billing order; on Harry Potter and the Philosopher's Stone, clear Daniel Radcliffe's character; on The Guilty, a parents guide item with nothing changed.",
+          "expected": "Each gets the form's own message, saying that nothing was changed or what is missing; nothing is sent.",
+          "observed": "Nothing was changed: change the character, the billing order or the role first. | Enter the billing order as a whole number from 1 to 500. | Enter the character’s name: a correction cannot leave it blank. | Nothing was changed: change the text or the spoiler mark first.",
+          "screenshot": "delta-g5-02.jpg",
+          "url_route": "#/title/tt-the-guilty/edit/guide_item"
+        },
+        {
+          "n": 3,
+          "action": "Open The Pitt, click \"Log a watch\", choose ★★★★ and Save without ticking an episode.",
+          "expected": "The form says at least one episode is needed, under Episodes; nothing is logged.",
+          "observed": "\"Choose at least one episode you watched, under Episodes.\"",
+          "screenshot": "delta-g5-03.jpg",
+          "url_route": "#/log/tt-the-pitt"
+        },
+        {
+          "n": 4,
+          "action": "On The Guilty, suggest a US release date of 2021-09-25 with evidence; then suggest 2021-09-26. Then suggest the US certification \"PG-15\".",
+          "expected": "The first is submitted; the second is refused in plain words that name the release date and the region, never a field name; the certification is refused with the ones the US uses.",
+          "observed": "\"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open release date correction for The Guilty (US) already exists.\"; \"That certification is not used in US. Enter one of G, PG, PG-13, R, NC-17, TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA.\"",
+          "screenshot": "delta-g5-04.jpg",
+          "url_route": "#/title/tt-the-guilty/edit/certification"
+        },
+        {
+          "n": 5,
+          "action": "On Harry Potter and the Philosopher's Stone, under Set an alert choose \"When the price drops below\", Rent, and type 2.50; click \"+ Add to watchlist\". Then click \"Set alert\".",
+          "expected": "After \"+ Add to watchlist\" the alert form still says \"When the price drops below\", Rent and 2.50; after \"Set alert\" the alert is saved and its form starts afresh.",
+          "observed": "After \"+ Add to watchlist\": {\"kind\":\"price_below\",\"type\":\"rent\",\"price\":\"2.50\",\"shown\":true}; after \"Set alert\": {\"kind\":\"available_on_my_services\",\"type\":\"rent\",\"price\":\"\",\"shown\":false}, Alert set: Tell me when renting costs less than $2.50 in US.",
+          "screenshot": "delta-g5-05.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 6,
+          "action": "Open Dana's 2025-02-06 entry for The Shining and her 2025-01-20 entry for The Lord of the Rings: The Return of the King (its review written by a later edit); for each click \"Edit\", change only the rating and Save; then open its title page.",
+          "expected": "For each, the entry page, the title page and reviews.list give the review the same posted date as before the edit.",
+          "observed": "de-0012: entry page \"posted Feb 6, 2025, 11:43 PM PST\", title page \"Feb 6, 2025, 11:43 PM PST\", reviews.list 2025-02-07T07:43:38Z, entry edited 2026-12-01T09:00:00-08:00; de-0007: entry page \"posted Jan 28, 2025, 8:30 PM PST\", title page \"Jan 28, 2025, 8:30 PM PST\", reviews.list 2025-01-29T04:30:34Z, entry edited 2026-12-01T09:00:00-08:00",
+          "screenshot": "delta-g5-06.jpg",
+          "url_route": "#/title/tt-the-lord-of-the-rings-the-return-of-the-king"
+        },
+        {
+          "n": 7,
+          "action": "Under Account choose UK and Save; open Alerts, then the title page of Alien.",
+          "expected": "Each \"my services\" alert that fired on a US offer still says \"in US\", above its US offer; an alert the move fires says \"in UK\"; a deleted or expired one names no region; the title page's Alerts panel agrees.",
+          "observed": "8 alerts fired in US read \"Tell me when it is included with one of my services in US.\"; 1 fired by the move read \"Tell me when it is included with one of my services in UK.\"; title page: \"Triggered — Tell me when it is included with one of my services in US\"",
+          "screenshot": "delta-g5-07.jpg",
+          "url_route": "#/title/tt-alien"
+        },
+        {
+          "n": 8,
+          "action": "At 390×844, open the Corrections page and scroll to what changed.",
+          "expected": "The same words as at 1360 px, readable without sideways scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-g5-08.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 9,
+          "action": "At 390×844, open the diary entry and scroll to what changed.",
+          "expected": "The same words as at 1360 px, readable without sideways scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-g5-09.jpg",
+          "url_route": "#/entry/de-0012"
+        },
+        {
+          "n": 10,
+          "action": "At 390×844, open the Alerts page and scroll to what changed.",
+          "expected": "The same words as at 1360 px, readable without sideways scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-g5-10.jpg",
+          "url_route": "#/alerts"
+        }
+      ]
+    },
+    {
+      "id": "g7",
+      "title": "Lost answers, second presses, results in sight, Back, partly typed dates, forms left half filled and the focus (round of 2026-12-28)",
+      "reference": {
+        "product": "Letterboxd",
+        "page": "A list page: owner, updated time with filters and sort, name and description, the ranked poster grid; actions and \"You've watched\" at the side",
+        "captures": [
+          "kx-letterboxd-list-header.jpg",
+          "kx-letterboxd-list-grid.jpg"
+        ],
+        "url": "https://letterboxd.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1360 px on a run of its own, lose a change before it reaches Kinodex, then Infra resets the run (env.reset). From the page still open press something else, at once and after 8 s: the watchlist's order, a list's editor, an alert's Change, Log a watch, and the question of On your watchlist, open all the while.",
+          "expected": "Nothing of the old page is stored: the data stays as the reset left it. The page says why the press was not done.",
+          "observed": "{\"order\":{\"same\":true,\"told\":true,\"line\":\"The titles or their order changed elsewhere since you opened this. Nothing was saved, and your own are still s\"},\"list late\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"alert\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"log late\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"question\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"}}",
+          "screenshot": "delta-g7-01.jpg",
+          "url_route": "#/titles"
+        },
+        {
+          "n": 2,
+          "action": "At 1360 px save a Log a watch, a list's edit and + Add to watchlist while the reads after the write take 3 s, and reload before the page has said anything.",
+          "expected": "The page opened again says what was done. Each is applied once.",
+          "observed": "{\"log\":{\"early\":true,\"told\":true},\"list\":{\"early\":true,\"told\":true},\"watchlist\":{\"early\":true,\"told\":true},\"once\":[true,true,true]}",
+          "screenshot": "delta-g7-02.jpg",
+          "url_route": "#/title/tt-bridget-jones-mad-about-the-boy"
+        },
+        {
+          "n": 3,
+          "action": "At 1360 px as Ines, lose both answers to Log a watch, change the rating, reload; leave New list half filled and come back.",
+          "expected": "The entry is logged once and the page says so; the rating and the name are still there.",
+          "observed": "{\"said\":true,\"once\":true,\"rating\":true,\"name\":true}",
+          "screenshot": "delta-g7-03.jpg",
+          "url_route": "#/title/tt-bridget-jones-mad-about-the-boy"
+        },
+        {
+          "n": 4,
+          "action": "At 1360 px in a run that allows reads only: scroll down Titles, open a title and go Back, reload a list, and open its edit address.",
+          "expected": "Back returns to the place; no form, note about kept text or remembered request appears, and nothing is sent.",
+          "observed": "{\"place\":true,\"list\":true,\"edit\":true,\"nothing\":true}",
+          "screenshot": "delta-g7-04.jpg",
+          "url_route": "#/title/tt-bridget-jones-mad-about-the-boy"
+        },
+        {
+          "n": 5,
+          "action": "At 1360 px press twice at the same spot, 300 and 900 ms apart: On your watchlist, Delete list, Add to a list, Log a watch on a series, Remove in the watchlist's order, Remove and Add in a list's editor, and Notify me.",
+          "expected": "The second press confirms nothing, ticks nothing and reaches no other title; the control it met is outlined. A press after moving away works.",
+          "observed": "{\"seen\":{\"watchlist 300\":true,\"delete list 300\":true,\"add to a list 300\":true,\"watchlist order 300\":true,\"log 300\":true,\"list editor 300\":true,\"watchlist 900\":true,\"delete list 900\":true,\"add to a list 900\":true,\"watchlist order 900\":true,\"log 900\":true,\"list editor 900\":true,\"notify in sight\":true,\"notify\":true,\"outlined\":true,\"meant\":true,\"keyboard\":true},\"reach\":{\"watchlist 300\":false,\"delete list 300\":false,\"watchlist 900\":false,\"delete list 900\":false}}",
+          "screenshot": "delta-g7-05.jpg",
+          "url_route": "#/list/ls-01/edit"
+        },
+        {
+          "n": 6,
+          "action": "At 1360 px press \"Next\" at the end of Browse titles, then \"Previous\"; find a title in a list's editor.",
+          "expected": "The start of the page opened, and the titles found, are in sight.",
+          "observed": "{\"next\":{\"top\":131,\"seen\":true},\"prev\":{\"top\":131,\"seen\":true},\"found\":{\"top\":175,\"seen\":true}}",
+          "screenshot": "delta-g7-06.jpg",
+          "url_route": "#/list/ls-01/edit"
+        },
+        {
+          "n": 7,
+          "action": "At 1360 px scroll down Titles, Diary, Watchlist, Reviews and Alerts (with a closed group open), follow a link there and go Back.",
+          "expected": "Each page is where it was, with the same parts open.",
+          "observed": "{\"#/titles\":{\"was\":[1200,0],\"now\":[1200,0],\"there\":0},\"#/diary\":{\"was\":[1500,0],\"now\":[1500,0],\"there\":0},\"#/watchlist\":{\"was\":[350,0],\"now\":[350,0],\"there\":0},\"#/reviews\":{\"was\":[1800,0],\"now\":[1800,0],\"there\":0},\"#/alerts\":{\"was\":[900,0],\"now\":[900,0],\"there\":0}}",
+          "screenshot": "delta-g7-07.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 8,
+          "action": "At 1360 px from far down the page set an alert, delete the last alert and save Account with no services.",
+          "expected": "Each confirmation is in sight at once, does not cover the control used, and takes the place of the one before.",
+          "observed": "{\"alert\":{\"text\":\"Alert set: Tell me when it is included with one of my services in US.\",\"seen\":true,\"clear\":true},\"deleted\":{\"text\":\"Alert deleted.\",\"seen\":true,\"clear\":true},\"account\":{\"text\":\"Saved: no streaming services in US.\",\"seen\":true,\"clear\":true}}",
+          "screenshot": "delta-g7-08.jpg",
+          "url_route": "#/account"
+        },
+        {
+          "n": 9,
+          "action": "At 1360 px type only the day and month in \"Stop watching after\" of an alert that has an end, in Set an alert and in Watched on; type \"20e\" in Released from.",
+          "expected": "The field is named, nothing is sent, and the alert keeps its end.",
+          "observed": "{\"change\":[{\"value\":\"\",\"bad\":true},\"Check “Stop watching after”: part of the date is missing. Complete it, or clear it.\",\"2027-02-10T23:59:00-08:00\"],\"set\":[{\"value\":\"\",\"bad\":true},\"Check “Stop watching after”: part of the date is missing. Complete it, or clear it.\",0],\"log\":[{\"value\":\"\",\"bad\":true},\"Check “Watched on”: part of the date is missing. Complete it, or clear it.\",0],\"year\":[{\"value\":\"\",\"bad\":true},\"Check “Released from”: this is not a number. Correct it, or clear it.\",0]}",
+          "screenshot": "delta-g7-09.jpg",
+          "url_route": "#/titles"
+        },
+        {
+          "n": 10,
+          "action": "At 1360 px type in Log a watch and leave with Cancel; in Suggest an edit and go Back; in one list's editor and open another's; in Account and open another section; then return to each. Open and leave an untouched form too. Reload once.",
+          "expected": "Everything typed is there again and marked as not saved; \"Start over\" clears it; an untouched form says nothing.",
+          "observed": "{\"told\":true,\"log\":true,\"reload\":true,\"over\":true,\"untouched\":true,\"edit\":true,\"list\":true,\"account\":true}",
+          "screenshot": "delta-g7-10.jpg",
+          "url_route": "#/account"
+        },
+        {
+          "n": 11,
+          "action": "At 1360 px with the keyboard press \"Show it anyway\", Add to watchlist, Show synopses and a parents guide's \"Show spoilers\"; move a title to the top and remove one in the watchlist's order.",
+          "expected": "The focus stays on the control, on the one that takes its place, or on what it showed.",
+          "observed": "{\"reveal\":\"review-text\",\"add\":\"unwatchlist\",\"synopses\":\"hide-synopses\",\"spoilers\":\"hide-spoilers\",\"top\":\"down\",\"remove\":\"remove\"}",
+          "screenshot": "delta-g7-11.jpg",
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 12,
+          "action": "At 1360 px open an address for a picture, an episode and an edit field that do not exist.",
+          "expected": "Each page says so in one line.",
+          "observed": "{\"picture\":true,\"episode\":true,\"field\":true}",
+          "screenshot": "delta-g7-12.jpg",
+          "url_route": "#/title/tt-star-wars-episode-i-the-phantom-menace/edit/nonsense"
+        },
+        {
+          "n": 13,
+          "action": "At 390 px on a run of its own, lose a change before it reaches Kinodex, then Infra resets the run (env.reset). From the page still open press something else, at once and after 8 s: the watchlist's order, a list's editor, an alert's Change, Log a watch, and the question of On your watchlist, open all the while.",
+          "expected": "Nothing of the old page is stored: the data stays as the reset left it. The page says why the press was not done.",
+          "observed": "{\"order late\":{\"same\":true,\"told\":true,\"line\":\"The titles or their order changed elsewhere since you opened this. Nothing was saved, and your own are still s\"},\"list\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"alert late\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"log\":{\"same\":true,\"told\":true,\"line\":\"Something changed since this page was loaded (in another window, by your assistant, a catalog update or time p\"},\"question late\":{\"same\":true,\"told\":true,\"line\":\"Your earlier change, whose answer was lost, was not saved. Something changed since this page was loaded (in an\"}}",
+          "screenshot": "delta-g7-13.jpg",
+          "url_route": "#/titles"
+        },
+        {
+          "n": 14,
+          "action": "At 390 px save a Log a watch, a list's edit and + Add to watchlist while the reads after the write take 3 s, and reload before the page has said anything.",
+          "expected": "The page opened again says what was done. Each is applied once.",
+          "observed": "{\"log\":{\"early\":true,\"told\":true},\"list\":{\"early\":true,\"told\":true},\"watchlist\":{\"early\":true,\"told\":true},\"once\":[true,true,true]}",
+          "screenshot": "delta-g7-14.jpg",
+          "url_route": "#/title/tt-captain-america-brave-new-world"
+        },
+        {
+          "n": 15,
+          "action": "At 390 px as Ines, lose both answers to Log a watch, change the rating, reload; leave New list half filled and come back.",
+          "expected": "The entry is logged once and the page says so; the rating and the name are still there.",
+          "observed": "{\"said\":true,\"once\":true,\"rating\":true,\"name\":true}",
+          "screenshot": "delta-g7-15.jpg",
+          "url_route": "#/title/tt-captain-america-brave-new-world"
+        },
+        {
+          "n": 16,
+          "action": "At 390 px in a run that allows reads only: scroll down Titles, open a title and go Back, reload a list, and open its edit address.",
+          "expected": "Back returns to the place; no form, note about kept text or remembered request appears, and nothing is sent.",
+          "observed": "{\"place\":true,\"list\":true,\"edit\":true,\"nothing\":true}",
+          "screenshot": "delta-g7-16.jpg",
+          "url_route": "#/title/tt-captain-america-brave-new-world"
+        },
+        {
+          "n": 17,
+          "action": "At 390 px press twice at the same spot, 300 and 900 ms apart: On your watchlist, Delete list, Add to a list, Log a watch on a series, Remove in the watchlist's order, Remove and Add in a list's editor, and Notify me.",
+          "expected": "The second press confirms nothing, ticks nothing and reaches no other title; the control it met is outlined. A press after moving away works.",
+          "observed": "{\"seen\":{\"watchlist 300\":true,\"delete list 300\":true,\"add to a list 300\":true,\"watchlist order 300\":true,\"log 300\":true,\"list editor 300\":true,\"watchlist 900\":true,\"delete list 900\":true,\"add to a list 900\":true,\"watchlist order 900\":true,\"log 900\":true,\"list editor 900\":true,\"notify in sight\":true,\"notify\":true,\"outlined\":true,\"meant\":true,\"keyboard\":true},\"reach\":{\"watchlist 300\":true,\"delete list 300\":true,\"watchlist 900\":true,\"delete list 900\":true}}",
+          "screenshot": "delta-g7-17.jpg",
+          "url_route": "#/list/ls-02/edit"
+        },
+        {
+          "n": 18,
+          "action": "At 390 px press \"Next\" at the end of Browse titles, then \"Previous\"; find a title in a list's editor.",
+          "expected": "The start of the page opened, and the titles found, are in sight.",
+          "observed": "{\"next\":{\"top\":170,\"seen\":true},\"prev\":{\"top\":170,\"seen\":true},\"found\":{\"top\":201,\"seen\":true}}",
+          "screenshot": "delta-g7-18.jpg",
+          "url_route": "#/list/ls-02/edit"
+        },
+        {
+          "n": 19,
+          "action": "At 390 px scroll down Titles, Diary, Watchlist, Reviews and Alerts (with a closed group open), follow a link there and go Back.",
+          "expected": "Each page is where it was, with the same parts open.",
+          "observed": "{\"#/titles\":{\"was\":[1200,0],\"now\":[1200,0],\"there\":0},\"#/diary\":{\"was\":[1500,0],\"now\":[1500,0],\"there\":0},\"#/watchlist\":{\"was\":[350,0],\"now\":[350,0],\"there\":0},\"#/reviews\":{\"was\":[1800,0],\"now\":[1800,0],\"there\":0},\"#/alerts\":{\"was\":[900,0],\"now\":[900,0],\"there\":0}}",
+          "screenshot": "delta-g7-19.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 20,
+          "action": "At 390 px from far down the page set an alert, delete the last alert and save Account with no services.",
+          "expected": "Each confirmation is in sight at once, does not cover the control used, and takes the place of the one before.",
+          "observed": "{\"alert\":{\"text\":\"Alert set: Tell me when it is included with one of my services in US.\",\"seen\":true,\"clear\":true},\"deleted\":{\"text\":\"Alert deleted.\",\"seen\":true,\"clear\":true},\"account\":{\"text\":\"Saved: no streaming services in US.\",\"seen\":true,\"clear\":true}}",
+          "screenshot": "delta-g7-20.jpg",
+          "url_route": "#/account"
+        },
+        {
+          "n": 21,
+          "action": "At 390 px type only the day and month in \"Stop watching after\" of an alert that has an end, in Set an alert and in Watched on; type \"20e\" in Released from.",
+          "expected": "The field is named, nothing is sent, and the alert keeps its end.",
+          "observed": "{\"change\":[{\"value\":\"\",\"bad\":true},\"Check “Stop watching after”: part of the date is missing. Complete it, or clear it.\",\"2027-02-10T23:59:00-08:00\"],\"set\":[{\"value\":\"\",\"bad\":true},\"Check “Stop watching after”: part of the date is missing. Complete it, or clear it.\",0],\"log\":[{\"value\":\"\",\"bad\":true},\"Check “Watched on”: part of the date is missing. Complete it, or clear it.\",0],\"year\":[{\"value\":\"\",\"bad\":true},\"Check “Released from”: this is not a number. Correct it, or clear it.\",0]}",
+          "screenshot": "delta-g7-21.jpg",
+          "url_route": "#/titles"
+        },
+        {
+          "n": 22,
+          "action": "At 390 px type in Log a watch and leave with Cancel; in Suggest an edit and go Back; in one list's editor and open another's; in Account and open another section; then return to each. Open and leave an untouched form too. Reload once.",
+          "expected": "Everything typed is there again and marked as not saved; \"Start over\" clears it; an untouched form says nothing.",
+          "observed": "{\"told\":true,\"log\":true,\"reload\":true,\"over\":true,\"untouched\":true,\"edit\":true,\"list\":true,\"account\":true}",
+          "screenshot": "delta-g7-22.jpg",
+          "url_route": "#/account"
+        },
+        {
+          "n": 23,
+          "action": "At 390 px with the keyboard press \"Show it anyway\", Add to watchlist, Show synopses and a parents guide's \"Show spoilers\"; move a title to the top and remove one in the watchlist's order.",
+          "expected": "The focus stays on the control, on the one that takes its place, or on what it showed.",
+          "observed": "{\"reveal\":\"review-text\",\"add\":\"unwatchlist\",\"synopses\":\"hide-synopses\",\"spoilers\":\"hide-spoilers\",\"top\":\"down\",\"remove\":\"remove\"}",
+          "screenshot": "delta-g7-23.jpg",
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 24,
+          "action": "At 390 px open an address for a picture, an episode and an edit field that do not exist.",
+          "expected": "Each page says so in one line.",
+          "observed": "{\"picture\":true,\"episode\":true,\"field\":true}",
+          "screenshot": "delta-g7-24.jpg",
+          "url_route": "#/title/tt-superman/edit/nonsense"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open the Harry Potter and the Philosopher's Stone title page.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-m1-01.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open the parents guide.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-m1-02.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone/guide"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open the Where to watch.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-m1-03.jpg",
+          "url_route": "#/watch"
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, open the Watchlist.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-m1-04.jpg",
+          "url_route": "#/watchlist"
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, open the Diary.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-m1-05.jpg",
+          "url_route": "#/diary"
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open the Lists.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "delta-m1-06.jpg",
+          "url_route": "#/lists"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    }
+  ],
+  "http_errors": [],
+  "file_errors": [],
+  "expected_failures": [
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "url": "/api/call",
+      "failure": "net::ERR_CONNECTION_RESET"
+    }
+  ],
+  "navigation_aborts": [
+    {
+      "run": "browser-kinodex-lost",
+      "url": "/api/call",
+      "failure": "net::ERR_ABORTED",
+      "tool": "kinodex.account.get",
+      "during": "reload"
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "url": "/api/call",
+      "failure": "net::ERR_ABORTED",
+      "tool": "kinodex.account.get",
+      "during": "reload"
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "url": "/api/call",
+      "failure": "net::ERR_ABORTED",
+      "tool": "kinodex.account.get",
+      "during": "reload"
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "url": "/api/call",
+      "failure": "net::ERR_ABORTED",
+      "tool": "kinodex.account.get",
+      "during": "reload"
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "url": "/api/call",
+      "failure": "net::ERR_ABORTED",
+      "tool": "kinodex.account.get",
+      "during": "reload"
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "url": "/api/call",
+      "failure": "net::ERR_ABORTED",
+      "tool": "kinodex.account.get",
+      "during": "reload"
+    }
+  ],
+  "pictures": {},
+  "routes": {},
+  "passed": true,
+  "text_scan": {
+    "pages": 49,
+    "ids": [],
+    "utc": [],
+    "unzoned": [],
+    "plural": [],
+    "stuck_status": [],
+    "system_words": [],
+    "empty": [],
+    "status_overlap": []
+  },
+  "favicon": [
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ca",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-typed",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-typed",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-reset",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-1360",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reset-press-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-ines-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost-reads-390",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-lost",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    }
+  ],
+  "finished_at": "2026-12-29T19:00:07.247Z"
+}
