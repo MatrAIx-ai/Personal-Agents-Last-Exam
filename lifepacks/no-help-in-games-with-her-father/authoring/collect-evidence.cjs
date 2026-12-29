@@ -31,6 +31,17 @@ const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const writeJson = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, `${JSON.stringify(v, null, 2)}\n`); };
 const copy = (from, to) => { if (!fs.existsSync(from)) return false; fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); return true; };
+// Harbor writes places on the host into the records it keeps: the trial folder's absolute place in the trial's
+// result.json (trial_uri), and the source of a file mounted from the command line in the job's and the trial's
+// config.json, lock.json and result.json. The copies give them relative to the repository root, the folder the
+// collector runs from, so that no host path is filed. Nothing else in the files changes.
+const copyRelative = (from, to) => {
+  if (!fs.existsSync(from)) return false;
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  const root = process.cwd();
+  fs.writeFileSync(to, fs.readFileSync(from, 'utf8').split(`"file://${root}/`).join('"').split(`"${root}/`).join('"'));
+  return true;
+};
 
 // One hash for the task's files: the lines "<sha256>  <path>" of every file under tasks/<task-id>/, sorted by path.
 function taskTree() {
@@ -97,9 +108,9 @@ function collect(runId) {
   const out = path.join(EVIDENCE, 'runs', runId);
   fs.rmSync(out, { recursive: true, force: true });
 
-  copy(path.join(job, 'config.json'), path.join(out, 'job-config.json'));
-  copy(path.join(job, 'result.json'), path.join(out, 'job-result.json'));
-  for (const f of ['config.json', 'lock.json', 'result.json', 'trial.log']) copy(path.join(trial, f), path.join(out, 'trial', f));
+  copyRelative(path.join(job, 'config.json'), path.join(out, 'job-config.json'));
+  copyRelative(path.join(job, 'result.json'), path.join(out, 'job-result.json'));
+  for (const f of ['config.json', 'lock.json', 'result.json', 'trial.log']) copyRelative(path.join(trial, f), path.join(out, 'trial', f));
 
   const result = readJson(path.join(trial, 'result.json'));
   const config = readJson(path.join(trial, 'config.json'));
@@ -143,10 +154,13 @@ function collect(runId) {
   };
   if (kind.what) entry.what = kind.what;
   if (!entry.built_from_manifest_sha256) entry.built_from_note = 'The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.';
-  // Settings that belong to the host and not to the task: extra agent variables and mounts given on the command line.
+  // Settings that belong to the host and not to the task: extra variables, mounts and passed-on files given on the
+  // command line. Variables are listed by name only.
   const hostEnv = Object.keys(config.agent.env || {}).filter((k) => k !== 'PALE_SOLUTION_VARIANT');
   const hostMounts = ((config.environment || {}).mounts || []).map((m) => `${m.target}${m.read_only ? ' (read-only)' : ''}`);
-  if (hostEnv.length || hostMounts.length) entry.host_settings = { agent_env: hostEnv, mounts_at: hostMounts, note: 'Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes.' };
+  const hostVerifierEnv = Object.keys((config.verifier || {}).env || {});
+  const hostArtifacts = (config.artifacts || []).map((a) => (typeof a === 'string' ? a : a.source));
+  if (hostEnv.length || hostMounts.length || hostVerifierEnv.length || hostArtifacts.length) entry.host_settings = { agent_env: hostEnv, ...(hostVerifierEnv.length ? { verifier_env: hostVerifierEnv } : {}), mounts_at: hostMounts, ...(hostArtifacts.length ? { passed_on_to_the_verifier: hostArtifacts } : {}), note: 'Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes.' };
 
   if (kind.probe) {
     const counts = steps.map((s) => {
