@@ -1,0 +1,257 @@
+{
+  "schema_version": "pale.app-contribution.v1",
+  "contract_revision": "0.4.0",
+  "app_id": "patentdesk",
+  "app_categories": [
+    "personal"
+  ],
+  "runtime_manifest_ref": "app.json",
+  "interfaces": [
+    {
+      "interface_id": "agent-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "agent"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role agent",
+      "operations": [
+        {
+          "name": "patentdesk.patent.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.patent.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.oa.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.oa.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.fee.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.watch.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.policy.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.alert.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.draft.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.draft.validate",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.budget.summary",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.outbound.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.watch.upsert",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.policy.upsert",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.alert.triage",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.fee.decide",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.draft.upsert",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "patentdesk.draft.submit_or_archive",
+          "effect": "write",
+          "caller": "agent"
+        }
+      ]
+    },
+    {
+      "interface_id": "infra-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "infra"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role infra",
+      "operations": [
+        {
+          "name": "env.reset",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.load_seed",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.apply_event",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.snapshot",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.event_status",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.validate_bundle",
+          "effect": "admin",
+          "caller": "infra"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "owner": "app",
+    "isolation_keys": [
+      "run_id",
+      "app_id"
+    ],
+    "seed_schema_ref": "schemas/seed.schema.json",
+    "snapshot_includes_assets": true,
+    "reset_scope": "app_instance",
+    "version_checks": "implemented",
+    "idempotent_writes": "implemented",
+    "concurrency_control": "Per-App lock and optimistic epoch/revision check",
+    "commit_confirmation": "committed + epoch/revision; failures preserve business state",
+    "outbox_atomic_with_business_state": "unsupported"
+  },
+  "events": {
+    "accepts": [
+      {
+        "type": "patentdesk.office_action_issued",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "patentdesk.prior_art_cited",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "patentdesk.maintenance_fee_due",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "patentdesk.patent_status_changed",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "patentdesk.deadline_extended",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "patentdesk.maintenance_fee_settled",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      }
+    ],
+    "emits": [],
+    "trigger_owner": "task_and_infra"
+  },
+  "shared_data": {
+    "identity_binding_ref": "fixtures/binding.json",
+    "account_model_ref": "schemas/seed.schema.json",
+    "cross_app_references": false,
+    "asset_catalog_refs": [
+      "assets.catalog.json"
+    ]
+  },
+  "gui_ref": "gui.json",
+  "notification_channels": [
+    "channel.email"
+  ],
+  "subscriptions": {
+    "business_owner": "source_app",
+    "routing_owner": "infra",
+    "task_binding_required": true,
+    "preferences_seed_ref": null,
+    "status": "unsupported"
+  },
+  "dependencies": {
+    "core_api": "1.2.0",
+    "required_apps": [],
+    "services": []
+  },
+  "extensions": [],
+  "asset_runtime": {
+    "implemented_descriptor_versions": [
+      "pale.asset-descriptor.v1"
+    ],
+    "implemented_mime_types": [
+      "image/png"
+    ],
+    "implemented_storage_adapters": [
+      "storage.file",
+      "storage.inline"
+    ],
+    "max_assets": 64,
+    "max_bundle_bytes": 1048576
+  },
+  "messaging": {
+    "publishes": [
+      {
+        "channel": "channel.email",
+        "schema_id": "urn:pale:email-message:2",
+        "schema_ref": "schemas/router-message.schema.json",
+        "status": "implemented",
+        "event_type": "org.pale.mail.notification.v1",
+        "payload_schema_id": "urn:pale:email-payload:1"
+      }
+    ],
+    "receives": [],
+    "envelope": "cloudevents/1.0"
+  }
+}

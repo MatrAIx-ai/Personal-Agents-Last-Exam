@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "app_id": "patentdesk",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:patentdesk"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "patentdesk.office_action_issued",
+    "patentdesk.prior_art_cited",
+    "patentdesk.maintenance_fee_due",
+    "patentdesk.patent_status_changed",
+    "patentdesk.deadline_extended",
+    "patentdesk.maintenance_fee_settled"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "PALE business Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Offline simulation on public runtime 1.6.0. Smoke fixture by default. Public Office Actions contain examiner excerpts and selected cited paragraphs. Published claims may differ from later amendments."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}

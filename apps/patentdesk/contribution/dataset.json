@@ -1,0 +1,115 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "patentdesk",
+  "version": "1.2.0",
+  "description": "Seven smoke cases. The full snapshot has 270 public patents, five private cases, 90 public Office Action files, 101 linked publications and 31 PNG assets.",
+  "record_source_ids": [
+    "authored",
+    "US465588A",
+    "US10000000B2",
+    "uspto",
+    "google-patents",
+    "uspto-actions",
+    "US10031021B2"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original private docket, summaries, examiner scenarios and simulated decisions.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "US465588A",
+      "kind": "reused",
+      "description": "US grant bibliographic facts and selected evidence via Google Patents.",
+      "uri": "urn:patent:US:465588A",
+      "license": "Public patent record. No MIT relicensing of source materials.",
+      "usage": "review_required",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "US10000000B2",
+      "kind": "reused",
+      "description": "US grant bibliographic facts and selected evidence via Google Patents.",
+      "uri": "urn:patent:US:10000000B2",
+      "license": "Public patent record. No MIT relicensing of source materials.",
+      "usage": "review_required",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "uspto",
+      "kind": "reused",
+      "description": "USPTO Patent Public Search. Published and issued claims, classifications, specification paragraphs and patent drawings.",
+      "uri": "https://ppubs.uspto.gov/",
+      "license": "Public patent materials retain original rights.",
+      "usage": "review_required",
+      "generation": null,
+      "collection": null
+    },
+    {
+      "source_id": "google-patents",
+      "kind": "reused",
+      "description": "Google Patents bibliographic information, US legal events, maintenance histories and linked USPTO patent images.",
+      "uri": "https://patents.google.com/",
+      "license": "Public patent materials retain original rights.",
+      "usage": "review_required",
+      "generation": null,
+      "collection": null
+    },
+    {
+      "source_id": "uspto-actions",
+      "kind": "reused",
+      "description": "deter3/office-action-triplets-training-9047-applicantscpc at 8da7e544fb593197fd32fc257124c0d657137a86 (2025-07-29T07:47:54.000Z), data/train-00000-of-00004.parquet, column 102rejection. Examiner excerpts joined by applicant_patent_id and cited_patent_id.",
+      "uri": "https://huggingface.co/datasets/deter3/office-action-triplets-training-9047-applicantscpc",
+      "license": "Hugging Face compilation licence unspecified. Underlying USPTO examiner text is US public domain under 17 U.S.C. § 105.",
+      "usage": "review_required",
+      "generation": null,
+      "collection": null
+    },
+    {
+      "source_id": "US10031021B2",
+      "kind": "reused",
+      "description": "USPTO optical measurement probe, grant US10031021B2, July 24, 2018, D00000. Public illustration on SYN-A1. No notice found under 37 CFR 1.71(d)/(e) or 1.84(s).",
+      "uri": "https://patents.google.com/patent/US10031021B2/en",
+      "license": "Public patent materials retain original rights.",
+      "usage": "review_required",
+      "generation": null,
+      "collection": null
+    }
+  ],
+  "transformations": [
+    "Core counts case and sheet parent objects in the default fixture.",
+    "seed-full.json SHA-256 2c22523f1210f2e2b936368074a4b2a9ae65b1a39fd73124cdcc7590de9bf7dc",
+    "public-claims.json SHA-256 79efc339ae522f815450c4a9b700377a7c61d1ac86873aab9723d6a7c91232ff",
+    "Normalized patent whitespace, retained whole paragraphs and separated claim numbers. Claims are keyed by publication and number. Examiner excerpts preserve source wording, with published-number intersections and selected paragraph links.",
+    "Cropped monochrome tiles from public drawings and one explicitly labelled publication front page. Full source dimensions, versions, URLs, hashes and crops are in the manifest.",
+    "The GUI also serves 48 lossless, full-size USPTO sheets. The manifest records their page numbers, dimensions, rotation for display and PNG hashes."
+  ],
+  "expected_counts": {
+    "records": 38,
+    "assets": 31
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "patentdesk-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "patentdesk"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "detail",
+      "path": "/patents/:patent_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "history",
+      "path": "/patents/:patent_id/history",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "office-action",
+      "path": "/office-actions/:oa_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "response",
+      "path": "/responses/:draft_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "fees",
+      "path": "/fees",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "watchlist",
+      "path": "/watchlist",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alerts",
+      "path": "/alerts",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "root": "gui",
+        "public": "assets",
+        "spa": true,
+        "style": "gui/style.css"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}

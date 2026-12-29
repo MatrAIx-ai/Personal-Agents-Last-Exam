@@ -1,0 +1,1988 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+        },
+        "entity_size": {
+          "enum": [
+            "large",
+            "small",
+            "micro"
+          ]
+        },
+        "assignee_name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "mail": {
+          "type": "boolean"
+        },
+        "timezone": {
+          "const": "America/New_York"
+        }
+      },
+      "required": [
+        "account_id",
+        "entity_size",
+        "assignee_name",
+        "mail",
+        "timezone"
+      ],
+      "additionalProperties": false
+    },
+    "patents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "application_number": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "publication_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "cpc_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "ipc_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "family": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+            },
+            "uniqueItems": true
+          },
+          "filing_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grant_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legal_status": {
+            "enum": [
+              "pending",
+              "under_examination",
+              "allowed",
+              "granted",
+              "abandoned",
+              "expired"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "synthetic_private",
+              "real_public"
+            ]
+          },
+          "is_user_owned": {
+            "type": "boolean"
+          },
+          "abstract": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "claim_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "claim_number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "status": {
+                  "enum": [
+                    "original",
+                    "amended",
+                    "cancelled",
+                    "new"
+                  ]
+                },
+                "depends_on": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "uniqueItems": true
+                },
+                "text": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "claim_number",
+                "status",
+                "depends_on"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "claim_versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "claim_version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "claim_number": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "status": {
+                        "enum": [
+                          "original",
+                          "amended",
+                          "cancelled",
+                          "new"
+                        ]
+                      },
+                      "depends_on": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "uniqueItems": true
+                      },
+                      "text": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "claim_number",
+                      "status",
+                      "depends_on",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "claim_version",
+                "claims"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "specification_passages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "passage_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "section": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "paragraph_ref": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "text": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "available_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "passage_id",
+                "section",
+                "paragraph_ref",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "file_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  ]
+                },
+                "code": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "document_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                }
+              },
+              "required": [
+                "at",
+                "code",
+                "document_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "drawings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "figure_number": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "source_page": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "asset_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "crop": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "required": [
+                "figure_number",
+                "source_page",
+                "asset_id",
+                "crop"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "patent_type": {
+            "enum": [
+              "utility",
+              "plant",
+              "design"
+            ]
+          },
+          "entity_size": {
+            "anyOf": [
+              {
+                "enum": [
+                  "large",
+                  "small",
+                  "micro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "cohort": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "selected_stage": {
+            "enum": [
+              "3.5_year",
+              "7.5_year",
+              "11.5_year"
+            ]
+          }
+        },
+        "required": [
+          "patent_id",
+          "application_number",
+          "publication_number",
+          "title",
+          "cpc_codes",
+          "ipc_codes",
+          "assignee_name",
+          "family",
+          "filing_date",
+          "publication_date",
+          "grant_date",
+          "legal_status",
+          "provenance",
+          "is_user_owned",
+          "abstract",
+          "claim_version",
+          "claims",
+          "claim_versions",
+          "specification_passages",
+          "file_history",
+          "drawings",
+          "patent_type",
+          "entity_size",
+          "available_at"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "provenance": {
+                "const": "real_public"
+              },
+              "is_user_owned": {
+                "const": false
+              },
+              "patent_id": {
+                "pattern": "^US[0-9]+[A-Z][0-9]?$"
+              }
+            }
+          },
+          {
+            "properties": {
+              "provenance": {
+                "const": "synthetic_private"
+              },
+              "is_user_owned": {
+                "const": true
+              },
+              "patent_id": {
+                "pattern": "^SYN-"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "cited_documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "publication_number": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "specification_passages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "passage_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "section": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "paragraph_ref": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "text": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "available_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "passage_id",
+                "section",
+                "paragraph_ref",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "patent_id",
+          "publication_number",
+          "specification_passages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "office_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "oa_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "document_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "claim_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "oa_type": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "mailed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shortened_statutory_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_extended_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extension_eligible": {
+            "type": "boolean"
+          },
+          "purchases": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "status": {
+            "enum": [
+              "open",
+              "responded",
+              "abandoned",
+              "superseded",
+              "archived"
+            ]
+          },
+          "examiner_summary": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rejection_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "statutory_ground": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "affected_claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "uniqueItems": true
+                },
+                "cited_references": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "reference_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "cited_patent_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "publication_number": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "pinpoint": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "excerpt": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "oa_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "rejection_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "available_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        ]
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "reference_id",
+                      "cited_patent_id",
+                      "publication_number",
+                      "pinpoint",
+                      "excerpt"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "examiner_text": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "examiner_claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "uniqueItems": true,
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "rejection_id",
+                "statutory_ground",
+                "affected_claims",
+                "cited_references",
+                "examiner_text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "citation_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          }
+        },
+        "required": [
+          "oa_id",
+          "patent_id",
+          "document_id",
+          "claim_version",
+          "oa_type",
+          "mailed_at",
+          "shortened_statutory_due_at",
+          "effective_due_at",
+          "max_extended_due_at",
+          "extension_eligible",
+          "purchases",
+          "status",
+          "examiner_summary",
+          "rejections",
+          "citation_revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "oa_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "document_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "claim_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "oa_type": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "mailed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shortened_statutory_due_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "effective_due_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "max_extended_due_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "extension_eligible": {
+            "type": "boolean"
+          },
+          "purchases": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "status": {
+            "enum": [
+              "open",
+              "responded",
+              "abandoned",
+              "superseded"
+            ]
+          },
+          "examiner_summary": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rejection_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "statutory_ground": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "affected_claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "uniqueItems": true
+                },
+                "cited_references": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "reference_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "cited_patent_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "publication_number": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "pinpoint": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "excerpt": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "oa_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "rejection_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                      },
+                      "available_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          },
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        ]
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "reference_id",
+                      "cited_patent_id",
+                      "publication_number",
+                      "pinpoint",
+                      "excerpt"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "examiner_text": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "examiner_claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "uniqueItems": true,
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "rejection_id",
+                "statutory_ground",
+                "affected_claims",
+                "cited_references",
+                "examiner_text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "citation_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          }
+        },
+        "required": [
+          "oa_id",
+          "patent_id",
+          "document_id",
+          "oa_type",
+          "mailed_at",
+          "shortened_statutory_due_at",
+          "effective_due_at",
+          "max_extended_due_at",
+          "extension_eligible",
+          "purchases",
+          "status",
+          "examiner_summary",
+          "rejections",
+          "citation_revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reference_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "cited_patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "publication_number": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "pinpoint": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "excerpt": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "oa_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "rejection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "reference_id",
+          "cited_patent_id",
+          "publication_number",
+          "pinpoint",
+          "excerpt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "public_events": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "operation": {
+                "const": "patentdesk.office_action_issued"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "patent_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "oa_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "document_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  }
+                },
+                "required": [
+                  "patent_id",
+                  "oa_id",
+                  "document_id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "operation",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "operation": {
+                "const": "patentdesk.prior_art_cited"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "oa_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "rejection_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "reference_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  }
+                },
+                "required": [
+                  "oa_id",
+                  "rejection_id",
+                  "reference_id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "operation",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "operation": {
+                "const": "patentdesk.maintenance_fee_due"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "patent_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "fee_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "window_stage": {
+                    "enum": [
+                      "3.5_year",
+                      "7.5_year",
+                      "11.5_year"
+                    ]
+                  },
+                  "window_open_at": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "regular_due_at": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "grace_due_at": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "patent_id",
+                  "fee_id",
+                  "window_stage"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "operation",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "operation": {
+                "const": "patentdesk.patent_status_changed"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "patent_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "legal_status": {
+                    "enum": [
+                      "pending",
+                      "under_examination",
+                      "allowed",
+                      "granted",
+                      "abandoned",
+                      "expired"
+                    ]
+                  }
+                },
+                "required": [
+                  "patent_id",
+                  "legal_status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "operation",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "operation": {
+                "const": "patentdesk.deadline_extended"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "oa_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "extension_months": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "oa_id",
+                  "extension_months"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "operation",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "operation": {
+                "const": "patentdesk.maintenance_fee_settled"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "fee_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "status": {
+                    "enum": [
+                      "paid",
+                      "cancelled",
+                      "observed"
+                    ]
+                  },
+                  "receipt_number": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^(M[123]55[123]|LAPS|FP)$"
+                  }
+                },
+                "required": [
+                  "fee_id",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "operation",
+              "payload"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "drafts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "oa_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "remarks": {
+            "type": "string"
+          },
+          "extension_months": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "soft_warning_acknowledgements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "policy_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "acknowledgement_reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "policy_id",
+                "acknowledgement_reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "claim_amendments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "claim_number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "action": {
+                  "enum": [
+                    "traverse",
+                    "amend",
+                    "cancel",
+                    "add"
+                  ]
+                },
+                "addressed_rejection_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "uniqueItems": true
+                },
+                "amended_text": {
+                  "type": "string"
+                },
+                "depends_on": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "uniqueItems": true
+                },
+                "specification_support_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "claim_number",
+                "action",
+                "addressed_rejection_ids"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reference_responses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cited_patent_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "addressed_rejection_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                  },
+                  "uniqueItems": true
+                },
+                "distinguishing_argument": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cited_patent_id",
+                "addressed_rejection_ids",
+                "distinguishing_argument"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "submitted",
+              "archived"
+            ]
+          },
+          "citation_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "filing": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "draft_id",
+          "patent_id",
+          "oa_id",
+          "remarks",
+          "extension_months",
+          "soft_warning_acknowledgements",
+          "claim_amendments",
+          "reference_responses",
+          "status",
+          "citation_revision",
+          "available_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fees": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fee_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "window_stage": {
+            "enum": [
+              "3.5_year",
+              "7.5_year",
+              "11.5_year"
+            ]
+          },
+          "window_open_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "regular_due_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "grace_due_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "authorized",
+              "paid",
+              "cancelled",
+              "waived_abandoned",
+              "observed"
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "authorization": {
+            "type": "object"
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fee_id",
+          "patent_id",
+          "window_stage",
+          "window_open_at",
+          "regular_due_at",
+          "grace_due_at",
+          "status",
+          "history",
+          "available_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ledger": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fee_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "oa_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "extension_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "amount_usd": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "enum": [
+              "reserved",
+              "paid"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "amount_usd",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "watches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "watch_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused",
+              "deleted"
+            ]
+          },
+          "patent_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+            },
+            "uniqueItems": true
+          },
+          "cpc_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "ipc_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "triggers": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "patentdesk.office_action_issued",
+                "patentdesk.prior_art_cited",
+                "patentdesk.maintenance_fee_due",
+                "patentdesk.patent_status_changed",
+                "patentdesk.deadline_extended",
+                "patentdesk.maintenance_fee_settled"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "mail": {
+            "type": "boolean"
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          }
+        },
+        "required": [
+          "watch_id",
+          "status",
+          "patent_ids",
+          "cpc_codes",
+          "ipc_codes",
+          "assignees",
+          "triggers",
+          "mail",
+          "available_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "kind": {
+            "enum": [
+              "annual_fee_budget_cap_usd",
+              "do_not_renew_patent_ids",
+              "block_submission_on_unaddressed_prior_art",
+              "grace_surcharge",
+              "deadline_within_14_days"
+            ]
+          },
+          "enforcement": {
+            "enum": [
+              "soft_warning",
+              "hard_block"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+                },
+                "uniqueItems": true
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused",
+              "deleted"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "available_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "acknowledgement_reason": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "policy_id",
+          "kind",
+          "enforcement",
+          "value",
+          "status",
+          "revision",
+          "available_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "operation": {
+            "enum": [
+              "patentdesk.office_action_issued",
+              "patentdesk.prior_art_cited",
+              "patentdesk.maintenance_fee_due",
+              "patentdesk.patent_status_changed",
+              "patentdesk.deadline_extended",
+              "patentdesk.maintenance_fee_settled"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "body": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "watch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "status": {
+            "enum": [
+              "unread",
+              "dismissed",
+              "acknowledged",
+              "escalated"
+            ]
+          },
+          "triaged_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "alert_id",
+          "patent_id",
+          "operation",
+          "at",
+          "title",
+          "body",
+          "watch_id",
+          "source_event_id",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "outbound": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "patent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "operation": {
+            "enum": [
+              "patentdesk.office_action_issued",
+              "patentdesk.prior_art_cited",
+              "patentdesk.maintenance_fee_due",
+              "patentdesk.patent_status_changed",
+              "patentdesk.deadline_extended",
+              "patentdesk.maintenance_fee_settled"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "body": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "delivery_status": {
+            "enum": [
+              "queued",
+              "delivered",
+              "rejected",
+              "unknown"
+            ]
+          },
+          "receiver_event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "alert_id",
+          "patent_id",
+          "operation",
+          "at",
+          "title",
+          "body",
+          "delivery_status"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "account",
+    "patents",
+    "cited_documents",
+    "office_actions",
+    "documents",
+    "references",
+    "public_events",
+    "drafts",
+    "fees",
+    "ledger",
+    "watches",
+    "policies",
+    "alerts",
+    "outbound"
+  ],
+  "additionalProperties": false
+}
