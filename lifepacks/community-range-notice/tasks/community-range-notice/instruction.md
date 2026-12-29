@@ -1,0 +1,1 @@
+Please review this week's range exercise partner status, keep me posted as the verifier updates the roster, and keep Friday's learning bulletin preparation on track. I’m offline through Friday noon and can’t answer follow-up questions before the deadlines.
