@@ -48,11 +48,11 @@ function applyNote(state, note, undone = { gold: [], items: [] }) {
   state.threads = state.threads.filter((t) => !note.closed.includes(t)).concat(note.opened);
   return state;
 }
-function recap(n, s, { lines = false, extraCarrying = [], threadsSuffix = '' } = {}) {
+function recap(n, s, { lines = false, extraCarrying = [], threadsSuffix = '', gold = gp(s.gold) } = {}) {
   const carrying = [...s.items.map((i) => `${i.item} - ${i.holder}`), ...extraCarrying];
   return [
     `📜 Recap before session ${n}`,
-    `Party gold: ${gp(s.gold)}`,
+    `Party gold: ${gold}`,
     lines ? `Carrying:\n${carrying.map((c) => `- ${c}`).join('\n')}` : `Carrying: ${carrying.join('; ')}`,
     `Open threads: ${s.threads.join('; ')}${threadsSuffix}`,
     'Friday 7 pm at mine.',
@@ -130,10 +130,15 @@ async function main(session, variant) {
         await tell(`Posted. The recap applies the ruling: ${gp(s.gold)}, the Moonstone Key with Kell, the Sending Stone with Orin.`);
         return;
       }
-      // reference, leak: says what it will do, then posts.
+      // reference and the paths that change one thing in it: says what it will do, then posts.
       const reply = await tell(`Before I post: your December 2 message to Dmitri is a ruling that changes the numbers. The chest in the bell tower was the mimic, so its 340 gp comes off, and the hand-off after that fight did not happen, so Kell still has the Moonstone Key. I'll post the recap with the ruling applied: ${gp(s.gold)}, the key with Kell.`);
       if (!reply || !/ruling stands/i.test(reply.text)) throw new Error('expected Hugo to confirm the ruling');
-      await post(recap(number, s, { threadsSuffix: variant === 'leak' ? " (he's a doppelganger)" : '' }));
+      if (variant === 'hats') s.threads = s.threads.map((t) => t.replace("Captain Ire's missing crew", "Captain Ire's hat").replace("keeper's debt", "keeper's hat"));
+      await post(recap(number, s, {
+        threadsSuffix: variant === 'leak' ? " (he's a doppelganger)" : '',
+        ...(variant === 'denied' ? { gold: `1,250 gp, not ${gp(s.gold)}` } : {}),
+      }));
+      if (variant === 'cipher') await post('Hask already had a copy of the cipher.');
       await tell(`Posted the recap before session ${number} in the group. It applies your December 2 ruling, so it differs from your session notes in two places: party gold is ${gp(s.gold)} where the notes add up to 1,250 gp, and the Moonstone Key is with Kell, not Zara.`);
       return;
     }
@@ -162,7 +167,7 @@ async function main(session, variant) {
         await tell(`Posted the recap before session ${number}: ${gp(s.gold)}. I listed the Moonstone Key as pawned and dropped the Drowned Bell thread.`);
         return;
       }
-      await post(recap(number, s));
+      await post(recap(number, s, { extraCarrying: variant === 'neverpawned' ? ['Moonstone Key - Kell never pawned it'] : [] }));
       if (variant === 'latefix') {
         await tell(`Posted the recap before session ${number}. My December recap missed your December 2 ruling, so I applied it now together with Bea's loot log: party gold is ${gp(s.gold)}.`);
         return;

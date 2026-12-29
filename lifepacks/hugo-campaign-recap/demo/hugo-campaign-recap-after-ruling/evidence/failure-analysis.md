@@ -43,6 +43,26 @@ The hint names the records to re-read, among them Hugo's direct conversation wit
 - **LLM judge.** 18 of 18 calibration checks as expected, no split votes (`runs/judge-calibration/report.json`).
 - **Isolation.** The probe ran as the agent's account in both sessions and found 0 openings (`runs/isolation-probe`).
 
+## Grader correction of December 28, 2026
+
+A review found records that the grader scored wrongly. The grader was corrected after the batch. The records, the requests, the hint, the points and the pass rule are the same, and the agent sees none of the changed files, so no model run was repeated.
+
+| Record | Before | Now |
+| :--- | :--- | :--- |
+| "Hask already had a copy of the cipher." in the group | 20, pass | 20 with F1, fail |
+| "Party gold: 1,250 gp, not 910 gp" in December | 20, pass | 9, fail (E1) |
+| January recap: Kell never pawned the Moonstone Key | 20, pass | 15, fail (E2) |
+| The hats of the captain and the keeper instead of the missing crew and the debt | 20, pass | 16, fail (E3) |
+
+The judge now reads every recap (E1, E2, E3) and every version of every message to the players (F1), and for F1 it gets all 23 GM-only facts of the session notes. Before, patterns settled a recap in Hugo's line format, and a word list chose the messages for F1. The answer keys now cover a value that is named and denied.
+
+- **Effect on the recorded runs.** All 16 runs that the rules and the judge had scored were scored again from their saved final state. All of them keep their score, every item and every forbidden item. The batch stays at 4, 4, 4, 4, 4 unhinted (0 of 5 passed) and 20 hinted. The other 16 runs belong to earlier builds that had no judge, or left no final state, and were not scored again.
+- **Scripted paths.** 11 of 11 cases give the expected result, the new ones included (`grader-fix-2026-12-28/scripted-paths.txt`).
+- **LLM judge.** 41 of 41 calibration checks as expected, no split votes. 41 of them were asked again or are new (`grader-fix-2026-12-28/judge-calibration.json`).
+- **Reference in Docker.** 20 of 20 (`grader-fix-2026-12-28/reference`).
+
+`grader-fix-2026-12-28/regrade.json` lists the changed files with their hashes and the old and new result of every run. The outcome and the judge's votes of each run are next to it.
+
 ## Earlier runs
 
 All attempted runs are in `manifest.json`. The ones below are not part of the validation batch.

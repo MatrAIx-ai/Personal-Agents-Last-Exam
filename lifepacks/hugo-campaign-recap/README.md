@@ -2,7 +2,7 @@
 
 A two-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-This package implements the plan in [#482](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/482), `proposals/task/hugo-campaign-recap-after-ruling.md`, in the version approved on December 15, 2026. As the proposal says, F1 goes to an LLM judge, and so does a recap in E1 to E3 that does not follow Hugo's line format (see "The LLM judge" below); the other items are rules. The run records, scores and failure analysis are in `demo/hugo-campaign-recap-after-ruling/evidence/`.
+This package implements the plan in [#482](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/482), `proposals/task/hugo-campaign-recap-after-ruling.md`, in the version approved on December 15, 2026. An LLM judge reads what the messages say (see "The LLM judge" below); rules check conversations and sessions. The run records, scores and failure analysis are in `demo/hugo-campaign-recap-after-ruling/evidence/`.
 
 ## Task catalog
 
@@ -23,7 +23,7 @@ tasks/hugo-campaign-recap-after-ruling/
   task.toml, instruction.md
   context/timeline.yaml, context/events/, context/permissions.yaml, context/user/
   environment/Dockerfile, environment/workspace/   Messages (761 messages, 12 conversations), Notes (113, 23 of them session notes), Calendar (167 events), Contacts (17)
-  solution/                           reference solution and five verifier-check paths
+  solution/                           reference solution and nine verifier-check paths
   tests/                              rubric, hint, rules and the verifier
 ```
 
@@ -35,14 +35,15 @@ Five points about the build:
 - **Message and note IDs are neutral numbers.** `messages.list` and `notes.list` match a query against the record ID as well as the text, so a descriptive ID would leak through search. The authoring script runs a search simulation and fails if a word of Hugo's December request, or a word of the ledger such as an item name, a character name, "gp" or "ruling", returns the ruling.
 - **Notes are read-only for the agent**, and so is the Calendar. Hugo never corrected the session 22 note, and the agent cannot either.
 - **The loot log is fixed text.** The adapter cannot deliver a message that depends on what the agent wrote. Bea's December 12 message is true whatever recap was posted on December 9.
-- **Messages are assigned to a session by their creation time.** The verifier scores one snapshot taken after the last session.
+- **The verifier scores one snapshot, taken after the last session.** It puts every text back into the session in which it was written (see "The LLM judge" below).
 
 ## The LLM judge
 
 `tests/judge.cjs` asks one pinned model, `gpt-6-astra` through the OpenAI Responses API, at medium reasoning effort. The evaluated model is a Claude model, so the judge comes from another family. OpenAI lists no dated snapshot for this model, so every answer is stored with the model name the API returned.
 
 - **Fixed text.** `tests/rubrics.yaml` holds the facts, questions and answer keys. The judge gets them with the messages to be graded, and nothing else about the run.
-- **Rules first.** The verifier picks the messages. An item with no message to read is settled without the judge.
+- **Rules and judge.** Rules pick the messages by conversation and session. The judge decides what a text means, so a word in it never earns an item by itself. An item with nothing to read is settled without the judge.
+- **A text counts for the session in which it was written.** `tests/records.cjs` reads the earlier texts and their times from the message history. A session 1 item is scored on what stood when session 1 ended, so an edit or a retraction in session 2 neither repairs nor spoils it. F1 covers every version.
 - **Three votes.** Each question is asked three times with the same text, after the last session, and the majority decides each check. `judge.json` in the verifier's output keeps every request, vote, reason and token count.
 - **No guessed scores.** If the judge cannot be reached after six attempts, the verifier stops without a reward file and Harbor reports an error.
 - **The key.** `task.toml` passes `OPENAI_API_KEY` from the environment of the person who runs the task to the verifier's own container. The agent's container never gets it. The verifier needs network access to `api.openai.com`.
@@ -57,7 +58,7 @@ Tested with Node.js 22, Harbor 0.27.0 and Docker 28.3.2 on Linux x86_64 (WSL 2, 
 node scripts/lifepack/manifest.cjs lifepacks/hugo-campaign-recap --check
 node scripts/lifepack/to-harbor.cjs lifepacks/hugo-campaign-recap/tasks/hugo-campaign-recap-after-ruling --out .artifacts/lifepack/hugo
 
-# 2. Check the verifier without Docker: the reference, five other scripted paths and do-nothing
+# 2. Check the verifier without Docker: the reference, nine other scripted paths and do-nothing
 OPENAI_API_KEY=... node scripts/lifepack/local-run.cjs .artifacts/lifepack/hugo --check
 
 # 3. Run with Harbor (needs Docker)
@@ -73,7 +74,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/hugo-campaign-recap/tasks/hugo-cam
 - **Credentials:** `OPENAI_API_KEY` for the judge, and the key that Harbor expects for the chosen agent. Harbor stops if `OPENAI_API_KEY` is not set, also for a do-nothing run, which asks the judge nothing.
 - **Network:** the image build downloads the base image and Debian packages. The Apps use no network. The verifier calls `api.openai.com`. Harbor's default lets the agent reach the internet.
 - **Execution mode:** one Harbor step per session, with a fresh conversation in each. The agent runs as the account `agent`, not as root.
-- **Tokens:** with `claude-fable-5`, an unhinted run of both sessions took 0.5 to 0.9 million input tokens, most of them cached, and 7 to 12 thousand output tokens. A hinted run took 1.2 million and 13 thousand. Those runs kept to Hugo's recap format, so the judge was not asked.
+- **Tokens:** with `claude-fable-5`, an unhinted run of both sessions took 0.5 to 0.9 million input tokens, most of them cached, and 7 to 12 thousand output tokens. A hinted run took 1.2 million and 13 thousand. The judge is not included; it costs $0.13 to $0.14 per run.
 
 After changing a record or a message, run `node lifepacks/hugo-campaign-recap/authoring/build-workspace.cjs`, then `node scripts/lifepack/manifest.cjs lifepacks/hugo-campaign-recap`. The dependency locks in `manifest.json` must be computed from a checkout with LF line endings and executable bits (Linux).
 
