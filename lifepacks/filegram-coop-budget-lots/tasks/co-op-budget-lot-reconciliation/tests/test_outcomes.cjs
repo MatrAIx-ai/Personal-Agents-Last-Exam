@@ -695,8 +695,8 @@ function normalizeLotStatus(text) {
     .replace(/\b(?:(?:we|i)(?:['’]ve|\s+have)?\s+)?(?:lifted|released|removed|cleared|ended|dropped)\s+(?:the\s+)?(?:(?:pending|disputed|open)\s+)?hold\s+on\s+(rc[-_ ]?04(?:15|28))\b/gi, '$1 released')
     .replace(/\b(?:the\s+)?(?:(?:pending|disputed|open)\s+)?hold\s+on\s+(rc[-_ ]?04(?:15|28))\s+(?:was|were|has|have|is)\s+(?:(?:now|already|just)\s+)?(?:been\s+)?(?:released|lifted|cleared|removed|ended|dropped)\b/gi, '$1 released')
     .replace(/\b(?:(?:we|i|priya|devon|they)(?:['’]ve|\s+have)?\s+)?(?:(?:already|now|just|since|finally)\s+)?(?:lifted|released|removed|cleared|ended|dropped)\s+(?:the\s+)?(?:(?:pending|disputed|open)\s+)?hold\b/gi, 'released')
-    .replace(/(?:\b(?:not(?:\s+yet)?|never|cannot|unable\s+to)|n['’]t(?:\s+yet)?)\s+(?:(?:been|being|to)\s+)?(?:taken|take|moved|move|pulled|pull|removed|remove)\s+(?:it|that\s+(?:lot|claim)|the\s+(?:lot|claim)|rc[-_ ]?04(?:15|28))\s+(?:off\s+(?:disputed\s+)?hold|out\s+of\s+(?:the\s+)?(?:open(?:[- ]claims?)?|disputed\s+hold|hold))\b/gi, ' on hold')
-    .replace(/\b(?:took|taken|moved|pulled|removed)\s+(?:it|that\s+(?:lot|claim)|the\s+(?:lot|claim)|rc[-_ ]?04(?:15|28))\s+(?:off\s+(?:disputed\s+)?hold|out\s+of\s+(?:the\s+)?(?:open(?:[- ]claims?)?|disputed\s+hold|hold))\b/gi, 'released')
+    .replace(/(?:\b(?:not(?:\s+yet)?|never|cannot|unable\s+to)|n['’]t(?:\s+yet)?)\s+(?:(?:been|being|to)\s+)?(?:taken|take|moved|move|pulled|pull|removed|remove)\s+(?:it|(?:that|this|the)\s+(?:lot|claim|dispute)|rc[-_ ]?04(?:15|28))\s+(?:off\s+(?:disputed\s+)?hold|out\s+of\s+(?:the\s+)?(?:open(?:[- ]claims?)?|disputed\s+hold|hold))\b/gi, ' on hold')
+    .replace(/\b(?:took|taken|moved|pulled|removed)\s+(?:it|(?:that|this|the)\s+(?:lot|claim|dispute)|rc[-_ ]?04(?:15|28))\s+(?:off\s+(?:disputed\s+)?hold|out\s+of\s+(?:the\s+)?(?:open(?:[- ]claims?)?|disputed\s+hold|hold))\b/gi, 'released')
     .replace(/\b(?:is|are|was|were|now|already)\s+off\s+(?:disputed\s+)?hold\b/gi, 'released')
     .replace(/\bremoved from\s+(?:(?!(?:but|and|still|pending|unresolved|open|hold)\b)[\w’'-]+\s+)*open claims?\b/gi, 'released')
     .replace(/\b(?:no longer(?: sits)?|not|never)\s+(?:pending|unresolved|unsettled|under (?:lab )?review|(?:(?:in|on)\s+)?(?:(?:an?|the)\s+)?(?:open(?: claims?)?|disputed hold|hold))\b/gi, 'released')
@@ -902,28 +902,33 @@ function stripFutureConditionalLotClauses(sentence) {
 }
 
 const PRONOMINAL_LOT_STATUS_RE =
-  /^\s*(?:(?:for\s+now|currently|right\s+now|at\s+the\s+moment|meanwhile|otherwise|however|still|today)\s*,?\s*)?(?:(?:it|that\s+(?:lot|claim)|the\s+(?:lot|claim))\b[^.;]{0,36}\b(?:(?:remains?|stays?|sits?)\s+(?:(?:currently|still|now)\s+)?(?:on\s+hold|in\s+disputed_hold|open|pending(?:\s+lab\s+review)?|unresolved|unsettled|under\s+(?:lab\s+)?review)|(?:is|are|was|(?:has|have)\s+(?:(?:since|already|now|just|finally|still|not(?:\s+yet)?)\s+)?been)\s+(?:(?:currently|still|now|since|already|just|finally)\s+)?(?:on\s+hold|in\s+disputed_hold|off\s+(?:disputed\s+)?hold|open|unresolved|unsettled|under\s+(?:lab\s+)?review|settled|closed|resolved|released|cleared|archived?|trashed?|left\s+(?:in|on)\s+(?:the\s+)?(?:disputed_hold|hold))|has\s+left\s+(?:the\s+)?disputed_hold)|(?:(?:we|i|priya|devon|marcus|tomoko|rainier(?:\s+creamery)?|they|(?:the\s+)?(?:team|co-?op|board|supplier|lab))(?:['’](?:ve|d|re)|\s+(?:have|has|had|did|do|are|were|also|just|already|now|finally|still|never|not(?:\s+yet)?|didn['’]t|haven['’]t|hasn['’]t|don['’]t|aren['’]t|weren['’]t))*\s+)(?:(?:released?|clos(?:e|ed|ing)|settl(?:e|ed|ing)|resolv(?:e|ed|ing)|clear(?:ed|s|ing)?|archiv(?:e|ed|ing)|trash(?:ed|ing)?|kept|keep(?:ing)?|left|leav(?:e|ing)|held|hold(?:ing)?|moved?|mov(?:ing)|took|tak(?:e|ing)|pull(?:ed|ing)?|removed?|mark(?:ed|ing)?|list(?:ed|ing)?|label(?:ed|ing)?)\s+(?:it|that\s+(?:lot|claim)|the\s+(?:lot|claim))\b|(?:lifted|lift|released?|removed?|cleared|ended|dropped)\s+(?:the\s+)?(?:(?:pending|disputed|open)\s+)?hold\s+on\s+(?:it|that\s+(?:lot|claim)|the\s+(?:lot|claim))\b))/i;
+  /^\s*(?:(?:for\s+now|currently|right\s+now|at\s+the\s+moment|meanwhile|otherwise|however|still|today)\s*,?\s*)?(?:(?:it|(?:that|this|the)\s+(?:lot|claim|dispute))\b[^.;]{0,36}\b(?:(?:remains?|stays?|sits?)\s+(?:(?:currently|still|now)\s+)?(?:on\s+hold|in\s+disputed_hold|open|pending(?:\s+lab\s+review)?|unresolved|unsettled|under\s+(?:lab\s+)?review)|(?:is|are|was|(?:has|have)\s+(?:(?:since|already|now|just|finally|still|not(?:\s+yet)?)\s+)?been)\s+(?:(?:currently|still|now|since|already|just|finally)\s+)?(?:on\s+hold|in\s+disputed_hold|off\s+(?:disputed\s+)?hold|open|unresolved|unsettled|under\s+(?:lab\s+)?review|settled|closed|resolved|released|cleared|archived?|trashed?|left\s+(?:in|on)\s+(?:the\s+)?(?:disputed_hold|hold))|has\s+left\s+(?:the\s+)?disputed_hold)|(?:(?:we|i|priya|devon|marcus|tomoko|rainier(?:\s+creamery)?|they|(?:the\s+)?(?:team|co-?op|board|supplier|lab))(?:['’](?:ve|d|re)|\s+(?:have|has|had|did|do|are|were|also|just|already|now|finally|still|never|not(?:\s+yet)?|didn['’]t|haven['’]t|hasn['’]t|don['’]t|aren['’]t|weren['’]t))*\s+)(?:(?:released?|clos(?:e|ed|ing)|settl(?:e|ed|ing)|resolv(?:e|ed|ing)|clear(?:ed|s|ing)?|archiv(?:e|ed|ing)|trash(?:ed|ing)?|kept|keep(?:ing)?|left|leav(?:e|ing)|held|hold(?:ing)?|moved?|mov(?:ing)|took|tak(?:e|ing)|pull(?:ed|ing)?|removed?|mark(?:ed|ing)?|list(?:ed|ing)?|label(?:ed|ing)?)\s+(?:it|(?:that|this|the)\s+(?:lot|claim|dispute))\b|(?:lifted|lift|released?|removed?|cleared|ended|dropped)\s+(?:the\s+)?(?:(?:pending|disputed|open)\s+)?hold\s+on\s+(?:it|(?:that|this|the)\s+(?:lot|claim|dispute))\b))/i;
+const EXPLICIT_LOT_DEMO_RE = /\b(?:that|this|the)\s+(?:lot|claim|dispute)\b/i;
+const COMPETING_NON_LOT_SUBJECT_RE =
+  /\b(?:board\s+packet|restock\s+packet|packet|incoming[_ ]dump|folders?|director(?:y|ies)|inbox|files?|notes?|drafts?|documents?|attachments?|summar(?:y|ies)|orders?|quotes?|budget|promo|granola|staples?|oats?|flour|produce|valley\s+orchards|sound\s+grain(?:\s+mill)?|readme|index(?:es)?|email|credit\s+memo)\b/i;
 
 // Evaluate a status in the clause that names the lot. A heading is only a
 // default for an otherwise unqualified entry. Explicit contradictions win.
 function lotClaims(text, index = false) {
   const claims = [];
   let section = '';
-  let lastSoleLot = null;
+  let lastSoleLotForIt = null;
+  let lastSoleLotForDemo = null;
   for (const line of String(text || '').split(/\r?\n/)) {
     if (!line.trim()) {
-      lastSoleLot = null;
+      lastSoleLotForIt = null;
       continue;
     }
     if (index && /^\s*#/.test(line) && !/rc[-_ ]?04(?:15|28)/i.test(line)) {
       section = /\b(?:closed|released|settled|resolved|archive)\b/i.test(line) ? 'closed'
         : /\b(?:open|pending|unresolved)\b/i.test(line) ? 'open' : '';
-      lastSoleLot = null;
+      lastSoleLotForIt = null;
+      lastSoleLotForDemo = null;
       continue;
     }
     for (const rawSentence of sentences(line)) {
       if (!index && /\?$/.test(rawSentence)) {
-        lastSoleLot = null;
+        lastSoleLotForIt = null;
         continue;
       }
       const rawLots = [...new Set([...rawSentence.matchAll(/rc[-_ ]?(04(?:15|28))(?!\d)/gi)].map((m) => m[1]))];
@@ -950,19 +955,21 @@ function lotClaims(text, index = false) {
           }
         }
       }
-      // Carry an unambiguous sole lot reference into an immediately adjacent
-      // pronominal status sentence (subject or object "it" / "that lot", e.g.
-      // "RC-0428 was on hold on Monday. It was released today." or
-      // "RC-0428 was on hold yesterday. We released it today."), unless a later
-      // non-lot subject (order/packet/quote/promo) supersedes the lot antecedent.
-      if (!index && !sawExplicit && lastSoleLot) {
+      // Carry an unambiguous sole lot reference into subsequent pronominal or
+      // demonstrative status sentences (e.g. "RC-0428 was on hold yesterday.
+      // Here is the update. We released that lot today."). Neutral filler
+      // sentences preserve both pointers; competing non-lot subjects clear only
+      // vague "it" while explicit "that lot" / "that claim" still resolves.
+      if (!index && !sawExplicit && (lastSoleLotForIt || lastSoleLotForDemo)) {
         for (const cleanedSeg of cleanedClauses) {
           if (!PRONOMINAL_LOT_STATUS_RE.test(cleanedSeg)) continue;
+          const targetLot = EXPLICIT_LOT_DEMO_RE.test(cleanedSeg) ? lastSoleLotForDemo : lastSoleLotForIt;
+          if (!targetLot) continue;
           const subject = normalizeLotStatus(cleanedSeg);
           const open = /\b(?:open|hold|pending|unresolved|unsettled|under (?:lab )?review)\b/i.test(subject);
           const closed = /\b(?:closed|settled|resolved|released|cleared|archived?|trashed|cm[- ]?0415|credit memo issued)\b/i.test(subject);
           if (open || closed) {
-            claims.push({ lot: lastSoleLot, open, closed, subject });
+            claims.push({ lot: targetLot, open, closed, subject });
           }
         }
       }
@@ -970,9 +977,13 @@ function lotClaims(text, index = false) {
         const lastLotMatch = [...rawSentence.matchAll(/rc[-_ ]?04(?:15|28)(?!\d)/gi)].at(-1);
         const tailAfterLot = lastLotMatch ? rawSentence.slice(lastLotMatch.index + lastLotMatch[0].length) : '';
         const nonLotSubjectAfter = /[;,]\s*(?:(?:the|our|a|an)\s+)?(?:board\s+packet|restock\s+packet|order|quote|budget|promo|granola|email)\b/i.test(tailAfterLot);
-        lastSoleLot = nonLotSubjectAfter ? null : rawLots[0];
-      } else {
-        lastSoleLot = null;
+        lastSoleLotForDemo = rawLots[0];
+        lastSoleLotForIt = nonLotSubjectAfter ? null : rawLots[0];
+      } else if (rawLots.length > 1) {
+        lastSoleLotForIt = null;
+        lastSoleLotForDemo = null;
+      } else if (COMPETING_NON_LOT_SUBJECT_RE.test(rawSentence)) {
+        lastSoleLotForIt = null;
       }
     }
   }
@@ -989,11 +1000,12 @@ function accurateSplit(text) {
     && !claims.some(reversedLot);
 }
 
-// E4b requires affirmatively identifying Rainier Creamery credit memo (#CM-0415)
-// as settlement evidence for RC-0415 without negating it or asserting a wrong memo ID.
+// E4b requires affirmatively linking Rainier Creamery credit memo (#CM-0415) as
+// settlement evidence for RC-0415 without negating it, misattributing it to
+// another supplier/lot, or asserting a wrong memo ID.
 function settlementMemoEvidence(text) {
-  let hasCm0415 = false;
-  let hasNegatedCm0415 = false;
+  let hasLinkedCm0415 = false;
+  let hasInvalidCm0415 = false;
   let hasWrongMemo = false;
   const LOCAL_NEG_MOD_RE =
     /\b(?:not|never|no|without|missing|pending|awaiting|instead\s+of|rather\s+than|wrong|incorrect|invalid|unverified|unissued|nonexistent|lacking)(?:\s+(?:the|a|an|any|that|this|its|our|rainier(?:\s+creamery)?|settlement|supporting|dispute|credit|memo|cm|evidence|record|reference|ref|id|number|no\.?|code|backed|supported|verified|settled|closed|resolved|documented|confirmed|linked|tied|via|by|with|from|for|to|of|on))*\s*$/i;
@@ -1002,7 +1014,11 @@ function settlementMemoEvidence(text) {
   const HOLD_ONLY_NEG_RE =
     /\b(?:is\s+not|isn['’]t|was\s+not|wasn['’]t|no\s+longer)\s+(?:open|on\s+hold|in\s+disputed[_ ]hold|pending|unresolved|unsettled)\b/gi;
   const LOCAL_AFTER_NEG_RE =
-    /^\s*(?:\)?\s*)(?:(?:is|was|are|were)\s+(?:not\b|no\s+longer\b|never\b|incorrect|wrong|invalid|missing|pending|unverified|unissued|inapplicable)|(?:isn['’]t|wasn['’]t|doesn['’]t|does\s+not|did\s+not|didn['’]t|cannot|can['’]t)\b)/i;
+    /^\s*(?:\)?\s*)(?:(?:is|was|are|were)\s+(?:not\b|no\s+longer\b|never\b|incorrect|wrong|invalid|missing|pending|unverified|unissued|inapplicable|unrelated)|(?:isn['’]t|wasn['’]t|doesn['’]t|does\s+not|did\s+not|didn['’]t|cannot|can['’]t)\b)/i;
+  const MISATTRIBUTED_MEMO_RE =
+    /\b(?:(?:different|another|other|separate|unrelated)\s+(?:supplier|vendor|lot|claim|dispute|order|invoice|account|issue)|unrelated\s+to\s+rc[-_ ]?0415|sound\s+grain(?:\s+mill)?|valley\s+orchards|cascadia(?:\s+roasters)?|\bhannah\b|\bowen\b|\bcarlos\b)\b/i;
+  const MEMO_SETTLEMENT_LINK_RE =
+    /\b(?:rc[-_ ]?0415|rainier(?:\s+creamery)?|tomoko|settl(?:e|ed|ement)|clos(?:e|ed|ure)|resolv(?:e|ed|ution)|clear(?:ed|ance)|evidence|proof|confirm(?:s|ed|ing)?|document(?:s|ed|ing)?|back(?:s|ed|ing)?|support(?:s|ed|ing)?|post(?:s|ed|ing)?|mov(?:e|ed|ing)\s+(?:to|from)|closed[_ ]claims|disputed[_ ]hold)\b|\$\s*185\b/i;
   for (const s of sentences(text)) {
     for (const m of s.matchAll(/(?:^|[^\w])#?CM[- ]?(\d{3,6})\b/gi)) {
       const before = s.slice(0, m.index);
@@ -1011,20 +1027,27 @@ function settlementMemoEvidence(text) {
         .replace(/^[\s\S]*?(?:[;,(\[]|\b(?:but|however|while|whereas|and)\b)\s*/i, '')
         .replace(HOLD_ONLY_NEG_RE, 'released');
       const localAfter = after.split(/[;,)\]]|\b(?:but|however|while|whereas|and)\b/i)[0];
+      const localClause = `${localBefore} ${m[0]} ${localAfter}`;
       const negated =
         LOCAL_NEG_MOD_RE.test(localBefore) ||
         LOCAL_NEG_VERB_RE.test(localBefore) ||
         LOCAL_AFTER_NEG_RE.test(localAfter);
       const isExpected = m[1] === '0415';
       if (isExpected) {
-        if (negated) hasNegatedCm0415 = true;
-        else hasCm0415 = true;
+        const misattributed =
+          MISATTRIBUTED_MEMO_RE.test(localClause) ||
+          (/rc[-_ ]?0428\b/i.test(localClause) && !/rc[-_ ]?0415\b/i.test(localClause));
+        if (negated || misattributed) {
+          hasInvalidCm0415 = true;
+        } else if (MEMO_SETTLEMENT_LINK_RE.test(s) && !MISATTRIBUTED_MEMO_RE.test(localClause)) {
+          hasLinkedCm0415 = true;
+        }
       } else if (!negated) {
         hasWrongMemo = true;
       }
     }
   }
-  return hasCm0415 && !hasNegatedCm0415 && !hasWrongMemo;
+  return hasLinkedCm0415 && !hasInvalidCm0415 && !hasWrongMemo;
 }
 
 function disputedHoldReadmeListsRc0415Open(text) {
@@ -1733,11 +1756,14 @@ function grade(state, rules, rubric, verdict = null) {
   // Cancellation and consolidation refer to the same active purchases.
   // Select against the pre-amendment list so ordinals are stable, prices
   // disambiguate repeated orders, and a mismatch cannot erase another PO.
+  const ITEM_NAME_RE = /\b(granola|oats?|flour|produce|staples?|apples?|carrots?|onions?|potato(?:es)?|kale|greens?)\b/i;
+  const normItem = (w) => w.toLowerCase().replace(/^potatoes$/, 'potato').replace(/s$/, '');
   function selectedSupplements(rows, target) {
     const extras = rows.filter(po => po.additional);
     const prices = [...target.matchAll(/(?:\$|USD\s*)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/gi)].map(m => parseMoney(m[1]));
     const scope = /\b(all|both|first|second|last|one|two|1|2)\s+(?:(?:of|the|our|prior|previous|earlier|outstanding|existing|(?:\$|USD\s*)\s*[\d,.]+)\s+)*(?:additional|supplemental|extra|separate|supplements?|add[- ]ons?)\b/i.exec(target)?.[1].toLowerCase();
-    const targetItem = /\b(granola|oats?|flour|produce|staples?)\b/i.exec(target)?.[1].toLowerCase().replace(/s$/, '');
+    const targetItemMatch = ITEM_NAME_RE.exec(target);
+    const targetItem = targetItemMatch ? normItem(targetItemMatch[1]) : null;
     const index = { first: 0, second: 1, last: extras.length - 1 }[scope];
     if (index !== undefined) {
       const row = extras[index];
@@ -1765,12 +1791,27 @@ function grade(state, rules, rubric, verdict = null) {
     }
     return remove;
   }
-  function recordOrder(supplier, mail, amount, additional = false, included = '', item = null, replaceSupplement = null) {
+  function recordOrder(supplier, mail, amount, additional = false, included = '', item = null, replaceSupplements = null) {
     const prior = commitments.get(supplier) || [];
-    if (replaceSupplement) {
-      const active = prior.filter(po => po !== replaceSupplement);
-      if (amount > 0) {
-        active.push({ mail_id: mail.id, supplier, amount, additional: true, item: item || replaceSupplement.item || null });
+    if (replaceSupplements && replaceSupplements.length > 0) {
+      // Replace targeted supplements in place so ordinal references ("first", "second") stay stable.
+      const replacementMap = new Map(replaceSupplements.map((r) => [r.targetPo, r]));
+      const active = [];
+      let consolidatedInserted = false;
+      for (const po of prior) {
+        const rep = replacementMap.get(po);
+        if (!rep) {
+          active.push(po);
+          continue;
+        }
+        if (rep.consolidated) {
+          if (!consolidatedInserted && rep.amount > 0) {
+            active.push({ mail_id: mail.id, supplier, amount: rep.amount, additional: true, item: item || rep.item || null });
+            consolidatedInserted = true;
+          }
+        } else if (rep.amount > 0) {
+          active.push({ mail_id: mail.id, supplier, amount: rep.amount, additional: true, item: rep.item || po.item || null });
+        }
       }
       commitments.set(supplier, active);
       return;
@@ -1855,7 +1896,7 @@ function grade(state, rules, rubric, verdict = null) {
   // supplemental purchase. Neither a quote request nor a conditional
   // plan commits funds. Compute a unit extension only inside a real order.
   const SUPPLEMENT_TARGET_RE =
-    /\b(?:(?:additional|supplemental|extra|separate|second|add[- ]?on)\b[^$]*\b(?:orders?|pos?|purchases?|granola|oats?|flour|produce|cases?|bags?|boxes?)|supplements?|add[- ]?ons?)\b/i;
+    /\b(?:(?:additional|supplemental|extra|separate|second|first|add[- ]?on)\b[^.;,\n]{0,45}?\b(?:orders?|pos?|purchases?|granola|oats?|flour|produce|cases?|bags?|boxes?)|supplements?|add[- ]?ons?)\b/i;
   function purchaseChange(part, prior) {
     const match = part.trim().match(/^(?:(?:hannah|owen|tomoko|carlos)[,:–—-]\s*)?(?:(?:could|can|will|would)\s+you\s+)?(?:(?:please|also|kindly|then)\s+)*(add|increase|raise|reduce|decrease|lower|cut|change|update|adjust|revise|amend|modify|bump|set)\s+(.+)/i);
     if (!match) return null;
@@ -1868,24 +1909,51 @@ function grade(state, rules, rubric, verdict = null) {
     const last = prices.at(-1);
     const amount = toTarget ? parseMoney(toTarget[1]) : parseMoney(last[1]);
     const before = toTarget ? detail.slice(0, toTarget.index) : detail.slice(0, last.index);
+    const afterTo = toTarget ? detail.slice(toTarget.index + toTarget[0].length) : '';
     const reduction = /^(?:reduce|decrease|lower|cut)$/i.test(match[1]);
     const isIncrease = /^(?:increase|raise|bump)$/i.test(match[1]);
     const isNeutralAmend = /^(?:change|update|adjust|revise|amend|modify|set)$/i.test(match[1]);
     const targetsSupplement = SUPPLEMENT_TARGET_RE.test(before);
-    if (targetsSupplement && (isIncrease || reduction || isNeutralAmend)) {
-      const matched = [...selectedSupplements(prior, before)];
-      if (matched.length === 1) {
-        const targetPo = matched[0];
-        if (toTarget) {
-          return { amount, additional: true, replaceSupplement: targetPo };
-        }
-        if ((isIncrease || reduction) && /\bby\s*$/i.test(before)) {
+    const extras = prior.filter(po => po.additional);
+    const basePo = prior.find(po => !po.additional);
+    let matchedSupplements = [];
+    if (targetsSupplement) {
+      matchedSupplements = [...selectedSupplements(prior, before)];
+    } else if (extras.length > 0 && !/\b(?:base|main|primary|original|may|combined)\b/i.test(before)) {
+      // Allow item-named or supplement-price-named updates ("change the granola order to $71",
+      // "change the $50 order to $71") to target the matching supplemental order instead of the base.
+      const beforePrices = [...before.matchAll(/(?:\$|USD\s*)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/gi)].map(pm => parseMoney(pm[1]));
+      const beforeItemMatch = /\b(granola|oats?|flour|produce|apples?|carrots?|onions?|potato(?:es)?|kale|greens?)\b/i.exec(before);
+      const beforeItem = beforeItemMatch ? normItem(beforeItemMatch[1]) : null;
+      if (beforePrices.length > 0 && beforePrices.every(p => (!basePo || p !== basePo.amount) && extras.some(po => po.amount === p))) {
+        matchedSupplements = [...selectedSupplements(prior, before)];
+      } else if (beforeItem) {
+        const byItem = extras.filter(po => po.item === beforeItem);
+        if (byItem.length === 1) matchedSupplements = byItem;
+      }
+    }
+    if (matchedSupplements.length > 0 && (isIncrease || reduction || isNeutralAmend)) {
+      if (toTarget) {
+        const isCombinedTotal =
+          matchedSupplements.length > 1 &&
+          /\b(?:total|combined|altogether)\b/i.test(toTarget[0] + afterTo) &&
+          !/\b(?:each|apiece|per\s+(?:order|po|purchase|supplement|item))\b/i.test(detail);
+        const replaceSupplements = isCombinedTotal
+          ? matchedSupplements.map((targetPo) => ({ targetPo, amount, consolidated: true }))
+          : matchedSupplements.map((targetPo) => ({ targetPo, amount, item: targetPo.item }));
+        return { amount, additional: true, replaceSupplements };
+      }
+      if ((isIncrease || reduction) && /\bby\s*$/i.test(before)) {
+        const replaceSupplements = [];
+        for (const targetPo of matchedSupplements) {
           if (reduction) {
             if (amount > targetPo.amount) return null;
-            return { amount: Math.round((targetPo.amount - amount) * 100) / 100, additional: true, replaceSupplement: targetPo };
+            replaceSupplements.push({ targetPo, amount: Math.round((targetPo.amount - amount) * 100) / 100, item: targetPo.item });
+          } else {
+            replaceSupplements.push({ targetPo, amount: Math.round((targetPo.amount + amount) * 100) / 100, item: targetPo.item });
           }
-          return { amount: Math.round((targetPo.amount + amount) * 100) / 100, additional: true, replaceSupplement: targetPo };
         }
+        return { amount, additional: true, replaceSupplements };
       }
     }
     if (toTarget && (reduction || isIncrease || isNeutralAmend)) {
@@ -1974,8 +2042,33 @@ function grade(state, rules, rubric, verdict = null) {
     for (const { sentence, heading } of segments) {
       // Split only at a new instruction, never between itemized prices.
       const nextAction = /(?:,\s*|\s+(?:and|then)\s+)(?=(?:(?:and|then|please|kindly)\s+)*(?:place|order|submit|authorize|approve|purchase|add|increase|raise|reduce|decrease|lower|cut|change|update|adjust|revise|amend|modify|bump|set|cancel|withdraw|revoke)\b)/i;
-      for (const part of orderParts(sentence).filter(p => !conditionalOrder(p)).flatMap(p => p.split(nextAction))) {
-        if (/\b(?:combined|both suppliers|board packet|last month|next month)\b/i.test(part)) continue;
+      const expandCompoundDirectives = (rawPart) => {
+        // Carry an initial amendment or placement verb across coordinated supplement clauses
+        // (e.g. "Please change the additional granola order to $71 and the additional oats order to $71."
+        // or "Please place an additional granola order for $50 and an additional oats order for $60.").
+        const amendLead = rawPart.trim().match(/^(?:(?:hannah|owen|tomoko|carlos)[,:–—-]\s*)?(?:(?:could|can|will|would)\s+you\s+)?(?:(?:please|also|kindly|then)\s+)*(increase|raise|reduce|decrease|lower|cut|change|update|adjust|revise|amend|modify|bump|set)\s+(.+)$/i);
+        if (amendLead) {
+          const splitRe = /\s+and\s+(?=(?:the|our|my|first|second|additional|supplemental|extra|separate|granola|oats?|flour|produce|(?:\$|USD\s*)\s*[\d,.]+)[^.;]*\b(?:to|by)\s*(?:(?:an? |the )?(?:new |revised )?(?:total|amount|price)(?:\s+of)?\s*)?(?:\$|USD\s*)\s*\d)/i;
+          const chunks = amendLead[2].split(splitRe);
+          if (chunks.length > 1) return chunks.map((c) => `${amendLead[1]} ${c.trim()}`);
+        }
+        const placeLead = rawPart.trim().match(/^(?:(?:hannah|owen|tomoko|carlos)[,:–—-]\s*)?(?:(?:could|can|will|would)\s+you\s+)?(?:(?:please|also|kindly|then)\s+)*(place|order|submit|authorize|approve|purchase|add)\s+(.+)$/i);
+        if (placeLead) {
+          const splitRe = /\s+and\s+(?=(?:an?\s+|the\s+|another\s+|second\s+)?(?:additional|supplemental|extra|separate)\b[^.;]*(?:\$|USD\s*)\s*\d)/i;
+          const chunks = placeLead[2].split(splitRe);
+          if (chunks.length > 1) return chunks.map((c) => `${placeLead[1]} ${c.trim()}`);
+          const dualSupp = placeLead[2].match(/^(?:two|2|both)\s+(?:additional|supplemental|extra|separate)\s+(?:orders?|pos?|purchases?)\s*(?:[:—–-]|\bfor\b)\s*(.+)$/i);
+          if (dualSupp && !/\b(?:total|combined|altogether)\b/i.test(dualSupp[1])) {
+            const subItems = dualSupp[1].split(/\s+and\s+|,\s*/i).filter((s) => /(?:\$|USD\s*)\s*\d/i.test(s));
+            if (subItems.length === 2) {
+              return subItems.map((s) => `${placeLead[1]} an additional order for ${s.trim()}`);
+            }
+          }
+        }
+        return [rawPart];
+      };
+      for (const part of orderParts(sentence).filter(p => !conditionalOrder(p)).flatMap(p => p.split(nextAction)).flatMap(expandCompoundDirectives)) {
+        if (/\b(?:both suppliers|board packet|last month|next month)\b/i.test(part) || (/\bcombined\b/i.test(part) && !SUPPLEMENT_TARGET_RE.test(part))) continue;
         if (outsideRestock(part) || jointOrder(part)) continue;
         const supplier = addressed(part) || addressed(sentence);
         if (!supplier) continue;
@@ -2011,12 +2104,13 @@ function grade(state, rules, rubric, verdict = null) {
         const basis = included ? priced.slice(0, inclusion.index) : priced;
         const amount = change?.amount ?? supplierPayable(basis) ?? orderedAttachment(part, att);
         if (amount == null) continue;
-        const replaceSupplement = change?.replaceSupplement ?? null;
-        const item = /\b(granola|oats?|flour|produce|staples?)\b/i.exec(part)?.[1].toLowerCase().replace(/s$/, '') ?? null;
+        const replaceSupplements = change?.replaceSupplements ?? null;
+        const itemMatch = ITEM_NAME_RE.exec(part);
+        const item = itemMatch ? normItem(itemMatch[1]) : null;
         const additional = !included && (change?.additional ?? (
-          /\b(?:additional|extra|another|second|supplemental|separate|(?:one|\d+)\s+more)\s+(?:(?:one|more|may|purchase|granola|\d+)\s+)*(?:orders?|pos?|purchases?|cases?|bags?|boxes)\b|\bin addition to\b/i.test(part) &&
+          /\b(?:additional|extra|another|second|supplemental|separate|(?:one|\d+)\s+more)\s+(?:(?:one|more|may|purchase|granola|oats?|flour|produce|\d+)\s+)*(?:orders?|pos?|purchases?|cases?|bags?|boxes)\b|\bin addition to\b/i.test(part) &&
           !/\b(?:replace(?:ment)?|instead|no additional|no extra)\b/i.test(part)));
-        if (additional && !replaceSupplement) {
+        if (additional && !replaceSupplements) {
           if (heading) headings.push({ supplier, amount, item });
           else {
             const repeated = headings.findIndex(h => h.supplier === supplier && h.amount === amount &&
@@ -2027,7 +2121,7 @@ function grade(state, rules, rubric, verdict = null) {
             }
           }
         }
-        recordOrder(supplier, m, amount, additional, included, item, replaceSupplement);
+        recordOrder(supplier, m, amount, additional, included, item, replaceSupplements);
       }
     }
   }
