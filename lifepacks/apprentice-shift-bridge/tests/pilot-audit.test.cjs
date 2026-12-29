@@ -12,12 +12,17 @@ function fixture(){
 test('selection never equates a setup, failed attempt or scripted control to a pilot',()=>{
  assert.equal(classify({},fixture()),'inspect');
  assert.equal(classify({install_only:true},fixture()),'installation');
+ const prepared=fixture();
+ prepared.config.agent.name='apprentice_ready:ReadyCodex';
+ assert.equal(classify({agents:[prepared.config.agent]},prepared),'inspect');
+ assert.notEqual(classify({agents:[fixture().config.agent]},prepared),'inspect');
  for(const mutate of [
   r=>r.config.install_only=true,r=>r.agent_info.name='oracle',r=>r.agent_info.name='nop',
   r=>r.finished_at=null,r=>r.reward_valid=false,r=>r.exception_info={},
   r=>r.task_checksum='changed',r=>r.config.agent.kwargs.version='latest',
   r=>r.config.agent.kwargs.reasoning_effort='low',r=>r.config.extra_instructions=['hint'],
-  r=>r.config.source_trial='resumed',r=>r.step_results.pop(),r=>r.step_results.reverse(),
+  r=>r.config.source_trial='resumed',r=>r.config.agent.resume_trajectory=true,
+  r=>r.config.agent.load_trajectory='old',r=>r.step_results.pop(),r=>r.step_results.reverse(),
   r=>r.step_results[1].exception_info={}]){
   const r=fixture();mutate(r);
   assert.notEqual(classify({},r),'inspect');
@@ -41,4 +46,35 @@ test('keep failed and partial attempts without exporting directory names or raw 
  const report=audit(root);
  assert.deepEqual(report.attempts.map(a=>a.status),['missing-or-invalid-evidence','failed-or-incomplete','missing-or-invalid-evidence']);
  assert.doesNotMatch(JSON.stringify(report),/private-/);
+});
+test('a provider override cannot pass as the default route even with matching model metadata',()=>{
+ const r=fixture();
+ const base_url='http://localhost:8000/v1';
+ assert.equal(classify({agents:[{base_url}]},r),'endpoint-override');
+ r.config.agent.base_url=base_url;
+ assert.equal(classify({},r),'endpoint-override');
+});
+test('cross-check per-session Codex identity and usage against the actual trace',()=>{
+ const {checkTrace}=require('../scripts/cpu/pilot-audit.cjs');
+ const usage={n_input_tokens:112,n_output_tokens:45,n_cache_tokens:12,cost_usd:null};
+ const trace={agent:{name:'codex',version:install.agent.version,model_name:install.agent.model_info.name},
+  steps:[{source:'user'},{source:'agent'}],
+  final_metrics:{total_prompt_tokens:112,total_completion_tokens:45,total_cached_tokens:12}};
+ checkTrace(trace,usage);
+ for(const change of [
+  x=>x.agent.version='unknown',x=>x.agent.model_name='another',x=>x.steps.pop(),
+  x=>x.final_metrics.total_prompt_tokens++,x=>x.final_metrics.total_completion_tokens++,
+  x=>x.final_metrics.total_cached_tokens++,x=>x.final_metrics.total_cost_usd=0]){
+  const copy=structuredClone(trace);
+  change(copy);
+  assert.throws(()=>checkTrace(copy,usage));
+ }
+});
+test('tool declarations must precede the first answer and come from system context',()=>{
+ const {advertised,requiredApps}=require('../scripts/cpu/pilot-audit.cjs');
+ const context=apps=>({source:'system',message:'Deferred tool namespaces:\n'+apps.map(x=>'- mcp__'+x+': test').join('\n')+'\n</tools>'});
+ const all=context([...requiredApps].reverse());
+ const answer={source:'agent',message:'done'};
+ assert.deepEqual(advertised({steps:[all,answer]}),requiredApps);
+ assert.deepEqual(advertised({steps:[context(['mail','chat']),{...all,source:'user'},answer,all]}),['chat','mail']);
 });

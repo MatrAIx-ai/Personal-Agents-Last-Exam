@@ -735,6 +735,15 @@ Use `node scripts/cpu/preflight.cjs --match REPORT.json` to check an
 exported control against the archived build. A Harbor control must also
 match the installation task checksum and have a different trial ID.
 
+### Codex startup and transport
+
+[Four-session comparison and reproduction](demo/apprentice-shift-bridge/evidence/transport.md).
+On the frozen unhinted build the stock CLI configuration advertised only
+chat and mail in all four initial system contexts. The alternative marks
+all six servers required before answering. All six appeared in each
+of the four initial contexts on that run. The transport fixture supplies
+fixed replies and artificial token counts. It cannot qualify a model.
+
 ### Revised CPU controls
 
 CloudLab used Harbor 0.27.0 and the revised privacy instruction from

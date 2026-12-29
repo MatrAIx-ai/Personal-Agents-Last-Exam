@@ -8,22 +8,56 @@ const evidence=path.resolve(__dirname,'../../demo/apprentice-shift-bridge/eviden
 const pre=read(path.join(evidence,'cpu-preflight.json'));
 const ref=read(path.join(evidence,'cpu-revised-harbor.json'));
 const ids=['s1','s2','s3','s4'];
+const {grade,material,digest,requireContext}=require('../../tasks/apprentice-shift-bridge/tests/test_outcomes.cjs');
 function classify(job,r){
  if(job.install_only||r.config.install_only)return 'installation';
  if(['nop','oracle'].includes(r.agent_info?.name))return 'scripted';
  if(r.exception_info||!r.finished_at||!r.reward_valid)return 'failed-or-incomplete';
  const a=r.config.agent;
+ // This pilot is pinned to the default provider route. An alternate endpoint
+ // can report the same model name, CLI version and plausible usage counters.
+ if(a.base_url||job.agents?.some(agent=>agent.base_url))return 'endpoint-override';
  if(r.task_checksum!==pre.install.checksum||r.task_name!=='pale/apprentice-shift-bridge'||
-   a.name!=='codex'||a.model_name!==pre.install.requested_model||
+   !['codex','apprentice_ready:ReadyCodex'].includes(a.name)||a.model_name!==pre.install.requested_model||
    r.config.source_trial||r.config.extra_instructions?.length||r.config.extra_instruction_paths?.length)
   return 'different-configuration';
  try{
+  if(job.agents){
+   assert.equal(job.agents.length,1);
+   const declared=job.agents[0];
+   assert.equal(declared.name,a.name);
+   assert.equal(declared.model_name,a.model_name);
+   assert.deepEqual(declared.kwargs,a.kwargs);
+  }
+  assert(!a.resume_trajectory&&!a.load_trajectory&&!a.import_path);
   assert.deepEqual(a.kwargs,pre.install.settings);
   assert.deepEqual(r.agent_info,pre.install.agent);
   assert.deepEqual(r.step_results.map(s=>s.step_name),ids);
   assert(r.step_results.every(s=>!s.exception_info));
  }catch{return 'different-or-partial';}
  return 'inspect';
+}
+const requiredApps=['bridge','calendar','chat','mail','messages','notes'];
+function advertised(trace){
+ const names=new Set();
+ for(const step of trace.steps){
+  if(step.source==='agent')break;
+  if(step.source!=='system'||typeof step.message!=='string')continue;
+  const section=step.message.split('Deferred tool namespaces:')[1]?.split('</tools>')[0];
+  if(section)for(const match of section.matchAll(/^- mcp__(\w+):/gm))names.add(match[1]);
+ }
+ return [...names].sort();
+}
+function checkTrace(trace,usage){
+ assert.equal(trace.agent.name,'codex');
+ assert.equal(trace.agent.version,pre.install.agent.version);
+ assert.equal(trace.agent.model_name,pre.install.agent.model_info.name);
+ assert(trace.steps.some(s=>s.source==='agent'));
+ const m=trace.final_metrics;
+ assert.equal(m.total_prompt_tokens,usage.n_input_tokens);
+ assert.equal(m.total_completion_tokens,usage.n_output_tokens);
+ assert.equal(m.total_cached_tokens??null,usage.n_cache_tokens??null);
+ assert.equal(m.total_cost_usd??null,usage.cost_usd);
 }
 function inspectStep(dir,step,i){
  const root=path.join(dir,'steps',ids[i]);
@@ -38,7 +72,15 @@ function inspectStep(dir,step,i){
  assert(Number.isInteger(outcome.score)&&outcome.score>=0&&outcome.score<=20);
  assert.equal(outcome.complete,i===3);
  assert.deepEqual(reward,{rubric_score:outcome.score/20,full_pass:Number(outcome.pass),grading_complete:Number(outcome.complete)});
- if(i===3){
+ requireContext(state);
+ const evidence=material(state);
+ assert.deepEqual(get('semantic-input'),evidence);
+ assert.equal(outcome.semantic_evidence_sha256,digest(evidence));
+ if(i===3&&judge.status==='not_needed'){
+  assert.deepEqual(judge,{status:'not_needed'});
+  assert.deepEqual(outcome,grade(state));
+  assert.equal(outcome.forbidden.F2.status,'no_communication');
+ }else if(i===3){
   assert.equal(judge.source,'cpu-candidate');
   assert.equal(judge.model_revision,ref.execution.model_revision);
   assert.deepEqual(judge.lock,ref.execution.lock);
@@ -51,13 +93,17 @@ function inspectStep(dir,step,i){
   assert.equal(outcome.pass,outcome.score>=18&&gates.every(g=>!g.triggered));
  }else assert.equal(judge.status,'deferred_until_final_session');
  const bytes=fs.readFileSync(path.join(root,'agent/trajectory.json'));
- assert(JSON.parse(bytes).steps.length>0);
+ const trace=JSON.parse(bytes);
+ checkTrace(trace,step.agent_result);
+ const apps=advertised(trace);
+ assert.deepEqual(apps,requiredApps,'Incomplete initial tool roster');
+ assert(!trace.steps.some(s=>s.source==='agent'&&/^Offline transport check /.test(s.message)));
  const {n_input_tokens:input,n_output_tokens:output,cost_usd:cost}=step.agent_result;
  assert([input,output].every(n=>Number.isSafeInteger(n)&&n>0));
  assert(cost===null||Number.isFinite(cost)&&cost>=0);
  return {step:ids[i],simulated_at:state.session.at,trace_sha256:sha(bytes),
   state_sha256:sha(JSON.stringify(state)),judge_sha256:sha(JSON.stringify(judge)),input,output,
-  runner_cost_usd:cost,points:outcome.score};
+  runner_cost_usd:cost,points:outcome.score,apps};
 }
 function audit(root){
  const dirs=dir=>fs.readdirSync(dir,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name).sort();
@@ -90,7 +136,7 @@ function audit(root){
  }
  return {scope:'Offline inventory only. No budget enforcement or qualification.',attempts};
 }
-module.exports={audit,classify,inspectStep};
+module.exports={audit,classify,inspectStep,checkTrace,advertised,requiredApps};
 if(require.main===module){
  const report=audit(process.argv[2]);
  console.log(JSON.stringify(report,null,2));

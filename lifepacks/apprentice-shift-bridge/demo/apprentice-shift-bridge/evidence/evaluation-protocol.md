@@ -37,6 +37,13 @@ are code/configuration inspection, not live provider compatibility evidence.
 
 ## Offline pilot inventory
 
+The [fixed-response startup comparison](transport.md) exercises the Codex
+CLI with no evaluated model. Before a funded pilot, review the startup
+policy with maintainers. The default adapter omitted some App names from
+the first system context. Keep the approved startup policy identical for
+all runs, including the guided run. Never carry the fixture endpoint or
+its dummy key into the pilot.
+
 From the LifePack directory run
 `node scripts/cpu/pilot-audit.cjs "$pilot_jobs"` against a dedicated Harbor
 jobs directory for the unhinted CPU build. The checker reads the trial
@@ -51,6 +58,13 @@ The checker compares the task checksum with the recorded installation,
 the four session clocks and snapshots with verifier inputs, and final
 scoring with the recorded judge identity and gates. It requires distinct
 trajectory files and positive input and output token counts per step.
+It checks each initial system tool list, compares ATIF identity, cost and
+usage with the Harbor records, and rejects explicit endpoint overrides.
+This is conservative. A change in how the CLI advertises tools or an
+authorized billing proxy needs separate review. An App name alone does
+not prove tool execution. The no-communication exception requires an
+exact offline regrade from the saved state. A missing judgment on actual
+outgoing communication still fails the check.
 The strongest result is a request for manual provider and trace review.
 Inspect actual tool use, prompts, provider revision, randomization and
 billing independently. Harbor may estimate costs or leave them unknown.
