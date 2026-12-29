@@ -37,7 +37,7 @@ Every Belltower page is a state of the one page at `http://127.0.0.1:4318/`, rea
 
 ## What was measured, and how
 
-- **App.** `belltower` 1.0.0; package digest without `evidence/` `c120e00ac14d1ccbcc4ef49591f838cbb57cc30c332a4deda8baed2460f82b3a`, the same package as the evidence sequences.
+- **App.** `belltower` 1.0.0; package digest without `evidence/` `c120e00ac14d1ccbcc4ef49591f838cbb57cc30c332a4deda8baed2460f82b3a`, the package of 3 December 2026. What the measured pages are made of (`gui/`, `src/`, the schemas, the records of the real-world sample and the public runtime) is byte for byte the same in the current package, and every evidence picture on the fixture and on the real-world sample is the same as then, so the measurement stands for it.
 - **Host.** The public runtime 1.6.0 Web Host (`runtime/web/server.cjs`) of `main` 4d815e7 on loopback, started with `node apps/belltower/examples/web.cjs --runtime runtime --port 4318 --dataset real-sample`, which serves a copy of the package on the real-world sample.
 - **Run and account:** sandbox profile, `datasets/real-sample` loaded by Infra at its clock 2026-03-27T09:00:00-04:00, account `belltower-dana`, time zone America/New_York; browser time zone America/New_York. Each state is reached in a fresh browser session; none of them writes anything.
 - **Belltower's browser.** Google Chrome for Testing 153.0.8010.12, headless, through Python Playwright 1.63.0 (`channel="chrome"`); device scale 1; the phone run is a touch window (`is_mobile`, `has_touch`), and the App lays its pages out by the window's width.

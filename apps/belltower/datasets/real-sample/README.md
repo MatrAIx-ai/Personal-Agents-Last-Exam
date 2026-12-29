@@ -65,7 +65,7 @@ The pages print each photograph with its caption from the story and the credit "
 ## What was left out
 
 - Wikinews: the article paragraphs as rendered at each revision; the dateline, the photo captions (kept as the revisions' media captions), the gallery and the Sources list are left out. Interview speaker labels such as ((Jeffrey Katz)) are kept as published.
-- Federal Register: verbatim excerpts. For the drawbridge rule, SUMMARY, DATES and the amended text of 33 CFR 117.391; for the Navy Pier notice, the docket line, SUMMARY and the first paragraph of SUPPLEMENTARY INFORMATION. The effective periods are taken from the DATES sections. The Federal Register gives a publication date and no time, so a revision is published at 00:00 Eastern on that date.
+- Federal Register: verbatim excerpts. For the drawbridge rule, SUMMARY, DATES and the amended text of 33 CFR 117.391; for the Navy Pier notice, the docket line, SUMMARY and the first paragraph of SUPPLEMENTARY INFORMATION. The two correction documents print only what they correct: revision 2 is the first text with that correction applied, and the correction's own words are the revision's note. The effective periods are taken from the DATES sections. The Federal Register gives a publication date and no time, so a revision is published at 00:00 Eastern on that date.
 - Photographs: the 960 px rendition, re-encoded as JPEG at quality 84.
 
 ## Early start: a correction is not visible before it arrives

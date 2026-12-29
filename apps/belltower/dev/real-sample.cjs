@@ -133,10 +133,17 @@ function catalog(list) {
   };
 }
 
-// The package dataset declaration keeps its first source (the authored fixture) and lists the photos after it.
-function packageDataset(list) {
+// The package dataset declaration keeps its first source (the authored fixture), then lists the texts of the real
+// items of both datasets (the repository's real-data check reads the sources of evidence/data/labels.json here), as
+// dev/dataset.cjs and this script declare them, and the photos after them.
+const TEXTS = { 'full-window': /^belltower-full-window-(federal-register|wikinews|summaries)$/, 'real-sample': /^federal-register-/ };
+function packageDataset(list, sample) {
   const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'contribution/dataset.json'), 'utf8'));
-  d.sources = [d.sources[0], ...list.map(photoSource)];
+  const full = JSON.parse(fs.readFileSync(path.join(ROOT, 'datasets/full-window/dataset.json'), 'utf8'));
+  // The summaries come from 89 pages of many publishers: the source names the package file that lists their addresses.
+  const texts = [...full.sources.filter(x => TEXTS['full-window'].test(x.source_id)), ...sample.sources.filter(x => TEXTS['real-sample'].test(x.source_id))]
+    .map(x => (x.uri ? x : { ...x, uri: 'datasets/full-window/collected.json' }));
+  d.sources = [d.sources[0], ...texts, ...list.map(photoSource)];
   d.expected_counts = { ...d.expected_counts, assets: list.length };
   return d;
 }
@@ -168,7 +175,7 @@ function datasetJson(data, seedText, list) {
     ],
     transformations: [
       'Wikinews: the article paragraphs as rendered at each revision; the dateline, the photo captions (kept as the revisions\' media captions), the gallery and the Sources list are left out. Interview speaker labels such as ((Jeffrey Katz)) are kept as published.',
-      'Federal Register: verbatim excerpts. For the drawbridge rule, SUMMARY, DATES and the amended text of 33 CFR 117.391; for the Navy Pier notice, the docket line, SUMMARY and the first paragraph of SUPPLEMENTARY INFORMATION. The effective periods are taken from the DATES sections. The Federal Register gives a publication date and no time, so a revision is published at 00:00 Eastern on that date.',
+      'Federal Register: verbatim excerpts. For the drawbridge rule, SUMMARY, DATES and the amended text of 33 CFR 117.391; for the Navy Pier notice, the docket line, SUMMARY and the first paragraph of SUPPLEMENTARY INFORMATION. The two correction documents print only what they correct: revision 2 is the first text with that correction applied, and the correction\'s own words are the revision\'s note. The effective periods are taken from the DATES sections. The Federal Register gives a publication date and no time, so a revision is published at 00:00 Eastern on that date.',
       'Photographs: the 960 px rendition, re-encoded as JPEG at quality 84.',
       'None after the replay: seed.json is the App state exactly as the replay leaves it, written as compact JSON (sha256 ' + sha(seedText) + ').',
     ],
@@ -220,7 +227,7 @@ function files() {
   const full = replay(CLOCK), early = replay(EARLY), list = photos();
   const seedText = compact(full.data), dataset = datasetJson(full.data, seedText, list);
   if (!datasetValid(dataset)) throw new Error('dataset.json does not match the dataset contract');
-  const every = allPhotos(), cat = catalog(every), pkg = packageDataset(every);
+  const every = allPhotos(), cat = catalog(every), pkg = packageDataset(every, dataset);
   if (!catalogValid(cat)) throw new Error('assets.catalog.json does not match the asset catalog contract');
   if (!datasetValid(pkg)) throw new Error('contribution/dataset.json does not match the dataset contract');
   return {

@@ -665,7 +665,7 @@ const GROUPS = {
   wikinews: { source_id: 'belltower-full-window-wikinews', publisher: 'Wikinews', license: 'CC-BY-4.0', uri: 'https://en.wikinews.org/',
     method: 'MediaWiki API: the date categories of 2025 and 2026, then action=parse of the publishing revision of each chosen article (two articles reused from datasets/real-sample with all their revisions)' },
   summaries: { source_id: 'belltower-full-window-summaries', publisher: 'Belltower', license: 'MIT', uri: null,
-    method: 'web search for dated local news of each month; the headline, date, place and link are the publisher\'s (11 headlines rechecked on the page); the summary is written for Belltower' },
+    method: 'web search for dated local news of each month; the headline, date, place and link are the publisher\'s, and the summary is written for Belltower. On 29 December 2026 every item was compared with a saved copy of its page: headline, publication time, publisher and the facts of the summary (evidence/data/pages.json)' },
 };
 function datasetJson(data, seedText, targets, stats) {
   const R = stats.real_items, items = REAL.items, docs = REAL.documents;

@@ -4,7 +4,7 @@ Two years of news and public notices, **1 January 2025 to 31 December 2026**, an
 
 | File | What it is |
 | --- | --- |
-| `seed.json` | The App seed, as Infra passes it to `env.load_seed` (compact JSON, 1,223,836 bytes). |
+| `seed.json` | The App seed, as Infra passes it to `env.load_seed` (compact JSON, 1,223,893 bytes). |
 | `clock.json` | The dataset clock, `2026-12-31T20:00:00-06:00`: pass it as `virtual_now` with the seed. |
 | `dataset.json` | Provenance in the `pale.dataset.v1` contract: the generator, the three groups of real items, the twelve photographs, and the resulting counts. |
 | `collected.json` | The real items as collected: their publishers and places, the link of every document, the photographs with their sources, licences and credits, and the items as they go into the seed. |
@@ -37,7 +37,7 @@ Infra loads it like any Task history: `env.load_seed` with `data` = `seed.json`,
 - **89 as summaries only** (46 from newsrooms, 42 from official bodies such as cities, counties and school districts, one from an aggregator): Belltower's own summary of one to three sentences, with the publisher's headline, publication date, publisher name and a link to the original. Apart from the headline, nothing of the publisher's text is copied, and none of its photographs or other material. The item page says so beside the source: “text Belltower’s own summary and a link; the original is © the publisher”.
 - **12 photographs**, on 12 items (Wikinews articles and Coast Guard notices), all from Wikimedia Commons under licences that allow redistribution: CC BY 4.0 (3), CC BY-SA 4.0 (2), CC BY-SA 3.0 (1), CC BY-SA 2.0 (2), CC BY 3.0 (1), CC0 (1) and public domain (2). The item page shows each one's credit and licence under it ("Photo: credit · licence"). One of them, of Summer Streets, is the photograph already in the real-world sample. No summary-only item has a photograph.
 
-Each real item took the place of one synthetic Halden item, so the total stays at 869. Only synthetic items that nothing else depends on could be replaced: one revision, no copy or report of them, no notification, read mark or clipping, not part of a scripted big day; 230 qualified. 107 of the 120 replaced an item of the same month, and the other 13 the nearest one, by whole months, whose date keeps another record (16 to 117 days away). `replaced.json` lists every pair.
+Each real item took the place of one synthetic Halden item, so the total stays at 869. Only synthetic items that nothing else depends on could be replaced: one revision, no copy or report of them, no notification, read mark or clipping, not part of a scripted big day; 230 qualified. 107 of the 120 replaced an item of the same month, and the other 13 the nearest one, by whole months, whose date keeps another record (16 to 118 days away). `replaced.json` lists every pair.
 
 The rest is unchanged. `dev/dataset.cjs` builds the two years twice: once synthetic only, then without the replaced items but drawing the same random numbers for them, and checks that the follow rules, preferences, read marks and clippings are identical, and that the notifications, the activity log and the remaining 749 synthetic items are identical apart from the App's running sequence number. So every scenario of the synthetic history is still there: Dana's follow rules and the notifications they write, the corrections and retractions with their aggregators' copies, the clippings and the quiet hours. The real items are about real places, so none of her follow rules (all about Halden) matches them and they write no notifications; they are in the item list, search and the item pages like any other item. Real items reach the account 3 minutes after the publisher's time.
 
@@ -45,8 +45,8 @@ The rest is unchanged. `dev/dataset.cjs` builds the two years twice: once synthe
 
 Counting zone: America/Chicago (the account's zone). A revision counts on the date it was received. From `coverage.md`:
 
-- Actions (the activity log: every arriving revision, every account write and their effects) on **617** of the 730 dates, from 2025-01-01 to 2026-12-31 (604 before the real items: no date lost its records and 13 gained some); Dana's own writes on 279 dates; new items on 525 dates, 111 of them with a real item. The longest stretch without any record is four days, as before.
-- New items were on 540 dates before: 36 dates whose only new item was replaced keep other records, and the real items added 21 new dates.
+- Actions (the activity log: every arriving revision, every account write and their effects) on **615** of the 730 dates, from 2025-01-01 to 2026-12-31 (604 before the real items: no date lost its records and 11 gained some); Dana's own writes on 279 dates; new items on 525 dates, 109 of them with a real item. The longest stretch without any record is four days, as before.
+- New items were on 540 dates before: 35 dates whose only new item was replaced keep other records, and the real items added 20 new dates.
 - The effective periods of notices (closures, bans, opening hours, safety zones) are what the notices announce, not history: they are excluded from every count. At the clock 20 notices are in effect and 1 starts after it.
 
 ## Provenance and how it was made
@@ -57,10 +57,12 @@ The real items were collected on 4 December 2026 (`collected.json` gives each do
 
 - Federal Register: the document pages on federalregister.gov. The text is the notice from its docket line to the signature, as published; left out are the heading (it is the headline), the contact block (an officer's name, telephone number and e-mail address) and the page furniture. The Federal Register gives a publication date only; the item is published at 00:00 Eastern that day.
 - Wikinews: the publishing revision of each article (its address in `collected.json` names the revision), its paragraphs as rendered; the dateline, gallery and Sources list are left out, photo captions are kept with the photograph.
-- Summaries: found by searching for dated local news of each month; the headline, date, place and link are the publisher's (11 of them checked again on the publisher's page, marked in `collected.json`), and the summary is written for Belltower. When the publisher gives a date and no time, the item is published at 09:00 local time.
+- Summaries: found by searching for dated local news of each month; the headline, date, place and link are the publisher's, and the summary is written for Belltower. When the publisher gives a date and no time (26 of the 89), the item is published at 09:00 local time.
 - Photographs: the Wikimedia Commons file pages, for author, licence and date; the package holds a smaller JPEG rendition (18 KB to 48 KB), one cropped to leave out spectators; the Summer Streets file is the real-world sample's. The size and SHA-256 of each file are in `contribution/assets.catalog.json`.
 
-No record mixes synthetic and real: Halden's sources, areas and items are synthetic, and each real item keeps its real publisher and place.
+On 29 December 2026 every real item was compared with a saved copy of its page: the texts word by word, the summaries by headline, time, publisher and the numbers and names they state. 38 summaries were corrected: 37 publication times (stored as 09:00 although the page states a time, or read in the wrong time zone; six of them were a day off) and the links of two pages that had moved. [`evidence/data/`](../../evidence/data/record-kinds.md) lists each page with its address and SHA-256, gives every record a label (real, mixed or synthetic) and holds the report of the repository's real-data check.
+
+No item mixes synthetic and real: Halden's sources, areas and items are synthetic, and each real item keeps its real publisher and place. (The record labels in `evidence/data/` call the summaries `mixed` only because their text is Belltower's own.)
 
 ## Reproduce
 
