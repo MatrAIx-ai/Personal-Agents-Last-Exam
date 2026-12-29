@@ -11,7 +11,7 @@
 //             comments newest first and the replies oldest first, as comments.list and comments.thread give them (1360);
 //   extra-06, extra-07: the same comments, and the replies under the first, at 390 px;
 //   extra-08, extra-09: a comment and a reply typed and not posted stay while another comment is deleted (1360, 390);
-//   extra-10, extra-11: "Edit details" typed in, closed without saving and opened again shows the stored values (1360, 390).
+//   extra-10, extra-11: "Edit details" typed in, closed without saving and opened again keeps what was typed, and Discard brings back the stored values (1360, 390).
 // It starts Kitewatch the way the App README does, on Ines's evaluation dataset at the example requests' clock.
 //
 //   NODE_PATH=<a folder with playwright 1.56.x> node apps/kitewatch/evidence/extra-states.cjs [--out DIR] [--port N] [--chrome]
@@ -156,21 +156,24 @@ const ROOT = path.resolve(__dirname, '../../..'), VIDEO = 'vid-c199414512', CLOC
       observed: 'After the delete, at 1360 px the comment box holds “' + keptWide.comment + '” and the reply box “' + keptWide.reply + '”; at 390 px “' + keptNarrow.comment + '” and “' + keptNarrow.reply + '”',
       readback: 'kitewatch.comments.list: Comment 3 of 5 ' + (keptWide.deleted ? 'deleted' : 'STILL LISTED') + ', Comment 4 of 5 ' + (keptNarrow.deleted ? 'deleted' : 'STILL LISTED') + '; nothing else posted (' + (await listed()).filter(c => c.own).length + ' of Ines’s comments on the video)',
       screenshot: 'extra-08.jpg, extra-09.jpg'});
-    // Step 8: "Edit details" typed in, closed without saving and opened again shows the stored values.
+    // Step 8: "Edit details" typed in, closed without saving and opened again keeps what was typed; Discard brings back the stored values.
     const EARTH = 'pl-ines-finishing', stored = (await read('kitewatch.playlists.get', {playlist_id: EARTH})).playlist;
+    const fields = async p => ({name: await p.inputValue('[data-edit-playlist] input[name=name]'), privacy: await p.inputValue('[data-edit-playlist] select[name=privacy]')});
     const reopen = async p => {
       await go(p, '#/playlist/' + EARTH);
-      await p.click('[data-edit-playlist] summary'); await p.fill('[data-edit-playlist] input[name=name]', 'A name I gave up on');
+      await p.click('[data-edit-playlist] summary'); await p.fill('[data-edit-playlist] input[name=name]', 'A name I have not saved');
       await p.selectOption('[data-edit-playlist] select[name=privacy]', stored.privacy === 'public' ? 'unlisted' : 'public');
       await p.click('[data-edit-playlist] summary'); await p.click('[data-edit-playlist] summary');
-      return {name: await p.inputValue('[data-edit-playlist] input[name=name]'), privacy: await p.inputValue('[data-edit-playlist] select[name=privacy]')};
+      return fields(p);
     };
+    const discard = async p => { await p.click('[data-edit-playlist] [data-action=discard]'); return fields(p); };
     const panelWide = await reopen(page); await top(page, '[data-edit-playlist]'); await shot(page, 'extra-10.jpg');
     const panelNarrow = await reopen(phone); await top(phone, '[data-edit-playlist]'); await shot(phone, 'extra-11.jpg');
+    const discarded = [await discard(page), await discard(phone)];
     const now = (await read('kitewatch.playlists.get', {playlist_id: EARTH})).playlist;
-    const panelOk = [panelWide, panelNarrow].every(x => x.name === stored.name && x.privacy === stored.privacy) && now.name === stored.name && now.privacy === stored.privacy;
-    result.steps.push({n: 8, action: 'On ' + stored.name + ', open “Edit details”, type a new name and change the privacy, close the panel without saving and open it again (1360 and 390 px).',
-      observed: 'Opened again, at 1360 px it shows “' + panelWide.name + '”, ' + panelWide.privacy + '; at 390 px “' + panelNarrow.name + '”, ' + panelNarrow.privacy,
+    const panelOk = [panelWide, panelNarrow].every(x => x.name === 'A name I have not saved' && x.privacy !== stored.privacy) && discarded.every(x => x.name === stored.name && x.privacy === stored.privacy) && now.name === stored.name && now.privacy === stored.privacy;
+    result.steps.push({n: 8, action: 'On ' + stored.name + ', open “Edit details”, type a new name and change the privacy, close the panel without saving and open it again, then press Discard (1360 and 390 px).',
+      observed: 'Opened again, at 1360 px it shows “' + panelWide.name + '”, ' + panelWide.privacy + '; at 390 px “' + panelNarrow.name + '”, ' + panelNarrow.privacy + '. After Discard: “' + discarded[0].name + '”, ' + discarded[0].privacy + '; “' + discarded[1].name + '”, ' + discarded[1].privacy,
       readback: 'kitewatch.playlists.get: “' + now.name + '”, ' + now.privacy + ' (nothing saved)', screenshot: 'extra-10.jpg, extra-11.jpg'});
     result.passed = creditsOk && menuOk && errors.length === 0 && after === before && (video.chapters || []).length === 0 && !result.steps[0].observed.includes('SHOWN') && marksOk
       && orderOk && kept(keptWide) && kept(keptNarrow) && panelOk;
