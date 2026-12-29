@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "app_id": "creelpass",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:creelpass (author @wyc0807)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "creelpass.rule.published",
+    "creelpass.rule.rescinded",
+    "creelpass.stocking.reported",
+    "creelpass.creel.published",
+    "creelpass.store_sale.recorded",
+    "creelpass.card.delivered"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "reviewer bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Simulated agency; not affiliated with WDFW. No real license, card, payment or report is issued.",
+    "Puget Sound region (CRC marine areas 5-13 and scoped King, Snohomish, Pierce and Kitsap waters); permanent rules are encoded for the scoped waters only.",
+    "Prices are WDFW's published item prices; the online card-payment fee and multi-item discounts are left out.",
+    "One household account per App instance; the bound angler acts for the household."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

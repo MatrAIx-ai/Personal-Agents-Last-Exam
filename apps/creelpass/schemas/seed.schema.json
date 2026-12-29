@@ -1,0 +1,3514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:creelpass:seed:1",
+  "title": "Creelpass account, rule base and household history",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "account",
+    "window",
+    "members",
+    "regions",
+    "waters",
+    "editions",
+    "pamphlet_rules",
+    "emergency_rules",
+    "stocking",
+    "creel",
+    "products",
+    "fee_versions",
+    "dealers",
+    "purchases",
+    "privileges",
+    "cards",
+    "cart",
+    "quotes",
+    "previews",
+    "trips",
+    "alerts",
+    "notifications",
+    "reminders_read",
+    "activity",
+    "counters"
+  ],
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "home": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "county": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 2
+            },
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lon": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "source": {
+              "enum": [
+                "gnis",
+                "manual"
+              ]
+            },
+            "source_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "county",
+            "state",
+            "lat",
+            "lon",
+            "source",
+            "source_id"
+          ],
+          "additionalProperties": false
+        },
+        "time_zone": {
+          "enum": [
+            "America/Los_Angeles"
+          ]
+        },
+        "dataset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "home",
+        "time_zone"
+      ],
+      "additionalProperties": false
+    },
+    "window": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "relation": {
+            "enum": [
+              "self",
+              "spouse",
+              "partner",
+              "child",
+              "parent",
+              "other"
+            ]
+          },
+          "date_of_birth": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "residency": {
+            "enum": [
+              "resident",
+              "nonresident"
+            ]
+          },
+          "customer_no": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "member_id",
+          "person_id",
+          "first_name",
+          "last_name",
+          "relation",
+          "date_of_birth",
+          "residency",
+          "customer_no"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "region_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "region_id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "waters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "water_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "lake",
+              "river",
+              "marine_area"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wdfw_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crc_area": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "region_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "source": {
+                "enum": [
+                  "gnis",
+                  "nhd",
+                  "wdfw",
+                  "manual"
+                ]
+              },
+              "source_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 40
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "lat",
+              "lon",
+              "source",
+              "source_id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "acres": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "map": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 200
+                  },
+                  "credit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "license": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "captured": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "file",
+                  "title",
+                  "credit",
+                  "license",
+                  "source_url",
+                  "captured"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 120
+            },
+            "maxItems": 20
+          },
+          "species_focus": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "maxItems": 12
+          },
+          "label": {
+            "enum": [
+              "real",
+              "mixed"
+            ]
+          }
+        },
+        "required": [
+          "water_id",
+          "kind",
+          "name",
+          "county",
+          "wdfw_code",
+          "crc_area",
+          "region_id",
+          "location",
+          "aliases"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "editions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "edition": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "in_force_from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "in_force_until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "source_url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "errata_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "edition",
+          "title",
+          "in_force_from",
+          "in_force_until",
+          "source_url"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10
+    },
+    "pamphlet_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "edition": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "water_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_for": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lake",
+                  "river",
+                  "marine_area"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target": {
+            "enum": [
+              "chinook",
+              "coho",
+              "chum",
+              "pink",
+              "sockeye",
+              "steelhead",
+              "rainbow_trout",
+              "cutthroat_trout",
+              "brown_trout",
+              "brook_trout",
+              "tiger_trout",
+              "kokanee",
+              "largemouth_bass",
+              "smallmouth_bass",
+              "yellow_perch",
+              "channel_catfish",
+              "white_sturgeon",
+              "pacific_halibut",
+              "lingcod",
+              "dungeness_crab",
+              "salmon",
+              "trout",
+              "game_fish",
+              "warmwater",
+              "crab",
+              "all"
+            ]
+          },
+          "open_periods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "days_of_week": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 6
+                  },
+                  "minItems": 1,
+                  "maxItems": 7,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40
+          },
+          "season_text": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 300
+          },
+          "daily_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_size_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "marked_only": {
+            "type": "boolean"
+          },
+          "retain": {
+            "type": "boolean"
+          },
+          "gear": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limits_from_statewide": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rule_id",
+          "edition",
+          "water_id",
+          "target",
+          "open_periods",
+          "season_text",
+          "daily_limit",
+          "min_size_in",
+          "marked_only",
+          "retain",
+          "gear"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "emergency_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "order_no": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "source": {
+            "enum": [
+              "register",
+              "task"
+            ]
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waters": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "species": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "minItems": 1,
+            "maxItems": 40
+          },
+          "action": {
+            "enum": [
+              "close",
+              "open",
+              "limit_change",
+              "gear_change",
+              "retention_change"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "properties": {
+              "daily_limit": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "retain": {
+                "type": "boolean"
+              },
+              "marked_only": {
+                "type": "boolean"
+              },
+              "min_size_in": {
+                "type": "number",
+                "minimum": 0
+              },
+              "gear": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 300
+              },
+              "days_of_week": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "minItems": 1,
+                "maxItems": 7,
+                "uniqueItems": true
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "wsr_issue": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "wsr_number": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "filed": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "page": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rescinded": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "effective_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "effective_at",
+                  "summary",
+                  "published_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "enum": [
+              "real",
+              "synthetic",
+              "mixed"
+            ]
+          }
+        },
+        "required": [
+          "rule_id",
+          "order_no",
+          "source",
+          "published_at",
+          "effective_from",
+          "effective_until",
+          "waters",
+          "species",
+          "action",
+          "params",
+          "summary",
+          "rescinded",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "stocking": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "plant_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "water_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "species": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fish_per_lb": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "released_on": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          "facility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lifestage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "plant_id",
+          "water_id",
+          "species",
+          "count",
+          "fish_per_lb",
+          "released_on"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    },
+    "creel": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "survey_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "water_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crc_area": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "site": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fishery": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "survey_date": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 10
+          },
+          "anglers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "catch": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "species": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 40
+                },
+                "kept_hatchery": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "kept_wild": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "released_hatchery": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "released_wild": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "kept_other": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "released_other": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "species",
+                "kept_hatchery",
+                "kept_wild",
+                "released_hatchery",
+                "released_wild"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40
+          }
+        },
+        "required": [
+          "survey_id",
+          "water_id",
+          "crc_area",
+          "survey_date",
+          "anglers",
+          "catch"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "license",
+              "endorsement",
+              "card"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "term": {
+            "enum": [
+              "annual",
+              "short_term",
+              "season"
+            ]
+          },
+          "covers": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "freshwater",
+                "saltwater",
+                "shellfish"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "includes_card": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fish",
+                  "crab"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "card_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fish",
+                  "halibut",
+                  "crab_winter"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requires_any": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "youth_without_license": {
+            "type": "boolean"
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "resident",
+                "nonresident",
+                "senior",
+                "youth15",
+                "youth"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_window": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d{2}-\\d{2}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vehicle_access_pass": {
+            "type": "boolean"
+          },
+          "wild_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "product_id",
+          "kind",
+          "name",
+          "description",
+          "term",
+          "covers",
+          "classes"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "fee_versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fee_version_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prices": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "resident": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nonresident": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "senior": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "youth15": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "youth": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "first_free": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "resident",
+                    "nonresident",
+                    "senior",
+                    "youth15",
+                    "youth"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "days": {
+                      "type": "object",
+                      "properties": {
+                        "1": {
+                          "type": "object",
+                          "properties": {
+                            "resident": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "nonresident": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "senior": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "youth15": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "youth": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "first_free": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "resident",
+                            "nonresident",
+                            "senior",
+                            "youth15",
+                            "youth"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "2": {
+                          "type": "object",
+                          "properties": {
+                            "resident": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "nonresident": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "senior": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "youth15": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "youth": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "first_free": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "resident",
+                            "nonresident",
+                            "senior",
+                            "youth15",
+                            "youth"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "3": {
+                          "type": "object",
+                          "properties": {
+                            "resident": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "nonresident": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "senior": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "youth15": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "youth": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "first_free": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "resident",
+                            "nonresident",
+                            "senior",
+                            "youth15",
+                            "youth"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "1",
+                        "2",
+                        "3"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "days"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "fee_version_id",
+          "label",
+          "effective_from",
+          "effective_until",
+          "source_url",
+          "prices"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "dealers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dealer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "dealer_id",
+          "name",
+          "city"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "purchases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "purchase_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "channel": {
+            "enum": [
+              "online",
+              "dealer"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quote_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dealer_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fee_version_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "item_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "kind": {
+                  "enum": [
+                    "license",
+                    "endorsement",
+                    "card"
+                  ]
+                },
+                "product_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "member_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 130
+                },
+                "buyer_class": {
+                  "enum": [
+                    "resident",
+                    "nonresident",
+                    "senior",
+                    "youth15",
+                    "youth"
+                  ]
+                },
+                "license_year": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}$"
+                },
+                "dates": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "maxItems": 3
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                "fee_version_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "card_format": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "electronic",
+                        "paper"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cards": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "fish",
+                          "halibut",
+                          "crab_summer",
+                          "crab_winter"
+                        ]
+                      },
+                      "format": {
+                        "enum": [
+                          "electronic",
+                          "paper"
+                        ]
+                      },
+                      "halibut": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "format",
+                      "halibut"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 3
+                },
+                "settles_card_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "maxItems": 20
+                },
+                "admin_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                "admin_fee_note": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 1000
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "line_id",
+                "item_id",
+                "kind",
+                "product_id",
+                "name",
+                "member_id",
+                "member_name",
+                "buyer_class",
+                "license_year",
+                "dates",
+                "price_cents",
+                "fee_version_id",
+                "card_format",
+                "cards",
+                "settles_card_ids"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "payment": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "enum": [
+                  "simulated"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "approved"
+                ]
+              }
+            },
+            "required": [
+              "method",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "privilege_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "card_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          }
+        },
+        "required": [
+          "purchase_id",
+          "channel",
+          "created_at",
+          "quote_id",
+          "sale_id",
+          "dealer_label",
+          "fee_version_id",
+          "lines",
+          "total_cents",
+          "payment",
+          "privilege_ids",
+          "card_ids"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "privileges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "privilege_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "product_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "license",
+              "endorsement"
+            ]
+          },
+          "license_year": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "dates": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "maxItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purchase_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channel": {
+            "enum": [
+              "online",
+              "dealer"
+            ]
+          },
+          "document": {
+            "enum": [
+              "emailed_temporary",
+              "printed"
+            ]
+          },
+          "card_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          }
+        },
+        "required": [
+          "privilege_id",
+          "member_id",
+          "product_id",
+          "kind",
+          "license_year",
+          "dates",
+          "valid_from",
+          "valid_until",
+          "purchase_id",
+          "channel",
+          "document",
+          "card_ids"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "fish",
+              "halibut",
+              "crab_summer",
+              "crab_winter"
+            ]
+          },
+          "format": {
+            "enum": [
+              "electronic",
+              "paper"
+            ]
+          },
+          "license_year": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "covers": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "chinook",
+                "coho",
+                "chum",
+                "pink",
+                "sockeye",
+                "steelhead",
+                "rainbow_trout",
+                "cutthroat_trout",
+                "brown_trout",
+                "brook_trout",
+                "tiger_trout",
+                "kokanee",
+                "largemouth_bass",
+                "smallmouth_bass",
+                "yellow_perch",
+                "channel_catfish",
+                "white_sturgeon",
+                "pacific_halibut",
+                "lingcod",
+                "dungeness_crab"
+              ]
+            },
+            "minItems": 1
+          },
+          "spaces": {
+            "type": "object",
+            "properties": {
+              "white_sturgeon": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "pacific_halibut": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "report_deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purchase_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "product_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "privilege_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channel": {
+            "enum": [
+              "online",
+              "dealer"
+            ]
+          },
+          "delivery": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "enum": [
+                  "in_mail",
+                  "delivered",
+                  "handed_over",
+                  "electronic"
+                ]
+              },
+              "delivered_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "state",
+              "delivered_at"
+            ],
+            "additionalProperties": false
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "entry_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "recorded_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "crc_area": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 10
+                },
+                "water_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "species": {
+                  "enum": [
+                    "chinook",
+                    "coho",
+                    "chum",
+                    "pink",
+                    "sockeye",
+                    "steelhead",
+                    "rainbow_trout",
+                    "cutthroat_trout",
+                    "brown_trout",
+                    "brook_trout",
+                    "tiger_trout",
+                    "kokanee",
+                    "largemouth_bass",
+                    "smallmouth_bass",
+                    "yellow_perch",
+                    "channel_catfish",
+                    "white_sturgeon",
+                    "pacific_halibut",
+                    "lingcod",
+                    "dungeness_crab"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 200
+                },
+                "mark": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "marked",
+                        "unmarked"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "length_in": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "vessel_type": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "charter",
+                        "private"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "corrects": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "action": {
+                  "enum": [
+                    "add",
+                    "replace",
+                    "void"
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rule_warning": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "rule_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          }
+                        },
+                        "basis": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 4
+                          }
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "rule_ids",
+                        "basis"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "entry_id",
+                "date",
+                "recorded_at",
+                "crc_area",
+                "water_id",
+                "species",
+                "count",
+                "mark",
+                "length_in",
+                "vessel_type",
+                "corrects",
+                "action",
+                "reason",
+                "rule_warning"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2000
+          },
+          "report": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "report_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "enum": [
+                      "catch",
+                      "no_harvest"
+                    ]
+                  },
+                  "totals": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "species": {
+                          "enum": [
+                            "chinook",
+                            "coho",
+                            "chum",
+                            "pink",
+                            "sockeye",
+                            "steelhead",
+                            "rainbow_trout",
+                            "cutthroat_trout",
+                            "brown_trout",
+                            "brook_trout",
+                            "tiger_trout",
+                            "kokanee",
+                            "largemouth_bass",
+                            "smallmouth_bass",
+                            "yellow_perch",
+                            "channel_catfish",
+                            "white_sturgeon",
+                            "pacific_halibut",
+                            "lingcod",
+                            "dungeness_crab"
+                          ]
+                        },
+                        "crc_area": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 10
+                        },
+                        "mark": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "marked",
+                                "unmarked"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "species",
+                        "crc_area",
+                        "mark",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "late": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "report_id",
+                  "submitted_at",
+                  "kind",
+                  "totals",
+                  "late"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fee_settled_by": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "purchase_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "line_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "required": [
+                  "purchase_id",
+                  "line_id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "card_id",
+          "member_id",
+          "kind",
+          "format",
+          "license_year",
+          "season",
+          "covers",
+          "spaces",
+          "valid_from",
+          "valid_until",
+          "report_deadline",
+          "purchase_id",
+          "product_id",
+          "privilege_id",
+          "channel",
+          "delivery",
+          "entries",
+          "report",
+          "version",
+          "fee_settled_by",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "cart": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "product_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "member_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "card_format": {
+                "enum": [
+                  "electronic",
+                  "paper"
+                ]
+              },
+              "license_year": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              "dates": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "minItems": 1,
+                "maxItems": 7
+              }
+            },
+            "required": [
+              "product_id",
+              "member_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 30
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "updated_at"
+      ],
+      "additionalProperties": false
+    },
+    "quotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cart_signature": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 20000
+          },
+          "fee_version_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "item_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "kind": {
+                  "enum": [
+                    "license",
+                    "endorsement",
+                    "card"
+                  ]
+                },
+                "product_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "member_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 130
+                },
+                "buyer_class": {
+                  "enum": [
+                    "resident",
+                    "nonresident",
+                    "senior",
+                    "youth15",
+                    "youth"
+                  ]
+                },
+                "license_year": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}$"
+                },
+                "dates": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "maxItems": 3
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                "fee_version_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "card_format": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "electronic",
+                        "paper"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cards": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "fish",
+                          "halibut",
+                          "crab_summer",
+                          "crab_winter"
+                        ]
+                      },
+                      "format": {
+                        "enum": [
+                          "electronic",
+                          "paper"
+                        ]
+                      },
+                      "halibut": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "format",
+                      "halibut"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 3
+                },
+                "settles_card_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "maxItems": 20
+                },
+                "admin_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                "admin_fee_note": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 1000
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "line_id",
+                "item_id",
+                "kind",
+                "product_id",
+                "name",
+                "member_id",
+                "member_name",
+                "buyer_class",
+                "license_year",
+                "dates",
+                "price_cents",
+                "fee_version_id",
+                "card_format",
+                "cards",
+                "settles_card_ids"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "quote_id",
+          "created_at",
+          "expires_at",
+          "cart_signature",
+          "fee_version_id",
+          "lines",
+          "total_cents",
+          "used_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "previews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "preview_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "card_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "card_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "catch",
+              "no_harvest"
+            ]
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "species": {
+                  "enum": [
+                    "chinook",
+                    "coho",
+                    "chum",
+                    "pink",
+                    "sockeye",
+                    "steelhead",
+                    "rainbow_trout",
+                    "cutthroat_trout",
+                    "brown_trout",
+                    "brook_trout",
+                    "tiger_trout",
+                    "kokanee",
+                    "largemouth_bass",
+                    "smallmouth_bass",
+                    "yellow_perch",
+                    "channel_catfish",
+                    "white_sturgeon",
+                    "pacific_halibut",
+                    "lingcod",
+                    "dungeness_crab"
+                  ]
+                },
+                "crc_area": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 10
+                },
+                "mark": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "marked",
+                        "unmarked"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "species",
+                "crc_area",
+                "mark",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "preview_id",
+          "card_id",
+          "card_version",
+          "created_at",
+          "expires_at",
+          "kind",
+          "totals",
+          "late",
+          "used_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "trips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "water_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "start_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "end_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "species": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "chinook",
+                "coho",
+                "chum",
+                "pink",
+                "sockeye",
+                "steelhead",
+                "rainbow_trout",
+                "cutthroat_trout",
+                "brown_trout",
+                "brook_trout",
+                "tiger_trout",
+                "kokanee",
+                "largemouth_bass",
+                "smallmouth_bass",
+                "yellow_perch",
+                "channel_catfish",
+                "white_sturgeon",
+                "pacific_halibut",
+                "lingcod",
+                "dungeness_crab"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true
+          },
+          "member_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1000
+          },
+          "state": {
+            "enum": [
+              "planned",
+              "cancelled"
+            ]
+          },
+          "affected_by": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "change": {
+                  "enum": [
+                    "published",
+                    "rescinded"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "rule_id",
+                "change",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "action": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "changes": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "at",
+                "action",
+                "changes"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "trip_id",
+          "water_id",
+          "date",
+          "start_time",
+          "end_time",
+          "species",
+          "member_ids",
+          "notes",
+          "state",
+          "affected_by",
+          "created_at",
+          "updated_at",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "waters": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "species": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "chinook",
+                "coho",
+                "chum",
+                "pink",
+                "sockeye",
+                "steelhead",
+                "rainbow_trout",
+                "cutthroat_trout",
+                "brown_trout",
+                "brook_trout",
+                "tiger_trout",
+                "kokanee",
+                "largemouth_bass",
+                "smallmouth_bass",
+                "yellow_perch",
+                "channel_catfish",
+                "white_sturgeon",
+                "pacific_halibut",
+                "lingcod",
+                "dungeness_crab",
+                "salmon",
+                "trout",
+                "game_fish",
+                "warmwater",
+                "crab",
+                "all"
+              ]
+            },
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "subscription_id",
+          "waters",
+          "species",
+          "created_at",
+          "active",
+          "ended_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "notifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notification_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "rule_change",
+              "trip_affected",
+              "card_delivered",
+              "card_deadline"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "body": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          },
+          "refs": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "notification_id",
+          "kind",
+          "created_at",
+          "read_at",
+          "title",
+          "body",
+          "refs"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "reminders_read": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "write",
+              "event"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "event_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "objects": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "changes": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "kind",
+          "name",
+          "objects",
+          "changes"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    },
+    "counters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

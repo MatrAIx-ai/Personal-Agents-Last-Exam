@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:creelpass:events:1",
+  "title": "Creelpass incoming events",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "creelpass.rule.published"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "rule_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "order_no": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "source": {
+              "enum": [
+                "register",
+                "task"
+              ]
+            },
+            "published_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "waters": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "minItems": 1,
+              "maxItems": 200
+            },
+            "species": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "minItems": 1,
+              "maxItems": 40
+            },
+            "action": {
+              "enum": [
+                "close",
+                "open",
+                "limit_change",
+                "gear_change",
+                "retention_change"
+              ]
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "daily_limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "retain": {
+                  "type": "boolean"
+                },
+                "marked_only": {
+                  "type": "boolean"
+                },
+                "min_size_in": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "gear": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 300
+                },
+                "days_of_week": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 6
+                  },
+                  "minItems": 1,
+                  "maxItems": 7,
+                  "uniqueItems": true
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 2000
+            },
+            "citation": {
+              "type": "object",
+              "properties": {
+                "wsr_issue": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 20
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "wsr_number": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 20
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "filed": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "page": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "rule_id",
+            "order_no",
+            "source",
+            "published_at",
+            "effective_from",
+            "waters",
+            "species",
+            "action",
+            "params",
+            "summary"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "creelpass.rule.rescinded"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "rule_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "rule_id",
+            "effective_at",
+            "summary"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "creelpass.stocking.reported"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "plant_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "water_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "species": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fish_per_lb": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "released_on": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "facility": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "plant_id",
+            "water_id",
+            "species",
+            "count",
+            "fish_per_lb",
+            "released_on"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "creelpass.creel.published"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "survey_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "water_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "crc_area": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10
+            },
+            "site": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 200
+            },
+            "survey_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "anglers": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "catch": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "species": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "kept_hatchery": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "kept_wild": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "released_hatchery": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "released_wild": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "species",
+                  "kept_hatchery",
+                  "kept_wild",
+                  "released_hatchery",
+                  "released_wild"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 40
+            }
+          },
+          "required": [
+            "survey_id",
+            "survey_date",
+            "anglers",
+            "catch"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "creelpass.store_sale.recorded"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "sale_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "sold_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "dealer_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "product_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "member_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "card_format": {
+                    "enum": [
+                      "electronic",
+                      "paper"
+                    ]
+                  },
+                  "license_year": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  },
+                  "dates": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 7
+                  }
+                },
+                "required": [
+                  "product_id",
+                  "member_id"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 20
+            }
+          },
+          "required": [
+            "sale_id",
+            "sold_at",
+            "dealer_label",
+            "items"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "creelpass.card.delivered"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "card_kind": {
+              "enum": [
+                "fish",
+                "halibut",
+                "crab_summer",
+                "crab_winter"
+              ]
+            },
+            "license_year": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            },
+            "delivered_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "member_id",
+            "card_kind",
+            "license_year",
+            "delivered_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

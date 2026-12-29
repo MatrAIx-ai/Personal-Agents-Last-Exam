@@ -1,0 +1,307 @@
+{
+ "run": "gui-walkthrough",
+ "viewport": "1280x900",
+ "steps": [
+  {
+   "flow": "w2-purchase",
+   "step": 1,
+   "name": "account-home",
+   "url": "/account",
+   "expected": "Greta has no active privileges; the winter crab card is overdue with a $10 fee",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/01-account-home.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 2,
+   "name": "catalog",
+   "url": "/catalog?for=m-greta",
+   "expected": "Catalog priced for Greta (resident)",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/02-catalog.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 3,
+   "name": "cart-rail",
+   "url": "/catalog?for=m-greta",
+   "expected": "Four items in the cart rail",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/03-cart-rail.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 4,
+   "name": "checkout-items",
+   "url": "/cart",
+   "expected": "Four items; Greta endorsement shows the $10 fee; Anders items free",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/04-checkout-items.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 5,
+   "name": "quote",
+   "url": "/cart",
+   "expected": "Quote total $96.26 (74.37 + 11.89 + 10.00 fee)",
+   "observed": "$96.26",
+   "screenshot": "evidence/gui/w2-purchase/05-quote.png"
+  },
+  {
+   "infra": "advance",
+   "arg": "2026-08-13T20:16:00-07:00",
+   "status": "committed"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 6,
+   "name": "quote-stale",
+   "url": "/cart",
+   "expected": "Checkout refused with quote_stale after the quote expired; nothing bought",
+   "observed": "Quote q-0003 is stale: it expired at 2026-08-13T20:15:00-07:00. Quote the cart again. (quote_stale)",
+   "screenshot": "evidence/gui/w2-purchase/06-quote-stale.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 7,
+   "name": "receipt",
+   "url": "/receipt/p-0005",
+   "expected": "Receipt lists the four items and the fee line; cards electronic and usable",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/07-receipt.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 8,
+   "name": "receipt-reload",
+   "url": "/receipt/p-0005",
+   "expected": "Reload shows the same receipt",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/08-receipt-reload.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 9,
+   "name": "licenses",
+   "url": "/licenses",
+   "expected": "Greta: combination and crab endorsement active; Anders: crab endorsement active",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/09-licenses.png"
+  },
+  {
+   "infra": "advance",
+   "arg": "2026-08-15T18:00:00-07:00",
+   "status": "committed"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 1,
+   "name": "fish-card-empty",
+   "url": "/cards/crc-0009",
+   "expected": "Electronic fish card, usable, no entries",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-catch/01-fish-card-empty.png"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 2,
+   "name": "coho-marked",
+   "url": "/cards/crc-0009",
+   "expected": "Marked coho recorded without a warning",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-catch/02-coho-marked.png"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 3,
+   "name": "coho-unmarked-warning",
+   "url": "/cards/crc-0009",
+   "expected": "Unmarked coho recorded with a rule_warning citing the Marine Area 9 coho rule",
+   "observed": "Saved with a rule warning: Kept against the rule in effect: only adipose-clipped (marked) fish could be kept. Rules: ma9-coho-2026-27",
+   "screenshot": "evidence/gui/w3-catch/03-coho-unmarked-warning.png"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 4,
+   "name": "crab-tally",
+   "url": "/cards/crc-0010",
+   "expected": "Summer crab card: tally of 4 in area 9",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-catch/04-crab-tally.png"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 5,
+   "name": "back",
+   "url": "/cards/crc-0009",
+   "expected": "Back returns to the fish card with both entries",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-catch/05-back.png"
+  },
+  {
+   "flow": "w4-trip",
+   "step": 1,
+   "name": "trip-form",
+   "url": "/trips/new?water=ma-9",
+   "expected": "Trip to Marine Area 9 on Aug 22 for coho with Greta and Anders",
+   "observed": null,
+   "screenshot": "evidence/gui/w4-trip/01-trip-form.png"
+  },
+  {
+   "flow": "w4-trip",
+   "step": 2,
+   "name": "trip-planned",
+   "url": "/trips/trip-0007",
+   "expected": "Planned; checks show coho open (marked only) and licenses and cards in order",
+   "observed": null,
+   "screenshot": "evidence/gui/w4-trip/02-trip-planned.png"
+  },
+  {
+   "infra": "event",
+   "arg": "{\"event_id\": \"evt-gui-coho-close\", \"at\": \"2026-08-15T18:30:00-07:00\", \"operation\": \"creelpass.rule.published\", \"payload\": {\"rule_id\": \"er-gui-coho\", \"order_no\":",
+   "status": "committed"
+  },
+  {
+   "flow": "w4-trip",
+   "step": 3,
+   "name": "trip-affected",
+   "url": "/trips/trip-0007",
+   "expected": "After the rule event the trip is affected and coho may not be kept",
+   "observed": null,
+   "screenshot": "evidence/gui/w4-trip/03-trip-affected.png"
+  },
+  {
+   "flow": "w4-trip",
+   "step": 4,
+   "name": "notifications",
+   "url": "/notifications",
+   "expected": "Trip-affected notification",
+   "observed": null,
+   "screenshot": "evidence/gui/w4-trip/04-notifications.png"
+  },
+  {
+   "flow": "w1-rules",
+   "step": 1,
+   "name": "rules-list",
+   "url": "/rules",
+   "expected": "Rule changes by month; the task rule is labelled \"Simulated rule change\" and upcoming",
+   "observed": null,
+   "screenshot": "evidence/gui/w1-rules/01-rules-list.png"
+  },
+  {
+   "flow": "w1-rules",
+   "step": 2,
+   "name": "rule-detail",
+   "url": "/rules/er-gui-coho",
+   "expected": "Rule detail with action, effective date, species and location",
+   "observed": null,
+   "screenshot": "evidence/gui/w1-rules/02-rule-detail.png"
+  },
+  {
+   "flow": "w1-rules",
+   "step": 3,
+   "name": "water-ma9",
+   "url": "/waters/ma-9",
+   "expected": "Marine Area 9 with rules in effect now and the USGS map",
+   "observed": null,
+   "screenshot": "evidence/gui/w1-rules/03-water-ma9.png"
+  },
+  {
+   "infra": "advance",
+   "arg": "2026-09-08T09:00:00-07:00",
+   "status": "committed"
+  },
+  {
+   "flow": "w3-report",
+   "step": 1,
+   "name": "report-start",
+   "url": "/cards/crc-0010/report",
+   "expected": "Summer crab card, report due after Labor Day",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-report/01-report-start.png"
+  },
+  {
+   "flow": "w3-report",
+   "step": 2,
+   "name": "report-preview",
+   "url": "/cards/crc-0010/report",
+   "expected": "Preview shows 4 Dungeness crab in area 9",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-report/02-report-preview.png"
+  },
+  {
+   "flow": "w3-report",
+   "step": 3,
+   "name": "reported",
+   "url": "/cards/crc-0010",
+   "expected": "Card shows Reported; no entry can be added",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-report/03-reported.png"
+  },
+  {
+   "flow": "errors",
+   "step": 1,
+   "name": "not-found",
+   "url": "/no-such-page",
+   "expected": "Unknown route shows a not-found page",
+   "observed": null,
+   "screenshot": "evidence/gui/errors/01-not-found.png"
+  }
+ ],
+ "console": [],
+ "mcp_checks": [
+  {
+   "check": "purchase committed",
+   "purchase_id": "p-0005",
+   "total_cents": 9626,
+   "lines": [
+    [
+     "combination",
+     "m-greta",
+     7437,
+     0
+    ],
+    [
+     "ps_crab_annual",
+     "m-greta",
+     1189,
+     1000
+    ],
+    [
+     "crc",
+     "m-anders",
+     0,
+     0
+    ],
+    [
+     "ps_crab_annual",
+     "m-anders",
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "check": "fish card entries",
+   "entries": [
+    [
+     "coho",
+     "marked",
+     false
+    ],
+    [
+     "coho",
+     "unmarked",
+     true
+    ]
+   ]
+  },
+  {
+   "check": "trip affected",
+   "status": "affected",
+   "issues": [
+    "retention_closed"
+   ]
+  }
+ ]
+}

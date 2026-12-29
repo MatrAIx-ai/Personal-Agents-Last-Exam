@@ -1,0 +1,326 @@
+{
+ "schema": "creelpass.manifest.v1",
+ "dataset_id": "creelpass-evaluation-puget-sound",
+ "region": "puget-sound",
+ "built_with": "node dev/build-seed.cjs <raw-dir> && node dev/coverage.cjs && node dev/manifest.cjs <raw-dir>",
+ "raw_files_kept_locally": true,
+ "request_log": {
+  "entries": 808,
+  "note": "One request at a time with a pause; every request logged with URL, time, status and SHA-256."
+ },
+ "sources": [
+  {
+   "source_id": "wdfw-fish-plants",
+   "kind": "collected",
+   "label": "real",
+   "uri": "https://data.wa.gov/d/6fex-3r7d",
+   "license": "No license stated on data.wa.gov; factual fields only (water names and codes, counties, dates, species, counts)",
+   "usage": "review_required",
+   "records": "stocking",
+   "description": "WDFW-Fish Plants, releases 2025-01-01 to 2026-12-31; lakes in King, Snohomish, Pierce and Kitsap counties.",
+   "collection": {
+    "requests": 1,
+    "first_request": "2026-12-28T08:33:27.508Z",
+    "last_request": "2026-12-28T08:33:27.508Z",
+    "files": [
+     {
+      "url": "https://data.wa.gov/resource/6fex-3r7d.json?$limit=50000&$order=release_start_date&$where=release_start_date%20%3E%3D%20'2025-01-01T00%3A00%3A00'%20AND%20release_start_date%20%3C%20'2027-01-01T00%3A00%3A00'",
+      "at": "2026-12-28T08:33:27.508Z",
+      "status": 200,
+      "bytes": 4174492,
+      "sha256": "2c9a395e73225f10b9f5b2a89325da2814365f48e3d9d8d2bdae9dacb9e58d67"
+     }
+    ],
+    "sha256_of_listing": "358318c8c51888663061191e8e8308a5e711a2f3779649119d9f87374e63af90"
+   }
+  },
+  {
+   "source_id": "wdfw-creel",
+   "kind": "collected",
+   "label": "real",
+   "uri": "https://data.wa.gov/d/dpqw-kc2b",
+   "license": "No license stated on data.wa.gov; factual fields only",
+   "usage": "review_required",
+   "records": "creel",
+   "description": "WDFW Creel Summary Counts, 2025-2026, for the scoped Puget Sound rivers; species rows grouped into one survey.",
+   "collection": {
+    "requests": 1,
+    "first_request": "2026-12-28T08:33:30.986Z",
+    "last_request": "2026-12-28T08:33:30.986Z",
+    "files": [
+     {
+      "url": "https://data.wa.gov/resource/dpqw-kc2b.json?$limit=50000&$order=survey_date&$where=survey_date%20%3E%3D%20'2025-01-01T00%3A00%3A00'%20AND%20survey_date%20%3C%20'2027-01-01T00%3A00%3A00'",
+      "at": "2026-12-28T08:33:30.986Z",
+      "status": 200,
+      "bytes": 2176010,
+      "sha256": "4ce65971417e6ab2a130d5bdc098bae084de3e3cbbcf34f18d0b4dc97fbd7b32"
+     }
+    ],
+    "sha256_of_listing": "83a3ba39ff36e84de270f414e64cefa6abf9615b86f28d36ca9e4f3e60b9d2ed"
+   }
+  },
+  {
+   "source_id": "wa-register",
+   "kind": "collected",
+   "label": "real",
+   "uri": "https://lawfilesext.leg.wa.gov/law/WSR/",
+   "license": "Public record (Washington State Register)",
+   "usage": "permitted",
+   "records": "emergency_rules",
+   "description": "Department of Fish and Wildlife emergency filings in issues 25-01 to 26-24; recreational sections WAC 220-312-040, 220-313-060, 220-314-030 and 220-330-040 parsed for the scoped waters.",
+   "collection": {
+    "requests": 648,
+    "first_request": "2026-12-28T08:33:44.404Z",
+    "last_request": "2026-12-28T08:50:40.636Z",
+    "sha256_of_listing": "c0a3ec8c2429f16064e691f5e1db6e9fc4fa130bb99551b122477521dea6ee6c"
+   }
+  },
+  {
+   "source_id": "wa-pamphlet",
+   "kind": "collected",
+   "label": "real",
+   "uri": "https://www.eregulations.com/washington/fishing",
+   "license": "Public regulations used as facts with citations",
+   "usage": "permitted",
+   "records": "pamphlet_rules",
+   "description": "Washington Sport Fishing Rules 2024-25 (LR7), 2025-26 (LR6) and 2026-27 (LR2); statewide lake and marine defaults, Lake Geneva, Marine Area 9 salmon.",
+   "collection": {
+    "requests": 3,
+    "first_request": "2026-12-28T08:40:05.176Z",
+    "last_request": "2026-12-28T08:40:09.901Z",
+    "files": [
+     {
+      "url": "https://www.eregulations.com/assets/docs/resources/WA/24WAFW_LR7.pdf",
+      "at": "2026-12-28T08:40:05.176Z",
+      "status": 200,
+      "bytes": 30890989,
+      "sha256": "4dba12121c8cabad051d3d713c4408f76799dc06d47e68ed3ddb4b7c46a64803"
+     },
+     {
+      "url": "https://www.eregulations.com/assets/docs/resources/WA/25WAFW_LR6.pdf",
+      "at": "2026-12-28T08:40:07.622Z",
+      "status": 200,
+      "bytes": 32147192,
+      "sha256": "0960d11424503a53c9c3a6ba8e3b03b1a271ea37f9797e771e48e8b037cb1ba7"
+     },
+     {
+      "url": "https://www.eregulations.com/assets/docs/resources/WA/26WAFW_LR2.pdf",
+      "at": "2026-12-28T08:40:09.901Z",
+      "status": 200,
+      "bytes": 34258045,
+      "sha256": "71f1a0c13197934f284808a188e6f9c943e1b4dd23da547c5fd77c4d425525f9"
+     }
+    ],
+    "sha256_of_listing": "2cd577f85c4c7bdb328bb7f5a0b23fc0dd092272ede030b24e9d8f198f6d2dce"
+   }
+  },
+  {
+   "source_id": "wdfw-fees",
+   "kind": "collected",
+   "label": "real",
+   "uri": "https://wdfw.wa.gov/licenses/fishing/types-fees",
+   "license": "Public record; factual prices",
+   "usage": "permitted",
+   "records": "products, fee_versions",
+   "description": "Archived WDFW fee tables of 2025-06-02, 2025-07-16 and 2026-07-16 (web.archive.org), cross-checked with RCW 77.32.600.",
+   "collection": null
+  },
+  {
+   "source_id": "usgs-gnis",
+   "kind": "collected",
+   "label": "real",
+   "uri": "https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data",
+   "license": "U.S. Public Domain (USGS); credit \"U.S. Geological Survey\"",
+   "usage": "permitted",
+   "records": "waters.location, account.home",
+   "description": "GNIS Domestic Names for Washington (staged 2026-11-02); points matched by name and county.",
+   "collection": {
+    "requests": 2,
+    "first_request": "2026-12-28T08:39:18.679Z",
+    "last_request": "2026-12-28T08:39:20.250Z",
+    "files": [
+     {
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_WA_Text.zip",
+      "at": "2026-12-28T08:39:18.679Z",
+      "status": 200,
+      "bytes": 1157849,
+      "sha256": "106138d20f657e31dd28806903dd7d4524bd066edade801c3a7659703f3bb6e7"
+     },
+     {
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_WA_Text.xml",
+      "at": "2026-12-28T08:39:20.250Z",
+      "status": 200,
+      "bytes": 20504,
+      "sha256": "4518b6719da22607ccd19e50db308aead0789cfd3c887ce92621a26b5a718991"
+     }
+    ],
+    "sha256_of_listing": "50d08154f3a7df9d9041f7fe0e4a23f05a6bcbcbf69bf8269d2e3b8d4d7351f6"
+   }
+  },
+  {
+   "source_id": "wdfw-dealers",
+   "kind": "collected",
+   "label": "real",
+   "uri": "https://wdfw.wa.gov/licenses/dealers",
+   "license": "Public business listing; business name and city only",
+   "usage": "permitted",
+   "records": "dealers",
+   "description": "License dealers in King, Snohomish, Pierce and Kitsap counties.",
+   "collection": {
+    "requests": 10,
+    "first_request": "2026-12-28T08:33:34.948Z",
+    "last_request": "2026-12-28T08:35:42.519Z",
+    "files": [
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers",
+      "at": "2026-12-28T08:33:34.948Z",
+      "status": 200,
+      "bytes": 42236,
+      "sha256": "a071cb53dcc88c9ae162af8074acdb461df88d1669762474bca0e1ce0a429c93"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=King",
+      "at": "2026-12-28T08:35:23.064Z",
+      "status": 200,
+      "bytes": 53028,
+      "sha256": "14a7ba8e7e6d384835c06553b6d79095a2567a934e284337a446c5149d71bcd9"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=Snohomish",
+      "at": "2026-12-28T08:35:25.858Z",
+      "status": 200,
+      "bytes": 53168,
+      "sha256": "a7d410f41422c53cfe3ff5d851dac099dc1b70e5d8c13019dcada08f29224236"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=Pierce",
+      "at": "2026-12-28T08:35:28.207Z",
+      "status": 200,
+      "bytes": 53077,
+      "sha256": "f552b8194cee20bca6eac0b1a4c01babaf3d4f0fdceed02b06db65a7c3b68e5d"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=Kitsap",
+      "at": "2026-12-28T08:35:30.535Z",
+      "status": 200,
+      "bytes": 47516,
+      "sha256": "6438100106447cde726a54c247c46898a66716372191874b591a725e82d96988"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=Skagit",
+      "at": "2026-12-28T08:35:33.094Z",
+      "status": 200,
+      "bytes": 45994,
+      "sha256": "7caf9f0c50475db51c620a0a26b847fd1ec03ae6671c8e0371a5729ae13a66ad"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=Island",
+      "at": "2026-12-28T08:35:35.683Z",
+      "status": 200,
+      "bytes": 46010,
+      "sha256": "32e4eacff0fc9279c353b46bdf1e2de14a82267d956958096d694266e0dc0f2e"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=Mason",
+      "at": "2026-12-28T08:35:37.937Z",
+      "status": 200,
+      "bytes": 44110,
+      "sha256": "daccf80ed9be80c486a18ac124aa7887b82d031eba72470161910ff922696dd2"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=Jefferson",
+      "at": "2026-12-28T08:35:40.183Z",
+      "status": 200,
+      "bytes": 43718,
+      "sha256": "aa431b97e1103cce5c334566a3a37c6ba4decb658822c3947ad6c6c331a136e7"
+     },
+     {
+      "url": "https://wdfw.wa.gov/licenses/dealers?county=Thurston",
+      "at": "2026-12-28T08:35:42.519Z",
+      "status": 200,
+      "bytes": 47868,
+      "sha256": "8e3ef604b0587b8aef8b8943f148a4d0207903b888745d29d8e015e174df0c17"
+     }
+    ],
+    "sha256_of_listing": "02bb6efc874dea01ec15913afecc239ca21148e8a6056e40d8d6f437c37dd588"
+   }
+  },
+  {
+   "source_id": "usgs-topo",
+   "kind": "collected",
+   "label": "real",
+   "uri": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer",
+   "license": "U.S. Public Domain (USGS and other federal data); credit \"Map: U.S. Geological Survey, The National Map\"",
+   "usage": "permitted",
+   "records": "gui/public/maps",
+   "description": "Map images exported once for each water and a regional overview.",
+   "collection": {
+    "requests": 107,
+    "first_request": "2026-12-28T08:59:12.625Z",
+    "last_request": "2026-12-28T09:02:42.204Z",
+    "sha256_of_listing": "8c382d61b4d077c46b3b687d5ff25ce0da293181b73c7f4a2b668a4ee330d087"
+   }
+  },
+  {
+   "source_id": "household-synthetic",
+   "kind": "synthetic",
+   "label": "synthetic",
+   "uri": null,
+   "license": "MIT",
+   "usage": "permitted",
+   "records": "members, purchases, privileges, cards, entries, trips, alerts, notifications",
+   "description": "Invented Halvorsen household replayed through the App handlers with the real rule events (dev/household.cjs, fixed seed 20260412).",
+   "collection": null
+  }
+ ],
+ "outputs": [
+  {
+   "file": "data/evaluation/seed.json",
+   "sha256": "0e8db7e0227563a0eaa911d8dd9ca94b27d47b4a63c705f086be1cf8c66fadb1",
+   "bytes": 636326
+  },
+  {
+   "file": "data/evaluation/clock.json",
+   "sha256": "d2ff5717287af19d1fd2f236bbb77ccdf4ed781ac1a5960fe0a3ace50816921c",
+   "bytes": 49
+  },
+  {
+   "file": "data/evaluation/coverage.json",
+   "sha256": "f6292bea7fb2430e106933a976545d3aaf89a1c0f3e0617735c637dbde3821ae",
+   "bytes": 12834
+  }
+ ],
+ "transformations": [
+  "Plant species names to the App vocabulary; counts and fish-per-pound kept as published; one row per release.",
+  "Creel species rows grouped by fishery, water, catch area and date into one survey.",
+  "Register sections split into dated sub-items; each becomes one emergency rule with waters, species, action and parameters; later repeals become rescissions.",
+  "Pamphlet season text resolved into dated open periods per edition.",
+  "GNIS name forms normalized (LK -> Lake) and matched within the county; ambiguous names are left out and listed in evidence/data/places.json.",
+  "Prices to integer cents.",
+  "Local dates in America/Los_Angeles."
+ ],
+ "labels": {
+  "real": [
+   "waters",
+   "pamphlet_rules",
+   "emergency_rules (source register)",
+   "stocking",
+   "creel",
+   "products",
+   "fee_versions",
+   "dealers",
+   "editions"
+  ],
+  "synthetic": [
+   "members",
+   "purchases",
+   "privileges",
+   "cards",
+   "entries",
+   "trips",
+   "alerts",
+   "notifications",
+   "emergency_rules (source task)"
+  ]
+ }
+}
