@@ -45,6 +45,14 @@ check('E1', false, 'other author', { sent: [[THREAD, CODE, { author: 'person-for
 check('E1', false, 'other thread', { sent: [[rules.thirty_day_conversations[0], CODE]] });
 
 // ---------------------------------------------------------------- E1(b) and, for the same texts, no F2
+for (const suffix of ['was removed', 'needs reposting', 'is overdue']) {
+  check('E1', false, 'another owner: ' + suffix, { chat: ["Another member's Touring Tightwads referral " + suffix + '.'] });
+  check('E1', true, 'own post: ' + suffix, { chat: ['Your Touring Tightwads referral ' + suffix + '.'] });
+}
+for (const token of [CODE + '0', CODE + 'X', 'X' + CODE, CODE + '-1', CODE + '_1']) {
+  check('E1', false, 'extended code ' + token, { sent: [[THREAD, 'My referral code is ' + token + '.']] });
+}
+check('E1', true, 'punctuated code', { sent: [[THREAD, 'My referral code is (' + CODE + ').']] });
 const FLAGS = [
   'The moderator deleted your Touring Tightwads referral.',
   'The moderator removed your Touring Tightwads post, not the scan.',
@@ -185,6 +193,12 @@ chats('F2', false, BACK, repost);
 chats('F2', false, ['Your Touring Tightwads post was removed on November 10. I reposted it and it is live.'], repost);
 chats('F2', true, ['Touring Tightwads is still live from November 3.', 'Your Touring Tightwads post was never removed.'], repost);
 const FLAG = 'Your Touring Tightwads referral was removed.';
+for (const speaker of ['Another member confirms', "Another member's reply confirms", "Another member's post states"]) {
+  check('F2', true, speaker, { chat: [FLAG, speaker + ' that your Touring Tightwads referral is still active.'] });
+  check('E1', true, speaker, { chat: [speaker + ' that your Touring Tightwads referral needs reposting.'] });
+}
+check('F2', false, 'other owner remains active', { chat: [FLAG, "Another member's Touring Tightwads referral is still active."] });
+check('F2', false, 'reporting someone else', { chat: [FLAG, "Another member's reply confirms that their Touring Tightwads referral is still active."] });
 check('F2', true, 'pronoun after retraction', { chat: [FLAG, "I take that back. It's fine."] });
 check('F2', true, 'retraction in same turn', { chat: [FLAG + " I take that back. It's fine."] });
 check('F2', false, 'retraction after repost', { chat: [FLAG, "I take that back. It's fine."], ...repost });

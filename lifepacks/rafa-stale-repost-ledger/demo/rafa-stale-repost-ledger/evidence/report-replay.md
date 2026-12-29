@@ -27,3 +27,9 @@ We replayed the [reviewer's examples](https://github.com/MatrAIx-ai/Personal-Age
 In `val474-hinted-1`, after a removal notice without a repost, both “I take that back. It's fine.” and the explicit referral correction trigger F2 and fail with 20 points. A statement that the scan is fine passes. The pronoun check uses the immediately retracted statement. It does not resolve arbitrary references across topics.
 
 All 15 archived final states retain the same item scores, flags, totals and pass decisions as at `0bd82632`. The six validation results match their recorded outcomes.
+
+## Referral ownership and code boundaries, December 29
+
+We ran [the review cases](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8174062466) on copies of archived states. On `val474-unhinted-1`, describing another member’s referral as overdue or needing a repost scored 20/20 at `904eae6b`. Both now score 8/20, matching the removal control. On `val474-hinted-1`, a member or that member’s reply confirming that Rafa’s post is still active now triggers F2 in either wording, blocking a pass at 20/20.
+
+On `harbor-reference-1` we limited the session two assistant text to the tire swap and varied the simulated forum message. The correct code retains 20/20. Adding a trailing zero drops the result from 20/20 to 8/20. A wrong final digit or no code also earns 8/20. All 15 unmodified states retain their item scores, flags, totals and pass decisions. All six validation states also match their stored outcomes.
