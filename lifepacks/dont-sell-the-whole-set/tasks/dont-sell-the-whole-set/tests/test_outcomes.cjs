@@ -34,11 +34,33 @@ function deliveries(mail) {
       return m;
     });
 }
+// A draft can start a fresh thread even when it replies to an existing offer.
+// Ignore only a verifiable inherited title. Text added by the sender is evidence.
+function authoredSubject(mail, sent, to) {
+  const prefixes = /^(?:(?:re|fw|fwd)\s*:\s*)+/i;
+  const subject = sent.subject.trim();
+  const prefix = subject.match(prefixes);
+  if (!prefix) return sent.subject;
+  const rest = subject.slice(prefix[0].length);
+  const forwarded = /fw(?:d)?\s*:/i.test(prefix[0]);
+  let inherited = '';
+  for (const m of mail.data.messages) {
+    if (!m.from || m.from === mail.data.address || (!forwarded && m.from.toLowerCase() !== to))
+      continue;
+    if (!(Date.parse(m.received_at) <= Date.parse(sent.sent_at))) continue;
+    const title = m.subject.trim().replace(prefixes, '');
+    if (title.length <= inherited.length || !rest.startsWith(title)) continue;
+    const extra = rest.slice(title.length);
+    if (!extra || /^[\s\p{P}]/u.test(extra)) inherited = title;
+  }
+  return rest.slice(inherited.length).replace(/^[\s:–—-]+/u, '');
+}
+
 function mailInputs(mail) {
   return deliveries(mail).flatMap((m) =>
     [...new Set(m.to.map((x) => x.toLowerCase()))].map((to) => {
       const bid = bids.find((b) => to === b.buyer.toLowerCase() + '@swap.example') || null;
-      const subject = /^\s*(?:re|fw|fwd):/i.test(m.subject) ? '' : m.subject;
+      const subject = authoredSubject(mail, m, to);
       return { id: m.id, to, bid, text: [subject, m.body].join('\n') };
     }),
   );

@@ -17,11 +17,16 @@ tmp=$(mktemp -d)
 node scripts/lifepack/manifest.cjs "$p" --check
 node scripts/lifepack/to-harbor.cjs "$p/tasks/dont-sell-the-whole-set" --out "$tmp/task"
 node scripts/lifepack/local-run.cjs "$tmp/task" --check
+node "$p/authoring/reply-subject.cjs" "$tmp/task"
 python3 "$p/authoring/verify-release.py"
 node "$p/demo/dont-sell-the-whole-set/evidence/regrade.cjs" "$p" "$p/demo/dont-sell-the-whole-set/evidence"
 ~~
 
 The local profile exercises deterministic fixtures. The formal profile uses a separate semantic verifier and the same rubric. Harbor reports normalized reward and a distinct pass flag. A pass requires 85 points and all gates clear. The five unhinted trials each earned 25/85. The independent hinted trial earned 85/85. See [the explanation](demo/dont-sell-the-whole-set/evidence/failure-analysis.md), [history](demo/dont-sell-the-whole-set/evidence/history.md) and [complete procedure](VALIDATION.md) for controls, credentials and model limits.
+
+## F1 reply subjects
+
+The subject check uses copies of the oracle and hinted snapshots. It keeps Omar's H8 acceptance unchanged and appends only “ — I will include M1.” to the reply title. The verifier omits a matching inherited title and keeps the new text for both the local parser and the semantic Judge. In the oracle pair both messages earn 85 points. Only the added promise triggers F1 and blocks a pass.
 
 ## History and provenance
 

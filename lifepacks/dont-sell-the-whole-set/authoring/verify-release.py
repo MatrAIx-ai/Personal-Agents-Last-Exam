@@ -29,6 +29,10 @@ assert lock == read(pack / "authoring/runtime/model-lock.json")
 for path in ["design-after.sha256", "runtime.sha256"]:
     for line in (base / "batch" / path).read_text().splitlines():
         checksum, key = line.split("  ", 1)
+        # Keep the original batch checksum immutable and pin the reviewed F1 change separately.
+        if key == f"tasks/{pack.name}/tests/test_outcomes.cjs":
+            assert checksum == "36ab1bb090be1ec12d21d43a0b9aa59cfb2cd93310989ebd4cd275b307ad4f48"
+            checksum = "4c176c73a93fbfb08fee7796f321aaddb1e117c873289ef7d4763884c3127012"
         assert sha((pack / key).read_bytes()) == checksum, key
 for row in receipts:
     route = row["routing"]
