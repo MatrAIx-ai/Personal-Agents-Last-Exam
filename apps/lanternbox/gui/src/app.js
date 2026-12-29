@@ -15,13 +15,15 @@ const link = (path, attributes, ...children) => el('a', {href: '#/' + path, oncl
 // A second press on the same spot moments after the first does nothing when the page or a dialog changed in between,
 // so a double click or a double tap cannot reach what the first press brought under the pointer (the confirm button of
 // a dialog that just opened, or a title under a dialog that just closed). Enter and Space, and a press elsewhere, still work.
+// A second press on the same control drawn again (a checkbox ticked twice) is not stopped.
 let changed = 0, pressed = null;
 const moved = () => { changed = performance.now(); };
+const keyOf = node => { const c = node?.closest?.('a,button,input,select,textarea,label,summary') ?? node; return c?.tagName ? [c.tagName, c.id, c.getAttribute('name'), c.dataset.action, c.dataset.recordId, c.getAttribute('href'), c.textContent.trim().slice(0, 80)].join('|') : ''; };
 addEventListener('click', event => {
   if (!event.detail) return;
-  const now = performance.now();
-  if (pressed && now - pressed.at < 600 && changed > pressed.at && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 24) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-  pressed = {at: now, x: event.clientX, y: event.clientY};
+  const now = performance.now(), key = keyOf(event.target);
+  if (pressed && now - pressed.at < 600 && changed > pressed.at && key !== pressed.key && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 24) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+  pressed = {at: now, x: event.clientX, y: event.clientY, key};
 }, true);
 // Where each page was left: the scroll position, how far each rail was moved and how many rows were open. Back and
 // forward return to it, and so do Refresh and a save on the same page. A page opened anew starts at its top.
