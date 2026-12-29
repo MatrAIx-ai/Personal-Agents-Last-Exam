@@ -1,0 +1,3 @@
+# Data provenance
+
+Inez, Niko, the teaching records, four study summaries and two catalog versions are fictional fixtures written for this task. No real students, private correspondence, published study text, third-party media or participant data are included. The Files dataset metadata identifies deterministic fixture assembly. All final assets appear with hashes in the package manifest. Data and code are prepared for maintainer review under the project's contribution policy. The frozen dataset metadata describes private validation. Any public distribution should confirm the contribution license and update delivery metadata with the contributor's approval.
