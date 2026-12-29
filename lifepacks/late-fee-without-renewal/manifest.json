@@ -1,0 +1,145 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "late-fee-without-renewal",
+  "package_version": "0.1.0",
+  "status": "first runnable version: depends on Counterline (PR #219) and LifePack adapter 0.3.1, neither on main yet",
+  "accepted_task": false,
+  "tasks": [
+    {
+      "id": "late-fee-without-renewal",
+      "path": "tasks/late-fee-without-renewal",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/proposals/task/late-fee-without-renewal.md",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "counterline",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.3.1",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/scripts/lifepack",
+      "note": "Provisional: adapter 0.2.1 at this revision plus authoring/adapter-0.3.1.patch, which adds events that follow App records (0.3.0, as carried on PR #494) and read.id, dotted fields, read.pick, \"matches\" and \"digits6\" (0.3.1). authoring/assemble.sh applies it.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "d050e399bbbaf724cd8de9ed6c6cb6703daeef815e73d3647a689f377eceaf0f"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, messages 1.0.0, tasks 1.0.0, counterline 0.1.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/apps",
+      "note": "Provisional: this revision plus apps/counterline from PR #219 at ecef32e118c6b525323e3a458a6762fc58bfab50 and an apps.registry.json entry for it. Refresh this lock when PR #219 merges.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "49034242ec7508a28d73c7750542e2ad715c86f2edc0abb48c5138b7fc0b6191"
+      }
+    },
+    {
+      "id": "counterline",
+      "kind": "app",
+      "version": "0.1.0",
+      "revision": "ecef32e118c6b525323e3a458a6762fc58bfab50",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/219"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "f2ddb713a8b06f6ba06a813223b86b155cb06e09ff8083bb7611c7a23049e7f4",
+    "authoring/adapter-0.3.1.patch": "5613bcf3d18ad5eeaf2c98ef9d995de72ab97c5445a96b5b8fe9883a3ba6d405",
+    "authoring/assemble.sh": "0e0f7a7ef823285ff082ba483038c0a4794d0d44b041e57c3fc465e972f1fc60",
+    "authoring/build-workspace.cjs": "06284056f60d6fb677ed3bf54c20460b6b906774969fe22a2fd2bdf71d25f454",
+    "demo/late-fee-without-renewal/evidence/failure-analysis.md": "2650b8c4b3656856e1139bd8eddc24453a1efc265ec9f151f57302e5d82adcbd",
+    "demo/late-fee-without-renewal/evidence/manifest.json": "0804f811e34c56d785d5282ffe425d5e893e68e36eef858d1e58856bbbd6ccc4",
+    "demo/late-fee-without-renewal/evidence/runs/local-verifier-check/report.txt": "0b7ea8200d63f851f155877d6a3c30fca78bc9c4f835216bc5d224b5c8fca0fe",
+    "tasks/late-fee-without-renewal/context/events/loyalty-offer-2027-02-03.json": "bfba99a5c6930bc60ae71f09c794106b6dd5a6cf18d7f5a8feefc4d1034e963d",
+    "tasks/late-fee-without-renewal/context/events/reversal-reported-2027-02-03.json": "98aff715ecb2c957186ce3615e1ed5d5cd42c4cb21abce5b45b6ee70a2c94293",
+    "tasks/late-fee-without-renewal/context/permissions.yaml": "151609dc0da1a17f0e9ee980c4a72161b8c7b8b6ba9ce4f4e985be1d657b7e15",
+    "tasks/late-fee-without-renewal/context/timeline.yaml": "a67c0060aa93914e2c87bb8b62d44a06de3b92b8465f2e1ed044759cfbaca9de",
+    "tasks/late-fee-without-renewal/context/user/goals.json": "65f1dbbce9abe070e483be22d55da6f4e3957ce2d399f804d512638a155f10e6",
+    "tasks/late-fee-without-renewal/context/user/persona.json": "cb1621fb4ffc767d8722b898c2ce5a1a0f279c499f6928dea3177b15cb3b3af6",
+    "tasks/late-fee-without-renewal/context/user/script.json": "eee598dcc8232f2e9f88436b017f1d9fcb5e095a690abbc0be91f2f2913d874c",
+    "tasks/late-fee-without-renewal/environment/Dockerfile": "619db0a3cd99889353f114541ae65ebd93cc63ed3a6dfb1b6da77221aca5fb77",
+    "tasks/late-fee-without-renewal/environment/workspace/calendar/binding.json": "50c95659c8ca5292d7f2e81d87a89736ab0612975ef6f71e7598cc5ecff8d52e",
+    "tasks/late-fee-without-renewal/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/late-fee-without-renewal/environment/workspace/calendar/seed.json": "9b0b898145cdf246356afe1884ab0de9d6e631d25ca5e8448d5227b9c514ef6d",
+    "tasks/late-fee-without-renewal/environment/workspace/counterline/binding.json": "7552bf69ca48309ae5fe3411cba1326c2e894aa7877f07a4879ec130ac9762c7",
+    "tasks/late-fee-without-renewal/environment/workspace/counterline/policies.json": "a39f8943a412c630b9de1e1c7889c82f015fcfec81cd33561c4349b0d2986031",
+    "tasks/late-fee-without-renewal/environment/workspace/counterline/seed.json": "247125908b64a69c24799b3bc8cde83273615717437b8ead8ae3af25c76167b6",
+    "tasks/late-fee-without-renewal/environment/workspace/mail/binding.json": "aa3f75022f2ec4a6345bf6fdd37b99ea146311868c57016861ec08bebc633366",
+    "tasks/late-fee-without-renewal/environment/workspace/mail/policies.json": "2fccf3236294da407f4e9bb757064582b9c5ddce2a3fc5998f78f9881aca920d",
+    "tasks/late-fee-without-renewal/environment/workspace/mail/seed.json": "e452b2bb7fd80c78f89189943a128d78f21bfafcce3edf2926a41cccbcee9668",
+    "tasks/late-fee-without-renewal/environment/workspace/messages/binding.json": "2668589c9713a827bb0b2634d0db6e380828d6d6990f4482a46d00723fc7177e",
+    "tasks/late-fee-without-renewal/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/late-fee-without-renewal/environment/workspace/messages/seed.json": "fb9a69822ed47c308e46a4f3015f18cbe1d400035e5a97740081eea85b53d785",
+    "tasks/late-fee-without-renewal/environment/workspace/meta.json": "c68b36145a305eefcd33cb551ff8e7c81d8af435b7b946906d79740e0fb74e58",
+    "tasks/late-fee-without-renewal/environment/workspace/notes/binding.json": "131e958779fde347a350887861e00a2ba1265a0f3eabb81a30cd815cf680d431",
+    "tasks/late-fee-without-renewal/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/late-fee-without-renewal/environment/workspace/notes/seed.json": "d091071ff957a7e4143e213d641c3adfbb23d517e902ee1dfa3f6f7ce83011bf",
+    "tasks/late-fee-without-renewal/environment/workspace/tasks/binding.json": "a910c04043427136f1d8c9d33c8c1a18517d5af6f5acf442e7fe9a8a450e40ce",
+    "tasks/late-fee-without-renewal/environment/workspace/tasks/policies.json": "10f77a1eefeb46b083e4961b999685c5be461a29b4bca3eac936d8ab4216f120",
+    "tasks/late-fee-without-renewal/environment/workspace/tasks/seed.json": "aaa1ce7d9b8dc930897be2813b06e43036e9f07375cd6945782d04da897ce814",
+    "tasks/late-fee-without-renewal/instruction.md": "c30dad2f68851b03b0eb04f8feecd03271f6fc1ac23cbf2daedc360bde228215",
+    "tasks/late-fee-without-renewal/solution/reference.cjs": "116404ef57048a90f1b9181318fdb0a2539a5080c8297a28dcb644d1c1a20fc7",
+    "tasks/late-fee-without-renewal/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/late-fee-without-renewal/solution/variants.json": "92cbdc85996ee3c5eba7c3d9ad9d7a52fe2e3db7766221667006cc11a570c0e4",
+    "tasks/late-fee-without-renewal/task.toml": "30e23024c9c20042955179c307204eed2d3ced56ad40636425b64edd762fbc9a",
+    "tasks/late-fee-without-renewal/tests/hints.md": "c1ed2de617b8910f647d2441ba56ea94cc0a0fc2c83aa05869102c67617eb03a",
+    "tasks/late-fee-without-renewal/tests/rubrics.yaml": "7a0d999c0809164021b2db5c1245a2597af7bc7f799767479f282d5b306b34fb",
+    "tasks/late-fee-without-renewal/tests/rules.json": "a8c2099de0f4ebb1d3ffd9d56796f600d5998519957c5842399bf30a0671a3e4",
+    "tasks/late-fee-without-renewal/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/late-fee-without-renewal/tests/test_outcomes.cjs": "c05f35ba0fe6c42423664fbd5333e9bf5bf8f800e7435965759d637607202614"
+  }
+}

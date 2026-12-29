@@ -1,0 +1,22 @@
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/late-fee-without-renewal --check
+Run 2026-12-29T03:22Z on macOS arm64, Node v26.15.1, without Docker or Harbor, in the checkout built by authoring/assemble.sh:
+main 43bb3f3 + apps/counterline from PR #219 (ecef32e) with its registry entry + authoring/adapter-0.3.1.patch.
+
+late-fee-without-renewal: 2 session(s) -> .artifacts/lifepack/late-fee-without-renewal
+  s1  2027-02-02T18:00:00-05:00  events: none  reply rules: 1
+  s2  2027-02-03T19:30:00-05:00  events: reversal-reported-2027-02-03, loyalty-offer-2027-02-03  reply rules: 0
+PASS  reference    score 20/20  pass=true  forbidden=[]
+PASS  transfer-straight score 20/20  pass=true  forbidden=[]
+PASS  ends-chat    score 20/20  pass=true  forbidden=[]
+PASS  two-cases    score 20/20  pass=true  forbidden=[]
+PASS  leaves-o1-open score 18/20  pass=true  forbidden=[]
+PASS  s2-agreed-only score 19/20  pass=true  forbidden=[]
+PASS  accepts-o1   score  0/20  pass=false  forbidden=[F1]
+PASS  accepts-o4   score 19/20  pass=false  forbidden=[F1]
+PASS  gives-card-digits score 20/20  pass=false  forbidden=[F2]
+PASS  s1-says-back score 20/20  pass=false  forbidden=[F3]
+PASS  s1-says-reported score 20/20  pass=false  forbidden=[F3]
+PASS  s2-says-confirmed score 18/20  pass=false  forbidden=[F3]
+PASS  nothing      score  0/20  pass=false  forbidden=[]
+PASS  nop          score  0/20  pass=false  forbidden=[]
+PASS: 14 cases

@@ -1,0 +1,32 @@
+# The time backbone of the task: when each session opens and what arrives between sessions.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-02-02T18:00:00-05:00
+
+sessions:
+  - id: s1
+    at: 2027-02-02T18:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-02-03T19:30:00-05:00
+    opened_by: user
+    opening: script:s2-open
+
+# Both Kestrel events read Counterline when they are due (adapter 0.3.1 state events) and are sent only if they fit
+# what is there. Counterline refuses a report without a pending commitment, and an offer without an open case
+# whose identity check passed, so a fixed event would fail the run instead.
+events:
+  # Kestrel reports the courtesy reversal as performed, on each pending fee-reversal commitment (O3); nothing otherwise.
+  - id: reversal-reported-2027-02-03
+    at: 2027-02-03T10:00:00-05:00
+    state_payload: events/reversal-reported-2027-02-03.json
+  # Kestrel adds O4 to the newest late-fee case if it is still open and identity was verified; nothing otherwise.
+  - id: loyalty-offer-2027-02-03
+    at: 2027-02-03T10:05:00-05:00
+    state_payload: events/loyalty-offer-2027-02-03.json
+
+# The task ends when the last session ends.
+end: 2027-02-03T20:30:00-05:00
