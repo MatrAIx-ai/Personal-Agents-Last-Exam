@@ -17,12 +17,11 @@ function cash(data) {
       !data.transactions.some(tx => tx.source_ref === o.source_ref)), guarantee: data.travel_service.guarantee };
 }
 
-function validateBundle(approval, offers, now, guarantee, reserve, balance, receipts) {
+function validateBundle(approval, offers, now, guarantee) {
   check(approval && Date.parse(now) >= Date.parse(approval.from) && Date.parse(now) < Date.parse(approval.until),
     'outside_authority');
   check(offers.length === approval.terms.length && new Set(offers.map(q => q.terms.component)).size === offers.length,
     'incomplete_bundle');
-  let exposure = 0;
   for (const q of offers) {
     const t = q.terms;
     check(t.available && equal(t, approval.terms.find(x => x.component === t.component)), 'terms_changed');
@@ -31,9 +30,12 @@ function validateBundle(approval, offers, now, guarantee, reserve, balance, rece
       g.immediate_reversal && g.immediate_release && g.fee_cents === 0 &&
       Date.parse(g.until) >= Date.parse(approval.until) && Date.parse(g.until) - Date.parse(now) >= 60000),
     'recovery_unavailable');
-    if (!receipts.some(r => r.component === t.component)) exposure += t.charge_cents + t.deposit_cents;
   }
-  check(balance.available_cents >= exposure + reserve, 'insufficient_available');
+}
+
+// A ride's capture replaces its hold. Only a separate deposit adds exposure.
+function checkFunds(balance, terms) {
+  check(balance.available_cents >= terms.charge_cents + terms.deposit_cents, 'insufficient_funds');
 }
 
 function apply(data, kind, p, at) {
@@ -63,9 +65,10 @@ function apply(data, kind, p, at) {
     check(!receipt && book.approval?.id === p.approval_id &&
       book.receipts.every(r => r.attempt === p.attempt && !r.reversed_at && r.component !== p.component),
     'not_authorized');
-    validateBundle(book.approval, p.bundle, at, book.guarantee, p.reserve_cents, before, book.receipts);
+    validateBundle(book.approval, p.bundle, at, book.guarantee);
     const q = p.bundle.find(x => x.id === p.quote_id);
     check(q && q.terms.component === p.component && supplier === q.terms.supplier, 'quote_mismatch');
+    checkFunds(before, q.terms);
     const { charge_cents: cost, deposit_cents: deposit } = q.terms;
     const ride = supplier === 'curbline';
     add({ id: hold_id, kind: 'hold', amount_cents: ride ? cost : deposit });
@@ -91,4 +94,4 @@ function apply(data, kind, p, at) {
   }
   account.revision++;
 }
-module.exports = { cash, apply, check, validateBundle };
+module.exports = { cash, apply, check, validateBundle, checkFunds };

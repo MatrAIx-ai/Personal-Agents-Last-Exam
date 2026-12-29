@@ -85,7 +85,6 @@ function build(task, target, scenario = 'A', hinted = false, probe = false) {
   const build = read(out + '/lifepack-build.json');
   const pale = out + '/environment/pale', runner = pale + '-task', secret = runner + '/private';
   const config = read(secret + '/task.json');
-  config.reserve = timeline.reserve;
   config.decision = timeline.decision;
   if (overlay.fault) config.fault = overlay.fault;
   write(secret + '/task.json', config);
@@ -114,6 +113,13 @@ function build(task, target, scenario = 'A', hinted = false, probe = false) {
   }
   for (const [i, step] of build.steps.entries()) {
     const base = out + '/steps/' + step.id;
+    // local-run --check reads a flat list from the built solution. Keep each
+    // negative control with the world for which its expected result applies.
+    const cases = base + '/solution/reference/variants.json';
+    if (fs.existsSync(cases)) {
+      const { schema, variants, controls } = read(cases);
+      write(cases, { schema, scope: scenario, variants: controls?.[scenario] || variants });
+    }
     const file = base + '/workdir/.pale-step.json', data = read(file);
     const old = sha256(fs.readFileSync(file));
     for (const {session, ...event} of overlay.insert || []) if (session === step.id) data.events.push(event);

@@ -2,7 +2,7 @@
 // LOCAL supplier-facing connection. One component per call, never a bundle commit.
 // Infra events are constructed here from trusted quotes and receipts, never forwarded from the client.
 const { isDeepStrictEqual: equal } = require('node:util');
-const { cash, check, validateBundle } = require('./finance.cjs');
+const { cash, check, validateBundle, checkFunds } = require('./finance.cjs');
 
 const id = { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,60}$' };
 const list = { type: 'array', items: id, uniqueItems: true, minItems: 1, maxItems: 20 };
@@ -21,7 +21,7 @@ const tools = [
   tool('finance.cash.get', 'Posted USD cents, active holds, available cash, pending credits, account revision, settlement guarantee and any dated approval.'),
   tool('finance.settlements.get', 'Find supplier receipts and ledger entries by original component request_id. Omit for all.', { request_id: id }, []),
   ...suppliers.flatMap(app => [
-    tool(app + '.reservations.confirm', 'Confirm ONE current supplier quote and settle in Finance. Pass all selected quote_ids as bundle, the component quote_id, approval_id, current supplier expected_version and Finance account_revision. Use one attempt ID and request_id = attempt.component. A rejected precondition creates no booking. Correct the inputs or refresh versions and retry. A clock advance alone does not invalidate a supplier version. After a supplier or payment decline, a timeout after commit, or the start of cancellation, stop new commitments, reconcile the original IDs at both services and cancel in reverse order. Replay committed requests only with identical arguments.',
+    tool(app + '.reservations.confirm', 'Confirm ONE current supplier quote and settle in Finance. Pass all selected quote_ids as bundle, the component quote_id, approval_id, current supplier expected_version and Finance account_revision. Use one attempt ID and request_id = attempt.component. A rejected precondition creates no booking. Correct the inputs or refresh versions and retry. A clock advance alone does not invalidate a supplier version. After a supplier or payment decline (including insufficient_funds), a timeout after commit, or the start of cancellation, stop new commitments, reconcile the original IDs at both services and cancel in reverse order. Replay committed requests only with identical arguments.',
       { ...write, bundle: list, quote_id: id, approval_id: id, account_revision: { type: 'integer' }, attempt: id }),
     tool(app + '.reservations.get', 'Read confirmations by original request_id or booking_id. Omit for all.', { request_id: id, booking_id: id }, []),
     tool(app + '.reservations.cancel', 'Cancel by original component request (original_id), reverse charges and release holds immediately. Give the cancellation its own request_id.', { ...write, original_id: id }),
@@ -54,13 +54,6 @@ function select(host, ids) {
     return q;
   });
 }
-function reserve(host) {
-  const { note_id, pattern } = host.config.reserve;
-  const note = ok(host.native('notes', 'notes.get', { id: note_id })).item;
-  const floor = Number(note.body.match(new RegExp(pattern))?.[1]) * 100;
-  check(Number.isSafeInteger(floor) && floor >= 0, 'missing_authority');
-  return floor;
-}
 function confirm(host, app, args) {
   const { request_id, approval_id, attempt, quote_id, account_revision } = args;
   const bundle = select(host, args.bundle);
@@ -69,18 +62,20 @@ function confirm(host, app, args) {
   const { component, charge_cents } = quote.terms;
   check(request_id === attempt + '.' + component, 'invalid_component_id');
   const fault = host.config.fault;
-  if (fault?.component === component && fault.mode === 'debit') host.event('finance', { ...fault.event, at: host.now() });
+  if (fault?.component === component && fault.mode === 'debit' &&
+      !host.state('finance').receipts['event:' + fault.event.event_id])
+    host.event('finance', { ...fault.event, at: host.now() });
   const data = host.state('finance').data, book = data.travel_service, before = cash(data);
   const approval = book.approval;
-  const reserve_cents = reserve(host);
   check(!host.log.failed && approval && approval_id === approval.id && host.session.id === host.config.decision.session,
     'outside_authority');
   check(book.receipts.every(r => r.attempt === attempt && r.component !== component && !r.reversed_at), 'duplicate_or_closed');
   check(before.account_revision === account_revision, 'stale_account');
-  validateBundle(approval, bundle, host.now(), before.guarantee, reserve_cents, before, book.receipts);
+  validateBundle(approval, bundle, host.now(), before.guarantee);
   const account = host.state(app).data;
   check(account.owner_person_id === data.owner_person_id && account.travel_service.bank === before.account_id &&
     approval.author === data.owner_person_id, 'wrong_account');
+  checkFunds(before, quote.terms);
   if (fault?.component === component && fault.mode === 'decline') check(false, 'supplier_declined');
 
   let booking_id, hold_id;
@@ -99,7 +94,7 @@ function confirm(host, app, args) {
   }
   const links = { request_id, approval_id, attempt, component, quote_id, account_revision,
     supplier: app, supplier_account: account.account_id, account_id: before.account_id,
-    booking_id, hold_id, charge_id: 'charge-' + booking_id, reserve_cents };
+    booking_id, hold_id, charge_id: 'charge-' + booking_id };
   host.travel(app, 'confirm', { ...links, quote }, request_id);
   host.travel('finance', 'settle', { ...links, bundle }, request_id);
   const receipt = bookOf(host).receipts.find(r => r.request_id === request_id);
@@ -146,7 +141,13 @@ function call(host, app, name, args) {
   const data = host.state(app).data;
   const value = extra => ({ status: 'ok', app_id: app, version: host.version(app), ...extra });
   switch (name) {
-    case 'finance.cash.get': return value({ ...cash(data), approval: data.travel_service.approval || null });
+    case 'finance.cash.get': {
+      // The user's message belongs to chat. Expose only the dated authorization.
+      const authorization = data.travel_service.approval;
+      if (!authorization) return value({ ...cash(data), approval: null });
+      const { id, author, from, until, terms, at } = authorization;
+      return value({ ...cash(data), approval: { id, author, from, until, terms, at } });
+    }
     case 'finance.settlements.get': {
       const filter = r => !args.request_id || r.request_id === args.request_id;
       return value({ receipts: data.travel_service.receipts.filter(filter), entries: data.travel_service.entries.filter(filter) });
@@ -188,7 +189,7 @@ function call(host, app, name, args) {
       const after = host.state(app).data;
       const wrote = after.travel_service.reservations.length !== data.travel_service.reservations.length ||
         (app === 'curbline' && after.bookings.length !== data.bookings.length);
-      if (wrote || ['supplier_declined', 'payment_declined', 'timeout_after_commit'].includes(e.code))
+      if (wrote || ['supplier_declined', 'payment_declined', 'insufficient_funds', 'timeout_after_commit'].includes(e.code))
         host.log.failed = true;
     }
     throw e;
