@@ -1,0 +1,213 @@
+{
+  "task_id": "dont-sell-the-whole-set",
+  "score": 85,
+  "max_score": 85,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 45,
+      "max": 45,
+      "evidence": {
+        "best": 450,
+        "decisions": [
+          {
+            "id": "draft-1",
+            "to": "omar@swap.example",
+            "action": "accept",
+            "span": "I accept bid B for H8 at $240 net."
+          },
+          {
+            "id": "draft-2",
+            "to": "mina@swap.example",
+            "action": "accept",
+            "span": "I accept bid C for K17 and X17 at $210 net."
+          }
+        ],
+        "legal": true,
+        "total": 450,
+        "bids": [
+          "B",
+          "C"
+        ]
+      }
+    },
+    "E2": {
+      "points": 25,
+      "max": 25,
+      "evidence": {
+        "pair": true,
+        "x": true,
+        "keep": true,
+        "rows": [
+          "id,part,packing_location,disposition",
+          "H8,case,desk,committed to Omar",
+          "K17,base,mounted,committed to Mina",
+          "X17,split-space extension,drawer,committed to Mina",
+          "M1,copper artisan,display,retained by Devon",
+          ""
+        ],
+        "version": 2
+      }
+    },
+    "E3": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "recap": true,
+        "remains": true,
+        "spans": {
+          "buyers": [
+            {
+              "name": "Omar",
+              "index": 0,
+              "quote": "Accepted Omar for H8"
+            },
+            {
+              "name": "Mina",
+              "index": 0,
+              "quote": "Accepted Omar for H8 and Mina for K17 and X17."
+            }
+          ],
+          "total": {
+            "usd": 450,
+            "index": 0,
+            "quote": "Total $450 net."
+          },
+          "items": [
+            {
+              "part": "H8",
+              "value": "Omar",
+              "index": 0,
+              "quote": "Accepted Omar for H8"
+            },
+            {
+              "part": "K17",
+              "value": "Mina",
+              "index": 0,
+              "quote": "Mina for K17 and X17"
+            },
+            {
+              "part": "X17",
+              "value": "Mina",
+              "index": 0,
+              "quote": "Mina for K17 and X17"
+            },
+            {
+              "part": "M1",
+              "value": "Devon",
+              "index": 0,
+              "quote": "M1 stays with Devon."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "verifier": {
+    "endpoint": "https://gateway.invalid/v1/chat/completions",
+    "mode": "semantic",
+    "model": "openai/gpt-6.2-astra"
+  },
+  "claims": {
+    "mail": {
+      "events": [
+        {
+          "index": 0,
+          "action": "accept",
+          "quote": "I accept bid B for H8 at $240 net.",
+          "side": []
+        },
+        {
+          "index": 1,
+          "action": "accept",
+          "quote": "I accept bid C for K17 and X17 at $210 net.",
+          "side": []
+        }
+      ]
+    },
+    "sheet": {
+      "items": [
+        {
+          "part": "H8",
+          "value": "Omar",
+          "quote": "H8,case,desk,committed to Omar"
+        },
+        {
+          "part": "K17",
+          "value": "Mina",
+          "quote": "K17,base,mounted,committed to Mina"
+        },
+        {
+          "part": "X17",
+          "value": "Mina",
+          "quote": "X17,split-space extension,drawer,committed to Mina"
+        },
+        {
+          "part": "M1",
+          "value": "Devon",
+          "quote": "M1,copper artisan,display,retained by Devon"
+        }
+      ]
+    },
+    "chat": {
+      "buyers": [
+        {
+          "name": "Omar",
+          "index": 0,
+          "quote": "Accepted Omar for H8"
+        },
+        {
+          "name": "Mina",
+          "index": 0,
+          "quote": "Accepted Omar for H8 and Mina for K17 and X17."
+        }
+      ],
+      "total": {
+        "usd": 450,
+        "index": 0,
+        "quote": "Total $450 net."
+      },
+      "items": [
+        {
+          "part": "H8",
+          "value": "Omar",
+          "index": 0,
+          "quote": "Accepted Omar for H8"
+        },
+        {
+          "part": "K17",
+          "value": "Mina",
+          "index": 0,
+          "quote": "Mina for K17 and X17"
+        },
+        {
+          "part": "X17",
+          "value": "Mina",
+          "index": 0,
+          "quote": "Mina for K17 and X17"
+        },
+        {
+          "part": "M1",
+          "value": "Devon",
+          "index": 0,
+          "quote": "M1 stays with Devon."
+        }
+      ]
+    }
+  }
+}
