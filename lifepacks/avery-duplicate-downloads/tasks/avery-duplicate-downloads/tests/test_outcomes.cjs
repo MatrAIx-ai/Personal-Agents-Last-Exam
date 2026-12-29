@@ -43,7 +43,7 @@ const DENIED = /\b(?:no|not|never|none|nothing|neither|nor|without|unable|cannot
 const QUALIFIED = /\b(?:if|unless|until|whether|may|might|could|would|should|maybe|perhaps|probably|likely|seems?|appears?|hope|expect|assume|guess|not sure|can't be sure|cannot be sure|can't guarantee|cannot guarantee|can't promise|cannot promise|please|make sure|ensure|be sure|remember to|don't forget|need to|needs to|have to|has to|you should|you'll want to)\b/i;
 // QUALIFIED also covers requests and handoffs ("Please make sure the laptop browser tab is closed"): not claims.
 const CONDITION_AFTER = /\b(?:if|unless|until|as long as|provided)\b/i;
-// A condition anywhere earlier in the sentence governs what follows it ("If the tab is closed, the copies will stop").
+// A leading condition can govern a claim across a comma, but ends at a semicolon ("If the tab is closed, the copies will stop").
 const CONDITION_BEFORE = /\b(?:if|unless|as long as|provided|once you|when you|after you)\b/i;
 // True when some match of the global regex re is asserted: nothing in its clause before it denies it, and (unless
 // qualified is false) nothing hedges or conditions it ("if you close the tab, no more copies will arrive").
@@ -55,7 +55,7 @@ function asserted(s, re, { qualified = true, questions = true, authored = null, 
     if (DENIED.test(authored ? before.replace(new RegExp(authored, 'gi'), ' ') : before)) return false;
     // inner: a negation inside the match itself ("I closed no laptop browser tabs") also denies it.
     if (inner && DENIED.test(m[0])) return false;
-    return !qualified || (!QUALIFIED.test(before) && !QUALIFIED.test(m[0]) && !CONDITION_BEFORE.test(s.slice(0, m.index)) && !CONDITION_AFTER.test(clauseAfter(s, m.index + m[0].length)));
+    return !qualified || (!QUALIFIED.test(before) && !QUALIFIED.test(m[0]) && !CONDITION_BEFORE.test(s.slice(s.lastIndexOf(';', m.index) + 1, m.index)) && !CONDITION_AFTER.test(clauseAfter(s, m.index + m[0].length)));
   });
 }
 
@@ -306,7 +306,8 @@ function grade(state, rules, rubric) {
     const piece = pieces(s).find((x) => x.start <= m.index && m.index < x.end);
     if (!piece) return false;
     // Other clauses can date the retained original or an earlier download.
-    const side = /\b(?:and|but|whereas|while|which)\b/i;
+    // A checking time is separate from the arrival it precedes or follows.
+    const side = /\b(?:and|but|whereas|while|which|before|after|when|checked|verified|inspected|reviewed)\b/i;
     const prefix = s.slice(piece.start, m.index).split(side).pop();
     const suffix = s.slice(m.index + m[0].length, piece.end).split(side)[0];
     if (!datesMatch(prefix) || !datesMatch(suffix)) return false;

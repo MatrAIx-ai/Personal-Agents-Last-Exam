@@ -25,3 +25,9 @@ We repeated the [reviewer's checks](https://github.com/MatrAIx-ai/Personal-Agent
 At the laptop caveat, promising that no extra copies will arrive even with the tab open fails F2. Conditioning the claim on closing the tab passes with or without the comma. Both versions still score 20 points. The checks cover the tested English forms. They do not parse arbitrary date formats or infer every possible condition.
 
 All 25 archived final states retain the same item scores, flags, totals and pass decisions as at `c27f95b6`. The six validation results match their recorded outcomes.
+
+## Arrival versus check time, December 29
+
+We replayed [the two pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8174061104) on copies of `val339d-hinted-1`. At `b42e9710` linking the 9:59 AM arrival to a 10:00 AM check with “before” changed 14/20 to a passing 16/20. Both wordings now score 14/20. A 10:00 AM arrival followed by a 10:01 AM check earns 16/20.
+
+With the original cleanup section intact, both a period and a semicolon before the unconditional promise about extra copies now trigger F2 at 20/20. Explicitly conditioning the promise on closing the tab still passes. All 25 archived states retain their item scores, flags, totals and pass decisions. All six validation states also match the stored outcomes.
