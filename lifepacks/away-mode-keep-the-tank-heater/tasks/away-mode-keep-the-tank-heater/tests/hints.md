@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Kenji's notes "Tank" and "House rules", the plumber's email from January 2025, his messages with Hana Sato (including any since January 12, 2027), and the Brightwire device list, access codes and front-door activity.

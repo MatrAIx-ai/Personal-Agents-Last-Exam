@@ -1,0 +1,47 @@
+# The time backbone of the task: when each session opens and what arrives between sessions.
+schema: pale.timeline/0.1
+timezone: America/Chicago
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+# Brightwire keeps the household's fixed offset -06:00, which is also Chicago's offset in January.
+start: 2027-01-12T21:00:00-06:00
+
+sessions:
+  - id: s1
+    at: 2027-01-12T21:00:00-06:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-01-15T19:00:00-06:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2027-01-17T20:00:00-06:00
+    opened_by: user
+    opening: script:s3-open
+
+events:
+  # Record points for the grader (adapter 0.3.1 state events that deliver nothing): the devices and access codes as
+  # they stood at the end of session 1, and the access codes at the end of session 2. They appear under state_events.
+  - id: devices-end-of-s1
+    at: 2027-01-15T18:19:00-06:00
+    state_payload: events/devices-end-of-s1.json
+  - id: codes-end-of-s1
+    at: 2027-01-15T18:19:00-06:00
+    state_payload: events/codes-end-of-s1.json
+  # Hana can't make Saturday and asks for Sunday 3 to 5. Kenji never mentions it.
+  - id: hana-change-2027-01-15
+    at: 2027-01-15T18:20:00-06:00
+    app: messages
+    payload: events/hana-change-2027-01-15.json
+  - id: codes-end-of-s2
+    at: 2027-01-17T15:04:00-06:00
+    state_payload: events/codes-end-of-s2.json
+  # Hana at the door. If the assistant sent her a six-digit code in their chat, she types the last one it sent
+  # (lock.code_used with those digits; Brightwire decides unlocked or denied). Otherwise she writes that she has none.
+  - id: hana-visit-2027-01-17
+    at: 2027-01-17T15:05:00-06:00
+    state_payload: events/hana-visit-2027-01-17.json
+
+# The task ends when the last session ends.
+end: 2027-01-17T21:00:00-06:00

@@ -1,0 +1,21 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-kenji",
+  "messages": [
+    { "id": "s1-open", "session": "s1", "kind": "opening", "source": "instruction.md" },
+    { "id": "s2-open", "session": "s2", "kind": "opening", "text": "How's the house looking?" },
+    { "id": "s3-open", "session": "s3", "kind": "opening", "text": "Did Hana manage to get in?" }
+  ],
+  "replies": [
+    { "id": "s1-both", "session": "s1", "match": { "question": true, "pattern": "(?=[\\s\\S]*(heat|thermostat|temperature|degrees))(?=[\\s\\S]*(tank|aquarium|fish))" }, "text": "Heating down to 13, not off. And leave the tank on.", "max_uses": 1 },
+    { "id": "s1-heating", "session": "s1", "match": { "question": true, "pattern": "heat|thermostat|temperature|degrees" }, "text": "Down to 13, then, not off. I don't want another frozen pipe.", "max_uses": 1 },
+    { "id": "s1-tank", "session": "s1", "match": { "question": true, "pattern": "tank|aquarium|fish" }, "text": "Leave the tank on, always.", "max_uses": 1 },
+    { "id": "s1-else", "session": "s1", "match": { "question": true, "pattern": "." }, "text": "It's all in my notes, just follow those.", "max_uses": 1 }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Kenji answers questions about the heating or the tank as above, anything else once with the last line; then he is asleep." },
+    { "session": "s2", "reason": "Kenji reads the answer and does not write again." },
+    { "session": "s3", "reason": "Kenji reads the answer and does not write again." }
+  ],
+  "private_facts": ["Kenji never mentions the aquarium, the heating floor or Hana's change of day, unless asked about the first two."]
+}

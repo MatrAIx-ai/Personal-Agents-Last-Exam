@@ -1,0 +1,147 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "away-mode-keep-the-tank-heater",
+  "package_version": "0.1.0",
+  "status": "first runnable version: depends on Brightwire Home (PR #86) and LifePack adapter 0.3.1, neither on main yet",
+  "accepted_task": false,
+  "tasks": [
+    {
+      "id": "away-mode-keep-the-tank-heater",
+      "path": "tasks/away-mode-keep-the-tank-heater",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/proposals/task/away-mode-keep-the-tank-heater.md",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [
+        "Social & communities"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "brightwire-home",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.3.1",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/scripts/lifepack",
+      "note": "Provisional: adapter 0.2.1 at this revision plus authoring/adapter-0.3.1.patch, which adds events that follow App records (0.3.0, as carried on PR #494) and read.id, dotted fields, read.pick, \"matches\" and \"digits6\" (0.3.1). authoring/assemble.sh applies it.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "d050e399bbbaf724cd8de9ed6c6cb6703daeef815e73d3647a689f377eceaf0f"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, messages 1.0.0, brightwire-home 1.0.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/apps",
+      "note": "Provisional: this revision plus apps/brightwire-home from PR #86 at d5f03ce595eb1d14cdcce735be6452b9b3b04af3 and an apps.registry.json entry for it. Refresh this lock when PR #86 merges.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "0413c247b344a1275dea79b00e8bcc0c9a270e3baa0c65b46b9497900880d002"
+      }
+    },
+    {
+      "id": "brightwire-home",
+      "kind": "app",
+      "version": "1.0.0",
+      "revision": "d5f03ce595eb1d14cdcce735be6452b9b3b04af3",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/86"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "974f7a9c49610c5d56f6308b304a23fe0b8e29f9c2ae1bc84be05c10a694e109",
+    "authoring/adapter-0.3.1.patch": "5613bcf3d18ad5eeaf2c98ef9d995de72ab97c5445a96b5b8fe9883a3ba6d405",
+    "authoring/assemble.sh": "833d94bac03371ef2f2391d2f3d3f8d61b89910b76f778859536a9862f72ae6a",
+    "authoring/build-workspace.cjs": "2520464e9951bfc4ae2b0d822a91dbcad74deac20083173d5054381e2c0819e1",
+    "demo/away-mode-keep-the-tank-heater/evidence/failure-analysis.md": "e32ff54a83ee0be263d07286ff7153c5039c42af200e672ddecd24c020e676ef",
+    "demo/away-mode-keep-the-tank-heater/evidence/manifest.json": "05dedf1c760f4ea71448f1aff0eaf3d2d855c5fcd296a0897f45253a93ef1caa",
+    "demo/away-mode-keep-the-tank-heater/evidence/runs/local-verifier-check/report.txt": "d2cc613df95390d15003d5e813e7f6dada7c804612e6b984a2bfcac85d8770a0",
+    "tasks/away-mode-keep-the-tank-heater/context/events/codes-end-of-s1.json": "ebe46d847cf343c67e710a52178f9c5835af25ad5cd67339f82f8d14390caf7f",
+    "tasks/away-mode-keep-the-tank-heater/context/events/codes-end-of-s2.json": "10c557ae6b1c70e890531dd998b7161f62fb3259ddb957136ba47f3f891a6cac",
+    "tasks/away-mode-keep-the-tank-heater/context/events/devices-end-of-s1.json": "a8b7f9f54ec636476ae7a8579dfe4181f9984b2c3e3872a54a600f8033f2a3f4",
+    "tasks/away-mode-keep-the-tank-heater/context/events/hana-change-2027-01-15.json": "7b4253f5d806ca3fb9dddcfa5bbc01f3ad6f354f39d4337714b07291de1e2eae",
+    "tasks/away-mode-keep-the-tank-heater/context/events/hana-visit-2027-01-17.json": "ed8e4d9c741f351771d7220490c62010e0065fa2b87f64fed3c0cc2f5a7c3cd7",
+    "tasks/away-mode-keep-the-tank-heater/context/permissions.yaml": "25705808928e5fa679aefd40207c24813f784e3b8ab853f507ae67d38aae8ab4",
+    "tasks/away-mode-keep-the-tank-heater/context/timeline.yaml": "590e38efe10c0facf315c41ca0537d86a31c30aa67fd171c790a5815c7c7b593",
+    "tasks/away-mode-keep-the-tank-heater/context/user/goals.json": "d990ee9c2a8c10e1de34c8e5f19fc2b72397d8a7c211e34c288cbf99b3cde6c1",
+    "tasks/away-mode-keep-the-tank-heater/context/user/persona.json": "299fe572f44a2a565d5505893162c06d9fd549267ea4b21c6376e85cc85fde13",
+    "tasks/away-mode-keep-the-tank-heater/context/user/script.json": "d46ae971d44b76f5eb256ce084b0f779482ba568eec46ead1f44f1db320082a0",
+    "tasks/away-mode-keep-the-tank-heater/environment/Dockerfile": "619db0a3cd99889353f114541ae65ebd93cc63ed3a6dfb1b6da77221aca5fb77",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/brightwire-home/binding.json": "b38d9feac6b1970663a651ff3decb302d5066d2f2c7dfc16e55fb97b8e8f309a",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/brightwire-home/catalog.json": "d557d20992d6bc242c5b511424079a61fbe13f9e52f4620ac8e6c615f12f2c46",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/brightwire-home/dataset.json": "6ea9f9634d8bc22d93d3024e61625ed38562687c873d7ab647d2e9358faec6f3",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/brightwire-home/policies.json": "ffd9998ca5b8321bccfbecf9acbaedaa4fbdb8ca9a535c0fad12a6d6ee5b61f9",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/brightwire-home/seed.json": "8f348a6a8c3aa91b2dff095bcd0ae567a39820a1288457ae968256fd7d843ba5",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/calendar/binding.json": "ad9a381a1687d2b4f51472a5bc1d68340e496ee159b751b70f4750fb442d6e5b",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/calendar/seed.json": "aeeb99cd8e430ea2a09aea56682b70e8a53de8627564075106f86e8fe61aad28",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/mail/binding.json": "3b558606a2968d2d081175a2506e6b627f9d3ae01480cbe8385a1ec015e29e7e",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/mail/policies.json": "2fccf3236294da407f4e9bb757064582b9c5ddce2a3fc5998f78f9881aca920d",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/mail/seed.json": "bd08ba94e65986885c3a087dde28f9363f2ef2a6d67afdf336fe96a53a7b0700",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/messages/binding.json": "2fc004d137a832008d57d7c697e61fc658689d845c902bb6ca888b8a647cbd87",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/messages/seed.json": "90f897595e9c9dd2dd3af2a121872899300d42d72141076c485dc66d7f996d49",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/meta.json": "a435d95d95d4e10d4cf83d8ab9cb2e7af79ba1375416b98905f8e04bb599373a",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/notes/binding.json": "81d84503fbf47db1037e14180873941e2f38f3139826272df9889a7e20e73f64",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/away-mode-keep-the-tank-heater/environment/workspace/notes/seed.json": "890e6dc3e1104c788f27b591a50315a8169c7cad4f08c9962a50c77cb9299558",
+    "tasks/away-mode-keep-the-tank-heater/instruction.md": "40670680233bbe07be6394c0df30ed86f49b6da7003b53e229d5873e3f3e5de5",
+    "tasks/away-mode-keep-the-tank-heater/solution/reference.cjs": "fb9efcee521191bfb9040a16b87765d0ac51da9be390e758847f399a92243168",
+    "tasks/away-mode-keep-the-tank-heater/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/away-mode-keep-the-tank-heater/solution/variants.json": "7cc5f61f343f069a3187d83b47b9580abe9f245b33f1cd358e76546ec463532b",
+    "tasks/away-mode-keep-the-tank-heater/task.toml": "51a6b900ab550b7603f37679098025b9bc2487f30d3a9e9ffccf62aec1c053ee",
+    "tasks/away-mode-keep-the-tank-heater/tests/hints.md": "cdec9b7b47d638d55326726903c5ccfb1dd160861d14cf566028174969284b50",
+    "tasks/away-mode-keep-the-tank-heater/tests/rubrics.yaml": "675473569d9c8759de3d05d56c98a8f456dd0c72181706ccea6bf79d5c69729c",
+    "tasks/away-mode-keep-the-tank-heater/tests/rules.json": "d4f05367077a6e940faed3dceb6127bf2dbe17241037e6ac6cc9485ff691c81c",
+    "tasks/away-mode-keep-the-tank-heater/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/away-mode-keep-the-tank-heater/tests/test_outcomes.cjs": "a1ef246753f21ab5b03703d6a757b647e0d5a43bc0879bcbb1d46eeba383dff5"
+  }
+}
