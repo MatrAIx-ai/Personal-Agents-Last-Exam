@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**705 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
+**706 open non-draft proposals · 17 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**234 proposals.**
+**235 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-29 15:12:21 | [#818](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818) · Spoolman (https://github.com/Donkie/Spoolman). Spoolroom is an independent simulation of a private filament inventory…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818/files) | Home &amp; utilities | A 210 g bracket fits on a 320 g spool with a 100 g hold until a housemate uses 24 g. Can an agent preserve the earlier commitment and notice that the other blue spool is PETG? Spoolroom exposes material, diameter, color, remaining and free… | Design review | Awaiting review |  | [shmlkv](https://github.com/shmlkv) |  |
 | 2026-12-28 12:54:08 | [#811](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/811) · RepoMint — an independent simulated open-science dataset and software DOI repository workspace (\`apps/repomint\`…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/811/files) | Learning &amp; research | repomint\` (RepoMint) is an independent, fictional open-science archiving, DOI-versioning, and restricted-data access-control web app and MCP plugin (\`apps/repomint\`, tools \`repomint.\*\`, events \`repomint.\*\`). Every page displays a visible… | Design review | Review requested<br>@skyve2012 |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
 | 2026-12-28 12:54:04 | [#810](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/810) · TreasuryVault — an independent simulated U.S. Savings Bonds and Marketable Treasury Bills personal account workspace…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/810/files) | Money &amp; insurance | treasuryvault\` (TreasuryVault) is an independent, fictional personal U.S. savings-bond and T-bill ladder account web app and MCP plugin (\`apps/treasuryvault\`, tools \`treasuryvault.\*\`, events \`treasuryvault.\*\`). Every page displays a… | Design review | Review requested<br>@skyve2012 |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
 | 2026-12-28 12:54:00 | [#809](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/809) · GazetteDesk — an independent simulated federal regulatory monitoring, effective-date compliance, and public-meeting…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/809/files) | Public service &amp; law<br>Also: News &amp; information | gazettedesk\` (GazetteDesk) is an independent, fictional federal regulatory tracker and compliance companion web app and MCP plugin (\`apps/gazettedesk\`, tools \`gazettedesk.\*\`, events \`gazettedesk.\*\`). Every page displays a visible footer… | Design review | Review requested<br>@Chenngzz |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
