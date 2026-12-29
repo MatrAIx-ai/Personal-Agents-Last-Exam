@@ -1,0 +1,280 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "belltower",
+  "timezone": "America/Chicago",
+  "product": "GOV.UK news and notices (the layout of its pages only)",
+  "seed_files": [
+    "evidence/data/flat/full-window.json",
+    "evidence/data/flat/real-sample.json",
+    "evidence/data/flat/minimal.json"
+  ],
+  "seed_files_note": "The delivered seeds with one row per revision, because the check reads top-level lists only: evidence/data/flat/full-window.json is datasets/full-window/seed.json; evidence/data/flat/real-sample.json is datasets/real-sample/seed.json; evidence/data/flat/minimal.json is fixtures/minimal.json. build.py --check rebuilds each seed from its rows and compares. The real-world sample repeats 5 revisions, 2 sources and 5 areas of the evaluation dataset; each is counted once.",
+  "clocks": {
+    "evidence/data/flat/full-window.json": "2026-12-31T20:00:00-06:00",
+    "evidence/data/flat/real-sample.json": "2026-03-27T09:00:00-04:00",
+    "evidence/data/flat/minimal.json": "2026-11-17T17:00:00-06:00"
+  },
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "revisions",
+      "path": "revisions",
+      "date_field": "published_at",
+      "id_field": "id",
+      "public": true,
+      "public_fields": [
+        "headline",
+        "body",
+        "note",
+        "permalink"
+      ],
+      "identifying_fields": [
+        "contact_officer"
+      ],
+      "text_fields": [
+        "headline",
+        "body",
+        "note"
+      ],
+      "text_policy": "licensed",
+      "text_policy_note": "Full texts only under terms that allow it: Federal Register (U.S. Government work, public domain) and Wikinews (CC BY 4.0). The 89 other bodies are Belltower's own summaries; of the publisher's text only the headline is kept.",
+      "picture_fields": [
+        "media"
+      ],
+      "app_fields": [
+        "kind",
+        "received_at",
+        "topics",
+        "area_ids",
+        "priority"
+      ],
+      "note": "Articles and public notices, one row per revision. A label covers what a publisher prints: headline, body, note, time, effective period, link and photographs. The fields in app_fields are the App's own filing of an item, set by us for every row. contact_officer is the name in a Federal Register notice's contact block, which the App leaves out; the leak scan looks for it."
+    },
+    {
+      "kind": "notices_before_2025",
+      "path": "notices_before_2025",
+      "date_field": null,
+      "id_field": "id",
+      "public": true,
+      "public_fields": [
+        "headline",
+        "body",
+        "note",
+        "permalink"
+      ],
+      "identifying_fields": [
+        "contact_officer"
+      ],
+      "text_fields": [
+        "headline",
+        "body",
+        "note"
+      ],
+      "text_policy": "licensed",
+      "text_policy_note": "Full texts only under terms that allow it: Federal Register (U.S. Government work, public domain) and Wikinews (CC BY 4.0). The 89 other bodies are Belltower's own summaries; of the publisher's text only the headline is kept.",
+      "picture_fields": [
+        "media"
+      ],
+      "app_fields": [
+        "kind",
+        "received_at",
+        "topics",
+        "area_ids",
+        "priority"
+      ],
+      "note": "The two Coast Guard notices of the real-world sample, of 2013 and 2021, each with its printed correction. Same fields as revisions; kept apart because they lie outside the window of 2025 and 2026."
+    },
+    {
+      "kind": "sources",
+      "path": "sources",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "public_fields": [
+        "name"
+      ],
+      "identifying_fields": [],
+      "app_fields": [
+        "kind",
+        "license"
+      ],
+      "note": "Publishers. The name is as a page of theirs prints it (named_on in labels.json); the kind and the licence line are the App's."
+    },
+    {
+      "kind": "areas",
+      "path": "areas",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "public_fields": [
+        "name"
+      ],
+      "identifying_fields": [],
+      "app_fields": [
+        "level",
+        "parent_id"
+      ],
+      "note": "Places the items are about. The name is on a page of theirs (named_on in labels.json); the level and the parent are the App's."
+    },
+    {
+      "kind": "follows",
+      "path": "follows",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account holder's own settings"
+    },
+    {
+      "kind": "read_marks",
+      "path": "read_marks",
+      "id_field": "id",
+      "date_field": "read_at",
+      "public": false,
+      "reason": "one person's reading record"
+    },
+    {
+      "kind": "clippings",
+      "path": "clippings",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "one person's notes"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "written by the App from that person's own rules"
+    },
+    {
+      "kind": "activity",
+      "path": "activity",
+      "id_field": "seq",
+      "date_field": "at",
+      "public": false,
+      "reason": "written by the App for each arriving revision and each write"
+    }
+  ],
+  "pictures": {
+    "licence": "14 photographs from Wikimedia Commons, each under the licence its file page gives (CC BY 3.0 and 4.0, CC BY-SA 2.0, 3.0 and 4.0, CC0, public domain) and shown with its credit: contribution/assets.catalog.json, contribution/dataset.json."
+  },
+  "selection": "The evaluation dataset has 120 real items, about the number agreed in review, 3 to 7 for each month of 2025 and 2026, from 91 cities and towns: 19 Coast Guard notices of enforcement and 12 Wikinews articles in full, because their terms allow it, and 89 dated local stories and announcements, found by searching month by month, as summaries. The real-world sample adds two Coast Guard notices, of 2013 and 2021, that their publisher corrected. All the pages saved are in the seeds.",
+  "product_domains": [
+    "gov.uk"
+  ],
+  "local_collection": [
+    {
+      "kind": "revisions",
+      "records": 123,
+      "pages": 123,
+      "raw_files": 123,
+      "raw_bytes": 18598655,
+      "raw_list_sha256": "149bea9ed5c16a2e3da4172dad88bd201e7ea2046ad0df11b247354920621518",
+      "by_source": {
+        "belltower-full-window-summaries": 89,
+        "belltower-full-window-wikinews": 15,
+        "belltower-full-window-federal-register": 19
+      },
+      "by_month": {
+        "2025-01": 5,
+        "2025-02": 5,
+        "2025-03": 6,
+        "2025-04": 4,
+        "2025-05": 6,
+        "2025-06": 6,
+        "2025-07": 5,
+        "2025-08": 7,
+        "2025-09": 5,
+        "2025-10": 5,
+        "2025-11": 4,
+        "2025-12": 6,
+        "2026-01": 7,
+        "2026-02": 6,
+        "2026-03": 6,
+        "2026-04": 4,
+        "2026-05": 5,
+        "2026-06": 4,
+        "2026-07": 5,
+        "2026-08": 5,
+        "2026-09": 5,
+        "2026-10": 4,
+        "2026-11": 5,
+        "2026-12": 3
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "notices_before_2025",
+      "records": 4,
+      "pages": 4,
+      "raw_files": 4,
+      "raw_bytes": 20973,
+      "raw_list_sha256": "3d4da25d6988a5f69b158ff01f88031aa35331b667d0b6802ed17f3ec9def4ae",
+      "by_source": {
+        "federal-register-2013-23383": 2,
+        "federal-register-2021-15986": 2
+      },
+      "by_month": {
+        "2013-09": 1,
+        "2013-10": 1,
+        "2021-07": 1,
+        "2021-08": 1
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "sources",
+      "records": 87,
+      "pages": 87,
+      "raw_files": 87,
+      "raw_bytes": 17953868,
+      "raw_list_sha256": "65c36bad4642c29e679f034b69a6cb8bd0977b805aee248d8d5a95ed136674b9",
+      "by_source": {
+        "belltower-full-window-summaries": 85,
+        "belltower-full-window-federal-register": 1,
+        "belltower-full-window-wikinews": 1
+      },
+      "by_month": {
+        "2026-12": 87
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "areas",
+      "records": 97,
+      "pages": 97,
+      "raw_files": 97,
+      "raw_bytes": 15034987,
+      "raw_list_sha256": "c9926c2fa732b062495cf9fb55e965a87f906bf1b6d2694afabd124e3a6e5794",
+      "by_source": {
+        "belltower-full-window-wikinews": 6,
+        "belltower-full-window-summaries": 72,
+        "belltower-full-window-federal-register": 17,
+        "federal-register-2013-23383": 1,
+        "federal-register-2021-15986": 1
+      },
+      "by_month": {
+        "2026-12": 97
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 20,
+    "hits": 0,
+    "covers": [
+      "contact_officer"
+    ]
+  }
+}
