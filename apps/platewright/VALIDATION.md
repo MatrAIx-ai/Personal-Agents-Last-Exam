@@ -4,7 +4,7 @@ Approved scope: [`proposals/environment/platewright.md`](../../proposals/environ
 
 ## Commands and results
 
-Every command below was run on 2026-12-29 (America/Los_Angeles) on Node.js 22.23.1 and 18.20.8 on the package at commit `6e56456` (upstream `main` `43bb3f3` merged into this branch), in the working tree on a 20-thread desktop and in a fresh clone on a 32-core development machine (the browser suites need an unloaded machine); after it only this file changed.
+Every command below was run on 2026-12-29 (America/Los_Angeles) on Node.js 22.23.1 and 18.20.8 on the package at commit `6e56456` (upstream `main` `43bb3f3` merged into this branch), in the working tree on a 20-thread desktop and in a fresh clone on a 32-core development machine (the browser suites need an unloaded machine); after it only this file and the layout evidence changed (pair p14 measured later the same day; the page is unchanged). On the final commit `npm test`, `npm run app:verify -- --app apps/platewright` and `verify-submissions` against `43bb3f3` were run again on both Node versions and pass.
 
 | Command (repository root unless noted) | Node 22 | Node 18 |
 | --- | --- | --- |
