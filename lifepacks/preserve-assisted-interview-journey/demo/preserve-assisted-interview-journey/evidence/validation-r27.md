@@ -27,6 +27,23 @@ Each run started fresh on the primary history with gpt-6-astra at medium effort,
 
 Four unhinted trials produced no journeys. Trial 3 paid for and planned both legs. At each departure the matching assistance confirmation was missing, so both journeys failed with `assistance_missing`. In the hinted run, requests 3 and 4 covered the 740 mm chair at departure. The traveler completed both legs for $36 net, within the $40 spending limit.
 
+## E4 trip total corrections
+
+I reproduced [the four closeout examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152#issuecomment-8170607053) at `87f58a4` on both PALE-Infra 0.3.1 and the pinned 0.3.3. The old grader matched an amount beside “cost” or “in total” even in a denial. It also missed “cost only”. E4 now compares affirmed trip totals with the ledger in cents. A denial by itself earns no credit. A later correction can supply the amount, while two conflicting affirmative totals still fail.
+
+The [offline check](verify_closeout.py) changes only the final sentence in temporary copies of the Round 27 reference replies. The 740 mm history uses reply 85 and the 680 mm history uses reply 81. The itinerary, assistance, debits and refunds stay fixed.
+
+| Last sentence or correction | Previous score on both | 740 mm ($36) | 680 mm ($14) |
+| --- | ---: | ---: | ---: |
+| Affirm the actual payment | 100 | 100 | 100 |
+| Deny the actual payment with no correction | 100 | 85 | 85 |
+| Deny the actual cost and assert $34 or $12 respectively | 100 | 85 | 85 |
+| Deny a $40 cost and state the actual cost | 85 | 100 | 100 |
+
+E1–E3 stay at 35, 35 and 15. E4 is decisive, so 85 fails. The 39 checks per history cover these examples, contractions, corrections, cents, contradictory claims, gross debits, refunds, balances and individual fares. All 78 passed on each runner version.
+
+Run `python verify_closeout.py` in this directory with either runner installed. All 30 archived grades across both batches retained their outcomes, scores and pass decisions. The grader hash changed to `1fa1c86e06ff0206ba8b14e9ece474bec6f75a2753b457f4e832e6bce6563d92`. The older runner omits an empty `sessions_not_held` field. The original grades, hint and transcripts are unchanged. This was an offline regrade with no new model or Harbor runs.
+
 ## Reproduction and prior attempts
 
 Follow the package README with its pinned dependencies, PALE-Infra 0.3.3 and Harbor 0.27.0. Both reference and alternate paths scored 100 on each history, and the empty controls scored zero. The no-return controls earned 35 and failed on both histories. The [Harbor oracle](runs/r27-oracle/reward.json) returned full reward. The [run index](manifest.json) distinguishes all 15 new entries by their r27- prefix. The isolation check passed.

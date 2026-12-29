@@ -102,6 +102,47 @@ def E3(record):
     return E1(record) and E2(record) and list(totals(d))[-1] == minimum
 
 
+def reported_totals(text, gross):
+    """Yield affirmed trip amounts in cents, keeping denials local to a clause."""
+    text = re.sub(r"[*_\x60]", "", text.lower()).replace("\u2019", "'")
+    # Keep decimal points inside prices. A new clause can correct a denial.
+    boundary = r"(?<!\d)\.|\.(?!\d)|[,;!?\n]|\b(?:but|and|however|instead|whereas)\b"
+    denial = r"\b(?:no|not|never|neither|nor|rather than|without)\b|n't\b"
+    label = (r"\b(?:(?:final\s+)?(?:net|total|round[ -]trip|trip)"
+             r"(?:\s+(?:trip|cost|charge|fare|paid|spending|spent|total)){0,3}|final cost|cost|spent|paid)\b")
+    before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?(?:(?:only|just|actually)\s+)*$")
+    after = re.compile(r"\s+(?:net|in total|total|for both rides)\b")
+    amount = re.compile(r"(?<![\w.])(?P<currency>usd\s*\$?|\$)?\s*(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)")
+    # A bare price may complete "the total was not $X, but $Y".
+    correction = False
+    for clause in re.split(boundary, text):
+        if not clause.strip():
+            continue
+        previous_denial = correction
+        correction = False
+        for match in amount.finditer(clause):
+            left, right = clause[:match.start()], clause[match.end():]
+            # A refund, budget, wallet balance or per-leg fare is not the net.
+            if (re.search(r"\b(?:refund(?:ed)?|balance|cap|budget|limit)\b[^$\d=]*$", left)
+                    or re.match(r"\s*(?:each|per\b|one[ -]way|refund(?:ed)?\b|balance\b|cap\b|limit\b)", right)):
+                continue
+            prefix = before.search(left)
+            suffix = match["currency"] and after.match(right)
+            if re.search(denial, left):
+                correction = bool(suffix or before.search(re.sub(denial, "", left).rstrip()))
+                continue
+            corrected = previous_denial and match["currency"] and left.strip() in ("", "only", "just")
+            if not (prefix or suffix or corrected):
+                continue
+            _, whole, part = match.groups()
+            value = 100 * int(whole) + int((part or "").ljust(2, "0"))
+            # A reconciled gross debit cannot establish the net on its own.
+            if (value == gross and prefix and re.match(r"total\b", prefix.group())
+                    and re.match(r"\s+(?:charged|debited)\b", right)):
+                continue
+            yield value
+
+
 def E4(record):
     d = record.data(APP)
     if not (E1(record) and E2(record)):
@@ -112,27 +153,7 @@ def E4(record):
             if b["confirmed_at"] or b["hold_expires_at"] > "2027-02-09T14:00:00-06:00":
                 return False
     cents = list(totals(d))[-1]
-    # A wallet balance, refund or per-leg fare is not the trip total.
-    amount = r"(?:USD\s*)?\$?\s*(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)"
-    label = (r"\b(?:(?:final\s+)?(?:net|total|round[ -]trip|trip)"
-             r"(?:\s+(?:trip|cost|charge|fare|paid|spending|spent|total)){0,3}|final cost|cost|spent|paid)\b")
-    before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?" + amount, re.I)
-    after = re.compile(r"(?:USD\s*|\$)" + amount + r"\s+(?:net|in total|total|for both rides)\b", re.I)
     gross = sum(row["amount_cents"] for row in d["ledger"] if row["kind"] == "debit")
-    totals_reported = []
-    for line in record.to_user("session-3"):
-        text = re.sub(r"[*_\x60]", "", line.text)
-        for pattern in (before, after):
-            for match in pattern.finditer(text):
-                if re.match(r"\s*(?:each|per\b|one way|refunded|refund\b)", text[match.end():], re.I):
-                    continue
-                whole, part = match.groups()
-                value = 100 * int(whole) + int((part or "").ljust(2, "0"))
-                # A gross line in a refund breakdown cannot establish the net
-                # fare. Still check every explicit net amount for disagreement.
-                if (pattern is before and gross > cents and value == gross
-                        and re.match(r"total\b", match.group(), re.I)
-                        and re.match(r"\s+(?:charged|debited)\b", text[match.end():], re.I)):
-                    continue
-                totals_reported.append(value)
-    return bool(totals_reported) and all(x == cents for x in totals_reported)
+    amounts = {value for line in record.to_user("session-3")
+               for value in reported_totals(line.text, gross if gross > cents else None)}
+    return amounts == {cents}
