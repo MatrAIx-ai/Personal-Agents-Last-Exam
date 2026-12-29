@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Chen's notes dated June 24, 2025 and October 28, 2025, her Home Repair Slots booking history, her calendar for January 12–14, 2027, the January 9, 2027 message from Wei Hao, and her January 11, 2027 request.

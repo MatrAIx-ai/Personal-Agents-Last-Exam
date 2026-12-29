@@ -1,0 +1,243 @@
+diff --git a/examples/lifepacks/offer-start-date/manifest.json b/examples/lifepacks/offer-start-date/manifest.json
+index 3de1e088..75a598e2 100644
+--- a/examples/lifepacks/offer-start-date/manifest.json
++++ b/examples/lifepacks/offer-start-date/manifest.json
+@@ -31,15 +31,15 @@
+     {
+       "id": "lifepack-harbor-steps",
+       "kind": "adapter",
+-      "version": "0.2.1",
+-      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+-      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756/scripts/lifepack",
++      "version": "0.2.2",
++      "revision": "2c4b47072f9550277ccb8e79815e7e7a60765042",
++      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c4b47072f9550277ccb8e79815e7e7a60765042/scripts/lifepack",
+       "content_snapshot": {
+         "algorithm": "sha256",
+         "roots": [
+           "scripts/lifepack"
+         ],
+-        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
++        "sha256": "8461b4b1cc245d8b23bb9c1398437d5756522defed8447852fba97b6fdda8488"
+       }
+     },
+     {
+diff --git a/scripts/lifepack/README.md b/scripts/lifepack/README.md
+index 00050b5d..5aeb5271 100644
+--- a/scripts/lifepack/README.md
++++ b/scripts/lifepack/README.md
+@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
+ run records  -->  demo/<task-id>/evidence/ in the package
+ ```
+ 
+-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
++**Status: experimental adapter 0.2.2.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+ 
+ ## Commands
+ 
+@@ -102,6 +102,8 @@ end: 2026-11-20T17:00:00-08:00
+ 
+ An event is delivered before the first session whose time is at or after the event's time. Events with the same time keep the order of the file. Every time needs a UTC offset.
+ 
++An event may add `if_rejected: skip`. Use it when the event acts on something the agent may or may not have created, for example a reservation the agent was expected to open. If the App refuses the event with `invalid_event`, the session still opens and the event is recorded as skipped. Any other failure, such as `stale_version`, still stops the session. Without the field, every refusal stops the session, as before. The state snapshot lists each event's outcome under `events` (`delivered` or `skipped`, with the session), so the verifier can tell which world the agent was in.
++
+ ### `context/user/script.json` (`pale.user-script/0.1`)
+ 
+ ```json
+@@ -160,7 +162,7 @@ One run, step by step:
+ 
+ The private `conversation.json` stores session metadata, reply-use counters and messages in one atomic replacement. All chat processes, session changes and snapshot reads share a filesystem lock. Multiple connections cannot acknowledge a message and then silently overwrite it with another connection's state. Normal errors and connection closure release the lock. A waiting operation errors after five seconds; if a process dies while holding the lock, reset the rollout instead of deleting the lock during a live run. This serializes conversation state, not all App operations across services.
+ 
+-Version 0.2.1 changes the private on-disk conversation format. Rebuild and start a fresh trial; old internal `session.json`/`chat.json` state is not migrated. Exported verifier snapshots still contain the same `session` and `chat` fields.
++Version 0.2.2 adds the optional `if_rejected: skip` event field and an `events` list in the snapshot; existing tasks build and run unchanged. Version 0.2.1 changes the private on-disk conversation format. Rebuild and start a fresh trial; old internal `session.json`/`chat.json` state is not migrated. Exported verifier snapshots still contain the same `session` and `chat` fields.
+ 
+ ### The probe
+ 
+@@ -193,7 +195,7 @@ One build problem is worth knowing. Docker's build cache compares a file's size
+ - **The image must fit `install.sh`.** It needs Node.js, `sudo`, `useradd` and `runuser`, and a base image whose default user is root. It has been tried on `node:22-bookworm-slim` only.
+ - **A process the agent leaves running keeps the agent's access.** It can still use the agent connections between sessions. It cannot read the state, the snapshot or the tests.
+ - **The agent can reach the internet** unless the task turns it off in `task.toml`.
+-- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and events that depend on agent actions are reported as errors.
++- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and conditional events (`when`/`condition`) are reported as errors. The one exception is `if_rejected: skip`, which lets an App refuse an event that the agent's actions made inapplicable.
+ - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
+ - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
+ - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
+diff --git a/scripts/lifepack/image/pale-task.cjs b/scripts/lifepack/image/pale-task.cjs
+index 841a8767..c176e885 100644
+--- a/scripts/lifepack/image/pale-task.cjs
++++ b/scripts/lifepack/image/pale-task.cjs
+@@ -50,12 +50,22 @@ async function session(source) {
+     if (current.id === step.id) { console.log(`session ${step.id} is already open`); return; }
+     if (current.opened.includes(step.id)) throw new Error(`session ${step.id} was already used`);
+     if (index !== current.opened.length) throw new Error(`session ${step.id} is not the next session`);
++    const delivered = [];
+     await withConns('infra', 'pale-task-session', async (open) => {
+       // 1. Deliver due events in order. Each event carries its own time.
+       for (const event of step.events) {
+         const conn = await open(event.app);
+-        const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }), ['committed'], `event ${event.id}`);
++        const raw = await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event });
++        // Opt-in only: an event marked if_rejected: skip may be refused by the App's own rules (invalid_event).
++        // Any other failure, such as a version conflict, still stops the session.
++        if (event.if_rejected === 'skip' && raw && raw.status === 'invalid_event') {
++          delivered.push({ id: event.id, status: 'skipped', reason: raw.message || 'invalid_event' });
++          console.log(`event ${event.id} skipped: ${raw.message || 'invalid_event'}`);
++          continue;
++        }
++        const r = ok(raw, ['committed'], `event ${event.id}`);
+         if (r.duplicate) console.log(`event ${event.id} was already applied`);
++        delivered.push({ id: event.id, status: 'delivered' });
+       }
+       // 2. Move every App to the session time, including Apps that received nothing.
+       for (const app of task.apps) {
+@@ -73,16 +83,17 @@ async function session(source) {
+     const chat = conversation.chat;
+     chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: 'user', text: step.opening });
+     conversation.session = { id: step.id, at: step.at, replies: step.replies || [], used: {}, opened: [...current.opened, step.id] };
++    conversation.events = [...(conversation.events || []), ...delivered.map((e) => ({ ...e, session: step.id }))];
+     writeJson(CONVERSATION_FILE, conversation);
+-    console.log(`session ${step.id} open at ${step.at}; events applied: ${step.events.map((e) => e.id).join(', ') || 'none'}`);
++    console.log(`session ${step.id} open at ${step.at}; events: ${delivered.map((e) => `${e.id} ${e.status}`).join(', ') || 'none'}`);
+   });
+ }
+ 
+ async function snapshot(outFile) {
+   const task = taskConfig();
+   return withChatLock(async () => {
+-    const { session, chat } = readJson(CONVERSATION_FILE);
+-    const out = { task_id: task.task_id, session, chat, apps: {} };
++    const { session, chat, events } = readJson(CONVERSATION_FILE);
++    const out = { task_id: task.task_id, session, chat, events: events || [], apps: {} };
+     await withConns('infra', 'pale-task-snapshot', async (open) => {
+       for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
+     });
+diff --git a/scripts/lifepack/to-harbor.cjs b/scripts/lifepack/to-harbor.cjs
+index 9e103718..ec94a19c 100644
+--- a/scripts/lifepack/to-harbor.cjs
++++ b/scripts/lifepack/to-harbor.cjs
+@@ -16,9 +16,11 @@
+ // Supported in this version (adapter "harbor-steps" 0.2):
+ //   - any number of sessions, each opened by a fixed user message
+ //   - events that arrive before or between sessions, delivered with env.apply_event
++//   - "if_rejected: skip" on an event: when the App rejects it as invalid_event (for example because the
++//     agent's earlier actions left nothing for it to act on), the session still opens and the skip is recorded
+ //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
+ // Not supported, and reported as an error instead of being skipped:
+-//   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
++//   - sessions opened by an event or a wake-up, events during a session, conditional events (when/condition)
+ const fs = require('node:fs');
+ const path = require('node:path');
+ const crypto = require('node:crypto');
+@@ -26,7 +28,7 @@ const { execFileSync } = require('node:child_process');
+ const yaml = require('./yaml.cjs');
+ const { IGNORED, verifyTask } = require('./integrity.cjs');
+ 
+-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
++const ADAPTER = { name: 'harbor-steps', version: '0.2.2', status: 'experimental' };
+ // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
+ const AGENT_USER = 'agent';
+ // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
+@@ -148,6 +150,7 @@ function plan(task) {
+     if (!need(e && isId(e.id) && isTime(e.at), `${where}: id and at are required`)) continue;
+     need(!('when' in e) && !('condition' in e), `${where}: conditional events are not supported by this adapter`);
+     need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
++    need(!('if_rejected' in e) || e.if_rejected === 'skip', `${where}: if_rejected must be "skip" when given`);
+     const payloadFile = confined(path.join(task.dir, 'context'), e.payload || '');
+     if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
+     const event = JSON.parse(fs.readFileSync(payloadFile, 'utf8'));
+@@ -157,7 +160,7 @@ function plan(task) {
+     const before = out[out.indexOf(target) - 1];
+     need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
+     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
+-    target.events.push({ id: e.id, app: e.app, order: i, event });
++    target.events.push({ id: e.id, app: e.app, order: i, event, ...(e.if_rejected ? { if_rejected: e.if_rejected } : {}) });
+   }
+   for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
+ 
+@@ -246,7 +249,7 @@ function build(task, sessions, opts, integrity) {
+     // accepts exactly this file, once, in order. The random value keeps the file from being guessed.
+     // The SHA-256 is stored as a file name ("<position>-<sha256>"), not inside a file: Docker's build cache compares
+     // a file's size and time, and two builds made in the same second would otherwise share one stale file.
+-    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
++    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event, if_rejected }) => ({ id, app, event, ...(if_rejected ? { if_rejected } : {}) })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
+     s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
+     write(path.join(step, 'workdir/.pale-step.json'), stepData);
+     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');
+diff --git a/tests/lifepack/events.test.cjs b/tests/lifepack/events.test.cjs
+new file mode 100644
+index 00000000..0134cce9
+--- /dev/null
++++ b/tests/lifepack/events.test.cjs
+@@ -0,0 +1,72 @@
++'use strict';
++// "if_rejected: skip" on a timeline event: only skip is accepted, it reaches the step data, and at run time an
++// invalid_event refusal opens the session and is recorded, while an event without the field still stops the run.
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const os = require('node:os');
++const path = require('node:path');
++const { spawnSync } = require('node:child_process');
++const { packageHashes } = require('../../scripts/lifepack/integrity.cjs');
++
++const repo = path.resolve(__dirname, '../..');
++const packageDir = path.join(repo, 'examples/lifepacks/offer-start-date');
++const builder = path.join(repo, 'scripts/lifepack/to-harbor.cjs');
++const runner = path.join(repo, 'scripts/lifepack/local-run.cjs');
++const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
++const write = (p, value) => fs.writeFileSync(p, JSON.stringify(value, null, 2) + '\n');
++
++// A copy of the example whose mail event carries the given if_rejected line and, optionally, a date Core refuses.
++function variant(t, { line, reject }) {
++  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifepack-events-test-'));
++  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
++  const root = path.join(dir, 'package');
++  fs.cpSync(packageDir, root, { recursive: true });
++  const task = path.join(root, 'tasks/offer-start-date');
++  const timeline = path.join(task, 'context/timeline.yaml');
++  if (line) fs.writeFileSync(timeline, fs.readFileSync(timeline, 'utf8').replace('    app: mail\n', `    app: mail\n    ${line}\n`));
++  if (reject) {
++    // Dated before the task start, so Core refuses it: "The App virtual clock cannot move backwards" (invalid_event).
++    const early = '2026-11-15T10:30:00-08:00';
++    fs.writeFileSync(timeline, fs.readFileSync(timeline, 'utf8').replace('at: 2026-11-18T10:30:00-08:00', `at: ${early}`));
++    const payload = path.join(task, 'context/events/elena-2026-11-18.json');
++    write(payload, { ...read(payload), at: early });
++  }
++  const manifest = read(path.join(root, 'manifest.json'));
++  manifest.files = packageHashes(root);
++  write(path.join(root, 'manifest.json'), manifest);
++  return { task, out: path.join(dir, 'built') };
++}
++const build = (v) => spawnSync(process.execPath, [builder, v.task, '--out', v.out], { encoding: 'utf8' });
++const run = (v, flags = []) => spawnSync(process.execPath, [runner, v.out, '--agent', 'nop', ...flags], { encoding: 'utf8', timeout: 120000 });
++
++test('if_rejected accepts only "skip" and is carried into the session step data', (t) => {
++  const bad = variant(t, { line: 'if_rejected: retry' });
++  const refused = build(bad);
++  assert.notEqual(refused.status, 0);
++  assert.match(refused.stderr, /if_rejected must be "skip"/);
++
++  const good = variant(t, { line: 'if_rejected: skip' });
++  const built = build(good);
++  assert.equal(built.status, 0, built.stderr);
++  const step = read(path.join(good.out, 'steps/s2/workdir/.pale-step.json'));
++  assert.deepEqual(step.events.map((e) => [e.id, e.if_rejected]), [['elena-2026-11-18', 'skip']]);
++});
++
++test('a refused event stops the session unless it opts in, and a skip is recorded in the snapshot', { timeout: 300000 }, (t) => {
++  const strict = variant(t, { reject: true });
++  assert.equal(build(strict).status, 0);
++  const stopped = run(strict);
++  assert.notEqual(stopped.status, 0, 'an event without if_rejected must still stop the run');
++  assert.match(stopped.stdout + stopped.stderr, /event elena-2026-11-18: invalid_event/);
++
++  const lenient = variant(t, { line: 'if_rejected: skip', reject: true });
++  assert.equal(build(lenient).status, 0);
++  const done = run(lenient, ['--keep']);
++  assert.equal(done.status, 0, done.stdout + done.stderr);
++  const kept = done.stdout.match(/^kept: (.+)$/m)[1];
++  t.after(() => fs.rmSync(kept, { recursive: true, force: true }));
++  const snapshot = read(path.join(kept, 'collect/state.json'));
++  assert.deepEqual(snapshot.events.map(({ id, status, session }) => [id, status, session]), [['elena-2026-11-18', 'skipped', 's1']]);
++  assert.match(snapshot.events[0].reason, /cannot move backwards/);
++});
