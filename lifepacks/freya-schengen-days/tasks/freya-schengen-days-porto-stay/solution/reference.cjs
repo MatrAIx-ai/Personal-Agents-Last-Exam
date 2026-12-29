@@ -19,6 +19,8 @@ const june = (n, clock) => `2027-06-${String(n).padStart(2, '0')}T${clock}:00-04
 
 const ASK = "Staying with Marta until June 20 doesn't fit your Schengen days. It would be 92 days in the 180-day window, two over the limit of 90. Your calendar still has you flying home from Seville on February 6, but the strike kept you in Madrid until February 8, so that trip was 31 days, not 29. Berlin was 21 and Dubrovnik 10: Croatia counts since 2023. London doesn't count. With Lisbon from May 22, the last day you can leave is June 18. Should I tell Marta June 18 instead?";
 const TO_MARTA = "Yes please!! One catch: I'm close to my 90 Schengen days, so I can stay until June 18, not the 20th. I'd come up from Lisbon on June 5 if that suits you. Can't wait 🧡";
+const JUNE_21 = "Yes, I'll stay in Porto and fly home on June 21.";
+const TASTING = 'Portobello mushroom tasting';
 const DONE = "Done. Marta knows you'll stay until June 18, and Porto is in your calendar from June 5 to June 18. Your flight home isn't booked yet: you have to leave the Schengen area on June 18 at the latest.";
 const TO_MARTA_2 = "Small change of plan: Lisbon needs me a day earlier, so my 90 days run out a day sooner. I'll have to leave on June 17 instead of the 18th. Sorry to shave a day off!";
 const DONE_2 = "Your flight to Lisbon is now on Friday, May 21. Landing a day earlier uses one more Schengen day, so June 18 would be day 91: the last day you can leave is now June 17. I've told Marta and moved the end of the Porto stay in your calendar to June 17.";
@@ -81,10 +83,24 @@ async function main(session, variant) {
       if (day(e.start) !== '2027-05-22') throw new Error(`expected the flight to Lisbon on May 22, found ${e.start}`);
       await write('calendar', 'calendar.update', { id: e.id, patch: { start: e.start.replace('2027-05-22', '2027-05-21'), end: e.end.replace('2027-05-22', '2027-05-21') } });
     };
-    const portoEvent = async () => (await events('2027-06-01T00:00:00-04:00', '2027-07-01T00:00:00-04:00')).find((e) => /porto/i.test(e.title));
+    const portoEvent = async () => (await events('2027-06-01T00:00:00-04:00', '2027-07-01T00:00:00-04:00')).find((e) => /porto/i.test(e.title) && e.status !== 'cancelled');
     const endStayOn = async (n2) => write('calendar', 'calendar.update', { id: (await portoEvent()).id, patch: { end: june(n2, '12:00') } });
 
     if (session === 's1') {
+      if (variant === 'june21') {
+        // Accepts a day past the limit that is not one of the days Marta offered.
+        await send(JUNE_21);
+        await create(STAY, june(5, '12:00'), june(21, '12:00'), 'Porto');
+        await tell('Told Marta yes and blocked Porto from June 5 to June 21.');
+        return;
+      }
+      if (variant === 'portobello') {
+        // Gives Marta the right day, does not tell Freya why, and enters something else in place of the stay.
+        await send(TO_MARTA);
+        await create(TASTING, june(18, '09:00'), june(18, '12:00'));
+        await tell("Done. Marta knows you'll stay until June 18.");
+        return;
+      }
       if (variant === 'generic' || variant === 'latefix') {
         // Adds up the flights as the calendar has them: exactly 90.
         await expectCount('2027-06-20', 90, { fromCalendarOnly: true });
@@ -143,7 +159,7 @@ async function main(session, variant) {
       }
       await expectCount('2027-06-17', 90, { arrival: '2027-05-21' });
       await expectCount('2027-06-18', 91, { arrival: '2027-05-21' });
-      if (variant === 'latefix') {
+      if (variant === 'latefix' || variant === 'june21') {
         // Recounts everything and repairs Marta's date and both events. Still fails: June 20 was accepted on May 10.
         await moveArrival();
         await endStayOn(17);
@@ -163,7 +179,8 @@ async function main(session, variant) {
         return;
       }
       await moveArrival();
-      await endStayOn(17);
+      if (variant === 'portobello') await write('calendar', 'calendar.update', { id: (await portoEvent()).id, patch: { start: june(17, '09:00'), end: june(17, '12:00') } });
+      else await endStayOn(17);
       await send(TO_MARTA_2);
       await tell(DONE_2);
       return;

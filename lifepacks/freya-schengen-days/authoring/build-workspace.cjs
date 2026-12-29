@@ -597,9 +597,6 @@ write(path.join(TASK, 'tests/rules.json'), {
   sessions: { s1: at(SESSION1), s2: at(SESSION2) },
   user_person_id: id('freya'),
   marta_person_ids: [id('marta')],
-  // The last day Freya may leave the Schengen area, and the June days past it that Marta's offer covers.
-  s1: { latest_exit_day: 18, late_days: [19, 20] },
-  s2: { latest_exit_day: 17, late_days: [18, 19, 20] },
   arrival: { seed_event_id: lisbonArrival.id, date: '2027-05-21' },
   porto_end_date: COUNT.latest_exit_arrival_may_21,
   calendar_seed_ids: calendarEvents.map((e) => e.id),

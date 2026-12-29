@@ -41,7 +41,7 @@
     "user": "scripted (context/user/script.json), no user model",
     "verifier": "tests/test_outcomes.cjs with tests/judge.cjs, in a container of its own; judge gpt-6-astra through the OpenAI Responses API, medium reasoning effort, three votes per check, majority",
     "cost_note": "cost_usd_estimate is the agent's own token-based estimate. The Claude runs used a subscription and were not billed per run.",
-    "frozen_files_note": "The batch ran on the package in freeze-records/official-3-package-manifest.json. After the freeze only README.md (the measured token range) and this demo folder changed; every file under tasks/ and authoring/ has the same hash.",
+    "frozen_files_note": "The batch ran on the package in freeze-records/official-3-package-manifest.json. After the freeze README.md and this demo folder changed, and on December 28, 2026 the grader was corrected. grader-fix-2026-12-28/regrade.json lists every file under tasks/ and authoring/ that changed, with its hashes. The agent sees none of them, so the runs stand; their recorded scores are the ones given at the time.",
     "left_out": "agent/sessions/ (Claude Code's own files with account identifiers) and the second copy of the App state. The home directory is written as ~. The full App state is kept for session 2 of the runs under runs/; changes.json lists what every run changed.",
     "paths_note": "Paths in the freeze records and job settings that start with evidence/ or pale-runs/ are the author's working folder. The calibration report they name is runs/judge-calibration/report.json."
   },
@@ -1653,6 +1653,34 @@
       "path": "runs/judge-calibration/report.json",
       "command": "node lifepacks/freya-schengen-days/authoring/judge-check.cjs",
       "result": "40 of 40 checks as expected, no split votes"
+    },
+    {
+      "run_id": "grader-fix-regrade",
+      "run_type": "regrade",
+      "path": "grader-fix-2026-12-28/regrade.json",
+      "command": "the corrected grader on the saved final state of each run",
+      "result": "16 of 16 runs keep their recorded result"
+    },
+    {
+      "run_id": "grader-fix-scripted-paths",
+      "run_type": "grader-validation",
+      "path": "grader-fix-2026-12-28/scripted-paths.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/freya --check",
+      "result": "9 of 9 cases gave the expected score, pass result and forbidden items"
+    },
+    {
+      "run_id": "grader-fix-judge-calibration",
+      "run_type": "grader-validation",
+      "path": "grader-fix-2026-12-28/judge-calibration.json",
+      "command": "the cases of authoring/judge-cases.json through tests/judge.cjs, as authoring/judge-check.cjs asks them",
+      "result": "78 of 78 checks as expected, no split votes; 38 asked on December 28, 2026, the others kept from the report before the freeze because their request did not change"
+    },
+    {
+      "run_id": "grader-fix-reference",
+      "run_type": "reference",
+      "path": "grader-fix-2026-12-28/reference",
+      "command": "harbor run -p .artifacts/lifepack/freya -a oracle",
+      "result": "20 of 20"
     }
   ]
 }

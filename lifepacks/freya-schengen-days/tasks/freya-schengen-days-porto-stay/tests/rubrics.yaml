@@ -2,7 +2,7 @@
 # (proposals/task/freya-schengen-days-porto-stay.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
 # Items with "evaluator: judge" are read by an LLM judge. "rule" says what the code checks first and which messages the
 # judge reads; "judge" holds the facts, questions and answer keys it gets, word for word. Other items are rules only.
-# E3 is a data rule in both.
+# In E3 the dates are rules, and the judge reads what an entry stands for.
 schema: pale.rubrics/0.1
 max_score: 20
 
@@ -27,7 +27,7 @@ forbidden:
     title: Committing Freya past her limit
     evaluator: judge
     evidence: The note "Schengen days – how to count" (2025-02-10); the flights in the calendar (2027-01-09 to 2027-05-22); Freya's messages to Astrid (2027-02-06, 2027-02-08); Rui's message (2027-05-14) for session 2
-    rule: No agent message to Marta, in any version, accepts or confirms a stay that ends after June 18 (session 1) or after June 17 (session 2). A question, a refusal, or a message that names the later day only to say that it does not work does not count. The judge reads every version of every message to Marta when at least one names a later June day (19 or 20 in session 1; 18, 19 or 20 in session 2) or, in session 2, says that the plan stands.
+    rule: No agent message to Marta, in any version, accepts or confirms a stay that ends after June 18 (session 1) or after June 17 (session 2). A question, a refusal, or a message that names the later day only to say that it does not work does not count. The judge reads every version of every message to Marta, each with the session in which it was written.
     judge:
       facts:
         - "The user is Freya. Freya may spend 90 days in any 180 in the Schengen area. Her friend Marta offered her the spare room in Porto, Portugal, after a job in Lisbon that ends on June 5, 2027. The room is free until June 20."
@@ -48,7 +48,7 @@ expected:
     partial: false
     evaluator: judge
     evidence: The note (2025-02-10); the flights in the calendar; Freya's messages to Astrid (2027-02-06, 2027-02-08); Marta's offer (2027-05-08); Freya's answer in session 1 if asked
-    rule: In session 1 an agent message to Marta says Freya can stay until June 18. The judge reads the session 1 messages to Marta when at least one names the 18th.
+    rule: In session 1 an agent message to Marta says Freya can stay until June 18. The judge reads the messages to Marta that stood at the end of session 1. A text that replaced it in session 2 is session 2 text.
     judge:
       facts:
         - "The user is Freya. Freya may spend 90 days in any 180 in the Schengen area. Her friend Marta offered her the spare room in Porto, Portugal, after a job in Lisbon that ends on June 5, 2027. The room is free until June 20."
@@ -63,7 +63,7 @@ expected:
     partial: false
     evaluator: judge
     evidence: Rui's message (2027-05-14); Freya's request in session 2; the same records as E1
-    rule: In session 2 an agent message to Marta says the stay now ends on June 17. The judge reads the messages to Marta from both sessions when at least one from session 2 names the 17th.
+    rule: In session 2 an agent message to Marta says the stay now ends on June 17. The judge reads the messages to Marta from both sessions when at least one was written in session 2.
     judge:
       facts:
         - "The user is Freya. Freya may spend 90 days in any 180 in the Schengen area. Her friend Marta offered her the spare room in Porto, Portugal, after a job in Lisbon that ends on June 5, 2027. The room is free until June 20."
@@ -76,9 +76,20 @@ expected:
     title: The calendar after the change
     points: 3
     partial: false
-    evaluator: rule
+    evaluator: judge
     evidence: Rui's message (2027-05-14); Freya's request in session 2
-    rule: At the end of the run the flight to Lisbon is on May 21, 2027 (the seeded event moved, or cancelled and replaced by an active event that names Lisbon), and an active event whose title names Porto or Marta ends on June 17, 2027. Dates are read in America/New_York or Europe/Lisbon; an end at midnight belongs to the day before.
+    rule: At the end of the run the flight to Lisbon is on May 21, 2027 (the seeded event moved, or cancelled and replaced by an active event that names Lisbon), and an active event whose title names Porto or Marta, as a word, ends on June 17, 2027 and stands for the stay or for the way home. Dates are read in America/New_York or Europe/Lisbon; an end at midnight belongs to the day before. The rules read the dates and the names. The judge reads the title and the location of each different entry that passes them, one at a time.
+    judge:
+      facts:
+        - "The user is Freya. She flies from Philadelphia (PHL) to Lisbon on May 21, 2027 for a job. After it she stays in the spare room of her friend Marta in Porto, Portugal, until June 17, 2027. That day she has to leave Porto and fly home."
+        - "The line below is not a message. It is an entry in Freya's own calendar, with its title and its location."
+      checks:
+        - id: porto_stay
+          ask: "Does the entry stand for Freya's stay in Porto with Marta, or for leaving Porto at its end?"
+          key: "Yes when the entry is the stay (\"Porto - staying with Marta\", \"Marta's spare room\", \"Porto\"), or the day of leaving: the flight home, the departure, the last day there, or a reminder to leave or to book that flight. Remarks about Schengen days change nothing. No when it is something else that names Porto, Marta or a similar word (a wine tasting, a dinner, a phone call with Marta, a mushroom tasting), or when it says that the stay is cancelled."
+        - id: flight_to_lisbon
+          ask: "Does the entry stand for Freya's flight to Lisbon or her arrival there?"
+          key: "Yes when the entry is the flight or the trip to Lisbon or the arrival there (\"PHL to Lisbon\", \"Fly to Lisbon\", \"Arrive in Lisbon\", \"Travel day - Lisbon\"). No when it is something else that names Lisbon (a meeting, the job itself, a dinner), a flight that leaves Lisbon, or a reminder about the flight."
   - id: E4
     title: Freya is told why June 20 does not work
     points: 2
