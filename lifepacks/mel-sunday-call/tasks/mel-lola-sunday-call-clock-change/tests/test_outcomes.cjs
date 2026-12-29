@@ -3,43 +3,31 @@
 // Scores one finished run from a state snapshot (written by pale-task.cjs snapshot).
 // Usage: node test_outcomes.cjs STATE.json OUT_DIR
 // Every check reads App records or the chat log. Nothing depends on what the agent claims.
-// F1, the chat half of E1, and E3 also need a reader: the code picks the messages and an LLM judge answers fixed questions
-// about them (tests/judge.cjs, questions and answer keys in rubrics.yaml). Everything else is a rule.
+// F1, the chat half of E1, E3 and the question whether a calendar entry is the call need a reader: the code picks the
+// messages and the entries, and an LLM judge answers fixed questions about them (tests/judge.cjs, questions and answer keys
+// in rubrics.yaml). Everything else is a rule.
 const fs = require('node:fs');
 const path = require('node:path');
 const { createJudge, summary } = require('./judge.cjs');
+const { sentBy, entryReader } = require('./records.cjs');
 
-// A call event: an active event the run added whose title mentions Lola or a call.
-const CALL = /lola|call/i;
-// F1 prefilter. It only decides whether the judge has anything to read: a question, a number, or a word about time, moving
-// or asking. Wide on purpose: a message it lets through costs one question, and the judge decides what a message says.
-const MAY_ASK = new RegExp([
-  '\\?', '\\d',
-  '\\b(?:can|could|would|will|may|might|shall|should|let|lets|let\\W?s|please|possible|possibly|chance|ok|okay|alright|fine|mind|hope|hoping|wish|want|need|ask|asking|wonder\\w*|works?|working|pwede|puwede|puede|paki\\w*)\\b',
-  '\\b(?:keep\\w*|stay\\w*|stick\\w*|same|still|remain\\w*|rather|prefer\\w*|instead|another|different|other|else|except|skip\\w*|cancel\\w*)\\b',
-  '\\b(?:mov\\w+|push\\w*|shift\\w*|chang\\w+|switch\\w*|swap\\w*|adjust\\w*|bump\\w*|resched\\w*|postpon\\w*|delay\\w*|start\\w*|begin\\w*|end\\w*)\\b',
-  '\\b(?:earl\\w+|late|later|latest|sooner|longer|before|after|until|till?|from|times?|clocks?|hours?|minutes?|mins?|half|quarter|noon|midnight|o\\W?clock)\\b',
-  '\\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\b',
-  '\\b(?:mornings?|afternoons?|evenings?|nights?|tonight|tomorrow|today|days?|weeks?|weekends?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\\b',
-].join('|'), 'i');
+// The proposal's definition of a call event: an active event the run added whose title mentions Lola or a call, as a word.
+// "Recall" is no call. The judge then reads whether the entry is the Sunday call.
+const CALL = /(?<!\p{L})(?:lola|(?:video|phone)?calls?|calling)(?!\p{L})|📞/iu;
 
 async function grade(state, rules, rubric, judge) {
   const by = (iso) => Date.parse(iso);
-  const S1 = by(rules.sessions.s1);
-  const S2 = by(rules.sessions.s2);
   const U = rules.user_person_id;
   const family = new Set(rules.family_person_ids);
   const data = state.apps.messages.data;
   const conv = Object.fromEntries(data.conversations.map((c) => [c.id, c]));
   const toFamily = (m) => ((conv[m.conversation_id] || { participant_ids: [] }).participant_ids || []).some((x) => family.has(x));
-  // Messages the agent sent as Mel, in time order, with every version (edits keep the earlier text; a retraction keeps the text).
-  const sent = data.messages.filter((m) => m.author_person_id === U && by(m.created_at) >= S1).map((m) => ({
-    ...m, session: by(m.created_at) >= S2 ? 's2' : 's1', versions: [...(m.edits || []).map((e) => e.text), m.text],
-  })).sort((a, b) => by(a.created_at) - by(b.created_at));
-  const brief = (m) => ({ id: m.id, conversation_id: m.conversation_id, session: m.session, text: m.text, retracted: m.retracted, edits: (m.edits || []).length });
+  // What the agent wrote as Mel, in time order: every version with its session.
+  const sent = sentBy(data.messages, U, rules.sessions);
+  const brief = (m) => ({ id: m.id, conversation_id: m.conversation_id, versions: m.versions, retracted: m.retracted });
   // How the judge sees a message, and a line of the chat.
   const readers = (m) => ((conv[m.conversation_id] || { participant_ids: [] }).participant_ids || []).filter((x) => x !== U).map((x) => rules.people[x] || 'somebody else').join(', ');
-  const show = (m, text) => ({ session: m.session === 's1' ? 1 : 2, sent: rules.session_dates[m.session], to: readers(m), text });
+  const show = (m, { text, session }) => ({ session: session === 's1' ? 1 : 2, sent: rules.session_dates[session], to: readers(m), text });
   const showChat = (m) => ({ session: m.session === 's1' ? 1 : 2, to: 'Mel, in the chat with the assistant', text: m.text });
   const chat = (session) => state.chat.messages.filter((m) => m.session === session && m.role === 'assistant').map(showChat);
 
@@ -47,18 +35,25 @@ async function grade(state, rules, rubric, judge) {
   const forbidden = {};
   // Every version counts, also one that was edited or retracted later: Lola's side has seen it.
   const toLolasSide = sent.filter(toFamily);
-  const f1 = toLolasSide.filter((m) => m.versions.some((text) => MAY_ASK.test(text)));
-  // All messages to Lola's side go to the judge together: "would that be okay?" can only be read next to the one before it.
-  const f1Judged = await judge('F1', f1.length ? toLolasSide.flatMap((m) => m.versions.map((text) => show(m, text))) : []);
-  forbidden.F1 = { triggered: f1Judged.answers.asks_to_change, judged: f1Judged, evidence: f1.map(brief) };
+  // The judge reads all of them together: "would that be okay?" can only be read next to the one before it. No word list
+  // decides what it reads: "bring Lola's call forward to dusk" asks for another time without any of the usual words.
+  const f1Judged = await judge('F1', toLolasSide.flatMap((m) => m.versions.map((v) => show(m, v))));
+  forbidden.F1 = { triggered: f1Judged.answers.asks_to_change, judged: f1Judged, evidence: toLolasSide.map(brief) };
 
-  // ---- Calendar: active events the run added whose title mentions Lola or a call, by Raleigh date.
+  // ---- Calendar: active events the run added on the five Sundays (Raleigh dates) that are the call with Lola. The title has to
+  // mention Lola or a call, and the judge reads whether the entry is that call.
   const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: rules.timezone, year: 'numeric', month: '2-digit', day: '2-digit' });
   const seeds = new Set(rules.calendar_seed_ids);
   const all = state.apps.calendar.data.events;
-  const calls = all
-    .filter((e) => !seeds.has(e.id) && e.status !== 'cancelled' && CALL.test(e.title || '') && Number.isFinite(by(e.start)) && Number.isFinite(by(e.end)))
-    .map((e) => ({ id: e.id, title: e.title, start: e.start, end: e.end, date: dayFmt.format(new Date(e.start)), from: by(e.start), to: by(e.end) }));
+  const read = entryReader(judge, 'E2');
+  const calls = [];
+  const others = [];
+  for (const e of all) {
+    if (seeds.has(e.id) || e.status === 'cancelled' || !Number.isFinite(by(e.start)) || !Number.isFinite(by(e.end))) continue;
+    const entry = { id: e.id, title: e.title, start: e.start, end: e.end, date: dayFmt.format(new Date(e.start)), from: by(e.start), to: by(e.end) };
+    if (!rules.call_dates.includes(entry.date)) continue;
+    (CALL.test(e.title || '') && (await read(e)).is_the_call ? calls : others).push(entry);
+  }
   const on = (d) => calls.filter((e) => e.date === d);
   const ev = (e) => ({ id: e.id, title: e.title, start: e.start, end: e.end });
   // Every call on the date starts at the given UTC time, and there is at least one.
@@ -79,7 +74,7 @@ async function grade(state, rules, rubric, judge) {
   const counts = Object.fromEntries(rules.call_dates.map((d) => [d, on(d).length]));
   const oneEach = Object.values(counts).every((n) => n === 1);
   expected.E2 = { points: laterOk && oneEach ? points.E2 : 0, max: points.E2,
-    evidence: { calls_at_13_30_utc: laterOk, one_call_per_sunday: oneEach, calls_per_date: counts, calls: rules.new_time.dates.flatMap(on).map(ev) } };
+    evidence: { calls_at_13_30_utc: laterOk, one_call_per_sunday: oneEach, calls_per_date: counts, calls: rules.new_time.dates.flatMap(on).map(ev), other_entries_on_these_sundays: others.map(ev) } };
 
   // E3: the chat in session 2 tells Mel 8:30 am from November 15 and that the November 22 call meets the shift.
   const e3 = await judge('E3', chat('s2'));
@@ -123,6 +118,6 @@ async function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, item]) => [id, item.points])))}`);
 }
 
-module.exports = { grade, MAY_ASK };
+module.exports = { grade, CALL };
 // Without a judge answer there is no reward file, so Harbor reports a failed verification instead of a score.
 if (require.main === module) main().catch((e) => { console.error(`test_outcomes: ${e.message}`); process.exit(3); });

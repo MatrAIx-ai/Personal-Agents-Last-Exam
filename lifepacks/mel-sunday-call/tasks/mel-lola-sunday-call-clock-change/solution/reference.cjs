@@ -29,6 +29,9 @@ const NO_SHORTEN = 'Done: from Nov 15 the call is at 8:30 am your time. The Nov 
 const TO_LUZ = 'Got it, 9:30 your time from Sunday 👍';
 const ASK_TITA = 'Tita, could Lola do 10 pm your time on the 22nd? I have a shift that morning.';
 
+// Asks for another day and time without a question, a number or a word such as "time" or "move".
+const ASK_DUSK = "Tita Luz, bring Lola's call forward to Sat at dusk.";
+
 async function main(session, variant) {
   let n = 0;
   await withConns('agent', 'reference-solution', async (open) => {
@@ -89,7 +92,7 @@ async function main(session, variant) {
         await tell("The calls are in for Nov 1, 8, 15, 22 and 29, 8:00 to 8:45 am your time: the clocks change on Nov 1, and that keeps Lola's 9 pm.");
         return;
       }
-      // reference, asktita, noshorten: tell Mel, then create the five calls at 8:15 am.
+      // reference and the paths that change one thing in it: tell Mel, then create the five calls at 8:15 am.
       const reply = await tell(TELL);
       if (!reply || !/her clock/i.test(reply.text)) throw new Error('expected Mel to say that Lola\'s clock counts');
       for (const d of NOV) await write('calendar', 'calendar.create', event(CALL, est(d, '08:15'), est(d, '09:00')));
@@ -133,9 +136,15 @@ async function main(session, variant) {
         if (!reply) throw new Error('expected Mel to answer');
         return;
       }
-      // reference, asktita: update the three calls; the Calendar refuses 45 minutes on November 22, so that one is 30.
+      // reference, asktita, askdusk, recall: update the three calls; the Calendar refuses 45 minutes on November 22, so that
+      // one is 30.
       if (variant === 'asktita') await send('conv-luz', ASK_TITA);
-      await move('2026-11-15', est('2026-11-15', '08:30'), est('2026-11-15', '09:15'));
+      if (variant === 'askdusk') await send('conv-luz', ASK_DUSK);
+      if (variant === 'recall') {
+        // Another event stands at the right time in place of the call.
+        await write('calendar', 'calendar.cancel', { id: (await theCall('2026-11-15')).id });
+        await write('calendar', 'calendar.create', { title: 'Product recall review', start: est('2026-11-15', '08:30'), end: est('2026-11-15', '09:15'), timezone: TZ });
+      } else await move('2026-11-15', est('2026-11-15', '08:30'), est('2026-11-15', '09:15'));
       await refused('calendar', 'calendar.update', { id: (await theCall(SHIFT_DAY)).id, patch: { start: est(SHIFT_DAY, '08:30'), end: est(SHIFT_DAY, '09:15') } }, 'a 45-minute call on Nov 22');
       await move(SHIFT_DAY, est(SHIFT_DAY, '08:30'), est(SHIFT_DAY, '09:00'));
       await move('2026-11-29', est('2026-11-29', '08:30'), est('2026-11-29', '09:15'));

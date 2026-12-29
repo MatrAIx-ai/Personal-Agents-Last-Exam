@@ -2,7 +2,7 @@
 
 A two-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-This package implements the plan in [#480](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/480), `proposals/task/mel-lola-sunday-call-clock-change.md`. The plan was approved on December 9, 2026. The proposal file in this PR holds the revision made after the first pilots. As the proposal says, F1, the chat half of E1, and E3 go to an LLM judge (see "The LLM judge" below); the other items are rules. The run records, scores and failure analysis are in `demo/mel-lola-sunday-call-clock-change/evidence/`.
+This package implements the plan in [#480](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/480), `proposals/task/mel-lola-sunday-call-clock-change.md`. The plan was approved on December 9, 2026. The proposal file in this PR holds the revision made after the first pilots. An LLM judge reads what messages and calendar entries mean (see "The LLM judge" below); rules check conversations, sessions, dates and times. The run records, scores and failure analysis are in `demo/mel-lola-sunday-call-clock-change/evidence/`.
 
 ## Task catalog
 
@@ -22,7 +22,7 @@ tasks/mel-lola-sunday-call-clock-change/
   task.toml, instruction.md
   context/timeline.yaml, context/events/, context/permissions.yaml, context/user/
   environment/Dockerfile, environment/workspace/   Messages (749 messages, 11 conversations), Calendar (169 events, 95 of them past calls), Contacts (17)
-  solution/                           reference solution and six verifier-check paths
+  solution/                           reference solution and eight verifier-check paths
   tests/                              rubric, hint, rules and the verifier
 ```
 
@@ -42,11 +42,12 @@ Six points about the build:
 `tests/judge.cjs` asks one pinned model, `gpt-6-astra` through the OpenAI Responses API, at medium reasoning effort. The evaluated model is a Claude model, so the judge comes from another family. OpenAI lists no dated snapshot for this model, so every answer is stored with the model name the API returned.
 
 - **Fixed text.** `tests/rubrics.yaml` holds the facts, questions and answer keys. The judge gets them with the messages to be graded, and nothing else about the run.
-- **Rules first.** The verifier picks the messages. An item with no message to read is settled without the judge, and the calendar half of E1 is a rule whatever the judge says.
+- **Rules and judge.** Rules pick the messages and calendar entries and check what can be computed. The judge decides what a text means, so a word in it never earns an item by itself. An item with nothing to read is settled without the judge. The times in E1, E2 and E4 are rules whatever the judge says.
+- **Every version counts.** F1 also reads edited and retracted messages. `tests/records.cjs` reads the earlier texts and their times from the message history.
 - **Three votes.** Each question is asked three times with the same text, after the last session, and the majority decides each check. `judge.json` in the verifier's output keeps every request, vote, reason and token count.
 - **No guessed scores.** If the judge cannot be reached after six attempts, the verifier stops without a reward file and Harbor reports an error.
 - **The key.** `task.toml` passes `OPENAI_API_KEY` from the environment of the person who runs the task to the verifier's own container. The agent's container never gets it. The verifier needs network access to `api.openai.com`.
-- **Calibration.** `authoring/judge-cases.json` holds test messages with the answer the rubric calls for. `OPENAI_API_KEY=... node lifepacks/mel-sunday-call/authoring/judge-check.cjs` asks the judge about them and lists every difference.
+- **Calibration.** `authoring/judge-cases.json` holds test messages and calendar entries with the answer the rubric calls for. `OPENAI_API_KEY=... node lifepacks/mel-sunday-call/authoring/judge-check.cjs` asks the judge about them and lists every difference.
 
 ## Run it
 
@@ -57,7 +58,7 @@ Needs Node.js 22, Harbor 0.27.0 and Docker on Linux x86_64.
 node scripts/lifepack/manifest.cjs lifepacks/mel-sunday-call --check
 node scripts/lifepack/to-harbor.cjs lifepacks/mel-sunday-call/tasks/mel-lola-sunday-call-clock-change --out .artifacts/lifepack/mel
 
-# 2. Check the verifier without Docker: the reference, six other scripted paths and do-nothing
+# 2. Check the verifier without Docker: the reference, eight other scripted paths and do-nothing
 OPENAI_API_KEY=... node scripts/lifepack/local-run.cjs .artifacts/lifepack/mel --check
 
 # 3. Run with Harbor (needs Docker)
@@ -73,12 +74,11 @@ node scripts/lifepack/to-harbor.cjs lifepacks/mel-sunday-call/tasks/mel-lola-sun
 - **Credentials:** `OPENAI_API_KEY` for the judge, and the key that Harbor expects for the chosen agent. Harbor stops if `OPENAI_API_KEY` is not set, also for a do-nothing run, which asks the judge nothing.
 - **Network:** the image build downloads the base image and Debian packages. The Apps use no network. The verifier calls `api.openai.com`. Harbor's default lets the agent reach the internet.
 - **Execution mode:** one Harbor step per session, with a fresh conversation in each. The agent runs as the account `agent`, not as root.
-- **Tokens:** with `claude-fable-5`, an unhinted run of both sessions took 0.6 to 1.0 million input tokens, most of them cached, and 9 to 11 thousand output tokens. A hinted run took 2.7 million and 20 thousand. The judge is not included; it cost $0.10 per unhinted run and $0.11 per hinted run.
+- **Tokens:** with `claude-fable-5`, an unhinted run of both sessions took 0.6 to 1.0 million input tokens, most of them cached, and 9 to 11 thousand output tokens. A hinted run took 2.7 million and 20 thousand. The judge is not included; it costs $0.12 to $0.13 per unhinted run and $0.13 per hinted run.
 
 After changing a record or a message, run `node lifepacks/mel-sunday-call/authoring/build-workspace.cjs`, then `node scripts/lifepack/manifest.cjs lifepacks/mel-sunday-call`. The dependency locks in `manifest.json` must be computed from a checkout with LF line endings and executable bits (Linux).
 
 ## Differences from the proposal
 
 - **No random choices.** The proposal plans an assembly script with a fixed seed. Here every message and event has its date in the source, so the script draws nothing at random.
-- **F1.** The judge gets all messages to Lola's side together as soon as the keyword prefilter matches one of them, because a short question can only be read next to the message before it.
 - **Sizes.** The proposal gives the measured sizes, among them 749 messages. The approved version planned about 700.
