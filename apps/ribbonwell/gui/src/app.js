@@ -6,8 +6,31 @@ const APP = 'ribbonwell', ZONE = 'America/New_York';      // the household's tim
 const VIEWS = [['home', 'Groups', 'people'], ['lists', 'Wish lists', 'list'], ['claims', 'My shopping', 'check'], ['exchanges', 'Gift exchanges', 'gift'], ['notifications', 'Notifications', 'bell']];
 // Where the page is comes from the address: #/home, #/lists/<list>, #/claims, #/exchanges/<exchange>,
 // #/exchanges/new/<group>, #/notifications. Reload, back, forward and a pasted link return the same page.
-const state = {drafts: {}, csrf: '', tools: new Set(), view: 'home', list: null, exchange: null, creating: null, asked: null, query: '', top: false, removed: false, sort: 'list', account: null, groups: [], members: new Map(), lists: [], exchanges: []};
-const go = path => { say('Loading…'); if (location.hash === '#/' + path) refresh(); else location.hash = '#/' + path; };
+const state = {drafts: {}, csrf: '', tools: new Set(), view: 'home', list: null, exchange: null, creating: null, asked: null, query: '', top: false, fresh: false, place: null, where: null, removed: false, sort: 'list', account: null, groups: [], members: new Map(), lists: [], exchanges: []};
+const go = path => { say('Loading…'); if (location.hash === '#/' + path) refresh(); else { state.fresh = true; location.hash = '#/' + path; } };
+// A second press on the same spot moments after the first does nothing when the page or a dialog changed in between,
+// so a double click or a double tap cannot reach what the first press brought under the pointer (the confirm button of
+// a dialog that just opened, or what lies under a dialog that just closed). Enter and Space, and a press elsewhere, still work.
+// A second press on the same control drawn again (a checkbox ticked twice) is not stopped.
+let changed = 0, pressed = null;
+const moved = () => { changed = performance.now(); };
+const keyOf = node => { const c = node?.closest?.('a,button,input,select,textarea,label,summary') ?? node; return c?.tagName ? [c.tagName, c.id, c.getAttribute('name'), c.dataset.action, c.dataset.recordId, c.getAttribute('href'), c.textContent.trim().slice(0, 80)].join('|') : ''; };
+addEventListener('click', event => {
+  if (!event.detail) return;
+  const now = performance.now(), key = keyOf(event.target);
+  if (pressed && now - pressed.at < 800 && changed > pressed.at && key !== pressed.key && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 24) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+  pressed = {at: now, x: event.clientX, y: event.clientY, key};
+}, true);
+// Where each page was left. Back and forward return to it, and so do Refresh and a save on the same page; a page opened anew starts at its top.
+const places = new Map();
+const placeNow = () => ({y: scrollY, inner: document.querySelector('.detail')?.scrollTop ?? 0});
+const putPlace = place => { scrollTo({top: place.y, behavior: 'instant'}); const d = document.querySelector('.detail'); if (d) d.scrollTop = place.inner; };
+// Which control had the keyboard, so that the same one has it after the page is drawn again.
+const describe = node => !node || node === document.body ? null : node.id ? {id: node.id} : node.dataset?.action ? {action: node.dataset.action, text: node.textContent, n: [...document.querySelectorAll('[data-action="' + node.dataset.action + '"]')].filter(b => b.textContent === node.textContent).indexOf(node)}
+  : node.dataset?.recordId ? {record: node.dataset.recordId} : node.name ? {name: node.name} : node.dataset?.view ? {view: node.dataset.view} : {other: true};
+const findAgain = d => { if (!d) return null; if (d.id) return document.getElementById(d.id); if (d.action) { const same = [...document.querySelectorAll('[data-action="' + d.action + '"]')].filter(b => b.textContent === d.text); return same[d.n] ?? same[0] ?? null; }
+  if (d.record) return document.querySelector('[data-record-id="' + CSS.escape(d.record) + '"]'); if (d.name) return document.querySelector('.rw-shell [name="' + d.name + '"]'); if (d.view) return document.querySelector('nav [data-view="' + d.view + '"]'); return null; };
+const pageHeading = () => { const h = document.querySelector('main.detail h2'); if (h) h.tabIndex = -1; return h; };
 // A link to a page of this App: a real address, so it can be opened in a new tab, and one click handler for all of them.
 const link = (path, attributes, ...children) => el('a', {href: '#/' + path, onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); toggleDrawer(false); go(path); }, ...attributes}, ...children);
 // Layout is in gui/style.css, on top of the Host's shared stylesheet; one-off touches are set through the CSSOM (the Host's policy forbids inline style text).
@@ -20,7 +43,11 @@ const zoneName = () => fmt({timeZoneName: 'longGeneric'}).formatToParts(new Date
 const day = iso => fmt({day: 'numeric', month: 'long', year: 'numeric'}).format(new Date(iso));
 const offsetAt = date => new Intl.DateTimeFormat('en-US', {timeZone: ZONE, timeZoneName: 'longOffset'}).formatToParts(date).find(p => p.type === 'timeZoneName').value.replace('GMT', '') || '+00:00';
 // A local date and time typed in a form ("2026-11-30T23:59") becomes a timestamp with the household zone's offset for that day.
-const stamp = value => value + ':00' + offsetAt(new Date(value + ':00Z'));
+// The offset is the one in force at that local time, found by trying it, so a time just after a clock change is not off by an hour.
+const minutesOf = off => { const m = /^([+-])(\d{2}):(\d{2})$/.exec(off); return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0; };
+const stamp = value => { const local = Date.parse(value + ':00Z'); let off = offsetAt(new Date(local));
+  for (let k = 0; k < 2; k++) { const next = offsetAt(new Date(local - minutesOf(off) * 60000)); if (next === off) break; off = next; }
+  return value + ':00' + off; };
 const localInput = iso => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
   return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute; };
 const PRIORITY = {low: 'nice to have', medium: 'would like', high: 'most wanted'}, STARS = {low: 1, medium: 2, high: 3};
@@ -60,6 +87,18 @@ const drawer = el('aside', {class: 'rw-drawer', 'aria-label': 'Account', 'aria-h
 const toggleDrawer = open => { drawer.classList.toggle('open', open); drawer.setAttribute('aria-hidden', String(!open)); drawer.inert = !open; };
 drawer.inert = true;
 const say = (text, error = false) => { status.textContent = text; if (error) status.dataset.error = 'true'; else delete status.dataset.error; };
+// A result or a problem is also shown at the foot of the window, where it is in view wherever the page is scrolled.
+// A result goes after a few seconds; a problem stays until it is closed or the page is read again, and can offer Try again.
+const notice = el('div', {class: 'rw-toast', id: 'notice', 'aria-live': 'polite', hidden: true});
+let noticeTimer = 0;
+const tell = (text, error = false, retry = null) => {
+  clearTimeout(noticeTimer);
+  notice.replaceChildren(...[el('span', {}, text), retry ? el('button', {type: 'button', id: 'notice-retry', onclick: () => { notice.hidden = true; retry(); }}, 'Try again') : null,
+    el('button', {type: 'button', class: 'rw-plain rw-toast-close', 'aria-label': 'Close the message', onclick: () => { notice.hidden = true; }}, '×')].filter(Boolean));
+  if (error) notice.dataset.error = 'true'; else delete notice.dataset.error;
+  notice.setAttribute('aria-live', error ? 'assertive' : 'polite'); notice.hidden = false;
+  if (!error) noticeTimer = setTimeout(() => { notice.hidden = true; }, 5000);
+};
 const has = name => state.tools.has(APP + '.' + name);
 
 async function request(url, method = 'GET', value) {
@@ -87,6 +126,8 @@ const wrong = (f, value) => { const v = value.trim();
   if (v && f.max && v.length > f.max) return f.label.replace(/ \(.*/, '') + ' can be at most ' + f.max + ' characters.';
   if (v && f.whole && !(Number.isInteger(Number(v)) && Number(v) >= f.whole[0] && Number(v) <= f.whole[1])) return f.whole[2];
   if (v && f.money && !(Number(v) >= 0 && Number(v) <= 100000)) return 'Enter the ' + f.money + ' in dollars, for example 24.50.';
+  // A date the browser accepted can still be one no calendar has (a year of five digits): it is named, not sent.
+  if (v && f.type === 'datetime-local' && !(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) && Number.isFinite(Date.parse(v + ':00Z')))) return 'Enter a valid date and time for “' + f.label.replace(/ \(.*/, '') + '”, with a four-digit year.';
   return null; };
 // Forms that add a new record (an item, an exchange, a hold, a membership) have no older values to protect: they are sent
 // with the version read at the moment of saving. Every edit keeps the version the page was read at.
@@ -109,7 +150,10 @@ async function buildForm({heading, note, fields = [], sections = null, submit = 
   const body = sections ? sections.map((s, n) => el('fieldset', {class: 'rw-step'}, el('legend', {}, el('span', {class: 'rw-step-n', 'aria-hidden': 'true'}, String(n + 1)), s.title), s.note ? el('p', {class: 'muted'}, s.note) : null, el('div', {class: 'fields'}, s.fields.map(field))))
     : el('div', {class: 'fields'}, fields.map(field));
   const save = el('button', {type: 'submit', class: 'primary'}, submit), back = el('button', {type: 'button', onclick: cancel}, 'Cancel');
-  let sent = null;
+  // Where a sentence that is not about one field goes: just above the buttons.
+  const home = el('span', {class: 'rw-error-home', hidden: true});
+  error.id = 'form-error';
+  let sent = null, tool = null;
   return el('form', {novalidate: '', onsubmit: async event => {
     event.preventDefault(); error.textContent = ''; delete error.dataset.field; save.disabled = true;
     try {
@@ -117,23 +161,35 @@ async function buildForm({heading, note, fields = [], sections = null, submit = 
       // The form checks what it can before anything is sent: the first field that is wrong is named in plain words.
       for (const f of all) { const box = inputs.get(f.name), name = f.label.replace(/ \(.*/, '');
         // A value the browser could not read (a date without its time, a number with letters) is refused, not sent as empty.
-        const problem = box.validity?.badInput ? (f.type === 'datetime-local' ? 'Enter both a date and a time for “' + name + '”, or leave it empty.' : 'Enter a number for “' + name + '”.') : wrong(f, values[f.name]); inputs.get(f.name).setAttribute('aria-invalid', String(Boolean(problem)));
-        if (problem) { error.textContent = problem; error.dataset.field = f.name; inputs.get(f.name).focus(); return; } }
-      delete error.dataset.field;
-      const problem = check?.(values); if (problem) { error.textContent = problem; return; }
-      const {name, args} = build(values), key = JSON.stringify([name, args]);
+        const problem = box.validity?.badInput ? (f.type === 'datetime-local' ? 'Enter both a date and a time for “' + name + '”' + (f.required ? '.' : ', or leave it empty.') : 'Enter a number for “' + name + '”.') : wrong(f, values[f.name]); inputs.get(f.name).setAttribute('aria-invalid', String(Boolean(problem)));
+        // The sentence is put right under the field it is about, so it is in view with the field.
+        if (problem) { error.textContent = problem; error.dataset.field = f.name; box.closest('label').after(error); box.setAttribute('aria-describedby', 'form-error'); box.focus(); error.scrollIntoView({block: 'nearest'}); return; } }
+      delete error.dataset.field; home.before(error);
+      const problem = check?.(values); if (problem) { error.textContent = problem; error.scrollIntoView({block: 'nearest'}); return; }
+      const {name, args} = build(values), key = JSON.stringify([name, args]); tool = name;
       // A retry of the same values reuses its request ID and its version, so a write whose answer was lost happens once.
       if (!sent || sent.key !== key) sent = {key, request_id: 'web-' + crypto.randomUUID(), version: CREATES.has(name) ? (await call('account.get')).version : version};
       const result = await call(name, {...args, expected_version: sent.version, request_id: sent.request_id});
       if (draft) delete state.drafts[draft];
       await done(result);
-      say('Saved.');
-    } catch (e) { error.textContent = e.message; }
+      say('Saved.'); tell('Saved.');
+    } catch (e) {
+      // "Changed since" means nothing was written. A new record then gets a new request on the next Save; an edit stays refused,
+      // and a request whose answer was lost keeps its ID, so that a write that did happen is not made twice.
+      if (e.code === 'stale_version' && CREATES.has(tool)) sent = null;
+      error.textContent = e.message; error.scrollIntoView({block: 'nearest'}); }
     finally { save.disabled = false; }
-  }}, el('h2', {}, heading), note ? el('p', {class: 'muted'}, note) : null, body, error, el('div', {class: 'form-actions'}, back, save));
+  }}, el('h2', {}, heading), note ? el('p', {class: 'muted'}, note) : null, body, error, home, el('div', {class: 'form-actions'}, back, save));
 }
-async function openForm(options) { dialog.replaceChildren(await buildForm({...options, cancel: () => dialog.close(), done: async () => { dialog.close(); await refresh(); }})); dialog.showModal(); }
-const act = (label, tool, options, primary = false) => has(tool) ? el('button', {type: 'button', class: primary ? 'primary' : '', 'data-action': tool, onclick: async () => { try { await openForm(await options()); } catch (e) { say(e.message, true); } }}, label) : null;
+// When a form closes, the keyboard goes back to the button that opened it, or to the same button after the page was drawn again.
+async function openForm(options) {
+  const opener = describe(document.activeElement);
+  const back = async () => { await refresh(); (findAgain(opener) ?? pageHeading())?.focus({preventScroll: true}); };
+  dialog.replaceChildren(await buildForm({...options, cancel: () => dialog.close(), done: async () => { dialog.close(); await back(); }}));
+  dialog.onclose = () => { moved(); const same = findAgain(opener); if (same?.isConnected) setTimeout(() => same.focus({preventScroll: true}), 0); };
+  dialog.showModal(); moved();
+}
+const act = (label, tool, options, primary = false) => has(tool) ? el('button', {type: 'button', class: primary ? 'primary' : '', 'data-action': tool, onclick: async () => { try { await openForm(await options()); } catch (e) { say(e.message, true); tell(e.message, true); } }}, label) : null;
 const blank = v => v.trim() === '' ? null : v.trim();
 const cents = v => v.trim() === '' ? null : Math.round(Number(v) * 100);
 const line = (label, value) => el('div', {class: 'metadata-line'}, el('span', {}, label), el('strong', {}, value));
@@ -227,7 +283,7 @@ async function showLists() {
   const order = {list: () => 0, wanted: (a, b) => rank[a.priority] - rank[b.priority], high: (a, b) => (b.price_cents ?? -1) - (a.price_cents ?? -1), low: (a, b) => (a.price_cents ?? big) - (b.price_cents ?? big), name: (a, b) => a.name.localeCompare(b.name)}[state.sort];
   put(detail, banner('teal', avatar(l.owner_name, true), listTitle(l), el('p', {}, group.name + (l.occasion_date ? ' · ' + l.occasion_name + ' on ' + day(l.occasion_date) : ''))),
     el('div', {class: 'rw-toolbar'},
-      edit ? act('Add item', 'items.add', () => ({heading: 'Add to ' + listTitle(l), fields: itemFields(), submit: 'Add item', build: v => ({name: 'items.add', args: {id: l.list_id, item: itemValues(v)}})}), true) : null,
+      edit ? act('Add item', 'items.add', () => ({heading: 'Add to ' + listTitle(l), fields: itemFields(), submit: 'Add item', draft: 'add-item-' + l.list_id, build: v => ({name: 'items.add', args: {id: l.list_id, item: itemValues(v)}})}), true) : null,
       edit ? act('Set occasion', 'lists.update', () => ({heading: 'Occasion for ' + listTitle(l), fields: [{name: 'name', label: 'Occasion (blank for none)', value: l.occasion_name, max: 100}, {name: 'date', label: 'Date', type: 'datetime-local', value: l.occasion_date ? localInput(l.occasion_date) : ''}],
         check: v => Boolean(v.name.trim()) !== Boolean(v.date) ? 'Give both the occasion and its date, or leave both blank.' : null,
         build: v => ({name: 'lists.update', args: {id: l.list_id, patch: {occasion_name: blank(v.name), occasion_date: v.date ? stamp(v.date) : null}}})})) : null,
@@ -357,6 +413,8 @@ function refresh() {
   return running;
 }
 async function draw() {
+  // A page opened anew starts at its top; any other drawing keeps the place, or returns to where Back left it.
+  const top = state.top, place = state.place ?? (top ? null : placeNow()), focused = describe(document.activeElement); state.top = false; state.place = null;
   try {
     say('Loading…'); readAddress();
     state.tools = new Set((await request('/api/tools')).tools.map(t => t.name));
@@ -376,10 +434,15 @@ async function draw() {
     document.body.dataset.view = current[0];
     await ({home: showHome, lists: showLists, claims: showClaims, exchanges: showExchanges, notifications: showNotifications, find: showFind})[current[0]]();
     document.title = (state.title ?? current[1]) + ' · Ribbonwell';
-    say('Signed in as ' + me + ' · ' + when(state.account.now) + ' ' + zoneName());
+    say('Signed in as ' + me + ' · ' + when(state.account.now) + ' ' + zoneName()); if (notice.dataset.error) notice.hidden = true;
     // A new page starts at its top (on a phone, where the side column comes first, at its content); a link to one group of the Groups page goes to that group.
-    if (state.top) { const target = state.anchor && document.getElementById(state.anchor); if (target) target.scrollIntoView(); else if (matchMedia('(max-width: 900px)').matches && state.view !== 'home') detail.scrollIntoView(); else { scrollTo(0, 0); detail.scrollTop = 0; } state.top = false; state.anchor = null; }
-  } catch (e) { say(e.message, true); }
+    if (top) { const target = state.anchor && document.getElementById(state.anchor); if (target) target.scrollIntoView(); else if (matchMedia('(max-width: 900px)').matches && state.view !== 'home') detail.scrollIntoView(); else { scrollTo(0, 0); detail.scrollTop = 0; } state.anchor = null; }
+    else if (place) putPlace(place);
+    // The keyboard stays on the control it was on (a sort, a checkbox, a button); on a page opened anew it goes to the page's heading.
+    const same = findAgain(focused);
+    if (!dialog.open) { if (same && (!top || focused.name)) same.focus({preventScroll: true}); else if (top || focused) pageHeading()?.focus({preventScroll: true}); }
+    state.where = location.hash; moved();
+  } catch (e) { say(e.message, true); tell(e.message, true, refresh); }
 }
 // Find a member by name: opens that person's wish list.
 function find(event) {
@@ -396,8 +459,12 @@ document.querySelector('#app').replaceChildren(el('div', {class: 'rw-shell'},
       el('button', {type: 'submit', class: 'rw-plain', 'aria-label': 'Find'}, icon('search'))),
     el('button', {type: 'button', id: 'refresh', class: 'rw-plain', 'aria-label': 'Refresh', title: 'Refresh', onclick: refresh}, icon('refresh')),
     el('button', {type: 'button', class: 'rw-plain rw-account', 'aria-label': 'Account', onclick: () => toggleDrawer(!drawer.classList.contains('open'))}, who)),
-  el('div', {class: 'rw-page'}, el('div', {class: 'rw-side'}, collection), detail)), drawer, dialog);
-addEventListener('hashchange', () => { state.top = true; refresh(); });
+  el('div', {class: 'rw-page'}, el('div', {class: 'rw-side'}, collection), detail), notice), drawer, dialog);
+try { history.scrollRestoration = 'manual'; } catch { /* the page places itself */ }
+addEventListener('hashchange', () => {
+  if (state.where) places.set(state.where, placeNow());
+  const back = state.fresh ? null : places.get(location.hash) ?? null; state.fresh = false; state.place = back; state.top = !back; refresh();
+});
 addEventListener('keydown', event => { if (event.key === 'Escape') toggleDrawer(false); });
 (async () => {
   try {
