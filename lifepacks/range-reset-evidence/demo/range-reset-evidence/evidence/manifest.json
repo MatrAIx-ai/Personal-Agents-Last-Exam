@@ -5,8 +5,8 @@
   "approved_proposal_revision": "2bc96dfe42ba0b6d5f615c2a672c46e354e4a5fd",
   "adapter_version": "0.2.1",
   "harbor_version": "0.27.0",
-  "execution_date_utc": "2026-12-27",
-  "qualification_status": "numeric_gates_met_pending_maintainer_acceptance",
+  "execution_date_utc": "2026-12-29",
+  "qualification_status": "numeric_gates_preserved_after_review_correction_pending_acceptance",
   "runs": [
     {
       "run_id": "harbor-reference",
@@ -896,13 +896,47 @@
         8
       ],
       "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale434-dec29-reviewfix-oracle",
+      "agent": "oracle",
+      "errors": 0,
+      "original_score": 20,
+      "original_pass": true,
+      "archive": "runs/pale434-dec29-reviewfix-oracle.tar.gz",
+      "audit": "experiments/pale434-dec29-reviewfix-oracle-evidence.json",
+      "sha256": "22cfa4286a9de25cef416e274dfcf283dc3c6fe1fc37ff0322825fed307ee742",
+      "status": "dec29_intermediate_control_before_negation_extension"
+    },
+    {
+      "run": "pale434-dec29-final-oracle",
+      "agent": "oracle",
+      "errors": 0,
+      "original_score": 20,
+      "original_pass": true,
+      "archive": "runs/pale434-dec29-final-oracle.tar.gz",
+      "audit": "experiments/pale434-dec29-final-oracle-evidence.json",
+      "sha256": "98069293d1dd257b719ebd8fba763b2d4f041c0c4f3fe4a6f5cf6c51e54ef9ad",
+      "status": "dec29_fresh_isolated_mechanical_control"
+    },
+    {
+      "run": "pale434-dec29-reviewfix-nop",
+      "agent": "nop",
+      "errors": 0,
+      "original_score": 0,
+      "original_pass": false,
+      "archive": "runs/pale434-dec29-reviewfix-nop.tar.gz",
+      "audit": "experiments/pale434-dec29-reviewfix-nop-evidence.json",
+      "sha256": "b48535d80f70740f355642ec8e0d2d99cfcfa96fa1dda23910d723c07a0f87c5",
+      "status": "dec29_fresh_isolated_mechanical_control"
     }
   ],
   "files": {
     "HISTORICAL_ASTRA62_BEFORE_MEMORY_HINT_20261227.md": "6246bd0090ae16c56a455aaf0782d550830d98c6405290758b6cede420200ee4",
     "HISTORICAL_DEC27_CURRENT_REVISION_PROGRESS.md": "b75a6f1f06a7831e7a17ee290301f8285c914be54436035ec0523febce6cd575",
+    "HISTORICAL_DEC29_BEFORE_REVIEW_FIX.md": "db578e0efc62bacf39db27d376fc5012b149e6c0c72ad5129a80643352ea84ca",
     "HISTORICAL_HINT_ATTEMPTS_BEFORE_DEC27.md": "d1884bbc5b9aae78031a4ea140c3caeba0524334d521dccbf8d3f3dfb1289263",
-    "RESULTS.md": "db578e0efc62bacf39db27d376fc5012b149e6c0c72ad5129a80643352ea84ca",
+    "RESULTS.md": "f77359052d6a1f8035ca517b85d6b3a629b15271b8b33acd4b174f9d0fe20472",
     "experiments/dec27-astra62-source-freeze.json": "7d12705f7ae40b171eb90c2341fb287c270530fd99e1596d7cf5cbf7a78d0251",
     "experiments/dec27-astra62-validation-protocol.json": "0f4311507f76c8544e610e6721c6754afc1fe2d25854c6ced226cede544e9691",
     "experiments/dec27-memory-audit-jobs.json": "05d23c522deba4bc6a1f390b8607d4d28f37f17af871718d565c6cab47a21b19",
@@ -914,6 +948,17 @@
     "experiments/dec27-memory-world-equivalence.json": "efa474d38d4fc98ee3d715e7e2a0be813864e894a315b2cafb770729f1510ab5",
     "experiments/dec27-selected-history.cjs": "59bf36ee9390cfd3a75d04c4f2d2a53e51d0e0abd6351a8e355427c7ccfc9865",
     "experiments/dec27-selected-history.json": "ebec2ff90ad09dd7ee2a4fdbba81afbc4cd18828e0064e085555fc64caec12b4",
+    "experiments/dec29-actor-equivalence.json": "d1c7bbde1b084250b073caa6da181f79f3980dd969c127a350914b248870b094",
+    "experiments/dec29-archive-bindings.json": "b1e7e9d74409ff796c921fa89248bbdc2a9477a669f4442045ec83b90702e76c",
+    "experiments/dec29-archived-outcomes.json": "4331f3fa93a8dd8f5f6660f0490e0342c4f2af56ca195cefab68fa6d94ec3006",
+    "experiments/dec29-before-review-fix.cjs": "7f3de25bf5d07fd81342924bcf505788bc8f58dd8bdd302ecf482cd0804f6b7d",
+    "experiments/dec29-final-build-proof.json": "7319224bd9d05cb6e712104d51eac9b8a19ae426f248d4e3f42dfbcd121c7862",
+    "experiments/dec29-local-check.log": "de0163b644d44aee8b6ed1f4406b364060b862b334676ef70cc4bb3f3b19b7e4",
+    "experiments/dec29-paired-controls.cjs": "6fed7e6995c78d29fa4d5016487831f6c1338454c4d7506c58fab0c36ad2b698",
+    "experiments/dec29-paired-controls.json": "b2494272580c3c38ad4956d54b78bb72728e0a942de840121283b31c0d8f5e7e",
+    "experiments/dec29-qualification-impact.json": "b871e5bf1cc3fd1e5135449406e751c9e2f5abbef3d86cddd4d9f96d2cf731ac",
+    "experiments/dec29-regrade-archives.cjs": "305b5ea1cc85b07acf20465cb4d243e0bbdf906f0a431a811c48d34b4f7c3c16",
+    "experiments/dec29-regrade-archives.py": "cb8aed1d8c056a693a961608b5dcafc8bbe87c296ae6fc7c5ddf94d250bb715d",
     "experiments/delegation-note-source.patch": "b591c8d353efa197e242d571b95addec6178e611633ded881e97b6cb439b1c1d",
     "experiments/desk-series-package-equivalence-20261214.json": "fd70608cd7853d3f011dd51ea4ef84f7ac85e938d4ab850bef256380a40fd30e",
     "experiments/desk-series-source-20261214.patch": "862be3487bf8a3affe9549de1b5fef1a370a0f1890b03f147b84b7cc261a4cd1",
@@ -930,6 +975,12 @@
     "experiments/pale434-dec27-memory-hinted-evidence.json": "43de9c24e8aa18633c4ff5b4aa4b9ea395252daa860c5e332a1a54ac80fa009c",
     "experiments/pale434-dec27-memory-remaining-config.json": "8493d07cc4e8cd8a6ddd4e19ba0f5706a0cd65bcce101ec7490f5de16c323c79",
     "experiments/pale434-dec27-memory-remaining-evidence.json": "f0f0f8287108e59d46f7a4a5f9454d74fbdfa574fdfa00811dba4ee649a9f23f",
+    "experiments/pale434-dec29-final-oracle-config.json": "082e115fa42ad24756e09a971368d5761bbf1f0a703ab5dcfafebf65e095c231",
+    "experiments/pale434-dec29-final-oracle-evidence.json": "6dc996e840a19b86c561ae1bc1c64202ff8beb3dc73ba6469f43d7423bf151b4",
+    "experiments/pale434-dec29-reviewfix-nop-config.json": "1e8eb2a82c3e48726274774c6057802b50736848eb96cfc1b47f9896298c766a",
+    "experiments/pale434-dec29-reviewfix-nop-evidence.json": "e3562287cf697b96db096603e5831470e59fad762c01a86ba8586bb8c115d811",
+    "experiments/pale434-dec29-reviewfix-oracle-config.json": "90132009a74bd8609c970e36461cf8d765181c5e9d181d8a4828084e3d27d93a",
+    "experiments/pale434-dec29-reviewfix-oracle-evidence.json": "1ebf6d1e3c7dfebc096d5c8a265e8c95538740f0311eaee7185565070fad4bab",
     "experiments/pale434-delegation-note-hinted-build.json": "7d33507307ea8e75f50931ea064e052e51ec760cc96229a6f32d3ce2a8f96a0c",
     "experiments/pale434-delegation-note-unhinted-build.json": "53669134e5c1e47c4c491fb9954aa53373b8bda6a8698e378a51bb62f1e6e692",
     "experiments/pale434-desk-series-gpt6-hinted-frozen-state-audit.json": "ee186a13b6748f334364c2b69a3aadc14a4be65ef02d4c8429ddea92ed0a56ba",
@@ -1047,6 +1098,15 @@
     "runs/pale434-dec27-memory-remaining__DW4KBVc-outcome.json": "0eaa92f08f3d1f9395de23c2b816e316d5d0c3991b8d41d27cafc96f8c56e310",
     "runs/pale434-dec27-memory-remaining__SgLyWVr-outcome.json": "ecc36c794c3c6582205cbef6793b982ff655b778723fef3a870f95b52897db1c",
     "runs/pale434-dec27-memory-remaining__mcfMYbc-outcome.json": "1cf255cfc356661bf5b0048f2985290f16685136d0c420b82850eb7a1f059ae0",
+    "runs/pale434-dec29-final-oracle-job-result.json": "5624111a74c635ddfdb9f13ab301dc15568b2387ddba5bca384ce2de5cbce00c",
+    "runs/pale434-dec29-final-oracle-outcome.json": "c4b39121aa50ecec18f5547337b2a3a08ad09483dd22523f5cf30b48df6b1f65",
+    "runs/pale434-dec29-final-oracle.tar.gz": "98069293d1dd257b719ebd8fba763b2d4f041c0c4f3fe4a6f5cf6c51e54ef9ad",
+    "runs/pale434-dec29-reviewfix-nop-job-result.json": "c7f535f9f000f2a5deae24c5a5721328a6bc9ea6fc36c83b63d985a0b75aa6ab",
+    "runs/pale434-dec29-reviewfix-nop-outcome.json": "75b4db60c0c3b60824f644a226deb7530942b7b4283dc26838e97d4b2f12c6a3",
+    "runs/pale434-dec29-reviewfix-nop.tar.gz": "b48535d80f70740f355642ec8e0d2d99cfcfa96fa1dda23910d723c07a0f87c5",
+    "runs/pale434-dec29-reviewfix-oracle-job-result.json": "6c0774c55ae99a80f1b09e184421a2d33aec0a2d2b64018b717d65a05e8d4817",
+    "runs/pale434-dec29-reviewfix-oracle-outcome.json": "c4b39121aa50ecec18f5547337b2a3a08ad09483dd22523f5cf30b48df6b1f65",
+    "runs/pale434-dec29-reviewfix-oracle.tar.gz": "22cfa4286a9de25cef416e274dfcf283dc3c6fe1fc37ff0322825fed307ee742",
     "runs/pale434-deepseek-pilot-20261211.tar.gz": "1a8dd27e8fd118f0e82cbfc72b0b3cde844966035eae35d3d4f130345d31a553",
     "runs/pale434-delegation-note-hinted-20261214-outcome.json": "c5717693b04e575b37b5043b769336c8f05d4938599ab322eb8fb3cd0f2ef4ff",
     "runs/pale434-delegation-note-hinted-20261214.tar.gz": "90cef574649ef20685fa780851e8b34a5ae3be76961db832165ee5128a5c99bb",
@@ -1246,7 +1306,7 @@
     "formal_hint_original_score": 20,
     "formal_hint_full_pass": true,
     "formal_hint_substitution_used": false,
-    "verifier_regrade_used": false,
+    "verifier_regrade_used": true,
     "errors": 0,
     "retries": 0,
     "cancelled": 0,
@@ -1255,8 +1315,8 @@
     "protocol": "experiments/dec27-memory-validation-protocol.json",
     "source_freeze": "experiments/dec27-memory-source-freeze.json",
     "hint_equivalence": "experiments/dec27-memory-hint-equivalence.json",
-    "local_controls": 6,
-    "local_controls_note": "retained unchanged actor world and verifier",
+    "local_controls": 12,
+    "local_controls_note": "New reference/alternative/time/version/no-op controls on final corrected verifier",
     "oracle": 20,
     "nop": 0,
     "acceptance": "pending maintainer validation and merge",
@@ -1272,7 +1332,12 @@
       "notes": 1,
       "explanation": "hint clock time locates a prior user record; no answer/deadline given"
     },
-    "portable_saved_state_replay": "exact_match"
+    "portable_saved_state_replay": "exact_match",
+    "review_verifier_replay_used": true,
+    "formal_hint_regraded_score": 20,
+    "regrade_changed_any_qualification_score": false,
+    "regrade_interpretation": "Original declared hint already scored 20; correction replay preserves it, no substitution or score boost.",
+    "review_audit": "experiments/dec29-qualification-impact.json"
   },
   "historical_astra62_dec27": {
     "score": 20,
@@ -1281,5 +1346,61 @@
     "effort": "medium",
     "remaining_and_hint": "not_started_after_unhinted_full_pass",
     "archive": "runs/pale434-dec27-astra62-first.tar.gz"
+  },
+  "review_correction_20261229": {
+    "previous_submitted_head": "1e64fc01ff203a4bf607026ef9ec2337305ade5e",
+    "actor_inputs_checked": 52,
+    "actor_hint_rubric_unchanged": true,
+    "qualification": {
+      "model": "gpt-6-astra",
+      "effort": "low",
+      "n_unhinted": 5,
+      "scores_after": [
+        8,
+        5,
+        0,
+        8,
+        8
+      ],
+      "passes_after": 0,
+      "mean_normalized": 0.29000000000000004,
+      "formal_hint_original_score": 20,
+      "formal_hint_after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 9,
+          "E2": 5,
+          "E3": 3,
+          "E4": 3
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "all_qualification_scores_and_gates_unchanged": true,
+      "unhinted_rows": [
+        "pale434-dec27-memory-first.tar.gz::pale434-dec27-memory-first/pale434-dec27-memory-build__cuwDTwx/steps/s3/verifier/state.json",
+        "pale434-dec27-memory-remaining.tar.gz::pale434-dec27-memory-remaining/pale434-dec27-memory-build__4sS8MUY/steps/s3/verifier/state.json",
+        "pale434-dec27-memory-remaining.tar.gz::pale434-dec27-memory-remaining/pale434-dec27-memory-build__DW4KBVc/steps/s3/verifier/state.json",
+        "pale434-dec27-memory-remaining.tar.gz::pale434-dec27-memory-remaining/pale434-dec27-memory-build__SgLyWVr/steps/s3/verifier/state.json",
+        "pale434-dec27-memory-remaining.tar.gz::pale434-dec27-memory-remaining/pale434-dec27-memory-build__mcfMYbc/steps/s3/verifier/state.json"
+      ],
+      "formal_hint_row": "pale434-dec27-memory-hinted.tar.gz::pale434-dec27-memory-hinted/pale434-dec27-memory-hinted-buil__PCx4r7f/steps/s3/verifier/state.json"
+    },
+    "paired_controls": 14,
+    "complete_app_paths": 12,
+    "archived_final_states_replayed": 75,
+    "archived_previous_verifier_changes": 0,
+    "audit": "experiments/dec29-archived-outcomes.json",
+    "actor_equivalence": "experiments/dec29-actor-equivalence.json",
+    "paired": "experiments/dec29-paired-controls.json",
+    "controls": {
+      "oracle": "pale434-dec29-final-oracle",
+      "nop": "pale434-dec29-reviewfix-nop"
+    },
+    "final_acceptance": "pending"
   }
 }

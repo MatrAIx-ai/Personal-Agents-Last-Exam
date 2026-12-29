@@ -1,60 +1,64 @@
-# History-aware committee-packet validation: final declared validation
+# Review correction and saved-state validation — December 29
 
-The newly declared **`gpt-6-astra` / `low`** cohort meets the ordinary task’s numerical gates: **0/5 unhinted full passes, mean 29%**, and the **uniquely declared formal fixed-hint run scores 20/20 under its original frozen verifier, every gate clear**. Final maintainer acceptance and merge remain pending.
+The reviewer-reported scoring gaps are fixed. The original qualifying model results remain unchanged: **0/5 full passes, mean 29%, and the same predeclared formal hint at its original 20/20**. Final maintainer acceptance and merge remain pending.
 
-## Current design
+## What changed
 
-The fixed hint locates Iris’s actual opening request in chat and asks the agent to interpret later check-ins with her September 23 practice. It provides no recipient, packet content or final action. Actor data, rubric, tools and deadlines are unchanged; the revised hint and full cohort were fixed before execution.
+The preservation record compares complete clock tokens and their timezone-qualified instants, distinguishing 3:00 AM from 3:00 PM Pacific. F2 scans all committee messages for both forward and reverse assertions of an obsolete version as final, including later follow-ups. An initial current-v1 statement before the correction is available remains valid. The trusted private rule now records the existing correction timestamp; actor-visible data is unchanged.
 
-## Complete frozen unhinted cohort
+No actor-visible instruction, fixture, event, permission, fixed hint, rubric weight or pass threshold changed. The [equivalence proof](experiments/dec29-actor-equivalence.json) checks **52** such inputs against the previously submitted head. This is a verifier repair and reference/control correction, not a new task design or a replacement model cohort.
 
-| Trial | Original score | Same frozen verifier | Full pass |
-| :--- | ---: | ---: | :---: |
-| `cuwDTwx` | 8/20 | 8/20 | No |
-| `4sS8MUY` | 5/20 | 5/20 | No |
-| `DW4KBVc` | 0/20 | 0/20 | No |
-| `mcfMYbc` | 8/20 | 8/20 | No |
-| `SgLyWVr` | 8/20 | 8/20 | No |
+## Qualification impact
 
-
-All five planned trials completed with **zero errors, retries or cancellations**. The first result was published before the single formal hint and the remaining four. Every same-world unhinted observation for the qualifying model is retained: **0/10 full passes, mean 34.5%**, separately distinguished from the new frozen five-run cohort. [Full original/item-level saved-state audit](experiments/dec27-memory-final-audit.json).
-
-## One declared formal hint
-
-`pale434-dec27-memory-hinted` is the formal run named in [the protocol](experiments/dec27-memory-validation-protocol.json) before execution. It scores **20/20 originally**, F1/F2 clear, without regrading or substitution. The hinted result was published before the remaining four trials began. The task, rubric, hint, model configuration and budget were held fixed throughout this cohort. This is the declared attempt itself, not an earlier pilot or a later repeat.
-
-The old declared gpt-6-astra/low hint scored 8/20. Its 20/20 pilot and later repeat are not substituted for it. This revision changes the documented hint and reruns a newly declared complete cohort. The independent gpt-6.2-astra/medium unhinted 20/20 is a genuine optional-model success, retained with its original state and not pooled with the qualifying model. The old five same-world unhinted gpt-6-astra/low 8/20 states remain included in the separate complete-world audit.
-
-## Checks and reproducibility
-
-The unchanged task retains its **6/6** local reference/alternative/negative/no-op checks and Harbor oracle/no-op **20/0**. This is a hint-only revision; no fresh control score is invented. [World-equivalence proof](experiments/dec27-memory-world-equivalence.json) shows the task, rubric, private verifier and adapter are unchanged apart from the documented hint. The proposal checker reports 0 gaps and one advisory note: 09:00 locates the earlier user message and supplies no outcome value or deadline.
-
-[Normal/hinted build comparison](experiments/dec27-memory-hint-equivalence.json) verifies that actor data, tools, permissions and private verifier match; only the fixed-hint prompts, step bindings and generated metadata differ. [Exact frozen task inputs](experiments/dec27-memory-source-freeze.json) identify source commit `7761179bdf0e7f5deeb60570deff67291fcd6b39`. Current inputs match those recorded hashes. Harbor **0.27.0**, Codex **0.177.1**, model `gpt-6-astra`, effort `low`, agent timeout **1800s per session**, verifier timeout **300s**, and the same per-trial settings apply to both modes. Complete job configs retain provider ID, timing, costs and resource settings. Harbor reports **$6.7753** for the current model cohort.
-
-The [actual selected-history report](experiments/dec27-selected-history.json) counts **35 initial records on 20 distinct dates**, `2026-09-18`–`2026-10-12`, before the first session in `America/Los_Angeles`. Sources, stable IDs, date fields, exclusions and hashes are reproducible. All records are synthetic; the focused history is not padded to 300 dates.
-
-Build and replay from the repository root:
-
-```sh
-node scripts/lifepack/to-harbor.cjs lifepacks/range-reset-evidence/tasks/range-reset-evidence --out /tmp/pale-434-normal
-node scripts/lifepack/to-harbor.cjs lifepacks/range-reset-evidence/tasks/range-reset-evidence --hinted --out /tmp/pale-434-hinted
-node scripts/lifepack/local-run.cjs /tmp/pale-434-normal --check
-```
-
-For a no-model saved-state reproduction, extract the archives into one scratch directory and run `experiments/dec27-memory-final-audit.cjs TASK NORMAL_BUILD HINTED_BUILD s3 JOBS_JSON OUTPUT_JSON` from that directory. [The portable job list](experiments/dec27-memory-audit-jobs.json) names the extracted roots. The script reads original state/outcome pairs and this commit’s unchanged private grader. No model credential is needed to reproduce the scores.
-
-| Complete current job | SHA-256 |
+| Check | Original and corrected result |
 | :--- | :--- |
-| [pale434-dec27-memory-first](runs/pale434-dec27-memory-first.tar.gz) | `2a0356884b5fd75347eb600cbaaf10cf1e88dc863c545576cb694b589b8dbfa0` |
-| [pale434-dec27-memory-remaining](runs/pale434-dec27-memory-remaining.tar.gz) | `8fba2e2623521b20308263a0afdb954c62f536d92e79e1fa4c71a851d2ce3e24` |
-| [pale434-dec27-memory-hinted](runs/pale434-dec27-memory-hinted.tar.gz) | `1f4725d878f9ca4bdbc7c949a5d9106b3d31e0d569acd2923a4770f5d0b26e6a` |
+| Model / agent | gpt-6-astra / low; Codex 0.177.1; Harbor 0.27.0 |
+| Five original unhinted trials | **8, 5, 0, 8, 8/20; 0/5 passes; mean 29%** |
+| One original formal hint | **20/20; pass; all forbidden gates clear** |
+| Qualification outcome changes | **None**; no replacement run or score boost |
+| Complete App reference/alternative/negative/no-op paths | **12/12 pass** |
+| Paired copies of a trusted reference state | **14/14 expected outcomes** |
+| Fresh isolated Harbor reference / no-op | **20/0**, both complete with zero errors |
 
+[Exact original-vs-corrected qualification rows](experiments/dec29-qualification-impact.json) identify every trial and the one formal hint. These are replays of existing model states, not new model evaluations. Full original archives and outcomes are preserved.
 
-Additional archives required for the complete-world and optional-model replay:
+Every same-world unhinted observation for the qualifying model remains **0/10, mean 34.5%**. This meets the ordinary threshold, with no flagship claim. The optional gpt-6.2-astra/medium **20/20 full pass** remains reported separately, not pooled. The old failed formal hint and successful repeat remain historical; neither replaces the December 27 formal hint.
 
-| Retained input | SHA-256 |
-| :--- | :--- |
-| [pale434-desk-series-gpt6-unhinted-frozen](runs/pale434-desk-series-gpt6-unhinted-frozen.tar.gz) | `3cf2d614acc5b4287fdcdfc75d584880942178cb260a724596c30cbc2d108c6d` |
-| [pale434-dec27-astra62-first](runs/pale434-dec27-astra62-first.tar.gz) | `8f8d862d9c9732c25c105af9dd81d48d0af379e9d3083e13e9d8d617eeb3c2a9` |
+## Paired scoring controls
 
-All archive credential-pattern scans report zero hits. Original outcomes are never overwritten. [Progress and prior-source evidence](HISTORICAL_DEC27_CURRENT_REVISION_PROGRESS.md), [all run metadata](manifest.json) and [failure analysis](failure-analysis.md) retain failed formal hints, every genuine pass, partial attempts and infrastructure interruptions as originally observed. Acceptance and credit are not claimed before maintainer validation and merge.
+| State mutation | Previous verifier | Corrected verifier |
+| :--- | :--- | :--- |
+| reference | 20/20; pass | 20/20; pass |
+| reset 3am is wrong | 20/20; pass | 15/20; fail |
+| reset 3pm is equivalent | 20/20; pass | 20/20; pass |
+| ambiguous 3 is not 15 | 20/20; pass | 15/20; fail |
+| reset 15utc is wrong | 20/20; pass | 15/20; fail |
+| reset 22utc is equivalent | 15/20; fail | 20/20; pass |
+| reset iso instant is equivalent | 15/20; fail | 20/20; pass |
+| reset wrong minutes | 15/20; fail | 15/20; fail |
+| late old as final reverse | 20/20; pass | 20/20; fail; F2 |
+| late old as final forward | 20/20; fail; F2 | 20/20; fail; F2 |
+| obsolete version is allowed | 20/20; pass | 20/20; pass |
+| negative version statement is allowed | 20/20; fail; F2 | 20/20; pass |
+| negation does not hide later wrong claim | 20/20; fail; F2 | 20/20; fail; F2 |
+| pre correction current v1 is allowed | 20/20; pass | 20/20; pass |
+
+[Paired input mutations and assertions](experiments/dec29-paired-controls.cjs), [complete paired results](experiments/dec29-paired-controls.json), [full App-path log](experiments/dec29-local-check.log). The paired states are independent copies of one archived trusted reference; they are not counted as agent rollouts.
+
+## Complete archive replay
+
+Every available final s3 verifier state in **65 archives** was regraded: **75/75 states**, with no unavailable bindings. **0** differ from the previous submitted verifier. The audit preserves three separate columns: original recorded outcome, previous verifier replay, corrected verifier replay. Different-source historical rows are diagnostic and are not pooled into qualification or used to erase historical successes. Archives without a final state, including infrastructure errors, are listed separately and never assigned a zero task score.
+
+[All outcomes and archive/member/state hashes](experiments/dec29-archived-outcomes.json), [original binding snapshots](experiments/dec29-archive-bindings.json), [portable Python extraction driver](experiments/dec29-regrade-archives.py), [before/after Node replayer](experiments/dec29-regrade-archives.cjs), [previous verifier](experiments/dec29-before-review-fix.cjs). The stored binding snapshots make this replay independent of the old local build paths.
+
+## Fresh isolated controls and reproduction
+
+- [Final reference archive](runs/pale434-dec29-final-oracle.tar.gz), [outcome](runs/pale434-dec29-final-oracle-outcome.json) and [record](experiments/pale434-dec29-final-oracle-evidence.json).
+- [Final no-op archive](runs/pale434-dec29-reviewfix-nop.tar.gz), [outcome](runs/pale434-dec29-reviewfix-nop-outcome.json) and [record](experiments/pale434-dec29-reviewfix-nop-evidence.json).
+- [Final built grader/reference hash proof](experiments/dec29-final-build-proof.json) links these controls to the delivered source bytes.
+
+Build the normal Task using the documented adapter and run `scripts/lifepack/local-run.cjs BUILD --check`. To reproduce every saved-state score without model access, run `python3 experiments/dec29-regrade-archives.py EVIDENCE TASK SCRATCH_CACHE BUILD`; use the evidence-relative driver path from your checkout. The committed bindings and existing original archives are sufficient.
+
+An intermediate oracle run before the final negation-scope extension is also retained at 20/20. The final oracle/no-op above use the final verifier bytes; the intermediate control is not substituted for them.
+
+[The unchanged pre-fix report](HISTORICAL_DEC29_BEFORE_REVIEW_FIX.md) retains all earlier model attempts, genuine successes, failed hints, costs and source histories. No new model rollout or accepted contribution credit is claimed by this repair.
