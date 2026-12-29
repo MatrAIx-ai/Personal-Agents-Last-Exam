@@ -1,0 +1,176 @@
+{
+ "dataset_id": "vowplan-evaluation",
+ "provenance": "Fictional couples/guests. Per bundle 10/12 venues and 24/30 vendors are mixed anchor records: starting/per-person price, capacity, rating and review count copied from public listing pages collected 2026-12-12, shown under invented display names in towns in the wedding's region with no source URL or slug (mapping in evidence/dataset/provenance.json, not loaded into seed state); planning state invented. Remaining records invented with realistic names/values, provenance synthetic with a per-record reason.",
+ "coverage": "Evaluation window 2025-01-01 through 2026-12-31 on the authoritative historical fields (venues/vendors booked_at, guests rsvp_at, budget recorded_at), judged per bundle; virtual_now 2026-11-15. Wedding dates 2026-12-12..2027-04-24 and timeline due_dates through 2027-04-11 are the future planning horizon after the clock (no wedding or pending RSVP is in the past); they are reported separately as outside-window planning dates and are not counted as in-window coverage.",
+ "couples": 20,
+ "venues_per_bundle": 12,
+ "vendors_per_bundle": 30,
+ "anchor_venues_per_bundle": 10,
+ "anchor_vendors_per_bundle": 24,
+ "real_share": {
+  "venues": 0.833,
+  "vendors": 0.8
+ },
+ "guests_total": 1160,
+ "rsvps_total": 782,
+ "bundles": [
+  {
+   "seed": "dataset/seeds/wedding-001.json",
+   "wedding_date": "2026-12-12",
+   "region": "Puget Sound",
+   "guests": 52,
+   "rsvps": 33
+  },
+  {
+   "seed": "dataset/seeds/wedding-002.json",
+   "wedding_date": "2026-12-19",
+   "region": "Willamette Valley",
+   "guests": 58,
+   "rsvps": 36
+  },
+  {
+   "seed": "dataset/seeds/wedding-003.json",
+   "wedding_date": "2026-12-26",
+   "region": "Front Range",
+   "guests": 64,
+   "rsvps": 48
+  },
+  {
+   "seed": "dataset/seeds/wedding-004.json",
+   "wedding_date": "2027-01-02",
+   "region": "Lowcountry",
+   "guests": 49,
+   "rsvps": 31
+  },
+  {
+   "seed": "dataset/seeds/wedding-005.json",
+   "wedding_date": "2027-01-09",
+   "region": "Hill Country",
+   "guests": 61,
+   "rsvps": 42
+  },
+  {
+   "seed": "dataset/seeds/wedding-006.json",
+   "wedding_date": "2027-01-16",
+   "region": "Puget Sound",
+   "guests": 55,
+   "rsvps": 48
+  },
+  {
+   "seed": "dataset/seeds/wedding-007.json",
+   "wedding_date": "2027-01-23",
+   "region": "Willamette Valley",
+   "guests": 67,
+   "rsvps": 53
+  },
+  {
+   "seed": "dataset/seeds/wedding-008.json",
+   "wedding_date": "2027-01-30",
+   "region": "Front Range",
+   "guests": 53,
+   "rsvps": 30
+  },
+  {
+   "seed": "dataset/seeds/wedding-009.json",
+   "wedding_date": "2027-02-06",
+   "region": "Lowcountry",
+   "guests": 59,
+   "rsvps": 36
+  },
+  {
+   "seed": "dataset/seeds/wedding-010.json",
+   "wedding_date": "2027-02-13",
+   "region": "Hill Country",
+   "guests": 62,
+   "rsvps": 47
+  },
+  {
+   "seed": "dataset/seeds/wedding-011.json",
+   "wedding_date": "2027-02-20",
+   "region": "Puget Sound",
+   "guests": 50,
+   "rsvps": 26
+  },
+  {
+   "seed": "dataset/seeds/wedding-012.json",
+   "wedding_date": "2027-02-27",
+   "region": "Willamette Valley",
+   "guests": 57,
+   "rsvps": 34
+  },
+  {
+   "seed": "dataset/seeds/wedding-013.json",
+   "wedding_date": "2027-03-06",
+   "region": "Front Range",
+   "guests": 65,
+   "rsvps": 40
+  },
+  {
+   "seed": "dataset/seeds/wedding-014.json",
+   "wedding_date": "2027-03-13",
+   "region": "Lowcountry",
+   "guests": 54,
+   "rsvps": 39
+  },
+  {
+   "seed": "dataset/seeds/wedding-015.json",
+   "wedding_date": "2027-03-20",
+   "region": "Hill Country",
+   "guests": 60,
+   "rsvps": 41
+  },
+  {
+   "seed": "dataset/seeds/wedding-016.json",
+   "wedding_date": "2027-03-27",
+   "region": "Puget Sound",
+   "guests": 51,
+   "rsvps": 25
+  },
+  {
+   "seed": "dataset/seeds/wedding-017.json",
+   "wedding_date": "2027-04-03",
+   "region": "Willamette Valley",
+   "guests": 63,
+   "rsvps": 45
+  },
+  {
+   "seed": "dataset/seeds/wedding-018.json",
+   "wedding_date": "2027-04-10",
+   "region": "Front Range",
+   "guests": 56,
+   "rsvps": 42
+  },
+  {
+   "seed": "dataset/seeds/wedding-019.json",
+   "wedding_date": "2027-04-17",
+   "region": "Lowcountry",
+   "guests": 58,
+   "rsvps": 46
+  },
+  {
+   "seed": "dataset/seeds/wedding-020.json",
+   "wedding_date": "2027-04-24",
+   "region": "Hill Country",
+   "guests": 66,
+   "rsvps": 40
+  }
+ ],
+ "generator": "scripts/generate-dataset.py seed 345",
+ "evaluation_window": {
+  "start": "2025-01-01",
+  "end": "2026-12-31",
+  "authoritative_fields": {
+   "venues": "booked_at",
+   "vendors": "booked_at",
+   "guests": "rsvp_at",
+   "budget_items": "recorded_at",
+   "timeline_items": "due_date"
+  },
+  "judged_on": "per-bundle table (scripts/coverage.cjs); timeline due_dates and wedding dates after 2026-12-31 are future planning horizon, counted in outside_window"
+ },
+ "planning_horizon": {
+  "wedding_dates": "2026-12-12..2027-04-24",
+  "timeline_due_dates_through": "2027-04-11",
+  "virtual_now": "2026-11-15"
+ }
+}

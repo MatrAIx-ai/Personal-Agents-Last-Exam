@@ -1,0 +1,65 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "vowplan-evaluation",
+  "version": "1.0.0",
+  "description": "20 fictional one-wedding seed bundles, weddings 2026-12-12..2027-04-24 after the 2026-11-15 clock, each shortlist in one region; per bundle 10/12 venues and 24/30 vendors are mixed anchors carrying anonymised public listing facts collected 2026-12-12 (starting/per-person price, capacity, rating, reviews) under invented display names with no source URL; remaining listings invented with a per-record reason; couples and guests fictional. Evaluation window 2025-01-01..2026-12-31 on authoritative historical fields (booked_at/rsvp_at/recorded_at), judged per bundle; wedding dates and timeline due_dates into 2027-04 are the future planning horizon after the 2026-11-15 clock, reported separately in dataset/manifest.json and scripts/coverage.cjs outside_window.",
+  "record_source_ids": [
+    "listing-anchors",
+    "synthetic-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "listing-anchors",
+      "kind": "collected",
+      "description": "Public venue/vendor listing facts collected 2026-12-12 into evidence/dataset/provenance.json (15 venues, 6 vendors per category); only listings with a visible starting price are anchors. Businesses are anonymised in seeds (invented display names, regional towns, no URL/slug); provenance mapping stays in the evidence file. Facts only; no listing text or pictures copied.",
+      "uri": "https://www.zola.com/wedding-vendors",
+      "license": "terms as stated by source; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "public web page facts",
+        "collected_at": "2026-12-12T09:00:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-generator",
+      "kind": "synthetic",
+      "description": "Seeded generator; fictional couples/guests only.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded-generator",
+        "tool": "scripts/generate-dataset.py",
+        "tool_version": "1.0.0",
+        "seed": 345,
+        "parameters": {
+          "couples": 20,
+          "venues": 12,
+          "vendors": 30
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Anchor venues/vendors labelled mixed with real_fields (price/capacity/rating/reviews); names and towns anonymised, no source_url in seeds; remaining records synthetic with a reason.",
+    "Per-person catering/cake prices converted to guest-count totals subject to the listing minimum.",
+    "48 licensed Wikimedia Commons pictures bound by kind/venue type in gui/pictures/manifest.json, credits shown in the GUI.",
+    "24 plain venue/vendor agreement PDFs generated from default-seed record terms by scripts/make-contracts.py."
+  ],
+  "expected_counts": {
+    "records": 145,
+    "assets": 24
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Human provenance/media review pending; fictional data only."
+  }
+}
