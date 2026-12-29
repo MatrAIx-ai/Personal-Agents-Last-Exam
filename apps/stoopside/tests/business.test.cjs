@@ -303,6 +303,7 @@ test('cancelling notifies every open RSVP, locks sheets and cannot be undone', (
   const out = change(f, {change: 'cancel', event_id: 'e-0140'});
   assert.equal(out.preview.recipient_count, 10);
   unchanged(f, () => f.call('signups.claim', {sheet_id: 's-0022', slot_id: 'bags'}), 'sheet_locked');
+  assert.throws(() => f.call('signups.claim', {sheet_id: 's-0022', slot_id: 'bags'}), /was cancelled, so its sheet is locked/);
   unchanged(f, () => f.call('events.preview_change', {change: 'edit', event_id: 'e-0140', fields: {venue: 'Elm Ave lot'}, notify: 'guests'}), 'invalid_state');
   const sent = f.data.deliveries.filter(d => d.reason === 'event_cancelled').map(d => d.recipient_member_id);
   assert.ok(!sent.includes('m-036'));   // answered no

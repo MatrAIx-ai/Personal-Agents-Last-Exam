@@ -238,6 +238,12 @@ function exchange(data, w, at) {
   s.revisions.push({seq: seq(data), at, action: 'swap', slot_id: want.id, member_id: w.from_member_id, reason: w.id});
 }
 
+// A sheet is locked from its lock time, or as soon as its event is cancelled.
+function failLocked(data, s, now) {
+  const e = R.event(data, s.event_id);
+  fail('sheet_locked', R.eventState(e, now) === 'cancelled' ? `${e.title} was cancelled, so its sheet is locked.` : `The sheet locked at ${s.lock_at}.`);
+}
+
 function liveSwap(data, w, now) {
   if (w.state !== 'proposed') fail('invalid_state', `Swap ${w.id} is ${w.state}.`);
   if (now >= ms(w.expires_at)) fail('invalid_state', `Swap ${w.id} expired at ${w.expires_at}.`);
@@ -331,7 +337,7 @@ const WRITES = {
   'signups.claim'(ctx, data, args, now) {
     const user = data.user_member_id, s = visibleSheet(data, args.sheet_id, user);
     R.requireMember(data, R.event(data, s.event_id).group_id, user);
-    if (R.sheetLocked(data, s, now)) fail('sheet_locked', `The sheet locked at ${s.lock_at}.`);
+    if (R.sheetLocked(data, s, now)) failLocked(data, s, now);
     const slot = R.byId(s.slots, args.slot_id, 'not_found', 'Slot');
     if (slot.claims.includes(user)) fail('invalid_state', 'You already hold this slot.');
     if (slot.claims.length >= slot.quantity) fail('slot_taken', `${slot.label} is full.`);
@@ -341,7 +347,7 @@ const WRITES = {
   },
   'signups.release'(ctx, data, args, now) {
     const user = data.user_member_id, s = visibleSheet(data, args.sheet_id, user);
-    if (R.sheetLocked(data, s, now)) fail('sheet_locked', `The sheet locked at ${s.lock_at}.`);
+    if (R.sheetLocked(data, s, now)) failLocked(data, s, now);
     const slot = R.byId(s.slots, args.slot_id, 'not_found', 'Slot');
     if (!slot.claims.includes(user)) fail('not_your_slot', 'You do not hold this slot.');
     const w = pendingSwapOn(data, s.id, user, slot.id);
@@ -352,7 +358,7 @@ const WRITES = {
   },
   'signups.swap_propose'(ctx, data, args, now) {
     const user = data.user_member_id, s = visibleSheet(data, args.sheet_id, user);
-    if (R.sheetLocked(data, s, now)) fail('sheet_locked', `The sheet locked at ${s.lock_at}.`);
+    if (R.sheetLocked(data, s, now)) failLocked(data, s, now);
     const give = R.byId(s.slots, args.give_slot, 'not_found', 'Slot'), want = R.byId(s.slots, args.want_slot, 'not_found', 'Slot');
     const other = R.member(data, args.member_id);
     if (other.id === user || give.id === want.id) fail('invalid_arguments', 'A swap is between two different slots and two members.');
@@ -377,7 +383,7 @@ const WRITES = {
       fail('invalid_arguments', args.answer === 'withdraw' ? 'Only the member who proposed a swap can withdraw it.' : 'Only the member asked can accept or decline.');
     }
     if (args.answer === 'accept') {
-      if (R.sheetLocked(data, s, now)) fail('sheet_locked', `The sheet locked at ${s.lock_at}.`);
+      if (R.sheetLocked(data, s, now)) failLocked(data, s, now);
       exchange(data, w, ctx.virtual_now);
     }
     w.state = {accept: 'accepted', decline: 'declined', withdraw: 'withdrawn'}[args.answer];

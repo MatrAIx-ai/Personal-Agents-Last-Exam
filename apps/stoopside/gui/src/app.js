@@ -54,7 +54,7 @@ async function http(url, method = 'GET', value) {
   return out;
 }
 const MESSAGES = {
-  stale_version: 'Something changed since this page loaded. Refresh the page and try again.',
+  stale_version: 'Something changed since this page loaded, so nothing was saved. Press the button again.',
   permission_denied: 'Your account cannot do this here.',
 };
 async function call(tool, args = {}) {
@@ -275,6 +275,18 @@ const errorText = e => withoutIds(pageDates(PAGE_ERROR[e.code] ? PAGE_ERROR[e.co
 // Real paths through the History API. A link to a page of the App is followed
 // without a reload; reload, back, forward and a direct visit give the same page.
 const here = () => location.pathname + location.search;
+// Where the user was on each page of this tab: the scroll position and how many
+// rows each long list showed. Back, Forward and the page an action returns to
+// are put back that way; a followed link starts at the top.
+const places = new Map();
+let rendered = null, restoring = null;
+function remember() {
+  if (!rendered) return;
+  const lists = [...document.querySelectorAll('[data-list][data-shown]')];
+  places.set(rendered, {y: window.scrollY, shown: Object.fromEntries(lists.map(b => [b.dataset.list, Number(b.dataset.shown)]))});
+}
+// The post the receipt on this page is about, if there is one.
+const receiptPost = () => flash?.path === here() ? flash.data?.post : null;
 // The latest receipt, kept for the page it belongs to. It is kept in this tab's
 // session storage so a reload of that page shows it again; any other page drops it.
 const FLASH_KEY = 'stoopside.receipt';
@@ -292,16 +304,19 @@ function showFlash() {
   flashBox.append(el('div', {class: 'st-flash' + (flash.kind === 'error' ? ' error' : ''), role: flash.kind === 'error' ? 'alert' : 'status', 'data-flash': flash.kind, ...ids},
     el('span', {}, flash.text), el('button', {type: 'button', 'aria-label': 'Dismiss', 'data-action': 'dismiss', onclick: () => { flash = null; showFlash(); }}, 'Dismiss')));
 }
-function navigate(path, {replace = false} = {}) {
-  if (path === here() && !replace) return render();
+function navigate(path, {replace = false, place = null} = {}) {
+  remember();
+  if (path === here() && !replace) { restoring = places.get(path) || null; return render(); }
+  restoring = place;
   history[replace ? 'replaceState' : 'pushState'](null, '', path);
-  window.scrollTo(0, 0);
+  if (!place) window.scrollTo(0, 0);
   return render();
 }
 // Navigates and keeps the receipt visible on the destination page.
 async function goTo(path, receipt, data = {}) {
   setFlash(receipt, 'ok', path, data);
-  if (here() === path) await render(); else await navigate(path);
+  remember();
+  await navigate(path, {place: places.get(path) || null});
 }
 // Links inside the App are followed in place.
 document.addEventListener('click', event => {
@@ -393,7 +408,7 @@ const countField = (label, control, help) => el('div', {class: 'field', role: 'g
 // A long list shows its first rows, a "Show more" button for the next ones and
 // "Show all" for the rest, so every row is reachable without drawing them all
 // at once.
-function paged(name, list, render, size = 10, step = size * 2, cls = 'st-cards') {
+function paged(name, list, render, size = 10, step = size * 2, cls = 'st-cards', holds = null) {
   const box = el('div', {class: cls, 'data-list': name, 'data-total': String(list.length)});
   const foot = el('div', {class: 'st-more'});
   let shown = 0;
@@ -406,7 +421,8 @@ function paged(name, list, render, size = 10, step = size * 2, cls = 'st-cards')
       rest > 0 ? el('button', {type: 'button', class: 'st-btn', 'data-more': name, onclick: () => more(step)}, `Show ${Math.min(step, rest)} more`) : null,
       rest > step ? el('button', {type: 'button', class: 'st-btn', 'data-more-all': name, onclick: () => more(list.length)}, `Show all ${list.length}`) : null].filter(Boolean));
   };
-  more(size);
+  // As many rows as the user had, and enough to reach the one `holds` picks.
+  more(Math.max(size, restoring?.shown[name] || 0, holds ? list.findIndex(holds) + 1 : 0));
   return list.length > size ? [box, foot] : [box];
 }
 function recipientsList(recipients) {
@@ -841,7 +857,8 @@ async function discussionsTab(g) {
   return [el('section', {class: 'st-sec-discussions st-section', 'data-section': 'discussions'},
     el('div', {class: 'st-sechead'}, el('h2', {class: 'st-h2'}, 'Discussions'),
       el('span', {class: 'st-muted', 'data-post-count': String(posts.length), 'data-thread-count': String(threads.length)}, `${plural(threads.length, 'thread')}, ${plural(posts.length, 'post')} in all. Newest first.`)),
-    ...(threads.length ? paged('threads', threads, t => threadCard(t, g.id, events), 10, 20, 'st-threads') : [el('p', {}, 'Nobody has posted yet.')]))];
+    ...(threads.length ? paged('threads', threads, t => threadCard(t, g.id, events), 10, 20, 'st-threads',
+      t => [t, ...t.replies].some(x => x.post.id === receiptPost())) : [el('p', {}, 'Nobody has posted yet.')]))];
 }
 
 const TAB_ICON = {about: 'about', events: 'events', members: 'members', discussions: 'discussions'};
@@ -913,7 +930,7 @@ async function groupPage(id, tab = 'about', q = new URLSearchParams()) {
       const threads = threadsOf(posts);
       left.push(el('section', {class: 'st-sec-latest-discussions st-section', 'data-section': 'latest-discussions'},
         sectionHead('Latest discussions', null, link(`/group/${id}/discussions`, `See all ${plural(threads.length, 'thread')}`, {'data-link': 'all-discussions'})),
-        ...(threads.length ? [el('div', {class: 'st-threads'}, ...threads.slice(0, 2).map(t => threadCard(t, id, r.upcoming_events)))] : [el('p', {}, 'Nobody has posted yet.')])));
+        ...(threads.length ? [el('div', {class: 'st-threads'}, ...threads.slice(0, 2).map(t => threadCard(t, id, [...r.upcoming_events, ...past])))] : [el('p', {}, 'Nobody has posted yet.')])));
       left.push(viewAs('group', id, [...r.hosts, ...posts.map(p => p.author)]));
     } else if (mine?.state === 'pending') {
       left.push(el('p', {class: 'st-note'}, 'Your request to join is waiting for an organizer. Events and posts appear once you are a member.'));
@@ -1069,7 +1086,8 @@ async function eventPage(id) {
   if (open && can('events.preview_change') && canManage(e)) manage.append(linkButton(`/change/edit/${id}`, 'Edit event', {'data-link': 'edit-event'}), linkButton(`/change/cancel/${id}`, 'Cancel event', {'data-link': 'cancel-event'}));
   if (open && can('posts.preview') && roleIn(e.group_id) !== null) manage.append(linkButton(`/compose/${e.group_id}/event/${id}`, 'Post to the guests', {'data-link': 'post-to-guests'}));
   if (manage.childNodes.length) left.push(manage);
-  const yes = e.guests.filter(x => x.answer === 'yes').length, waiting = e.guests.length - yes;
+  const yes = e.guests.filter(x => x.answer === 'yes').length;
+  const waiting = e.guests.filter(x => ['waitlist', 'offered', 'needs_reconfirm'].includes(x.answer)).length;
   const partyOf = x => [x.guests && plural(x.guests, 'guest'), x.children && plural(x.children, 'child', 'children')].filter(Boolean).join(' and ');
   const hostIds = new Set(e.hosts.map(h => h.member_id));
   left.push(el('section', {class: 'st-sec-attendees st-section', 'data-section': 'attendees'}, el('h2', {class: 'st-h2'}, `Attendees (${e.places_taken})`),
@@ -1250,6 +1268,8 @@ async function sheetPage(id) {
     el('div', {class: 'st-chips'}, s.locked ? chip('Locked', 'bad') : chip(`Open until ${when(s.lock_at)}`, 'ok')),
     el('p', {class: 'st-lead', 'data-my-slots': s.my_slots.join(' ')}, s.my_slots.length ? `You signed up for: ${s.my_slots.map(label).join('; ')}.` : 'You have not signed up for anything.'), slot];
   const writable = !s.locked;
+  const cancelled = e?.state === 'cancelled';
+  if (cancelled) body.push(el('p', {class: 'st-note', 'data-sheet-cancelled': ''}, `${e.title} was cancelled, so this sheet is locked and no claim or swap can change.`));
   body.push(section('Slots', el('div', {class: 'st-rows'}, ...s.slots.map(x => {
     const mine = s.my_slots.includes(x.id), actions = el('div', {class: 'st-actions'});
     if (writable && !mine && x.open > 0 && can('signups.claim')) actions.append(button('Claim', async () => { await write('signups.claim', {sheet_id: id, slot_id: x.id}); await goTo(here(), `You claimed ${x.label}.`); }, {class: 'primary', 'data-claim': x.id}, slot));
@@ -1265,7 +1285,7 @@ async function sheetPage(id) {
     const toMe = w.to.member_id === me, fromMe = w.from.member_id === me;
     if (w.state === 'proposed' && can('signups.swap_answer')) {
       const answer = (a, text, cls = 'st-btn') => button(text, async () => { await write('signups.swap_answer', {swap_id: w.id, answer: a}); await goTo(here(), `Swap ${{accept: 'accepted: the claims are exchanged', decline: 'declined', withdraw: 'withdrawn'}[a]}.`, {swap: w.id}); }, {class: cls, 'data-swap-answer': w.id + ':' + a}, slot);
-      if (toMe) actions.append(answer('accept', 'Accept', 'primary'), answer('decline', 'Decline'));
+      if (toMe) actions.append(...[cancelled ? null : answer('accept', 'Accept', 'primary'), answer('decline', 'Decline')].filter(Boolean));
       if (fromMe) actions.append(answer('withdraw', 'Withdraw'));
     }
     const text = toMe ? `${nameOf(w.from)} offers their ${label(w.give_slot)} for your ${label(w.want_slot)}.` :
@@ -1273,8 +1293,8 @@ async function sheetPage(id) {
       `${nameOf(w.from)} offered ${label(w.give_slot)} for ${nameOf(w.to)}'s ${label(w.want_slot)}.`;
     return el('div', {class: 'st-card', 'data-swap-id': w.id}, avatar(toMe ? w.from : w.to), el('span', {class: 'st-card-body'},
       el('span', {class: 'st-card-title'}, text),
-      el('span', {class: 'st-chips'}, chip({proposed: 'Waiting for an answer', accepted: 'Accepted', declined: 'Declined', withdrawn: 'Withdrawn', expired: 'Expired'}[w.state] || w.state, w.state === 'proposed' ? 'warn' : '')),
-      el('span', {class: 'st-card-line'}, `Proposed ${when(w.proposed_at)}${w.state === 'proposed' ? `; answer by ${when(w.expires_at)}` : w.decided_at ? `; decided ${when(w.decided_at)}` : ''}.`)),
+      el('span', {class: 'st-chips'}, cancelled && w.state === 'proposed' ? chip('Event cancelled', 'bad') : chip({proposed: 'Waiting for an answer', accepted: 'Accepted', declined: 'Declined', withdrawn: 'Withdrawn', expired: 'Expired'}[w.state] || w.state, w.state === 'proposed' ? 'warn' : '')),
+      el('span', {class: 'st-card-line'}, `Proposed ${when(w.proposed_at)}${w.state === 'proposed' ? cancelled ? '' : `; answer by ${when(w.expires_at)}` : w.decided_at ? `; decided ${when(w.decided_at)}` : ''}.`)),
       actions);
   }))] : [el('p', {}, 'No swaps.')])));
   // A swap gives one of the user's slots for a slot another member holds and the user does not.
@@ -1378,6 +1398,12 @@ async function render() {
     content.replaceChildren(...page.body.filter(Boolean));
     content.dataset.page = route[0] || 'home';
     showFlash();
+    rendered = here();
+    if (restoring) window.scrollTo(0, restoring.y);
+    restoring = null;
+    // A published, edited or deleted post is brought into view if it is not.
+    const about = receiptPost() && content.querySelector(`[data-post-id="${CSS.escape(receiptPost())}"]`);
+    if (about) { const box = about.getBoundingClientRect(); if (box.top < 0 || box.bottom > window.innerHeight) about.scrollIntoView({block: 'center'}); }
     if (status.dataset.error === 'true' || /Connecting|Loading/.test(status.textContent)) say('');
   } catch (e) {
     if (ticket === renderTicket) {
@@ -1411,7 +1437,13 @@ async function render() {
       const old = location.hash.slice(1);
       history.replaceState(null, '', old === '/groups' ? '/find?source=GROUPS' : old);
     }
-    window.addEventListener('popstate', () => { say('Loading...'); render(); });
+    history.scrollRestoration = 'manual';
+    window.addEventListener('popstate', () => {
+      remember();
+      restoring = places.get(here()) || null;
+      if (!restoring) window.scrollTo(0, 0);
+      say('Loading...'); render();
+    });
     say('Loading...');
     await render();
   } catch (e) { say(errorText(e), true); document.querySelector('#app').setAttribute('aria-busy', 'false'); }

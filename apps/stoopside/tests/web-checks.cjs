@@ -51,7 +51,8 @@ async function main() {
   const hcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stoopside-web-hc-'));
   const checks = [], errors = [], shots = [];
   const ok = (name, condition) => { assert.ok(condition, name); checks.push(name); };
-  let host, roHost, hcHost, infra, browser;
+  const rvDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stoopside-web-rv-'));
+  let host, roHost, hcHost, rvHost, infra, rvInfra, browser;
   try {
     host = await start({app: 'stoopside', registry: path.join(app, 'web.registry.json'), stateDir, run: RUN, profile: 'sandbox'});
     infra = new Client('stoopside', 'infra', host.run, stateDir, 'stoopside-web-inspector', {registry: host.registry});
@@ -948,6 +949,19 @@ async function main() {
     }
     await hc.close();
 
+    // 8. The page points of the review of 134f7fd, on a Hillcrest run of their own.
+    rvHost = await start({app: 'stoopside', registry: path.join(app, 'web.hillcrest.registry.json'), stateDir: rvDir, run: RUN + '-review', profile: 'sandbox'});
+    rvInfra = new Client('stoopside', 'infra', rvHost.run, rvDir, 'stoopside-review-inspector', {registry: rvHost.registry});
+    await rvInfra.initialize();
+    const rv = await context.newPage();
+    rv.on('pageerror', e => errors.push(e.message));
+    rv.setDefaultTimeout(8000);
+    await rv.goto(rvHost.accessUrl);
+    await idleOn(rv);
+    await require('./web-review-checks.cjs')({page: rv, host: rvHost, infra: rvInfra, ok, idle: () => idleOn(rv), go: route => goOn(rv, route),
+      shot: (file, step, options) => shotOn(rv, file, step, options)});
+    await rv.close();
+
     ok('no JavaScript errors', errors.length === 0);
     const report = {app: 'stoopside', passed: true, checks};
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
@@ -977,6 +991,9 @@ async function main() {
     await host?.close();
     await roHost?.close();
     await hcHost?.close();
+    await rvInfra?.close();
+    await rvHost?.close();
+    fs.rmSync(rvDir, {recursive: true, force: true});
     fs.rmSync(stateDir, {recursive: true, force: true});
     fs.rmSync(hcDir, {recursive: true, force: true});
     fs.rmSync(roDir, {recursive: true, force: true});
