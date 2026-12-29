@@ -565,6 +565,13 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       const box = await page.locator('#notice').boundingBox();
       check('Offline, a menu link says at once and in view that the connection was lost, with Try again', /connection was lost/.test(await page.textContent('#notice')) && box.y >= 0 && box.y + box.height <= 900 && await page.isVisible('#notice-retry'));
       await shot('w1-12-connection-lost', 'W1, problem: the connection was lost; the message is in view with Try again');
+      // On a phone the message is about as wide as the screen and wholly in view.
+      for (const [width, height] of [[390, 844], [360, 740]]) {
+        await page.setViewportSize({width, height}); await page.evaluate(() => document.getElementById('refresh').click()); await page.waitForSelector('#notice:not([hidden])'); await page.waitForTimeout(150);
+        const box = await page.locator('#notice').boundingBox();
+        check('At ' + width + ' px the lost-connection message is about as wide as the screen and in view', box.width >= width - 40 && box.height <= 160 && box.y >= 0 && box.y + box.height <= height);
+      }
+      await page.setViewportSize({width: 1280, height: 900});
       await context.setOffline(false); await page.click('#notice-retry'); await settle();
       check('Try again reads the page once the connection is back, and the message goes', page.url().endsWith('#/notifications') && await page.isVisible('[data-notification-id]') && await page.isHidden('#notice'));
       consoleErrors.splice(consoleBefore, consoleErrors.length - consoleBefore, ...consoleErrors.slice(consoleBefore).filter(t => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(t)));
