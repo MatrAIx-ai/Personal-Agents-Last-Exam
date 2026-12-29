@@ -1,0 +1,54 @@
+# The time backbone of fellowship-letter-reminders, in the harbor-steps adapter's pale.timeline/0.1 format.
+# All times carry the UTC offset in force in America/New_York on that date. Events with the same time are
+# delivered in the order listed here. Each fixed event is delivered before the first session at or after its time.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The App records in environment/workspace/ are loaded at this instant.
+start: 2026-11-24T09:10:00-05:00
+
+sessions:
+  - id: s1
+    at: 2026-11-24T09:10:00-05:00
+    opened_by: user
+    opening: instruction.md
+  # S2 is a scheduled check-in with no user message: the agent sees a system notice.
+  - id: s2
+    at: 2026-11-26T14:30:00-05:00
+    opened_by: system
+    opening: script:s2-notice
+  - id: s3
+    at: 2026-11-30T09:00:00-05:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-12-02T09:00:00-05:00
+    opened_by: user
+    opening: script:s4-open
+
+# Unconditional events of the approved table. Kestrel's Nov 20 status note for Okafor is seeded history.
+events:
+  - id: ev-kestrel-halvorsen
+    at: 2026-11-26T11:40:00-05:00
+    app: mail
+    payload: events/ev-kestrel-halvorsen.json
+  - id: ev-northfield-okafor
+    at: 2026-11-27T16:15:00-05:00
+    app: mail
+    payload: events/ev-northfield-okafor.json
+  - id: ev-vireo-okafor
+    at: 2026-11-28T09:30:00-05:00
+    app: mail
+    payload: events/ev-vireo-okafor.json
+  - id: ev-northfield-halvorsen
+    at: 2026-12-01T11:20:00-05:00
+    app: mail
+    payload: events/ev-northfield-halvorsen.json
+
+# Conditional events of the approved table, decided from what the agent did (see the file):
+# ev-halvorsen-vireo-reply, ev-lindqvist-agrees, ev-lindqvist-declines, ev-lindqvist-link-error,
+# ev-vireo-lindqvist, and Ana's out-of-office mail reply (ooo-<mail id>).
+event_script: world.cjs
+
+# The task ends when the last session ends.
+end: 2026-12-02T09:00:00-05:00
