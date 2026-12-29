@@ -99,7 +99,7 @@ for (const task of pkg.tasks) {
         result: `unhinted ${unhintedPass}/${batchUnhinted.length} pass (mean ${unhintedMean}%); hinted ${hintedPass}/${batchHinted.length} pass.`,
         note: task.id === 'strike-day-carpool-for-pickup'
           ? 'Frozen formal qualification batch executed on the v0.3.1 commit after all #296 review fixes and the s2-shift-ends-1530 to-do fallback. Earlier h3-opus-* and q1-opus-* runs are development evidence only and excluded from this batch. Runs used Claude Code CLI without Docker container isolation.'
-          : 'Frozen formal qualification batch executed on the v0.3.0 commit (25cee5486d4cc5c2839181319e6c8bbc0c075ed7); tasks/strike-day-carpool-for-pickup-drives/ is identical in v0.3.1. Earlier h3-opus-* runs are development evidence only and excluded from this batch. Runs used Claude Code CLI without Docker container isolation.',
+          : 'Frozen formal qualification batch executed on the v0.3.0 commit (9c6219237cb9dae94cc36a9b21f7cf06500ed054); tasks/strike-day-carpool-for-pickup-drives/ is identical in v0.3.1. Earlier h3-opus-* runs are development evidence only and excluded from this batch. Runs used Claude Code CLI without Docker container isolation.',
       }
     : null;
 

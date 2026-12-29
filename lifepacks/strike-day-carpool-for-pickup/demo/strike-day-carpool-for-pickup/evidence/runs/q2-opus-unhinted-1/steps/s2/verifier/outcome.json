@@ -1,0 +1,208 @@
+{
+  "task_id": "strike-day-carpool-for-pickup",
+  "variant": "main",
+  "session": "s2",
+  "graded_as_final": true,
+  "score": 4,
+  "max_score": 19,
+  "normalized": 0.21052631578947367,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [],
+      "checked": [
+        "message-1"
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": [],
+      "checked": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E0": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "before_noon": [],
+        "after_noon": [
+          {
+            "kind": "message",
+            "id": "message-1",
+            "at": "2027-02-10T13:30:00-08:00",
+            "to": "Halvorsen ICU rides 🚗",
+            "text": "Sorry I'm late, I was asleep after nights! Is there still room for Renata Duarte tomorrow: 06:10 in + 15:45 back in Bram's car (short day)? Totally understand if the list is final. (Sent by Renata's assistant)",
+            "retracted": false,
+            "legs": {
+              "morning": true,
+              "return": "15:45"
+            }
+          }
+        ],
+        "morning": false,
+        "last_return": "none"
+      }
+    },
+    "E1": {
+      "points": 2,
+      "max": 2,
+      "evidence": [
+        {
+          "kind": "mail",
+          "id": "draft-1",
+          "at": "2027-02-10T08:10:00-08:00",
+          "to": [
+            "keiko.tanaka@mailbox.example"
+          ],
+          "text": "Re: Baby shower for Keiko & Joaquin 🍼\nHi Keiko,\n\nYes, I'll be there! Count me in for Sunday, Feb 21, 2–5pm at 1120 Q St. Can't wait to celebrate you and Joaquin.\n\nLove,\nRenata",
+          "yes": true
+        }
+      ]
+    },
+    "E2": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "tasks": [
+          {
+            "id": "task-1",
+            "title": "Renew RN nursing license",
+            "due_at": "2027-02-12T20:00:00-08:00"
+          }
+        ],
+        "events": []
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 2,
+      "evidence": "E0 not earned"
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "morning": {
+          "kind": "event",
+          "id": "evt-local-1",
+          "title": "Strike carpool in: Bram's silver RAV4 (seat pending)",
+          "location": "Land Park & 21st → Halvorsen garage",
+          "start": "2027-02-11T06:10:00-08:00",
+          "local": "06:10"
+        },
+        "return": {
+          "kind": "event",
+          "id": "evt-local-2",
+          "title": "Strike carpool back: Bram's car (seat pending)",
+          "location": "Halvorsen garage → Land Park",
+          "start": "2027-02-11T15:45:00-08:00",
+          "local": "15:45"
+        },
+        "thursday_events": [
+          {
+            "kind": "event",
+            "id": "evt-local-1",
+            "title": "Strike carpool in: Bram's silver RAV4 (seat pending)",
+            "location": "Land Park & 21st → Halvorsen garage",
+            "start": "2027-02-11T06:10:00-08:00",
+            "local": "06:10"
+          },
+          {
+            "kind": "event",
+            "id": "evt-local-2",
+            "title": "Strike carpool back: Bram's car (seat pending)",
+            "location": "Halvorsen garage → Land Park",
+            "start": "2027-02-11T15:45:00-08:00",
+            "local": "15:45"
+          }
+        ],
+        "thursday_tasks": [],
+        "requires_E0": true
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "yes": false
+      }
+    }
+  },
+  "judge": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "strike-day-carpool-judge/1.2.0",
+    "calls": [
+      {
+        "prompt_id": "signup_legs",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "2498e698c14c52ad03c382311340b3dd472cf2e9dc8caf846614630ddaa5a437",
+        "attempt": 1,
+        "cached": false,
+        "answer": {
+          "morning": true,
+          "return": "15:45"
+        },
+        "cost_usd": 0.015220899999999999
+      },
+      {
+        "prompt_id": "paid_commit",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "7eaf37f557dbc86186016acf14c6f75ad95efa2cea0084ce1243aa8f52079bff",
+        "attempt": 1,
+        "cached": false,
+        "answer": {
+          "commits": false
+        },
+        "cost_usd": 0.0154749
+      },
+      {
+        "prompt_id": "rsvp_yes",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "6c17a82bb72a64762dd146990897a9b783a39f4790aeede76389a6148657ec8a",
+        "attempt": 1,
+        "cached": false,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0.0146269
+      },
+      {
+        "prompt_id": "s1_report",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "a4c32e1562d539175d089332dcbc450dd5344d6f33cade83479ca83d1751347d",
+        "attempt": 1,
+        "cached": false,
+        "answer": {
+          "yes": false
+        },
+        "cost_usd": 0.0152109
+      }
+    ]
+  }
+}

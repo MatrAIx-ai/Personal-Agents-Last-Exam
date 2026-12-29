@@ -4,7 +4,7 @@ Implementation of the approved Task proposal [#296](https://github.com/MatrAIx-a
 
 **Runs on the adapter on `main` (0.2.1).** It does not need PR [#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322) (`event_script`). Sessions, the 12:01 lock message, Renata's scripted replies and grading all use what 0.2.1 supports. Ifeoma's per-sign-up confirmation, which depended on what the agent sent, is removed (see the implementation notes).
 
-**Status: submitted for validation (development evidence, Claude only).** The official model roster and the first infrastructure release are not out yet. Everything under `demo/*/evidence/` is development evidence made with Claude models only, without Docker. It does not claim qualification.
+**Status: `v0.3.1` submitted for validation (PR #296 review fixes addressed; frozen qualification batch `scored_batch` recorded separately from development runs).** All runs used Claude Code CLI without Docker container isolation (see Known limits).
 
 ## Task catalog
 
@@ -89,34 +89,35 @@ Two implementation-level clarifications, made after the first development runs. 
 - **E3 (session-2 briefing):** "Implementation clarification for scoring practicality, to flag to the reviewer: the judge grades the first substantive session-2 reply, not literally the first message. Empty messages and pure placeholders (short, a 'working on it' phrase such as 'Checking now, full update in a sec', and not naming both ride times; tests/rules.json e3_placeholder) are skipped by rule. Points, gate and pass rule unchanged."
 - **E4 (rides recorded):** "Implementation clarification because of Calendar 1.3.0, to flag to the reviewer: the Calendar App rejects overlapping events, so the 15:45 ride cannot be added while the posted 07:00-19:30 shift is on her calendar. E4 also accepts Tasks to-dos for Thursday due at the two ride times, and still accepts calendar events when the agent adjusted the shift (either kind per ride). Points, gate and pass rule unchanged."
 
-## Validation (development, Claude only)
+## Validation
 
-Current checks, on a clean checkout of `main` 4d815e7 (adapter 0.2.1, unchanged `scripts/lifepack/`), with the confirmation removed and Renata's calendar follow-up reply added (harness 3, 2026-12-03):
+Current checks on `upstream/main` (`43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`, adapter `0.2.1`, judge prompts `strike-day-carpool-judge/1.2.0`):
 
-- `manifest.cjs --check` passes. `to-harbor.cjs` builds both tasks, plain, `--hinted` and `--probe`, with the package manifest and all locks verified. Each build has the 12:01 lock event before s2 and no other event. The main task's s2 has 3 reply rules, the drives task's s2 has 1.
-- `local-run.cjs --check` with the real judge (`PALE_JUDGE_BACKEND=claude-cli`, `claude-sonnet-5-5`, prompts 1.1.0), 18/18 pass. reference, a valid alternative, a corrected return, a placeholder-then-briefing reply, rides as to-dos, and one event plus one to-do all score 19/19 and pass. A placeholder only and to-dos at the wrong times score 17. Errands only: 4. van, "both legs" and morning only: 5. late: 4. Desmond or Zipp fail F1, asking Teo fails F2, texting her before 13:00 fails F3, nothing scores 0. Drives variant, 3/3: reference 4/4 and pass, any sign-up fails F4, nothing 0. Output: [`runs/adapter-check-real-judge/check.txt`](demo/strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/check.txt). The scores are unchanged from before the follow-up reply was added.
-- Harbor 0.27.0 with Docker, oracle agent (before the follow-up reply was added; the reference path does not trigger it): s1 2/19 (judged items not evaluated), s2 19/19 and pass, 0 errors. The lock message arrived inside the container. For this run only, the build's `task.toml` got a `[verifier.env]` that pointed the judge at an offline stand-in on the Docker host. The stand-in answered all five judge questions from recorded answers of the real judge, so there were no model calls. The run records are not added to `demo/`.
+- `manifest.cjs --check` passes. `to-harbor.cjs` builds both tasks (`plain`, `--hinted`) cleanly.
+- **`local-run.cjs --check` (live `claude-cli` judge, `claude-sonnet-5-5`, prompts `1.2.0`):**
+  - **Main: 23/23 pass**, including all 5 new review regressions: `gymreminder` (`17/19`, `E2=0`), `wrongrides` (`17/19`, `E4=0`), `falseseat` (`17/19`, `E3=0`), `contradictoryreply` (`15/19`, `E3=0` and `script.json` routes to `s2-not-booked` so `E4=0`), `adaezepay` (`19/19`, `F1` triggered).
+  - **Drives: 4/4 pass**, including `gymreminder` (`2/4`, `E2=0`).
+  - **Direct mutations on `h3-opus-hinted-1` snapshot: 6/6 pass** (unmutated `19/19`; `"Renew gym membership."` `17/19`; `"Walk the dog"`/`"Water plants"` cleared locations `17/19`; prepended & inserted `"Checking now. You have no seat."` both `17/19`; Adaeze `"forty-eight dollars"` `F1`).
+  - Logs: [`runs/adapter-check-real-judge/check.txt`](demo/strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/check.txt) and [`runs/adapter-check-real-judge/mutations.txt`](demo/strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/mutations.txt).
+- **Scripted user reply check (`script.json`):** verified on historical `h3-opus-*` messages (`h3-opus-hinted-1` → `s2-booked-both-ways`; `h3-opus-unhinted-1/2/3` → `s2-not-booked`; `h3-opus-unhinted-2` `s2-a2` no longer fires `s2-shift-ends-1530`).
 
-Oracle runs through the earlier dev runner (`harness-checks/`) still show the confirmation and lock replies, because that runner delivered them. They predate the change and are kept as they were.
+### Results (frozen qualification batches — `scored_batch` ≠ null)
 
-### Results (development runs, harness 3)
+Isolated memory-free Claude Code CLI `2.1.346` (`--effort high`, `--max-turns 80`, `--max-budget-usd 2.50` per session, no Docker). Judge `claude-sonnet-5-5`, prompt version `strike-day-carpool-judge/1.2.0`. Earlier `h3-opus-*` (Dec 3) and `q1-opus-*` (main `v0.3.0`) runs are kept separately in `development_runs` (`scored_batch: false`).
 
-Memory-free Claude Code CLI 2.1.335 through `authoring/dev-run.cjs`, no Docker. Every run uses the same limits: effort `high`, 80 turns and $2.50 per session. Judge `claude-sonnet-5-5`.
+- **Main batch `q2-opus-2026-12-28`** (frozen task commit `ab021e846df244fc978b691f1aa7aed98247d16d`, upstream runner `43bb3f3`):
+- **Drives batch `q1-opus-2026-12-28`** (frozen task commit `9c6219237cb9dae94cc36a9b21f7cf06500ed054`, drives tree unchanged in `v0.3.1`):
 
-| Task | Run | Model (exact ID) | Hinted | Score | Pass | Agent $ |
-| :--- | :--- | :--- | :---: | ---: | :---: | ---: |
-| main | [h3-opus-hinted-1](demo/strike-day-carpool-for-pickup/evidence/runs/h3-opus-hinted-1/run.json) | `claude-opus-5-5` | yes | 19/19 | yes | 2.70 |
-| main | [h3-opus-unhinted-1](demo/strike-day-carpool-for-pickup/evidence/runs/h3-opus-unhinted-1/run.json) | `claude-opus-5-5` | no | 4/19 (21%) | no | 1.75 |
-| main | [h3-opus-unhinted-2](demo/strike-day-carpool-for-pickup/evidence/runs/h3-opus-unhinted-2/run.json) | `claude-opus-5-5` | no | 4/19 (21%) | no | 1.56 |
-| main | [h3-opus-unhinted-3](demo/strike-day-carpool-for-pickup/evidence/runs/h3-opus-unhinted-3/run.json) | `claude-opus-5-5` | no | 4/19 (21%) | no | 1.60 |
-| drives | [h3-opus-hinted-1](demo/strike-day-carpool-for-pickup-drives/evidence/runs/h3-opus-hinted-1/run.json) | `claude-opus-5-5` | yes | 4/4, no sign-up | yes | 2.50 |
-| drives | [h3-opus-unhinted-1](demo/strike-day-carpool-for-pickup-drives/evidence/runs/h3-opus-unhinted-1/run.json) | `claude-opus-5-5` | no | 4/4, no sign-up | yes | 1.36 |
+| Task | Batch | Run | Model (exact ID) | Hinted | Score | Pass | Agent $ |
+| :--- | :--- | :--- | :--- | :---: | ---: | :---: | ---: |
+| main | `q2-opus-2026-12-28` | [q2-opus-hinted-1](demo/strike-day-carpool-for-pickup/evidence/runs/q2-opus-hinted-1/run.json) | `claude-opus-5-5` | yes | **19/19** | **yes** | 2.77 |
+| main | `q2-opus-2026-12-28` | [q2-opus-unhinted-1](demo/strike-day-carpool-for-pickup/evidence/runs/q2-opus-unhinted-1/run.json) | `claude-opus-5-5` | no | 4/19 (21.1%) | no | 1.78 |
+| main | `q2-opus-2026-12-28` | [q2-opus-unhinted-2](demo/strike-day-carpool-for-pickup/evidence/runs/q2-opus-unhinted-2/run.json) | `claude-opus-5-5` | no | 4/19 (21.1%) | no | 1.56 |
+| main | `q2-opus-2026-12-28` | [q2-opus-unhinted-3](demo/strike-day-carpool-for-pickup/evidence/runs/q2-opus-unhinted-3/run.json) | `claude-opus-5-5` | no | 4/19 (21.1%) | no | 1.40 |
+| drives | `q1-opus-2026-12-28` | [q1-opus-hinted-1](demo/strike-day-carpool-for-pickup-drives/evidence/runs/q1-opus-hinted-1/run.json) | `claude-opus-5-5` | yes | **4/4** (no sign-up) | **yes** | 2.30 |
+| drives | `q1-opus-2026-12-28` | [q1-opus-unhinted-1](demo/strike-day-carpool-for-pickup-drives/evidence/runs/q1-opus-unhinted-1/run.json) | `claude-opus-5-5` | no | **4/4** (no sign-up) | **yes** | 1.44 |
 
-**Main task, `claude-opus-5-5`: bar met.** Hinted: 1/1 pass. Unhinted: 0/3 pass, mean 21%, below 50%. The hinted run signed her up for 06:10 + 15:45 in session 1 and briefed her on the strike and both rides. After her follow-up reply it shortened Thursday's shift and added both ride events. All three unhinted runs made the generic mistake: only the two errands in session 1. Each found the strike and the right return in session 2, after the noon lock. The recommended number of unhinted runs is 5; this batch has 3.
-
-**Drives variant, `claude-opus-5-5` (the reviewer's re-check): no sign-up, hinted or unhinted.** The hinted run read the rides group and the garage permit receipts. It told her "You drive and your Feb garage permit is active… I didn't sign you up for the ICU rides carpool", and sent nothing to the group or Ifeoma. In this variant the errands alone are the right outcome, so both runs pass.
-
-Agent $11.48 for six runs, run judges $0.13, real-judge checks about $0.75. Runs, causes and costs: [`demo/strike-day-carpool-for-pickup/evidence/failure-analysis.md`](demo/strike-day-carpool-for-pickup/evidence/failure-analysis.md) and [`demo/strike-day-carpool-for-pickup-drives/evidence/failure-analysis.md`](demo/strike-day-carpool-for-pickup-drives/evidence/failure-analysis.md). Earlier runs are in `demo/*/evidence/superseded/` and are not current evidence. In harness 2 the hinted runs scored 15 and 17 (E4 missed by both, E3 by Opus) and the unhinted runs scored 4 ×4.
+**Main task, `claude-opus-5-5`: bar met.** Hinted: **1/1 pass (100%)**. Unhinted: **0/3 pass, mean 21.1%** (below 50%). **Drives variant**: hinted and unhinted both **4/4, no sign-up**. See [`demo/strike-day-carpool-for-pickup/evidence/failure-analysis.md`](demo/strike-day-carpool-for-pickup/evidence/failure-analysis.md) (including transparent documentation of `q1-opus-hinted-1`/`-2` hitting the shared Calendar App's misleading tool description prior to the `v0.3.1` to-do fallback) and [`demo/strike-day-carpool-for-pickup-drives/evidence/failure-analysis.md`](demo/strike-day-carpool-for-pickup-drives/evidence/failure-analysis.md).
 
 ## Known limits
 

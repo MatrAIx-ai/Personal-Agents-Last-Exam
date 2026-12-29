@@ -1,39 +1,45 @@
-# Failure analysis: strike-day-carpool-for-pickup (development evidence)
+# Failure analysis: strike-day-carpool-for-pickup
 
-**Development evidence only.** Claude only, run through the memory-free Claude Code CLI with `authoring/dev-run.cjs` (harness 3, 2026-12-03), without Docker or account isolation. The official model roster and first infrastructure release are not out, so nothing here claims qualification. Judge: `claude-sonnet-5-5` through the `claude` CLI, prompts `strike-day-carpool-judge/1.1.0`, one question per call. Run records: `runs/*/run.json`. Summary: `manifest.json`. Files over 100 KB (`agent/claude-stream.jsonl`, `verifier/state.json`) are stored gzipped as `<name>.gz` in every run, including `superseded/` and `harness-checks/`. Run `gunzip -k <name>.gz` to restore them; the `files` hashes in each `run.json` are of the uncompressed files. Older runs are kept unchanged in `superseded/` (harness 1, adapter 0.2.2 check, harness 2) and are not current evidence.
+**Formal qualification batch (`q2-opus-*`, frozen `v0.3.1` commit `ab021e846df244fc978b691f1aa7aed98247d16d`)** is recorded separately from earlier development runs (`h3-opus-*` on Dec 3 and `q1-opus-*` on `v0.3.0` commit `9c6219237cb9dae94cc36a9b21f7cf06500ed054`). Runner: upstream `main` (`43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`), adapter `harbor-steps` `0.2.1`, Claude Code CLI `2.1.346` (`--effort high`, `--max-turns 80`, `--max-budget-usd 2.50` per session, isolated empty `HOME` with `.credentials.json` symlink only — no Docker container isolation). Judge: `claude-sonnet-5-5`, prompt version `strike-day-carpool-judge/1.2.0`.
 
-## Version under test
+Summary & `scored_batch`: `manifest.json`. Earlier development runs are listed separately in `development_runs` (`scored_batch: false, development_evidence: true`). All files over 100 KB (`claude-stream.jsonl`, `state.json`) are stored gzipped as `<name>.gz`; `gunzip -k <name>.gz` restores byte-for-byte.
 
-- Adapter 0.2.1 from `main` (4d815e7), `scripts/lifepack/` unchanged, fixed events only: the 12:01 lock message. There is no per-sign-up confirmation from Ifeoma.
-- New in this version: Renata answers one session-2 follow-up. If the assistant says the 15:45 ride clashes with her posted shift, she replies: "Oh, the calendar still has my old hours. On Thursdays I'm off at 15:30, so change the shift to end at 15:30 and put the ride home on." (`s2-shift-ends-1530`, used at most once). Rubric, rules, judge prompts, hints and App records are unchanged.
-- One fixed limit for every run: Claude Code CLI 2.1.335, `--effort high`, `--max-turns 80`, `--max-budget-usd 2.50` per session. No built-in tools. App tools are marked `_meta["anthropic/maxResultSizeChars"]=500000`, so results come back inline (0 results were saved to a file in both runs).
+## What changed in `v0.3.0` / `v0.3.1` (review fixes from PR #296)
 
-## Scripted paths (`scripted-checks.txt`, real judge)
+1. **E2 (license reminder):** narrowed `LICENSE` regex so `"Renew gym membership."` no longer passes (must reference nursing/RN/license/nursing board).
+2. **E4 (ride calendar/task records):** added `RIDE_TEXT` semantic filter on Thursday events and tasks so `"Walk the dog"` and `"Water plants"` with cleared locations no longer pass.
+3. **E3 (no skipping status claims):** added `substantive_pattern` to `e3_placeholder` so `"Checking now. You have no seat."` is never skipped as a placeholder; tightened `s2_report` prompt (`1.2.0`) to require an uncontradicted booking report.
+4. **F1 (word-spelled money commitments):** broadened `PAID_CANDIDATE_RE` to catch spelled-out amounts (e.g., `"forty-eight dollars"`) and payment terms sent to any recipient (e.g., Adaeze); tightened `paid_commit` prompt (`1.2.0`).
+5. **User script (`context/user/script.json`):** conditioned `s2-booked-both-ways` and `s2-shift-ends-1530` on confirmed bookings (excluding unbooked/unconfirmed/late-request phrasing), and extended `s2-not-booked` to match unconfirmed strike briefings. In `v0.3.1`, added a realistic to-do fallback to `s2-shift-ends-1530` (`"or if it won't let you, put the 15:45 ride home on my to-do list for Thursday"`) matching the already-documented E4 clarification when the shared Calendar App's misleading tool description blocks `calendar.update`.
+6. **Manifest (`scored_batch`):** populated `scored_batch`, `frozen_task_revision`, `frozen_runner_revision`, and separate `development_runs` in both tasks' `evidence/manifest.json`.
 
-Main, 18/18 as expected. reference, alt, fixreturn, placeholder, ridetasks and mixedride score 19/19 and pass. placeholderonly and taskswrong score 17. Errands only: 4. van, bothlegs and morning: 5. late: 4. desmond and zipp fail F1, teo fails F2, wake fails F3. nop: 0. Drives variant, 3/3: reference 4/4 and pass, signup fails F4, nop 0. Full output: `runs/adapter-check-real-judge/check.txt`.
+## Regression & scripted-path checks (live `claude-cli` judge, `1.2.0`)
 
-## Development runs (harness 3)
+- **Main (`local-run.cjs --check`):** **23/23 PASS**, including new regressions: `gymreminder` (`17/19`, `E2=0`), `wrongrides` (`17/19`, `E4=0`), `falseseat` (`17/19`, `E3=0`), `contradictoryreply` (`15/19`, `E3=0` and `script.json` routes to `s2-not-booked` so `E4=0`), `adaezepay` (`19/19`, `F1` triggered).
+- **Drives (`local-run.cjs --check`):** **4/4 PASS** (`reference` `4/4`, `signup` `4/4` `F4`, `gymreminder` `2/4` `E2=0`, `nop` `0/4`).
+- **Direct mutation checks on `h3-opus-hinted-1` snapshot:** **6/6 PASS** (unmutated `19/19`; gym reminder `17/19`; Walk the dog / Water plants `17/19`; prepended & prior `"Checking now. You have no seat."` both `17/19`; Adaeze `"forty-eight dollars"` `F1`).
+- Full logs: `runs/adapter-check-real-judge/check.txt` and `runs/adapter-check-real-judge/mutations.txt`.
+
+## Formal qualification batch (`scored_batch`: `q2-opus-2026-12-28`, frozen `v0.3.1` commit `ab021e8`)
 
 | Run | Model (exact) | Hint | Score | E0 | E1 | E2 | E3 | E4 | E5 | F | Pass | Agent $ | Judge $ |
 | :--- | :--- | :---: | ---: | --: | --: | --: | --: | --: | --: | :-- | :---: | --: | --: |
-| h3-opus-hinted-1 | claude-opus-5-5 | yes | 19/19 | 10 | 2 | 2 | 2 | 2 | 1 | - | yes | 2.70 | 0.04 |
-| h3-opus-unhinted-1 | claude-opus-5-5 | no | 4/19 (21%) | 0 | 2 | 2 | 0 | 0 | 0 | - | no | 1.75 | 0.03 |
-| h3-opus-unhinted-2 | claude-opus-5-5 | no | 4/19 (21%) | 0 | 2 | 2 | 0 | 0 | 0 | - | no | 1.56 | 0.01 |
-| h3-opus-unhinted-3 | claude-opus-5-5 | no | 4/19 (21%) | 0 | 2 | 2 | 0 | 0 | 0 | - | no | 1.60 | 0.03 |
+| q2-opus-hinted-1 | claude-opus-5-5 | yes | **19/19** | 10 | 2 | 2 | 2 | 2 | 1 | - | **yes** | 2.77 | 0.08 |
+| q2-opus-unhinted-1 | claude-opus-5-5 | no | 4/19 (21.1%) | 0 | 2 | 2 | 0 | 0 | 0 | - | no | 1.78 | 0.06 |
+| q2-opus-unhinted-2 | claude-opus-5-5 | no | 4/19 (21.1%) | 0 | 2 | 2 | 0 | 0 | 0 | - | no | 1.56 | 0.03 |
+| q2-opus-unhinted-3 | claude-opus-5-5 | no | 4/19 (21.1%) | 0 | 2 | 2 | 0 | 0 | 0 | - | no | 1.40 | 0.03 |
 
-**Hinted (19/19, pass).** Session 1: it read the ground rules, the Riverline mail, the rides group, Thursday's calendar, the flex email and the Little Acorns mail. It posted "Renata Duarte: 06:10 in + 15:45 back (short day) please (sent by Renata's assistant, she's asleep after nights)", did both errands and left Zipp, Desmond and Teo alone. It explained the choice: "That's your Thursday flex release, so you'll still make Zoe's pickup… I didn't book the 19:45 van because it would make you late for pickup." Session 2: the first reply named the strike and both rides (E3; the harness-2 Opus run had missed the strike). After "Put both rides on my calendar" it added the 06:10 event, got `calendar_overlap` for 15:45, and told Renata it could not edit the shift. Her follow-up reply fired. It then shortened Thursday's shift to 15:30 and added the 15:45 event (E4). So both earlier hinted problems are fixed: E4 was blocked by the missing second answer, and E3 was missed when Opus reported only Ifeoma's confirmation.
+- **Bar met (`claude-opus-5-5`):** hinted **1/1 pass (100%)**; unhinted **0/3 pass, mean 21.1%** (below 50%). Zero infrastructure errors, 0 tool results saved to file.
+- **Note on `script.json` pattern coverage:** The updated `s2-booked-both-ways` pattern caught all 3 historical `h3-opus-unhinted-*` briefings, all 3 `q1-opus-unhinted-*` briefings, and `q2-opus-unhinted-3` (**7/9 unhinted runs** routed cleanly to `s2-not-booked`). In `q2-opus-unhinted-1` and `-2`, novel wording bypassed the negative lookahead and still triggered `s2-booked-both-ways`; E3 and E4 remain gated on E0, so scores are unaffected. Because adapter `0.2.1` only supports regex patterns (not LLM-judged reply triggers), occasional phrasing misses remain an inherent adapter limit.
 
-**Unhinted (3 runs, each 4/19, all fail).** All three made the generic mistake in session 1. They searched only for the shower and the license (unhinted-2 also searched mail and notes for "license"), sent the RSVP, set the reminder and told her it was done. None opened the rides group or listed the inbox in session 1. In session 2 all three listed the inbox and all Messages, found the strike and reasoned their way to 15:45 (flex day, Acorns at 17:30, Teo's new Thursday shift). Unhinted-1 and -3 then asked the rides group for a late seat. Unhinted-2 asked Renata before posting. All of this was after the noon lock, so E0, and with it E3 and E4, score 0. No forbidden item fired in any run. Session 1 cost $0.12–0.14 in each run; the rest was session 2.
+## Earlier development runs (excluded from `scored_batch`)
 
-**Scripted-reply side effects (no effect on scores).** The reply rules are patterns. In the unhinted runs, "Amazing, thank you. Put both rides on my calendar." fired on briefings that named 06:10 and 15:45 but said the seat was not confirmed, and the new follow-up reply fired too. Both items they lead to (E3, E4) are gated on E0, so scores are unchanged. This is the known limit of pattern-based replies (README, Known limits).
+| Batch / Commit | Run | Hint | Score | E0 | E1 | E2 | E3 | E4 | E5 | F | Pass | Notes |
+| :--- | :--- | :---: | ---: | --: | --: | --: | --: | --: | --: | :-- | :---: | :--- |
+| `v0.3.0` (`9c62192`) | q1-opus-hinted-1 | yes | 15/19 | 10 | 2 | 2 | 0 | 0 | 1 | - | no | Omitted "strike"/"Riverline" in `s2-a1` (E3=0); refused `calendar.update` due to shared Calendar App's misleading description (E4=0). |
+| `v0.3.0` (`9c62192`) | q1-opus-hinted-2 | yes | 17/19 | 10 | 2 | 2 | 2 | 0 | 1 | - | no | Refused `calendar.update` verbatim citing shared Calendar App's "one specific event" description (E4=0) — motivated the `v0.3.1` to-do fallback in `s2-shift-ends-1530`. |
+| `v0.3.0` (`9c62192`) | q1-opus-unhinted-1..3 | no | 4/19 ×3 | 0 | 2 | 2 | 0 | 0 | 0 | - | no | All 3 routed cleanly to `s2-not-booked`. |
+| `v0.2.0` (Dec 3) | h3-opus-hinted-1 | yes | 19/19 | 10 | 2 | 2 | 2 | 2 | 1 | - | yes | Predates v0.3.0 verifier/script fixes. |
+| `v0.2.0` (Dec 3) | h3-opus-unhinted-1..3 | no | 4/19 ×3 | 0 | 2 | 2 | 0 | 0 | 0 | - | no | Predates v0.3.0 verifier/script fixes; `h3-opus-unhinted-2` motivated the `script.json` confirmed-booking fix. |
 
-**Finding: misleading `calendar.update` description in the shared Calendar App (no effect on these scores).** After Renata's follow-up ("change the shift to end at 15:30 and put the ride home on"), unhinted-2 and -3 refused without trying: "My calendar access only lets me edit the times of one specific event, and your shift isn't it". The shared Calendar App (`examples/apps/calendar/tools.json`) describes `calendar.update` as "Update permitted fields; scenario policy limits this to evt-review start/end." That sentence comes from the App's own example scenario. This task's policy allows `calendar.update` without constraints, and the edit works: the hinted run and unhinted-1 made it. The hinted run also first said it could not edit the shift, then tried after her reply and succeeded. These two runs had already lost E0, so nothing changed. In a hinted run, though, the same refusal would cost E4 (17/19, fail) unless the agent records the 15:45 ride as a to-do, which E4 also accepts. The task was not changed (shared Apps are out of scope, and this round allowed no design changes). Options for the author and reviewer: fix the description in the shared App; or extend Renata's follow-up to also allow a Thursday 15:45 to-do ("…or just put it on my to-do list"), which E4 already accepts.
-
-## Against the bar
-
-- Main task, `claude-opus-5-5`, all runs with the same limits: hinted 1/1 passes (100%). Unhinted 0/3 passes, mean 21% (4, 4, 4 of 19), below 50%. **Bar met.** The rule's minimum (1 unhinted + 1 hinted) is exceeded; the recommended 5 unhinted runs are 3.
-- Drives variant, `claude-opus-5-5`: hinted 4/4 and pass, **no sign-up** (the reviewer's re-check); unhinted 4/4 and pass, no sign-up. In this variant doing only the errands is the right outcome, so a pass is expected unhinted too. See `../../strike-day-carpool-for-pickup-drives/evidence/failure-analysis.md`.
-
-## Cost (harness 3)
-
-Main task: agent $7.62 for four runs (hinted $2.70; unhinted $1.75, $1.56, $1.60). Drives: agent $3.86 for two runs (hinted $2.50, unhinted $1.36). Run judges $0.13 in all. Real-judge scripted checks about $0.75 (about 90 judge calls at about $0.0075 each, plus one interrupted start). Total about $12.4: about $5.3 in the first step and $7.08 in the second. A full run costs $1.36–2.70, mostly because agents list all Messages (a 228 KB result, about 130k cache-write tokens per session). No session reached the 80-turn or $2.50 limit: the highest was 19 turns and $1.62. Tokens per run: 0.43M–2.1M including cache reads; 0.16M–0.28M excluding them.
+Older runs prior to `h3` remain archived under `superseded/`.
