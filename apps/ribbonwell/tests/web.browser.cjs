@@ -519,6 +519,14 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       await context.setOffline(true); await page.evaluate(() => document.querySelector('nav [data-view=claims]').click()); await page.waitForSelector('#notice:not([hidden])');
       check('Offline, a menu link says in view that the connection was lost, with Try again', /connection was lost/.test(await page.textContent('#notice')) && await inView('#notice') && await page.isVisible('#notice-retry'));
       await shot('w6-01-connection-lost', 'Problem: the connection was lost; the message is in view with Try again');
+      // On a phone the message is about as wide as the screen and wholly in view.
+      for (const [width, height] of [[390, 844], [360, 740]]) {
+        await page.setViewportSize({width, height}); await page.evaluate(() => document.getElementById('refresh').click()); await page.waitForSelector('#notice:not([hidden])'); await page.waitForTimeout(150);
+        const box = await page.locator('#notice').boundingBox();
+        check('At ' + width + ' px the lost-connection message is about as wide as the screen and in view', box.width >= width - 40 && box.height <= 160 && box.y >= 0 && box.y + box.height <= height);
+      }
+      await shot('w6-03-connection-lost-360', 'Problem at 360 px: the lost-connection message across the screen');
+      await page.setViewportSize({width: 1280, height: 900});
       await context.setOffline(false); await page.click('#notice-retry'); await settle();
       check('Try again reads the page once the connection is back, and the message goes', page.url().endsWith('#/claims') && /Shopping list/.test(await page.textContent('.detail h2')) && await page.isHidden('#notice'));
 
