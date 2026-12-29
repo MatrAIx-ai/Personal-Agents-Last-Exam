@@ -22,6 +22,9 @@ avatars raise its picture share from 14% to 18%, and Meetup's page measures 8%. 
 **2026-12-26, page fixes.** The six Stoopside pages were measured again after the fixes of the fourth review, against the
 same reference facts: every fact and score is the same (average 0.81), so the report is unchanged.
 
+**2026-12-28.** Measured once more at the same 1280 x 900 window after the receipt was made to stay at the top of the window:
+no fact differs.
+
 | Pair | Stoopside page | Meetup page | Before | After |
 | --- | --- | --- | --- | --- |
 | home | `/` | https://www.meetup.com/ | 0.38 | 0.66 |
