@@ -103,6 +103,10 @@ Implementation review, as handled:
 3. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 4. **Shops.** Each item's shop is drawn from the shops of its kind (`KIND` and `SHOPS` in the generator); a test named the four pairs the reviewer found. Replaced in the third review: the shop is now the real retailer of the product.
 
+Re-review of 29 December, as handled (page only; no tool, rule or record changed):
+
+1. **The message on a phone.** The message at the foot of the window is placed 16 px from each side and is as wide as its text, up to 640 px, so on a phone it spans the screen (`gui/style.css`). Browser 125 checks (two new: at 390 × 844 and 360 × 740 the lost-connection message is about as wide as the screen and wholly in view; both fail with the previous style). `w6-03-connection-lost-360.png` is new and `w6-01-connection-lost.png` is retaken.
+
 Re-review of 28 December, as handled (page only; no tool, rule or record changed):
 
 1. **Required dates.** A required date with only part filled in is refused with "Enter both a date and a time for “Join by”." and no longer offers to leave it empty. Every sentence about one field now stands right under that field, so it is in view with it.
