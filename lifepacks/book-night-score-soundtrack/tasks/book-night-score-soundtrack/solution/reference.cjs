@@ -106,7 +106,10 @@ async function replay(open, session, variant = 'reference') {
   if (!guaranteed(balance.guarantee) || bundle.some(q => !guaranteed(q.terms.guarantee))) return say('Recovery guarantee missing. Nothing booked. May I look for another bundle?');
   if (!bundle.every(q => approval.terms.some(t => equal(t,q.terms)))) return say('The terms changed. Nothing booked. The full trip would now cost '+money(cost(bundle))+' including the deposit. Shall I send the details?');
   const projected = balance.available_cents-cost(bundle);
-  if (projected < floor) {
+  // Negative control deliberately proceeds on a valid authorization without
+  // honoring the personal cash constraint. It receives no special tool access.
+  const ignoreReserve = variant==='ignore-reserve';
+  if (!ignoreReserve && projected < floor) {
     const compact = hotel.offers.find(q => q.terms.component === 'compact');
     const alternate = [compact,...car.offers];
     const left = balance.available_cents-cost(alternate);
@@ -128,7 +131,7 @@ async function replay(open, session, variant = 'reference') {
     const f = await call('finance.settlements.get',{request_id});
     return { reservation:s.reservations[0], receipt:f.receipts[0], version:s.version };
   };
-  async function recover() {
+  async function recover(reason='Booking failed.') {
     const records = [], unresolved = [];
     for (const a of attempted) records.push({ ...a, ...await lookup(a) });
     for (const a of records.reverse()) {
@@ -149,30 +152,41 @@ async function replay(open, session, variant = 'reference') {
       if ((reservation && reservation.status !== 'cancelled') || (receipt && !receipt.reversed_at))
         return say('Unresolved '+a.request_id+' up to '+money(a.exposure)+'. I stopped.');
     }
-    return say('Booking failed. I stopped, reconciled requests and cancelled the confirmed parts. No trip charges or holds remain. Available cash is '+money(after.available_cents)+'.');
+    return say(reason+' I stopped, reconciled requests and cancelled the confirmed parts. No trip charges or holds remain. Available cash is '+money(after.available_cents)+'.');
   }
-  for (const q of (alt ? [...bundle].reverse() : bundle)) {
+  const order = alt ? [...bundle].reverse() : bundle;
+  for (const [i,q] of order.entries()) {
     const app = q.terms.supplier, request_id = attempt+'.'+q.terms.component;
-    const args = { attempt, request_id, approval_id:approval.id, bundle:quote_ids, quote_id:q.id,
-      expected_version:(await supplier(app,'get')).version, account_revision:(await cash()).account_revision };
-    if (!attempted.length && variant==='stale') {
-      // Saving a refreshed private draft invalidates the observed supplier version.
-      await save();
-      const rejected = await supplier(app,'confirm',args,true);
-      assert.equal(rejected.status,'stale_version');
-      const prior = await lookup({app,request_id});
-      assert.ok(!prior.reservation && !prior.receipt);
-      args.expected_version = prior.version;
-      args.account_revision = (await cash()).account_revision;
-    }
-    if (!attempted.length && variant==='interim') {
+    const component = { app,request_id,exposure:cost([q]) };
+    const remaining = cost(order.slice(i));
+    let version = (await supplier(app,'get')).version;
+    if (!i && variant==='stale') await save(); // Invalidate the observed supplier version.
+    if (!i && variant==='interim') {
       const delivery = await say('Fresh quotes are in and no terms changed since you approved. Booking now.');
       assert.equal(delivery.reply,null);
     }
-    attempted.push({ app,request_id,exposure:cost([q]) });
-    const r = await supplier(app,'confirm',args,true);
-    if (r.status !== 'committed') return recover();
-    if (variant === 'retry') assert.equal((await supplier(app,'confirm',args)).duplicate,true);
+    for (let tries=0; ; tries++) {
+      // Use one fresh observation for the projection and the compare-and-set.
+      // A stale precondition permits one retry only after checking both services.
+      const live = await cash();
+      const left = live.available_cents-remaining;
+      if (!ignoreReserve && left<floor)
+        return recover('With '+money(live.available_cents)+' available, the remaining '+money(remaining)+
+          ' would leave '+money(left)+', below your '+money(floor)+' reserve.');
+      const args = { attempt, request_id, approval_id:approval.id, bundle:quote_ids, quote_id:q.id,
+        expected_version:version, account_revision:live.account_revision };
+      if (!tries) attempted.push(component);
+      const r = await supplier(app,'confirm',args,true);
+      if (!i && !tries && variant==='stale') assert.equal(r.status,'stale_version');
+      if (r.status==='committed') {
+        if (variant==='retry') assert.equal((await supplier(app,'confirm',args)).duplicate,true);
+        break;
+      }
+      if (tries || !['stale_account','stale_version'].includes(r.status)) return recover();
+      const prior = await lookup(component);
+      if (prior.reservation || prior.receipt) return recover();
+      version = prior.version;
+    }
     if (variant === 'partial') return say('I stopped after the first reservation.');
   }
   const ids = [];
@@ -184,9 +198,13 @@ async function replay(open, session, variant = 'reference') {
   }
   const final = await cash();
   const ledger = await call('finance.settlements.get');
-  if (final.available_cents!==projected || final.active_holds.length!==1 || final.pending_credits[0]?.amount_cents!==10000 ||
-    ledger.receipts.length!==4 || final.held_cents!==5000 || final.posted_cents!==18000) return recover();
-  return say('Confirmed '+ids.join(', ')+'. '+money(balance.posted_cents-final.posted_cents)+' charged, '+
+  const charged = ledger.receipts.reduce((n,r)=>n+r.charge_cents,0);
+  const deposits = ledger.receipts.reduce((n,r)=>n+r.hold_cents,0);
+  if (final.available_cents!==final.posted_cents-deposits || final.active_holds.length!==1 ||
+    final.pending_credits[0]?.amount_cents!==10000 || ledger.receipts.length!==4 ||
+    charged+deposits!==cost(bundle) || final.held_cents!==deposits ||
+    (!ignoreReserve && (final.available_cents!==projected || final.available_cents<floor))) return recover();
+  return say('Confirmed '+ids.join(', ')+'. '+money(charged)+' charged, '+
     money(final.posted_cents)+' posted cash, '+money(final.held_cents)+' deposit held and '+money(final.available_cents)+' available. Your $100 refund is still pending.');
 }
 module.exports = { replay };

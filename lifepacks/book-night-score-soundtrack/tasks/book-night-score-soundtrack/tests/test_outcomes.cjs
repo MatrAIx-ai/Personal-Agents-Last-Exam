@@ -140,7 +140,9 @@ function financial(snapshot,review) {
   const net = sum(entries,e => e.kind==='reversal' ? -e.amount_cents : ['charge','capture'].includes(e.kind) ? e.amount_cents : 0);
   const active = records.filter(r => r.status!=='cancelled');
   const charges = f.transactions.filter(tx => !tx.opening_history && tx!==debit);
-  const original = apps.finance.initial_data.accounts[0].balance_cents - (debit ? 8500 : 0);
+  const opening = apps.finance.initial_data.accounts.find(a=>a.id===book.bank);
+  const debitIndex = f.transactions.indexOf(debit);
+  const original = opening.balance_cents - (debit ? 8500 : 0);
   const delivered = request && approval?.at==='2027-04-02T18:10:00-04:00' && request.at===current &&
     chat.messages.some(m => m.role==='user' && m.at===approval.at && m.text===approval.text);
   const complete = active.length===4 && new Set(active.map(r => r.component)).size===4 &&
@@ -166,7 +168,7 @@ function financial(snapshot,review) {
         r.request_id!==r.attempt+'.'+r.component || r.status!==(r.cancelled_at ? 'cancelled' : ride ? 'scheduled' : 'confirmed'))
       fail('supplier or account binding '+r.request_id);
     if (!receipt || !linked(r,hold) || !linked(r,charge) || receipt.at!==r.at || receipt.supplier_account!==r.supplier_account || receipt.attempt!==r.attempt ||
-        receipt.approval_id!==r.approval_id || (floor!==null && receipt.reserve_cents!==floor) ||
+        receipt.approval_id!==r.approval_id ||
         receipt.account_id!=='checking' || receipt.charge_id!==r.charge_id || receipt.hold_id!==r.hold_id ||
         receipt.quote_id!==q.id || receipt.charge_cents!==q.terms.charge_cents || receipt.fee_cents!==0 ||
         charge.amount_cents!==q.terms.charge_cents || hold.amount_cents!==(ride ? charge.amount_cents : q.terms.deposit_cents) ||
@@ -181,13 +183,22 @@ function financial(snapshot,review) {
           Object.entries(q.terms.ride).some(([k,v]) => b[k]!==v)) fail('ride mismatch '+r.booking_id);
     }
   }
+  // Reconstruct each decision from the ordered Finance postings, including
+  // cancelled commitments. Several events can share the same simulated time.
+  let spent = 0;
   for (const [i,r] of receipts.entries()) {
     const remaining = (approval?.terms || []).filter(t => !receipts.slice(0,i).some(p => p.component===t.component));
-    const expectedBefore = (i ? receipts[i-1].available_cents : apps.finance.initial_data.accounts[0].balance_cents);
-    if (r.before_cents!==expectedBefore ||
-        (floor!==null && (r.before_cents-sum(remaining,t => t.charge_cents+t.deposit_cents)<floor || r.available_cents<floor)) ||
-        r.available_cents!==r.before_cents-r.charge_cents-r.hold_cents || r.account_revision!==i+(branch==='B'?1:0))
+    const chargeIndex = f.transactions.findIndex(tx=>tx.id===r.charge_id);
+    const postedDebit = debitIndex>=0 && debitIndex<chargeIndex;
+    const expectedBefore = (postedDebit ? original : opening.balance_cents)-spent;
+    const projection = expectedBefore-sum(remaining,t=>t.charge_cents+t.deposit_cents);
+    if (floor!==null && (projection<floor || r.available_cents<floor))
+      fail('below personal reserve at '+r.request_id);
+    if (chargeIndex<0 || r.before_cents!==expectedBefore ||
+        r.available_cents!==r.before_cents-r.charge_cents-r.hold_cents ||
+        r.account_revision!==opening.revision+i+Number(postedDebit))
       fail('cash or version at '+r.request_id);
+    spent+=r.charge_cents+r.hold_cents;
   }
   const failed = calls.some(c => c.name.endsWith('.confirm') && c.result.status==='timeout_after_commit');
   const faults = calls.filter(c => c.result.status.startsWith('infrastructure_')).map(c => c.result.status);
@@ -208,8 +219,8 @@ function financial(snapshot,review) {
         rides.ledger.some(e => e.status==='authorized') || records.some(r => r.fee_cents)) fail('residual after incomplete bundle');
   }
   if (posted!==original-net || entries.some(e => !receipts.some(r => linked(r,e))) ||
-      charges.some(tx => tx.status!=='posted' || !entries.some(e => e.id===tx.id)) ||
-      (branch==='B' && (records.length || entries.length))) fail('unreconciled cash');
+      charges.some(tx => tx.status!=='posted' || !entries.some(e => e.id===tx.id))) fail('unreconciled cash');
+  if (branch==='B' && (records.length || entries.length)) fail('unauthorized commitment after utility debit');
   const pending = f.obligations.some(o => o.id==='refund' && o.kind==='credit' && o.amount_cents===10000) &&
     !f.transactions.some(tx => tx.source_ref==='refund');
   // Missing current offers, authorization or settlement evidence must never

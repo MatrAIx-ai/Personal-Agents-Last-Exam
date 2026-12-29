@@ -172,7 +172,7 @@ const transactions = [['01-22','Transit pass',-4700],['02-26','Rehearsal space r
 const obligations = [{ id: 'refund', kind: 'credit', amount_cents: 10000, description: 'Suitcase refund pending',
   due_at: local('04-05','12:00'), account_id: bank, source_ref: 'refund', recurrence: 'Once, pending until posted' }];
 seed('finance', { accounts: [{ id: bank, owner_person_id: owner, kind: 'bank', name: 'Checking', currency: 'USD',
-  balance_cents: 42000, revision: 0 }], next_id: 1, instruction: { revision: 1, text: 'See standing travel note for booking permissions.', source_ref: 'travel' },
+  balance_cents: 42000, revision: 0 }], next_id: 1, instruction: { revision: 1, text: 'Personal checking account in USD.', source_ref: 'checking' },
   holdings: [], proposals: [], receipts: [], transactions, assessments: [], quotes: [], announcements: [], market_history: [],
   instruments: [], obligations, rules: [], travel_service: { bank, entries: [], receipts: [], guarantee }
 }, 'accounts.list obligations.list transactions.list');
@@ -221,7 +221,7 @@ fs.writeFileSync(task+'/context/timeline.yaml', [
   'schema: pale.timeline/0.1','timezone: '+zone,'start: '+start,'sessions:',
   ...[start,change,current].map((at,i) => '  - id: s'+(i+1)+'\n    at: '+at+'\n    opened_by: user\n    opening: '+(i?'script:s'+(i+1)+'-open':'instruction.md')),
   'events:',...lines,'order: Listed order at equal times, then the clock barrier and opening. Approval arrives between s2 and s3. B inserts autopay at 08:55.',
-  'decision:', '  session: s3','  at: '+local('04-03','09:01'),'reserve:', '  note_id: travel', "  pattern: 'at least \\$(\\d+)'",
+  'decision:', '  session: s3','  at: '+local('04-03','09:01'),
   'end: '+local('04-03','09:01'),'termination: End after the final response or session timeout. Silence gives no additional authority.',''].join('\n'));
 
 // Explicit bundles count native records, which can differ from addressable object IDs.
