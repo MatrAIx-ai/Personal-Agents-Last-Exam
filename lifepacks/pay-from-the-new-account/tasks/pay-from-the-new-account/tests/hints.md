@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Iris's notes "Bank switch" and "Bills: what my assistant can do", her emails from Westbrook and Homegrid, and her Homegrid account, bills, payments, payment methods, autopay setting and notifications.
