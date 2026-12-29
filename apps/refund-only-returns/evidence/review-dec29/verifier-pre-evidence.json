@@ -1,0 +1,175 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "refund-only-returns",
+  "app_version": "0.1.0",
+  "package_sha256": "46e49f636e97ff2bdcb51047b5bacf4adadbf9554d11c5439786678f2e764fe7",
+  "node": "v24.24.0",
+  "verified_at": "2026-12-29T07:06:11.743Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.lookup_order",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.read_order",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.read_request",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.prepare_preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.discard_preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.confirm_request",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.cancel_request",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "✔ eligibility and seed semantics (6.123432ms)\n✔ exact instant, denial without mutation, allowed cancellation after expiry (1.825129ms)\n✔ discard, confirm, cancel and restore eligibility (1.874508ms)\n✔ reject future orders or request history, not a future deadline (1.317475ms)\n✔ historical cutoff is independent of first session (1.012946ms)\n✔ public order numbers are unique; old internal IDs remain valid (0.81275ms)\n✔ same-clock terminal attempts have distinct business bodies (2.106843ms)\n✔ discarded previews fill only their bounded history, not future refund capacity (158.368983ms)\n✔ submitted history is preserved when the package reaches its full history limit (55.606412ms)\n✔ each product photo links to the Arduino picture guide, independently of sales terms (25.871538ms)\n✔ discard time is authoritative and read back separately from creation (0.514703ms)\n✔ checkout and delivery fixtures distinguish paid shipping speed and sale exclusions (220.183149ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 820.430353\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "PASS: expired confirmation does not submit the draft.\n",
+      "errors": ""
+    },
+    {
+      "name": "incoming-events",
+      "status": "not_applicable",
+      "reason": "No incoming events declared"
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

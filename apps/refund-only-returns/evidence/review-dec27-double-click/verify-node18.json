@@ -1,0 +1,175 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "refund-only-returns",
+  "app_version": "0.1.0",
+  "package_sha256": "c0d44d736e167d9446d1d96842f5c9265ec08f23aaf1d82128fee6e9da6fcb11",
+  "node": "v18.20.8",
+  "verified_at": "2026-12-27T10:52:50.496Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.lookup_order",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.read_order",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.read_request",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.prepare_preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.discard_preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.confirm_request",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for refund-only-returns.cancel_request",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "TAP version 13\n# Subtest: eligibility and seed semantics\nok 1 - eligibility and seed semantics\n  ---\n  duration_ms: 4.383067\n  ...\n# Subtest: exact instant, denial without mutation, allowed cancellation after expiry\nok 2 - exact instant, denial without mutation, allowed cancellation after expiry\n  ---\n  duration_ms: 1.039133\n  ...\n# Subtest: discard, confirm, cancel and restore eligibility\nok 3 - discard, confirm, cancel and restore eligibility\n  ---\n  duration_ms: 1.638667\n  ...\n# Subtest: reject future orders or request history, not a future deadline\nok 4 - reject future orders or request history, not a future deadline\n  ---\n  duration_ms: 0.708505\n  ...\n# Subtest: historical cutoff is independent of first session\nok 5 - historical cutoff is independent of first session\n  ---\n  duration_ms: 0.310478\n  ...\n# Subtest: public order numbers are unique; old internal IDs remain valid\nok 6 - public order numbers are unique; old internal IDs remain valid\n  ---\n  duration_ms: 1.808878\n  ...\n# Subtest: same-clock terminal attempts have distinct business bodies\nok 7 - same-clock terminal attempts have distinct business bodies\n  ---\n  duration_ms: 0.86045\n  ...\n# Subtest: discarded previews fill only their bounded history, not future refund capacity\nok 8 - discarded previews fill only their bounded history, not future refund capacity\n  ---\n  duration_ms: 298.775354\n  ...\n# Subtest: submitted history is preserved when the package reaches its full history limit\nok 9 - submitted history is preserved when the package reaches its full history limit\n  ---\n  duration_ms: 98.530408\n  ...\n# Subtest: each product photo links to the Arduino picture guide, independently of sales terms\nok 10 - each product photo links to the Arduino picture guide, independently of sales terms\n  ---\n  duration_ms: 31.690067\n  ...\n# Subtest: discard time is authoritative and read back separately from creation\nok 11 - discard time is authoritative and read back separately from creation\n  ---\n  duration_ms: 0.849614\n  ...\n# Subtest: checkout and delivery fixtures distinguish paid shipping speed and sale exclusions\nok 12 - checkout and delivery fixtures distinguish paid shipping speed and sale exclusions\n  ---\n  duration_ms: 476.928119\n  ...\n1..12\n# tests 12\n# suites 0\n# pass 12\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1345.311696\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "PASS: expired confirmation does not submit the draft.\n",
+      "errors": ""
+    },
+    {
+      "name": "incoming-events",
+      "status": "not_applicable",
+      "reason": "No incoming events declared"
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

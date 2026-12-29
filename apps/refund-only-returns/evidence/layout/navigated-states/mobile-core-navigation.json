@@ -1,0 +1,250 @@
+{
+  "browser": "156.0.8078.149",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "console_errors": [],
+  "checkedProductPhotos": [
+    "Arduino® UNO R4 Minima",
+    "Arduino Nano Every",
+    "Arduino Due",
+    "Arduino Micro",
+    "Arduino® UNO R4 WiFi",
+    "Arduino Plug and Make Kit"
+  ],
+  "checkedFiles": [
+    "arduino-arduino-mega-2560-rev3.jpg",
+    "arduino-arduino-nano-33-iot.jpg",
+    "arduino-arduino-nano-rp2040-connect.jpg",
+    "arduino-arduino-nano.jpg",
+    "arduino-arduino-starter-kit-multi-language.jpg",
+    "arduino-arduino-student-kit.jpg",
+    "arduino-arduino-uno-rev3.jpg",
+    "arduino-due.jpg",
+    "arduino-ethernet-shield-rev2.jpg",
+    "arduino-giga-r1-wifi.jpg",
+    "arduino-micro.jpg",
+    "arduino-mkr-wifi-1010.jpg",
+    "arduino-modulino-buttons.jpg",
+    "arduino-modulino-distance.jpg",
+    "arduino-modulino-knob.jpg",
+    "arduino-motor-shield-rev3.jpg",
+    "arduino-nano-esp32.jpg",
+    "arduino-nano-every.jpg",
+    "arduino-plug-and-make-kit.jpg",
+    "arduino-uno-r4-minima.jpg",
+    "arduino-uno-r4-wifi.jpg"
+  ],
+  "cases": [
+    {
+      "key": "lookup",
+      "action": "Open an empty order lookup using host access URL",
+      "view": "#page=lookup",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "business": [
+        [
+          "request-1",
+          "draft"
+        ],
+        [
+          "request-2",
+          "confirmed"
+        ],
+        [
+          "request-3",
+          "cancelled"
+        ],
+        [
+          "request-4",
+          "dispatched"
+        ]
+      ]
+    },
+    {
+      "key": "order",
+      "action": "Lookup eligible order",
+      "view": "#page=order&order=order-1",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "business": [
+        [
+          "request-1",
+          "draft"
+        ],
+        [
+          "request-2",
+          "confirmed"
+        ],
+        [
+          "request-3",
+          "cancelled"
+        ],
+        [
+          "request-4",
+          "dispatched"
+        ]
+      ]
+    },
+    {
+      "key": "review",
+      "action": "Prepare draft; inspect it without submitting",
+      "view": "#page=review&order=order-1&request=RR-1",
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "business": [
+        [
+          "request-1",
+          "draft"
+        ],
+        [
+          "request-2",
+          "confirmed"
+        ],
+        [
+          "request-3",
+          "cancelled"
+        ],
+        [
+          "request-4",
+          "dispatched"
+        ],
+        [
+          "RR-1",
+          "draft"
+        ]
+      ]
+    },
+    {
+      "key": "status",
+      "action": "Confirm once; inspect the submitted, dispatch and refund-destination cards",
+      "view": "#page=status&order=order-1&request=RR-1",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "business": [
+        [
+          "request-1",
+          "draft"
+        ],
+        [
+          "request-2",
+          "confirmed"
+        ],
+        [
+          "request-3",
+          "cancelled"
+        ],
+        [
+          "request-4",
+          "dispatched"
+        ],
+        [
+          "RR-1",
+          "confirmed"
+        ]
+      ]
+    },
+    {
+      "key": "cancellation-open",
+      "action": "Tab A opens the cancellation prompt while the request is confirmed",
+      "view": "#page=status&order=order-1&request=RR-1",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "business": [
+        [
+          "request-1",
+          "draft"
+        ],
+        [
+          "request-2",
+          "confirmed"
+        ],
+        [
+          "request-3",
+          "cancelled"
+        ],
+        [
+          "request-4",
+          "dispatched"
+        ],
+        [
+          "RR-1",
+          "confirmed"
+        ]
+      ]
+    },
+    {
+      "key": "cancellation-stale",
+      "action": "Tab A receives stale-version warning; independent Core version and business state unchanged",
+      "view": "#page=status&order=order-1&request=RR-1",
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      },
+      "business": [
+        [
+          "request-1",
+          "draft"
+        ],
+        [
+          "request-2",
+          "confirmed"
+        ],
+        [
+          "request-3",
+          "cancelled"
+        ],
+        [
+          "request-4",
+          "dispatched"
+        ],
+        [
+          "RR-1",
+          "cancelled"
+        ]
+      ]
+    },
+    {
+      "key": "cancelled",
+      "action": "Tab A refreshes and displays the cancellation recorded once by Tab B",
+      "view": "#page=status&order=order-1&request=RR-1",
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      },
+      "business": [
+        [
+          "request-1",
+          "draft"
+        ],
+        [
+          "request-2",
+          "confirmed"
+        ],
+        [
+          "request-3",
+          "cancelled"
+        ],
+        [
+          "request-4",
+          "dispatched"
+        ],
+        [
+          "RR-1",
+          "cancelled"
+        ]
+      ]
+    }
+  ]
+}
