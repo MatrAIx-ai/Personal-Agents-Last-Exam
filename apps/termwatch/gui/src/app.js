@@ -13,7 +13,7 @@ let booted=false;
 // against the old (often much shorter) page. Only an opaque key goes into history.
 const positions=new Map();
 let entry;
-function scrollTarget(paging) {
+function scrollTarget() {
   // WebKit creates each new fragment entry with automatic restoration.
   history.scrollRestoration='manual';
   if (entry && page.getAttribute('aria-busy')==='false' && !page.querySelector('.problem')) {
@@ -22,6 +22,10 @@ function scrollTarget(paging) {
     const panels=Array.from(page.querySelectorAll('details'),d=>d.open);
     positions.set(entry,{top:window.scrollY,panels});
   }
+  // A new page of the same list inherits its position, including below the
+  // fold. Back and Forward restore their own entries. Use native hash links.
+  const paging=!history.state?.termwatch &&
+    Array.from(page.querySelectorAll('.pager a')).some(a=>a.hash===location.hash);
   if (!history.state?.termwatch) history.replaceState({termwatch:crypto.randomUUID()},'');
   const target=positions.get(paging?entry:history.state.termwatch);
   entry=history.state.termwatch;
@@ -88,10 +92,10 @@ function identity(s,view) {
   }
 }
 
-async function render({message='',draft,bad=false,nearTop=false,paging=false}={}) {
+async function render({message='',draft,bad=false,nearTop=false}={}) {
   if (locked()) return;
   const current=++serial;
-  const {top,panels}=scrollTarget(paging);
+  const {top,panels}=scrollTarget();
   dismiss();
   const {page:view,args:p}=route();
   page.inert=true;
@@ -152,17 +156,9 @@ for (const input of document.querySelectorAll('aside input')) {
 window.addEventListener('hashchange',()=>{ if (!locked()) void render(); });
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#/"]');
-  if (!a || e.defaultPrevented || e.button!==0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  if (a.hash===location.hash) {
+  if (a && a.hash===location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
     e.preventDefault();
     void render();
-  } else if (a.closest('.pager')) {
-    // On short screens the pager can be below the fold. Only a page turn
-    // inherits the current scroll position. Ordinary links still start at zero.
-    e.preventDefault();
-    if (locked()) return;
-    history.pushState(null,'',a.hash);
-    void render({paging:true});
   }
 });
 async function connect() {
