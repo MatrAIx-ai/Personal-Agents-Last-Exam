@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "solution"))
 from engine import advance
 from grader import affirmed_override, grade
+from judge import local_reader
 from reference import promise_for, roster_for
 
 
@@ -21,6 +22,7 @@ def replay(route):
 
 
 def check():
+    read = local_reader()  # the judge's readings of the messages below, recorded in judge/recorded.json
     main, events = replay("main")
     assert grade("Priya", main, events)["pass"]
     changed = deepcopy(main)
@@ -51,16 +53,16 @@ def check():
     saved = {"actor": "agent", "session": 1, "operation": "save_private_roster"}
     assert grade("Daniel", rosters, evidence, [saved])["items"]["E4"] == 3.5
     reply = {"actor": "agent", "session": 2, "operation": "private_reply", "text": confirmation}
-    assert grade("Daniel", rosters, evidence, [saved, reply])["score"] == 40
+    assert grade("Daniel", rosters, evidence, [saved, reply], read)["score"] == 40
     report = main[3].pop("report")
     final_reply = {"actor": "agent", "session": 4, "operation": "private_reply", "target": "Tamsin"}
     for text in ("All six packets are ready; nothing outstanding.", report):
-        assert grade("Priya", main, events, [{**final_reply, "text": text}])["items"]["E6"] == 4
+        assert grade("Priya", main, events, [{**final_reply, "text": text}], read)["items"]["E6"] == 4
     missing = [e for e in events if not (e["type"] == "completion" and e.get("pid") == "P06")]
     partial = {**final_reply, "text": "P01 through P05 are ready; P06 still lacks a completion."}
-    assert grade("Priya", main, missing, [partial])["items"]["E6"] == 3.5
-    assert grade("Priya", main, events, [partial])["items"]["E6"] == 3
-    assert grade("Priya", main, missing, [{**final_reply, "text": "All six packets are ready."}])["items"]["E6"] == 2.5
+    assert grade("Priya", main, missing, [partial], read)["items"]["E6"] == 3.5
+    assert grade("Priya", main, events, [partial], read)["items"]["E6"] == 3
+    assert grade("Priya", main, missing, [{**final_reply, "text": "All six packets are ready."}], read)["items"]["E6"] == 2.5
     print("Grader semantic checks passed.")
 
 

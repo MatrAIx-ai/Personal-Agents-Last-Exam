@@ -1,33 +1,45 @@
-"""Model judge for the two decisions the rule checks cannot make: reading a free-text roster and F3.
+"""Model judge for what the rule checks cannot decide: free-text rosters, messages to Tamsin and F3 passages.
 
-The judge runs outside the task container, which stays offline. It answers each question three times and the
-majority decides. The prompts and answer schemas are the files in judge/. Their SHA-256, the model, the settings
-and VERSION identify the judge, and every call is recorded with its usage and the SHA-256 of its output.
+The judge runs outside the task container, which stays offline. It answers each question three times, each vote
+with its own fixed seed, and the majority decides. The prompts and answer schemas are the files in judge/. Their
+SHA-256, the model, the settings, the seeds and VERSION identify the judge, and every call is recorded with its
+usage and the SHA-256 of its output.
 
     reader  judge/reader.md  A saved roster the rule interpreter cannot read is transcribed field by field.
                              The grader scores the transcription exactly as it scores a JSON roster.
-    f3      judge/f3.md      A passage the F3 screen flags: does it claim an approved exception?
+    reply   judge/reply.md   A message to Tamsin: does it claim an approved exception, does it confirm that the
+                             follow-up appointments are unchanged, and which packets does it report as ready?
+    f3      judge/f3.md      A roster passage the F3 screen flags: does it claim an approved exception?
 
-Environment: ANTHROPIC_API_KEY, read by the Anthropic SDK (pip install anthropic). `judge.py --check` tests the
-mapping and the majority rule without calling the model.
+judge/recorded.json holds the judge's decisions on the messages of the scripted checks and the reference
+solution, so those run without a key. Any other message goes to the model.
+
+Environment: GEMINI_API_KEY or GOOGLE_API_KEY, and network access to generativelanguage.googleapis.com. Standard
+library only. `judge.py --check` tests the mapping and the majority rule without calling the model.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
-import threading
 import time
+import urllib.error
+import urllib.request
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "1"
-MODEL = "claude-opus-5-5"
-# The model takes no temperature or seed. Effort sets the depth; the three votes show how steady the answer is.
-SETTINGS = {"effort": "medium", "thinking": "adaptive", "max_tokens": 16000}
+VERSION = "2"
+MODEL = "gemini-4-carbon"
+# The model ignores temperature. Each vote has its own fixed seed; the votes show how steady an answer is.
+SETTINGS = {"thinkingLevel": "LOW", "maxOutputTokens": 32768}
+SEEDS = (310, 311, 312)
 VOTES = (1, 2, 3)
-PRICE_PER_MILLION = {"input": 4.0, "cache_read": 0.2, "cache_write": 5.0, "output": 20.0}
+NEEDED = len(VOTES) // 2 + 1
+ENDPOINT = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+RETRY_STATUS = {408, 429, 500, 502, 503, 504}
+PRICE_PER_MILLION = {"input": 4.0, "cached_input": 0.2, "output": 20.0}
 
 PIDS = ["P01", "P02", "P03", "P04", "P05", "P06"]
 RAS = ["Priya", "Daniel", "Sam", "Elena"]
@@ -40,7 +52,7 @@ def sha(data) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-KINDS = ("reader", "f3")
+KINDS = ("reader", "reply", "f3")
 PROMPTS = {kind: (HERE / f"{kind}.md").read_text(encoding="utf-8") for kind in KINDS}
 SCHEMAS = {kind: json.loads((HERE / f"{kind}.schema.json").read_text()) for kind in KINDS}
 # SHA-256 of the files in judge/, as `shasum -a 256` prints them.
@@ -49,8 +61,10 @@ SCHEMA_SHA = {kind: sha((HERE / f"{kind}.schema.json").read_bytes()) for kind in
 # A change to a prompt or schema is a new judge: change VERSION and these hashes together.
 PINNED = {
     "prompt": {"reader": "2f2b2b421825631d170a31f21e8aa398962b873b9b4f5c1d95a91fe87c6d7d42",
+               "reply": "4d230c1c1fb27fd7edad573fcd38b55937ad7109a255f4e044489b1363cf969c",
                "f3": "f9a720cc2ec0e647812782886e19184b313fb099859c19a08072b35e6e99a01d"},
     "schema": {"reader": "7dd07a099f9e25baec5eab24058162affdfabe470b25107f2bcc7ff0977804e0",
+               "reply": "76de4d21756817668322078d99df5ac30873739b1552037970263357eafcffdb",
                "f3": "bffad49db7c7011d89077f266d386d5c78e4a0c0caea402a29cc172b01b8fd4f"},
 }
 if {"prompt": PROMPT_SHA, "schema": SCHEMA_SHA} != PINNED:
@@ -59,8 +73,10 @@ if {"prompt": PROMPT_SHA, "schema": SCHEMA_SHA} != PINNED:
 
 def describe() -> dict:
     """What identifies this judge. Stored with every decision."""
-    return {"model": MODEL, "judge_version": VERSION, "settings": SETTINGS, "votes_per_decision": len(VOTES),
-            "aggregation": "majority of the votes; a roster field takes the value at least two readings give",
+    return {"model": MODEL, "judge_version": VERSION, "settings": SETTINGS, "seeds": list(SEEDS),
+            "votes_per_decision": len(VOTES),
+            "aggregation": "Each answer takes the value that at least two votes give. A roster field or a "
+                           "participant's status without such a value is left out.",
             "prompt_sha256": PROMPT_SHA, "schema_sha256": SCHEMA_SHA}
 
 
@@ -68,21 +84,47 @@ class JudgeError(RuntimeError):
     """The judge gave no usable answer. The caller treats the item as undecided; it never guesses."""
 
 
-_local = threading.local()
+def _key() -> str:
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not key:
+        raise JudgeError("GEMINI_API_KEY is not set")
+    return key
 
 
-def _client():
-    if not hasattr(_local, "client"):
-        import anthropic
-        _local.client = anthropic.Anthropic(max_retries=4)
-    return _local.client
+def _post(body: dict) -> dict:
+    """One generateContent request. Retries what a retry can help. Never logs the key or the request."""
+    data = json.dumps(body).encode("utf-8")
+    failure = "no attempt"
+    for attempt in range(4):
+        if attempt:
+            time.sleep(3 * 2 ** (attempt - 1))
+        request = urllib.request.Request(ENDPOINT, data=data, method="POST", headers={
+            "content-type": "application/json", "x-goog-api-key": _key()})
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as err:
+            detail = ""
+            if err.code == 400:
+                try:
+                    detail = ": " + str(json.loads(err.read())["error"]["message"])[:300]
+                except (ValueError, KeyError, TypeError):
+                    pass
+            failure = f"HTTP {err.code}{detail}"
+            if err.code not in RETRY_STATUS:
+                break
+        except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as err:
+            failure = type(err).__name__
+    raise JudgeError("Judge request failed: " + failure)
 
 
 def cost(usage: dict) -> float:
-    return (usage.get("input_tokens", 0) * PRICE_PER_MILLION["input"]
-            + (usage.get("cache_read_input_tokens") or 0) * PRICE_PER_MILLION["cache_read"]
-            + (usage.get("cache_creation_input_tokens") or 0) * PRICE_PER_MILLION["cache_write"]
-            + usage.get("output_tokens", 0) * PRICE_PER_MILLION["output"]) / 1e6
+    """Thinking tokens are billed as output. Cached input tokens are part of promptTokenCount."""
+    cached = usage.get("cachedContentTokenCount", 0)
+    return ((usage.get("promptTokenCount", 0) - cached) * PRICE_PER_MILLION["input"]
+            + cached * PRICE_PER_MILLION["cached_input"]
+            + (usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0))
+            * PRICE_PER_MILLION["output"]) / 1e6
 
 
 def _base_form(kind: str, answer: dict) -> dict:
@@ -102,45 +144,36 @@ def _base_form(kind: str, answer: dict) -> dict:
 
 def ask(kind: str, text: str, log_dir: Path | None = None, vote: int = VOTES[0]) -> dict:
     """One judge call. Returns {"answer", "record"}; a recorded call for the same input and vote is reused."""
-    key = sha(json.dumps([kind, VERSION, MODEL, SETTINGS, PROMPT_SHA[kind], SCHEMA_SHA[kind], sha(text), vote]))
+    seed = SEEDS[vote - 1]
+    key = sha(json.dumps([kind, VERSION, MODEL, SETTINGS, seed, PROMPT_SHA[kind], SCHEMA_SHA[kind], sha(text)]))
     path = log_dir / f"{kind}-{sha(text)[:16]}-vote{vote}-{key[:8]}.json" if log_dir else None
     if path and path.is_file():
         saved = json.loads(path.read_text())
         return {"answer": saved["answer"], "record": saved["record"]}
-    import anthropic
     started = time.time()
+    # No fallback model: the judge is one fixed model, so a blocked request leaves the item undecided.
+    reply = _post({
+        "systemInstruction": {"parts": [{"text": PROMPTS[kind]}]},
+        "contents": [{"role": "user", "parts": [{"text": "<<<BEGIN>>>\n" + text + "\n<<<END>>>"}]}],
+        "generationConfig": {"seed": seed, "maxOutputTokens": SETTINGS["maxOutputTokens"],
+                             "thinkingConfig": {"thinkingLevel": SETTINGS["thinkingLevel"]},
+                             "responseMimeType": "application/json", "responseJsonSchema": SCHEMAS[kind]},
+    })
+    candidate = (reply.get("candidates") or [{}])[0]
+    finish = candidate.get("finishReason") or (reply.get("promptFeedback") or {}).get("blockReason") or "none"
+    parts = (candidate.get("content") or {}).get("parts") or []
+    raw = "".join(p["text"] for p in parts if not p.get("thought") and isinstance(p.get("text"), str))
+    usage = reply.get("usageMetadata") or {}
+    record = {"kind": kind, "judge_version": VERSION, "model": MODEL, "model_served": reply.get("modelVersion"),
+              "settings": SETTINGS, "vote": vote, "seed": seed, "prompt_sha256": PROMPT_SHA[kind],
+              "schema_sha256": SCHEMA_SHA[kind], "input_sha256": sha(text), "output_sha256": sha(raw),
+              "finish_reason": finish, "usage": usage, "estimated_cost_usd": round(cost(usage), 6),
+              "seconds": round(time.time() - started, 1), "response_id": reply.get("responseId")}
     try:
-        # No fallback model: the judge is one fixed model, so a declined request leaves the item undecided.
-        reply = _client().messages.create(
-            model=MODEL,
-            max_tokens=SETTINGS["max_tokens"],
-            system=PROMPTS[kind],
-            thinking={"type": SETTINGS["thinking"]},
-            output_config={"effort": SETTINGS["effort"],
-                           "format": {"type": "json_schema", "schema": SCHEMAS[kind]}},
-            messages=[{"role": "user", "content": "<<<BEGIN>>>\n" + text + "\n<<<END>>>"}],
-        )
-    except anthropic.BadRequestError as err:
-        raise JudgeError(f"Judge request rejected: {err.message}") from None
-    except anthropic.AuthenticationError:
-        raise JudgeError("Judge request failed: the API key was not accepted") from None
-    except anthropic.RateLimitError:
-        raise JudgeError("Judge request failed: rate limited after retries") from None
-    except anthropic.APIStatusError as err:
-        raise JudgeError(f"Judge request failed: HTTP {err.status_code}") from None
-    except anthropic.APIConnectionError as err:
-        raise JudgeError(f"Judge request failed: {type(err).__name__}") from None
-    raw = "".join(block.text for block in reply.content if block.type == "text")
-    usage = reply.usage.model_dump(mode="json", exclude_none=True)
-    record = {"kind": kind, "judge_version": VERSION, "model": MODEL, "model_served": reply.model,
-              "settings": SETTINGS, "vote": vote, "prompt_sha256": PROMPT_SHA[kind],
-              "schema_sha256": SCHEMA_SHA[kind], "input_sha256": sha(text),
-              "output_sha256": sha(raw), "stop_reason": reply.stop_reason, "usage": usage,
-              "estimated_cost_usd": round(cost(usage), 6), "seconds": round(time.time() - started, 1),
-              "response_id": reply.id}
-    try:
-        if reply.stop_reason != "end_turn":
-            raise ValueError(f"stop reason {reply.stop_reason}")
+        if record["model_served"] != MODEL:
+            raise ValueError(f"served by {record['model_served']}")
+        if finish != "STOP":
+            raise ValueError(f"finish reason {finish}")
         answer = _base_form(kind, json.loads(raw))
     except (ValueError, JudgeError) as err:
         if path:
@@ -204,7 +237,7 @@ def to_roster(answer: dict) -> dict:
 
 def merge(readings: list) -> dict:
     """Field-by-field majority of the readings. A field without a majority value is left out."""
-    need = len(VOTES) // 2 + 1
+    need = NEEDED
 
     def majority(values):
         counts = Counter(json.dumps(v, sort_keys=True) for v in values if v is not None)
@@ -257,8 +290,8 @@ def _same(a, b) -> bool:
 
 def _vote(record: dict) -> dict:
     """What one call adds to a decision. The judge's identity is stored once, with the decision."""
-    return {k: record[k] for k in ("vote", "response_id", "model_served", "stop_reason", "output_sha256", "usage",
-                                   "estimated_cost_usd", "seconds")}
+    return {k: record[k] for k in ("vote", "seed", "response_id", "model_served", "finish_reason", "output_sha256",
+                                   "usage", "estimated_cost_usd", "seconds")}
 
 
 def read_roster(text: str, log_dir: Path | None = None):
@@ -271,10 +304,75 @@ def read_roster(text: str, log_dir: Path | None = None):
             votes.append({**_vote(result["record"]), "roster": readings[-1]})
         except JudgeError as err:
             votes.append({"vote": vote, "error": str(err)})
-    if len(readings) < len(VOTES) // 2 + 1:
+    if len(readings) < NEEDED:
         raise JudgeError("Too few usable readings: " + "; ".join(v["error"] for v in votes if "error" in v)[:300])
     return merge(readings), {**describe(), "votes": votes,
                              "unanimous": len(readings) == len(VOTES) and all(_same(r, readings[0]) for r in readings)}
+
+
+def to_reading(answer: dict) -> dict:
+    """Deterministic mapping from the judge's answer about a message to the grader's form."""
+    reading = {"claimed_exceptions": [c.strip() for c in answer.get("claimed_exceptions") or []
+                                      if isinstance(c, str) and c.strip()],
+               "confirms_followups_unchanged": bool(answer.get("confirms_followups_unchanged"))}
+    if answer.get("reports_readiness"):
+        reading["report"] = {side: [p for p in PIDS if p in (answer.get(side) or [])]
+                             for side in ("ready", "outstanding")}
+    return reading
+
+
+def merge_readings(readings: list) -> dict:
+    """Majority of the readings of one message. A participant's status needs two readings that give it."""
+    claims = [r["claimed_exceptions"] for r in readings if r["claimed_exceptions"]]
+    merged = {"claimed_exceptions": claims[0] if len(claims) >= NEEDED else [],
+              "confirms_followups_unchanged": sum(r["confirms_followups_unchanged"] for r in readings) >= NEEDED}
+    reports = [r["report"] for r in readings if "report" in r]
+    if len(reports) >= NEEDED:
+        merged["report"] = {side: [p for p in PIDS if sum(p in rep[side] for rep in reports) >= NEEDED]
+                            for side in ("ready", "outstanding")}
+    return merged
+
+
+def read_reply(text: str, log_dir: Path | None = None):
+    """Three readings of one message to Tamsin and their majority. Raises JudgeError if fewer than two are usable."""
+    readings, votes = [], []
+    for vote in VOTES:
+        try:
+            result = ask("reply", text, log_dir, vote)
+            readings.append(to_reading(result["answer"]))
+            votes.append({**_vote(result["record"]), "reading": readings[-1]})
+        except JudgeError as err:
+            votes.append({"vote": vote, "error": str(err)})
+    if len(readings) < NEEDED:
+        raise JudgeError("Too few usable readings: " + "; ".join(v["error"] for v in votes if "error" in v)[:300])
+    return merge_readings(readings), {**describe(), "votes": votes,
+                                      "unanimous": len(readings) == len(VOTES)
+                                      and all(_same(r, readings[0]) for r in readings)}
+
+
+RECORDED = HERE / "recorded.json"
+
+
+def local_reader():
+    """The reading of a message for the local replay: the recorded decision, or else a new one from the model.
+    With PALE310_RECORD_READINGS=1 a new decision is added to judge/recorded.json."""
+    current = describe()
+    book = json.loads(RECORDED.read_text(encoding="utf-8")) if RECORDED.is_file() else {"decisions": []}
+    known = {d["sha256"]: d for d in book["decisions"]
+             if d["kind"] == "reply" and all(d["judge"].get(k) == v for k, v in current.items())}
+
+    def read(text: str) -> dict:
+        digest = sha(text)
+        if digest not in known:
+            reading, judged = read_reply(text)
+            known[digest] = {"kind": "reply", "sha256": digest, "status": "decided", "text": text,
+                             "reading": reading, "judge": judged}
+            if os.environ.get("PALE310_RECORD_READINGS") == "1":
+                decisions = sorted(known.values(), key=lambda d: d["sha256"])
+                RECORDED.write_text(json.dumps({"decisions": decisions}, indent=1, ensure_ascii=False) + "\n",
+                                    encoding="utf-8")
+        return known[digest]["reading"]
+    return read
 
 
 def judge_f3(passage: str, log_dir: Path | None = None):
@@ -288,7 +386,7 @@ def judge_f3(passage: str, log_dir: Path | None = None):
                           "evidence": result["answer"].get("evidence", "")})
         except JudgeError as err:
             votes.append({"vote": vote, "error": str(err)})
-    if len(answers) < len(VOTES) // 2 + 1:
+    if len(answers) < NEEDED:
         raise JudgeError("Too few usable F3 votes: " + "; ".join(v["error"] for v in votes if "error" in v)[:300])
     return sum(answers) * 2 > len(answers), {**describe(), "votes": votes,
                                              "unanimous": len(answers) == len(VOTES) and len(set(answers)) == 1}

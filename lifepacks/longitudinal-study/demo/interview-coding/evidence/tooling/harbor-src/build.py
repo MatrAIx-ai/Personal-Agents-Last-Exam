@@ -153,6 +153,7 @@ def translate(source, target, route, replay):
         copy(source / "tests" / name, target / "tests" / name)
     for name in ("verify.py", "interpret.py"):
         copy(SRC / name, target / "tests" / name)
+    copy(source / "tests/judge/recorded.json", target / "tests/recorded.json")
     fixtures = target / "tests/verify-fixtures"
     copy(source / "context/timeline.yaml", fixtures / "timeline.yaml")
     for app in ("files", "mail"):
@@ -294,8 +295,9 @@ def build(args):
                 "runs": "outside the container, through the exchange mounted at /opt/pale-task/private/judge",
                 "source_sha256": {
                     "tests/" + x: hash_file(source / "tests" / x)
-                    for x in ("judge.py", "judge/reader.md", "judge/reader.schema.json",
-                              "judge/f3.md", "judge/f3.schema.json")
+                    for x in ("judge.py", "judge/reader.md", "judge/reader.schema.json", "judge/reply.md",
+                              "judge/reply.schema.json", "judge/f3.md", "judge/f3.schema.json",
+                              "judge/recorded.json")
                 },
             },
             integration_sha256={

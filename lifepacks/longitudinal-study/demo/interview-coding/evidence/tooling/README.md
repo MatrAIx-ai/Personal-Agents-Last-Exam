@@ -12,7 +12,7 @@ python3 -EB harbor-src/build.py /tmp/pale-upstream /path/to/pr310-root /tmp/buil
 
 `/path/to/pr310-root` is the folder that contains `lifepacks/longitudinal-study`.
 
-**Start the judge.** The task container is offline. When a saved roster cannot be read by rule, or the F3 screen flags a passage, the container writes a request for those exact bytes into an exchange folder and waits for the decision. `judge_service.py` answers from the host with the model judge (`tasks/interview-coding/tests/judge.py`) and records every call under `calls/` in the exchange folder. It needs `pip install anthropic` and `ANTHROPIC_API_KEY`.
+**Start the judge.** The task container is offline. The container asks for a decision on a saved roster that cannot be read by rule, on a message to Tamsin, and on a roster passage that the F3 screen flags. It writes a request for those exact bytes into an exchange folder and waits. `judge_service.py` answers from the host with the model judge (`tasks/interview-coding/tests/judge.py`) and records every call under `calls/` in the exchange folder. It needs `GEMINI_API_KEY`.
 
 ```sh
 python3 -EB judge_service.py /tmp/exchange

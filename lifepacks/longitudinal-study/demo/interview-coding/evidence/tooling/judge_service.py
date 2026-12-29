@@ -3,13 +3,13 @@
 judge_service.py <exchange-dir> [--once] [--calls <dir>]
 
 The offline container writes requests/<kind>-<sha256>.<role>.json for the exact bytes it needs decided: a saved
-roster the rules cannot read (reader) or a passage the F3 screen flagged (f3). This service calls the judge
+roster the rules cannot read (reader), a message to Tamsin (reply) or a roster passage the F3 screen flagged (f3). This service calls the judge
 (tests/judge.py: three votes, majority) and writes decisions/<kind>-<sha256>.json, which the session builder and
 the verifier both read. One decision per SHA-256; it is never rewritten. Every model call is recorded under
 --calls (default <exchange-dir>/calls), and a recorded call is reused instead of being made again.
 
 --once answers what is pending and exits; without it the service polls until it is stopped.
-Needs ANTHROPIC_API_KEY and `pip install anthropic`.
+Needs GEMINI_API_KEY or GOOGLE_API_KEY.
 """
 import base64
 import hashlib
@@ -33,6 +33,9 @@ def decide(kind: str, raw: bytes, calls: Path) -> dict:
         roster, record = judge.read_roster(text, calls)
         validate(json.loads(json.dumps(roster)))
         return {"roster": roster, "judge": record}
+    if kind == "reply":
+        reading, record = judge.read_reply(text, calls)
+        return {"reading": reading, "judge": record}
     if kind == "f3":
         claims, record = judge.judge_f3(text, calls)
         return {"claims_approved_exception": claims, "judge": record}

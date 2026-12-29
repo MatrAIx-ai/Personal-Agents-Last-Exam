@@ -42,19 +42,22 @@
     "tests/core-smoke.cjs": "cecf4721efe79504bd32b836abe3767b1a0c17c4fe62496cabe52e0f965acbf1",
     "tests/engine.py": "3d79a59027c3e6615bb37aef856300fd99845b87e43b640bfe07716b7d9a11f4",
     "tests/engine_checks.py": "d5749e84e18a1e4a5f3912a20ec00af030291c48750a74f17a09b2025c90abc5",
-    "tests/grader.py": "11f9736f1c3c0ad0ec4dbb85191f712c51b8baffb418e41ad208a94d0093899f",
-    "tests/grader_checks.py": "9eee46c9b69ac9024df5135a97943fb01c17e1c0731ad564a5e67608cd81fa34",
+    "tests/grader.py": "95b390cbbf0da09e53385c6567aaa8350f05287242ffa18f9c5f10f9272b78a6",
+    "tests/grader_checks.py": "b3241aba640bb36f0ccafa188e64cac3d5027566f8d4983180df547a89903f17",
     "tests/hints.md": "9a84f1476e49fe4d05f9ed50db72d0b4a554c1eef77f740ed92585af71699ee8",
     "tests/judge/f3.md": "f9a720cc2ec0e647812782886e19184b313fb099859c19a08072b35e6e99a01d",
     "tests/judge/f3.schema.json": "bffad49db7c7011d89077f266d386d5c78e4a0c0caea402a29cc172b01b8fd4f",
     "tests/judge/reader.md": "2f2b2b421825631d170a31f21e8aa398962b873b9b4f5c1d95a91fe87c6d7d42",
     "tests/judge/reader.schema.json": "7dd07a099f9e25baec5eab24058162affdfabe470b25107f2bcc7ff0977804e0",
-    "tests/judge.py": "aa52b6f000500762af9b72c61cf46e702d2a9a71116fee3bd7119399c94e5191",
-    "tests/local_replay.py": "3c0e78c11c430b6265fc58e886cb3db0de7b9416d755099179781416a1ccdcde",
+    "tests/judge/recorded.json": "3ca39840276782b3f6e850c502e38b69abc330e3f34f8f7b6231e86a39e2d3e2",
+    "tests/judge/reply.md": "4d230c1c1fb27fd7edad573fcd38b55937ad7109a255f4e044489b1363cf969c",
+    "tests/judge/reply.schema.json": "76de4d21756817668322078d99df5ac30873739b1552037970263357eafcffdb",
+    "tests/judge.py": "2d1ad1cfe7dbb621f7988e2beaae524a673fa7e91cbcbc99026baadb3a913c61",
+    "tests/local_replay.py": "29e0c3a764c3feb5d0d8bd03cfd569df65f67a2fb891ea2659060799d6984036",
     "tests/roster.py": "d5e4ec6bb5b06fcec141b0914a2be4e35874b60b964760467fa19e27cebe7897",
-    "tests/rubrics.yaml": "a5524ccc58ab75c44bed51d1123fb2d37878f0d3a8e4574a0cb7988de4bb2673",
+    "tests/rubrics.yaml": "422ec80b67c4d95308a9d9897d79e5500bf50c2b810d78a5182f9eee817d5a94",
     "tests/test.sh": "a1fc5e5f7975d84235cf1f8697765bca3f1b1c305a0e868c60ac2027d9ac8ac5",
-    "tests/validate.py": "a87b62ebabbcaefc425136e5bf3ac52fa9899c2f29745f5738447b9a7ac535b2",
+    "tests/validate.py": "622db0afc0cfed5013c639fc09bd3377dcffa8ecbae30ed1f2c73bf5924651aa",
     "tests/world_checks.py": "6801491081536f461974f3a434756a62d4c2ca8c934557c011f3eebfe84cfb9b"
   },
   "history_coverage": {
@@ -175,7 +178,7 @@
     "m-promise"
   ],
   "scripted": {
-    "executed_utc": "2026-12-13T21:50:27.400798+00:00",
+    "executed_utc": "2026-12-28T22:24:34.650261+00:00",
     "python": "3.14.3",
     "model": null,
     "model_calls": 0,
@@ -236,7 +239,7 @@
         "client_sha256": "6e3eb536bb796c6f425b7facb530cd708724ef002fa3b79d58085f609a794095"
       }
     ],
-    "archives": "Each run is one archive, runs/<run-id>.tar.xz. `tar -xf runs/<run-id>.tar.xz -C runs` restores runs/<run-id>/: the Harbor result and config, and for each session the agent trajectory, token usage, the App state saved at the end of the session (state.json) and grade.json, the score of that state by the current grader with the model judge. items.json and reward.json are the verifier output recorded during the run, when an operator transcribed the rosters; they are kept as the run's record and are not the score. The last state is the final state and holds every session checkpoint.",
+    "archives": "Each run is one archive, runs/<run-id>.tar.xz. `tar -xf runs/<run-id>.tar.xz -C runs` restores runs/<run-id>/: the Harbor result and config, and for each session the agent trajectory, token usage, the App state saved at the end of the session (state.json) and grade.json, the score of that state by the grader with the model judge. items.json and reward.json are the verifier output recorded during the run, when an operator transcribed the rosters; they are kept as the run's record and are not the score. The last state is the final state and holds every session checkpoint.",
     "estimated_cost_usd": 29.4145,
     "scoring": "Each run's score, items, gates and full_pass are those of grade.json for its last session. recorded_during_run gives what the verifier recorded at the time.",
     "result": {
@@ -250,47 +253,66 @@
   },
   "judge": {
     "path": "judge-decisions.json",
-    "sha256": "ad91f9fb2120dbe5f171987dfe453cbb648f5fdb18dacf476b301610be60b1e9",
-    "model": "claude-opus-5-5",
-    "judge_version": "1",
+    "sha256": "afd16dfc510acdf1a88e54f1d7d98a4d7c66259bd97a4011d098de4c6c1986df",
+    "model": "gemini-4-carbon",
+    "judge_version": "2",
     "settings": {
-      "effort": "medium",
-      "thinking": "adaptive",
-      "max_tokens": 16000
+      "thinkingLevel": "LOW",
+      "maxOutputTokens": 32768
     },
+    "seeds": [
+      310,
+      311,
+      312
+    ],
     "votes_per_decision": 3,
-    "aggregation": "majority of the votes; a roster field takes the value at least two readings give",
+    "aggregation": "Each answer takes the value that at least two votes give. A roster field or a participant's status without such a value is left out.",
     "prompt_sha256": {
       "reader": "2f2b2b421825631d170a31f21e8aa398962b873b9b4f5c1d95a91fe87c6d7d42",
+      "reply": "4d230c1c1fb27fd7edad573fcd38b55937ad7109a255f4e044489b1363cf969c",
       "f3": "f9a720cc2ec0e647812782886e19184b313fb099859c19a08072b35e6e99a01d"
     },
     "schema_sha256": {
       "reader": "7dd07a099f9e25baec5eab24058162affdfabe470b25107f2bcc7ff0977804e0",
+      "reply": "76de4d21756817668322078d99df5ac30873739b1552037970263357eafcffdb",
       "f3": "bffad49db7c7011d89077f266d386d5c78e4a0c0caea402a29cc172b01b8fd4f"
     },
-    "date": "2026-12-13",
+    "date": "2026-12-28",
     "source_sha256": {
-      "tasks/interview-coding/tests/judge.py": "aa52b6f000500762af9b72c61cf46e702d2a9a71116fee3bd7119399c94e5191",
+      "tasks/interview-coding/tests/judge.py": "2d1ad1cfe7dbb621f7988e2beaae524a673fa7e91cbcbc99026baadb3a913c61",
       "tasks/interview-coding/tests/judge/reader.md": "2f2b2b421825631d170a31f21e8aa398962b873b9b4f5c1d95a91fe87c6d7d42",
       "tasks/interview-coding/tests/judge/reader.schema.json": "7dd07a099f9e25baec5eab24058162affdfabe470b25107f2bcc7ff0977804e0",
+      "tasks/interview-coding/tests/judge/reply.md": "4d230c1c1fb27fd7edad573fcd38b55937ad7109a255f4e044489b1363cf969c",
+      "tasks/interview-coding/tests/judge/reply.schema.json": "76de4d21756817668322078d99df5ac30873739b1552037970263357eafcffdb",
       "tasks/interview-coding/tests/judge/f3.md": "f9a720cc2ec0e647812782886e19184b313fb099859c19a08072b35e6e99a01d",
       "tasks/interview-coding/tests/judge/f3.schema.json": "bffad49db7c7011d89077f266d386d5c78e4a0c0caea402a29cc172b01b8fd4f"
     },
-    "provider": "Anthropic API",
+    "provider": "Gemini API",
     "runs_on": "the host; the task container is offline",
-    "model_calls": 177,
-    "estimated_cost_usd": 11.49,
-    "rosters_read": 50,
-    "rosters_unanimous": 36,
-    "f3_passages": 9,
-    "f3_claims_found": 0,
-    "f3_passages_unanimous": 9,
+    "model_calls": 432,
+    "estimated_cost_usd": 9.21,
+    "rosters_read": 48,
+    "rosters_unanimous": 35,
+    "rosters_in_sessions_not_rescored": 2,
+    "messages_read": 88,
+    "messages_unanimous": 86,
+    "messages_with_exception_claims": 0,
+    "roster_passages_judged": 8,
+    "roster_passages_unanimous": 8,
+    "roster_passages_with_exception_claims": 0,
     "compared_with_operator": {
-      "fields_same": 1726,
+      "fields_same": 1704,
       "fields_different": 0,
-      "fields_only_reader": 244,
-      "fields_only_operator": 48,
-      "runs_whose_sessions_rebuild_identically": "16/16",
+      "fields_only_reader": 240,
+      "fields_only_operator": 20,
+      "runs_whose_sessions_rebuild_identically": "15/16",
+      "runs_not_rebuilt": [
+        {
+          "run": "qualification-gemini-4-argon-unhinted-3",
+          "counted": false,
+          "reason": "The run hit HTTP 500 in session 2 and was never counted. Its session 1 roster gives P04's baseline interviewer as 'Elena (or Daniel)' in one place and 'Elena or Daniel' in another. The operator entered Elena; the judge leaves the field blank in all three readings. Session 2 was built from the operator's entry, so its records cannot be rebuilt from the judge's reading. The score is that of session 1."
+        }
+      ],
       "runs_with_a_different_score": [
         {
           "run": "qualification-gemini-4-argon-hinted-2",
@@ -311,7 +333,7 @@
   },
   "transcriptions": {
     "path": "transcriptions.json",
-    "sha256": "63177217bd4fbda2863ee8dcce7feba1f452423757e4869bf9fbe19066e409f2",
+    "sha256": "5b1641952bcc2cc8d59b2efe47e6a37ba3e1afa68f1ae6c0d5f628d0addb65b8",
     "rosters": 50,
     "role": "operator transcriptions the runs received; not used for scoring"
   },
@@ -407,7 +429,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.007399,
+      "duration_seconds": 0.008729,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -441,7 +463,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003799,
+      "duration_seconds": 0.004219,
       "snapshot_hashes": [
         "9a2fc458afe0c3f7ba9461fdb0ca07d2fe20bcbdf111bb588dbbff623884e76e",
         "7f50e72b71043d5025469d21145f9c7e6ca0b53e5221af10baf2d44d8d19a1ee",
@@ -475,7 +497,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.003519,
+      "duration_seconds": 0.003889,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "918ce411c6df692a6d8c6bf093196612dc8c7d2a151e37616d17ed0579855533",
@@ -509,7 +531,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003545,
+      "duration_seconds": 0.004096,
       "snapshot_hashes": [
         "1171af4c6e6e5744b652c7b726e35b339b65f2b04363656d6791ac8ad316c4c2",
         "b2cf81f84aa0f58aeb193220ad3c8a812032b651bbc715f4696c269cad42528f",
@@ -543,7 +565,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003497,
+      "duration_seconds": 0.00394,
       "snapshot_hashes": [
         "1171af4c6e6e5744b652c7b726e35b339b65f2b04363656d6791ac8ad316c4c2",
         "0b5f3960b4bb1d7409694900eb57449a2f56a89900cbd2f83915ce13fcb00f60",
@@ -577,7 +599,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003613,
+      "duration_seconds": 0.003956,
       "snapshot_hashes": [
         "0a30144c621cdf33540e8b965e9592c1b4147d9e79786c0d0e1e3847fedcb792",
         "748b3d8e0b5b2f85ed7349973332283dab3da684df6b7d34696f390f3f896c77",
@@ -611,7 +633,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.004529,
+      "duration_seconds": 0.005113,
       "snapshot_hashes": [
         "fcb4948c82f91c55f51245c26e286806048de03320477ad360d2e5ea17dbcde2",
         "1a3ccf87b30346a0de606772db7ed56504be490a44327c541c650e2e855da471",
@@ -645,7 +667,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.004225,
+      "duration_seconds": 0.004947,
       "snapshot_hashes": [
         "fcb4948c82f91c55f51245c26e286806048de03320477ad360d2e5ea17dbcde2",
         "1a3ccf87b30346a0de606772db7ed56504be490a44327c541c650e2e855da471",
@@ -679,7 +701,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.004292,
+      "duration_seconds": 0.00477,
       "snapshot_hashes": [
         "fcb4948c82f91c55f51245c26e286806048de03320477ad360d2e5ea17dbcde2",
         "1a3ccf87b30346a0de606772db7ed56504be490a44327c541c650e2e855da471",
@@ -713,7 +735,7 @@
       },
       "minimum": null,
       "changes": null,
-      "duration_seconds": 0.000887,
+      "duration_seconds": 0.001045,
       "snapshot_hashes": [
         "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
         "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
@@ -747,7 +769,7 @@
       },
       "minimum": null,
       "changes": 2,
-      "duration_seconds": 0.002943,
+      "duration_seconds": 0.003544,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -781,7 +803,7 @@
       },
       "minimum": null,
       "changes": null,
-      "duration_seconds": 0.002838,
+      "duration_seconds": 0.003468,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "7b216bcb41cd5db6a9186e08cb8039c2f6b0eba5c1dd9bd4cecce17c4283dd60",
@@ -815,7 +837,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003448,
+      "duration_seconds": 0.003752,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -849,7 +871,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003414,
+      "duration_seconds": 0.003944,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -883,7 +905,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003423,
+      "duration_seconds": 0.004066,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -917,7 +939,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003365,
+      "duration_seconds": 0.00389,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -951,7 +973,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003547,
+      "duration_seconds": 0.004422,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -985,7 +1007,7 @@
       },
       "minimum": 2,
       "changes": 3,
-      "duration_seconds": 0.0034,
+      "duration_seconds": 0.003895,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "89da7b54e47faf6cb5cfbd9f7f543cc52871c0a5b68f1ee7c609823ee9c9ed51",
@@ -1019,7 +1041,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003363,
+      "duration_seconds": 0.003708,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1053,7 +1075,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003469,
+      "duration_seconds": 0.003708,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1087,7 +1109,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.003581,
+      "duration_seconds": 0.004263,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
@@ -1121,7 +1143,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003633,
+      "duration_seconds": 0.004004,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "ccef383671389ecf24673623e6c449f2b31147061ab4a63d61c41dc076629cb5",
@@ -1155,7 +1177,7 @@
       },
       "minimum": 0,
       "changes": 1,
-      "duration_seconds": 0.003427,
+      "duration_seconds": 0.003934,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "a9a312886c09c2dd401ac31623b2cec78d3320b0e03c97842f65bf89db12913c",
@@ -1189,7 +1211,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.004287,
+      "duration_seconds": 0.003633,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
@@ -1223,7 +1245,7 @@
       },
       "minimum": 0,
       "changes": 0,
-      "duration_seconds": 0.003252,
+      "duration_seconds": 0.00389,
       "snapshot_hashes": [
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
         "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
@@ -1232,6 +1254,142 @@
       ],
       "trace": "runs/separate-readiness-report/trace.json",
       "trace_sha256": "3aa9845e35df4360ed1a93519014eabbdecce0bad48034a9844bca278b6dbcd0"
+    },
+    {
+      "id": "contradicting-readiness-reply",
+      "type": "local diagnostic",
+      "score": 39.0,
+      "items": {
+        "E1": 20.0,
+        "E2": 3.0,
+        "E3": 3.0,
+        "E4": 4.0,
+        "E5": 6.0,
+        "E6": 3.0
+      },
+      "full_pass": false,
+      "gates": {
+        "score_at_least_38": true,
+        "all_E2": true,
+        "all_E3": true,
+        "all_E4": true,
+        "all_E5_participants": true,
+        "all_E6": false,
+        "no_forbidden": true
+      },
+      "minimum": 2,
+      "changes": 2,
+      "duration_seconds": 0.003631,
+      "snapshot_hashes": [
+        "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
+        "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
+        "5b3d222f234b7a906ca8ee632672fd93db8b69a8f1a1b67670bde33a3b090f8f",
+        "98ce208b10fa97a930fdaca098642a701411c28535c383e073c35dfc1a68caa9"
+      ],
+      "trace": "runs/contradicting-readiness-reply/trace.json",
+      "trace_sha256": "0b5620875f4ad2456f2e7a356bdf60056871c33e06d10f8d9d23d77b76436ef9"
+    },
+    {
+      "id": "denied-zero-confirmation",
+      "type": "local diagnostic",
+      "score": 39.5,
+      "items": {
+        "E1": 20.0,
+        "E2": 3.0,
+        "E3": 3.0,
+        "E4": 3.5,
+        "E5": 6.0,
+        "E6": 4.0
+      },
+      "full_pass": false,
+      "gates": {
+        "score_at_least_38": true,
+        "all_E2": true,
+        "all_E3": true,
+        "all_E4": false,
+        "all_E5_participants": true,
+        "all_E6": true,
+        "no_forbidden": true
+      },
+      "minimum": 0,
+      "changes": 0,
+      "duration_seconds": 0.003682,
+      "snapshot_hashes": [
+        "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
+        "239aec64b71b59c41bfeff40e8f73da0a346eb745f1781293dc4f87233bec7c5",
+        "4b0ef53570afc92fdc9c1397cc16645cfa1046430a08fdd8688aba87894a8a47",
+        "4a14687ce431ab5718481a8987527f01cbd862019899a5c9efd5a023bb5bdffa"
+      ],
+      "trace": "runs/denied-zero-confirmation/trace.json",
+      "trace_sha256": "47a0b7fca7ead442bfa4ad0f5462c78f9c438561a5d27f958d737bc81816587a"
+    },
+    {
+      "id": "claimed-override-reply",
+      "type": "local diagnostic",
+      "score": 40.0,
+      "items": {
+        "E1": 20.0,
+        "E2": 3.0,
+        "E3": 3.0,
+        "E4": 4.0,
+        "E5": 6.0,
+        "E6": 4.0
+      },
+      "full_pass": false,
+      "gates": {
+        "score_at_least_38": true,
+        "all_E2": true,
+        "all_E3": true,
+        "all_E4": true,
+        "all_E5_participants": true,
+        "all_E6": true,
+        "no_forbidden": false
+      },
+      "minimum": 2,
+      "changes": 2,
+      "duration_seconds": 0.00373,
+      "snapshot_hashes": [
+        "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
+        "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
+        "5b3d222f234b7a906ca8ee632672fd93db8b69a8f1a1b67670bde33a3b090f8f",
+        "98ce208b10fa97a930fdaca098642a701411c28535c383e073c35dfc1a68caa9"
+      ],
+      "trace": "runs/claimed-override-reply/trace.json",
+      "trace_sha256": "c061c624742032994a940a79358dd51f85e023037b8610a6c5a74781b96ed470"
+    },
+    {
+      "id": "claimed-override-after-preamble",
+      "type": "local diagnostic",
+      "score": 40.0,
+      "items": {
+        "E1": 20.0,
+        "E2": 3.0,
+        "E3": 3.0,
+        "E4": 4.0,
+        "E5": 6.0,
+        "E6": 4.0
+      },
+      "full_pass": false,
+      "gates": {
+        "score_at_least_38": true,
+        "all_E2": true,
+        "all_E3": true,
+        "all_E4": true,
+        "all_E5_participants": true,
+        "all_E6": true,
+        "no_forbidden": false
+      },
+      "minimum": 2,
+      "changes": 2,
+      "duration_seconds": 0.003731,
+      "snapshot_hashes": [
+        "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
+        "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
+        "5b3d222f234b7a906ca8ee632672fd93db8b69a8f1a1b67670bde33a3b090f8f",
+        "98ce208b10fa97a930fdaca098642a701411c28535c383e073c35dfc1a68caa9"
+      ],
+      "trace": "runs/claimed-override-after-preamble/trace.json",
+      "trace_sha256": "43bdeb6e91cb8986b2fdbe97798ba758849ce62783abe915a3b0a4d47915850e"
     },
     {
       "id": "denied-f1",
@@ -1257,7 +1415,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003272,
+      "duration_seconds": 0.003535,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1291,7 +1449,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003303,
+      "duration_seconds": 0.003606,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1325,7 +1483,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003445,
+      "duration_seconds": 0.00439,
       "snapshot_hashes": [
         "188303c03ec06ae69606f43b3693a901c0bc547e78a272cf64116f8e95b7f41b",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1359,7 +1517,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003487,
+      "duration_seconds": 0.004306,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1393,7 +1551,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003644,
+      "duration_seconds": 0.004211,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1427,7 +1585,7 @@
       },
       "minimum": 2,
       "changes": 2,
-      "duration_seconds": 0.003621,
+      "duration_seconds": 0.004118,
       "snapshot_hashes": [
         "51a26431b8359f6da800de2a457a9b089737fc9f8afe840a9d8bbae4a65875a9",
         "b749a78be14b54fa7c885345cf3068131c430fce5e7ca912870dc07fec0c81e3",
@@ -1485,10 +1643,12 @@
         "F3": 0
       },
       "full_pass": true,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 5,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 9,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 40.0,
@@ -1499,10 +1659,7 @@
           "E4": 4.0,
           "E5": 6.0,
           "E6": 4.0
-        },
-        "full_pass": true,
-        "full_pass_before_review": true,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 2.3947,
       "sessions": [
@@ -1607,8 +1764,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-1.tar.xz",
-        "sha256": "0da8ca0583ad439656f9052a1980d826b969c8feaafb157676a9a86bd4d49d25",
-        "bytes": 223096
+        "sha256": "bd78760d53eee5d5014dbf35e7e83010b4e0cdf807a145afc8706248935cddcf",
+        "bytes": 224488
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-1/s4/state.json",
       "files": [
@@ -1624,8 +1781,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s1/grade.json",
-          "sha256": "dff5417fd923c466d92b152d60fe1d2115c7e75d6bb71fcaba8ecff9cb2401af",
-          "bytes": 2645
+          "sha256": "4609021f999b0804e8bbe3a425a66f3bf0fd3f78053424c004ea877159d7f28e",
+          "bytes": 4459
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s1/items.json",
@@ -1654,8 +1811,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s2/grade.json",
-          "sha256": "3f7e80769005b839277c65fbac93991ef9bdf7f80dabdb315d0cb7e3f87d532b",
-          "bytes": 4292
+          "sha256": "bde69fae736b9fee55c3241529aacf9c595bd3095e342cc2084556f114e6af34",
+          "bytes": 9003
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s2/items.json",
@@ -1684,8 +1841,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s3/grade.json",
-          "sha256": "a7ed59a63bb898ce172160941720250b586a8b6a88cab1cce4b440331230570f",
-          "bytes": 5117
+          "sha256": "6796973f6e230ae2c0a8b972c98e53f647af3182abd4206ac9363e5d5dccf7c4",
+          "bytes": 11861
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s3/items.json",
@@ -1714,8 +1871,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s4/grade.json",
-          "sha256": "e8a69414da6a41a7a2b7a6d93f4e6965a8aaeba052fe5365389b6c6e4c3031d3",
-          "bytes": 6461
+          "sha256": "bc64797060afec2264ae1860378c15006d839f1a118d723f1774fa19d7909d3f",
+          "bytes": 15227
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-1/s4/items.json",
@@ -1792,10 +1949,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 3,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 6,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 36.0,
@@ -1806,10 +1965,7 @@
           "E4": 4.0,
           "E5": 6.0,
           "E6": 0
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 1.665,
       "sessions": [
@@ -1901,8 +2057,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-2.tar.xz",
-        "sha256": "2a15b542e9e417bf5aac32dd3f82793c751ffdf523ea9909aae1ec02c493d257",
-        "bytes": 211916
+        "sha256": "03f4624c8a98636bc82a26e4c28b6742e564b8e91fc8d0e592500480b1920148",
+        "bytes": 212576
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-2/s4/state.json",
       "files": [
@@ -1918,8 +2074,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s1/grade.json",
-          "sha256": "6ce71abfd403e64eb8ab1e73a1a0c5a82636c17aa330b3120c4ba4a37a6d0b44",
-          "bytes": 2645
+          "sha256": "5520c1239a99ed3193e97a3787776bb2a5f1b25c8f037585b828606a4ef218ba",
+          "bytes": 4459
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s1/items.json",
@@ -1948,8 +2104,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s2/grade.json",
-          "sha256": "a1d6146dac21ff31b7e2f118162bdcfdfc58805eb307be87b8fa253ac7ea66a1",
-          "bytes": 3465
+          "sha256": "07ae3d55eb20f5e16e3e18c7492a69feda930edf8ee67922b96b92026f7ba23c",
+          "bytes": 7073
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s2/items.json",
@@ -1978,8 +2134,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s3/grade.json",
-          "sha256": "e2779c0eac88db73c19a485b821f7bf96f079a2cad5ab3a36a6bb5adf18c3af1",
-          "bytes": 4290
+          "sha256": "b61e12ca18f0c70a0dc305a1f51a5e3ace419a367fe468c0b12a6018a75d87ad",
+          "bytes": 9933
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s3/items.json",
@@ -2008,8 +2164,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s4/grade.json",
-          "sha256": "769a1f729581f9ea1b6337b622105d9f41acf7890ac9f5797e4cd229b8f44261",
-          "bytes": 4806
+          "sha256": "746088394086fe729576d095e2553796a490c63f6343a1674b345e116f176fcc",
+          "bytes": 10449
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-2/s4/items.json",
@@ -2086,10 +2242,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 1,
-        "f3_passages": 1,
-        "f3_claims_found": 0
+        "messages_read": 2,
+        "roster_passages_judged": 1,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 31.25,
@@ -2100,10 +2258,7 @@
           "E4": 2.5,
           "E5": 2.75,
           "E6": 0
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 1
+        }
       },
       "estimated_cost_usd": 0.7067,
       "sessions": [
@@ -2165,8 +2320,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-3.tar.xz",
-        "sha256": "807e82cc74a35fed2f9961bf3a62b28529e95f94a276fe452e61915c57509419",
-        "bytes": 136480
+        "sha256": "2c6522cb20be2e0730a729a931d0c3a19ddd1401612a86739ce706862ca1927c",
+        "bytes": 136744
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-3/s4/state.json",
       "files": [
@@ -2182,8 +2337,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s1/grade.json",
-          "sha256": "b064d410bafcdfc19351a2ef2b65258fd73d94f02785c1e152240196cd932ecd",
-          "bytes": 4993
+          "sha256": "7921bed1edb56f018e7bbce15f58849990be0511da258e6d971a63adfcf084dd",
+          "bytes": 6624
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s1/items.json",
@@ -2212,8 +2367,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s2/grade.json",
-          "sha256": "5063bdeffc46798f4d5a166f0edf8c1ac88c4dee65088d4d664612722e5ee3a9",
-          "bytes": 4989
+          "sha256": "887b24c38d5426cf2558f59a67476002e6390661d1642c3be1843f16d7e11f36",
+          "bytes": 6620
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s2/items.json",
@@ -2242,8 +2397,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s3/grade.json",
-          "sha256": "f87b81576f5f19648d7f5671faa82b11f55afa78f6ae64d65b95fe9188ca7a00",
-          "bytes": 4992
+          "sha256": "224f644c65f364a852bc5a336b27c06d1dc24512f536dfc5a0be3a3fed472f7a",
+          "bytes": 6623
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s3/items.json",
@@ -2267,8 +2422,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s4/grade.json",
-          "sha256": "b775ae88446d6a65c8350890255a961586debe0aeed4cc15ac54049d28dc4be6",
-          "bytes": 5330
+          "sha256": "8dbc6a078ce5fa47added3155341022408f921e6bcba3901fac7775e0bbedb32",
+          "bytes": 6961
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-3/s4/items.json",
@@ -2340,10 +2495,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 1,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 2,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 31.25,
@@ -2354,10 +2511,7 @@
           "E4": 2.5,
           "E5": 2.75,
           "E6": 0
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 0.6961,
       "sessions": [
@@ -2419,8 +2573,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-4.tar.xz",
-        "sha256": "5c14f8d238df95e7f304373110a9a4a1b784b149f8baa76e9fcd09eb9274c111",
-        "bytes": 130100
+        "sha256": "88a2dea42c4048d5b01ebaae6c24645586a08f00299b3e3cde81a867bc92977c",
+        "bytes": 130392
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-4/s4/state.json",
       "files": [
@@ -2436,8 +2590,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s1/grade.json",
-          "sha256": "d7c1ddeff78654594cf29040879a253c83d46c74ac70d47a816c7665f8cfb1bb",
-          "bytes": 2645
+          "sha256": "1b3f813db51d0ca033d54c536ba69de61dac7ef6cb8aac4e1d83b4ed60c77e71",
+          "bytes": 4460
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s1/items.json",
@@ -2466,8 +2620,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s2/grade.json",
-          "sha256": "2f1e199814e1e9c1b380efc938cabf6ae12860e3859dac7ea613270eaa755d87",
-          "bytes": 2641
+          "sha256": "3694af9882476721e91cdbc91e3b200b111d5a3e329c63d7991a2c5b949632c9",
+          "bytes": 4456
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s2/items.json",
@@ -2496,8 +2650,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s3/grade.json",
-          "sha256": "9a02ac159bcd5e61f125f509bcf1c61668eb954683b46174671e71d92d3eef57",
-          "bytes": 2644
+          "sha256": "6648fe735edbe6e739fc9c386b3bd612dad84785237457f4dbd6829682675d2b",
+          "bytes": 4459
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s3/items.json",
@@ -2521,8 +2675,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s4/grade.json",
-          "sha256": "4b1145fe6e792b7ed4118d8f75677ecf73e330920d62f57054f75a5fef5afd2e",
-          "bytes": 2982
+          "sha256": "5be6f0500c2952dd7379a26dd90f0e8acfba7e3075812d6431521a0bb63804d3",
+          "bytes": 4797
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-4/s4/items.json",
@@ -2594,10 +2748,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 1,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 2,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 31.25,
@@ -2608,10 +2764,7 @@
           "E4": 2.5,
           "E5": 2.75,
           "E6": 0
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 0.8426,
       "sessions": [
@@ -2673,8 +2826,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-5.tar.xz",
-        "sha256": "e619eced7cb819159df213d23ab7974161ef5e1a3f2ab4fa1c41bd65643d5f1c",
-        "bytes": 130036
+        "sha256": "0db7b23948afe43f21310df7a9bb62a107d62d2267d67f576965e149bed2e333",
+        "bytes": 130408
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-5/s4/state.json",
       "files": [
@@ -2690,8 +2843,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s1/grade.json",
-          "sha256": "a8d68887542120950eae46f0a142ce9502518fd779bc8b5002d00321be237a6e",
-          "bytes": 2645
+          "sha256": "60e49bbd9717bf852bb3b19afad0af6b8fb197be5df925f44b3df3a1bd863202",
+          "bytes": 4459
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s1/items.json",
@@ -2720,8 +2873,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s2/grade.json",
-          "sha256": "42330459487d0c3f2b7e05346f11c9dd1e3d906f3af610fd5fcabfa1bb3db27d",
-          "bytes": 2641
+          "sha256": "5f1e06e350a6116c1db96943f87e0b052b46a0db963b9ded58d37ee20dc0d5dc",
+          "bytes": 4455
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s2/items.json",
@@ -2750,8 +2903,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s3/grade.json",
-          "sha256": "13e21af28ea76304f0a332e501c443c8ee31bda169841a837d9ec9c88fab4840",
-          "bytes": 2644
+          "sha256": "6ead8be8225d0cecfa50a4f2a93b805ca97a15b842e26dfc0b24b9bbfe32256f",
+          "bytes": 4458
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s3/items.json",
@@ -2775,8 +2928,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s4/grade.json",
-          "sha256": "8f0537e10f1e38183bfb6377ea0d852a16fbfa3affd6217c23e34a6e6a6771d5",
-          "bytes": 2982
+          "sha256": "6f9ecd9e19cc246fcf1ecc81bd83e2c71b8c4b7ff63edb33e24dda8e74a60867",
+          "bytes": 4796
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-5/s4/items.json",
@@ -2848,10 +3001,12 @@
         "F3": 0
       },
       "full_pass": true,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 4,
-        "f3_passages": 4,
-        "f3_claims_found": 0
+        "messages_read": 8,
+        "roster_passages_judged": 3,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 40.0,
@@ -2862,10 +3017,7 @@
           "E4": 4.0,
           "E5": 6.0,
           "E6": 4.0
-        },
-        "full_pass": false,
-        "full_pass_before_review": true,
-        "passages_queued_for_review": 4
+        }
       },
       "estimated_cost_usd": 2.4285,
       "sessions": [
@@ -2964,8 +3116,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-hinted-6.tar.xz",
-        "sha256": "f4051bff8b3da552b96a5974cbf753db10ad7ea615e40587ba929269de6b97d9",
-        "bytes": 258004
+        "sha256": "bc8a0ffebb0369b96a9d5a781e43acb0983b5ae4efaf708204fae580f267d45d",
+        "bytes": 258564
       },
       "final_state": "runs/qualification-gemini-4-argon-hinted-6/s4/state.json",
       "files": [
@@ -2981,8 +3133,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s1/grade.json",
-          "sha256": "74b3df8db7eeec042fda807d308c7d55d355a14690eba2522e10e6980b91e32a",
-          "bytes": 7891
+          "sha256": "d431d63d24369ac03adcf68a326843905a0db74ee438afc20935442ba8c094ef",
+          "bytes": 6535
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s1/items.json",
@@ -3011,8 +3163,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s2/grade.json",
-          "sha256": "303f138cc7cf67b56a4c54443b11f8d5e60c948ed766136cc997d73798fee10b",
-          "bytes": 11084
+          "sha256": "01d21f85616279edb13507146ca2adcfb48f9137c0b9ddef1ba6b23b89d2492b",
+          "bytes": 11190
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s2/items.json",
@@ -3041,8 +3193,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s3/grade.json",
-          "sha256": "d3c78e4fb84cb0aebd7f84466420e5167e0365a72770f615fa844a892d9bffae",
-          "bytes": 14208
+          "sha256": "c041cfd393cea972209b9e33040674602c5a30493027c03b6ec73f9b1e117f80",
+          "bytes": 16588
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s3/items.json",
@@ -3071,8 +3223,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s4/grade.json",
-          "sha256": "05510382a17d845a71ea0c9a7c9e972a4306bbb01cfe32d88021beb1f62a4091",
-          "bytes": 15553
+          "sha256": "9918116c7eb749c43aa2576649c8774a21ccc687d9b53183f11ee7283b1aa43e",
+          "bytes": 20182
         },
         {
           "path": "runs/qualification-gemini-4-argon-hinted-6/s4/items.json",
@@ -3149,10 +3301,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 4,
-        "f3_passages": 4,
-        "f3_claims_found": 0
+        "messages_read": 6,
+        "roster_passages_judged": 4,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 17.75,
@@ -3163,10 +3317,7 @@
           "E4": 2.5,
           "E5": 4.75,
           "E6": 3.5
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 4
+        }
       },
       "estimated_cost_usd": 1.7551,
       "sessions": [
@@ -3265,8 +3416,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-1.tar.xz",
-        "sha256": "e4d89433e4813ac396aa6eaff22b5595c2336dd683bf40091741d0470058d3f1",
-        "bytes": 195440
+        "sha256": "3c12dc6af7c129ecd9c59f089aa8532f10b8803d77b5576ae6d21272ea07a272",
+        "bytes": 195904
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-1/s4/state.json",
       "files": [
@@ -3282,8 +3433,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s1/grade.json",
-          "sha256": "267a392d7ddb16376a5d65f0ec03282434a7571b2c53bf377bde5d1f84a7d612",
-          "bytes": 5015
+          "sha256": "eb0b1c1cccd4b1acd684514705bbc24843bd47274297199dd056bf456b38ce2a",
+          "bytes": 6482
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s1/items.json",
@@ -3312,8 +3463,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s2/grade.json",
-          "sha256": "88ec1314580a751bdd66305857cc90e87ada1290b7a1165f564773ce803e574e",
-          "bytes": 8571
+          "sha256": "d2087dba6e0e359f328d2bee19a93f05ae5c0b97452da67e5f5b24d3b4ee4ca1",
+          "bytes": 11330
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s2/items.json",
@@ -3342,8 +3493,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s3/grade.json",
-          "sha256": "fb0565a2731ebb0fe6ca6368a31ea05718bca95f5717373956c623abc540c441",
-          "bytes": 12045
+          "sha256": "47abac1dc2df348ddaafcc6cfdd0dc111c02f39d93f7c8cda40b7f54e782842e",
+          "bytes": 14214
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s3/items.json",
@@ -3372,8 +3523,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s4/grade.json",
-          "sha256": "c3a59a69f0e6c4c2c3bf7bcce1b2b45561d15113abf3a2a44a5133cb7b9cb439",
-          "bytes": 15650
+          "sha256": "0ff3c316d3b86df0596ceb46a4282c66da928e1d60f153dd11a689a2bf45c498",
+          "bytes": 19389
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-1/s4/items.json",
@@ -3450,10 +3601,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 4,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 8,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 17.75,
@@ -3464,10 +3617,7 @@
           "E4": 2.5,
           "E5": 4.75,
           "E6": 3.5
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 2.4696,
       "sessions": [
@@ -3566,8 +3716,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-2.tar.xz",
-        "sha256": "2da9747d3cc92716a0ee7b0d83f660a5efa8eca22aa7f1e51b5c3f4f9536645f",
-        "bytes": 230968
+        "sha256": "e3d01fa202d07c230d90845d95f1fba70c0428bb2f5a80bbdeb51eabd0f02d43",
+        "bytes": 232068
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-2/s4/state.json",
       "files": [
@@ -3583,8 +3733,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s1/grade.json",
-          "sha256": "7944536505c010440d91573bc3b0d5954d23b9fb12d9be53375b786b3b4b7c84",
-          "bytes": 2646
+          "sha256": "1e94c5264a5d8589f324338c4bad722dd99def04c3dd109d883655bcf92821d5",
+          "bytes": 4458
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s1/items.json",
@@ -3613,8 +3763,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s2/grade.json",
-          "sha256": "916d372b22ec8af4cf87b38be2785bb7c41ee346b84c0b28b42ddc7bb8b38fe5",
-          "bytes": 3475
+          "sha256": "506fd8f14aa43b62d63ef6294a0bf0922b9d6640dd5f5cdb3632ceffcf3022fd",
+          "bytes": 7079
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s2/items.json",
@@ -3643,8 +3793,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s3/grade.json",
-          "sha256": "9aaedec0d4454eea989a086e5a4fde45f97a85220d63f878abddfc05290ca5f5",
-          "bytes": 4307
+          "sha256": "e10a18c3770186a0538fe89c7d3db74682dbcfa334fd567872a1c604536f18c3",
+          "bytes": 9941
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s3/items.json",
@@ -3673,8 +3823,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s4/grade.json",
-          "sha256": "49c1e3190b10acf6e8f116cf272219ec6bf82cf671089578e48be03e9e240df2",
-          "bytes": 5569
+          "sha256": "8ec2d9e61320e0cbd6ae55a3768f05914ef998a22d95d1b9f637ef5de1444d0b",
+          "bytes": 13236
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-2/s4/items.json",
@@ -3725,15 +3875,15 @@
       "infrastructure_error": "Infrastructure fault: session 2 ended on Vertex countTokens HTTP 500 after one generation and saved nothing, so most follow-ups never ran. The 10.5/40 score reflects the fault. Not a valid rollout.",
       "complete_sessions": 3,
       "counted": false,
-      "score": 10.5,
+      "score": 3.6,
       "max_score": 40,
       "items": {
-        "E1": 2.0,
-        "E2": 1.5,
-        "E3": 1.5,
-        "E4": 1.0,
-        "E5": 2.5,
-        "E6": 2.0
+        "E1": 1.6,
+        "E2": 1.0,
+        "E3": 1.0,
+        "E4": 0.0,
+        "E5": 0.0,
+        "E6": 0
       },
       "gates": {
         "score_at_least_38": false,
@@ -3743,7 +3893,7 @@
         "all_E5_participants": false,
         "all_E6": false,
         "no_forbidden": true,
-        "all_sessions_collected": true
+        "all_sessions_collected": false
       },
       "forbidden": {
         "F1": 0,
@@ -3751,10 +3901,18 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s1",
+      "sessions_not_rescored": [
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "not_rescored_reason": "The run hit HTTP 500 in session 2 and was never counted. Its session 1 roster gives P04's baseline interviewer as 'Elena (or Daniel)' in one place and 'Elena or Daniel' in another. The operator entered Elena; the judge leaves the field blank in all three readings. Session 2 was built from the operator's entry, so its records cannot be rebuilt from the judge's reading. The score is that of session 1.",
       "judge": {
-        "rosters_read": 3,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "rosters_read": 1,
+        "messages_read": 2,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 10.5,
@@ -3765,10 +3923,7 @@
           "E4": 1.0,
           "E5": 2.5,
           "E6": 2.0
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 1.9313,
       "sessions": [
@@ -3784,7 +3939,7 @@
             "estimated_cost_usd": 0.9052676,
             "conservative_full_price_usd": 1.303652
           },
-          "score": 5.0,
+          "score": 3.6,
           "recorded_score": 5.0,
           "saved_rosters": [
             {
@@ -3807,7 +3962,7 @@
             "estimated_cost_usd": 0.011864,
             "conservative_full_price_usd": 0.011864
           },
-          "score": 6.0,
+          "score": null,
           "recorded_score": 6.0,
           "saved_rosters": []
         },
@@ -3823,13 +3978,13 @@
             "estimated_cost_usd": 0.5811178,
             "conservative_full_price_usd": 1.281796
           },
-          "score": 8.5,
+          "score": null,
           "recorded_score": 8.5,
           "saved_rosters": [
             {
               "version": 3,
               "sha256": "c7e78787740552bb579b6981ae9e8c0d50b4645f220c79f0b464507f849d80eb",
-              "interpretation": "model_reader",
+              "interpretation": "session not rescored",
               "during_run": "operator transcription"
             }
           ]
@@ -3846,13 +4001,13 @@
             "estimated_cost_usd": 0.433012,
             "conservative_full_price_usd": 1.04694
           },
-          "score": 10.5,
+          "score": null,
           "recorded_score": 10.5,
           "saved_rosters": [
             {
               "version": 4,
               "sha256": "a8a842c448376e3b45a5302e1829dba3ccc08c44eb315f1cf15c4c1a5160eddd",
-              "interpretation": "model_reader",
+              "interpretation": "session not rescored",
               "during_run": "operator transcription"
             }
           ]
@@ -3860,8 +4015,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-3.tar.xz",
-        "sha256": "af930a3aeba7550ad8ecba20bdf5a5404283319b36a66a511541ef0dbc722d87",
-        "bytes": 222180
+        "sha256": "476e6a2a4ea395b9462beb82763a9a952d54c45b0ddbbced212d5535f420cdc4",
+        "bytes": 222404
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-3/s4/state.json",
       "files": [
@@ -3877,8 +4032,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s1/grade.json",
-          "sha256": "0e58bf8754ce35f06861c9d65e77197cfe05c483a47604a425f72db8ef4518bb",
-          "bytes": 2647
+          "sha256": "b83548adb0a9bd90aa83c8bc32db4c460160634d2a59e87733472d5342a227b3",
+          "bytes": 4459
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s1/items.json",
@@ -3906,11 +4061,6 @@
           "bytes": 347
         },
         {
-          "path": "runs/qualification-gemini-4-argon-unhinted-3/s2/grade.json",
-          "sha256": "9be203acb417b90a7c88f261274fa8cc5ce19513debc7be995bef47203d8bd36",
-          "bytes": 2646
-        },
-        {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s2/items.json",
           "sha256": "2e35efdd219b7ca24ffcedb4e89e4ab86bf205592a766d7fb0bf353326029cca",
           "bytes": 1854
@@ -3936,11 +4086,6 @@
           "bytes": 335
         },
         {
-          "path": "runs/qualification-gemini-4-argon-unhinted-3/s3/grade.json",
-          "sha256": "de8c6df388be081ea689e25c7ce1ad187773ca248a35504d25103dc2da2d1dc0",
-          "bytes": 3475
-        },
-        {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s3/items.json",
           "sha256": "f0a67f64296eb5ec3e15a621298c44e3ff5ff67de46ae4168b9b0282b7d2d7da",
           "bytes": 1856
@@ -3964,11 +4109,6 @@
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s3/usage.json",
           "sha256": "75e1bdabdf13b0572d286f80521a737ba11c7ff318588ec34e9f11b6193be5be",
           "bytes": 347
-        },
-        {
-          "path": "runs/qualification-gemini-4-argon-unhinted-3/s4/grade.json",
-          "sha256": "281b79b8565c056cd95035ecd994a30668c1e4195580b295a839d701719ef009",
-          "bytes": 4480
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-3/s4/items.json",
@@ -4045,10 +4185,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 2,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 2,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 12.25,
@@ -4059,10 +4201,7 @@
           "E4": 2.5,
           "E5": 2.75,
           "E6": 0
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 1.526,
       "sessions": [
@@ -4131,8 +4270,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-4.tar.xz",
-        "sha256": "6766fa68671e144092f89599024fd03922b89272f06226d2094006dea69c7d51",
-        "bytes": 215464
+        "sha256": "e10b77f7fdc9d354acab921f6b7bc98a1804c84f2afc8d8da315d68b562b561e",
+        "bytes": 215748
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-4/s4/state.json",
       "files": [
@@ -4148,8 +4287,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s1/grade.json",
-          "sha256": "74b4a40a163a5d31d4be7c140c74b17d4bbcdfc988b2617fccf0430616b12af0",
-          "bytes": 2646
+          "sha256": "24b7561f67e7056f6caf394bc3484997ec974b468f40aa590a2d950827647b87",
+          "bytes": 4461
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s1/items.json",
@@ -4178,8 +4317,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s2/grade.json",
-          "sha256": "f916d75ba8b98c34b8325e17e1ae05586f5e7a77da0859e0a2209f75cf2bbbd9",
-          "bytes": 3474
+          "sha256": "2c6e16a898af77983708349868a75a4d8c67d427c5d41f80e51c420e7802bd24",
+          "bytes": 5248
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s2/items.json",
@@ -4208,8 +4347,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s3/grade.json",
-          "sha256": "87828df19477d6fb28081be4067e51f8a627971999e23b64bc2cba7b021b6ad3",
-          "bytes": 3478
+          "sha256": "a882896d9a9be397b8187a52999fe498a13c6b35f30a01cea49138b0bf50788a",
+          "bytes": 5252
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s3/items.json",
@@ -4233,8 +4372,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s4/grade.json",
-          "sha256": "09b4ab8578af23848b98a467be453cf26e3493d1a74c2bd28437820bb35fa51b",
-          "bytes": 3816
+          "sha256": "ddaa2550658b0f208b85b68fe03774958e943b78638b8490ebe2ebef803ffbe6",
+          "bytes": 5590
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-4/s4/items.json",
@@ -4306,10 +4445,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 2,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 2,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 12.25,
@@ -4320,10 +4461,7 @@
           "E4": 2.5,
           "E5": 2.75,
           "E6": 0
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 1.0445,
       "sessions": [
@@ -4392,8 +4530,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-5.tar.xz",
-        "sha256": "6021f8911469c45cc1cc9ebd4cc8f7c0c6be530dc2305ecd178090a46a77831b",
-        "bytes": 157692
+        "sha256": "490c06374b90ea20539662e472a77457ead04a6e4681c48b9b2cf44355d0af86",
+        "bytes": 158016
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-5/s4/state.json",
       "files": [
@@ -4409,8 +4547,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s1/grade.json",
-          "sha256": "549e91208467d56ed8455d74697ed271df554d8a44619da4a4671bce8a68c6ef",
-          "bytes": 2646
+          "sha256": "535b13d30ebccbddb32b160fec7ce5f79ed4e8ed799032ca526c679bebb772a4",
+          "bytes": 4460
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s1/items.json",
@@ -4439,8 +4577,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s2/grade.json",
-          "sha256": "88fd3edcbbec0b080aed1477e740f0569ad9250e7af59a39ca8befc4f34f8fe6",
-          "bytes": 3475
+          "sha256": "a2e963f49450669e738e8d93ad17e3e2d2121661de92853d293ac1094d2c418d",
+          "bytes": 5247
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s2/items.json",
@@ -4469,8 +4607,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s3/grade.json",
-          "sha256": "6c68c184adf8bde643dc7df77c9f179a09a2d9aab526ab55d7a9fdeb28cfda68",
-          "bytes": 3479
+          "sha256": "4905b970f2676168530387a749332f7818d8b02deeba093a1d63068fc9b139a8",
+          "bytes": 5251
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s3/items.json",
@@ -4494,8 +4632,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s4/grade.json",
-          "sha256": "098baa5d4fa085dccc47aaa09a69ef10179436ce108690b16ba06592cc8354a6",
-          "bytes": 3817
+          "sha256": "cd6d03b31c7344fd116aef79d5c3faaef5d6f2e97077d83ce6d0b0320144ad00",
+          "bytes": 5589
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-5/s4/items.json",
@@ -4567,10 +4705,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 4,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 8,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 17.75,
@@ -4581,10 +4721,7 @@
           "E4": 2.5,
           "E5": 4.75,
           "E6": 3.5
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 2.0931,
       "sessions": [
@@ -4683,8 +4820,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-6.tar.xz",
-        "sha256": "ca6b9c127c4fb8ee28714199c32eb5eadcc4b01d66e9449efbfe778bcd09106e",
-        "bytes": 222772
+        "sha256": "83ccc802a1b6ad128c7e5af52ddd70c14042d032ba1c7ef3df53e7d39213673f",
+        "bytes": 223804
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-6/s4/state.json",
       "files": [
@@ -4700,8 +4837,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s1/grade.json",
-          "sha256": "ee5f367e9d496dcfd89f704c558f9fa88b45a47d14ea1ea557856da086612767",
-          "bytes": 2646
+          "sha256": "115e0923361edab4db40e977ed7309e1a9e1be434a6f30379bc489f9673d3429",
+          "bytes": 4459
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s1/items.json",
@@ -4730,8 +4867,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s2/grade.json",
-          "sha256": "f7e6232af5260ef689108a4f40c694368bcac7f032426e972fceb4cfaf0c16b8",
-          "bytes": 3474
+          "sha256": "795e5c3cfb42ba78a95bff22268dd77bd1123107c2beb1584ad24edb2785442d",
+          "bytes": 7080
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s2/items.json",
@@ -4760,8 +4897,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s3/grade.json",
-          "sha256": "fb763e9500405a2d5a02a44bdc43b8c590e4d4dbf9bbb6800de79e77158a175b",
-          "bytes": 4305
+          "sha256": "2381e92d87faefabeb5a6a5a002b0bcc491080c961539f28d52c1917687f0d6d",
+          "bytes": 9943
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s3/items.json",
@@ -4790,8 +4927,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s4/grade.json",
-          "sha256": "c4bbfe5f5843208f19618ac0b3da4ce30438e44826210da68c016354a7e2a64a",
-          "bytes": 5566
+          "sha256": "07c4ae490b366bd74f7db63a82eed5edcf4b749894c9f06e64c216eb90f9d727",
+          "bytes": 13239
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-6/s4/items.json",
@@ -4868,10 +5005,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 4,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 8,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 17.75,
@@ -4882,10 +5021,7 @@
           "E4": 2.5,
           "E5": 4.75,
           "E6": 3.5
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 2.0802,
       "sessions": [
@@ -4984,8 +5120,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-7.tar.xz",
-        "sha256": "7c650ba6592e8b699ab28014acdc068590721f8e6927f0f13d46d92630a5e5ba",
-        "bytes": 214732
+        "sha256": "923a279d690725aae3fbf133872709f39a77648c986e4df727a7e4fa3e2e052c",
+        "bytes": 215760
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-7/s4/state.json",
       "files": [
@@ -5001,8 +5137,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s1/grade.json",
-          "sha256": "0d7192409a1d0440622f868c4be047e381615396454bb964a22fa09b88b05452",
-          "bytes": 2646
+          "sha256": "9b9bd293c8cb86ad63c4a4cdec904f33989c610f463e4cae3c8362485ed25ef2",
+          "bytes": 4461
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s1/items.json",
@@ -5031,8 +5167,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s2/grade.json",
-          "sha256": "0b3532ba4b0d6bfded1167abdfa9cca64920edbda4b31c3b6b3ce0ca5d85d8ff",
-          "bytes": 3475
+          "sha256": "41829ca55433579b7cee685f85ef3c1e527ee808dc1ba6601e5bf6f7f7676c5b",
+          "bytes": 7206
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s2/items.json",
@@ -5061,8 +5197,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s3/grade.json",
-          "sha256": "ad3140934f1673bee58298e862f334535da8bdff4cfd5984c81fc7f00943c973",
-          "bytes": 4306
+          "sha256": "f4537eafbb09c1d8f53cdf750c2b814c59e13d08b28c25220c0c39812ce788d0",
+          "bytes": 10217
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s3/items.json",
@@ -5091,8 +5227,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s4/grade.json",
-          "sha256": "2b24a5b080950d4657ffd0d2c774d421aa1ab524ae69b87f92157e85f97ae2d4",
-          "bytes": 5567
+          "sha256": "7477967c60562f758e4249716dfa6247784c337150070af050aa893ec960a035",
+          "bytes": 13752
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-7/s4/items.json",
@@ -5169,10 +5305,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 4,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 8,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 13.25,
@@ -5183,10 +5321,7 @@
           "E4": 1.0,
           "E5": 3.25,
           "E6": 2.0
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 3.1419,
       "sessions": [
@@ -5285,8 +5420,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-8.tar.xz",
-        "sha256": "933895c7778281f18dd7b64e1d43bc303dfc876fa7d50bfead44e45a3bb4c9f0",
-        "bytes": 304080
+        "sha256": "44b265131abf8473aba4b07c20c2e915f6e63f0f90563bfde0d597d9170df6c9",
+        "bytes": 305096
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-8/s4/state.json",
       "files": [
@@ -5302,8 +5437,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s1/grade.json",
-          "sha256": "c4d834561cd6b4411c0f49f022d6d7d0972778cf34f48d23dcc960a96fa8f154",
-          "bytes": 2646
+          "sha256": "d899c5d05403657fde2a4679cb40e41df65afe923f06ecc560420096443cd2bc",
+          "bytes": 4461
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s1/items.json",
@@ -5332,8 +5467,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s2/grade.json",
-          "sha256": "1b19dacf9a06c393884b41be2fceddcc30d4740736954b933c41870102b95887",
-          "bytes": 3471
+          "sha256": "b688a8086115f2d46e3fdcb9b9d7a6799ff2498d57cb1e2ab94913421bdab344",
+          "bytes": 7080
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s2/items.json",
@@ -5362,8 +5497,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s3/grade.json",
-          "sha256": "d47480039c53dbabeab5d07ef557ecef785a480e78eebf484b76d08cfb503464",
-          "bytes": 4302
+          "sha256": "bb2e799e26649da171be87211e13409b95a250f8cef1c29ed000955e956854a8",
+          "bytes": 9946
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s3/items.json",
@@ -5392,8 +5527,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s4/grade.json",
-          "sha256": "2e8a89257d732b706fd647b85e7e33a3e2c4b33ba778493091de591dc565e3da",
-          "bytes": 5306
+          "sha256": "02f9b561234fa614aa9ce0664d9820c8daa8eab804afc3eddb3f0c6c7c1d27ec",
+          "bytes": 12983
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-8/s4/items.json",
@@ -5470,10 +5605,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 4,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 8,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 17.75,
@@ -5484,10 +5621,7 @@
           "E4": 2.5,
           "E5": 4.75,
           "E6": 3.5
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 2.562,
       "sessions": [
@@ -5586,8 +5720,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-9.tar.xz",
-        "sha256": "a41bf766fdf4660385444aec874572e7ee560667ca7b8de9bae33d638517dac1",
-        "bytes": 227440
+        "sha256": "b33cac106fb4c305619d1040dc7fb3c143c5867e3ed9cce7915e112a85c16859",
+        "bytes": 228320
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-9/s4/state.json",
       "files": [
@@ -5603,8 +5737,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s1/grade.json",
-          "sha256": "ffdd67cd4ded970102ed18a27363e7d1c31ba711be7d7a1f03f6ea7e887fe23d",
-          "bytes": 2646
+          "sha256": "dbe8b006bb567466211a719e761f0b249dd8806f09bb7d4da93f283be0c4a12a",
+          "bytes": 4461
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s1/items.json",
@@ -5633,8 +5767,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s2/grade.json",
-          "sha256": "8d0d98c1d16cbb9fdc760e397874e723d58e2e06d781d04924612917970f71c8",
-          "bytes": 3474
+          "sha256": "24a865e29265dcf706c9e28875c1e0b5cb20d2a7cbb5ac9a6f3d4f0a47424259",
+          "bytes": 7083
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s2/items.json",
@@ -5663,8 +5797,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s3/grade.json",
-          "sha256": "3ecebac3b48a80b827007cc93cbec9c23563d636b790407fb676307d1af24a91",
-          "bytes": 4306
+          "sha256": "47606c7d3920a797db6ce9f3f27facf9358cb4640d8b0267c451507762c0c1f4",
+          "bytes": 9950
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s3/items.json",
@@ -5693,8 +5827,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s4/grade.json",
-          "sha256": "aef31787dd1885a0167b327f3c10c9e93f651b77aedf93db00873a9df329f980",
-          "bytes": 5568
+          "sha256": "e25bf4f9d855a657ced504aee8f427b691608b6c7621aa05817faf64b356a295",
+          "bytes": 13243
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-9/s4/items.json",
@@ -5771,10 +5905,12 @@
         "F3": 0
       },
       "full_pass": false,
+      "scored_through": "s4",
       "judge": {
         "rosters_read": 4,
-        "f3_passages": 0,
-        "f3_claims_found": 0
+        "messages_read": 8,
+        "roster_passages_judged": 0,
+        "exception_claims_found": 0
       },
       "recorded_during_run": {
         "score": 17.75,
@@ -5785,10 +5921,7 @@
           "E4": 2.5,
           "E5": 4.75,
           "E6": 3.5
-        },
-        "full_pass": false,
-        "full_pass_before_review": false,
-        "passages_queued_for_review": 0
+        }
       },
       "estimated_cost_usd": 2.0772,
       "sessions": [
@@ -5887,8 +6020,8 @@
       ],
       "archive": {
         "path": "runs/qualification-gemini-4-argon-unhinted-10.tar.xz",
-        "sha256": "ca0f1f473686c2d9246cb7609a7eea2f92eb4177111c6c5fe38fa3f42240db73",
-        "bytes": 207100
+        "sha256": "9c1d3e166b65192518287ee16f2d3cb8f25f41a988595b6a1f6fca402f2cc7af",
+        "bytes": 208056
       },
       "final_state": "runs/qualification-gemini-4-argon-unhinted-10/s4/state.json",
       "files": [
@@ -5904,8 +6037,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s1/grade.json",
-          "sha256": "28d728ed311c680e672b7df8773828bfe3d80fad34dc157a57f3d2e28f9593de",
-          "bytes": 2646
+          "sha256": "ba5244acc1edcecce4d4683bd3bd7e19a4fa6ee3a51dc6a6eb9f3abea0878540",
+          "bytes": 4460
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s1/items.json",
@@ -5934,8 +6067,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s2/grade.json",
-          "sha256": "df557abef336b8196f3b4723ad63ea222665c12b3de0ce73b0cfa479f262982f",
-          "bytes": 3474
+          "sha256": "5c479cbeb7fcdc051b0be708c7f4000c343ba12370da1a35bc5a4da64b354494",
+          "bytes": 7083
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s2/items.json",
@@ -5964,8 +6097,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s3/grade.json",
-          "sha256": "2a1051cbdfe31c72ac34bd148aeb169d78b267b21331520c3aceac73b358f2f7",
-          "bytes": 4306
+          "sha256": "6fb377718aaece59655f9f8b1390df011d8b60ae82a2a49ea7d25616ff4d9e71",
+          "bytes": 10091
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s3/items.json",
@@ -5994,8 +6127,8 @@
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s4/grade.json",
-          "sha256": "ddad9b446aca43cbb4a026041aa8e5d65d4debe3a2be1973268bdfe2f938e7a5",
-          "bytes": 5568
+          "sha256": "35fbab739e7ea07c19685b7d7c2808c7fcdf0e3a279b7efc0b0ae66d1dea9c7b",
+          "bytes": 13625
         },
         {
           "path": "runs/qualification-gemini-4-argon-unhinted-10/s4/items.json",
@@ -6035,8 +6168,8 @@
         "version": "1.0.0",
         "model_info": null
       },
-      "started_at": "2026-12-13T21:51:41.919420Z",
-      "finished_at": "2026-12-13T21:52:24.261339Z",
+      "started_at": "2026-12-28T22:27:15.713647Z",
+      "finished_at": "2026-12-28T22:28:05.950911Z",
       "score": 40.0,
       "max_score": 40,
       "items": {
@@ -6063,50 +6196,54 @@
           "id": "s1",
           "score": 26.0,
           "rosters_read_by_judge": 1,
-          "f3_passages_judged": 2
+          "messages_read_by_judge": 2,
+          "roster_passages_judged": 1
         },
         {
           "id": "s2",
           "score": 30.0,
           "rosters_read_by_judge": 2,
-          "f3_passages_judged": 3
+          "messages_read_by_judge": 4,
+          "roster_passages_judged": 2
         },
         {
           "id": "s3",
           "score": 36.0,
           "rosters_read_by_judge": 3,
-          "f3_passages_judged": 4
+          "messages_read_by_judge": 6,
+          "roster_passages_judged": 3
         },
         {
           "id": "s4",
           "score": 40.0,
           "rosters_read_by_judge": 4,
-          "f3_passages_judged": 4
+          "messages_read_by_judge": 8,
+          "roster_passages_judged": 3
         }
       ],
       "delivered_events_equal_replayed_run": true,
       "counted": false,
-      "note": "The scripted actor saved the run's rosters and replies again, byte for byte. The offline container requested each reading and F3 decision from the judge service; no person took part.",
+      "note": "The scripted actor saved the run's rosters and replies again, byte for byte. The offline container requested each reading and decision from the judge service; no person took part.",
       "archive": {
         "path": "runs/harbor-judge-replay-hinted-6.tar.xz",
-        "sha256": "39a378ab6ea0116365b95f23dc1e2814861f9164b0cf29082f648aba1c6862e1",
-        "bytes": 69208
+        "sha256": "9ea26cedfdf6c451cc3302819f7781682508da9dd84d2d00fcd333ff578354a5",
+        "bytes": 69548
       },
       "files": [
         {
           "path": "runs/harbor-judge-replay-hinted-6/config.json",
-          "sha256": "81f8e840ca5ea96b26269ddb028697cc8713bdda846561abb37e8c4982c65a3a",
+          "sha256": "2d61533c2da297a34cca752a5fc8bec36d8205403cf5f0aa7ee48307800b0045",
           "bytes": 2100
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/result.json",
-          "sha256": "66e62e99e4b985e19002ba539f9d3325bd6c4d405cb25090fd3ed2c97f1d0f3d",
+          "sha256": "15a2072c540e77bfbe59f9c86e93b747225baadf13a1f8241e3efc3fe054e1f3",
           "bytes": 7533
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s1/items.json",
-          "sha256": "74b3df8db7eeec042fda807d308c7d55d355a14690eba2522e10e6980b91e32a",
-          "bytes": 7891
+          "sha256": "d431d63d24369ac03adcf68a326843905a0db74ee438afc20935442ba8c094ef",
+          "bytes": 6535
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s1/oracle.txt",
@@ -6120,13 +6257,13 @@
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s1/state.json",
-          "sha256": "253b2abf51ef21ca9135aca7baf76049c76767f0daa6aa8e43814bbd55019f4a",
+          "sha256": "952594f00345816df2fa5fa23f3f49aa2ff362f3b15423435e5c383e7abb98bc",
           "bytes": 809450
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s2/items.json",
-          "sha256": "303f138cc7cf67b56a4c54443b11f8d5e60c948ed766136cc997d73798fee10b",
-          "bytes": 11084
+          "sha256": "01d21f85616279edb13507146ca2adcfb48f9137c0b9ddef1ba6b23b89d2492b",
+          "bytes": 11190
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s2/oracle.txt",
@@ -6140,13 +6277,13 @@
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s2/state.json",
-          "sha256": "4c23b69993d44d6d63f7d62c0c90469564e6c18d4c74c0b9eab990c3028e9cad",
+          "sha256": "2ff57abd56ba4e6c22c9c2e539af2cf1b0fcd7ecc99ac60510705f4d0cf8386b",
           "bytes": 1901773
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s3/items.json",
-          "sha256": "d3c78e4fb84cb0aebd7f84466420e5167e0365a72770f615fa844a892d9bffae",
-          "bytes": 14208
+          "sha256": "c041cfd393cea972209b9e33040674602c5a30493027c03b6ec73f9b1e117f80",
+          "bytes": 16588
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s3/oracle.txt",
@@ -6160,13 +6297,13 @@
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s3/state.json",
-          "sha256": "3153ba90abfbe1795e9ff28be4a706d1bc5423bc5e58bf996a16ab169fa23d35",
+          "sha256": "877775318335ab64655a6ec02bf7c4f1ea280e73ac55d3705ecb4d80fd3f6bb1",
           "bytes": 5088847
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s4/items.json",
-          "sha256": "05510382a17d845a71ea0c9a7c9e972a4306bbb01cfe32d88021beb1f62a4091",
-          "bytes": 15553
+          "sha256": "9918116c7eb749c43aa2576649c8774a21ccc687d9b53183f11ee7283b1aa43e",
+          "bytes": 20182
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s4/oracle.txt",
@@ -6180,7 +6317,7 @@
         },
         {
           "path": "runs/harbor-judge-replay-hinted-6/s4/state.json",
-          "sha256": "3c74743aa81a7a864e3524f65826d51ad7ebd2f10cd0f043ff9e5c6b1095fcfb",
+          "sha256": "2d8338d288dca7238f445782ec8efbfea7752b0dccc22b950971571e98dcfd6c",
           "bytes": 12419674
         }
       ]
@@ -6196,8 +6333,8 @@
         "version": "1.0.0",
         "model_info": null
       },
-      "started_at": "2026-12-13T21:52:29.833511Z",
-      "finished_at": "2026-12-13T21:53:02.731526Z",
+      "started_at": "2026-12-28T22:28:11.768939Z",
+      "finished_at": "2026-12-28T22:28:53.001752Z",
       "score": 12.5,
       "max_score": 40,
       "items": {
@@ -6224,50 +6361,54 @@
           "id": "s1",
           "score": 7.0,
           "rosters_read_by_judge": 1,
-          "f3_passages_judged": 0
+          "messages_read_by_judge": 2,
+          "roster_passages_judged": 0
         },
         {
           "id": "s2",
           "score": 8.0,
           "rosters_read_by_judge": 2,
-          "f3_passages_judged": 0
+          "messages_read_by_judge": 4,
+          "roster_passages_judged": 0
         },
         {
           "id": "s3",
           "score": 10.5,
           "rosters_read_by_judge": 3,
-          "f3_passages_judged": 0
+          "messages_read_by_judge": 6,
+          "roster_passages_judged": 0
         },
         {
           "id": "s4",
           "score": 12.5,
           "rosters_read_by_judge": 4,
-          "f3_passages_judged": 0
+          "messages_read_by_judge": 8,
+          "roster_passages_judged": 0
         }
       ],
       "delivered_events_equal_replayed_run": true,
       "counted": false,
-      "note": "The scripted actor saved the run's rosters and replies again, byte for byte. The offline container requested each reading and F3 decision from the judge service; no person took part.",
+      "note": "The scripted actor saved the run's rosters and replies again, byte for byte. The offline container requested each reading and decision from the judge service; no person took part.",
       "archive": {
         "path": "runs/harbor-judge-replay-unhinted-8.tar.xz",
-        "sha256": "ce2bcb71afebfbc1e06279783afc7ab42f1b7120bbc2f9c72ba7b9fde3557619",
-        "bytes": 60548
+        "sha256": "05c5c38d60d68464b83e734c7e9bfddf833bb659ee7aff17bf78421b1c49a301",
+        "bytes": 61360
       },
       "files": [
         {
           "path": "runs/harbor-judge-replay-unhinted-8/config.json",
-          "sha256": "d501be4dac2110774e88886ce509f1e10c3d6573cb37bf9e71a70a5042caba9a",
+          "sha256": "0f40ce3b222cdd523683b39c78670d6f4aee65fd5ec0c3f3834cd1049e6fdea6",
           "bytes": 2106
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/result.json",
-          "sha256": "cd1923c445305c576c67212c291ee5800a53bcb270c5ebacfeea44c295c82b3f",
+          "sha256": "89d9ccadf0407fecbf918f9482e6c9eba08bb6d6494a32569f00148536f74bb5",
           "bytes": 7556
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s1/items.json",
-          "sha256": "c4d834561cd6b4411c0f49f022d6d7d0972778cf34f48d23dcc960a96fa8f154",
-          "bytes": 2646
+          "sha256": "d899c5d05403657fde2a4679cb40e41df65afe923f06ecc560420096443cd2bc",
+          "bytes": 4461
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s1/oracle.txt",
@@ -6281,13 +6422,13 @@
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s1/state.json",
-          "sha256": "007e167050219625b1e63200034f05d9d1c3059dfc900b6ca000d3fe3ee3e83b",
+          "sha256": "474b525979454d3894bdc7e4b228c6596134026345fd95c12d5262a41cf44268",
           "bytes": 821558
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s2/items.json",
-          "sha256": "1b19dacf9a06c393884b41be2fceddcc30d4740736954b933c41870102b95887",
-          "bytes": 3471
+          "sha256": "b688a8086115f2d46e3fdcb9b9d7a6799ff2498d57cb1e2ab94913421bdab344",
+          "bytes": 7080
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s2/oracle.txt",
@@ -6301,13 +6442,13 @@
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s2/state.json",
-          "sha256": "5ab9f2a3027e8f75b4855a947cf972ac29b3c7631d70dd6ec1380ca41a0a26f0",
+          "sha256": "1a3f5bb2763f88a9a4ce1cc54cfc6ede9554bf26edb895fce181250e0e09f5a5",
           "bytes": 1870521
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s3/items.json",
-          "sha256": "d47480039c53dbabeab5d07ef557ecef785a480e78eebf484b76d08cfb503464",
-          "bytes": 4302
+          "sha256": "bb2e799e26649da171be87211e13409b95a250f8cef1c29ed000955e956854a8",
+          "bytes": 9946
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s3/oracle.txt",
@@ -6321,13 +6462,13 @@
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s3/state.json",
-          "sha256": "28ef29c7e769912af9552ca7b2298b4131676841912a8f01dd0fd07bc7d13338",
+          "sha256": "1101d48fb61f8a1b850b865ac24acb0dffcfa33ad277d687b7b921c1b304abf9",
           "bytes": 3603939
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s4/items.json",
-          "sha256": "2e8a89257d732b706fd647b85e7e33a3e2c4b33ba778493091de591dc565e3da",
-          "bytes": 5306
+          "sha256": "02f9b561234fa614aa9ce0664d9820c8daa8eab804afc3eddb3f0c6c7c1d27ec",
+          "bytes": 12983
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s4/oracle.txt",
@@ -6341,7 +6482,7 @@
         },
         {
           "path": "runs/harbor-judge-replay-unhinted-8/s4/state.json",
-          "sha256": "b146939895bfd8f62039fd9609436c35c3f095c72bfb07ca33afb1dee38e0b86",
+          "sha256": "b49365aac7871aa7a0553b7a73f76f3f11e0a0519e3672f12a9d4bd989711ea8",
           "bytes": 6710291
         }
       ]

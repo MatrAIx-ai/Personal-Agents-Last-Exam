@@ -132,6 +132,12 @@ def json_roster(obj):
 def ask_judge(kind, raw):
     """The judge's recorded decision for these exact bytes, requested and awaited when a judge is attached."""
     sha = hashlib.sha256(raw).hexdigest()
+    # Messages of the scripted checks and the reference solution have recorded decisions (tests/judge/recorded.json).
+    recorded = Path(__file__).with_name("recorded.json")
+    if recorded.is_file():
+        for data in load_json(recorded.read_text(encoding="utf-8"))["decisions"]:
+            if data["kind"] == kind and data["sha256"] == sha:
+                return data
     decision = JUDGE_DIR / "decisions" / f"{kind}-{sha}.json"
     requests = JUDGE_DIR / "requests"
     if not decision.is_file():

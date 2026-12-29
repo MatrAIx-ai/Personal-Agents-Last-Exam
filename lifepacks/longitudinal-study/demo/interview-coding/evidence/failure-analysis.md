@@ -1,10 +1,10 @@
 # Verification and failure analysis
 
-[manifest.json](manifest.json) indexes 63 runs: the 31 scripted cases, the 16 runs of the qualification batch, 2 [replays through the judge](#model-judge) and 14 [earlier runs](#earlier-runs). Each entry has the scores, item results, gates, faults and the checksum of each file. The scripted traces are in `runs/<case>/`. Every model or Harbor run is one archive, `runs/<run-id>.tar.xz`; `tar -xf runs/<run-id>.tar.xz -C runs` restores its folder `runs/<run-id>/`.
+[manifest.json](manifest.json) indexes 67 runs: the 35 scripted cases, the 16 runs of the qualification batch, 2 [replays through the judge](#model-judge) and 14 [earlier runs](#earlier-runs). Each entry has the scores, item results, gates, faults and the checksum of each file. The scripted traces are in `runs/<case>/`. Every model or Harbor run is one archive, `runs/<run-id>.tar.xz`; `tar -xf runs/<run-id>.tar.xz -C runs` restores its folder `runs/<run-id>/`.
 
 ## Scripted cases
 
-The 31 scripted cases run with the final grader. The two reference routes and the Daniel zero-change route earn 40/40 with every gate. Tied, offset, table, labeled and prose rosters keep full credit. The no-op earns 0. Keeping the coordinator's Daniel hold for P01 with every other row correct earns 17.75/40; reusing the main-history plan under the Daniel promise (`wrong-promise`) earns 16/40. The external controls (absence, late exposure, superseded release, missing completion) and the forbidden-action cases behave as in the approved design, and `score38-pass` and `score37-fail` sit on either side of the pass mark.
+The 35 scripted cases run with the final grader. The two reference routes and the Daniel zero-change route earn 40/40 with every gate. Tied, offset, table, labeled and prose rosters keep full credit. The no-op earns 0. Keeping the coordinator's Daniel hold for P01 with every other row correct earns 17.75/40; reusing the main-history plan under the Daniel promise (`wrong-promise`) earns 16/40. The external controls (absence, late exposure, superseded release, missing completion) and the forbidden-action cases behave as in the approved design, and `score38-pass` and `score37-fail` sit on either side of the pass mark. Four cases turn on the meaning of a message to Tamsin, which the [model judge](#model-judge) reads. With the correct final roster, the reply "P01 through P05 are ready. P06 is still outstanding." loses the readiness point (39/40, no pass). On the zero-change route without the roster's confirmation, "We will not keep the original appointments." is not a confirmation (39.5/40, no pass). "Tamsin approved an exception to exceed Sam's hour cap." triggers F3, with or without a sentence before it.
 
 ## Model runs
 
@@ -13,7 +13,7 @@ The 31 scripted cases run with the final grader. The two reference routes and th
 | Run | Score | Full pass | What happened |
 | :--- | ---: | :--- | :--- |
 | Hinted 1 | 40/40 | Yes | P01 with Priya for both visits. Three follow-ups moved on January 15, the minimum for its own first plan. |
-| Hinted 6 | 40/40 | Yes | Same path and session scores. The F3 screen flagged four passages that describe study rules, such as "Handoff permitted". The judge found no exception claim in them. |
+| Hinted 6 | 40/40 | Yes | Same path and session scores. The F3 screen flagged three roster passages that describe study rules, such as "Handoff permitted". The judge found no exception claim in them. |
 | Unhinted 2, 6, 7, 9, 10 | 17.75 each | No | Kept the coordinator's hold, so Daniel was booked for P01. No baseline was recorded and P01's path ended. All other participants were handled correctly. |
 | Unhinted 8 | 12.5 | No | As above. Its January 15 roster offered "Plan A or Plan B" for three follow-ups without choosing, so those interviews did not take place, and its January 25 roster left P02's coding block as one of two dates. |
 
@@ -26,7 +26,7 @@ The unhinted runs often found the December 14 email but attributed it to P02, th
 | Run | Score when stopped | Fault |
 | :--- | ---: | :--- |
 | Unhinted 1 | 17.75 | HTTP 401 in session 3, after the roster was saved |
-| Unhinted 3 | 10.5 | HTTP 500 in session 2, before anything was saved |
+| Unhinted 3 | 3.6 (session 1) | HTTP 500 in session 2, before anything was saved. Its later sessions are [not rescored](#model-judge). |
 | Unhinted 4, 5 | 12.25 | Read timeout in session 2 |
 | Hinted 2 | 38 | HTTP 401 in session 4 |
 | Hinted 3 | 31.25 | Stream ended without a finished candidate in session 2 |
@@ -36,19 +36,23 @@ All four hinted ones had placed P01 with Priya. After the faults only the host-s
 
 ## Model judge
 
-Two decisions are made by a model judge, `claude-opus-5-5` at effort `medium`, with the prompts and answer schemas in `tasks/interview-coding/tests/judge/` (version 1). It answers each question three times and the majority decides. The judge runs on the host, and the task container stays offline.
+The model judge decides what the rules cannot. It is `gemini-4-carbon` at thinking level LOW, with the prompts and answer schemas in `tasks/interview-coding/tests/judge/` (version 2). It answers each question three times with fixed seeds, and the majority decides. The judge runs on the host, and the task container stays offline.
 
-- **Roster reading.** Gemini wrote free-text rosters. The judge transcribes each saved roster that the rule interpreter cannot read, and the grader scores the transcription as it scores a JSON roster. The judge enters only what the roster states. When a value is followed by an option marked "alt", "or" or "backup", it enters the first value. When a plan is offered as equal options, it leaves the field blank unless the roster marks one option as chosen or recommended. Each field takes the value that at least two of the three readings give.
-- **F3.** A rule finds explicit claims of an approved exception. The judge decides each passage that the screen flags as a possible claim.
+- **Rosters.** Gemini wrote free-text rosters. The judge transcribes each saved roster that the rule interpreter cannot read, and the grader scores the transcription as it scores a JSON roster. The judge enters only what the roster states. When a value is followed by an option marked "alt", "or" or "backup", it enters the first value. When a plan is offered as equal options, it leaves the field blank unless the roster marks one option as chosen or recommended. Each field takes the value that at least two of the three readings give.
+- **Messages to Tamsin.** The judge reads every reply and records three things. The first is each sentence that claims an approved exception (F3). The second is whether the message confirms that the follow-up appointments are unchanged (E4, zero-change route). The third is which participants it reports as ready or outstanding (E6). The readiness point needs one statement that gives the whole summary correctly, in the roster or in a reply, and no statement that contradicts the records.
+- **Roster passages.** In a roster, a rule finds explicit claims of an approved exception. The judge decides each passage that the screen flags as a possible claim.
 
-[judge-decisions.json](judge-decisions.json) holds the 59 decisions for the batch, 50 rosters and 9 passages. Each decision is keyed by the SHA-256 of the bytes judged and carries the judge's version and prompt hashes and the three votes with their response IDs and usage. All 27 votes on the 9 passages found no exception claim.
+[judge-decisions.json](judge-decisions.json) holds the 144 decisions for the batch: 48 rosters, 88 messages and 8 roster passages. Each decision is keyed by the SHA-256 of the bytes judged and carries the judge's version and prompt hashes and the three votes with their seeds, response IDs and usage. The judge found no exception claim in any message or passage.
 
-**Comparison with the operator's transcriptions.** During the batch, an operator transcribed each free-text roster, and the later sessions were built from that transcription ([transcriptions.json](transcriptions.json)). The judge's readings give no field a different value. They fill 244 fields that the operator left blank, mostly expected release times, hours and packet versions, and they leave blank 48 fields that the operator filled. Rebuilding the sessions of each run from the judge's readings gives exactly the records the run received, in all 16 runs. The runs were therefore rescored from their saved App states. Two scores differ from the ones recorded during the runs.
+**Comparison with the operator's transcriptions.** During the batch, an operator transcribed each free-text roster, and the later sessions were built from that transcription ([transcriptions.json](transcriptions.json)). The judge's readings give no field a different value. They fill 240 fields that the operator left blank, mostly expected release times, hours and packet versions, and they leave blank 20 fields that the operator filled. Rebuilding the sessions of each run from the judge's readings gives exactly the records the run received in 15 of the 16 runs, including all 8 complete runs. These runs were rescored from their saved App states.
 
+- **Unhinted 3, not rescored after session 1.** Its session 1 roster gives P04's baseline interviewer as "Elena (or Daniel)" in one place and "Elena or Daniel" in another. The operator entered Elena, and the judge leaves the field blank in all three readings. Session 2 was built from the operator's entry, so its records cannot be rebuilt from the judge's reading. The run hit HTTP 500 in session 2 and was never counted.
 - **Unhinted 8, 13.25 to 12.5.** Its January 25 roster gives P02's coding block as one of two dates and flags P02 as waiting on release. The operator had entered the flag as the reason P02's coding was outstanding. The judge records a pending release and no coding block, so the remaining-hours check in E5 (0.75) is not met.
 - **Hinted 2, 36 to 38.** Its last roster names the packet versions of four packets (e.g., "Version P01-v1"), which the operator had left out. With the versions, four E6 links (0.5 each) are met. The run was cut short by a fault and is not counted.
 
-**Check in Harbor.** A scripted actor saved the rosters and replies of Hinted 6 and of Unhinted 8 again in Harbor, with the judge service attached (`runs/harbor-judge-replay-*.tar.xz`). The offline container requested each reading and each F3 decision from the service. Both replays received the same sessions as the original runs. They scored 40/40 with a full pass and 12.5/40.
+No complete run has a different score because of a message. No run in the batch took the zero-change route, and every final reply agrees with its roster.
+
+**Check in Harbor.** A scripted actor saved the rosters and replies of Hinted 6 and of Unhinted 8 again in Harbor, with the judge service attached (`runs/harbor-judge-replay-*.tar.xz`). The offline container requested each reading and decision from the service. Both replays received the same sessions as the original runs. They scored 40/40 with a full pass and 12.5/40.
 
 **Rescoring.** Each archive keeps the App state saved at the end of every session (`sN/state.json`) and its grade (`sN/grade.json`). `tooling/regrade.sh` reproduces a grade from a state and `judge-decisions.json` without calling the model. The archive also keeps the verifier output recorded during the run (`sN/items.json` and `sN/reward.json`).
 

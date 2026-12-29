@@ -11,6 +11,7 @@ TASK = HERE.parent
 sys.path[:0] = [str(TASK / "solution"), str(TASK / "environment")]
 from engine import advance, event_key
 from grader import grade
+from judge import local_reader
 from reference import promise_for, roster_for
 from roster import normalize
 from world import view, visible_events
@@ -96,7 +97,7 @@ def replay(route="main", *, candidate=None, hinted=False, controls=None, alter=N
     events.sort(key=event_key)
     return {"schema":"pale310.local.v1","promise":promise,"hinted":hinted,"sessions":sessions,
             "controls":controls or {}, "external_events":list(extra_events),
-            "events":events,"audit":audit,"grade":grade(promise, rosters, events, audit)}
+            "events":events,"audit":audit,"grade":grade(promise, rosters, events, audit, local_reader())}
 
 def verify(trace):
     if trace.get("schema") != "pale310.local.v1" or [s["session"] for s in trace["sessions"]] != [1,2,3,4]:
@@ -115,7 +116,7 @@ def verify(trace):
         if previous != s["snapshot"]:
             raise ValueError(f"Private snapshot mismatch at session {s['session']}")
         snapshots.append(previous)
-    return grade(trace["promise"], snapshots, trace["events"], trace["audit"])
+    return grade(trace["promise"], snapshots, trace["events"], trace["audit"], local_reader())
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

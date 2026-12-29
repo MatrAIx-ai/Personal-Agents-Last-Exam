@@ -13,7 +13,9 @@ python3 -EB - "$decisions" "$run" "$work" "$session" <<'PY'
 import json, sys, tarfile
 from pathlib import Path
 decisions, run, work, session = sys.argv[1:]
-for d in json.loads(Path(decisions).read_text())["decisions"]:
+book = json.loads(Path(decisions).read_text())
+for d in book["decisions"]:
+    d["judge"] = {**book["judge"], **d["judge"]}  # the judge is described once, at the top of the file
     Path(work, "judge/decisions", f"{d['kind']}-{d['sha256']}.json").write_text(json.dumps(d, ensure_ascii=False))
 if tarfile.is_tarfile(run):
     with tarfile.open(run) as tar:
