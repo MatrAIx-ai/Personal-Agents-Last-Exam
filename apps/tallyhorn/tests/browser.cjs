@@ -1008,21 +1008,22 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     }
     const MIA = '[data-alert="Miami Heat game_final"]', UTA = '[data-alert="Utah Jazz close_game"]';
     await step(page, 'Open Alerts (the assistant has added a Miami Heat final-score alert and a Utah Jazz close-game alert within 1 point). Click Delete on the Miami Heat alert, press Escape, then click Delete again and confirm.',
-      'The list says "within 1 point"; the dialog names the alert as the list does ("Final score alerts for the Miami Heat will stop."); Escape closes it with the focus back on Delete; after Delete the alert is gone and the focus is on the page heading, not lost.', async () => {
+      'The list says "within 1 point"; the dialog names the alert as the list does ("Final score alerts for the Miami Heat will stop."); Escape closes it with the focus back on Delete; after Delete the alert is gone and the focus is on Delete of the alert that takes its place, not lost.', async () => {
       await go(page, '#/alerts');
       const utahLine = await text(page, UTA);
       await page.click(MIA + ' [data-action=delete-alert]');
       const dialogText = await text(page, 'dialog p');
       await page.keyboard.press('Escape');
       const escaped = await page.evaluate(sel => !document.querySelector('dialog').open && document.activeElement === document.querySelector(sel + ' [data-action=delete-alert]'), MIA);
+      const next = await page.evaluate(sel => { const xs = [...document.querySelectorAll('[data-alert]')], i = xs.findIndex(x => x.matches(sel)); return (xs[i + 1] || xs[i - 1]).dataset.alert; }, MIA);
       await page.click(MIA + ' [data-action=delete-alert]');
       await act(page, () => page.click('dialog [data-action=dialog-ok]'));
-      await page.waitForFunction(() => document.activeElement && document.activeElement.matches('h2.title'));
+      await page.waitForFunction(() => document.activeElement?.dataset.action === 'delete-alert');
       const left = (await a.read('tallyhorn.alerts.list')).alerts.some(x => x.alert_id === made['tm-mia']);
       check('G1 a close-game alert within 1 point says "within 1 point"', /within 1 point(?!s)/.test(utahLine));
       check('G1 the delete dialog names the alert as the list does: "Final score alerts for the Miami Heat will stop."', dialogText === 'Final score alerts for the Miami Heat will stop.');
-      check('G1 Escape closes the delete dialog with the focus back on its Delete button; after a confirmed Delete the focus is on the page heading', escaped && (await count(page, MIA)) === 0 && !left
-        && (await page.evaluate(() => document.activeElement.textContent)) === 'Alerts');
+      check('G1 Escape closes the delete dialog with the focus back on its Delete button; after a confirmed Delete the focus is on Delete of the alert that takes its place', escaped && (await count(page, MIA)) === 0 && !left
+        && (await page.evaluate(() => document.activeElement.closest('[data-alert]')?.dataset.alert)) === next);
       return utahLine + '; dialog: ' + dialogText + '; ' + await text(page, '#status');
     });
     await step(page, 'Click Edit on the Utah Jazz alert, press Escape; click Edit again, set the margin to 2 and click Save; click Edit, move the focus to Cancel and press Escape.',
@@ -3133,7 +3134,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         await one('My Team', '#/team', async () => { const to = await rp.$$eval(row + 'select[name=move] option', os => os.map(o => o.value).find(Boolean)); await rp.selectOption(row + 'select[name=move]', to); }, row + '[data-action=move]');
         await one('Send offer', '#/trades/ft-glass-cleaners', async () => { await rp.locator('[data-propose] input[name=give]').first().check(); await rp.locator('[data-propose] input[name=get]').last().check(); }, '[data-action=propose]');
         await one('Accept offer', '#/trades', async () => {}, '[data-key="to-glass-view"] [data-action=accept]', DIALOG_OK);
-        await go(rp, '#/scores'); await go(rp, '#/trades');
+        await go(rp, '#/scores'); await go(rp, '#/trades'); await reload(rp);   // Refresh clears the players ticked above
         await rp.evaluate(() => document.querySelector('[data-action=propose]').scrollIntoView({block: 'end'}));
         await rp.click('[data-action=propose]');
         const local = await look('#status', '[data-action=propose]') + (await rp.getAttribute('#status', 'data-code') === 'choose_players' ? '' : ', not its own words');
@@ -3141,8 +3142,8 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         return stay.join(', ') + ', Send offer with nobody ticked ' + local + '.';
       }));
     await step(rp, 'At 1360 and 390 px, each button scrolled to the bottom or the top of the window first: Add and Claim on Players, Drop on My Team, Move up and Cancel claim on Claims, Reject and Cancel offer on Trades, Turn off on Settings, Delete on Alerts and, on Wednesday, Show result on Tuesday\'s game are each refused, as something changed; Add is also refused for a full roster, and Reject then goes through.',
-      'After each refusal the sentence is on screen, not covered by anything, with the button in view, until the next action. "Offer rejected." is not pinned to the window.', () =>
-      atBoth('A refused button outside a form shows its sentence on screen, uncovered, with the button in view, and a success is not pinned', async expect => {
+      'After each refusal the sentence is on screen, not covered by anything, with the button in view, until the next action. "Offer rejected." stays in view too.', () =>
+      atBoth('A refused button outside a form shows its sentence on screen, uncovered, with the button in view, and a success stays in view too', async expect => {
         const seen = [], pinned = () => rp.evaluate(() => getComputedStyle(document.querySelector('#status')).position === 'sticky');
         let n = 0;
         const press = async (sel, confirm) => { await rp.evaluate(([s, block]) => document.querySelector(s).scrollIntoView({block}), [sel, n % 2 ? 'start' : 'end']); await rp.click(sel); if (confirm) await rp.click(DIALOG_OK); };
@@ -3184,14 +3185,14 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         await rp.click('[data-key="to-glass-button"] [data-action=reject]'); await soft(statusIs(rp, 'Offer rejected.'));
         const said = await text(rp, '#status');
         await rp.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
-        expect('Reject again', said + (await pinned() ? ' pinned' : ''), 'Offer rejected.');
+        expect('Reject again', said + (await pinned() ? ' pinned' : ''), 'Offer rejected. pinned');
         // Tuesday's Trail Blazers game, final and hidden by spoiler mode.
         await rr.until('2026-12-02T08:00:00-08:00');
         await one('Show result', '#/game/' + HIDDEN, '[data-action=show-result]');
         return seen.join(', ') + '; Add with a full roster ' + full + '; then "' + said + '".';
       }));
     await step(rp, 'At 1360 and 390 px, each after a refused save on the same page: Move with no slot chosen; Send offer with nobody ticked, 7 players to give, a drop missing and 2 drops for 1; a margin of 0; search words with no letter, and 201 characters; Accept with too few drops ticked. On Alerts, Add alert gets no proper answer and Delete is opened. On Scores, after a Refresh that fails, a day out of range. Then a Move goes through; Search for nothing after a refused search.',
-      'Each time the new sentence is on screen, uncovered, with its control in view, and the earlier one is gone. "Lineup saved." takes the place of a refusal and is not pinned. The last Search clears its message. The failure with no proper answer stays while the dialog is open.', () =>
+      'Each time the new sentence is on screen, uncovered, with its control in view, and the earlier one is gone. "Lineup saved." takes the place of a refusal and stays in view. The last Search clears its message. The failure with no proper answer stays while the dialog is open.', () =>
       atBoth('What the page\'s own checks say, and a success, take the place of an earlier refusal', async expect => {
         const seen = [], teams = ['tm-uta', 'tm-sas', 'tm-orl', 'tm-was', 'tm-cha', 'tm-bos', 'tm-bkn', 'tm-chi', 'tm-den', 'tm-det'];
         const refuse = async sel => { await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: teams.shift()}); return saveIsRefused(sel); };
@@ -3208,7 +3209,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         await rp.selectOption(slot, to); await refuse(MOVE);
         await rp.click(MOVE); await soft(rp.waitForFunction(() => document.querySelector('#status').textContent.startsWith('Lineup saved.')));
         const saved = await rp.evaluate(() => ({pinned: getComputedStyle(document.querySelector('#status')).position === 'sticky', boxes: [...document.querySelectorAll('#page .inline-error')].map(n => n.textContent).join('')}));
-        expect('a success after a refusal', (await text(rp, '#status')).slice(0, 13) + ' ' + JSON.stringify(saved), 'Lineup saved. {"pinned":false,"boxes":""}');
+        expect('a success after a refusal', (await text(rp, '#status')).slice(0, 13) + ' ' + JSON.stringify(saved), 'Lineup saved. {"pinned":true,"boxes":""}');
         const tick = async (name, k) => { for (const i of await rp.$$('[data-propose] input[name=' + name + ']')) if (await i.isChecked() !== (k-- > 0)) await i.click(); };
         await go(rp, '#/trades/ft-glass-cleaners');
         await tick('give', 1); await tick('get', 1); await refuse(SEND);
@@ -3245,7 +3246,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         await rp.click(DIALOG_CANCEL);
         rp.expected.push(/status of 500/);
         const plant = route => { planted.set(route.request(), 'an HTTP 500 planted by the test'); return route.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'planted'})}); };
-        await go(rp, '#/alerts');
+        await go(rp, '#/alerts'); await reload(rp);   // Refresh clears the margin of 0 typed above
         await rp.route('**/api/call', plant); await rp.click(ADD); await soft(refused(rp, 'http_500')); await rp.unroute('**/api/call', plant);
         const unanswered = await text(rp, '#status');
         await rp.locator('[data-action=delete-alert]').first().click(); await rp.waitForSelector('dialog[open]');
@@ -4080,6 +4081,970 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     check('P4-SLOW: every failed request in its tab is one the test planted (' + plantedTotal + '), and only those are counted as provoked there',
       slow.plantedSeen === plantedTotal && report.console.filter(e => e.page === slow && e.type === 'http').every(e => / planted by the test$/.test(e.expected_as || '')));
     await slow.unroute('**/api/call'); await slow.unroute('**/api/tools'); await slow.close();
+
+    // ================= Run U: what a person does with the mouse, a finger and the keyboard, at both sizes =================
+    // Accept with room on the roster, a lost answer, a second press at the same spot, a typed date, Back, messages in view,
+    // the focus, a refusal's reason, and choices not sent. Each size has a run of its own.
+    for (const [size, vp] of [['1360×900', DESKTOP], ['390×844', PHONE]]) {
+      const phoneSize = vp === PHONE, id = phoneSize ? 'u2' : 'u1';
+      sequence(id, 'Presses, lost answers, dates, Back, the focus and unsent choices at ' + size, null);
+      const u = await host('browser-tallyhorn-use-' + vp.width), up = await open(u, vp);
+      up.expected.push(/net::ERR_FAILED|Failed to load resource/);
+      const get = async (name, args) => u.read('tallyhorn.' + name, args);
+      let writeNo = 0;
+      const assistant = async (name, args) => { const r = await u.agent.call('tallyhorn.' + name, {...args, expected_version: await u.version(), request_id: 'use-' + (++writeNo)}); assert.equal(r.status, 'committed', name + ': ' + JSON.stringify(r)); return r; };
+      const glass = (await get('fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players.filter(p => !p.locked);
+      const offer = (key, gives, gets, at) => u.apply({event_id: 'use-' + key, at, operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'of-use-' + key, proposer_team_id: 'ft-glass-cleaners', recipient_team_id: 'ft-alder-street',
+        proposer_player_ids: gives.map(p => p.player_id), recipient_player_ids: gets.map(p => p.player_id), expires_at: '2026-12-04T09:00:00-08:00', note: 'Fair for both'}});
+      const statusOf = async key => (await get('fantasy.trades.list')).offers.find(o => o.offer_id === 'of-use-' + key)?.status;
+      const rosterCount = async () => (await get('fantasy.roster.get')).roster.roster_count;
+      const mine = async () => (await get('fantasy.lineup.get')).lineup;
+      const seenStatus = () => up.evaluate(() => { const s = document.querySelector('#status'), b = s.getBoundingClientRect(), x = document.elementFromPoint(b.left + 40, b.top + b.height / 2); return b.top >= 0 && b.bottom <= innerHeight && s.contains(x); });
+      const focused = () => up.evaluate(() => { const a = document.activeElement; return a === document.body || !a ? 'body' : a.closest('footer') ? 'footer' : a.dataset.action || a.name || a.id || a.tagName; });
+      const until = async (what, done, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end;) { if (await done()) return true; await up.waitForTimeout(150); } return false; };
+      const quiet = async () => { await up.waitForTimeout(400); await settled(up); };
+      // The next n answers to a write are lost: after Tallyhorn has applied it, or (reached false) before it gets there.
+      let lost = {n: 0, reached: true}, sent = [];
+      await up.route('**/api/call', async r => {
+        const b = r.request().postDataJSON();
+        if (!('request_id' in (b.arguments || {}))) return r.continue();
+        sent.push(b.arguments.request_id);
+        if (lost.n <= 0) return r.continue();
+        lost.n--;
+        if (lost.reached) await r.fetch();
+        return r.abort();
+      });
+      const lose = (n, reached = true) => { lost = {n, reached}; sent = []; };
+
+      const bench0 = (await mine()).bench;
+      await assistant('fantasy.roster.drop', {id: bench0[0].player_id});
+      await offer('even', [glass[0]], [bench0[1]], '2026-11-30T14:00:00-08:00');
+      await offer('two-for-one', [glass[1], glass[2]], [bench0[2]], '2026-11-30T14:01:00-08:00');
+      await step(up, 'At ' + size + ', with 11 players on the roster, accept a one-for-one offer; then one that gives two players for one.', 'Both go through with no player to drop: the roster has room, so no drop is needed.', async () => {
+        const said = [];
+        for (const key of ['even', 'two-for-one']) {
+          await go(up, '#/trades');
+          await up.click('[data-key="of-use-' + key + '"] [data-action=accept]');
+          await up.click('dialog [data-action=dialog-ok]');
+          await until('accepted', async () => (await statusOf(key)) === 'completed', 12000); await quiet();
+          said.push(await statusOf(key) + ' (' + await rosterCount() + ' players)');
+          if (await up.$eval('dialog', d => d.open)) await up.keyboard.press('Escape');
+        }
+        check('U at ' + size + ' an offer is accepted with 11 players on the roster, one for one and two for one, with nothing to drop', said.join() === 'completed (11 players),completed (12 players)');
+        return said.join(', then ');
+      });
+
+      // Three answers lost: the page finds out by itself.
+      const waivers = (await get('players.search', {fantasy_status: 'waivers', limit: 3})).players.filter(p => p.name !== 'Kian Ashdown');
+      const spare = (await mine()).bench;
+      await assistant('fantasy.claims.create', {player_id: waivers[0].player_id, drop_player_id: spare[0].player_id});
+      const claimNames = async () => (await get('fantasy.claims.list', {status: ['pending']})).claims.sort((x, y) => x.rank - y.rank).map(c => c.add_player.name).join(' > ');
+      const alertCount = async () => (await get('alerts.list')).alerts.length;
+      const CASES = [
+        ['Settings, Turn off', '#/settings', '[data-action=toggle-spoiler]', false, async () => (await get('account.get')).account.spoilers.map(s => s.enabled).join()],
+        ['Claims, Move down', '#/claims', '[data-action=claim-down]', false, claimNames],
+        ['My Team, Drop', '#/team', 'tr[data-slot=bench] [data-action=drop]', true, async () => String(await rosterCount())],
+        ['Players, Add', '#/players', '[data-available] [data-action=add]', false, async () => String(await rosterCount())],
+        ['Alerts, Delete', '#/alerts', '[data-action=delete-alert]', true, async () => String(await alertCount())],
+        ['Alerts, Add alert', '#/alerts', '[data-action=add-alert]', false, async () => String(await alertCount())],
+        ['Claims, Cancel claim', '#/claims', '[data-action=cancel-claim]', true, claimNames]
+      ];
+      await step(up, 'At ' + size + ', ' + CASES.map(c => c[0]).join('; ') + ': each time Tallyhorn applies the change and all three answers are lost.',
+        'The page finds out by itself: within seconds it shows the change and says that it was applied once. One request ID is used, and the change is made once.', async () => {
+        const bad = [], seen = [];
+        for (const [name, hash, sel, asks, state] of CASES) {
+          await go(up, hash);
+          const before = await state();
+          lose(3);
+          await up.locator(sel).first().click();
+          if (asks) await up.click('dialog [data-action=dialog-ok]');
+          const told = await until('told', async () => /applied once/.test(await text(up, '#status')), 20000);
+          await quiet();
+          const after3 = await state(), line = await text(up, '#status'), ids = new Set(sent).size;
+          await up.waitForTimeout(3500);   // the next background check changes nothing more
+          const later = await state();
+          seen.push(name + ': ' + before + ' → ' + after3);
+          if (!told || ids !== 1 || before === after3 || later !== after3 || (await up.getAttribute('#status', 'data-error')) !== null || !await seenStatus()) bad.push(name + ': ' + JSON.stringify({told, ids, before, after3, later, inView: await seenStatus()}) + ' ' + line);
+        }
+        check('U at ' + size + ' after three lost answers the page says by itself that the change was applied once, for each of ' + CASES.length + ' writes: ' + JSON.stringify(bad), bad.length === 0);
+        return seen.join('; ');
+      });
+      await step(up, 'At ' + size + ', on Settings turn spoiler mode on while five answers are lost; wait. Then turn it off while the request never reaches Tallyhorn; press Turn off again.',
+        'First the page says it is not known yet, and then finds out by itself. A request that never arrived is said to have saved nothing, and pressing again sends the same request, applied once.', async () => {
+        await go(up, '#/settings');
+        const on = async () => (await get('account.get')).account.spoilers.some(s => s.enabled);
+        const was = await on(), code = () => up.getAttribute('#status', 'data-code');
+        lose(4);
+        await up.click('[data-action=toggle-spoiler]');
+        const unknownSaid = await until('unknown', async () => (await code()) === 'not_known', 20000);
+        const found = await until('found', async () => /applied once/.test(await text(up, '#status')), 25000); await quiet();
+        const one = {ids: new Set(sent).size, changed: (await on()) !== was};
+        await up.mouse.move(5, 5); await up.waitForTimeout(1600);
+        lose(3, false);
+        await up.click('[data-action=toggle-spoiler]');
+        await up.waitForSelector('#status[data-code=connection_lost]'); await quiet();
+        const line = await text(up, '#status');
+        await up.waitForTimeout(3500);
+        await up.click('[data-action=toggle-spoiler]');
+        await until('saved', async () => (await on()) === was, 20000); await quiet();
+        check('U at ' + size + ' a write whose result is not known says so and is settled by the background check, with one request ID', unknownSaid && found && one.ids === 1 && one.changed);
+        check('U at ' + size + ' a write that never arrived says that nothing has been saved so far, and pressing again sends the same request', /nothing has been saved so far/.test(line) && new Set(sent).size === 1 && (await on()) === was);
+        return line + ' Then: ' + await text(up, '#status');
+      });
+
+      // A second press at the same spot.
+      const twice = async (sel, ms, {at = null, released = false} = {}) => {
+        const n = up.locator(sel).first();
+        await n.scrollIntoViewIfNeeded();
+        if (at !== null) await n.evaluate((e, at) => { const b = e.getBoundingClientRect(); window.scrollBy(0, b.top + b.height / 2 - at); }, at);
+        const b = await n.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+        sent = [];
+        await up.mouse.click(x, y);
+        if (released) { await up.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true'); await settled(up); } else await up.waitForTimeout(ms);
+        await up.mouse.click(x, y);
+        await up.waitForTimeout(500); await settled(up);
+        return sent.length;
+      };
+      await step(up, 'At ' + size + ', on My Team press Drop twice at one spot, 60, 600 and 1200 ms apart, with the button at the height where the dialog opens.', 'The dialog opens and waits: the second press drops nobody.', async () => {
+        const n0 = await rosterCount(), sends = [], opened = [];
+        for (const ms of [60, 600, 1200]) {
+          await go(up, '#/team');
+          sends.push(await twice('tr[data-slot=bench] [data-action=drop]', ms, {at: 475}));
+          opened.push(await up.$eval('dialog', d => d.open));
+          if (opened.at(-1)) await up.keyboard.press('Escape');
+          await up.waitForTimeout(300);
+        }
+        check('U at ' + size + ' a second press on Drop at the same spot never confirms the drop: requests ' + sends, sends.every(x => x === 0) && opened.every(Boolean) && (await rosterCount()) === n0);
+        return 'Requests sent: ' + sends.join(', ') + '; the dialog was open each time; ' + n0 + ' players.';
+      });
+      for (const p of waivers.slice(0, 2)) if (!(await claimNames()).includes(p.name)) await assistant('fantasy.claims.create', {player_id: p.player_id, drop_player_id: (await mine()).bench[0].player_id});
+      const left = (await mine()).bench.filter(p => !p.locked);
+      await offer('first', [glass[3]], [left[0]], '2026-11-30T14:10:00-08:00');
+      await offer('second', [glass[4]], [left[1]], '2026-11-30T14:11:00-08:00');
+      await step(up, 'At ' + size + ', on Settings press Turn on or off twice at one spot, on Trades Reject, and on Claims Move up; the second press comes as soon as the button can be pressed again.',
+        'One request each: the second press, now over another button or another record, does nothing, and the status line says so.', async () => {
+        const seen = [];
+        for (const [hash, sel] of [['#/settings', '[data-action=toggle-spoiler]'], ['#/trades', '[data-action=reject]'], ['#/claims', '[data-action=claim-up]']]) {
+          await go(up, hash);
+          const n = await twice(sel, 0, {released: true});
+          seen.push({hash, n, line: await text(up, '#status')});
+          await up.mouse.move(5, 5); await up.waitForTimeout(1600);
+        }
+        const pendingOffers = [await statusOf('first'), await statusOf('second')].sort().join();
+        check('U at ' + size + ' a second press right after a write changes nothing more: ' + seen.map(x => x.hash + ' ' + x.n).join(', '), seen.every(x => x.n === 1) && pendingOffers === 'pending,rejected');
+        check('U at ' + size + ' the status line says that the second press did nothing', seen.some(x => x.line.includes('Your second press did nothing')));
+        return seen.map(x => x.hash + ': ' + x.line).join(' | ');
+      });
+
+      await step(up, 'At ' + size + ', on Scores for Nov 20 type 12152026 in the date field; then type only a month and press Go; then only a day and Enter; then clear the day and press Enter.',
+        'The date opens once it is complete, not after the first key; the focus stays in the field; an incomplete date is named, and the page stays.', async () => {
+        const at = () => up.evaluate(() => location.hash), field = 'input[name=date]', start = async () => { await go(up, '#/scores/2026-11-20'); await up.focus(field); };
+        await start(); await up.keyboard.type('12152026', {delay: 80}); await quiet();
+        const typed = {hash: await at(), focus: await focused()};
+        await start(); await up.keyboard.type('12', {delay: 80}); await up.waitForTimeout(500);
+        const month = await at(), offered = await up.locator('[data-action=open-day]').isVisible();
+        if (offered) await act(up, () => up.click('[data-action=open-day]'));
+        const went = await at();
+        await start(); await up.keyboard.press('Tab'); await up.keyboard.type('15', {delay: 80}); await up.keyboard.press('Enter'); await quiet();
+        const entered = await at();
+        await start(); await up.keyboard.press('Tab'); await up.keyboard.press('Backspace'); await up.keyboard.press('Enter'); await up.waitForTimeout(300);
+        const line = await text(up, '#status');
+        check('U at ' + size + ' a typed date can be finished: ' + JSON.stringify({typed, month, went, entered}), typed.hash === '#/scores/2026-12-15' && typed.focus === 'date' && month === '#/scores/2026-11-20' && went === '#/scores/2026-12-20' && entered === '#/scores/2026-11-15');
+        check('U at ' + size + ' an incomplete date is said, and the page keeps its day', (await at()) === '#/scores/2026-11-20' && /The date is not complete/.test(line));
+        return JSON.stringify(typed) + '; ' + line;
+      });
+
+      await step(up, 'At ' + size + ', scroll down on Players (page 2), Injuries, Standings, Notices and Trades with Past offers open, follow a link there and press the browser\'s Back.',
+        'Each page comes back at the same place, with the same section open; the page the link opened starts at the top.', async () => {
+        const seen = [];
+        for (const hash of ['#/players/free_agent/2', '#/injuries', '#/standings', '#/notices', '#/trades']) {
+          await go(up, hash);
+          if (hash === '#/trades') await up.click('details > summary');
+          const l = up.locator({'#/players/free_agent/2': '[data-available] a[href^="#/player/"]', '#/injuries': '[data-injury-team] a', '#/standings': '[data-standings] td a', '#/notices': '.pager a', '#/trades': 'details a[href^="#/player/"]'}[hash]).last();
+          await l.scrollIntoViewIfNeeded();
+          const y = await up.evaluate(() => Math.round(scrollY));
+          await act(up, () => l.click());
+          const top = await up.evaluate(() => Math.round(scrollY));
+          await act(up, () => up.goBack()); await quiet();
+          seen.push({hash, y, top, back: await up.evaluate(() => Math.round(scrollY)), open: await up.evaluate(() => document.querySelector('details')?.open ?? null)});
+        }
+        check('U at ' + size + ' Back shows a list at the place it was left, with Past offers still open: ' + JSON.stringify(seen), seen.every(x => x.y > 0 && x.top === 0 && Math.abs(x.back - x.y) <= 2) && seen.at(-1).open === true);
+        return seen.map(x => x.hash + ': left at ' + x.y + ', Back at ' + x.back).join('; ');
+      });
+
+      const given = (await mine()).bench.find(p => !p.locked);
+      await assistant('fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [given.player_id], get_player_ids: [glass[5].player_id]});
+      await step(up, 'At ' + size + ', with the keyboard: add a player from the last row of Players, drop the last player on My Team, save Settings, and cancel an offer.',
+        'Each result is in view without scrolling, and the focus is on the same button, on the next record or on the heading, never lost.', async () => {
+        const seen = [];
+        if ((await rosterCount()) > 11) await assistant('fantasy.roster.drop', {id: (await mine()).bench.find(p => !p.locked && p.player_id !== given.player_id).player_id});
+        for (const [hash, sel, words, asks] of [['#/players', '[data-available] [data-action=add]', 'was added'], ['#/team', '[data-action=drop]', 'was dropped', true], ['#/settings', '[data-action=save-settings]', 'Settings saved.'], ['#/trades', '[data-action=cancel-offer]', 'Offer cancelled.', true]]) {
+          await go(up, hash);
+          await up.locator(sel).last().focus(); await up.keyboard.press('Enter');
+          if (asks) { await up.focus('dialog [data-action=dialog-ok]'); await up.keyboard.press('Enter'); }
+          await statusIs(up, words); await quiet();
+          seen.push({hash, inView: await seenStatus(), focus: await focused()});
+        }
+        check('U at ' + size + ' a success message is in view where the person is: ' + JSON.stringify(seen), seen.every(x => x.inView));
+        check('U at ' + size + ' after a write the focus is never lost', seen.every(x => !['body', 'footer'].includes(x.focus)));
+        return JSON.stringify(seen);
+      });
+      await step(up, 'At ' + size + ', with the keyboard, claim a player again who has a pending claim; reject an offer.', 'After the refusal the focus is on Claim again; after Reject it is on the page, not lost.', async () => {
+        await go(up, '#/players/waivers');
+        const name = (await claimNames()).split(' > ')[0], row = 'tr[data-player="' + name + '"]';
+        await up.locator(row + ' select[name=drop]').selectOption({index: 2});
+        await up.focus(row + ' [data-action=claim]'); await up.keyboard.press('Enter');
+        await refused(up, 'duplicate_claim'); await quiet();
+        const one = await focused();
+        await go(up, '#/trades'); await up.focus('[data-action=reject]'); await up.keyboard.press('Enter'); await statusIs(up, 'Offer rejected.'); await quiet();
+        const two = await focused();
+        check('U at ' + size + ' after a refusal the focus is on the button used, and after Reject it is not lost: ' + one + ', ' + two, one === 'claim' && !['body', 'footer'].includes(two));
+        return 'Focus after the refusal: ' + one + '; after Reject: ' + two;
+      });
+      await step(up, 'At ' + size + ', change the region on a game page, the week on My Team and the partner on Trades.', 'The focus stays on each list, and the page stays where it was.', async () => {
+        const seen = [];
+        for (const [hash, name] of [['#/game/' + UTAH, 'region'], ['#/team', 'week'], ['#/trades', 'recipient']]) {
+          await go(up, hash);
+          const l = up.locator('select[name=' + name + ']');
+          await l.scrollIntoViewIfNeeded(); await l.focus();
+          const y = await up.evaluate(() => Math.round(scrollY)), other = await l.evaluate(s => [...s.options].find(o => !o.selected).value);
+          await act(up, () => l.selectOption(other)); await quiet();
+          seen.push({name, focus: await focused(), moved: Math.abs(await up.evaluate(() => Math.round(scrollY)) - y)});
+        }
+        check('U at ' + size + ' a region, week or partner list keeps the focus after a choice: ' + JSON.stringify(seen), seen.every(x => x.focus === x.name && x.moved <= 60));
+        return JSON.stringify(seen);
+      });
+
+      await step(up, 'At ' + size + ', choose without sending: a favourite team on Settings, players on Trades, and a kind on an alert\'s panel. Leave each (another page, Back, another partner, Escape) and come back.',
+        'Nothing was asked and nothing is lost: each choice is there again, and the status line says so. Refresh clears it.', async () => {
+        const seen = {};
+        await go(up, '#/settings');
+        const team = up.locator('input[name=favorite_team]:not(:checked)').first(), teamId = await team.getAttribute('value');
+        await team.check(); await go(up, '#/scores'); seen.left = await text(up, '#status');
+        await go(up, '#/settings'); seen.settings = await up.isChecked('input[name=favorite_team][value="' + teamId + '"]'); seen.back = await text(up, '#status');
+        await reload(up); seen.cleared = !await up.isChecked('input[name=favorite_team][value="' + teamId + '"]');
+        await go(up, '#/trades'); await up.locator('input[name=give]').nth(1).check(); await up.locator('input[name=get]').nth(1).check();
+        const first = await up.inputValue('select[name=recipient]'), other = await up.$eval('select[name=recipient]', s => [...s.options].find(o => !o.selected).value);
+        await act(up, () => up.selectOption('select[name=recipient]', other)); seen.other = [await count(up, 'input[name=give]:checked'), await count(up, 'input[name=get]:checked')].join();
+        await act(up, () => up.selectOption('select[name=recipient]', first)); await act(up, () => up.goBack()); await act(up, () => up.goForward());
+        seen.trade = [await count(up, 'input[name=give]:checked'), await count(up, 'input[name=get]:checked')].join();
+        await reload(up);
+        const rule = (await get('alerts.list')).alerts.find(x => x.kind !== 'close_game');
+        await go(up, '#/alerts/' + rule.alert_id); await up.selectOption('#alert-edit-form select[name=kind]', 'close_game'); await up.fill('#alert-edit-form input[name=margin]', '12');
+        await act(up, () => up.keyboard.press('Escape')); seen.escaped = await text(up, '#status');
+        await go(up, '#/alerts/' + rule.alert_id); seen.alert = await up.inputValue('#alert-edit-form select[name=kind]') + ' ' + await up.inputValue('#alert-edit-form input[name=margin]');
+        await reload(up); await act(up, () => up.keyboard.press('Escape').then(() => up.click('[data-action=cancel-edit]', {timeout: 1000}).catch(() => {})));
+        check('U at ' + size + ' choices not sent are kept when their form is left: ' + JSON.stringify(seen), seen.settings && seen.cleared && seen.other === '1,0' && seen.trade === '1,1' && seen.alert === 'close_game 12'
+          && /What you chose on Settings and did not send is kept there/.test(seen.left) && /is still here; Refresh clears it/.test(seen.back) && /not saved; it is still there/.test(seen.escaped));
+        return seen.left + ' | ' + seen.back + ' | ' + seen.escaped;
+      });
+
+      if (phoneSize) await step(up, 'At 390×844, on Standings scroll the table sideways and sort by Diff, then by L10; then look at the badges on Injuries.', 'The chosen column is in view beside the team names, and no status badge is cut at the edge.', async () => {
+        const seen = [];
+        for (const key of ['diff', 'l10', 'w']) {
+          await go(up, '#/standings');
+          const h = up.locator('a[data-sort=' + key + ']');
+          if (!await h.count()) continue;
+          await h.scrollIntoViewIfNeeded(); await act(up, () => h.click()); await quiet();
+          seen.push(await up.evaluate(key => { const a = document.querySelector('a[data-sort=' + key + ']'), b = a.getBoundingClientRect(), box = a.closest('.scroll'), left = box.querySelectorAll('th')[1].getBoundingClientRect().right;
+            return {key, seen: b.left >= left - 1 && b.right <= box.getBoundingClientRect().right + 1, focus: document.activeElement === a}; }, key));
+        }
+        await go(up, '#/injuries');
+        const cut = await up.evaluate(() => [...document.querySelectorAll('#page .scroll .badge')].filter(n => { const s = n.closest('.scroll').getBoundingClientRect(), b = n.getBoundingClientRect(); return b.left < s.right && b.right > s.right + 1; }).length);
+        check('U at 390×844 the standings show the column they are sorted by, with the focus on it: ' + JSON.stringify(seen), seen.length > 1 && seen.every(x => x.seen && x.focus));
+        check('U at 390×844 no status badge on Injuries is cut at the edge of its table', cut === 0);
+        return JSON.stringify(seen) + '; badges cut: ' + cut;
+      });
+
+      // Monday's games have started: some starters are locked.
+      await u.until('2026-11-30T19:30:00-08:00', EVENTS.filter(e => Date.parse(e.at) > Date.parse('2026-11-30T14:30:00-08:00')));
+      const starter = (await mine()).slots.map(s => s.player).find(p => p?.locked);
+      // A full roster, so that only the lock stands in the way of a one-for-one trade.
+      const free = (await get('players.search', {fantasy_status: 'free_agent', limit: 5})).players;
+      while ((await rosterCount()) < 12) await assistant('fantasy.roster.add', {player_id: free.shift().player_id});
+      await offer('locked', [glass[6]], [starter], '2026-11-30T19:31:00-08:00');
+      await step(up, 'At ' + size + ', after tip-off open the list of players to drop on Players; then, with a full roster, accept an offer that asks for ' + starter.name + ', a locked starter.',
+        'Players does not offer him as a drop. The refusal gives the reason and his name, and the offer stays pending.', async () => {
+        await go(up, '#/players');
+        const drops = await up.locator('[data-available] select[name=drop]').first().locator('option').allInnerTexts();
+        check('U at ' + size + ' Players offers no locked starter as a drop for Add', drops.length > 1 && !drops.some(x => x.includes(starter.name)));
+        await go(up, '#/trades');
+        await up.click('[data-key="of-use-locked"] [data-action=accept]');
+        await up.click('dialog [data-action=dialog-ok]');
+        await refused(up, 'player_locked'); await quiet();
+        const line = await text(up, '#status');
+        check('U at ' + size + ' a locked starter\'s refusal names him and says why: ' + line, line.startsWith(starter.name + ' is a locked starter this week') && (await statusOf('locked')) === 'pending');
+        return line;
+      });
+      await u.until('2026-12-01T22:30:00-08:00');
+      await step(up, 'At ' + size + ', open a finished game hidden by spoiler mode and choose Show result while three answers are lost.', 'The score shows, and the page says that the change was applied once; the focus is not lost.', async () => {
+        if (!(await get('account.get')).account.spoilers.some(s => s.enabled)) { await go(up, '#/settings'); await up.click('[data-action=toggle-spoiler]'); await quiet(); }
+        await go(up, '#/game/' + HIDDEN);
+        const hiddenNow = await count(up, '[data-action=show-result]');
+        lose(3);
+        if (hiddenNow) { await up.focus('[data-action=show-result]'); await up.keyboard.press('Enter'); }
+        const told = await until('told', async () => /applied once/.test(await text(up, '#status')), 20000); await quiet();
+        check('U at ' + size + ' Show result after lost answers shows the score and says it was applied once', hiddenNow === 1 && told && (await count(up, '.big[data-points]')) === 2 && !['body', 'footer'].includes(await focused()));
+        return await text(up, '#status');
+      });
+      await up.unroute('**/api/call'); await up.close();
+    }
+    // The second account and the read-only one: the same rules, on the controls they have.
+    sequence('u3', 'A lost answer and Back on the second account and the read-only account', null);
+    for (const [who, opts] of [['the second account', {account: 'noa'}], ['the read-only account', {profile: 'scenario'}]]) for (const vp of [DESKTOP, PHONE]) {
+      const x = await host('browser-tallyhorn-use-' + (opts.account || 'read-only') + '-' + vp.width, opts), xp = await open(x, vp);
+      xp.expected.push(/net::ERR_FAILED|Failed to load resource/);
+      await step(xp, 'On ' + who + ' at ' + vp.width + '×' + vp.height + (opts.account ? ', add an alert while three answers are lost; then' : ',') + ' scroll down on Injuries, follow a link and press Back.',
+        (opts.account ? 'The page says by itself that the alert was added once. ' : '') + 'Injuries comes back at the same place.', async () => {
+        let line = '', added = 0;
+        if (opts.account) {
+          await go(xp, '#/alerts');
+          const n = (await x.read('tallyhorn.alerts.list')).alerts.length;
+          let cut = 3;
+          await xp.route('**/api/call', async r => { if (/alerts\.create/.test(r.request().postData() || '') && cut-- > 0) { await r.fetch(); return r.abort(); } return r.continue(); });
+          await xp.selectOption('[data-alert-form=new] select[name=kind]', 'close_game'); await xp.selectOption('[data-alert-form=new] select[name=team_id]', {label: 'Boston Celtics'}); await xp.click('[data-action=add-alert]');
+          await xp.waitForFunction(() => /applied once|Try again/.test(document.querySelector('#status').textContent)); await settled(xp);
+          line = await text(xp, '#status'); added = (await x.read('tallyhorn.alerts.list')).alerts.length - n;
+          await xp.unroute('**/api/call');
+        }
+        await go(xp, '#/injuries');
+        const l = xp.locator('#page [data-injury-team] a').last();
+        await l.scrollIntoViewIfNeeded();
+        const y = await xp.evaluate(() => Math.round(scrollY));
+        await act(xp, () => l.click()); await act(xp, () => xp.goBack()); await xp.waitForTimeout(300);
+        const back = await xp.evaluate(() => Math.round(scrollY));
+        check('U on ' + who + ' at ' + vp.width + '×' + vp.height + ' Back keeps the place' + (opts.account ? ', and a lost answer is settled by the page: ' + line : ''), y > 0 && Math.abs(back - y) <= 2 && (!opts.account || (added === 1 && /applied once/.test(line))));
+        return (line ? line + ' ' : '') + 'Left at ' + y + ', Back at ' + back + '.';
+      });
+      await xp.close();
+    }
+
+    // A reload while an answer is out, new values typed meanwhile, a finger's second press, a slow page after a write, a field
+    // left half filled, choices changed elsewhere, a state that starts over, and another account's link in the same tab.
+    for (const [size, vp] of [['1360×900', DESKTOP], ['390×844', PHONE]]) {
+      sequence(vp === PHONE ? 'u5' : 'u4', 'Reloads, slow answers, half-filled fields, and a new session in the same tab at ' + size, null);
+      const v = await host('browser-tallyhorn-again-' + vp.width), vpage = await open(v, vp);
+      vpage.expected.push(/net::ERR_FAILED|ERR_ABORTED|ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|Failed to load resource/, /status of 502 .*"error":"planted"/);
+      const get = async (name, args) => v.read('tallyhorn.' + name, args);
+      let no = 0;
+      const assistant = async (name, args) => { const r = await v.agent.call('tallyhorn.' + name, {...args, expected_version: await v.version(), request_id: 'again-' + (++no)}); assert.equal(r.status, 'committed', name + ': ' + JSON.stringify(r)); return r; };
+      const mine = async () => (await get('fantasy.lineup.get')).lineup, roster = async () => (await get('fantasy.roster.get')).roster.roster_count;
+      const offers = async status => (await get('fantasy.trades.list')).offers.filter(o => o.status === status).length;
+      const until = async (done, ms = 20000) => { for (const end = Date.now() + ms; Date.now() < end;) { if (await done()) return true; await vpage.waitForTimeout(150); } return false; };
+      const quiet = async () => { await vpage.waitForTimeout(400); await settled(vpage); };
+      const theirs = (await get('fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+      const offer = (key, gives, gets, at) => v.apply({event_id: 'again-' + key, at, operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'of-again-' + key, proposer_team_id: 'ft-glass-cleaners', recipient_team_id: 'ft-alder-street',
+        proposer_player_ids: gives.map(p => p.player_id), recipient_player_ids: gets.map(p => p.player_id), expires_at: '2026-12-04T09:00:00-08:00', note: 'Fair for both'}});
+      // The answers to writes: kept back (hold: after Tallyhorn has applied the write; early: before it gets the request), or lost.
+      let mode = null, left = 0, sent = [], slow = 0;
+      const isWrite = r => 'request_id' in (r.request().postDataJSON()?.arguments || {});
+      const catchCalls = p => p.route('**/api/call', async r => {
+        if (mode === 'dead') { if (isWrite(r)) { sent.push(r.request().postDataJSON()); await r.fetch().catch(() => {}); } return r.abort().catch(() => {}); }
+        if (!isWrite(r)) { if (slow && r.request().postDataJSON().name === 'tallyhorn.games.list' && r.request().postDataJSON().arguments.from_date) await new Promise(done => setTimeout(done, slow)); return r.continue().catch(() => {}); }
+        sent.push(r.request().postDataJSON());
+        if (mode === 'early') return;
+        if (mode === 'lost') return r.abort().catch(() => {});
+        if (mode === 'planted') { mode = null; await r.fetch(); return r.fulfill({status: 502, contentType: 'application/json', body: '{"error":"planted"}'}); }
+        if (mode === 'hold') { await r.fetch(); mode = 'held'; return; }
+        if (left > 0) { left--; await r.fetch(); return r.abort(); }
+        return r.continue().catch(() => {});
+      });
+      await catchCalls(vpage);
+      const ids = () => new Set(sent.map(x => x.arguments.request_id)).size;
+      const again = async () => { mode = null; await vpage.reload(); await vpage.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false'); await quiet(); };
+
+      // A roster of 10, two claims, an offer each way, and three alerts.
+      const bench = (await mine()).bench;
+      await assistant('fantasy.roster.drop', {id: bench[0].player_id}); await assistant('fantasy.roster.drop', {id: bench[1].player_id});
+      const wire = (await get('players.search', {fantasy_status: 'waivers', limit: 6})).players;
+      for (const p of wire) if ((await get('fantasy.claims.list', {status: ['pending']})).claims.length < 2) await v.agent.call('tallyhorn.fantasy.claims.create', {player_id: p.player_id, expected_version: await v.version(), request_id: 'again-c' + (++no)});
+      const claims = async () => (await get('fantasy.claims.list', {status: ['pending']})).claims.sort((a, b) => a.rank - b.rank).map(c => c.add_player.name).join(' > ');
+      const alerts = async () => (await get('alerts.list')).alerts.map(a => a.team.name + ' ' + a.kind + ' ' + (a.margin || '')).sort().join(', ');
+      const give = async () => (await mine()).bench.filter(p => !p.locked).at(-1);
+      await offer('one', [theirs[0]], [await give()], '2026-11-30T14:00:00-08:00'); await offer('two', [theirs[1]], [await give()], '2026-11-30T14:01:00-08:00');
+      const pick = async () => { const s = vpage.locator('tr[data-slot=bench] select[name=move], select[name=move]').last(); await s.selectOption({index: 1}); };
+      const lineup = async () => (await mine()).slots.map(s => s.slot + ':' + s.player?.name).join();
+      const press = sel => async () => { await vpage.locator(sel).first().click(); }, asked = sel => async () => { await vpage.locator(sel).first().click(); await vpage.click('dialog [data-action=dialog-ok]'); };
+      const ACTIONS = [
+        ['Save settings', '#/settings', async () => { await vpage.locator('input[name=favorite_team]:not(:checked)').first().check(); await vpage.click('[data-action=save-settings]'); }, async () => JSON.stringify((await get('account.get')).account.favorite_teams)],
+        ['Spoiler mode', '#/settings', press('[data-action=toggle-spoiler]'), async () => JSON.stringify((await get('account.get')).account.spoilers.map(s => s.enabled))],
+        ['Add alert', '#/alerts', async () => { await vpage.selectOption('[data-alert-form=new] select[name=team_id]', {label: 'Utah Jazz'}); await vpage.click('[data-action=add-alert]'); }, alerts],
+        ['Save alert', '#/alerts/', async () => { await vpage.selectOption('#alert-edit-form select[name=kind]', 'close_game'); await vpage.click('[data-action=save-alert]'); }, alerts],
+        ['Delete alert', '#/alerts', asked('[data-action=delete-alert]'), alerts],
+        ['Move', '#/team', async () => { await pick(); const row = vpage.locator('select[name=move]').last().locator('xpath=ancestor::*[@data-key][1]'); await row.locator('[data-action=move]').click(); }, lineup],
+        ['Drop', '#/team', asked('tr[data-slot=bench] [data-action=drop]'), async () => String(await roster())],
+        ['Add', '#/players', press('[data-available] [data-action=add]'), async () => String(await roster())],
+        ['Claim', '#/players/waivers', async () => { const have = await claims(); for (const row of await vpage.locator('tr[data-player]:has([data-action=claim])').all()) if (!have.includes(await row.getAttribute('data-player'))) { await row.locator('[data-action=claim]').click(); return; } }, claims],
+        ['Move down', '#/claims', press('[data-action=claim-down]'), claims],
+        ['Cancel claim', '#/claims', asked('[data-action=cancel-claim]'), claims],
+        ['Send offer', '#/trades', async () => { await vpage.locator('input[name=give]').last().check(); await vpage.locator('input[name=get]').last().check(); await vpage.click('[data-action=propose]'); }, async () => String(await offers('pending'))],
+        ['Cancel offer', '#/trades', asked('[data-action=cancel-offer]'), async () => String(await offers('cancelled'))],
+        ['Reject', '#/trades', press('[data-action=reject]'), async () => String(await offers('rejected'))],
+        ['Accept', '#/trades', asked('[data-action=accept]'), async () => String(await offers('completed'))]
+      ];
+      for (const [when, how] of [['Tallyhorn has applied it and its answer is still out', 'hold'], ['the request has not reached Tallyhorn', 'early']]) {
+        const list = how === 'hold' ? ACTIONS : ACTIONS.filter(x => ['Spoiler mode', 'Move down', 'Add'].includes(x[0]));
+        await step(vpage, 'At ' + size + ', reload the page while ' + when + ', for each of: ' + list.map(x => x[0]).join(', ') + '.',
+          'After the reload the page settles the change before anything else can be pressed: it sends the same request again and says that the change was applied once.', async () => {
+          const bad = [], seen = [];
+          for (const [name, hash, run, state] of list) {
+            await go(vpage, hash === '#/alerts/' ? hash + (await get('alerts.list')).alerts.find(a => a.kind !== 'close_game').alert_id : hash);
+            const before = await state();
+            sent = []; mode = how;
+            await run();
+            const out = await until(() => sent.length > 0 && (how === 'early' || mode === 'held'));
+            const applied = await state();
+            await again();
+            const line = await text(vpage, '#status'), after = await state(), stored = await vpage.evaluate(() => Object.keys(sessionStorage).length);
+            seen.push(name + ': ' + line);
+            if (!out || ids() !== 1 || after === before || (how === 'hold' ? after !== applied : applied !== before) || !/applied once/.test(line) || stored) bad.push(name + ' ' + JSON.stringify({ids: ids(), before, applied, after, stored}) + ' ' + line);
+          }
+          check('U at ' + size + ' a reload while ' + when + ' leaves each change applied once, with one request: ' + bad.join(' | '), bad.length === 0);
+          return seen.join('; ');
+        });
+      }
+
+      await step(vpage, 'At ' + size + ', on Settings choose a region and Save while five answers are lost; choose a time zone meanwhile and wait. Then do the same with a reload in between.',
+        'The page finds out that the region was saved. The time zone stays chosen and is not sent, and the page does not say that someone else changed anything.', async () => {
+        const seen = [];
+        for (const reloads of [false, true]) {
+          await go(vpage, '#/settings');
+          const opt = name => vpage.$eval('select[name=' + name + ']', s => [...s.options].find(o => !o.selected).value);
+          const region = await opt('region_id');
+          await vpage.selectOption('select[name=region_id]', region);
+          sent = []; left = reloads ? 99 : 4;
+          await vpage.click('[data-action=save-settings]');
+          await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known'); await settled(vpage);
+          if (reloads) { await vpage.reload(); await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known', 30000); await settled(vpage); }
+          const zone = await opt('time_zone');
+          await vpage.selectOption('select[name=time_zone]', zone);
+          left = 0;
+          const said = await until(async () => /applied once/.test(await text(vpage, '#status')), 30000); await quiet();
+          const account = (await get('account.get')).account;
+          seen.push({reloads, said, ids: ids(), region: account.region.region_id === region, kept: (await vpage.inputValue('select[name=time_zone]')) === zone, sentZone: account.time_zone === zone, line: await text(vpage, '#status')});
+          await reload(vpage);
+        }
+        check('U at ' + size + ' a value chosen while an earlier result is unknown stays in the form, and nobody else is named: ' + JSON.stringify(seen), seen.every(x => x.said && x.ids === 1 && x.region && x.kept && !x.sentZone && !/elsewhere/.test(x.line)));
+        return seen.map(x => x.line).join(' | ');
+      });
+
+      await step(vpage, 'At ' + size + ', with a finger: tap Drop on My Team twice at one spot, the finger moving 3 px during the second tap; then the same on Delete.',
+        'The dialog opens and stays open: a finger that moves a little during a tap does not let the second tap confirm.', async () => {
+        const cdp = await vpage.context().newCDPSession(vpage), seen = [];
+        await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: true});
+        const tap = async (x, y, move) => { await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]}); // Chrome keeps a move this small to itself; other browsers report it, so the page is told of it here.
+          if (move) await vpage.evaluate(([x, y]) => { const n = document.elementFromPoint(x, y); n.dispatchEvent(new TouchEvent('touchmove', {bubbles: true, touches: [new Touch({identifier: 1, target: n, clientX: x, clientY: y})]})); }, [x + 3, y + 1]); await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); };
+        for (const [hash, sel] of [['#/team', 'tr[data-slot=bench] [data-action=drop]'], ['#/alerts', '[data-action=delete-alert]']]) for (const ms of [120, 600]) {
+          await go(vpage, hash); await vpage.waitForTimeout(1700);
+          const n = vpage.locator(sel).first();
+          await n.scrollIntoViewIfNeeded();
+          await n.evaluate(e => { const b = e.getBoundingClientRect(); window.scrollBy(0, b.top + b.height / 2 - 475); });
+          const b = await n.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+          sent = [];
+          await tap(x, y, true); await vpage.waitForTimeout(ms); const opened = await vpage.$eval('dialog', d => d.open); await tap(x, y, true); await vpage.waitForTimeout(700);
+          seen.push({hash, ms, opened, open: await vpage.$eval('dialog', d => d.open), sent: sent.length});
+          await vpage.keyboard.press('Escape');
+        }
+        await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: false}); await cdp.detach();
+        check('U at ' + size + ' a second tap never confirms a dialog, though the finger moves a little: ' + JSON.stringify(seen), seen.every(x => x.opened && x.open && x.sent === 0));
+        return JSON.stringify(seen);
+      });
+
+      await step(vpage, 'At ' + size + ', with the scores strip, read after the page is drawn, 2.5 s slower: press Move up, Reject, Turn on or off, and the confirming button of Drop and of Delete, and press the same spot again as soon as the button there can be pressed.',
+        'One change each, and no dialog opens: the time in which a second press does nothing starts when the controls can be pressed, however long the page stayed busy.', async () => {
+        const seen = [];
+        while ((await get('fantasy.claims.list', {status: ['pending']})).claims.length < 3) { const have = await claims(), p = (await get('players.search', {fantasy_status: 'waivers', limit: 12})).players.find(x => !have.includes(x.name)); if (!p) break; await assistant('fantasy.claims.create', {player_id: p.player_id}); }
+        await offer('three', [theirs[2]], [await give()], '2026-11-30T14:02:00-08:00'); await offer('four', [theirs[3]], [await give()], '2026-11-30T14:03:00-08:00');
+        for (const kind of ['game_start', 'close_game', 'game_final']) await v.agent.call('tallyhorn.alerts.create', {kind, team_id: 'tm-bos', ...(kind === 'close_game' ? {margin: 4} : {}), expected_version: await v.version(), request_id: 'again-a' + (++no)});
+        for (const [hash, sel, asks] of [['#/claims', '[data-action=claim-up]'], ['#/trades', '[data-action=reject]'], ['#/settings', '[data-action=toggle-spoiler]'], ['#/team', 'tr[data-slot=bench] [data-action=drop]', true], ['#/alerts', '[data-action=delete-alert]', true]]) {
+          await go(vpage, hash); await vpage.mouse.move(4, 4); await vpage.waitForTimeout(1700);
+          const n = vpage.locator(sel).first();
+          await n.scrollIntoViewIfNeeded();
+          let b = await n.boundingBox();
+          if (asks) { await n.click(); await vpage.waitForTimeout(1700); b = await vpage.locator('dialog [data-action=dialog-ok]').boundingBox(); }
+          const x = b.x + b.width / 2, y = b.y + b.height / 2, under = () => vpage.evaluate(([x, y]) => { const c = document.elementFromPoint(x, y)?.closest('button, a'); return c ? (c.dataset.action || c.tagName) + (c.disabled ? ' off' : '') : null; }, [x, y]);
+          sent = []; slow = 2500;
+          await vpage.mouse.click(x, y);
+          await vpage.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true');
+          await vpage.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 60000});
+          slow = 0;
+          const there = await under(), at = await vpage.evaluate(() => location.hash);
+          await vpage.mouse.click(x, y); await vpage.waitForTimeout(700); await settled(vpage);
+          seen.push({hash, there, sent: sent.length, dialog: await vpage.$eval('dialog', d => d.open), moved: at !== await vpage.evaluate(() => location.hash)});
+          if (seen.at(-1).dialog) await vpage.keyboard.press('Escape');
+        }
+        check('U at ' + size + ' a second press after a slow page changes nothing more: ' + JSON.stringify(seen), seen.every(x => x.sent === 1 && !x.dialog && !x.moved));
+        return JSON.stringify(seen);
+      });
+
+      await step(vpage, 'At ' + size + ', open a close-game alert, leave its margin half filled ("-"), press Escape and open it again, then Save; and leave the Scores date half filled, go to Standings and come back.',
+        'The margin shows its saved value again, and Save keeps it. Scores shows its day.', async () => {
+        const team = 'tm-sas';
+        await v.agent.call('tallyhorn.alerts.create', {kind: 'close_game', team_id: team, margin: 7, expected_version: await v.version(), request_id: 'again-m' + (++no)});
+        const rule = async () => (await get('alerts.list')).alerts.find(a => a.team.team_id === team && a.kind === 'close_game'), id = (await rule()).alert_id, field = '#alert-edit-form input[name=margin]';
+        await go(vpage, '#/alerts/' + id); await vpage.focus(field); await vpage.keyboard.press('ControlOrMeta+a'); await vpage.keyboard.type('-');
+        const half = await vpage.$eval(field, f => f.validity.badInput);
+        await vpage.click('[data-action=save-alert]'); await vpage.waitForTimeout(300);
+        const refusedLine = await text(vpage, '#status'), still = (await rule()).margin;
+        await vpage.focus(field); await act(vpage, () => vpage.keyboard.press('Escape'));
+        await go(vpage, '#/alerts/' + id);
+        const shown = await vpage.inputValue(field);
+        await vpage.click('[data-action=save-alert]'); await statusIs(vpage, 'Alert updated.'); await quiet();
+        await go(vpage, '#/scores/2026-11-20'); await vpage.focus('input[name=date]'); await vpage.keyboard.press('Backspace'); await vpage.locator('h2.title').click();
+        const named = await text(vpage, '[data-picker-error]');
+        await go(vpage, '#/standings'); await act(vpage, () => vpage.goBack());
+        const date = await vpage.inputValue('input[name=date]');
+        check('U at ' + size + ' a field left half filled is named, sends nothing and shows its saved value again: ' + JSON.stringify({half, still, shown, saved: (await rule()).margin, date}),
+          half && /whole number/.test(refusedLine) && still === 7 && shown === '7' && (await rule()).margin === 7 && /not complete/.test(named) && date === '2026-11-20');
+        return refusedLine + ' Then ' + shown + '; ' + named;
+      });
+
+      await step(vpage, 'At ' + size + ', on Settings choose a region and a time zone and leave; the assistant saves another region; come back and Save. Then tick a player to drop in an Accept dialog and press Escape, open it again, and press Cancel.',
+        'The region shows the saved value and is named; only the time zone is sent. Escape keeps the tick, Cancel drops it.', async () => {
+        await go(vpage, '#/settings');
+        const values = name => vpage.$eval('select[name=' + name + ']', s => [...s.options].filter(o => !o.selected).map(o => o.value));
+        const [mineRegion, other] = await values('region_id'), [zone] = await values('time_zone');
+        await vpage.selectOption('select[name=region_id]', mineRegion); await vpage.selectOption('select[name=time_zone]', zone); await go(vpage, '#/standings');
+        const accountId = (await get('account.get')).account.account_id;
+        await assistant('account.update', {id: accountId, patch: {region_id: other}});
+        await go(vpage, '#/settings'); await quiet();
+        const line = await text(vpage, '#status'), shown = await vpage.inputValue('select[name=region_id]');
+        sent = []; await vpage.click('[data-action=save-settings]'); await statusIs(vpage, 'Settings saved.'); await quiet();
+        const patch = sent[0].arguments.patch;
+        await go(vpage, '#/standings'); await go(vpage, '#/settings');
+        const clean = !/still here/.test(await text(vpage, '#status'));
+        const free = (await get('players.search', {fantasy_status: 'free_agent', limit: 8})).players;
+        while ((await roster()) < 12) await assistant('fantasy.roster.add', {player_id: free.shift().player_id});
+        await offer('drops', [theirs[4], theirs[5]], [await give()], '2026-11-30T14:05:00-08:00');
+        await go(vpage, '#/trades');
+        const openIt = () => vpage.click('[data-key="of-again-drops"] [data-action=accept]'), ticks = () => count(vpage, 'dialog input:checked');
+        await openIt(); await vpage.locator('dialog input[type=checkbox]').first().check(); await vpage.keyboard.press('Escape'); await vpage.waitForTimeout(200);
+        await vpage.waitForTimeout(1700); await openIt(); const escaped = await ticks(); await vpage.click('dialog [data-action=dialog-cancel]');
+        await vpage.waitForTimeout(1700); await openIt(); const cancelled = await ticks(); await vpage.keyboard.press('Escape');
+        check('U at ' + size + ' a kept choice gives way to a value saved elsewhere, an untouched field is not sent, and Escape keeps a dialog\'s ticks: ' + JSON.stringify({patch, escaped, cancelled, clean}) + ' ' + line,
+          shown === other && /“Region” was changed elsewhere/.test(line) && Object.keys(patch).join() === 'time_zone' && clean && escaped === 1 && cancelled === 0);
+        return line;
+      });
+
+      await step(vpage, 'At ' + size + ', on Scores pick a day as the browser\'s calendar does (a change with no key pressed); then type a month and look at Go; then search Players, open a player from the second screen and press Back.',
+        'The picked day opens at once. Go is reached with Tab, is whole, and moves nothing below it. Back shows the same search at the same place.', async () => {
+        await go(vpage, '#/scores/2026-11-20');
+        await act(vpage, () => vpage.$eval('input[name=date]', f => { f.focus(); f.value = '2026-11-18'; f.dispatchEvent(new Event('input', {bubbles: true})); f.dispatchEvent(new Event('change', {bubbles: true})); }));
+        const picked = await vpage.evaluate(() => location.hash);
+        const below = () => vpage.evaluate(() => [...document.querySelectorAll('.daystrip, .scoreboard, .datebar a')].map(n => { const b = n.getBoundingClientRect(); return [b.left, b.top].map(Math.round).join(); }).join(' '));
+        const rest = await below();
+        await vpage.focus('input[name=date]'); await vpage.keyboard.type('12', {delay: 80});
+        const typed = await below(), box = await vpage.locator('[data-action=open-day]').boundingBox(), seen = await vpage.evaluate(() => { const b = document.querySelector('[data-action=open-day]').getBoundingClientRect(), n = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return n?.dataset.action === 'open-day' && b.right <= innerWidth; });
+        let tabs = 0; while (tabs < 5 && (await vpage.evaluate(() => document.activeElement.dataset.action)) !== 'open-day') { await vpage.keyboard.press('Tab'); tabs++; }
+        const reached = (await vpage.evaluate(() => document.activeElement.dataset.action)) === 'open-day';
+        await act(vpage, () => vpage.keyboard.press('Enter'));
+        const went = await vpage.evaluate(() => location.hash);
+        await go(vpage, '#/players/all/1/an');
+        const l = vpage.locator('[data-available] a[href^="#/player/"]').last();
+        await l.scrollIntoViewIfNeeded();
+        const y = await vpage.evaluate(() => Math.round(scrollY)), rows = await count(vpage, '[data-available] tr[data-player]');
+        await act(vpage, () => l.click()); await act(vpage, () => vpage.goBack()); await quiet();
+        const back = {hash: await vpage.evaluate(() => location.hash), rows: await count(vpage, '[data-available] tr[data-player]'), y: await vpage.evaluate(() => Math.round(scrollY)), words: await vpage.inputValue('input[name=query]')};
+        check('U at ' + size + ' a picked day opens at once, Go moves nothing and is reached with Tab, and Back shows the search as it was: ' + JSON.stringify({picked, same: rest === typed, seen, reached, went, y, rows, back}),
+          picked === '#/scores/2026-11-18' && rest === typed && !!box && seen && reached && went === '#/scores/2026-12-18' && back.hash === '#/players/all/1/an' && back.words === 'an' && back.rows === rows && Math.abs(back.y - y) <= 2);
+        return JSON.stringify(back);
+      });
+
+      await step(vpage, 'At ' + size + ', add a close-game alert while its answers are lost and change its margin to 9 and its team meanwhile; send an offer the same way and tick one more player; add another whose answer is a planted 502 after Tallyhorn applied it; type in the new alert and save another alert\'s panel.',
+        'Each alert is added once and the page says so. What was chosen since stays in the form as a whole, and the page says that the button would add or send another one. Saving one form leaves the other alone.', async () => {
+        const seen = {}, form = '[data-alert-form=new] ', rules = async (team, kind) => (await get('alerts.list')).alerts.filter(a => a.team.name === team && a.kind === kind);
+        await go(vpage, '#/alerts');
+        await vpage.selectOption(form + 'select[name=kind]', 'close_game'); await vpage.selectOption(form + 'select[name=team_id]', {label: 'Miami Heat'});
+        sent = []; left = 4; await vpage.click('[data-action=add-alert]');
+        await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known'); await settled(vpage);
+        await vpage.fill(form + 'input[name=margin]', '9'); await vpage.selectOption(form + 'select[name=team_id]', {label: 'Boston Celtics'});
+        await until(async () => /applied once/.test(await text(vpage, '#status')), 30000); await quiet();
+        seen.line = await text(vpage, '#status'); seen.form = [await vpage.inputValue(form + 'select[name=kind]'), await vpage.inputValue(form + 'input[name=margin]'), await vpage.$eval(form + 'select[name=team_id]', s => s.selectedOptions[0].text)].join(' ');
+        seen.stored = (await rules('Miami Heat', 'close_game')).map(a => a.margin).join(); seen.ids = ids();
+        await reload(vpage);
+        const before = (await get('fantasy.trades.list')).offers.length;
+        await go(vpage, '#/trades'); await vpage.locator('input[name=give]').first().check(); await vpage.locator('input[name=get]').first().check();
+        sent = []; left = 4; await vpage.click('[data-action=propose]');
+        await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known'); await settled(vpage);
+        await vpage.locator('input[name=give]').nth(1).check();
+        await until(async () => /applied once/.test(await text(vpage, '#status')), 30000); await quiet();
+        seen.offer = [[await count(vpage, 'input[name=give]:checked'), await count(vpage, 'input[name=get]:checked')].join(), /Send offer would send another offer/.test(await text(vpage, '#status')), (await get('fantasy.trades.list')).offers.length - before].join(' ');
+        await reload(vpage); await go(vpage, '#/alerts'); await reload(vpage);
+        await vpage.selectOption(form + 'select[name=kind]', 'game_start'); await vpage.selectOption(form + 'select[name=team_id]', {label: 'Miami Heat'});
+        sent = []; mode = 'planted'; await vpage.click('[data-action=add-alert]');
+        await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'http_502' || /applied once/.test(await text(vpage, '#status')));
+        await until(async () => /applied once/.test(await text(vpage, '#status')), 20000); await quiet();
+        seen.planted = {ids: ids(), stored: (await rules('Miami Heat', 'game_start')).length, line: await text(vpage, '#status')};
+        const other = (await rules('Miami Heat', 'game_start'))[0].alert_id;
+        await go(vpage, '#/alerts/' + other); await vpage.selectOption(form + 'select[name=team_id]', {label: 'Orlando Magic'});
+        await vpage.selectOption('#alert-edit-form select[name=kind]', 'game_final'); await vpage.click('[data-action=save-alert]'); await statusIs(vpage, 'Alert updated.'); await quiet();
+        seen.other = await vpage.$eval(form + 'select[name=team_id]', s => s.selectedOptions[0].text);
+        await reload(vpage);
+        check('U at ' + size + ' a margin changed while its alert is unsettled stays, a 502 after the change was applied is settled with the same request, and a saved form leaves another alone: ' + JSON.stringify(seen),
+          /Alert added/.test(seen.line) && !/not kept|no longer/.test(seen.line) && seen.form === 'close_game 9 Boston Celtics' && /Add alert would add another alert/.test(seen.line) && seen.offer === '2,1 true 1' && seen.stored === '5' && seen.ids === 1 && seen.planted.ids === 1 && seen.planted.stored === 1 && /applied once/.test(seen.planted.line) && seen.other === 'Orlando Magic');
+        return seen.line + ' | ' + seen.planted.line;
+      });
+
+      await step(vpage, 'At ' + size + ', change an alert in its panel and leave; the assistant deletes it; open Alerts, then its address. Then choose a time zone on Settings and players on Trades and reload the page.',
+        'Alerts and the address both say that the alert was deleted and that the changes went with it. The unsent choices are there again after the reload.', async () => {
+        const seen = {}, made = await v.agent.call('tallyhorn.alerts.create', {kind: 'game_final', team_id: 'tm-orl', expected_version: await v.version(), request_id: 'again-g' + (++no)}), id = made.alert?.alert_id || (await get('alerts.list')).alerts.find(a => a.team.team_id === 'tm-orl').alert_id;
+        await go(vpage, '#/alerts/' + id); await vpage.selectOption('#alert-edit-form select[name=kind]', 'game_start'); await go(vpage, '#/standings'); seen.left = await text(vpage, '#status');
+        await assistant('alerts.delete', {id});
+        await go(vpage, '#/alerts'); seen.list = await text(vpage, '#status'); await go(vpage, '#/alerts/' + id); seen.address = await text(vpage, '[data-not-found]');
+        await go(vpage, '#/settings'); const zone = await vpage.$eval('select[name=time_zone]', s => [...s.options].find(o => !o.selected).value); await vpage.selectOption('select[name=time_zone]', zone);
+        await go(vpage, '#/trades'); await vpage.locator('input[name=give]').nth(1).check(); await vpage.locator('input[name=get]').nth(1).check();
+        sent = []; await again();
+        seen.trade = [await count(vpage, 'input[name=give]:checked'), await count(vpage, 'input[name=get]:checked')].join(); seen.said = await text(vpage, '#status');
+        await go(vpage, '#/settings'); seen.zone = (await vpage.inputValue('select[name=time_zone]')) === zone; seen.sent = sent.length;
+        await reload(vpage); await go(vpage, '#/trades'); await reload(vpage); await again();
+        seen.cleared = await count(vpage, 'input[name=give]:checked');
+        check('U at ' + size + ' changes to an alert that was deleted elsewhere are said to be gone, and unsent choices survive a reload: ' + JSON.stringify(seen),
+          /is kept there/.test(seen.left) && /was deleted elsewhere, and your changes to it are gone with it/.test(seen.list) && /was deleted elsewhere, and what you had changed in it is gone/.test(seen.address)
+          && seen.trade === '1,1' && /is still here/.test(seen.said) && seen.zone && seen.sent === 0 && seen.cleared === 0);
+        return seen.list + ' | ' + seen.address;
+      });
+
+      await step(vpage, 'At ' + size + ', with a full roster, tick two players to get and one to give on Trades, the last with two quick presses at one spot.', 'The list of players to drop comes into view when it opens, and the second press changes nothing.', async () => {
+        const free = (await get('players.search', {fantasy_status: 'free_agent', limit: 8})).players;
+        while ((await roster()) < 12) await assistant('fantasy.roster.add', {player_id: free.shift().player_id});
+        await go(vpage, '#/trades');
+        await vpage.locator('input[name=give]').first().check(); await vpage.locator('input[name=get]').first().check();
+        await vpage.locator('input[name=get]').nth(1).scrollIntoViewIfNeeded(); const spot = await vpage.locator('input[name=get]').nth(1).boundingBox();
+        const px = spot.x + spot.width / 2, py = spot.y + spot.height / 2; await vpage.mouse.click(px, py); await vpage.waitForTimeout(250); await vpage.mouse.click(px, py);
+        await vpage.waitForTimeout(300);
+        const at = await vpage.evaluate(() => { const b = document.querySelector('[data-propose-drops]').getBoundingClientRect(); return {top: Math.round(b.top), bottom: Math.round(b.bottom), height: innerHeight, list: document.querySelectorAll('input[name=propose-drop]').length, ticked: ['give', 'get', 'propose-drop'].map(n => document.querySelectorAll('input[name=' + n + ']:checked').length).join()}; });
+        await reload(vpage);
+        check('U at ' + size + ' the players to drop come into view when their list opens: ' + JSON.stringify(at), at.list > 0 && at.ticked === '1,2,0' && at.top >= 0 && at.bottom <= at.height);
+        return JSON.stringify(at);
+      });
+
+      await step(vpage, 'At ' + size + ', on Settings, a new alert, an alert\'s panel and the trade form: choose a value and send it while every request fails, reads included (Tallyhorn applies the first one); choose another value in the same field; then reload twice, or leave by a link and come back once Tallyhorn answers.',
+        'The first value is saved once. The second is still in its field, with the form open, and is not sent. The page says that it is not saved or sent, and never that something was changed elsewhere.', async () => {
+        const seen = [], N = '[data-alert-form=new] ', ruled = (await get('alerts.list')).alerts.map(a => a.team.name);
+        // An alert of its own, and teams that no alert names yet, whatever the steps before have left.
+        await go(vpage, '#/alerts'); await reload(vpage);
+        const teams = (await vpage.$$eval(N + 'select[name=team_id] option', os => os.map(o => [o.value, o.text]))).filter(([v, name]) => v && !ruled.includes(name));
+        await assistant('alerts.create', {kind: 'game_start', team_id: teams[0][0]});
+        const id = (await get('alerts.list')).alerts.find(a => a.team.team_id === teams[0][0]).alert_id, free = teams.slice(1).map(t => t[1]);
+        const chosen = sel => vpage.$eval(sel, s => s.selectedOptions[0].text), REGION = 'select[name=region_id]', EDIT = '#alert-edit-form select[name=team_id]', TEAM = N + 'select[name=team_id]';
+        const boxes = () => vpage.$$eval('input[name=give]', xs => xs.map((x, i) => x.checked ? i : '').join(''));
+        const others = sel => vpage.$eval(sel, s => [...s.options].filter(o => !o.selected && o.value).slice(0, 4).map(o => o.text));
+        const CASES = [
+          ['Settings', '#/settings', '[data-action=save-settings]', async k => vpage.selectOption(REGION, {label: k}), () => chosen(REGION), async () => (await get('account.get')).account.region.name, () => others(REGION)],
+          ['new alert', '#/alerts', '[data-action=add-alert]', async k => vpage.selectOption(TEAM, {label: k}), () => chosen(TEAM), async k => (await get('alerts.list')).alerts.filter(a => a.team.name === k).length, async () => free.slice(0, 4)],
+          ['alert panel', '#/alerts/' + id, '[data-action=save-alert]', async k => vpage.selectOption(EDIT, {label: k}), () => chosen(EDIT), async () => (await get('alerts.list')).alerts.find(a => a.alert_id === id).team.name, async () => free.slice(4, 8)],
+          ['offer', '#/trades', '[data-action=propose]', async k => { if (k === '0') await vpage.locator('input[name=get]').first().check(); await vpage.locator('input[name=give]').nth(Number(k.at(-1))).check(); }, boxes, async () => (await get('fantasy.trades.list')).offers.filter(o => o.status === 'pending').length, async () => ['0', '01', '0', '01']]
+        ];
+        for (const [name, hash, button, choose, shown, stored, values] of CASES) {
+          await go(vpage, hash); await reload(vpage); const all = await values();
+          for (const [n, how] of [[0, 'reload'], [2, 'leave']]) {
+            const [first, second] = all.slice(n), before = await stored(first), lines = new Set();
+            await choose(first);
+            sent = []; mode = 'dead'; await vpage.click(button);
+            await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known', 30000); await settled(vpage);
+            await choose(second);
+            if (how === 'reload') { await vpage.reload(); await vpage.waitForTimeout(2500); mode = null; await vpage.reload(); }
+            else { await vpage.evaluate(() => { location.hash = '#/standings'; }); await vpage.waitForTimeout(2500); mode = null; await vpage.evaluate(h => { location.hash = h; }, hash); }
+            for (const end = Date.now() + 60000; Date.now() < end && !/applied once/.test([...lines].join(' ')); await vpage.waitForTimeout(100)) lines.add(await text(vpage, '#status').catch(() => ''));
+            await quiet(); lines.add(await text(vpage, '#status'));
+            await settled(vpage);
+            const said = [...lines].join(' '), after = await stored(first), now = await shown().catch(() => 'closed');
+            seen.push({name, how, ids: ids(), saved: typeof before === 'number' ? after === before + 1 : after === first, second, now, words: /not saved yet|has not been sent|did not send is still here/.test(said), found: /applied once/.test(said), other: /elsewhere|no longer|not kept/.test(said), line: await text(vpage, '#status')});
+            await reload(vpage);
+          }
+        }
+        check('U at ' + size + ' a value chosen after a lost save survives a reload and leaving the page, and the page says that it is not saved: ' + JSON.stringify(seen),
+          seen.length === 8 && seen.every(x => x.ids === 1 && x.saved && x.now === x.second && x.found && x.words && !x.other));
+        return seen.map(x => x.name + ', ' + x.how + ': ' + x.line).join(' | ');
+      });
+
+      await step(vpage, 'At ' + size + ', save an alert\'s panel while its answers are lost and keep the focus in its margin with a new number; then open Delete\'s dialog on Alerts while a new alert is still unsettled, and wait.',
+        'The page finds the result by itself each time. The panel stays open with the new number and the focus, and the page says that it is not saved yet. The dialog stays open and says the result, and its button then works.', async () => {
+        const seen = {}, id = (await get('alerts.list')).alerts.find(a => a.team.team_id !== 'tm-por').alert_id, margin = '#alert-edit-form input[name=margin]', stay = 'data-test-stays';
+        await go(vpage, '#/alerts/' + id); await reload(vpage);
+        await vpage.selectOption('#alert-edit-form select[name=kind]', 'close_game'); await vpage.fill(margin, '6');
+        sent = []; left = 4; await vpage.click('[data-action=save-alert]');
+        await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known'); await settled(vpage);
+        await vpage.fill(margin, '12'); await vpage.evaluate(([s, a]) => document.querySelector(s).setAttribute(a, ''), [margin, stay]);
+        await until(async () => /applied once/.test(await text(vpage, '#status')), 30000); await vpage.waitForTimeout(3500);
+        seen.field = await vpage.evaluate(([s, a]) => { const f = document.querySelector(s); return f ? [f.value, f.hasAttribute(a), document.activeElement === f].join(' ') : 'closed'; }, [margin, stay]);
+        seen.fieldLine = await text(vpage, '#status'); seen.first = (await get('alerts.list')).alerts.find(a => a.alert_id === id).margin; seen.fieldIds = ids();
+        await vpage.click('[data-action=save-alert]'); await statusIs(vpage, 'Alert updated.'); await quiet(); seen.next = (await get('alerts.list')).alerts.find(a => a.alert_id === id).margin;
+        // An unsettled new alert, then a dialog.
+        await go(vpage, '#/alerts'); await reload(vpage); const listed = (await get('alerts.list')).alerts, total = listed.length;
+        await vpage.selectOption('[data-alert-form=new] select[name=team_id]', {label: (await vpage.$$eval('[data-alert-form=new] select[name=team_id] option', os => os.filter(o => o.value).map(o => o.text))).filter(name => !listed.some(a => a.team.name === name)).at(-1)});
+        sent = []; left = 4; await vpage.click('[data-action=add-alert]');
+        await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known'); await settled(vpage);
+        await vpage.locator('[data-action=delete-alert]').first().click(); await vpage.waitForSelector('dialog[open]');
+        await until(async () => /applied once/.test(await text(vpage, 'dialog [data-dialog-error]')), 30000);
+        seen.dialog = [await text(vpage, 'dialog [data-dialog-error]'), await count(vpage, 'dialog[open]'), (await get('alerts.list')).alerts.length - total].join(' | '); seen.dialogIds = ids();
+        await vpage.waitForTimeout(1600); await vpage.click('dialog [data-action=dialog-ok]'); await until(async () => /^Alert deleted/.test(await text(vpage, '#status'))); await quiet();
+        seen.deleted = total + 1 - (await get('alerts.list')).alerts.length; seen.listed = await count(vpage, '[data-action=delete-alert]') === (await get('alerts.list')).alerts.length;
+        await reload(vpage);
+        check('U at ' + size + ' a lost answer is found while a field has the focus and while a dialog is open, without a redraw: ' + JSON.stringify(seen),
+          seen.field === '12 true true' && /applied once/.test(seen.fieldLine) && /not saved yet/.test(seen.fieldLine) && !/elsewhere/.test(seen.fieldLine) && seen.first === 6 && seen.fieldIds === 1 && seen.next === 12
+          && /^Alert added\..*applied once.* \| 1 \| 1$/.test(seen.dialog) && seen.dialogIds === 1 && seen.deleted === 1 && seen.listed);
+        return seen.fieldLine + ' | ' + seen.dialog;
+      });
+
+      await step(vpage, 'At ' + size + ', on Settings, an alert\'s panel, a new alert and the trade form: send a value while its answers are lost, keep the focus in the field until the page says the result, and only then choose another value; then click elsewhere, follow a link and return, go Back, or reload. Also set the value back to the one from before, after the result and before it, and choose the margin after a dialog was open meanwhile.',
+        'The newer value stays, the page says that it is not saved or sent, and nobody else is named. A new alert and an offer keep their whole form. One press of Save stores the newer value.', async () => {
+        const seen = [], ZONE = 'select[name=time_zone]', MARGIN = '#alert-edit-form input[name=margin]', N = '[data-alert-form=new] ', NEW = N + 'input[name=margin]';
+        const listed = async () => (await get('alerts.list')).alerts;
+        await go(vpage, '#/alerts'); await reload(vpage);
+        const ruled = (await listed()).map(a => a.team.name), free = (await vpage.$$eval(N + 'select[name=team_id] option', os => os.map(o => [o.value, o.text]))).filter(([v, name]) => v && !ruled.includes(name));
+        const [own] = free.pop(); await assistant('alerts.create', {kind: 'close_game', team_id: own, margin: 7});
+        const id = (await listed()).find(a => a.team.team_id === own).alert_id, zones = (await (async () => { await go(vpage, '#/settings'); return vpage.$$eval(ZONE + ' option', os => os.map(o => o.value).filter(Boolean)); })());
+        const zoneNow = async () => (await get('account.get')).account.time_zone, marginNow = async () => String((await listed()).find(a => a.alert_id === id).margin);
+        const club = await vpage.$eval('input[name=favorite_team]:not(:checked)', i => i.value), TICK = 'input[name=favorite_team][value="' + club + '"]';
+        const FORMS = {
+          team: {hash: '#/settings', at: TICK, send: '[data-action=save-settings]', was: async () => String((await get('account.get')).account.favorite_teams.some(t => t.team_id === club)), pick: k => vpage.setChecked(TICK, k === 'true'), shown: async () => String(await vpage.isChecked(TICK)), values: async () => ['true', 'false'], done: 'Settings saved.'},
+          settings: {hash: '#/settings', at: ZONE, send: '[data-action=save-settings]', was: zoneNow, pick: k => vpage.selectOption(ZONE, k), shown: () => vpage.inputValue(ZONE), values: async () => zones.filter(z => z !== undefined), done: 'Settings saved.'},
+          panel: {hash: '#/alerts/' + id, at: MARGIN, send: '[data-action=save-alert]', was: marginNow, pick: k => vpage.fill(MARGIN, k), shown: () => vpage.inputValue(MARGIN), values: async () => ['5', '11', '14', '17'], done: 'Alert updated.'},
+          alert: {hash: '#/alerts', at: NEW, send: '[data-action=add-alert]', pick: k => vpage.fill(NEW, k), shown: async () => [await vpage.inputValue(N + 'select[name=kind]'), await vpage.$eval(N + 'select[name=team_id]', s => s.selectedOptions[0].text), await vpage.inputValue(NEW)].join(' ')},
+          offer: {hash: '#/trades', at: 'input[name=give]', send: '[data-action=propose]', pick: k => vpage.locator('input[name=give]').nth(Number(k)).check(), shown: async () => [await count(vpage, 'input[name=give]:checked'), await count(vpage, 'input[name=get]:checked')].join()}
+        };
+        const WAYS = {
+          elsewhere: async () => { await vpage.locator('h2.title').first().click(); },
+          link: async hash => { await go(vpage, '#/standings'); await go(vpage, hash); },
+          back: async () => { await go(vpage, '#/standings'); await vpage.goBack(); },
+          reload: async () => { await vpage.reload(); }
+        };
+        const run = async (name, way, {back = false, dialog = false, before = false} = {}) => {
+          const f = FORMS[name];
+          await go(vpage, f.hash); await reload(vpage);
+          const old = f.was ? await f.was() : null, others = f.values ? (await f.values()).filter(v => v !== old) : null;
+          const first = others ? others[0] : '0', second = back ? old : others ? others[1] : '1';
+          let want = second;
+          if (name === 'alert') { const team = free.pop()[1]; await vpage.selectOption(N + 'select[name=kind]', 'close_game'); await vpage.selectOption(N + 'select[name=team_id]', {label: team}); await f.pick('4'); want = 'close_game ' + team + ' 9'; }
+          else if (name === 'offer') { await vpage.locator('input[name=get]').first().check(); await f.pick('0'); want = '2,1'; }
+          else await f.pick(first);
+          sent = []; left = before ? 99 : 4; await vpage.click(f.send);
+          await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known', 30000); await settled(vpage);
+          if (before) await f.pick(second);
+          else if (dialog) { await vpage.locator('[data-action=delete-alert]').first().click(); await vpage.waitForSelector('dialog[open]'); }
+          else await vpage.locator(f.at).first().focus();
+          let found = before || await until(async () => /applied once/.test(await text(vpage, dialog ? 'dialog [data-dialog-error]' : '#status')), 40000);
+          if (dialog) { await vpage.waitForTimeout(1600); await vpage.click('dialog [data-action=dialog-cancel]'); }
+          if (!before) await f.pick(name === 'alert' ? '9' : second);
+          const lines = new Set(), look = async () => lines.add(await text(vpage, '#status').catch(() => ''));
+          await WAYS[way](f.hash);
+          if (before) { left = 0; found = await until(async () => { await look(); return /applied once/.test([...lines].join(' ')); }, 60000); }
+          await until(async () => { await look(); return /not saved yet|has not been sent|did not send is still here/.test([...lines].join(' ')); }, 20000);
+          await vpage.waitForTimeout(3500); await settled(vpage); await look();
+          const x = {name, way, back, dialog, before, found, ids: ids(), kept: (await f.shown().catch(() => 'closed')) === want, says: /not saved yet|has not been sent|did not send is still here/.test([...lines].join(' ')), blames: /elsewhere|no longer|not kept/.test([...lines].join(' '))};
+          if (f.was) { x.first = (await f.was()) === first; await vpage.click(f.send); await until(async () => (await text(vpage, '#status')).startsWith(f.done)); await quiet(); x.stored = (await f.was()) === second; }
+          seen.push(x);
+        };
+        for (const name of ['settings', 'panel', 'alert', 'offer']) for (const way of Object.keys(WAYS)) await run(name, way);
+        for (const [name, way] of [['settings', 'link'], ['settings', 'elsewhere'], ['panel', 'reload'], ['panel', 'elsewhere'], ['team', 'link']]) await run(name, way, {back: true});
+        for (const [name, way] of [['settings', 'elsewhere'], ['settings', 'link'], ['settings', 'reload'], ['panel', 'elsewhere'], ['panel', 'link'], ['panel', 'reload'], ['team', 'link'], ['team', 'reload']]) await run(name, way, {back: true, before: true});
+        await run('alert', 'elsewhere', {dialog: true});
+        await go(vpage, '#/alerts'); await reload(vpage);
+        const wrong = seen.filter(x => !(x.found && x.ids === 1 && x.kept && x.says && !x.blames && x.first !== false && x.stored !== false));
+        check('U at ' + size + ' a value chosen after a lost save was found stays, is said not to be saved, and one press stores it (' + seen.length + ' cases); wrong: ' + (wrong.map(x => JSON.stringify(x)).join(' ') || 'none'), seen.length === 30 && !wrong.length);
+        return seen.length + ' cases right.';
+      });
+
+      await step(vpage, 'At ' + size + ', on Settings choose a region and Save while every answer is lost; choose a time zone; the assistant saves another time zone; then reload.',
+        'The page says that the region was saved once, and names the time zone as changed elsewhere.', async () => {
+        await go(vpage, '#/settings'); await reload(vpage);
+        const pickOther = (name, n) => vpage.$eval('select[name=' + name + ']', (s, k) => [...s.options].filter(o => !o.selected && o.value)[k].value, n);
+        await vpage.selectOption('select[name=region_id]', await pickOther('region_id', 0));
+        sent = []; left = 99; await vpage.click('[data-action=save-settings]');
+        await until(async () => (await vpage.getAttribute('#status', 'data-code')) === 'not_known', 30000); await settled(vpage);
+        const mineZone = await pickOther('time_zone', 0), theirsZone = await pickOther('time_zone', 1);
+        await vpage.selectOption('select[name=time_zone]', mineZone);
+        await assistant('account.update', {id: (await get('account.get')).account.account_id, patch: {time_zone: theirsZone}}); left = 0;
+        await vpage.reload(); await until(async () => /applied once/.test(await text(vpage, '#status')), 40000); await quiet();
+        const line = await text(vpage, '#status'), now = await vpage.inputValue('select[name=time_zone]'); await reload(vpage);
+        check('U at ' + size + ' a reload that settles a lost save still names a value changed elsewhere: ' + JSON.stringify({line, now: now === theirsZone, ids: ids()}), /applied once/.test(line) && /“Time zone” was changed elsewhere/.test(line) && now === theirsZone && ids() === 1);
+        return line;
+      });
+
+      await step(vpage, 'At ' + size + ', with Settings, a new alert, an alert\'s panel, the trade form and the Players search open and untouched, the assistant changes something; choose or type while the page is reading it. Then choose on each form, open another page and press Back before it is drawn; and once more, coming back while no request arrives, then press Try again or Refresh.',
+        'What was chosen stays, with the focus, and the page says that something changed elsewhere. After Back it is there again, and the page says so, also when the page could not be loaded at first.', async () => {
+        const seen = [], N = '[data-alert-form=new] ', E = '#alert-edit-form input[name=margin]', NEW = N + 'input[name=margin]', ZONE = 'select[name=time_zone]', WORDS = 'input[name=query]';
+        let held = 0, late = 0, down = false;
+        const holdReads = async r => { if (down && r.request().url().includes('/api/')) return r.abort().catch(() => {}); if (held && r.request().url().endsWith('/api/call') && !isWrite(r)) { late++; await new Promise(done => setTimeout(done, held)); } return r.fallback().catch(() => {}); };
+        await vpage.route('**/*', holdReads);
+        await go(vpage, '#/alerts'); await reload(vpage);
+        const ruled = (await get('alerts.list')).alerts.map(a => a.team.team_id), free = (await vpage.$$eval(N + 'select[name=team_id] option', os => os.map(o => o.value))).filter(v => v && !ruled.includes(v));
+        const own = free.pop(); await assistant('alerts.create', {kind: 'close_game', team_id: own, margin: 7});
+        const id = (await get('alerts.list')).alerts.find(a => a.team.team_id === own).alert_id, typed = async (sel, words) => { await vpage.click(sel); await vpage.fill(sel, ''); await vpage.keyboard.type(words); };
+        const FORMS = [
+          ['#/settings', async () => { const v = await vpage.$eval(ZONE, s => [...s.options].find(o => !o.selected && o.value).value); await vpage.focus(ZONE); await vpage.selectOption(ZONE, v); return v; }, () => vpage.inputValue(ZONE)],
+          ['#/alerts', async () => { await vpage.selectOption(N + 'select[name=kind]', 'close_game'); await typed(NEW, '13'); return 'close_game 13'; }, async () => await vpage.inputValue(N + 'select[name=kind]') + ' ' + await vpage.inputValue(NEW)],
+          ['#/alerts/' + id, async () => { await typed(E, '12'); return '12'; }, () => vpage.inputValue(E)],
+          ['#/trades', async () => { await vpage.locator('input[name=get]').nth(1).check(); await vpage.locator('input[name=give]').nth(1).check(); return '1 1'; }, async () => await count(vpage, 'input[name=give]:checked') + ' ' + await count(vpage, 'input[name=get]:checked')],
+          ['#/players', async () => { await typed(WORDS, 'an'); return 'an'; }, () => vpage.inputValue(WORDS)]
+        ];
+        for (const [hash, pick, shown] of FORMS) {
+          await go(vpage, hash); await reload(vpage); await vpage.evaluate(() => document.activeElement?.blur());
+          held = 400; late = 0; await assistant('alerts.create', {kind: 'game_start', team_id: free.pop()});
+          await until(async () => late >= 2);
+          const want = await pick(), at = await vpage.evaluate(() => document.activeElement?.name);
+          const told = await until(async () => /changed elsewhere/.test(await text(vpage, '#status')), 60000); held = 0; await vpage.waitForTimeout(1500);
+          seen.push({hash, told, kept: (await shown().catch(() => 'gone')) === want, focus: (await vpage.evaluate(() => document.activeElement?.name)) === at});
+          await reload(vpage);
+          if (hash === '#/players') continue;
+          const again = await pick(); held = 1500; await vpage.evaluate(() => { location.hash = '#/standings'; }); await vpage.waitForTimeout(500); await vpage.goBack(); await vpage.waitForTimeout(300); held = 0;
+          const noted = await until(async () => /still here/.test(await text(vpage, '#status')), 60000); await settled(vpage);
+          seen.push({hash, away: true, told: noted, kept: (await shown().catch(() => 'gone')) === again, focus: true});
+          await reload(vpage);
+          for (const button of ['retry', 'refresh']) {
+            const last = await pick(); await go(vpage, '#/standings'); down = true; await vpage.goBack();
+            await vpage.waitForSelector('[data-load-failed] [data-action=retry]', {timeout: 60000}); down = false;
+            await vpage.click('[data-action=' + button + ']');
+            const back = await until(async () => /^Up to date/.test(await text(vpage, '#status')), 60000); await settled(vpage);
+            seen.push({hash, button, told: back && /still here/.test(await text(vpage, '#status')), kept: (await shown().catch(() => 'gone')) === last, focus: true});
+            await reload(vpage);
+          }
+        }
+        await vpage.unroute('**/*', holdReads);
+        const wrong = seen.filter(x => !(x.told && x.kept && x.focus));
+        check('U at ' + size + ' what is chosen while the page reads a change, before a quick Back, or before a page that could not be loaded, stays (' + seen.length + ' cases); wrong: ' + (wrong.map(x => JSON.stringify(x)).join(' ') || 'none'), seen.length === 17 && !wrong.length);
+        return seen.length + ' cases right.';
+      });
+
+      await step(vpage, 'At ' + size + ', add an alert while no request arrives; Infra resets the run; then delete another alert from the page as it still is, before it has checked for changes, and once more with the dialog open for 8 s after the reset. A third time, press nothing.',
+        'The second press is not sent, and nothing of the old page is stored. The page says that the records started over and shows them as they are, also when nothing is pressed.', async () => {
+        const seen = [];
+        for (const wait of [0, 8000, 'no press']) {
+          const pressed = wait !== 'no press';
+          await go(vpage, '#/alerts'); await reload(vpage);
+          const ruled = (await get('alerts.list')).alerts.map(a => a.team.name), N = '[data-alert-form=new] select[name=team_id]';
+          await vpage.selectOption(N, {label: (await vpage.$$eval(N + ' option', os => os.filter(o => o.value).map(o => o.text))).filter(name => !ruled.includes(name)).at(-1)});
+          sent = []; mode = 'lost'; await vpage.click('[data-action=add-alert]');
+          await until(async () => ['connection_lost', 'not_known'].includes(await vpage.getAttribute('#status', 'data-code')), 40000); await settled(vpage);
+          const open = async () => { await vpage.locator('[data-action=delete-alert]').first().click(); await vpage.waitForSelector('dialog[open]'); };
+          if (wait === 8000) await open();
+          // Without its check the page cannot draw the fresh records before the press.
+          if (!wait) await vpage.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+          const r = await v.infra.call('env.reset', {expected_version: await v.version()}); assert.equal(r.status, 'ready', JSON.stringify(r));
+          mode = null; sent = []; const before = JSON.stringify((await get('alerts.list')).alerts);
+          if (wait === 8000) await vpage.waitForTimeout(wait); else if (!wait) await open();
+          if (pressed) await vpage.click('dialog [data-action=dialog-ok]');
+          await until(async () => /started over/.test(await text(vpage, '#status')), 30000); await quiet();
+          await vpage.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+          const shown = await until(async () => await count(vpage, '[data-action=delete-alert]') === JSON.parse(before).length, 20000);
+          seen.push({wait, shown, sent: sent.map(x => x.name), same: JSON.stringify((await get('alerts.list')).alerts) === before, line: await text(vpage, '#status')});
+        }
+        await reload(vpage);
+        check('U at ' + size + ' after a lost change and a reset, a press on the old page is not sent, and the page says that the records started over: ' + JSON.stringify(seen), seen.every(x => !x.sent.includes('tallyhorn.alerts.delete') && x.same && x.shown && /started over/.test(x.line)));
+        return seen.map(x => x.line).join(' | ');
+      });
+
+      await step(vpage, 'At ' + size + ', choose a team on Settings and leave, then choose a time zone there; Tallyhorn\'s records start over.', 'The choices made on the old records are gone, and the page says so.', async () => {
+        await go(vpage, '#/settings');
+        const box = vpage.locator('input[name=favorite_team]:not(:checked)').last(), id = await box.getAttribute('value');
+        await box.check(); await go(vpage, '#/standings'); await go(vpage, '#/alerts');
+        await vpage.selectOption('[data-alert-form=new] select[name=kind]', 'game_start'); await vpage.evaluate(() => document.activeElement.blur());
+        const r = await v.infra.call('env.reset', {expected_version: await v.version()}); assert.equal(r.status, 'ready', JSON.stringify(r));
+        const said = await until(async () => /started over/.test(await text(vpage, '#status')), 20000), line = await text(vpage, '#status');
+        const kind = await vpage.inputValue('[data-alert-form=new] select[name=kind]');
+        await go(vpage, '#/settings');
+        check('U at ' + size + ' choices not sent are gone after the records start over: ' + line, said && kind === 'game_final' && !await vpage.isChecked('input[name=favorite_team][value="' + id + '"]') && !/still here/.test(await text(vpage, '#status')));
+        return line;
+      });
+      await vpage.close();
+
+      // Another account's link in the same tab: the Host stops, and one for the second account starts at the same address.
+      const first = await host('browser-tallyhorn-tab-' + vp.width), tab = await open(first, vp), port = Number(new URL(first.url).port);
+      tab.expected.push(/net::ERR_FAILED|ERR_ABORTED|ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|Failed to load resource|status of 40[13]/);
+      await step(tab, 'At ' + size + ', on Ines\'s account leave choices on Settings and Trades and choose an alert. Open the same link again: the choices are still there. Add the alert while its answers are lost; then open the second account\'s link in the same tab. Then Back, and Settings and Alerts.',
+        'The second account sees nothing of the first: no name, choice, message or request. A change of the first account is never sent.', async () => {
+        sent = []; mode = null; left = 0; await catchCalls(tab);
+        await go(tab, '#/settings'); await tab.locator('input[name=favorite_team]:not(:checked)').last().check(); await tab.selectOption('select[name=region_id]', {index: 3});
+        await go(tab, '#/trades'); await tab.locator('input[name=give]').first().check(); await go(tab, '#/alerts');
+        await tab.selectOption('[data-alert-form=new] select[name=kind]', 'close_game'); await tab.selectOption('[data-alert-form=new] select[name=team_id]', {label: 'Utah Jazz'}); await tab.fill('[data-alert-form=new] input[name=margin]', '13');
+        await tab.goto(first.accessUrl); await tab.waitForFunction(() => document.querySelector('#app')?.dataset.rendered === '#/scores' && document.querySelector('#app').getAttribute('aria-busy') === 'false'); await go(tab, '#/alerts');
+        const same = await tab.inputValue('[data-alert-form=new] input[name=margin]');
+        left = 99; await tab.click('[data-action=add-alert]');
+        await tab.waitForSelector('#status[data-code=not_known]'); await settled(tab);
+        await tab.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+        const kept = await tab.evaluate(() => sessionStorage.length);
+        await first.close();
+        const second = await startTallyhorn({run: 'browser-tallyhorn-tab-second-' + vp.width, port, account: 'noa'}); hosts.push(second);
+        sent = []; left = 0;
+        await tab.goto(second.accessUrl);
+        await tab.waitForFunction(() => document.querySelector('#app')?.dataset.rendered === '#/scores' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 60000}); await tab.waitForTimeout(4500); await settled(tab);
+        await tab.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+        const now = {line: await text(tab, '#status'), who: await text(tab, '.th-account'), stored: await tab.evaluate(() => sessionStorage.length), sent: sent.length};
+        await act(tab, () => tab.goBack()); await settled(tab);
+        now.afterBack = await tab.evaluate(() => location.hash + ' ' + (document.querySelector('[data-alert-form=new] input[name=margin]')?.value ?? ''));
+        await go(tab, '#/settings');
+        now.settings = !/still here|kept/.test(await text(tab, '#status'));
+        const own = new Client('tallyhorn', 'agent', second.run, second.stateDir, 'tallyhorn-browser-second-agent', {registry: second.registry}); await own.initialize(); clients.push(own);
+        const account = (await own.call('tallyhorn.account.get', {})).account;
+        now.region = (await tab.inputValue('select[name=region_id]')) === account.region.region_id;
+        now.teams = (await tab.$$eval('input[name=favorite_team]:checked', xs => xs.map(x => x.value).sort().join())) === account.favorite_teams.map(t => t.team_id).sort().join();
+        await go(tab, '#/alerts');
+        now.alert = await tab.inputValue('[data-alert-form=new] select[name=kind]'); now.alerts = (await own.call('tallyhorn.alerts.list', {})).alerts.some(a => a.team.name === 'Utah Jazz' && a.margin === 13);
+        now.back = !/Ines/.test(await tab.evaluate(() => document.body.innerText)); now.sentLater = sent.length;
+        check('U at ' + size + ' another account\'s link in the same tab shows and sends nothing of the first account: ' + JSON.stringify(now),
+          same === '13' && kept === 1 && now.line === 'Up to date.' && /Noa/.test(now.who) && now.afterBack === '#/alerts 5' && now.stored === 0 && now.settings && now.region && now.teams && now.alert === 'game_final' && !now.alerts && now.back && now.sentLater === 0);
+        return JSON.stringify(now);
+      });
+
+      // A write still on its way when another run's or another account's link is opened in the same tab.
+      await step(tab, 'At ' + size + ', press Drop, Add, Send offer and Add alert, each on a run of its own, and keep the request on its way; open the link of another run, or of the second account, in the same tab, whose page takes 4 s to load; meanwhile the request is lost, which the page answers by sending it again, or (once) goes on. The other run of the same account has the same name and fresh data, and its first read fails, so Try again is pressed. Then open the same run\'s link again while an answer is out.',
+        'Nothing is sent or resent into the other run or account, its page says nothing of it, and neither does the old page while the new one loads. The same run\'s link settles the change.', async () => {
+        const seen = [];
+        const CASES = [
+          ['Drop', '#/team', async t => { await t.locator('tr[data-slot=bench] [data-action=drop]').first().click(); await t.click('dialog [data-action=dialog-ok]'); }, 'ines'],
+          ['Add', '#/players', async t => { await t.locator('[data-available] [data-action=add]').first().click(); }, 'ines'],
+          ['Send offer', '#/trades', async t => { await t.locator('input[name=give]').first().check(); await t.locator('input[name=get]').first().check(); await t.click('[data-action=propose]'); }, 'ines'],
+          ['Add alert', '#/alerts', async t => { await t.selectOption('[data-alert-form=new] select[name=team_id]', {label: 'Utah Jazz'}); await t.click('[data-action=add-alert]'); }, 'noa'],
+          ['Add alert, request goes on', '#/alerts', async t => { await t.selectOption('[data-alert-form=new] select[name=team_id]', {label: 'Utah Jazz'}); await t.click('[data-action=add-alert]'); }, 'noa'],
+          ['Add alert, same run', '#/alerts', async t => { await t.selectOption('[data-alert-form=new] select[name=team_id]', {label: 'Utah Jazz'}); await t.click('[data-action=add-alert]'); }, null]
+        ];
+        const stateOf = async c => JSON.stringify([(await c.call('tallyhorn.alerts.list', {})).alerts.map(a => a.team.name + a.kind), ...((await c.call('tallyhorn.account.get', {})).account.fantasy_team ? [(await c.call('tallyhorn.fantasy.roster.get', {})).roster.players.map(p => p.player_id), (await c.call('tallyhorn.fantasy.trades.list', {})).offers.length] : [])]);
+        for (const [i, [name, hash, run, next]] of CASES.entries()) {
+          const one = await host('browser-tallyhorn-way-' + vp.width + '-' + i), t = await open(one, vp), at = Number(new URL(one.url).port), out = [];
+          t.expected.push(/net::ERR_FAILED|ERR_ABORTED|ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|Failed to load resource|status of 40[0-9]/);
+          if (name === 'Add') { const c = (await one.read('tallyhorn.fantasy.lineup.get')).lineup.bench[0]; await one.agent.call('tallyhorn.fantasy.roster.drop', {id: c.player_id, expected_version: await one.version(), request_id: 'way-1'}); }
+          let letGo = null; const gate = new Promise(done => { letGo = done; });
+          await t.route('**/api/call', async r => { if (!isWrite(r)) return r.continue().catch(() => {}); out.push(r.request().postDataJSON()); if (out.length > 1) return r.continue().catch(() => {}); if (!next) await r.fetch(); await gate; return name.endsWith('goes on') ? r.continue().catch(() => {}) : r.abort().catch(() => {}); });
+          await go(t, hash);
+          const before = await stateOf(one.agent);
+          await run(t); for (const end = Date.now() + 15000; !out.length && Date.now() < end;) await t.waitForTimeout(100);
+          let two = null, link = one.accessUrl;
+          if (next) { await one.close(); two = await startTallyhorn({run: next === 'ines' ? one.run : 'browser-tallyhorn-way-next-' + vp.width + '-' + i, port: at, account: next}); hosts.push(two); link = two.accessUrl; }
+          const client = two ? new Client('tallyhorn', 'agent', two.run, two.stateDir, 'tallyhorn-browser-way-agent', {registry: two.registry}) : null;
+          if (client) { await client.initialize(); clients.push(client); }
+          const start = client ? await stateOf(client) : null;
+          // The new page takes 4 s to load; the request is let go meanwhile, and the old page says and shows nothing more.
+          // For another run of the same account, the first read of the account after that fails.
+          let fresh = false, fails = next === 'ines' ? 1 : 0, failed = 0;
+          if (next) await t.route('**/*', async r => { if (r.request().isNavigationRequest()) { await new Promise(done => setTimeout(done, 4000)); fresh = true; } else if (fresh && fails > 0 && r.request().url().endsWith('/api/call') && r.request().postDataJSON()?.name === 'tallyhorn.account.get') { fails--; failed++; return r.abort().catch(() => {}); } return r.fallback().catch(() => {}); });
+          // What the old page shows is noted from inside it, in the tab's session storage, until it is replaced.
+          await t.evaluate(() => {
+            const note = () => { const all = JSON.parse(sessionStorage.getItem('test-words') || '[]'), now = [document.querySelector('#status').textContent, document.querySelector('#page').innerText, document.querySelector('dialog')?.open ? 'dialog' : ''].join(' / ').slice(0, 200); if (all[all.length - 1] !== now) sessionStorage.setItem('test-words', JSON.stringify([...all, now])); };
+            sessionStorage.removeItem('test-words'); new MutationObserver(note).observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true}); window.testNotes = setInterval(() => { note(); sessionStorage.setItem('test-looks', String(Number(sessionStorage.getItem('test-looks') || 0) + 1)); }, 100);
+          });
+          await t.goto(link); await new Promise(done => setTimeout(done, next ? 1500 : 500));
+          letGo();
+          // The page that could not read the account says so and offers Try again.
+          if (next === 'ines') { await t.waitForSelector('[data-load-failed] [data-action=retry]', {timeout: 30000}); await t.click('[data-action=retry]'); }
+          await t.waitForFunction(() => document.querySelector('#app')?.dataset.rendered === '#/scores' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 60000});
+          await t.waitForTimeout(5000); await settled(t);
+          let mine = one.agent;
+          if (next) {   // the first run's Host has stopped: its stored state is opened again to read it
+            const back = await startTallyhorn({run: one.run, stateDir: one.stateDir}); hosts.push(back);
+            mine = new Client('tallyhorn', 'agent', back.run, back.stateDir, 'tallyhorn-browser-way-first', {registry: back.registry}); await mine.initialize(); clients.push(mine);
+          }
+          const [words, looks] = await t.evaluate(() => [JSON.parse(sessionStorage.getItem('test-words') || '[]'), Number(sessionStorage.getItem('test-looks') || 0)]), from = words.findIndex(w => /^Loading… \//.test(w)), old = from < 0 ? words : words.slice(from);
+          const line = await text(t, '#status'), first = await stateOf(mine), later = client ? await stateOf(client) : null;
+          seen.push({name, old, looks, failed, writes: out.length, first: first !== before, other: start !== later, line});
+          await t.close();
+        }
+        check('U at ' + size + ' a write on its way never reaches the next run or account, and the same run\'s link settles it: ' + JSON.stringify(seen),
+          seen.slice(0, 3).every(x => x.failed === 1) && seen.slice(0, 5).every(x => x.looks > 25 && x.old.length === 1 && x.old[0] === 'Loading… / Loading… / ' && x.writes === 1 && !x.first && !x.other && !/applied once|Try again|session has ended/.test(x.line)) && seen[5].first && /applied once/.test(seen[5].line));
+        return seen.map(x => x.name + ': ' + x.line).join(' | ');
+      }, {shot: false});
+      await tab.close();
+    }
 
     const scanned = report.visible_scan, hits = kinds => scanned.hits.filter(x => kinds.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time',

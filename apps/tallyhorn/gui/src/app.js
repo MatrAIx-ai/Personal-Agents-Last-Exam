@@ -48,7 +48,9 @@ let csrf = '', tools = new Set(), account = null;
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
 // elsewhere in the meantime (by the assistant, a game event or time passing) is reported as a conflict.
 let pageVersion = null, busy = false;
-const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
+// The write whose answer was lost, while it is not known whether it was applied: it keeps its request ID and the version
+// it was first sent with, so that sending it again is the very same request (see write()).
+let unknown = null;
 
 // ---------- styling ----------
 // The Host's content policy refuses style attributes and <style> elements; a constructed stylesheet is how an App
@@ -72,12 +74,13 @@ body{background:var(--th-bg);color:var(--th-ink);font:15px/1.45 system-ui,-apple
 .th-nav .sep{border-left:1px solid #3a4c58;margin:8px 4px}
 #status{height:auto;min-height:30px;margin:0;padding:6px 16px 4.5px;font-size:13px;background:#e3ecf0;color:var(--th-muted)}
 #status[data-error]{background:#fbe9e7;color:var(--th-bad);font-weight:600}
-#status[data-error],#status[data-note]{position:sticky;top:0;z-index:5}
+#status[data-error],#status[data-note],#status[data-done]{position:sticky;top:0;z-index:5}
 .page{padding:14px 16px 40px}
 .th-foot{padding:12px 16px 28px;font-size:13px;color:var(--th-muted);border-top:1px solid var(--th-line)}
 .th-foot a{color:var(--th-brand);font-weight:600}
 h2.title{font-size:22px;margin:4px 0 10px}
-#page h2[tabindex="-1"]:focus,#page h3[tabindex="-1"]:focus{outline:none}
+#page h2[tabindex="-1"]:focus,#page h3[tabindex="-1"]:focus,#status:focus{outline:none}
+.datebar [hidden]{display:none}
 h3{margin:12px 0 6px}
 .muted{color:var(--th-muted)}
 .card{background:var(--th-card);border:1px solid var(--th-line);border-radius:10px}
@@ -143,6 +146,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .datebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .datebar .day{font-weight:700;font-size:16px}
 .datebar input{width:auto}
+.datebar [data-action=open-day]{margin-block:-6px}
 .daystrip a{font-size:13px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:10px;padding:16px}
 .hero .side a{overflow-wrap:normal;word-break:normal}
@@ -175,7 +179,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .checks{display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto}
 .checks label{display:flex;flex-direction:row;justify-content:flex-start;gap:6px;align-items:center;font-size:14px;color:var(--th-ink);text-align:left;width:auto;margin:0}
 .checks input[type=checkbox]{width:auto;flex:none;margin:0}
-dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:calc(100% - 32px)}
+dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:calc(100% - 32px);translate:0 var(--th-shift,0px)}
 dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 [data-drop-warnings]{display:flex;flex-direction:column;gap:6px;margin:10px 0 0}
 [data-drop-warning]{margin:0;padding:8px 10px;border-radius:8px;background:#fde2df;color:var(--th-bad)}
@@ -254,7 +258,8 @@ th a.sort:hover,th a.sort[aria-current=true]{color:var(--th-ink);text-decoration
 [data-standings] tr>*:nth-child(1){position:sticky;left:0;z-index:1;background:var(--th-card);box-sizing:border-box;width:32px;min-width:32px;max-width:32px}
 [data-standings] tr>*:nth-child(2){position:sticky;left:32px;z-index:1;background:var(--th-card);box-shadow:1px 0 0 var(--th-line)}
 }
-@media (max-width:620px){.th-account small{display:none}.split{display:flex;overflow-x:auto}.split>.card{flex:none;min-width:520px}.page{padding:10px}.hide-sm{display:none}
+@media (max-width:620px){[data-injury-team] .scroll th,[data-injury-team] .scroll td{padding-left:4px;padding-right:4px}[data-injury-team] .scroll .teamline{gap:5px}[data-injury-team] .scroll .face{width:24px;height:24px}
+.th-account small{display:none}.split{display:flex;overflow-x:auto}.split>.card{flex:none;min-width:520px}.page{padding:10px}.hide-sm{display:none}
 [data-lineup] table,[data-lineup] tbody,[data-lineup] td{display:block}[data-lineup] thead{display:none}
 [data-lineup] tr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 8px;padding:8px;border-bottom:1px solid var(--th-line)}
 [data-lineup] td{border:0;padding:0}[data-lineup] td.hide-sm{display:none}[data-lineup] td:nth-child(n+3){grid-column:2}
@@ -359,23 +364,90 @@ const atHomeArena = g => g.venue.venue_id === 'v-' + g.home_team.team_id.replace
 // token" means the session's token no longer matches, which a reload mends. Neither is ever sent again, and the
 // background check stops (sessionExpired) until the page is reloaded or a new access link is opened in the tab.
 let sessionExpired = false;
+// While a new access link is being opened (linkOpen), no request starts and no answer or failure goes on: what waits for it
+// goes on when the link proves to be of this same session, and never when the page is loaded afresh for another one. So
+// the page that is going away sends, says and draws nothing more.
+let linkOpen = null;
+async function sameLink() { while (linkOpen) await linkOpen; }
 async function request(url, method = 'GET', value) {
+  if (url === '/session') return ask(url, method, value);
+  await sameLink();
+  try { return await ask(url, method, value); } finally { await sameLink(); }
+}
+async function ask(url, method, value) {
   let r;
   try {
     r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error('The connection to Tallyhorn dropped before it answered.'), {code: 'connection_lost'}); }
-  const out = await r.json().catch(() => ({}));
+  const out = await r.json().catch(() => null);
+  if (r.ok && !out) throw Object.assign(Error('The connection to Tallyhorn dropped before it answered.'), {code: 'connection_lost'});
   if (r.ok) return out;
-  const detail = String(out.error || '');
+  const detail = String(out?.error || '');
   if (r.status === 401) { sessionExpired = true; throw Object.assign(Error(MESSAGES.link_invalid), {code: 'link_invalid', detail}); }
   if (r.status === 403 && detail === 'Invalid request token') { sessionExpired = true; throw Object.assign(Error(MESSAGES.session_expired), {code: 'session_expired', detail}); }
   throw Object.assign(Error(MESSAGES.request_failed), {code: 'http_' + r.status, detail});
 }
+// ---------- what belongs to one session ----------
+// Everything the page remembers (choices not sent, places, a write whose result is not known) belongs to one account in one
+// session of one Host. `session` marks that session: a digest of its request token, never the token. A new access link in
+// the same tab that gives another mark loads the page afresh, so nothing in memory (a write being sent again, an answer
+// still on its way, a message) reaches the new session, and the old page is emptied at once (`leaving`; see sameLink). What the tab's storage
+// holds is used only for the session, account and epoch it was made in. When the state starts over (a new epoch) in the
+// same session, startedOver() drops what was made on the old state.
+let session = '', leaving = false;
+// Answers false when the page is being loaded afresh for another session.
+async function setSession(token) {
+  const digest = crypto.subtle ? await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tallyhorn' + token)) : null;
+  const mark = digest ? [...new Uint8Array(digest).slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('') : crypto.randomUUID();
+  if (session && mark !== session) {
+    leaving = true; draftStore.drop();
+    if (dialog.open) dialog.close();
+    who.replaceChildren(); strip.replaceChildren(); document.title = 'Tallyhorn'; say('Loading…');
+    page.replaceChildren(el('div', {class: 'loading', 'data-loading': 'session', role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading…'));
+    history.replaceState(null, '', location.pathname + '#/scores');
+    location.reload();   // the Host has set the new session's cookie, so the link itself is not needed again
+    return false;
+  }
+  csrf = token; session = mark;
+  return true;
+}
+// A write is kept in the tab's session storage from before it is sent until its result is known, so that a reload cannot
+// lose it (see resume). Without storage the page works the same, except over a reload.
+const STORE = 'tallyhorn-unsettled';
+const store = {
+  put(p) { try { sessionStorage.setItem(STORE, JSON.stringify({session, account: account?.account_id, key: p.key, tool: p.tool, args: p.args, id: p.id, lost: p.lost, record: p.record, draft: p.draft, values: [...p.values], whole: [...p.whole],
+    done: typeof p.done === 'string' ? p.done : p.tool === T.setLineup ? 'Lineup saved.' : 'Saved.'})); } catch { /* no storage */ } },
+  get() { try { return JSON.parse(sessionStorage.getItem(STORE)); } catch { return null; } },
+  drop() { try { sessionStorage.removeItem(STORE); } catch { /* no storage */ } }
+};
+// The choices not sent are written to the tab's session storage when the page is left (a reload), and read back once by the
+// first page load of the same session, account and epoch.
+const DRAFT_STORE = 'tallyhorn-drafts';
+const draftStore = {
+  put() {
+    if (leaving || draftsRun === null) return;   // a page that never drew (a failed load) leaves what is stored
+    try {
+      const all = new Map(drafts);
+      if (account && pageVersion && drawnHere()) collectDrafts(all);
+      if (all.size) sessionStorage.setItem(DRAFT_STORE, JSON.stringify({session, account: account.account_id, epoch: pageVersion.epoch, drafts: [...all]})); else draftStore.drop();
+    } catch { /* no storage */ }
+  },
+  take() {
+    try {
+      const was = JSON.parse(sessionStorage.getItem(DRAFT_STORE));
+      draftStore.drop();
+      if (was && was.session === session && was.account === account.account_id && was.epoch === pageVersion.epoch) for (const [name, choices] of was.drafts) drafts.set(name, choices);
+    } catch { /* no storage */ }
+  },
+  drop() { try { sessionStorage.removeItem(DRAFT_STORE); } catch { /* no storage */ } }
+};
+window.addEventListener('pagehide', () => draftStore.put());
 // Plain wording for every refusal Tallyhorn can give.
 const MESSAGES = {
   stale_version: 'Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again.',
-  connection_lost: 'The connection dropped before Tallyhorn answered. Try again: the same request is resent, so it cannot be applied twice.',
+  connection_lost: 'The connection dropped before Tallyhorn answered, and nothing has been saved so far. Try again: the same request is sent again, so it cannot be applied twice.',
+  not_known: 'Tallyhorn did not answer, so it is not known yet whether this was saved. The page keeps checking. Pressing the same button again sends the same request, so it cannot be applied twice.',
   not_found: 'Tallyhorn has no such record.',
   forbidden: 'Only the team’s own manager can change this.',
   invalid_arguments: 'Some fields are missing or not valid.',
@@ -395,7 +467,7 @@ const MESSAGES = {
   not_pending: 'This is no longer pending, so it cannot be changed.',
   idempotency_conflict: 'This request was already used for a different change. Refresh, then try again.',
   timed_out: 'Tallyhorn took too long to answer. Try again.',
-  write_timed_out: 'Tallyhorn took too long to answer. Try again: the same request is sent again, so it cannot be applied twice.',
+  write_timed_out: 'Tallyhorn took too long to answer, and nothing has been saved so far. Try again: the same request is sent again, so it cannot be applied twice.',
   check_failed: 'Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.',
   busy: 'Tallyhorn was busy with other requests and did not answer. Try again.',
   session_expired: 'Your Tallyhorn session has ended, so this page cannot read or save anything. Reload the page; if it still does not open, open Tallyhorn again from your link.',
@@ -408,8 +480,26 @@ const MESSAGES = {
   read_refused: 'Tallyhorn could not read what this page shows just now.',
   gone: 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere.',
   gone_not_saved: 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere.',
+  result_unknown: 'It is not known whether the last change you sent before you opened this link was saved. Check it here before you send it again.',
   changed_elsewhere: 'Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes.'
 };
+// Refusals whose own message says more than the sentence above: who is locked, whose roster is full. Tallyhorn's messages can
+// hold record IDs, times and argument names, so only these are read, each in the page's words; any other message keeps the
+// sentence of its code.
+const REASONS = {
+  player_locked: [[/^(.+) is a locked starter and cannot be dropped this week\.$/, m => m[1] + ' is a locked starter and cannot be dropped this week.'],
+    [/^(.+) is locked for week (\d+): his game has started/, m => m[1] + ' is locked for week ' + m[2] + ': his game has started, so he cannot move into or out of a starting slot.'],
+    [/^(.+), (?:traded|to be dropped) by .+, is a locked starter this week\./, m => m[1] + ' is a locked starter this week, so this trade cannot be completed now. The offer stays pending.']],
+  not_on_roster: [[/^(.+), (?:traded|to be dropped) by (.+), is no longer on that roster\./, m => m[1] + ' is no longer on the roster of ' + m[2] + ', so this trade cannot be completed. The offer stays pending.']],
+  roster_full: [[/^(.+)'s roster would go over (\d+) players\./, m => 'With this trade ' + m[1] + ' would have more than ' + m[2] + ' players, so it cannot be completed now. The offer stays pending.'],
+    [/^With this offer the roster would have (\d+) players, and the most is (\d+): name (\d+) more/, m => 'With this offer your roster would have ' + m[1] + ' players, and the most is ' + m[2] + '. Choose ' + plural(Number(m[3]), 'more player') + ' to drop.']],
+  player_unavailable: [[/^(.+) is on waivers; claim him instead\.$/, m => m[1] + ' is on waivers: claim him instead.'], [/^(.+) is (?:on a fantasy roster\.|not on waivers \(rostered\)\.)$/, m => m[1] + ' is already on a fantasy roster.'],
+    [/^(.+) is not on waivers \(free_agent\)\.$/, m => m[1] + ' is no longer on waivers: he is a free agent, so add him instead.']],
+};
+function reasonOf(code, message) {
+  for (const [pattern, words] of Object.hasOwn(REASONS, code) ? REASONS[code] : []) { const m = pattern.exec(message || ''); if (m) return words(m); }
+  return Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : MESSAGES.unexpected;
+}
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
 // after another rather than letting several wait for the lock. A call refused because the lock was busy (Core: "App is
 // locked; retry later. No write was committed.") is sent again after a pause; a write keeps its request ID.
@@ -455,7 +545,7 @@ async function retrying(go, read, name) {
 }
 async function sendNow(name, args) {
   const r = await retrying(() => request('/api/call', 'POST', {name, arguments: args}), READS.has(name) || name === T.account, name);
-  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(Object.hasOwn(MESSAGES, r.status) ? MESSAGES[r.status] : MESSAGES.unexpected), {code: r.status, detail: r.message});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(reasonOf(r.status, r.message)), {code: r.status, detail: r.message});
   return r;
 }
 function send(name, args) {
@@ -560,17 +650,65 @@ const railLater = rows => later(el('aside', {class: 'rail', 'aria-label': 'Your 
 // every other page is named by its section (see refresh).
 const titled = (title, content) => Object.assign(content, {title});
 let scrollNext = true;
+// ---------- the place on each page of this tab's history ----------
+// How far a page was scrolled (its sideways tables too) and its open sections. Back and
+// Forward come to a history entry that has its place, and the page is shown there again; a new address opens at the top.
+// A choice made on a page (sorting, a region, a week, a trade partner, a date) opens an address too, but the person stays
+// at the control used: `moving` says so to the page load the choice starts. The browser's own scroll restoration is off:
+// a page here is drawn only after its reads.
+history.scrollRestoration = 'manual';
+const places = new Map();
+let entry = null, shownEntry = null, arrival = null, moving = null;
+const sectionName = d => (d.querySelector('summary')?.textContent || '').replace(/\s*\(\d+\)/, '');
+const placeNow = () => ({y: Math.round(window.scrollY), xs: [...page.querySelectorAll('.scroll, .split')].map(n => n.scrollLeft),
+  open: [...page.querySelectorAll('details')].filter(d => d.open).map(sectionName)});
+let placed = null;           // {at, y}: the place put back, and where that left the page, until all its parts are drawn
+function putPlace(at, sections = true) {
+  if (sections) for (const d of page.querySelectorAll('details')) d.open = at.open.includes(sectionName(d));
+  const wide = [...page.querySelectorAll('.scroll, .split')];
+  if (wide.length === at.xs.length) wide.forEach((n, i) => { if (at.xs[i]) n.scrollLeft = at.xs[i]; });
+  if (Math.round(window.scrollY) !== at.y) window.scrollTo(0, at.y);
+  placed = {at, y: Math.round(window.scrollY)};
+}
+// The column the standings are sorted by is in view beside the rank and team columns, which stay at the left.
+function showSorted() {
+  const a = page.querySelector('[data-standings] a.sort[aria-current=true]'), box = a?.closest('.scroll');
+  if (!box || box.scrollWidth <= box.clientWidth) return;
+  const col = a.closest('th').getBoundingClientRect(), edge = box.getBoundingClientRect(), left = box.querySelectorAll('th')[1].getBoundingClientRect().right;
+  if (col.left < left) box.scrollLeft -= left - col.left; else if (col.right > edge.right) box.scrollLeft += col.right - edge.right;
+}
+// Called when the address is about to change, or has just changed, while the page still shows the old one.
+function leave(opening = null) {
+  const here = shownEntry !== null && shownEntry === entry && !page.querySelector('[data-loading], [data-load-failed]') ? placeNow() : null;
+  if (here) { places.set(entry, here); keepDrafts(); }
+  if (opening) { entry = crypto.randomUUID(); history.pushState({entry}, '', opening); }
+  else if (history.state?.entry) entry = history.state.entry;
+  else { entry = crypto.randomUUID(); history.replaceState({entry}, ''); }
+  // Opening or closing an alert's panel stays at the same place of the same list.
+  const samelist = /^#\/alerts(\/|$)/.test(root.dataset.rendered || '') && route().view === 'alerts';
+  arrival = !opening && places.get(entry) || (here && (moving || samelist) ? {...here, focus: moving?.focus || null} : null);
+  moving = null;
+}
+// A choice on the page that opens an address: the focus and the place stay at its control.
+function choose(focus, ...path) { if (location.hash !== hashOf(...path)) { moving = {focus}; follow(hashOf(...path)); } }
+// An address the page opens itself, from a control on it; any other change (Back, an address typed) is a new action of the
+// person's, after which no press counts as a second one (see press).
+let following = false;
+function follow(hash) { following = location.hash !== hash; location.hash = hash; }
 // A change of address closes any dialog first (browser Back included), so no dialog can write after its page has gone.
 // An access link pasted into the tab (#access=<token>) changes only the hash, as after a Host restart: it opens a new
 // session in place.
 window.addEventListener('hashchange', async () => {
   if (dialog.open) dialog.close();
+  if (!following) press = null;
+  following = false;
   // Back from an alert's edit panel (#/alerts/<alert>) to the list closes the panel, and the focus goes back to that
   // alert's Edit button, as after Escape or Cancel.
   const from = /^#\/alerts\/([^/]+)$/.exec(root.dataset.rendered || ''), to = route();
   if (from && to.view === 'alerts' && !to.args.length && ID_RE.test(from[1])) focusNext = '[data-key="' + from[1] + '"] [data-action=edit-alert]';
   const token = new URLSearchParams(location.hash.slice(1)).get('access');
   if (token) { if (await openSession(token)) refresh(); return; }
+  leave();
   scrollNext = true; refresh({nav: true});
 });
 function link(path, attrs, ...children) {
@@ -579,12 +717,13 @@ function link(path, attrs, ...children) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     wordsStay = !!e.currentTarget.closest('[data-player-lists], [data-pager]');
-    if (location.hash === href) refresh({keep: false}); else location.hash = href;
+    moving = e.currentTarget.dataset.sort && location.hash !== href ? {focus: '[data-sort="' + e.currentTarget.dataset.sort + '"]'} : null;
+    if (location.hash === href) refresh({keep: false}); else follow(href);
   }}, ...children);
 }
 async function navigate(path, {keepStatus = false} = {}) {
   const href = hashOf(...path);
-  if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
+  if (location.hash !== href) { leave(href); scrollNext = true; }
   return refresh({keepStatus, nav: true});
 }
 
@@ -609,8 +748,9 @@ const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 // names it. The fields of the record whose write committed are left out: what they chose was just saved, so a new
 // alert's form starts afresh. A change of page (a link, Back, another week) keeps nothing, except the page a write itself
 // opens next (Save on an alert's panel goes back to the list), a change of address on Alerts, where the address only
-// opens or closes an alert's edit panel over the same list, and the words typed in the Players search box when a list
-// tab or a page link there is followed (they stay in the box, not searched); nor does a field with no record key.
+// opens or closes an alert's edit panel over the same list, the words typed in the Players search box when a list
+// tab or a page link there is followed (they stay in the box, not searched), and the forms, which keep theirs as drafts
+// (below); nor does a field with no record key.
 const touched = new Set();   // fields the user changed since the page was last drawn
 const touchedAt = new WeakMap();   // when each was last changed, as a count of changes, so a redraw can tell what changed while it was reading
 let touches = 0;
@@ -624,7 +764,7 @@ let lastKept = [];           // the choices the last redraw was to put back, eac
 const replaced = new Set();  // the labels of the fields that lost a choice to a value saved elsewhere, until the status line names them
 // The players ticked as drops in an offer's Accept dialog when Accept offer was clicked, by offer: the dialog has closed
 // by the time its write is refused, so they are ticked again when it is opened again, until the offer is accepted, the
-// dialog is cancelled, or the page is left or refreshed. The offer's players are kept with them: the ticks belong to that
+// dialog is cancelled, or the page is left or refreshed. Escape keeps them too. The offer's players are kept with them: the ticks belong to that
 // trade only.
 const acceptDrops = new Map();
 const FIELD_LABELS = {region_id: 'Region', time_zone: 'Time zone', kind: 'When', team_id: 'Team', margin: 'Margin'};
@@ -645,17 +785,105 @@ const fieldKey = f => { const owner = f.closest('[data-key]'); return owner && f
 // false for Refresh and for a link to the page shown, which keep nothing but the Players search words and what was changed
 // after that read began (since). An emptied search box is not kept: it shows the words that filter the list.
 const choicesIn = (node, test) => [...node.querySelectorAll('input, select, textarea')].filter(f => touched.has(f) && test(f))
+  // A field left half filled reads as empty: it is not a choice, and the form shows the saved value again.
+  .filter(f => !f.validity.badInput)
   .map(f => ({key: fieldKey(f), chosen: fieldValue(f), drawn: drawnWith.get(f), label: choiceLabel(f), shown: !isHidden(f), moved: root.dataset.rendered !== location.hash}))
   .filter(k => k.key && (k.key !== SEARCH_KEY || k.chosen.trim()));
 const SEARCH_KEY = 'player-search|query';
 function keepChoices(r, {all, words, since = Infinity}) {
   if (!root.dataset.rendered || root.dataset.view !== r.view) return [];
+  endAnswered();
   const same = all && (root.dataset.rendered === location.hash || writeOpens || r.view === 'alerts');
   return choicesIn(page, f => same || touchedAt.get(f) > since || (words && fieldKey(f) === SEARCH_KEY));
 }
+// ---------- drafts ----------
+// What was chosen in a form and not sent stays when the form is left, whatever way (a link, Back, Escape, Cancel, another
+// trade partner), and is there when the same form is opened again: Settings, a new alert, an alert's edit panel, and the
+// trade form, by partner; the players ticked to give are the account's own, so they go along to any partner. The choices
+// come back as over a redraw (restoreChoices), so a value saved elsewhere meanwhile is shown and named. A form nobody
+// changed, or changed back, keeps nothing, nor does a list that opens another address (data-goes). Sending the form, or
+// Refresh, ends its draft.
+const drafts = new Map(), GIVING = 'propose-give', isGive = k => /^propose:[^|]*\|give\|/.test(k.key);
+const startedWith = new WeakMap();   // the value each field of a form was drawn with
+let draftsLeft = null;               // the page whose form was just left with a draft, until the status line says so
+let draftsRun = null;                // the epoch the drafts were made at: they end when the state starts over
+// Drops what was chosen or remembered on a state that has started over. Answers whether something not sent was lost. The
+// players ticked in an Accept dialog belong to the old epoch's offer (offerPlayers): the Trades page names and drops them.
+function startedOver() {
+  const lost = drafts.size > 0 || touched.size > 0;
+  drafts.clear(); draftsLeft = null; places.clear(); arrival = null; placed = null; touched.clear(); lastKept = []; replaced.clear(); unsent = false;
+  if (!busy) unknown = null;
+  return lost;
+}
+const DRAFTS_OF = {settings: /^settings$/, alerts: /^alert:/, trades: /^propose/};
+function keepDrafts() {
+  const left = collectDrafts(drafts);
+  if (left) draftsLeft = {name: PAGE_NAMES[root.dataset.view], form: left};
+}
+// Puts the choices of the forms on the page into a map of drafts; answers the last form that had any.
+function collectDrafts(into) {
+  let left = null;
+  endAnswered();
+  // While a write is not settled, a value set back to the one from before it is a choice too: the write may be saved.
+  const unlike = f => { const key = fieldKey(f), sent = unknown && f.closest('[data-key]')?.dataset.key === unknown.record ? savedBy(unknown, key) : undefined; return sent !== undefined && fieldValue(f) !== sent; };
+  for (const form of page.querySelectorAll('[data-draft]')) {
+    const name = form.dataset.draft, kept = choicesIn(form, f => !('goes' in f.dataset) && (fieldValue(f) !== (startedWith.get(f) ?? false) || unlike(f))).map(k => ({...k, moved: false}));
+    const give = name.startsWith('propose:') ? kept.filter(isGive) : [], own = kept.filter(k => !give.includes(k));
+    if (name.startsWith('propose:')) { if (give.length) into.set(GIVING, give); else into.delete(GIVING); }
+    if (own.length) into.set(name, own); else into.delete(name);
+    if (kept.length) left = name;
+  }
+  return left;
+}
+// The drafts of the forms the page now shows. From here on they are choices on the page again.
+function takeDrafts(have) {
+  const taken = [];
+  for (const form of page.querySelectorAll('[data-draft]')) {
+    const name = form.dataset.draft, own = drafts.get(name) || [];
+    const give = name.startsWith('propose:') ? (drafts.get(GIVING) || []).map(k => ({...k, key: name + '|' + k.key.slice(k.key.indexOf('|') + 1)})) : [];
+    taken.push(...[...give, ...own].filter(k => !have.some(x => x.key === k.key)).map(k => ({...k, draft: true})));
+    drafts.delete(name); if (name.startsWith('propose:')) drafts.delete(GIVING);
+    if (draftsLeft?.form === name) draftsLeft = null;
+  }
+  return taken;
+}
+// What the status line adds about drafts: once, when a form is left with one, and when one is back on the page.
+// Alerts deleted elsewhere that had changes not saved: the page says that the changes went with them, once on the status
+// line and at the alert's own address.
+const goneAlerts = new Map();        // alert ID -> whether the status line has said it
+function sayGoneAlerts() {
+  const n = [...goneAlerts.values()].filter(said => !said).length;
+  for (const id of goneAlerts.keys()) goneAlerts.set(id, true);
+  return !n ? '' : n === 1 ? ' The alert you were changing was deleted elsewhere, and your changes to it are gone with it.' : ' The alerts you were changing were deleted elsewhere, and your changes to them are gone with them.';
+}
+function sayDrafts() {
+  const back = lastKept.some(k => k.draft && !k.toldBack && isKept(k)), left = draftsLeft;
+  for (const k of lastKept) k.toldBack = true;
+  draftsLeft = null;
+  return sayGoneAlerts() + (back ? ' What you chose here before and did not send is still here; Refresh clears it.' : '')
+    + (left ? left.name === PAGE_NAMES[root.dataset.view] && left.form.startsWith('alert:') ? ' What you changed in that alert is not saved; it is still there when you choose Edit again.'
+      : left.name === PAGE_NAMES[root.dataset.view] ? ' What you ticked for the other team is still there when you choose it again.' : ' What you chose on ' + left.name + ' and did not send is kept there.' : '');
+}
+// A write that committed ends the draft of its form, except for what was changed after the write was sent.
+// The value a field holds once the write p is saved: null for one its form did not show, undefined for one not in it.
+const savedBy = (p, key) => (p.whole.has(key) ? p.whole : p.values).get(key);
+function endDraft(p) {
+  let left = false;
+  for (const name of p.draft ? [p.draft, ...(p.draft.startsWith('propose:') ? [GIVING] : [])] : []) {
+    const saved = k => savedBy(p, k.key);
+    const rest = (drafts.get(name) || []).filter(k => saved(k) !== k.chosen).map(k => (k.drawn !== undefined && saved(k) !== undefined ? {...k, drawn: saved(k)} : k));
+    if (rest.length) { left = true; if (name === 'settings' || (name.startsWith('alert:') && name !== 'alert:new')) drafts.set(name, rest); } else { drafts.delete(name); if (draftsLeft?.form === name) draftsLeft = null; }
+  }
+  return left;
+}
 // Puts the kept choices back into the fields under node (the page, or a part drawn after it), one after another, so a
 // field that a restored choice brings (a trade's drop list) can take its own.
+let restoring = false;       // the change events of choices put back are not the person's
 function restoreChoices(kept, node) {
+  restoring = true;
+  try { putChoices(kept, node); } finally { restoring = false; }
+}
+function putChoices(kept, node) {
   for (const k of kept) {
     const f = [...node.querySelectorAll('input, select, textarea')].find(x => fieldKey(x) === k.key);
     if (!f) continue;
@@ -665,7 +893,7 @@ function restoreChoices(kept, node) {
     if (k.shown && hidden) { k.outcome = 'hidden'; continue; }
     if (!k.shown) { if (hidden) f.value = k.chosen; k.outcome = 'kept'; continue; }
     if (now === k.chosen) { k.outcome = 'kept'; touched.add(f); continue; }
-    if (k.drawn !== undefined && drawnWith.get(f) !== k.drawn) { k.outcome = 'replaced'; replaced.add(k.label); continue; }
+    if (k.drawn !== undefined && drawnWith.get(f) !== k.drawn && drawnWith.get(f) !== ownSent(k.key)) { k.outcome = 'replaced'; replaced.add(k.label); continue; }
     if (f.tagName === 'SELECT' && ![...f.options].some(o => o.value === k.chosen)) { delete k.outcome; continue; }
     if (isBox(f)) f.checked = k.chosen; else f.value = k.chosen;
     k.outcome = 'kept';
@@ -674,12 +902,14 @@ function restoreChoices(kept, node) {
 }
 // Names, once, the fields whose choice gave way to a value saved elsewhere, and the choices the page no longer offers (''
 // when there are none). A panel closed by a change of address took its choices with it on purpose: they are not named.
+let replacedText = '';        // what it said last of values changed elsewhere: a write settled right after a reload says it again
 function sayNotKept() {
   const changed = [...replaced], unsaid = lastKept.filter(k => !k.moved && !k.said), lost = unsaid.filter(k => !k.outcome && k.chosen && !k.note);
   replaced.clear();
   for (const k of unsaid) k.said = true;
   const sentence = (names, one, many) => { const xs = names.map(x => '“' + x + '”'), last = xs.pop(); return last ? ' ' + (xs.length ? xs.join(', ') + ' and ' + last + many : last + one) : ''; };
-  return sentence(changed, ' was changed elsewhere and now shows the saved value, not your choice.', ' were changed elsewhere and now show the saved values, not your choices.')
+  replacedText = sentence(changed, ' was changed elsewhere and now shows the saved value, not your choice.', ' were changed elsewhere and now show the saved values, not your choices.');
+  return replacedText
     + (unsaid.some(k => k.outcome === 'hidden') ? ' “Margin” was not kept: the alert is no longer a close-game alert.' : '') + unsaid.map(k => k.note || '').join('')
     // When a part of the page could not be read, a missing choice may still be offered: the page only cannot show it.
     + (partsMissing ? sentence(lost.map(k => k.label), ' could not be shown just now and was not kept.', ' could not be shown just now and were not kept.')
@@ -735,19 +965,21 @@ function renderHeader(r) {
   who.replaceChildren(portrait(account.owner, 30), el('div', {}, el('strong', {}, account.owner.name),
     el('small', {}, account.region.name + (account.fantasy_team ? ' · ' + account.fantasy_team.name : ''))));
 }
-// An error, or a note on choices that were not kept, stays in view while the page is scrolled (see #status in the styles).
+// An error, a write's own words, or a note on choices, stays in view while the page is scrolled (see #status in the styles).
 function say(text, note = '') {
   status.setAttribute('aria-live', 'polite');
-  status.textContent = text + note; delete status.dataset.error; delete status.dataset.code; delete status.dataset.resent;
+  status.textContent = text + note; delete status.dataset.error; delete status.dataset.code; delete status.dataset.resent; delete status.dataset.done;
   if (note) status.dataset.note = ''; else delete status.dataset.note;
 }
+// A write's own words stay in view like a refusal, until the next message.
+function sayDone(text, note = '') { say(text, note); status.dataset.done = ''; }
 function fail(error, box) {
   // The box beside the control is an alert and says the same words: they are announced once, by the box.
   clearBoxes();
   status.setAttribute('aria-live', box ? 'off' : 'polite');
   status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
-  delete status.dataset.refusal;
+  for (const k of ['refusal', 'done', 'note', 'resent']) delete status.dataset[k];
 }
 // A failure that means nothing was sent or saved: the next dialog ends it.
 function refuse(error, box) { fail(error, box); status.dataset.refusal = ''; }
@@ -784,9 +1016,11 @@ let focusLater = null;
 function release() {
   if (busy || loadingTicket) return;
   loading(false);
+  stir();
   const target = focusLater, active = document.activeElement;
   focusLater = null;
   if (target && target.isConnected && !target.disabled && (!active || active === document.body || !active.isConnected)) target.focus({preventScroll: true});
+  if (signDue) { signDue = false; sign(); }
 }
 // A write whose re-read was overtaken by a newer page load (a link or Back meanwhile) leaves its words to that load,
 // which says them once it has redrawn the page from its own later read, so they are true when they appear (when that
@@ -794,28 +1028,57 @@ function release() {
 // busy, with every write control and the header's Refresh off, and the load that says them ends the write.
 let owed = null;
 function sayOwed(say = true) { const words = owed; owed = null; if (say) words(); finishWrite(); }
-// One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
-// One write: the version from the read that rendered the page, and a request ID that stays the same until the write is
-// answered. A lost response is sent again at once with the same request ID (up to twice), so Tallyhorn answers with
-// the stored result and cannot apply it twice; only if every attempt is lost does the page say so, keeping the ID for
-// the next click. A version conflict is shown, then the page reads the current state again.
-// The button that started a write is redrawn with the page; afterwards the focus goes back to the same button of the
-// same record (data-key), else to the record's first control, else (the record has gone, as after Delete or Accept)
-// to the page's heading, never to the page body. A panel that closes says where its focus goes in focusNext.
+// ---------- the control used, over a redraw ----------
+// The button that started a write is redrawn with the page; afterwards the focus goes back to the same button of the same
+// record (data-key). When that record has gone from its list (Delete, Drop, Reject, Cancel offer), it goes to the record
+// that takes its place, else to the one before it: to the same button there when that button asks first (a dialog), else
+// to the record's first link, so that a second Enter cannot answer the next record. Only with no record left does it go to
+// the page's heading, and never to the page body, nor into a closed section. A panel that closes says where its focus
+// goes in focusNext.
 let focusNext = null;
-const focusKey = n => { const owner = n?.closest?.('[data-key]'); return owner && page.contains(owner) ? {key: owner.dataset.key, action: n.dataset.action || null} : null; };
-function refocus(was) {
+const CONTROL = 'button, a[href], summary, input, select, textarea';
+const ASKS_FIRST = ['drop', 'delete-alert', 'cancel-claim', 'cancel-offer', 'accept'];
+const inView = n => n.getClientRects().length > 0 && !(n.closest('details:not([open])') && !n.closest('summary'));
+// Which control of the page it is, in words that hold over a redraw: its record, and its action, name or address.
+const signOf = n => (n.closest('[data-key]')?.dataset.key || '') + '|' + (n.dataset.action || n.dataset.sort || (n.name ? n.name + (isBox(n) ? '=' + n.value : '') : '') || n.getAttribute('href') || n.tagName);
+const twins = sign => [...page.querySelectorAll(CONTROL)].filter(n => signOf(n) === sign);
+const refOf = n => { if (!n || !page.contains(n)) return null; const sign = signOf(n); return {sign, nth: twins(sign).indexOf(n)}; };
+const byRef = ref => { const found = ref ? twins(ref.sign) : []; return found[ref?.nth] || found[0] || null; };
+const rowOf = key => [...page.querySelectorAll('[data-key]')].find(n => n.dataset.key === key && inView(n));
+function focusKey(n) {
+  const owner = n?.closest?.('[data-key]');
+  if (!owner || !page.contains(owner)) return null;
+  const action = n.closest(CONTROL)?.dataset.action || null;
+  const rows = action ? [...page.querySelectorAll('[data-action="' + action + '"]')].filter(inView).map(x => x.closest('[data-key]')?.dataset.key).filter(Boolean) : [];
+  return {key: owner.dataset.key, action, rows};
+}
+function refocus(was, refused = false) {
   if (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected) return;
-  const owner = was && [...page.querySelectorAll('[data-key]')].find(n => n.dataset.key === was.key);
-  const target = (owner && ((was.action && owner.querySelector('[data-action="' + was.action + '"]:not([disabled])')) || owner.querySelector('button:not([disabled]),a[href],select')))
-    || page.querySelector('h2.title') || page.querySelector('h2, h3');
+  const enabled = (n, sel) => [...n.querySelectorAll(sel)].find(x => !x.disabled && inView(x));
+  const same = '[data-action="' + was?.action + '"]', owner = was && rowOf(was.key);
+  let target = owner && ((was.action && enabled(owner, same)) || enabled(owner, 'button, a[href], select'));
+  if (!target && was?.action) {
+    const at = was.rows.indexOf(was.key);
+    for (const key of [...was.rows.slice(at + 1), ...was.rows.slice(0, Math.max(0, at)).reverse()]) {
+      const next = rowOf(key);
+      if (next && enabled(next, same)) { target = ASKS_FIRST.includes(was.action) ? enabled(next, same) : enabled(next, 'a[href]') || next; break; }
+    }
+  }
+  if (!target) target = refused ? status : page.querySelector('h2.title') || page.querySelector('h2, h3');
   if (!target) return;
-  if (target.matches('h2, h3')) target.tabIndex = -1;
+  if (!target.matches(CONTROL)) target.tabIndex = -1;
   target.focus({preventScroll: true});   // the page stays where it is (a write may have scrolled to its result)
+}
+// A message held at the top of the window does not lie over the control just used.
+function uncover() {
+  const n = document.activeElement;
+  if (!n || !page.contains(n) || dialog.open || getComputedStyle(status).position !== 'sticky') return;
+  const at = n.getBoundingClientRect(), hidden = status.getBoundingClientRect().bottom - at.top;
+  if (hidden > 0 && at.bottom > 0) window.scrollBy(0, -hidden - 4);
 }
 // After a refusal the control that was used is in view, below the status line that says why.
 function showControl(was) {
-  const target = was?.action && [...page.querySelectorAll('[data-action="' + was.action + '"]')].find(n => n.closest('[data-key]')?.dataset.key === was.key);
+  const target = was?.action && [...page.querySelectorAll('[data-action="' + was.action + '"]')].find(n => n.closest('[data-key]')?.dataset.key === was.key && inView(n));
   reveal(target);
 }
 function reveal(target) {
@@ -823,6 +1086,137 @@ function reveal(target) {
   const at = target.getBoundingClientRect(), line = status.getBoundingClientRect();
   // A table that scrolls sideways starts at its left edge again after a redraw, so the control is brought in sideways too.
   target.scrollIntoView({block: at.top < Math.max(0, line.bottom) || at.bottom > window.innerHeight ? 'center' : 'nearest', inline: 'nearest'});
+}
+// ---------- writes ----------
+// A write sends the version of the read that drew the page and a request ID. When the answer is lost (the connection
+// dropped, or the Host's call timed out), Tallyhorn may have applied it. The very same request (same ID, same version) is
+// sent again at once, up to twice: Tallyhorn answers one it has applied with the stored result, whatever has changed
+// since, and refuses one it never got as stale once the version has moved. When all three answers are lost, the page
+// reads the version. If it has not moved, nothing was saved so far, and pressing again sends the same request. If it has,
+// one more send of the same request tells whether it was applied. If that cannot be told now, the page says so, keeps the
+// request (`unknown`) and asks again with each background check. No other write leaves the page before the result is
+// known and said.
+const LOST = ['connection_lost', 'timed_out'];
+const unsure = error => [...LOST, 'busy', 'not_available'].includes(error.code) || /^http_/.test(error.code || '');
+const sendAs = p => call(p.tool, {...p.args, request_id: p.id});
+// What became of a write whose answer was lost: {result} when it was applied, {stale} when it can no longer be, {unmoved}
+// when nothing has been saved so far, or {} when it is not known yet.
+// A write found after a reload (p.reloaded) is sent again at once, also when nothing has been saved so far: its first
+// request may still be on its way.
+// The records started over while a write was unsettled: that write is gone, and nothing more is sent from the page that
+// still shows the old records (overSince), until it is drawn again.
+let overSince = false;
+const startedAgain = () => Object.assign(Error('The records started over since this page was loaded, so nothing was saved.' + SHOWS_CURRENT), {code: 'stale_version'});
+async function outcome(p) {
+  try {
+    if (p.reloaded) return {result: await sendAs(p)};
+    const {version} = await send(T.account, {});
+    if (versionKey(version) === versionKey(p.args.expected_version)) return {unmoved: true};
+    if (version.epoch !== p.args.expected_version.epoch) { overSince = true; return {stale: startedAgain()}; }
+    return {result: await sendAs(p)};
+  } catch (error) {
+    if (ENDS_PAGE.includes(error.code)) throw error;
+    return unsure(error) ? {} : {stale: error};
+  }
+}
+const APPLIED_ONCE = ' (The first response was lost; the same request was sent again, so it was applied once.)';
+const APPLIED_RELOAD = ' (The page was loaded again before the answer came. The same request was sent again, so it was applied once.)';
+const NOT_AFTER_RELOAD = 'What you sent just before this page was loaded again was not saved';
+function begin(text) { busy = true; writes++; loading(true); refreshButton.disabled = true; owed = null; say(text); clearBoxes(); }
+// The answer is known to be a success: the page is read again and says it. extra is said after the write's own words.
+// Answers whether the write's words, and its end, were left to a newer page load.
+// What was chosen on the write's record is saved now; what was changed there after it was sent is a new choice, and stays.
+// Answers what the page says of it, or '' when there is none.
+function newerThan(p) {
+  // A new alert or an offer changed after it was sent is the next one being made: all its choices stay, so that they fit.
+  const mine = [...touched].filter(f => p.record && f.closest('[data-key]')?.dataset.key === p.record);
+  const next = mine.some(f => f.closest('[data-draft]:not([data-saved-fields])') && p.values.get(fieldKey(f)) !== fieldValue(f));
+  let since = false;
+  for (const f of next ? [] : mine) {
+    if (savedBy(p, fieldKey(f)) === fieldValue(f)) touched.delete(f);
+    else if (f.closest('[data-saved-fields]')) since = true;
+  }
+  // From here on a choice in this form is compared with what was saved, also when the page is not drawn again yet.
+  for (const f of page.querySelectorAll('[data-saved-fields] :is(input, select, textarea)')) {
+    const saved = f.closest('[data-key]')?.dataset.key === p.record ? savedBy(p, fieldKey(f)) : undefined;
+    if (saved === undefined) continue;
+    drawnWith.set(f, saved);
+    if (saved !== null) startedWith.set(f, saved);
+  }
+  const left = endDraft(p);
+  if (p.tool === T.deleteAlert) drafts.delete('alert:' + p.args.id);
+  return next || since || left ? newerText(p, next) : '';
+}
+const newerText = (p, next) => next ? ' What you changed in the form since then has not been sent; ' + (p.tool === T.propose ? 'Send offer would send another offer.' : 'Add alert would add another alert.')
+  : ' What you changed since then is not saved yet.';
+// A new alert or an offer found quietly (settleQuietly) still stands in its form as it was sent. Left so, the form is empty
+// at the next redraw; with anything changed since, it is the next one being made and stays whole.
+let answered = null;
+function endAnswered() {
+  if (!answered) return;
+  const mine = [...touched].filter(f => f.closest('[data-key]')?.dataset.key === answered.record);
+  if (mine.every(f => answered.values.get(fieldKey(f)) === fieldValue(f))) for (const f of mine) touched.delete(f);
+}
+const doneText = (p, result, resent) => (typeof p.done === 'function' ? p.done(result) : p.done || 'Saved.') + (p.reloaded ? APPLIED_RELOAD : resent ? APPLIED_ONCE : '');
+async function committed(p, result, resent, extra = '') {
+  unknown = null;
+  const newer = newerThan(p);
+  versionReadAt = 0;   // the write moved the state version: the next page reads the account again
+  // The redraw after the write (or the write's own follow-up, then) says whether the page was redrawn from a new read.
+  // The write's words are true only then: when that read failed, the status line says the write was made and why the
+  // page cannot show it yet; when a newer page load took over, that load says its own words.
+  // A follow-up that opens another address (Save on an alert's panel goes back to the list) starts its page load at once,
+  // before its first wait, so writeOpens is true for that load only. It belongs to the page the write was made on. A panel
+  // changed since the write was sent stays open.
+  const next = p.then && p.page === location.hash && !(newer && p.tool === T.updateAlert) ? (() => { writeOpens = true; try { return p.then(result); } finally { writeOpens = false; } })() : refresh({keepStatus: true});
+  const shown = await next;
+  const text = doneText(p, result, resent) + newer + (p.replaced || '') + extra;
+  const words = () => { sayDone(text, sayNotKept() + sayDrafts()); status.dataset.resent = String(resent); };
+  if (shown && shown.superseded) { if (loadingTicket) { owed = words; return true; } words(); }
+  else if (shown && shown.redrawn === false) {
+    if (shown.error) fail(Object.assign(Error(text + ' Tallyhorn could not show it yet: ' + shown.error.message.replace(/ Try again\.$/, '') + ' Choose Refresh to see it.'), {code: shown.error.code, detail: shown.error.detail}));
+  } else words();
+  finishWrite();
+  if (!shown?.superseded) { refocus(p.was); uncover(); }
+  return false;
+}
+// Refused because the state moved on or the record is gone or decided: the page reads the current state again, so
+// a record deleted elsewhere disappears. The refusal is said only after the redraw, so a sentence such as "The page
+// now shows the current state" is true when it appears, and it says what became of the choices on the page
+// (refusalText); when the page's own record has gone, the page is Not found
+// and the status line says nothing was saved because of that.
+async function refusedMoved(p, error) {
+  if (p.reloaded) error = Object.assign(Error(error.code === 'stale_version' ? NOT_AFTER_RELOAD + ': something else had changed first. Send it again if you still want it.' : NOT_AFTER_RELOAD + '. ' + error.message.replace(SHOWS_CURRENT, '')), {code: error.code, detail: error.detail});
+  if (p.replaced) error.message += p.replaced;
+  unknown = null;
+  versionReadAt = 0;
+  say('Not saved. Reading the current state…');
+  // Only a redraw from the new read makes the refusal's words true ("The page now shows the current state"). When
+  // that read fails, refresh() has already put its failure on the status line, and only that failure shows. When a
+  // newer page load took over the re-read, that load says the refusal after its own redraw. The page stays busy
+  // through the re-read, so the header's Refresh cannot start one meanwhile.
+  const refusal = () => { if (goneShown) refuse(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); else refuse(Object.assign(Error(refusalText(error)), {code: error.code, detail: error.detail}), p.box && p.box.isConnected ? p.box : null); };
+  const shown = await refresh({keepStatus: true});
+  if (shown.superseded) { if (loadingTicket) { owed = refusal; return true; } refusal(); }
+  else if (shown.redrawn) refusal();
+  finishWrite();
+  if (!shown.superseded) { refocus(p.was, true); showControl(p.was); }
+  return false;
+}
+// Says that the answer was lost: nothing saved so far (unmoved), or not known yet.
+function sayLost(p, unmoved, extra = '') {
+  const code = unmoved ? p.lost : 'not_known';
+  fail(Object.assign(Error(MESSAGES[code === 'timed_out' ? 'write_timed_out' : code] + extra), {code}), p.box?.isConnected ? p.box : null);
+}
+// All that the form of a write shows when it is sent, not only what was changed: its record holds these values afterwards.
+function formValues(scope) {
+  const form = !scope ? null : scope.matches('[data-saved-fields]') ? scope : scope.querySelector('[data-saved-fields]');
+  return new Map(form ? [...form.querySelectorAll('input, select, textarea')].map(f => [fieldKey(f), isHidden(f) ? null : fieldValue(f)]) : []);
+}
+// The value this page itself sent for a field in the write that is not settled yet: finding it saved is no change made elsewhere.
+function ownSent(key) {
+  const kept = store.get(), p = unknown || (kept && kept.session === session && kept.account === account.account_id && kept.args.expected_version.epoch === pageVersion.epoch ? {whole: new Map(kept.whole)} : null);
+  return p?.whole.get(key);
 }
 async function write(tool, args, {done, then, box} = {}) {
   // No write starts while another is pending or while the page is being read: its controls are disabled then. Should
@@ -833,73 +1227,96 @@ async function write(tool, args, {done, then, box} = {}) {
     else if (!busy) fail(Object.assign(Error(line), {code: 'not_sent'}));
     return null;
   }
-  const full = {...args, expected_version: drawnVersion}, signature = tool + JSON.stringify(full), was = focusKey(document.activeElement) || focusKey(pressed);
+  const key = tool + JSON.stringify(args), again = unknown?.key === key ? unknown : null;
   // The record whose control started this write (see keepChoices): once it commits, its fields' choices are saved.
   const scope = pressed?.isConnected && page.contains(pressed) ? pressed.closest('[data-key]') : null;
-  if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; writes++; loading(true); refreshButton.disabled = true; owed = null;
-  say('Saving…');
-  clearBoxes();
+  const p = {key, tool, id: again?.id || 'web-' + crypto.randomUUID(), args: again?.args || {...args, expected_version: drawnVersion}, lost: again?.lost || null, page: location.hash,
+    was: focusKey(document.activeElement) || focusKey(pressed), record: scope?.dataset.key || null, draft: scope?.querySelector('[data-draft]')?.dataset.draft || scope?.dataset.draft || null,
+    values: new Map([...touched].map(f => [fieldKey(f), fieldValue(f)])), whole: formValues(scope), done, then, box};
   let handedOff = false;   // the write's words (and its end) were left to a newer page load
+  begin('Saving…');
   try {
-    let result, resent = 0;
-    for (;;) {
-      try { result = await call(tool, {...full, request_id: pending.get(signature)}); break; }
-      catch (error) { if (!['connection_lost', 'timed_out'].includes(error.code) || resent === 2) throw error; resent++; await pause(400); }
+    if (unknown && !again) {
+      const earlier = unknown, was = await outcome(earlier);
+      if (was.result) { handedOff = await committed(earlier, was.result, 1, ' What you pressed just now was not sent; press it again if you still want it.'); return null; }
+      if (!was.stale && !was.unmoved) { sayLost(earlier, false, ' What you pressed just now was not sent.'); return null; }
+      unknown = null;   // it was not applied, and a new write makes sure that it never is: both name the same version
     }
-    pending.delete(signature);
-    if (scope) for (const f of touched) if (scope.contains(f)) touched.delete(f);
-    versionReadAt = 0;   // the write moved the state version: the next page reads the account again
-    // The redraw after the write (or the write's own follow-up, then) says whether the page was redrawn from a new read.
-    // The write's words are true only then: when that read failed, the status line says the write was made and why the
-    // page cannot show it yet; when a newer page load took over, that load says its own words.
-    // A follow-up that opens another address (Save on an alert's panel goes back to the list) starts its page load at once,
-    // before its first wait, so writeOpens is true for that load only.
-    const next = then ? (() => { writeOpens = true; try { return then(result); } finally { writeOpens = false; } })() : refresh({keepStatus: true});
-    const shown = await next;
-    const text = typeof done === 'function' ? done(result) : done || 'Saved.';
-    const words = () => { say((resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text), sayNotKept()); status.dataset.resent = String(resent); };
-    if (shown && shown.superseded) { if (loadingTicket) { owed = words; handedOff = true; } else words(); }
-    else if (shown && shown.redrawn === false) {
-      if (shown.error) fail(Object.assign(Error(text + ' Tallyhorn could not show it yet: ' + shown.error.message.replace(/ Try again\.$/, '') + ' Choose Refresh to see it.'), {code: shown.error.code, detail: shown.error.detail}));
-    } else words();
-    if (!handedOff) finishWrite();
-    if (!shown?.superseded) refocus(was);
+    if (overSince) throw startedAgain();
+    let result, resent = 0;
+    p.reloaded = again?.reloaded;
+    store.put(p);
+    for (;;) {
+      try { result = await sendAs(p); break; }
+      catch (error) {
+        if (LOST.includes(error.code) || (p.lost && unsure(error))) p.lost = LOST.includes(error.code) ? error.code : p.lost;
+        else throw error;
+        if (resent < 2) { resent++; await pause(400); continue; }
+        const was = await outcome(p);
+        if (was.result) { result = was.result; resent++; break; }
+        if (was.stale) throw was.stale;
+        unknown = p;
+        sayLost(p, was.unmoved);
+        return null;
+      }
+    }
+    handedOff = await committed(p, result, resent || (again ? 1 : 0));
     return result;
   } catch (thrown) {
     const error = thrown && thrown.code ? thrown : Object.assign(Error(MESSAGES.unexpected), {code: 'unexpected', detail: String(thrown && thrown.message || thrown)});
+    // The Host failed after it had the request, so Tallyhorn may have applied it: the same press sends the same request.
+    unknown = /^http_5/.test(error.code) ? p : null;
+    if (ENDS_PAGE.includes(error.code) && !p.lost) store.drop();   // refused before it reached Tallyhorn
     // The session ended while the write was pending: the page gives way to the calm view at once, still busy, and only
     // then is released.
-    if (ENDS_PAGE.includes(error.code)) { pending.delete(signature); endPage(error); return null; }
-    if (['connection_lost', 'timed_out'].includes(error.code)) fail(Object.assign(Error(MESSAGES[error.code === 'timed_out' ? 'write_timed_out' : error.code]), {code: error.code}), box);
-    else {
-      pending.delete(signature);
-      // Refused because the state moved on or the record is gone or decided: the page reads the current state again, so
-      // a record deleted elsewhere disappears. The refusal is said only after the redraw, so a sentence such as "The page
-      // now shows the current state" is true when it appears, and it says what became of the choices on the page
-      // (refusalText); when the page's own record has gone, the page is Not found
-      // and the status line says nothing was saved because of that.
-      if (['stale_version', 'not_found', 'not_pending', 'offer_expired'].includes(error.code)) {
-        versionReadAt = 0;
-        say('Not saved. Reading the current state…');
-        // Only a redraw from the new read makes the refusal's words true ("The page now shows the current state"). When
-        // that read fails, refresh() has already put its failure on the status line, and only that failure shows. When a
-        // newer page load took over the re-read, that load says the refusal after its own redraw. The page stays busy
-        // through the re-read, so the header's Refresh cannot start one meanwhile.
-        const refusal = () => { if (goneShown) refuse(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); else refuse(Object.assign(Error(refusalText(error)), {code: error.code, detail: error.detail}), box && box.isConnected ? box : null); };
-        const shown = await refresh({keepStatus: true});
-        if (shown.superseded) { if (loadingTicket) { owed = refusal; handedOff = true; } else refusal(); }
-        else if (shown.redrawn) refusal();
-        if (!handedOff) finishWrite();
-        if (!shown.superseded) { refocus(was); showControl(was); }
-      } else { (RETRY.includes(error.code) || error.code === 'unexpected' || /^http_/.test(error.code) ? fail : refuse)(error, box); showControl(was); }
-    }
+    if (ENDS_PAGE.includes(error.code)) { endPage(error); return null; }
+    if (['stale_version', 'not_found', 'not_pending', 'offer_expired'].includes(error.code)) handedOff = await refusedMoved(p, error);
+    else (RETRY.includes(error.code) || error.code === 'unexpected' || /^http_/.test(error.code) ? fail : refuse)(error, box);
     return null;
-  } finally { if (!handedOff) finishWrite(); }
+  } finally {
+    if (!handedOff && busy) {
+      finishWrite();
+      refocus(p.was, true); showControl(p.was);
+    }
+  }
+}
+// The background check found a write whose result is still unknown: once the version has moved, the page finds out whether
+// it was applied, and says so.
+async function settle(version) {
+  const p = unknown;
+  if (!p.reloaded && versionKey(version) === versionKey(p.args.expected_version)) { if (status.dataset.code === 'not_known') sayLost(p, true); return; }
+  let handedOff = false;
+  p.was = focusKey(document.activeElement) || p.was;
+  begin('Checking whether your last change was saved…');
+  try {
+    const was = await outcome(p);
+    if (was.result) handedOff = await committed(p, was.result, 1);
+    else if (was.stale) handedOff = await refusedMoved(p, was.stale);
+    else sayLost(p, was.unmoved);
+  } catch (error) {
+    if (!ENDS_PAGE.includes(error.code)) throw error;
+    unknown = null; endPage(error);
+  } finally { if (!handedOff && busy) { finishWrite(); refocus(p.was, true); } }
+}
+// After a reload, or a Host restart: a write that was still waiting for its answer is settled as soon as the first page is
+// drawn, before any control can be used, by sending the very same request once more. One of another account, another
+// session or an earlier state is never sent; when it was this account's, the page says that its result is not known.
+let resumed = false;
+function resume() {
+  resumed = true;
+  const p = store.get();
+  if (!p?.args?.expected_version || unknown) return;
+  if (p.session !== session || p.account !== account.account_id || p.args.expected_version.epoch !== pageVersion.epoch) {
+    store.drop();
+    if (p.session !== session && p.account === account.account_id) { fail(Object.assign(Error(MESSAGES.result_unknown), {code: 'result_unknown'})); }
+    return;
+  }
+  unknown = {...p, values: new Map(p.values), whole: new Map(p.whole), page: null, was: null, then: null, box: null, reloaded: true, replaced: replacedText};
+  settle(pageVersion);
 }
 // The write is over: the header's Refresh is back, and the page is released unless a page load is still running (then
 // that load releases it when it is done).
-function finishWrite() { if (!busy) return; busy = false; refreshButton.disabled = false; release(); }
+function finishWrite() { if (!busy) return; busy = false; if (!unknown && !sessionExpired) store.drop(); refreshButton.disabled = false; release(); }
 // A dialog may carry choices (body) with a check that runs on its OK button: when the check names what is missing, the
 // dialog stays open and says so, and nothing is sent. Enter on one of its choices runs the check and shows what it says,
 // and the dialog stays open: only its buttons answer it. The browser would otherwise answer with the form's first button,
@@ -917,15 +1334,73 @@ function confirmDialog({title, text, ok, okClass = 'danger', dismiss = 'Cancel',
     if (check) handle(form, 'submit', e => { if (e.submitter?.value !== 'ok') return; const missing = check(); if (missing) { e.preventDefault(); tell(missing); } });
     handle(form, 'change', () => { why.textContent = ''; });   // what it said was about the earlier choices
     dialog.replaceChildren(form);
-    dialog.onclose = () => resolve(dialog.returnValue === 'ok');
+    dialog.onclose = () => { stir(); resolve(dialog.returnValue === 'ok'); };
     dialog.returnValue = '';
     // An earlier refusal is over: the dialog says its own words, over the page. A write that may have been made keeps its line.
     if (status.dataset.error && 'refusal' in status.dataset) { clearBoxes(); say('Nothing has been sent yet.'); }
     dialog.showModal();
+    stepAside();
+    stir();
   });
 }
+// The button that confirms never opens at the place just pressed: the dialog moves down, or up, by as much as it takes.
+function stepAside() {
+  dialog.style.removeProperty('--th-shift');
+  if (!press) return;
+  const at = dialog.querySelector('[data-action=dialog-ok]').getBoundingClientRect(), box = dialog.getBoundingClientRect(), room = 24;
+  if (press.x < at.left - room || press.x > at.right + room || press.y < at.top - room || press.y > at.bottom + room) return;
+  const down = press.y + room + 1 - at.top, up = at.bottom + room + 1 - press.y;
+  const by = box.bottom + down <= window.innerHeight - 8 ? down : box.top - up >= 8 ? -up : 0;
+  if (by) dialog.style.setProperty('--th-shift', Math.round(by) + 'px');
+}
+// ---------- a second press at the same spot ----------
+// When a dialog opens or closes, or the page is drawn anew, right after a press, a second press at that spot can meet a
+// control the person has not seen there: the next claim's Move down, the next player's Add, a dialog's button. Such a
+// press does nothing, and the page says so. It is one at the spot of the last press (the mouse has not moved away, nothing
+// was scrolled, no key was pressed) soon after the change, on a control that was not at that spot at the first press. The
+// time counts from when the controls there can be pressed, so a page that stays busy after it is drawn does not use it up. A
+// press anywhere else, the keyboard and assistive technology are never held back. A finger moves a little during a tap:
+// only one that moves away from the spot, as in scrolling, ends this.
+const GUARD_MS = 1500, PRESSABLE = CONTROL + ', label';
+let press = null, stirred = -Infinity, unaimed = false, signDue = false;
+let movedTo = null;   // where the page itself has just scrolled to: from anywhere else, the person has scrolled since
+function stir() { stirred = performance.now(); }
+const pressable = t => { const n = t?.closest?.(PRESSABLE); return n ? n.control || n : null; };
+// The next day, page or week is the same control as the one pressed before it, though its address differs.
+const STEPS = '.tabs:not(.daystrip), [data-pager], .pager, .datebar, .th-nav';
+const aimOf = n => n.matches('a') && n.closest(STEPS) ? 'step|' + n.closest(STEPS).className : signOf(n) + (n.closest('[data-key]') && n.matches('button') ? '|' + n.textContent : '');
+const farFrom = e => Math.hypot(press.x - e.clientX, press.y - e.clientY) > press.slack;
+document.addEventListener('pointerdown', e => {
+  const n = pressable(e.target), now = performance.now();
+  if (press && (farFrom(e) || (movedTo !== null && Math.abs(window.scrollY - movedTo) > 1))) press = null;
+  movedTo = null;
+  unaimed = !!press && !!n && stirred >= press.at && now - stirred < GUARD_MS && !press.known.has(aimOf(n));
+  if (unaimed) { e.stopImmediatePropagation(); return; }
+  if (press && n?.disabled) return;
+  const slack = e.pointerType === 'mouse' ? 6 : 24, known = new Set();
+  for (const dx of [0, -slack, slack]) for (const dy of [0, -slack, slack]) { const x = pressable(document.elementFromPoint(e.clientX + dx, e.clientY + dy)); if (x) known.add(aimOf(x)); }
+  press = {x: e.clientX, y: e.clientY, at: now, slack, known, on: n};
+}, true);
+document.addEventListener('pointermove', e => { if (press && e.pointerType === 'mouse' && farFrom(e)) press = null; }, true);
+document.addEventListener('touchmove', e => { if (press && farFrom(e.touches[0])) { press = null; unaimed = false; } }, {capture: true, passive: true});
+for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => { press = null; unaimed = false; }, {capture: true, passive: true});
+// A choice made in another field since then is a new action too.
+for (const type of ['input', 'change']) document.addEventListener(type, e => { if (press && !restoring && e.target !== press.on) press = null; }, true);
+document.addEventListener('mousedown', e => { if (unaimed) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('click', e => {
+  if (unaimed && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); sign(); }
+  unaimed = false;
+}, true);
+// A key held down presses a button once.
+document.addEventListener('keydown', e => { if (e.repeat && ['Enter', ' '].includes(e.key) && e.target.closest?.('button, a, summary')) e.preventDefault(); }, true);
+const SECOND_PRESS = 'Your second press did nothing, because what is under it had just changed. Press again if you want it.';
+function sign() {
+  if (dialog.open) { const why = dialog.querySelector('[data-dialog-error]'); why.className = 'muted'; why.textContent = SECOND_PRESS; return; }
+  if (busy || loadingTicket) { signDue = true; return; }
+  if (!status.textContent.includes(SECOND_PRESS)) { status.textContent += ' ' + SECOND_PRESS; status.dataset.note = ''; }
+}
 // Opens an address the user asked for. The address already open is read again when a message is up, so the message goes.
-const openHash = hash => { const was = location.hash; location.hash = hash; if (location.hash === was && status.dataset.error) refresh(); };
+const openHash = (hash, focus) => { const was = location.hash; if (focus && hash !== was) moving = {focus}; follow(hash); if (location.hash === was && status.dataset.error) refresh(); };
 // A disclosure (<details>) closes with Escape from anywhere inside it, and the focus goes back to its summary.
 const closesOnEscape = d => handle(d, 'keydown', e => { if (e.key === 'Escape' && d.open) { e.preventDefault(); d.open = false; d.querySelector('summary').focus(); } });
 const button = (text, attrs, onclick) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick}, text);
@@ -1081,15 +1556,34 @@ async function showScores(r) {
   const {items: games, total} = await list(T.games, {date}, 'games'), side = railLater();
   // The picker takes the days a page can show; a day typed outside them is refused with the page's own sentence.
   const pickBox = el('span', {class: 'inline-error', role: 'alert', 'data-picker-error': ''});
-  const picker = el('input', {type: 'date', name: 'date', value: date, min: FIRST_DAY, max: LAST_DAY, 'aria-label': 'Choose a date', onchange: e => {
-    const v = e.target.value;
-    if (inRange(v)) openHash(hashOf('scores', v));
-    else if (v) stop('Choose a day from ' + day(FIRST_DAY, {dow: false}) + ' to ' + day(LAST_DAY, {dow: false}) + '.', 'bad_day', pickBox, picker);
-  }});
+  // A day picked in the calendar opens at once. A day being typed is a valid date after almost every key, so it opens when
+  // its year is complete, with Enter, or with Go, which shows beside the field from the first key until then.
+  let typing = false, year = Number(date.slice(0, 4));
+  const goButton = el('button', {type: 'button', hidden: true, 'data-action': 'open-day', onclick: () => open()}, 'Go');
+  const open = () => {
+    const v = picker.value;
+    if (inRange(v)) return openHash(hashOf('scores', v), 'input[name=date]');
+    if (v) return stop('Choose a day from ' + day(FIRST_DAY, {dow: false}) + ' to ' + day(LAST_DAY, {dow: false}) + '.', 'bad_day', pickBox, picker);
+    stop('The date is not complete: enter its month, day and year. This page still shows ' + day(date) + '.', 'incomplete_day', pickBox, picker);
+  };
+  const picker = el('input', {type: 'date', name: 'date', value: date, min: FIRST_DAY, max: LAST_DAY, 'aria-label': 'Choose a date',
+    onpointerdown: () => { typing = false; },
+    onkeydown: e => {
+      if (e.key === 'Enter') { e.preventDefault(); open(); return; }
+      if (e.key === ' ' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { typing = false; return; }   // these open the calendar
+      if (/^\d$/.test(e.key) || ['Backspace', 'Delete', 'ArrowUp', 'ArrowDown'].includes(e.key)) { typing = true; goButton.hidden = false; }
+    },
+    onchange: () => {
+      const v = picker.value, was = year;
+      year = Number(v.split('-')[0]);
+      if (typing ? year >= 1000 && was < 1000 && was > 0 : v) open();
+    },
+    // A date left incomplete says so, and the page keeps the day it shows.
+    onblur: e => { if (!picker.value && e.relatedTarget !== goButton && picker.isConnected) { pickBox.textContent = 'The date is not complete. This page still shows ' + day(date) + '.'; pickBox.dataset.code = 'incomplete_day'; } }});
   return paint(el('div', {class: 'with-rail'}, el('div', {},
     el('h2', {class: 'title'}, 'Scores'), note,
     el('div', {class: 'datebar'}, dayStep('scores', date, -1),
-      el('span', {class: 'day', 'data-day': date}, day(date)), dayStep('scores', date, 1), picker,
+      el('span', {class: 'day', 'data-day': date}, day(date)), dayStep('scores', date, 1), picker, goButton,
       el('span', {class: 'muted'}, 'Times in ' + zoneName(account.time_zone)), pickBox), dayStrip('scores', date),
     games.length < total ? showing(1, games.length, total, 'game') : null,
     games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g))) : empty('No games', 'No games are scheduled on ' + day(date) + '.')), side));
@@ -1142,7 +1636,7 @@ async function watchPanel(g, asked) {
   const watch = await call(T.watch, {game_id: g.game_id, ...(regionId ? {region_id: regionId} : {})});
   const w = watch.games[0], here = watch.region;
   const pick = select('region', regions.map(x => [x.region_id, x.name + (x.region_id === account.region.region_id ? ' (your region)' : '')]), here.region_id, {'aria-label': 'Region'});
-  handle(pick, 'change', () => navigate(['game', g.game_id, pick.value === account.region.region_id ? null : pick.value]));
+  handle(pick, 'change', () => choose('select[name=region]', 'game', g.game_id, pick.value === account.region.region_id ? null : pick.value));
   const services = list => list.map(s => el('span', {class: 'badge', 'data-held': s.held ? 'true' : 'false'}, s.name + (s.held ? ' · you have it' : '')));
   const rows = w ? [
     ...w.available.map(c => el('div', {class: 'watch-row', 'data-channel': c.channel_name},
@@ -1420,7 +1914,7 @@ async function showSettings() {
   const spoilerTeams = [...new Map([...account.favorite_teams.map(t => [t.team_id, t]), ...account.spoilers.map(s => [s.team.team_id, s.team])]).values()];
   return paint(el('h2', {class: 'title'}, 'Settings'), readOnlyNote(),
     el('div', {class: 'cols'},
-      el('section', {class: 'card pad', 'data-settings': '', 'data-saved-fields': '', 'data-key': 'settings'},
+      el('section', {class: 'card pad', 'data-settings': '', 'data-saved-fields': '', 'data-draft': 'settings', 'data-key': 'settings'},
         el('div', {class: 'form-row'}, field('Region', region), field('Time zone', zone)),
         el('h3', {}, 'Services you have'), el('div', {class: 'checks', 'data-services': ''}, ...serviceBoxes),
         el('h3', {}, 'Favourite teams'), teamsRead ? el('div', {class: 'checks', 'data-favorites': ''}, ...teamBoxes)
@@ -1449,7 +1943,11 @@ async function showAlerts(r) {
   const editing = r.args[0];
   // #/alerts/<alert> for an alert that does not exist is Not found, also when it was deleted elsewhere while its panel
   // was open (a redraw, Refresh, or a Save refused as stale then reading again): the record the address names is gone.
-  if (editing && !alerts.some(a => a.alert_id === editing)) throw notFound('There is no such alert.', true);
+  for (const name of [...drafts.keys()]) {
+    const id = name.startsWith('alert:') && name !== 'alert:new' ? name.slice(6) : null;
+    if (id && !alerts.some(a => a.alert_id === id)) { drafts.delete(name); goneAlerts.set(id, id === editing); if (draftsLeft?.form === name) draftsLeft = null; }
+  }
+  if (editing && !alerts.some(a => a.alert_id === editing)) throw notFound(goneAlerts.has(editing) ? 'This alert was deleted elsewhere, and what you had changed in it is gone with it.' : 'There is no such alert.', true);
   // #/alerts/<alert> opens that alert's edit panel under its Edit button (aria-expanded). Edit again, Cancel, Escape and
   // Save close it, and the focus goes back to Edit; opening it puts the focus on its first field.
   const editOf = id => '[data-key="' + id + '"] [data-action=edit-alert]';
@@ -1461,7 +1959,7 @@ async function showAlerts(r) {
     const box = errorBox(), marginField = field('Within (points, 1 to 30, required)', margin);
     const sync = () => { marginField.hidden = kind.value !== 'close_game'; };
     handle(kind, 'change', sync); sync();
-    return el('div', {class: 'form-row', 'data-alert-form': rule ? 'edit' : 'new', ...(rule ? {'data-saved-fields': ''} : {'data-key': 'new-alert'})}, field('When', kind), field('Team', team), marginField,
+    return el('div', {class: 'form-row', 'data-alert-form': rule ? 'edit' : 'new', 'data-draft': 'alert:' + (rule?.alert_id || 'new'), ...(rule ? {'data-saved-fields': ''} : {'data-key': 'new-alert'})}, field('When', kind), field('Team', team), marginField,
       button(okText, {class: 'primary', 'data-action': rule ? 'save-alert' : 'add-alert'}, () => {
         const n = Number(margin.value);
         if (kind.value === 'close_game' && !(Number.isInteger(n) && n >= 1 && n <= 30)) return stop('The margin must be a whole number of points from 1 to 30.', 'invalid_arguments', box);
@@ -1648,7 +2146,7 @@ async function showTeam(r) {
   });
   const weeks = fl.weeks.filter(w => w.status !== 'upcoming' || w.week === fl.current_week + 1);
   const weekPick = select('week', weeks.map(w => [String(w.week), 'Week ' + w.week + ' (' + day(w.starts_on, {year: false, dow: false}) + ' – ' + day(w.ends_on, {year: false, dow: false}) + ')']), String(lineup.week), {'aria-label': 'Week'});
-  handle(weekPick, 'change', () => { location.hash = hashOf('team', weekPick.value); });
+  handle(weekPick, 'change', () => choose('select[name=week]', 'team', weekPick.value));
   return paint(el('div', {class: 'teamline title-row'}, teamTile(lineup.fantasy_team, 32), el('h2', {class: 'title'}, lineup.fantasy_team.name)), note ? note(lineup.week) : null, readOnlyNote(), preseasonNote(fl),
     el('div', {class: 'spread'}, el('div', {class: 'row'}, weekPick, statusBadge(lineup.week_status === 'current' ? 'active' : lineup.week_status === 'complete' ? 'final' : 'scheduled', label(lineup.week_status)),
       lineup.carried_from_week ? el('span', {class: 'muted'}, 'Carried from week ' + lineup.carried_from_week) : null),
@@ -1703,12 +2201,14 @@ async function showPlayers(r) {
       : refused ? addressNote('Tallyhorn could not search for those words, so this shows the list without them.') : null,
     numbered ? pageNote(r.args[1], at, found.items.length, 'players') : null];
   const q = el('input', {type: 'search', name: 'query', value: query, maxlength: String(QUERY_MAX), placeholder: 'Search players by name', 'aria-label': 'Search players (at most ' + QUERY_MAX + ' characters)'});
-  const dropPick = () => select('drop', [['', full ? 'Choose a player to drop…' : 'Drop nobody'], ...roster.players.map(p => [p.player_id, 'Drop ' + p.name])], '', {'aria-label': 'Player to drop'});
+  // Add drops at once, and a locked starter cannot be dropped this week, so Add does not offer him; a claim's drop waits
+  // for its run.
+  const dropPick = tool => select('drop', [['', full ? 'Choose a player to drop…' : 'Drop nobody'], ...roster.players.filter(p => tool === T.claim || !(p.slot && p.locked)).map(p => [p.player_id, 'Drop ' + p.name])], '', {'aria-label': 'Player to drop'});
   const action = p => {
     if (p.fantasy.status === 'rostered') return el('span', {class: 'teamline muted'}, teamTile({fantasy_team_id: p.fantasy.fantasy_team_id, name: p.fantasy.fantasy_team_name}, 22), p.fantasy.fantasy_team_name);
     const tool = p.fantasy.status === 'waivers' ? T.claim : T.add;
     if (!can(tool) || !roster) return null;
-    const drop = dropPick();
+    const drop = dropPick(tool);
     return el('span', {class: 'row'}, drop, button(p.fantasy.status === 'waivers' ? 'Claim' : 'Add', {class: 'primary', 'data-action': p.fantasy.status === 'waivers' ? 'claim' : 'add'}, async () => {
       // Add with a drop drops that player at once: when a pending offer or claim counts on him, a dialog names each one first,
       // as Drop on My Team does, and Add and drop goes ahead. A claim's drop waits for its run, so it asks nothing.
@@ -1798,7 +2298,8 @@ async function showTrades(r) {
   const dropList = (players, name, onchange, notes) => el('fieldset', {class: 'drop-pick', 'data-drop-pick': name}, el('legend', {}, 'Players to drop'),
     ...players.flatMap(p => [el('label', {class: 'row'}, el('input', {type: 'checkbox', name, value: p.player_id, 'aria-label': 'Drop ' + p.name, ...(onchange ? {onchange} : {})}),
       avatar(p, 24), el('span', {}, p.name, ' ', el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation + (p.slot ? ' · ' + p.slot : ' · bench')))), ...(notes ? notes(p) : [])]));
-  const over = (gives, gets, drops = 0) => room ? room.roster_count - gives - drops + gets - room.roster_max : 0;
+  // How many players over the most the roster would be after a trade: 0 when it has room for all of them.
+  const over = (gives, gets) => room ? Math.max(0, room.roster_count - gives + gets - room.roster_max) : 0;
   const players = n => plural(n, 'player');
   // A trade drops exactly the players it needs to keep the roster within its most. Send offer and the Accept dialog
   // refuse more drops than that (as they refuse fewer), name how many it needs, and send nothing. A trade needs at most
@@ -1855,6 +2356,10 @@ async function showTrades(r) {
           acceptDrops.set(o.offer_id, {from: o.proposer.name, players: offerPlayers(o), ticked: room ? room.players.filter(p => drops.includes(p.player_id)) : []});
           write(T.respond, {id: o.offer_id, patch: {response: 'accept', ...(drops.length ? {drop_player_ids: drops} : {})}}, {box, done: 'Offer accepted. The players have changed teams.',
             then: () => { acceptDrops.delete(o.offer_id); return refresh({keepStatus: true}); }});
+        } else if (dialog.returnValue !== 'cancel' && chosen().length) {
+          // Escape keeps the ticks for the next opening; they do not stop the page from being updated. Cancel drops them.
+          const drops = chosen();
+          acceptDrops.set(o.offer_id, {from: o.proposer.name, players: offerPlayers(o), ticked: room.players.filter(p => drops.includes(p.player_id)), aside: true});
         } else acceptDrops.delete(o.offer_id);
       }), button('Reject', {class: 'danger', 'data-action': 'reject'}, () => write(T.respond, {id: o.offer_id, patch: {response: 'reject'}}, {box, done: 'Offer rejected.'}))] : null,
       o.direction === 'outgoing' && can(T.cancelTrade) ? button('Cancel offer', {class: 'danger', 'data-action': 'cancel-offer'}, async () => {
@@ -1868,8 +2373,8 @@ async function showTrades(r) {
     if (!rosters) proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), unread('The rosters for a trade', {'data-part-missing': 'propose'}));
     else {
     const [mine, theirs] = rosters;
-    const pickTeam = select('recipient', others.map(t => [t.fantasy_team_id, t.name + ' (' + t.manager_name + ')']), to, {'aria-label': 'Trade with'});
-    handle(pickTeam, 'change', () => navigate(['trades', pickTeam.value]));
+    const pickTeam = select('recipient', others.map(t => [t.fantasy_team_id, t.name + ' (' + t.manager_name + ')']), to, {'aria-label': 'Trade with', 'data-goes': ''});
+    handle(pickTeam, 'change', () => choose('select[name=recipient]', 'trades', pickTeam.value));
     // Both rosters side by side, as on ESPN Fantasy's trade screen: each player with his season averages, and a
     // running total of what each side gives.
     const sums = {give: el('p', {class: 'trade-sum', 'data-trade-sum': 'give'}), get: el('p', {class: 'trade-sum', 'data-trade-sum': 'get'})};
@@ -1893,18 +2398,21 @@ async function showTrades(r) {
         sums[name].textContent = ps.length ? (name === 'give' ? 'You give ' : 'You get ') + plural(ps.length, 'player') + ', ' + avg(fp) + ' fantasy points a game together.' : (name === 'give' ? 'Choose players to give.' : 'Choose players to get.');
       }
       const give = checked('give'), need = over(give.length, checked('get').length), key = need > 0 ? need + ':' + give.join(',') : '';
+      let opened = false;
       // The list is drawn again only when it changes (the players given, or how many must go), so a tick in it keeps its focus.
       if (key !== dropKey.value) {
-        const kept = new Set(checked('propose-drop'));
+        const kept = new Set(checked('propose-drop')), opens = !dropKey.value && dropBox.isConnected && !restoring;
         dropKey.value = key;
         if (!key) dropBox.replaceChildren();
         else {
           const pick = dropList(droppable(give), 'propose-drop', total);
           for (const i of pick.querySelectorAll('input')) i.checked = kept.has(i.value);
           dropBox.replaceChildren(dropNote, pick);
+          opened = opens;   // below the rosters: it comes into view
         }
       }
       if (key) {
+        if (opened) requestAnimationFrame(() => { dropBox.scrollIntoView({block: 'nearest'}); stir(); movedTo = window.scrollY; });
         const short = need - checked('propose-drop').length;
         dropNote.dataset.dropNeed = String(need);
         dropNote.textContent = 'With this trade your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop'
@@ -1921,7 +2429,7 @@ async function showTrades(r) {
     const tooMany = () => [['give', 'to give'], ['get', 'to get']].filter(([name]) => checked(name).length > TRADE_SIDE_MAX)
       .map(([name, what]) => players(checked(name).length - TRADE_SIDE_MAX) + ' ' + what).join(' and ');
     // The form's key names the trade partner, so ticks kept over a redraw (keepChoices) only come back for the same team.
-    proposeForm = el('section', {class: 'card pad', 'data-propose': '', 'data-key': 'propose:' + to}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox, dropBox,
+    proposeForm = el('section', {class: 'card pad', 'data-propose': '', 'data-draft': 'propose:' + to, 'data-key': 'propose:' + to}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox, dropBox,
       button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
         ? stop('Tick at least one player to give or to get first.', 'choose_players', box)
         : tooMany() ? stop('An offer can move at most ' + TRADE_SIDE_MAX + ' players each way. Untick ' + tooMany() + ' first.', 'too_many_players', box)
@@ -1978,8 +2486,16 @@ const VIEWS = {scores: showScores, watch: showWatch, game: showGame, standings: 
 let ticket = 0, renders = 0;
 function rendered() {
   root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
-  if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+  shownEntry = entry;
+  if (scrollNext) {
+    scrollNext = false;
+    if (arrival) putPlace(arrival); else window.scrollTo(0, 0);
+    if (!arrival || arrival.focus) showSorted();
+  }
 }
+// A part drawn after the page can make it longer: a place it could not reach before is reached then, unless the person has
+// scrolled meanwhile.
+function reachPlace() { if (placed && Math.round(window.scrollY) === placed.y && placed.y !== placed.at.y) putPlace(placed.at, false); }
 const LOADING = {scores: 'scores', watch: 'where to watch', game: 'the game', standings: 'the standings', injuries: 'the injury report', calendar: 'the league calendar', club: 'the team', player: 'the player', settings: 'your settings',
   alerts: 'your alerts', notices: 'your notices', team: 'your team', matchup: 'the matchup', players: 'the players', claims: 'your claims', trades: 'your trades', league: 'the fantasy league', credits: 'the picture credits'};
 // Opening another page shows at once which page is coming: the navigation marks its section and the old page's
@@ -2035,12 +2551,19 @@ const SUPERSEDED = Object.freeze({redrawn: false, superseded: true});
 // Whether the last render replaced a standing page with Not found because its record had gone: the status line then
 // says so, once the page has been redrawn (never before).
 let goneShown = false;
+// Said once, when choices not sent were dropped because Tallyhorn's records started over.
+const STARTED_OVER = ' Tallyhorn’s records were started over, so what you had chosen and not sent was cleared.';
+let overSaid = '';
 async function refresh({keepStatus = false, background = false, nav = false, acc: given = null, keep = true, choices = null} = {}) {
   const mine = ++ticket, r = route(), shownAt = pageVersion, words = wordsStay, since = touches;
   wordsStay = false;
+  // Refresh clears the choices of the page it stands on. A page that could not be drawn shows none, so they stay.
+  if (!drawnHere()) keep = true;
+  if (!entry) { entry = history.state?.entry || crypto.randomUUID(); history.replaceState({entry}, ''); }
   let kept = choices || keepChoices(r, {all: keep, words});
   // Another page, or a read that keeps nothing: what became of earlier choices no longer concerns the page.
   if (!keep || root.dataset.view !== r.view) { lastKept = []; replaced.clear(); acceptDrops.clear(); }
+  if (!keep) for (const name of [...drafts.keys()]) if (DRAFTS_OF[r.view]?.test(name)) drafts.delete(name);
   goneShown = false; loadingTicket = mine;
   if (!account) renderNav(r);   // before any read, so a failed first load still has its tabs
   loading(true);
@@ -2059,6 +2582,8 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     readsSent = 0; newerSeen = false; partsMissing = 0;
     if (mine !== ticket) return SUPERSEDED;
     if (acc) { account = acc.account; pageVersion = acc.version; versionReadAt = Date.now(); }
+    let over = false;
+    if (draftsRun !== pageVersion.epoch) { if (draftsRun !== null) { over = true; if (startedOver()) overSaid = STARTED_OVER; if (!busy) store.drop(); kept = []; } else draftStore.take(); draftsRun = pageVersion.epoch; }
     if (ZONE !== account.time_zone) { ZONE = account.time_zone; formats.clear(); }
     renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
@@ -2114,16 +2639,18 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     if (background && partsMissing) { pageVersion = shownAt; throw Object.assign(Error(MESSAGES.busy), {code: 'busy'}); }
     // Someone started to type or choose while the background check was reading: it leaves the page alone, as it does when it
     // finds that before it reads.
-    if (background && holdsChoices()) { pageVersion = shownAt; versionReadAt = 0; return {redrawn: false, held: true}; }
+    if (background && !over && holdsChoices()) { pageVersion = shownAt; versionReadAt = 0; return {redrawn: false, held: true}; }
     // On the page shown, what was typed or chosen while this read was running is kept too, and the field keeps the focus.
-    let typing = null;
+    let typing = null, before = null;
     if (drawnHere()) {
+      before = {...placeNow(), used: background ? refOf(document.activeElement) : null, was: background ? focusKey(document.activeElement) : null};
       kept = keepChoices(r, {all: keep, words, since});
       const f = document.activeElement;
       if (page.contains(f) && f.matches('input, select, textarea')) typing = {key: fieldKey(f), from: f.selectionStart ?? null, to: f.selectionEnd ?? null};
     }
     page.replaceChildren(...content);
-    drawnVersion = pageVersion;
+    stir();
+    drawnVersion = pageVersion; redrawDue = overSince = false; foundQuietly = answered = null;
     // The page is drawn before its scores strip and the parts drawn after it: its own write controls stay disabled, as
     // during the whole load, until everything is read and the page is released (release()), so no write can start
     // while the page is still being read.
@@ -2131,6 +2658,8 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     document.title = shownTitle = (content.title || PAGE_NAMES[r.view] || 'Not found') + ' · Tallyhorn';
     unsent = false;
     touched.clear();
+    for (const f of page.querySelectorAll('[data-draft] :is(input, select, textarea)')) startedWith.set(f, fieldValue(f));
+    kept = [...kept, ...takeDrafts(kept)];
     lastKept = [...kept, ...(content.dialogChoices?.() || [])];
     for (const f of page.querySelectorAll('[data-saved-fields] :is(input, select, textarea)')) drawnWith.set(f, isHidden(f) ? null : fieldValue(f));
     if (background) { for (const d of parts) d.placeholder.replaceWith(...[].concat(d.node).filter(Boolean)); paintStrip(shown); }
@@ -2142,8 +2671,11 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
       if (f && typing.from !== null) f.setSelectionRange(typing.from, typing.to);
     }
     const focusTarget = page.querySelector('[data-focus]');
-    if (focusTarget && scrollNext) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
-    if (focusNext) { const target = page.querySelector(focusNext); focusNext = null; if (target?.disabled) focusLater = target; else target?.focus(); }
+    if (focusTarget && scrollNext && !arrival) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
+    if (focusNext) { const target = page.querySelector(focusNext); focusNext = null; if (target?.disabled) focusLater = target; else target?.focus({preventScroll: !!arrival}); }
+    // A choice that opened this address keeps the focus at its control (a part drawn after the page can hold it).
+    const wanted = nav && scrollNext ? arrival?.focus : null, takeFocus = () => { const n = wanted && page.querySelector(wanted); if (n && !n.disabled) n.focus({preventScroll: true}); return !!n; };
+    takeFocus();
     // After a change of page (a link, Back or Forward), the focus never stays on the page body: it goes to the new page's
     // heading, from which the keyboard and a screen reader continue.
     const active = document.activeElement;
@@ -2152,6 +2684,14 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
       if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
     }
     rendered();
+    // A redraw of the page shown keeps its sideways scroll; one by the background check or after a write keeps its open
+    // sections and the control that had the focus too.
+    if (before) {
+      if (background || busy) for (const d of page.querySelectorAll('details')) if (before.open.includes(sectionName(d))) d.open = true;
+      const wide = [...page.querySelectorAll('.scroll, .split')];
+      if (keep && wide.length === before.xs.length) wide.forEach((n, i) => { if (before.xs[i]) n.scrollLeft = before.xs[i]; });
+      if (before.used && (document.activeElement === document.body || !document.activeElement)) { const n = byRef(before.used); if (n && !n.disabled && inView(n)) n.focus({preventScroll: true}); else refocus(before.was); }
+    }
     // The page is on screen; the scores strip and the parts drawn after the page follow, before the status line says
     // the page is up to date.
     if (!background) {
@@ -2171,16 +2711,19 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
         lastKept = [...lastKept.filter(k => !late.some(x => x.key === k.key)), ...late];
         d.placeholder.replaceWith(...nodes);
         for (const n of nodes) if (n.querySelectorAll) restoreChoices(kept, n);
+        stir(); reachPlace();
+        if (wanted && (document.activeElement === document.body || document.activeElement?.matches('#page h2, #page h3'))) takeFocus();
       }
+      placed = null;
     }
     // A write overtaken by this load says its own words now, after this redraw from a later read. While a write is still
     // pending (a link followed during it), the page is not up to date yet: the status line says the write is being saved,
     // and the write's own words follow.
     if (owed && !background) sayOwed();
     else if (busy) { /* the write's own words come next */ }
-    else if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.', sayNotKept()); status.dataset.code = 'part_missing'; }
+    else if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.', sayNotKept() + sayDrafts()); status.dataset.code = 'part_missing'; }
     else if (goneShown && !keepStatus) { say(MESSAGES.gone); status.dataset.code = 'gone'; }
-    else if (!keepStatus) say('Up to date.', sayNotKept());
+    else if (!keepStatus) { say('Up to date.', sayNotKept() + sayDrafts() + overSaid); overSaid = ''; }
     failedChecks = 0;
     return {redrawn: true};
   } catch (thrown) {
@@ -2203,10 +2746,31 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // there; once the session has ended, the calm view is all the page says.
     if (owed) sayOwed(!ENDS_PAGE.includes(error.code));
     return {redrawn: false, error: shownError};
-  } finally { if (mine === ticket) { loadingTicket = 0; release(); } }
+  } finally {
+    if (mine === ticket) { loadingTicket = 0; release(); if (!resumed && !busy && account && !sessionExpired && drawnHere()) resume(); }
+  }
 }
 
 // ---------- shared state, as Lyra keeps it ----------
+// A write whose result is not known is settled also while a dialog is open or a field has the focus. Then nothing is
+// redrawn or disabled: the page only says the result, takes over the version its own write made, and is read again when
+// the dialog is closed and the field left (redrawDue).
+let redrawDue = false, foundQuietly = null;
+const underHand = () => { const a = document.activeElement; return dialog.open || (!!a && page.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
+async function settleQuietly() {
+  const p = unknown, begun = writes, was = await outcome(p);
+  if (unknown !== p || busy || writes !== begun || !(was.result || was.stale)) return;
+  unknown = null; store.drop(); versionReadAt = 0; redrawDue = true;
+  if (was.result) {
+    const v = was.result.version, own = p.args.expected_version;
+    if (v && v.epoch === own.epoch && versionKey(drawnVersion) === versionKey(own)) drawnVersion = pageVersion = v;
+    const whole = new Set(touched), newer = newerThan(p);
+    if (p.tool === T.createAlert || p.tool === T.propose) { answered = p; for (const f of whole) touched.add(f); }
+    foundQuietly = p; sayDone(doneText(p, was.result, 1) + newer);
+  } else refuse(Object.assign(Error(p.reloaded ? NOT_AFTER_RELOAD + '.' : was.stale.message.replace(SHOWS_CURRENT, '')), {code: was.stale.code, detail: was.stale.detail}));
+  const why = dialog.open && dialog.querySelector('[data-dialog-error]');
+  if (why && !why.textContent) { why.className = 'muted'; why.textContent = status.textContent; }
+}
 // While the page is idle it asks Tallyhorn for the state version every 3 s and when the window regains focus. When the
 // version has moved (the assistant wrote, a game event or injury update arrived, or time passed), it reads again and
 // redraws the page in place. It never interrupts a write or a page load, and never redraws over an open dialog, a field
@@ -2220,9 +2784,10 @@ page.addEventListener('input', () => { unsent = true; });
 page.addEventListener('change', () => { unsent = true; });
 // A choice not sent yet (one kept after a refusal, and the drops kept for an Accept dialog, included), a field being
 // edited or an open dialog.
+const holdsTicks = () => [...acceptDrops.values()].some(x => x.ticked.length && !x.aside);
 function holdsChoices() {
   const a = document.activeElement;
-  return unsent || dialog.open || [...acceptDrops.values()].some(x => x.ticked.length) || (!!a && page.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
+  return unsent || dialog.open || holdsTicks() || (!!a && page.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
 }
 async function checkForChanges() {
   // The check reads the account's state version only (the status line's need), never the tool list; it pauses while
@@ -2238,14 +2803,23 @@ async function checkForChanges() {
   try {
     const r = await send(T.account, {});
     if (busy || loadingTicket || writes !== sentAt.writes || versionKey(pageVersion) !== sentAt.version) return;
+    if (unknown && underHand()) { await settleQuietly(); return; }
+    if (unknown) { const p = unknown; await settle(r.version); if (p !== unknown || versionKey(r.version) !== versionKey(p.args.expected_version)) return; }
+    if (redrawDue && !underHand()) {
+      const p = foundQuietly, words = status.textContent, shown = await refresh({keepStatus: true});
+      // What was chosen after the result was said is still not saved: now the page says so.
+      if (p && shown.redrawn && status.textContent === words && status.dataset.done !== undefined && !/not saved yet|has not been sent/.test(words) && lastKept.some(k => k.key?.startsWith(p.record + '|') && !k.dialog && isKept(k)))
+        sayDone(words + newerText(p, p.tool === T.createAlert || p.tool === T.propose), sayNotKept());
+      return;
+    }
     const moved = versionKey(r.version) !== versionKey(pageVersion);
-    if (moved && holdsChoices()) sayHeld();
+    if (moved && holdsChoices() && (r.version.epoch === pageVersion.epoch || dialog.open || holdsTicks())) sayHeld();
     else if (moved && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
       // A good check ends an earlier failed one: the page is known to be current again, once redrawn.
       const shown = await refresh({keepStatus: true, background: true, acc: r});
       if (shown.held) sayHeld();
       // Said only now, and only when the page was redrawn from the new read (a failed redraw has said why already).
-      if (shown.redrawn && (!status.dataset.error || status.dataset.code === 'check_failed')) { if (goneShown) { say(MESSAGES.gone); status.dataset.code = 'gone'; } else say('Updated with the latest changes.', sayNotKept()); }
+      if (shown.redrawn && (!status.dataset.error || status.dataset.code === 'check_failed')) { if (goneShown) { say(MESSAGES.gone); status.dataset.code = 'gone'; } else { say('Updated with the latest changes.', sayNotKept() + sayGoneAlerts() + overSaid); overSaid = ''; } }
     } else if (!moved) {
       versionReadAt = Date.now();
       if (status.dataset.code === 'check_failed') say('Up to date.');
@@ -2258,6 +2832,7 @@ async function checkForChanges() {
     // through. After two failed checks in a row the page keeps what it shows, but the status line no longer says it is
     // up to date; an error the user has not acted on yet stays as it is. The next check tries again.
     if (++failedChecks >= 2 && (!status.dataset.error || status.dataset.code === 'check_failed')) {
+      delete status.dataset.done;
       status.textContent = MESSAGES.check_failed; status.dataset.error = 'true'; status.dataset.code = 'check_failed';
     }
   } finally { checking = false; }
@@ -2269,13 +2844,21 @@ window.addEventListener('focus', checkForChanges);
 // The access link (#access=<token>) opens a session, on a fresh load and when a link is pasted into the tab (see the
 // hashchange listener). A link the Host does not accept (an old one, after a restart) keeps the calm view.
 async function openSession(token) {
-  try { ({csrf} = await request('/session', 'POST', {token})); }
+  let go = null; const mine = linkOpen = new Promise(done => { go = done; });
+  try { return await openLink(token); }
+  finally { if (!leaving) { if (linkOpen === mine) linkOpen = null; go(); } }
+}
+async function openLink(token) {
+  // The choices on the page now, for the case that the link is of this same session.
+  if (account && !page.querySelector('[data-loading], [data-load-failed]')) keepDrafts();
+  try { if (!await setSession((await request('/session', 'POST', {token})).csrf)) return false; }
   catch (error) {
     sessionExpired = true;
     endPage(['http_403', 'link_invalid'].includes(error.code) ? Object.assign(Error(MESSAGES.link_invalid), {code: 'link_invalid', detail: error.detail}) : error);
     return false;
   }
   sessionExpired = false; failedChecks = 0; tools = new Set(); kept.clear(); keptAt = null; versionReadAt = 0;
+  entry = null;
   history.replaceState(null, '', location.pathname + '#/scores');
   return true;
 }
@@ -2285,7 +2868,7 @@ async function openSession(token) {
   const token = new URLSearchParams(location.hash.slice(1)).get('access');
   if (token) { if (!await openSession(token)) return; }
   else {
-    try { ({csrf} = await request('/session')); }
+    try { await setSession((await request('/session')).csrf); }
     catch (error) { sessionExpired = true; endPage(error); return; }
   }
   await refresh();
