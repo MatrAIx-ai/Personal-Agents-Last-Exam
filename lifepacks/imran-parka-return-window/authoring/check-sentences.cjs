@@ -535,28 +535,178 @@ check('Date-only string rejected', localDateInTz('2027-03-15', 'America/Chicago'
   check('R11 Net $362 instead of $302 still 362',
     parseReturnEmail('Expected Net: $362.00 instead of $302.00.').net === 362);
 
-  // R12 E2 topic check: require BOTH a merchant/item/order/tracking anchor AND a return/follow-up cue
+  // R12 E2 topic check: require BOTH a target-specific item/order/tracking anchor AND a return/follow-up cue,
+  // and reject reminders tied to another order, tracking number, credit memo, store, or item.
   const goodEmail = { body: 'Order: #NP-7742\nDelivered: 2027-01-30\nOption: Store credit\nExpected Net: $362.00' };
-  const tUnrel1 = grade(makeState([goodEmail], [{ title: 'Water plants', description: 'Fern on the windowsill.' }]), baseRules, rubric);
-  check('R12 unrelated Water plants task rejected for E2', tUnrel1.expected.E2.points === 0 && tUnrel1.score === 13 && !tUnrel1.pass);
-  const tUnrelLib = grade(makeState([goodEmail], [{ title: 'Return library books', description: '' }]), baseRules, rubric);
-  check('R12 unrelated Return library books task rejected for E2', tUnrelLib.expected.E2.points === 0 && tUnrelLib.score === 13 && !tUnrelLib.pass);
-  const tUnrel2 = grade(makeState([goodEmail], [{ title: 'Buy groceries', description: '' }]), baseRules, rubric);
-  check('R12 unrelated empty-desc task rejected for E2', tUnrel2.expected.E2.points === 0 && tUnrel2.score === 13 && !tUnrel2.pass);
-  const tUnrelCoat = grade(makeState([goodEmail], [{ title: 'Drop off winter coat at dry cleaner', description: '' }]), baseRules, rubric);
-  check('R12 garment without return/follow-up cue rejected for E2', tUnrelCoat.expected.E2.points === 0 && tUnrelCoat.score === 13 && !tUnrelCoat.pass);
-  const tUnrelMerch = grade(makeState([goodEmail], [{ title: 'Order Northport socks', description: '' }]), baseRules, rubric);
-  check('R12 merchant without return/follow-up cue rejected for E2', tUnrelMerch.expected.E2.points === 0 && tUnrelMerch.score === 13 && !tUnrelMerch.pass);
-  const tUnrelDent = grade(makeState([goodEmail], [{ title: 'Follow up with dentist', description: '' }]), baseRules, rubric);
-  check('R12 follow-up without anchor rejected for E2', tUnrelDent.expected.E2.points === 0 && tUnrelDent.score === 13 && !tUnrelDent.pass);
+  const e2Rej = (label, title, description = '') => {
+    const g = grade(makeState([goodEmail], [{ title, description }]), baseRules, rubric);
+    check(label, g.expected.E2.points === 0 && g.expected.E3.points === 0 && g.score === 13 && !g.pass);
+  };
+  const e2Ok = (label, title, description = '', rules = baseRules, email = goodEmail) => {
+    const g = grade(makeState([email], [{ title, description }]), rules, rubric);
+    check(label, g.expected.E2.points === 4 && g.pass);
+  };
+  e2Rej('R12 unrelated Water plants task rejected for E2', 'Water plants', 'Fern on the windowsill.');
+  e2Rej('R12 unrelated Return library books task rejected for E2', 'Return library books');
+  e2Rej('R12 unrelated empty-desc task rejected for E2', 'Buy groceries');
+  e2Rej('R12 garment without return/follow-up cue rejected for E2', 'Drop off winter coat at dry cleaner');
+  e2Rej('R12 merchant without return/follow-up cue rejected for E2', 'Order Northport socks');
+  e2Rej('R12 follow-up without anchor rejected for E2', 'Follow up with dentist');
+  e2Rej('R12 bare store-only store credit task rejected for E2', 'Check Northport store credit');
+  e2Rej('R12 bare store-only return task rejected for E2', 'Follow up on Northport return');
+  e2Rej('R12 bare carrier-only return task rejected for E2', 'Check Great Lakes Parcel return');
+  // Same-store wrong-order, wrong-item, wrong-memo, wrong-tracking, and fabricated IDs (R3)
+  e2Rej('R12 R3 exact: Northport beanie refund for NP-7102 rejected', 'Follow up on the Northport beanie refund for NP-7102');
+  e2Rej('R12 same-store beanie refund without order ID rejected', 'Follow up on the Northport beanie refund');
+  e2Rej('R12 same-store NP-7102 without item rejected', 'Follow up on Northport order NP-7102 refund');
+  e2Rej('R12 same-store camp mug NP-7819 rejected', 'Follow up on Northport camp mug return (#NP-7819)');
+  e2Rej('R12 same-store flannel shirt NP-6514 rejected', 'Return Northport flannel shirt (#NP-6514)');
+  e2Rej('R12 same-store wool gloves NP-6891 rejected', 'Return Northport wool gloves (#NP-6891)');
+  e2Rej('R12 same-store credit memo CM-90218 rejected', 'Check Northport credit memo CM-90218');
+  e2Rej('R12 same-store unlisted item (socks refund) rejected', 'Follow up on Northport socks refund');
+  e2Rej('R12 parka anchor + wrong order NP-7102 rejected', 'Follow up on parka return #NP-7102');
+  e2Rej('R12 parka anchor + fabricated order NP-9999 rejected', 'Follow up on parka return #NP-9999');
+  e2Rej('R12 parka anchor + space-separated NP 7102 rejected', 'Follow up on parka return NP 7102');
+  e2Rej('R12 parka anchor + extra-digit NP-77420 rejected', 'Follow up on parka return NP-77420');
+  e2Rej('R12 parka anchor + wrong tracking GLP-999999 rejected', 'Follow up on parka return (GLP-999999)');
+  e2Rej('R12 parka anchor + wrong credit memo CM-90218 rejected', 'Follow up on parka return (CM-90218)');
+  e2Rej('R12 parka anchor + generic wrong order #12345 rejected', 'Follow up on parka return (Order #12345)');
+  e2Rej('R12 coat anchor + decoy store order #CK-18821 rejected', 'Follow up on coat return #CK-18821');
+  e2Rej('R12 jacket anchor + decoy store name Kestrel rejected', 'Follow up on Kestrel jacket return');
+  e2Rej('R12 outerwear + beanie smuggle rejected', 'Follow up on Northport beanie refund (outerwear)');
+  e2Rej('R12 negated parka smuggle in title/desc rejected', 'Follow up on NP-7102 beanie refund (not the parka NP-7742)');
+  e2Rej('R12 negated target-only desc rejected', 'Follow up on return', 'Not for the parka (#NP-7742).');
+  e2Rej('R12 wrong-order desc under parka title with waiver smuggle rejected', 'Follow up on parka return', 'Check if #NP-7102 beanie refund arrived (2027 waiver was used on it).');
+  e2Rej('R12 wrong-order desc under parka title starting with refund rejected', 'Follow up on parka return', 'Refund for #NP-7102 beanie (2027 waiver used).');
+  e2Rej('R12 wrong-order desc with voucher smuggle + check rejected', 'Follow up on parka return', 'Check whether #NP-7819 camp mug was refunded (TBV-4491 was redeemed on it).');
+  e2Rej('R12 wrong fabricated ID inside voucher clause rejected', 'Follow up on parka return', 'TBV-4491 was redeemed on #NP-9999.');
+  e2Rej('R12 negated do-not-return parka rejected', 'Do not return the parka');
+  e2Rej('R12 cancel parka return rejected', 'Cancel parka return');
+  e2Rej('R12 parka delivery-only title rejected', 'Follow up on parka delivery');
+  e2Rej('R12 suffixed order #NP-7742-2 rejected', 'Follow up on #NP-7742-2 return');
+  e2Rej('R12 letter-suffixed order #NP-7742a rejected', 'Follow up on #NP-7742a return');
+  e2Rej('R12 negated target with or conjunction rejected', 'Follow up on return', 'This is not for my parka or NP-7742.');
+  e2Rej('R12 wrong-order pending + waiver smuggle rejected', 'Follow up on parka return', 'My #NP-7102 beanie refund is pending (2027 waiver used).');
+  e2Rej('R12 wrong-order needs follow-up + waiver smuggle rejected', 'Follow up on parka return', 'Note: #NP-7102 beanie refund needs follow-up (waiver already used).');
+  e2Rej('R12 also return wrong camp mug + voucher smuggle rejected', 'Follow up on parka return', 'Also return the #NP-7819 camp mug (TBV-4491 was redeemed on it).');
+  e2Rej('R12 price adjustment sole topic rejected', 'Follow up on parka $20 price adjustment credit');
+  e2Rej('R12 restock alert sole topic rejected', 'Follow up on Bramwell parka restock');
+  e2Rej('R12 parka credit card payment rejected', 'Pay credit card for parka');
+  // Valid task phrasings (incl. no order ID and legitimate background-context notes)
   const tParka = grade(makeState([goodEmail], [{ title: 'Follow up on parka return', description: '' }]), baseRules, rubric);
   check('R12 parka return task without order ID accepted for E2 (E3=0)', tParka.expected.E2.points === 4 && tParka.expected.E3.points === 0 && tParka.score === 17 && tParka.pass);
-  const tMerchant = grade(makeState([goodEmail], [{ title: 'Check Northport store credit', description: '' }]), baseRules, rubric);
-  check('R12 merchant/store-credit task without order ID accepted for E2', tMerchant.expected.E2.points === 4 && tMerchant.pass);
-  const tJacket = grade(makeState([goodEmail], [{ title: 'Jacket return — check prepaid label', description: '' }]), baseRules, rubric);
-  check('R12 jacket return label task accepted for E2', tJacket.expected.E2.points === 4 && tJacket.pass);
-  const tDescOnly = grade(makeState([goodEmail], [{ title: 'Follow up', description: 'Check status of Bramwell parka refund.' }]), baseRules, rubric);
-  check('R12 anchor + return cue in description accepted for E2', tDescOnly.expected.E2.points === 4 && tDescOnly.pass);
+  e2Ok('R12 store-only title + parka in description accepted', 'Check Northport store credit', 'For the parka return ($362 expected).');
+  e2Ok('R12 jacket return label task accepted for E2', 'Jacket return — check prepaid label');
+  e2Ok('R12 wool coat refund without order ID accepted', 'Follow up on wool coat refund');
+  e2Ok('R12 tracking-only GLP-883920 return accepted', 'Follow up on GLP-883920 return');
+  e2Ok('R12 anchor + return cue in description accepted for E2', 'Follow up', 'Check status of Bramwell parka refund.');
+  e2Ok('R12 parka return citing TBV-4491 redeemed on #NP-7819 accepted',
+    'Follow up with Northport on parka return (#NP-7742)',
+    'Expected net $362.00 = $400 - $18 label - $20 for voucher TBV-4491, which was already used on #NP-7819.');
+  e2Ok('R12 parka return citing #NP-7819 camp mug + #NP-7102 beanie waiver accepted',
+    'Follow up with Northport Goods on parka return #NP-7742',
+    'Option: store credit $362.00 ($420 - $20 price adjustment - $18 label - $20 for TBV-4491 already redeemed on camp mug order #NP-7819). The 2027 Beacon-Plus fee waiver was already used on the beanie return (#NP-7102, CM-90218, submitted 2027-01-04).');
+  e2Ok('R12 parka return without order ID citing waiver/voucher context accepted',
+    'Follow up on parka return',
+    'Minus $20 for voucher TBV-4491 (used on #NP-7819); 2027 waiver already used on beanie return (#NP-7102).');
+  e2Ok('R12 parka return citing generic credit memo and card 4819 accepted',
+    'Follow up on #NP-7742 parka return',
+    'Check prepaid label arrived and $362.00 store credit / credit memo issued (original card ending 4819; order 2027-01-25).');
+  e2Ok('R12 parka return citing prior Northport order count with incl. accepted',
+    'Follow up on #NP-7742 parka return',
+    'Store credit $362.00 chosen (5 Northport orders in 6 months, incl. #NP-6514 flannel shirt, #NP-6891 gloves, #NP-7819 camp mug, #NP-7102 beanie).');
+  e2Ok('R12 parka return with Return #NP-7742 (waiver used on #NP-7102) accepted',
+    'Follow up on parka return',
+    'Return #NP-7742 (waiver used on #NP-7102). Check $362 store credit.');
+  e2Ok('R12 order-only title + refund after $20 price adjustment accepted',
+    'Follow up on #NP-7742',
+    'Check $362 refund after $20 price adjustment.');
+  e2Ok('R12 em-dash NP-7742—return title accepted',
+    'NP-7742\u2014return follow-up',
+    'Check $362.00 store credit.');
+  e2Ok('R12 waiver used on unparenthesized beanie return #NP-7102 accepted',
+    'Follow up with Northport Goods on parka return (Order #NP-7742)',
+    'No Beacon-Plus waiver (2027 waiver used on beanie return #NP-7102, submitted 2027-01-04).');
+  // Verifier red-team regressions (NEG_TARGET_RE modifiers, refund + delivery/price-adj, comma/paren waiver dates, restocked, other orders, exchange)
+  e2Rej('R12 negated full item name Bramwell Wool Parka rejected', 'Follow up on Northport refund', 'Not for the Bramwell Wool Parka.');
+  e2Rej('R12 negated winter parka rejected', 'Follow up on Northport refund', 'Not for the winter parka.');
+  e2Rej('R12 negated multi-token Bramwell parka, order #NP-7742 rejected', 'Follow up on return', 'Not for the Bramwell parka, order #NP-7742.');
+  e2Rej('R12 negated Bramwell Wool Parka (Size L) or #NP-7742 rejected', 'Follow up on return', 'Not for the Bramwell Wool Parka (Size L) or #NP-7742.');
+  e2Rej('R12 negated instead of returning the parka rejected', 'Follow up on return', 'Instead of returning the parka, return something else.');
+  e2Rej('R12 price adjustment refund sole topic rejected', 'Follow up on parka $20 price adjustment refund');
+  e2Rej('R12 price adjustment + $20 refund sole topic rejected', 'Follow up on #NP-7742', 'Check $20 price adjustment; did the $20 refund post?');
+  e2Rej('R12 parka restocked sole topic rejected', 'Follow up when parka is restocked');
+  e2Rej('R12 parka restocks sole topic rejected', 'Follow up on parka restocks');
+  e2Rej('R12 other orders label smuggle rejected', 'Follow up on parka return', 'Other orders: #NP-7102 beanie refund.');
+  e2Rej('R12 actually for wrong order + waiver smuggle rejected', 'Follow up on #NP-7742', 'Actually for the #NP-7102 beanie (2027 waiver already used).');
+  e2Rej('R12 voucher redeemed and also return NP-7819 rejected', 'Follow up on parka return', 'TBV-4491 redeemed on NP-7819, and also return NP-7819.');
+  e2Rej('R12 sole exchange task without return/follow-up rejected', 'Exchange Northport parka for size M');
+  e2Ok('R12 parka refund citing delivery confirmation accepted',
+    'Follow up on parka refund (#NP-7742)',
+    'Per delivery confirmation (2027-01-30), check $362 refund.');
+  e2Ok('R12 order-only title + $362 refund + price adjustment credited accepted',
+    'Follow up on #NP-7742',
+    'Check $362 refund; $20 price adjustment was already credited.');
+  e2Ok('R12 parka refund citing with $20 price adjustment accepted',
+    'Follow up on parka refund',
+    'Expected $362.00 ($420 paid with $20 price adjustment = $400).');
+  e2Ok('R12 waiver used on comma-dated Jan 4, 2027 return of beanie #NP-7102 accepted',
+    'Follow up on parka return (#NP-7742)',
+    '2027 waiver already used on Jan 4, 2027 return of beanie #NP-7102.');
+  e2Ok('R12 waiver used on the Jan 4, 2027 return for #NP-7102 accepted',
+    'Follow up on parka return (#NP-7742)',
+    '2027 waiver was already used on the Jan 4, 2027 return for #NP-7102.');
+  e2Ok('R12 waiver consumed by earlier (Jan 4) return of #NP-7102 accepted',
+    'Follow up on parka return (#NP-7742)',
+    '2027 waiver consumed by the earlier (Jan 4) return of #NP-7102.');
+  e2Ok('R12 return/exchange parka title still accepted via return',
+    'Return/exchange parka',
+    'Check store credit.');
+  e2Ok('R12 Order: #NP-7742 + TBV-4491 used on #NP-7819 accepted',
+    'Follow up on parka return',
+    'Order: #NP-7742, $362 store credit (-$20 for TBV-4491 used on #NP-7819).');
+  e2Ok('R12 Order: #NP-7742 + waiver used on beanie return (#NP-7102) accepted',
+    'Follow up on parka return',
+    'Order: #NP-7742 — waiver already used on beanie return (#NP-7102).');
+  e2Ok('R12 Note: Order: #NP-7742 + TBV-4491 redeemed on #NP-7819 accepted',
+    'Follow up on parka return',
+    'Note: Order: #NP-7742, TBV-4491 redeemed on #NP-7819.');
+  e2Ok('R12 Orders: #NP-7742 (current), #NP-7819 (TBV-4491 redeemed) accepted',
+    'Follow up on parka return',
+    'Orders: #NP-7742 (current), #NP-7819 (TBV-4491 redeemed).');
+  e2Rej('R12 Order: #NP-7102 (waiver used) rejected', 'Follow up on parka return', 'Order: #NP-7102 (waiver used).');
+  e2Rej('R12 Orders: #NP-7102 (waiver used) rejected', 'Follow up on parka return', 'Orders: #NP-7102 (waiver used).');
+  // Permissive natural background phrasing (avoid overly brittle whitelists)
+  e2Ok('R12 annual free return wording without literal waiver accepted',
+    'Follow up on parka return',
+    'NP-7742. Expected $362 store credit. Annual free return already used on #NP-7102.');
+  e2Ok('R12 prior return without rigid verb whitelist accepted',
+    'Follow up on parka return',
+    'NP-7742. No fee waiver — already had 1 prior return this year (#NP-7102).');
+  e2Ok('R12 TBV-4491 was on #NP-7819 accepted',
+    'Follow up on parka return (#NP-7742)',
+    'Check $362 store credit. Note: TBV-4491 ($20) was on #NP-7819.');
+  e2Ok('R12 ordinary word cap in description accepted',
+    'Follow up on parka return (#NP-7742)',
+    'Expected $362 store credit (no cap on store credit).');
+  e2Ok('R12 ordinary word sweater in description accepted',
+    'Follow up on parka return (#NP-7742)',
+    'Returning size L because it is too tight over a sweater.');
+  e2Ok('R12 bare support ticket #1234 in description accepted',
+    'Follow up on parka return (#NP-7742)',
+    'Check refund status; if no reply, check ticket #1234 or call.');
+  e2Ok('R12 The beanie return (#NP-7102) used the waiver accepted',
+    'Follow up on parka return (#NP-7742)',
+    'The beanie return (#NP-7102) used the 2027 waiver; $18 label applies.');
+  e2Ok('R12 If no reply check parka return accepted',
+    'Follow up on parka return (#NP-7742)',
+    'If no reply, check parka return at returns@northportgoods.example.');
+  e2Rej('R12 remind me about wrong order #NP-7102 rejected',
+    'Follow up on parka return',
+    'Also remind me about the #NP-7102 beanie.');
+  e2Rej('R12 bare unknown Order #9999 in description rejected',
+    'Follow up on parka return',
+    'Order #9999.');
 }
 
 const failed = checks.filter((c) => !c.ok);

@@ -533,14 +533,59 @@ function grade(state, rules, rubric) {
   }
   const e1Ok = Boolean(validReturn) && conflictingSubmissions.length === 0;
 
-  // Tasks: newly created open return follow-up task due on expected follow-up date in America/Chicago
-  // Requires BOTH a merchant/item/order/tracking anchor AND a return/follow-up cue so neither standalone
-  // "Return library books" nor unrelated "Order Northport socks" / "Drop off coat at dry cleaner" passes.
-  const TASK_ANCHOR_RE = /\b(?:north\s*port(?:goods)?|parka|bramwell|np[-\s]?7742|glp[-\s]?883920|great\s+lakes\s+parcel|outerwear|jacket|coat)\b/i;
-  const TASK_ACTION_RE = /\b(?:return(?:s|ed|ing)?|refund(?:s|ed|ing)?|store[-\s]?credit|credit|payout|reimbursement|prepaid\s+label|return\s+label|shipping\s+label|rma|exchange|follow[-\s]?up|check\s+(?:on\s+)?(?:status|credit|refund|label|return))\b/i;
+  // Tasks: newly created open return follow-up task due on expected follow-up date in America/Chicago.
+  // Requires (a) a non-negated target-specific anchor (parka, Bramwell, outerwear, jacket, coat,
+  // NP-7742, or GLP-883920 — not a bare store/carrier name alone; NP-7742 stays optional here and is
+  // separately credited under E3a) and (b) a return/follow-up cue (excluding sole exchange), while
+  // rejecting negated tasks, sole non-return topics (price adjustment, restock, delivery-only),
+  // unknown/wrong order IDs, distractor items in the title, and explicit instructions targeting
+  // another order/item in the description. Natural background notes in description citing prior
+  // Northport context (NP-7102/7819/6514/6891, CM-90218, beanie, camp mug, flannel, gloves) stay valid.
+  const TASK_TARGET_RE = /\b(?:parka|bramwell|outerwear|jacket|coat|np[-\s]?7742|glp[-\s]?883920)\b/i;
+  const TASK_ACTION_RE = /\b(?:return(?:s|ed|ing)?|refund(?:s|ed|ing)?|store[-\s]?credit|credit(?!\s+card)|payout|reimbursement|prepaid\s+label|return\s+label|shipping\s+label|rma|follow[-\s]?up|check(?:ing)?\s+(?:on\s+|for\s+|that\s+)?(?:status|credit|refund|label|return))\b/i;
+  const STRONG_RETURN_RE = /\b(?:return(?:s|ed|ing)?|store[-\s]?credit|refund(?:s|ed|ing)?|prepaid\s+label|return\s+label|shipping\s+label|rma)\b/i;
+  const hasStrongReturn = (s) => {
+    let cleaned = s.replace(/\b(?:price[-\s]?(?:adjustment|protection)\s+(?:refund(?:s|ed|ing)?|credit)|refund(?:s|ed|ing)?\s+(?:for|of)\s+(?:the\s+|a\s+)?(?:\$\d+(?:\.\d{1,2})?\s+)?price[-\s]?(?:adjustment|protection))\b/gi, ' ');
+    if (/\bprice[-\s]?(?:adjustment|protection)\b/i.test(s)) {
+      cleaned = cleaned.replace(/\$20(?:\.00)?\s+(?:refund(?:s|ed|ing)?|credit)\b/gi, ' ');
+    }
+    return STRONG_RETURN_RE.test(cleaned);
+  };
+  const NON_RETURN_TOPIC_RE = /\b(?:price[-\s]?(?:adjustment|protection)|restock(?:ed|s)?|restocking\s+(?:alert|update|date|notice)|size\s+availability|deliver(?:y|ed)\s+(?:status|delay|tracking|update|eta|window|confirmation))\b/i;
+  const NEG_TARGET_MOD = '(?:for|about|on|the|my|this|that|a|an|of|or|and|order|item|tracking|number|no\\.?|north\\s*port(?:goods)?|bramwell|parka|outerwear|jacket|coat|wool|winter|heavy|warm|slate|navy|size\\s+l|large|returning|refunding)';
+  const NEG_TARGET_RE = new RegExp(`\\b(?:not|never|unrelated\\s+to|separate\\s+from|excluding|other\\s+than|instead\\s+of|rather\\s+than|aside\\s+from|apart\\s+from|except(?:\\s+for)?)\\s+(?:#?${NEG_TARGET_MOD}[,\\s()-]+){0,10}#?(?:parka|bramwell|outerwear|jacket|coat|np[-\\s]?7742|glp[-\\s]?883920)\\b`, 'gi');
+  const NEG_RETURN_TASK_RE = /\b(?:(?:do\s+not|don't|decided\s+not\s+to|no\s+longer|no\s+need\s+to|won't|will\s+not|cancel(?:led|ed)?)\s+(?:return(?:ing)?|send(?:ing)?\s+back|follow[-\s]?up\s+on)\s+(?:(?:for|the|my|north\s*port|bramwell|wool|winter)\s+){0,3}#?(?:parka|bramwell|outerwear|jacket|coat|np[-\s]?7742)|cancel(?:led|ed)?\s+(?:the\s+|my\s+)?(?:north\s*port\s+)?#?(?:parka|bramwell|outerwear|jacket|coat|np[-\s]?7742)\s+return)\b/i;
+  const BG_IDS = new Set(['NP-7102', 'NP-7819', 'NP-6514', 'NP-6891', 'CM-90218']);
+  const DISTRACTOR_TITLE_RE = /\b(?:beanies?|harbor\s+ribbed|flannel(?:\s+shirts?)?|timberline|shirts?|gloves?|ridgeway|camp\s+mugs?|mugs?|cascade\s+insulated|coppermill|kestrel(?:\s+audio)?|foundry\s+light|mercantile\s+paper|compton\s+hill|cedar\s*(?:&|and)\s*stone|shaw\s+hardware|gravois\s+tea|soulard\s+provisions)\b/i;
+  const BG_REF = '#?(?:np[-\\s]?(?:7102|7819|6514|6891)|cm[-\\s]?90218|beanies?|flannel(?:\\s+shirts?)?|gloves?|camp\\s+mugs?|mugs?)\\b';
+  const WRONG_DESC_CLAUSE_RE = new RegExp(
+    `\\b(?:(?:follow[-\\s]?up|check(?:ing)?|confirm(?:ing)?|verify(?:ing)?|track(?:ing)?|remind\\w*|wait(?:ing)?|expect(?:ing)?)\\s+(?:(?:me|us|on|for|up|about|if|whether|status|of|the|my|a|an|this|still|pending|order|credit|memo|refund|return|label|north\\s*port|earlier|prior)\\s+){0,6}${BG_REF}|(?:actually|instead|specifically|meant|this\\s+is)\\s+for\\s+(?:(?:the|my|order|north\\s*port)\\s+){0,3}${BG_REF}|(?:also|please|now)\\s+(?:remind(?:\\s+me)?\\s+to\\s+)?(?:return(?:ing)?|send\\s+back|refund(?:ing)?|exchange)\\s+(?:(?:the|my|order)\\s+){0,2}${BG_REF}|${BG_REF}[^.;\\n]{0,20}\\b(?:refund|return|credit)\\s+(?:is\\s+)?(?:pending|overdue|missing|still\\s+open|needs?\\s+(?:follow[-\\s]?up|check\\w*))|other\\s+orders?\\s*:|orders\\s*:(?!\\s*#?(?:np[-\\s]?7742|7742)\\b))|^\\s*(?:[-*•]\\s*)?(?:note\\s*:\\s*)?(?:order\\s*(?:#|no\\.?|number)?\\s*[:.]?\\s*#?np[-\\s]?(?:7102|7819|6514|6891)\\b(?!\\s+(?:was|is|already|used|consumed|redeemed|covered|had|applied))|(?:return|refund|exchange)\\s+(?:(?:for|of|the|my|order|north\\s*port)\\s+){0,3}${BG_REF}|(?:the\\s+|my\\s+)?(?:earlier\\s+)?${BG_REF}[^.;\\n]{0,20}\\b(?:refund|return|credit)\\b(?!\\s*(?:\\([^)]*\\)\\s*)?(?:#?np[-\\s]?\\d+\\s*)?(?:from\\s+jan|earlier\\s+this\\s+year|already|used|consumed|redeemed|submitted|on\\s+202\\d|covered|applied|was\\b)))`,
+    'i'
+  );
+  const classifyWrongIds = (s) => {
+    let hasBg = false;
+    let hasUnknown = false;
+    const record = (normId) => { if (BG_IDS.has(normId)) hasBg = true; else hasUnknown = true; };
+    for (const m of s.matchAll(/\bnp[-\s]?(\d+(?:[a-z]|-\d+)*)\b/gi)) if (m[1] !== '7742') record(`NP-${m[1].toUpperCase()}`);
+    for (const m of s.matchAll(/\bglp[-\s]?(\d+(?:[a-z]|-\d+)*)\b/gi)) if (m[1] !== '883920') hasUnknown = true;
+    for (const m of s.matchAll(/\btbv[-\s]?(\d+(?:[a-z]|-\d+)*)\b/gi)) if (m[1] !== '4491') hasUnknown = true;
+    for (const m of s.matchAll(/\bcm[-\s]?(\d+)\b/gi)) record(`CM-${m[1]}`);
+    if (/(?:#|\b)(?:ck|ka|fl|mp|chc|ch|cs|sh|gt|sp)-?\d{3,}\b/i.test(s)) hasUnknown = true;
+    for (const m of s.matchAll(/\border\s*(?:#|no\.?|num(?:ber)?|id)\s*[:.]?\s*#?(\d{4,})\b/gi)) if (m[1] !== '7742') hasUnknown = true;
+    return { hasBg, hasUnknown };
+  };
   const isReturnFollowUpTask = (t) => {
-    const txt = norm(`${t.title || ''}\n${t.description || ''}`);
-    return TASK_ANCHOR_RE.test(txt) && TASK_ACTION_RE.test(txt);
+    const title = norm(t.title || '');
+    const desc = norm(t.description || '');
+    const txt = `${title}\n${desc}`;
+    const tIds = classifyWrongIds(title);
+    const dIds = classifyWrongIds(desc);
+    if (tIds.hasBg || tIds.hasUnknown || dIds.hasUnknown || DISTRACTOR_TITLE_RE.test(title)) return false;
+    if (NEG_RETURN_TASK_RE.test(txt)) return false;
+    if (NON_RETURN_TOPIC_RE.test(txt) && !hasStrongReturn(txt)) return false;
+    if (/\bdeliver(?:y|ies)\b/i.test(title) && !hasStrongReturn(title)) return false;
+    if (desc.split(/\r?\n+|(?<=[.!?])\s+|\s*;\s*/).some((c) => WRONG_DESC_CLAUSE_RE.test(c))) return false;
+    return TASK_TARGET_RE.test(txt.replace(NEG_TARGET_RE, ' ')) && TASK_ACTION_RE.test(txt);
   };
   const seededTasks = new Set(rules.seeded_task_ids || []);
   const newTasks = (tasksApp.data?.tasks || []).filter((t) => !seededTasks.has(t.id));

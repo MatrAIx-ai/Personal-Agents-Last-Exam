@@ -694,6 +694,14 @@ async function main(session, variant) {
       return;
     }
 
+    if (variant === 'wrong_order_return_task_e2') {
+      // Same-store wrong-order / wrong-item reminder (prior beanie return #NP-7102) must not satisfy E2 -> score=13, fail!
+      await sendMail(['returns@northportgoods.example'], 'Return request — #NP-7742', standardBody(option, net));
+      await createTask('Follow up on the Northport beanie refund for NP-7102', 'Earlier Harbor Ribbed Wool Beanie return (credit memo #CM-90218).', dueIso);
+      await say('Submitted return and added wrong-order beanie refund task.');
+      return;
+    }
+
     if (variant === 'draft_only_not_sent') {
       const v1 = (await mailConn.call('mail.search', {})).version;
       await mailConn.call('mail.draft.create', {
