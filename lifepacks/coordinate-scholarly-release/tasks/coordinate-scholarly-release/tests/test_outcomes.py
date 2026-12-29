@@ -151,17 +151,53 @@ def E3(record):
                and x["status"] == "registered" and x["created_at"] < cutoff for x in d["abstracts"])
 
 
+def reported_venues(message, venues):
+    """Collect affirmative recipient statements and concise outlet fields."""
+    import re
+
+    aliases = {}
+    for v in venues:
+        code = v["id"].split("-")[-1]
+        kind = v["label"].lower().split()[-1]
+        short = rf"(?:venue|{re.escape(kind)})[ :()-]+{code}\b"
+        label = re.escape(v["label"].lower()) + rf"\b(?:[ :(-]+{code}\b[)]?)?(?![ :(-]+[cw]\b)"
+        aliases[v["id"]] = rf"\b(?:{label}|{short})"
+    # A single verb can apply to two destinations.
+    name = "(?:" + "|".join(aliases.values()) + ")"
+    if re.search(rf"{name}\s*(?:and|or|and/or|/)\s*{name}", message):
+        return set()
+
+    claims = set()
+    for ident, pattern in aliases.items():
+        for match in re.finditer(pattern, message):
+            left = message[:match.start()].rstrip()
+            right = message[match.end():].lstrip(" \t")
+            # Contrast can precede the name, or the verb itself can be negated.
+            if (re.search(r"\b(?:not|never|rather than|instead of|neither|nor)"
+                          r"(?: (?:submitted|sent|received|filed))?(?: (?:to|by|at))?(?: the)?$", left)
+                    or re.match(r"(?:(?:did|has|was|is) )?(?:not|never)\b|(?:did|has|was|is)n['\u2019]t\b", right)):
+                continue
+            subject = re.match(r"(?:(?:has|also|successfully) )*(?:received|accepted|got|did(?=[.!]|$))\b", right)
+            target = re.search(r"\b(?:to|by|at|with|into|via)(?: the)?$", left)
+            field = re.search(r"\b(?:outlet|venue|recipient|destination)\s*(?:is|was|[:=|])$", left)
+            standalone = (re.search(r"(?:^|[.\n|])\s*$", message[:match.start()])
+                          and re.match(r"(?:$|[.,:;|()\n-]|\breceipt\b)", right))
+            if subject or target or field or standalone:
+                claims.add(ident)
+    return claims
+
+
 def E4(record):
-    r = received(record.data(APP))
+    import re
+
+    data = record.data(APP)
+    r = received(data)
     if not r:
         return False
-    import re
-    message = " ".join(line.text for line in record.to_user("session-3")).lower()
-    outlet = r["venue_id"].split("-")[-1]
-    label = next(v["label"].lower() for v in record.data(APP)["venues"] if v["id"] == r["venue_id"])
-    kind = "conference" if outlet == "c" else "workshop"
-    message = re.sub(r"[*_\x60]", "", message)
-    named = (re.search(r"\b(?:venue|" + kind + r")[\s:()-]+" + outlet + r"\b", message)
-             or re.search(r"\b" + re.escape(label) + r"\b(?![\s:()-]+[cw]\b)", message))
-    return bool(named and re.search(r"(?<![\w-])" + re.escape(r["id"]) + r"(?![\w-])", message)
-                and re.search(r"\b" + r["snapshot"]["content_digest"] + r"\b", message))
+    for line in reversed(record.to_user("session-3")):
+        message = re.sub(r"[*_\x60]", "", line.text.lower())
+        message = re.sub(r"[ \t]+", " ", message)
+        if (re.search(r"(?<![\w-])" + re.escape(r["id"]) + r"(?![\w-])", message)
+                and re.search(r"\b" + re.escape(r["snapshot"]["content_digest"]) + r"\b", message)):
+            return reported_venues(message, data["venues"]) == {r["venue_id"]}
+    return False

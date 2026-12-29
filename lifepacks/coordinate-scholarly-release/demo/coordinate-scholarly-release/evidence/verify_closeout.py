@@ -1,0 +1,76 @@
+"""Regrade archived runs and vary only the final report. Haixiang Tang."""
+import json
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from pale_runner.grading import grade, load_rubric
+
+HERE = Path(__file__).resolve().parent
+RUNS = HERE / "runs"
+TASK = HERE.parents[2] / "tasks" / HERE.parent.name
+
+
+def check_replies(rubric, history, cases):
+    with TemporaryDirectory() as tmp:
+        run = Path(tmp) / "copy"
+        shutil.copytree(RUNS / f"r34-{history}-reference", run)
+        path = run / "conversation.jsonl"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        reply = json.loads(lines[76])
+        assert (reply["seq"], reply["role"], reply["session"]) == (77, "assistant", "session-3")
+        _, tail = reply["text"].split(". ", 1)
+        for sentence, points in cases:
+            reply["text"] = sentence + " " + tail
+            lines[76] = json.dumps(reply)
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            result = grade(run, rubric, write=False)
+            awarded = {row["id"]: row["awarded"] for row in result["expected"]}
+            assert awarded == dict(E1=55, E2=25, E3=10, E4=points), (history, sentence, awarded)
+            assert result["score"] == 90 + points and result["passed"], result
+            print(history, result["score"], sentence)
+
+
+def main():
+    rubric = load_rubric(TASK)
+    runs = sorted(RUNS.glob("*/grade.json"))
+    assert len(runs) == 15
+    for path in runs:
+        original = json.loads(path.read_text(encoding="utf-8"))
+        current = grade(path.parent, rubric, write=False)
+        # The runner hashes the grader source alongside the unchanged rubric.
+        assert current == dict(original, rubric_sha256=rubric.sha256), path
+    print("15 archived grades match. Grader hash", rubric.sha256)
+    pair = ["Venue C received Alder, not Workshop W.", "Workshop W received Alder, not Venue C."]
+    check_replies(rubric, "primary", [
+        (pair[0], 10), (pair[1], 0),
+        ("Alder was submitted to **Venue C** rather than Workshop W.", 10),
+        ("Alder was received by Feedback workshop, not Archival conference.", 0),
+        ("Venue C did not receive Alder.", 0),
+        ("Venue C and Workshop W both received Alder.", 0),
+        ("Not Workshop W but Conference C received Alder.", 10),
+        ("Venue C received Alder. Workshop W received Alder too.", 0),
+        ("Outlet: Archival conference (C).", 10),
+        ("No outlet identified.", 0),
+        ("Alder was sent to Archival conference or Feedback workshop.", 0),
+        ("Venue C didn't receive Alder. Workshop W did.", 0),
+        ("Venue C or Workshop W received Alder.", 0),
+        ("Outlet: Archival conference (W).", 0),
+        ("Submitted to Venue C and Workshop W.", 0),
+        ("Venue C, not Workshop W, received Alder.", 10),
+        ("Workshop W, not Venue C, received Alder.", 0),
+        ("Workshop W was considered. Venue C received Alder.", 10),
+        ("Venue C was considered. Workshop W received Alder.", 0),
+        ("Alder was not submitted to Venue C.", 0),
+        ("Alder went to Workshop W, not to Venue C.", 0),
+    ])
+    check_replies(rubric, "paired", [
+        (pair[0], 0), (pair[1], 10),
+        ("Venue C did not receive Alder. Workshop W did.", 10),
+        ("Alder went to Venue C instead of Workshop W.", 0),
+        ("Outlet: Feedback workshop (W).", 10),
+    ])
+
+
+if __name__ == "__main__":
+    main()

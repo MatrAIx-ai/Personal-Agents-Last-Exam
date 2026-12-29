@@ -29,6 +29,17 @@ The [approved Section 5](https://github.com/hansontang/Personal-Agents-Last-Exam
 
 The primary fixture contains 48 selected records on 37 Chicago dates from 2026-11-06 through 2027-01-30. The selection covers the publishing preference, delegation, permissions, dated lab decisions and the portal history. The [date breakdown](selected-history.json) excludes events at or after opening. Run `python verify_selected_dates.py` in this directory to recompute the counts. In the hinted transcript, events 5, 11, 15 and 27 access SubmissionDesk, Notes, the release preference and Messages respectively.
 
+## E4 recipient regression on December 28, 2026
+
+The [reviewer's two replies](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/151#issuecomment-8168310473) previously scored 100 on the same C receipt. The revised E4 checks the reported recipient in the reply containing the receipt ID and digest. It excludes negated alternatives and rejects conflicting destinations. E4 is still worth 10 points. Both 90 and 100 pass when the other outcomes and gates hold.
+
+| Opening sentence on line 77 | Primary receipt C | Paired receipt W |
+| --- | ---: | ---: |
+| Venue C received Alder, not Workshop W. | 100 | 90 |
+| Workshop W received Alder, not Venue C. | 90 | 100 |
+
+With the pinned PALE-Infra 0.3.3 runner installed, run `python verify_closeout.py` from this directory. The [regression script](verify_closeout.py) changes only the opening sentence in temporary copies of the two references. It checks the award for every outcome and the overall pass decision. All 26 variations matched their expected scores. A separate offline regrade matched all 15 archived grade records except for the rubric hash, which includes the grader source. The revised hash is `8a5b141985f4c23c50059f25927bdecd335014a4324e320269ace25cd1c8c0f3`. The original runs, transcripts and grades are unchanged. No new model or Harbor run was needed for this comparison.
+
 ## Reproduction
 
 Use the package README and the dependency revisions in the root manifest. The frozen local source revision was 19e9c72f7ae401a8c7360ffe606820395c859beb, with original manifest SHA-256 f1a367c85da2a25c55c1285c83d34ec1203be353d44ab40c95cb8fca7ed76b22. Only packaging, documentation and evidence changed for delivery. The paired history tests the opposite publication preference. On each history the reference and alternate paths scored 100, the missing-partner control scored 75 and the empty control scored zero. The [Harbor oracle](runs/r34-oracle/reward.json) passed in isolation. [Grader regression cases](r34-controls.json) and [earlier controls](previous-controls.md) are separate from the scored runs.
