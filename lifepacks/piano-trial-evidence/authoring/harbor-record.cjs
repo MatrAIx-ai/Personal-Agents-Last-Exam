@@ -19,9 +19,13 @@ function summary(job){
   const folder=path.join(trial,'steps','s'+i),state=path.join(folder,'artifacts/pale-state.json');
   const record=capture(state,path.join(folder,'verifier'));
   const {snapshot:s,outcome:r,reward}=record;
+  const step=result.step_results[i-1];
+  assert.equal(step.step_name,'s'+i);
+  assert(!step.exception_info,'Harbor step failed: '+step.step_name);
+  assert.deepEqual(step.verifier_result.rewards,reward);
   assert.equal(s.session.id,'s'+i);assert.equal(Object.keys(s.checkpoints).length,i);
   assert.equal(reward.grading_complete,Number(i===6));
-  assert.deepEqual(s.checkpoints[s.session.id],last.checkpoints[s.session.id]);
+  for(let j=1;j<=i;j++)assert.deepEqual(s.checkpoints['s'+j],last.checkpoints['s'+j]);
   const grade=require('../tasks/piano-trial-evidence/tests/outcome.cjs').grade(s);
   for(const k of ['peak','net','verified'])assert.deepEqual(grade[k],r[k]);
   if(i===6){

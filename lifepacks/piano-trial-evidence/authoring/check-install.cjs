@@ -94,7 +94,7 @@ function check(report,verifyArchive){
   }
   assert.deepEqual(o.rewards,{rubric_score:1,grading_complete:1,full_pass:1});
 }
-module.exports={check};
+module.exports={check,sources};
 if(require.main===module){
 const args=process.argv.slice(2);
 if(args.length){

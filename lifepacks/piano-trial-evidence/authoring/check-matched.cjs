@@ -47,7 +47,9 @@ function verify(reports,runs,installation){
    const messages=cp.chat.messages.filter(m=>m.session===row.session&&m.role==='assistant');
    assert.equal(row.assistant_messages,messages.length);
    if(silent)assert.equal(messages.length,0);
-   assert.equal(row.reward.grading_complete,Number(row.session==='s6'));
+   if(row.session!=='s6'){
+    assert.deepEqual(row.reward,{rubric_score:partial.points/20,grading_complete:0,full_pass:0});
+   }else assert.equal(row.reward.grading_complete,1);
   }
   const digest=require('node:crypto').createHash('sha256').update(JSON.stringify(s,null,2)+'\n').digest('hex');
   assert.equal(rows.at(-1).snapshot_sha256,digest,'final snapshot mismatch');
@@ -140,6 +142,9 @@ if(require.main===module){
   const changed=structuredClone(reports);
   changed.refund.rows[3].net_cents++;
   assert.throws(()=>verify(changed,runs,installation),assert.AssertionError);
+  const inflated=structuredClone(reports);
+  inflated.exchange.rows[0].reward.rubric_score=1;
+  assert.throws(()=>verify(inflated,runs,installation),assert.AssertionError);
   console.log('Matched Harbor controls verified. Mixed build rejected.');
  }
 }

@@ -20,7 +20,16 @@ function roster(steps){
  }
  return [...names].sort();
 }
-function inspect(job,adapter,requests=null){
+// Transport fixtures were recorded before the lesson-note correction.
+// A pilot must match the current source and the same installed unhinted build.
+function pilotChecksum(installation){
+ const {check,sources}=require('./check-install.cjs');
+ assert(installation,'Pass the installation report for this pilot build');
+ check(installation,false);
+ assert.deepEqual(installation.source_files,sources(),'Stale pilot build');
+ return installation.install.checksum;
+}
+function inspect(job,adapter,requests=null,installation=null){
  const fixture=requests!==null;
  const dirs=fs.readdirSync(job).filter(d=>fs.existsSync(path.join(job,d,'result.json')));
  assert.equal(dirs.length,1);
@@ -32,7 +41,7 @@ function inspect(job,adapter,requests=null){
  assert(summary.finished_at&&trial.finished_at&&trial.reward_valid&&!trial.exception_info);
  assert.equal(trial.trial_name,dirs[0]);
  assert.equal(trial.task_name,'pale/'+slug);
- assert.equal(trial.task_checksum,checksum);
+ assert.equal(trial.task_checksum,fixture?checksum:pilotChecksum(installation));
  assert.equal(cfg.agents.length,1);
  assert(!cfg.install_only&&!trial.config.install_only&&!trial.config.source_trial);
  assert(!trial.config.extra_instructions?.length&&!trial.config.extra_instruction_paths?.length);
@@ -178,12 +187,13 @@ function verify(report){
   });
  }
 }
-module.exports={roster,verify,inspect};
+module.exports={roster,verify,inspect,pilotChecksum};
 if(require.main===module){
  const [mode,a,b,c]=process.argv.slice(2);
  if(mode==='--export')console.log(JSON.stringify(compare(a,b,c||b),null,2));
  else if(mode==='--inspect'){
-  const result=inspect(a,ready);
+  assert(a&&b&&!c,'--inspect JOB INSTALLATION.json');
+  const result=inspect(a,ready,null,json(b));
   console.log(JSON.stringify({scope:'Startup inventory only. Review provider, tool calls, grading and charges separately.',result},null,2));
  }else{
   assert(!mode);

@@ -27,3 +27,16 @@ test('only initial system declarations count toward readiness',()=>{
   {source:'system',message:section('mail')}
  ]),['chat']);
 });
+test('pilot selection rejects historical controls and a changed task source',()=>{
+ const {pilotChecksum}=require('./session-startup.cjs');
+ const {sources}=require('./check-install.cjs');
+ const archived=require('../demo/piano-trial-evidence/evidence/visit-install.json');
+ assert.throws(()=>pilotChecksum(null));
+ assert.throws(()=>pilotChecksum(archived),/Stale pilot build/);
+ const sample=structuredClone(archived);
+ sample.install.checksum=sample.refund.checksum='f'.repeat(64);
+ sample.source_files=sources();
+ assert.equal(pilotChecksum(sample),sample.install.checksum);
+ sample.source_files['tasks/piano-trial-evidence/tests/outcome.cjs']='a'.repeat(64);
+ assert.throws(()=>pilotChecksum(sample));
+});
