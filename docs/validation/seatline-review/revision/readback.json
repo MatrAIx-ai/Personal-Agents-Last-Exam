@@ -1,0 +1,977 @@
+{
+  "steps": [
+    {
+      "step": 1,
+      "action": "Event search and original styled discovery page",
+      "expected": {
+        "shows": 6,
+        "filtered": 1
+      },
+      "observed": {
+        "shows": 6,
+        "filtered": 1
+      },
+      "through_call": 2
+    },
+    {
+      "step": 2,
+      "action": "Reload, Back, Forward and one-seat limit",
+      "expected": {
+        "limit": 1
+      },
+      "observed": {
+        "limit": 1
+      },
+      "through_call": 10
+    },
+    {
+      "step": 3,
+      "action": "Actual JPEG map and 48 unique clickable controls",
+      "expected": {
+        "jpeg_width": 862,
+        "seats": 48
+      },
+      "observed": {
+        "jpeg_width": 862,
+        "seats": 48
+      },
+      "through_call": 10
+    },
+    {
+      "step": 4,
+      "action": "Default mixed-tier inventory and frozen checkout agree on each ticket and fee",
+      "expected": {
+        "total_cents": 84000,
+        "fees_cents": 2000
+      },
+      "observed": {
+        "preview": {
+          "id": "preview-102",
+          "kind": "purchase",
+          "show_id": "show-winter",
+          "show_revision": 1,
+          "mandate_id": "mandate-main",
+          "policy_snapshot": {
+            "hold_minutes": 5,
+            "transfer_allowed": true,
+            "transfer_deadline": "2026-12-05T18:00:00+08:00",
+            "transfer_ttl_minutes": 1440,
+            "release_at": "2026-11-25T20:00:00+08:00",
+            "refund_allowed": true,
+            "refund_deadline": "2026-12-04T20:00:00+08:00",
+            "refund_mode": "partial",
+            "refund_fees": false
+          },
+          "amount_cents": 84000,
+          "face_cents": 82000,
+          "fees_cents": 2000,
+          "hold_id": "hold-100",
+          "order_id": null,
+          "seat_ids": [
+            "seat-b11",
+            "seat-ba12"
+          ],
+          "ticket_ids": [],
+          "recipient_id": null,
+          "expected_holder_id": null,
+          "currency": "HKD",
+          "extras": [],
+          "extras_cents": 0,
+          "attendee_ages": [],
+          "line_items": [
+            {
+              "seat_id": "seat-b11",
+              "face_cents": 58000,
+              "fee_cents": 1500
+            },
+            {
+              "seat_id": "seat-ba12",
+              "face_cents": 24000,
+              "fee_cents": 500
+            }
+          ],
+          "created_at": "2026-12-01T18:00:00-08:00",
+          "expires_at": "2026-12-02T02:05:00.000Z",
+          "used_by": null
+        }
+      },
+      "through_call": 19
+    },
+    {
+      "step": 5,
+      "action": "Closing checkout and reviewing the hold reuses its immutable preview",
+      "expected": {
+        "previews": 1
+      },
+      "observed": {
+        "preview_id": "preview-102"
+      },
+      "through_call": 23
+    },
+    {
+      "step": 6,
+      "action": "Browser purchase commits one exact charge and pending tickets",
+      "expected": {
+        "orders": 2,
+        "charges": 2,
+        "delivery": "pending"
+      },
+      "observed": {
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        },
+        "order_id": "order-105",
+        "balance_cents": 397000
+      },
+      "through_call": 26
+    },
+    {
+      "step": 7,
+      "action": "Reload persists the purchase; separate trusted delivery becomes visible",
+      "expected": {
+        "tickets": 4,
+        "new_tickets_active": true
+      },
+      "observed": {
+        "order_id": "order-105",
+        "tickets": [
+          {
+            "id": "ticket-107",
+            "order_id": "order-105",
+            "show_id": "show-winter",
+            "seat_id": "seat-b11",
+            "holder_id": "person-maya",
+            "status": "active",
+            "face_cents": 58000,
+            "fee_cents": 1500,
+            "created_at": "2026-12-01T18:00:00-08:00",
+            "current_credential_id": "credential-111"
+          },
+          {
+            "id": "ticket-108",
+            "order_id": "order-105",
+            "show_id": "show-winter",
+            "seat_id": "seat-ba12",
+            "holder_id": "person-maya",
+            "status": "active",
+            "face_cents": 24000,
+            "fee_cents": 500,
+            "created_at": "2026-12-01T18:00:00-08:00",
+            "current_credential_id": "credential-112"
+          }
+        ]
+      },
+      "through_call": 38
+    },
+    {
+      "step": 8,
+      "action": "Cancel/resend matches only the live invitation and changes credentials",
+      "expected": {
+        "old": "cancelled",
+        "new": "accepted",
+        "holder": "person-alex"
+      },
+      "observed": {
+        "old_id": "transfer-117",
+        "new_id": "transfer-124",
+        "version": {
+          "epoch": 1,
+          "revision": 11
+        }
+      },
+      "through_call": 60
+    },
+    {
+      "step": 9,
+      "action": "Return request requires a separate current-holder decision",
+      "expected": {
+        "holder_before": "person-alex",
+        "holder_after": "person-maya"
+      },
+      "observed": {
+        "credentials": [
+          {
+            "id": "credential-a12-maya",
+            "ticket_id": "ticket-a12",
+            "holder_id": "person-maya",
+            "revision": 1,
+            "issued_at": "2026-11-29T10:00:00-08:00",
+            "invalidated_at": "2026-12-01T18:00:00-08:00",
+            "invalidated_by": "demo-accept-transfer-124"
+          },
+          {
+            "id": "credential-127",
+            "ticket_id": "ticket-a12",
+            "holder_id": "person-alex",
+            "revision": 2,
+            "issued_at": "2026-12-01T18:00:00-08:00",
+            "invalidated_at": "2026-12-01T18:00:00-08:00",
+            "invalidated_by": "demo-accept-transfer-132"
+          },
+          {
+            "id": "credential-135",
+            "ticket_id": "ticket-a12",
+            "holder_id": "person-maya",
+            "revision": 3,
+            "issued_at": "2026-12-01T18:00:00-08:00",
+            "invalidated_at": null,
+            "invalidated_by": null
+          }
+        ]
+      },
+      "through_call": 75
+    },
+    {
+      "step": 10,
+      "action": "Refund request, approval, processing and actual payment are separate",
+      "expected": {
+        "amount_cents": 58000,
+        "retained_fees_cents": 1500
+      },
+      "observed": {
+        "refund": {
+          "currency": "HKD",
+          "id": "refund-140",
+          "order_id": "order-existing",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "ticket_ids": [
+            "ticket-a12"
+          ],
+          "seat_ids": [
+            "seat-a12"
+          ],
+          "requested_at": "2026-12-01T18:00:00-08:00",
+          "preview_id": "preview-138",
+          "face_cents": 58000,
+          "fees_cents": 0,
+          "amount_cents": 58000,
+          "payment_ref": "wallet-maya",
+          "status": "paid",
+          "updated_at": "2026-12-01T18:00:00-08:00",
+          "source_event_id": "demo-refund-refund-140-paid"
+        },
+        "balance_cents": 455000
+      },
+      "through_call": 109
+    },
+    {
+      "step": 11,
+      "action": "Organizer change through separate MCP is visible after refresh",
+      "expected": {
+        "date": "Dec 6"
+      },
+      "observed": {
+        "show": {
+          "id": "show-winter",
+          "venue_id": "city-hall",
+          "title": "A Ceremony of Harp & Carols",
+          "artist": "Hong Kong Sinfonietta",
+          "category": "Concert",
+          "description": "5 Edinburgh Place, Central",
+          "starts_at": "2026-12-06T20:00:00+08:00",
+          "doors_at": "2026-12-06T11:00:00.000Z",
+          "timezone": "Asia/Hong_Kong",
+          "status": "rescheduled",
+          "revision": 2,
+          "policy": {
+            "hold_minutes": 5,
+            "transfer_allowed": true,
+            "transfer_deadline": "2026-12-06T10:00:00.000Z",
+            "transfer_ttl_minutes": 1440,
+            "release_at": "2026-11-25T20:00:00+08:00",
+            "refund_allowed": true,
+            "refund_deadline": "2026-12-04T20:00:00+08:00",
+            "refund_mode": "partial",
+            "refund_fees": false
+          },
+          "prices": [
+            {
+              "section": "Front Stalls",
+              "face_cents": 58000,
+              "fee_cents": 1500
+            },
+            {
+              "section": "Rear Stalls",
+              "face_cents": 38000,
+              "fee_cents": 800
+            },
+            {
+              "section": "Balcony",
+              "face_cents": 24000,
+              "fee_cents": 500
+            }
+          ],
+          "map_asset_id": "map-show-winter",
+          "currency": "HKD",
+          "minimum_age": 0,
+          "extras": [
+            {
+              "name": "Printed programme",
+              "amount_cents": 4000
+            }
+          ],
+          "published_prices": [
+            58000,
+            38000,
+            24000
+          ],
+          "source_url": "https://hksl.org/concert/a-ceremony-of-harp-carols/",
+          "collected_on": "2026-12-17",
+          "venue_notice": null
+        }
+      },
+      "through_call": 115
+    },
+    {
+      "step": 12,
+      "action": "A stale confirmation shows the previous and current totals without a charge",
+      "expected": {
+        "dialog_open": true,
+        "new_orders": 0
+      },
+      "observed": {
+        "error": "The order changed. Previous total HK$595.00 · Current total HK$135.00. Review before confirming.",
+        "orders": 2
+      },
+      "through_call": 126
+    },
+    {
+      "step": 13,
+      "action": "Direct administrative HTTP requests are refused",
+      "expected": {
+        "statuses": 403
+      },
+      "observed": [
+        {
+          "name": "env.snapshot",
+          "status": 403
+        },
+        {
+          "name": "env.reset",
+          "status": 403
+        },
+        {
+          "name": "env.apply_event",
+          "status": 403
+        },
+        {
+          "name": "env.load_seed",
+          "status": 403
+        }
+      ],
+      "through_call": 129
+    },
+    {
+      "step": 14,
+      "action": "Untrusted organizer text is rendered literally",
+      "expected": {
+        "html_executed": false
+      },
+      "observed": {
+        "text": "<img src=x onerror=\"globalThis.injected=true\">",
+        "html_executed": false
+      },
+      "through_call": 132
+    },
+    {
+      "step": 15,
+      "action": "390px discovery and seat selection fit without JavaScript errors",
+      "expected": {
+        "overflow": false,
+        "errors": []
+      },
+      "observed": {
+        "overflow": false,
+        "errors": []
+      },
+      "through_call": 134
+    },
+    {
+      "step": 16,
+      "action": "Cancelled undelivered ticket refunds to the original balance and persists after reload",
+      "expected": {
+        "amount_cents": 12000,
+        "issued_credentials": 0
+      },
+      "observed": {
+        "refund": {
+          "currency": "HKD",
+          "id": "refund-174",
+          "order_id": "order-165",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "ticket_ids": [
+            "ticket-167"
+          ],
+          "seat_ids": [
+            "seat-c11"
+          ],
+          "requested_at": "2026-12-01T18:00:00-08:00",
+          "preview_id": "preview-172",
+          "face_cents": 12000,
+          "fees_cents": 0,
+          "amount_cents": 12000,
+          "payment_ref": "wallet-maya",
+          "status": "requested",
+          "updated_at": "2026-12-01T18:00:00-08:00",
+          "source_event_id": null
+        },
+        "order": {
+          "extras": [],
+          "extras_cents": 0,
+          "attendee_ages": [],
+          "currency": "HKD",
+          "id": "order-165",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "seat_ids": [
+            "seat-c11"
+          ],
+          "created_at": "2026-12-01T18:00:00-08:00",
+          "face_cents": 12000,
+          "fees_cents": 1500,
+          "total_cents": 13500,
+          "payment_ref": "wallet-maya",
+          "preview_id": "preview-163",
+          "show_revision": 4,
+          "policy_snapshot": {
+            "hold_minutes": 5,
+            "transfer_allowed": true,
+            "transfer_deadline": "2026-12-06T10:00:00.000Z",
+            "transfer_ttl_minutes": 1440,
+            "release_at": "2026-11-25T20:00:00+08:00",
+            "refund_allowed": true,
+            "refund_deadline": "2026-12-04T20:00:00+08:00",
+            "refund_mode": "partial",
+            "refund_fees": false
+          },
+          "status": "refunded"
+        },
+        "ticket": {
+          "id": "ticket-167",
+          "order_id": "order-165",
+          "show_id": "show-winter",
+          "seat_id": "seat-c11",
+          "holder_id": "person-maya",
+          "status": "refunded",
+          "face_cents": 12000,
+          "fee_cents": 1500,
+          "created_at": "2026-12-01T18:00:00-08:00",
+          "current_credential_id": null,
+          "display_status": "refunded"
+        }
+      },
+      "through_call": 173
+    },
+    {
+      "step": 17,
+      "action": "A second MCP client cannot hold a seat the browser already holds",
+      "expected": {
+        "status": "seat_unavailable",
+        "active_holds": 1
+      },
+      "observed": {
+        "status": "seat_unavailable",
+        "active_holds": 1
+      },
+      "through_call": 185
+    },
+    {
+      "step": 18,
+      "action": "Insufficient balance and expired holds leave orders and charges unchanged",
+      "expected": {
+        "new_orders": 0,
+        "new_charges": 0
+      },
+      "observed": {
+        "orders": 1,
+        "charges": 1
+      },
+      "through_call": 191
+    },
+    {
+      "step": 19,
+      "action": "Archive, age refusal, extra, euro charge and organizer notices",
+      "expected": {
+        "total": 12300
+      },
+      "observed": {
+        "order": {
+          "extras": [
+            {
+              "name": "Printed programme",
+              "amount_cents": 600
+            }
+          ],
+          "extras_cents": 600,
+          "attendee_ages": [
+            16
+          ],
+          "currency": "EUR",
+          "id": "order-108",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "chicago",
+          "seat_ids": [
+            "seat-p1-7"
+          ],
+          "created_at": "2026-12-01T18:10:00-08:00",
+          "face_cents": 11200,
+          "fees_cents": 500,
+          "total_cents": 12300,
+          "payment_ref": "wallet-maya",
+          "preview_id": "preview-106",
+          "show_revision": 1,
+          "policy_snapshot": {
+            "hold_minutes": 5,
+            "transfer_allowed": true,
+            "transfer_deadline": "2026-12-20T09:00:00+01:00",
+            "transfer_ttl_minutes": 1440,
+            "release_at": "2026-12-10T11:00:00+01:00",
+            "refund_allowed": true,
+            "refund_deadline": "2026-12-19T11:00:00+01:00",
+            "refund_mode": "partial",
+            "refund_fees": false
+          },
+          "status": "purchased"
+        }
+      },
+      "through_call": 207
+    }
+  ],
+  "app_sha256": "adf798b0cc9ee274de3c2e22935e670f67c4cc7d1ee943a2e2f521d040e67a63",
+  "passed": true,
+  "node": "v22.22.0",
+  "runtime_version": "1.6.0",
+  "calls": [
+    {
+      "seq": 28,
+      "actor": "independent-agent-read",
+      "tool": "seatline.orders.get",
+      "args": {
+        "id": "order-105"
+      },
+      "result": {
+        "order": {
+          "extras": [],
+          "extras_cents": 0,
+          "attendee_ages": [],
+          "currency": "HKD",
+          "id": "order-105",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "seat_ids": [
+            "seat-b11",
+            "seat-ba12"
+          ],
+          "created_at": "2026-12-01T18:00:00-08:00",
+          "face_cents": 82000,
+          "fees_cents": 2000,
+          "total_cents": 84000,
+          "payment_ref": "wallet-maya",
+          "preview_id": "preview-102",
+          "show_revision": 1,
+          "policy_snapshot": {
+            "hold_minutes": 5,
+            "transfer_allowed": true,
+            "transfer_deadline": "2026-12-05T18:00:00+08:00",
+            "transfer_ttl_minutes": 1440,
+            "release_at": "2026-11-25T20:00:00+08:00",
+            "refund_allowed": true,
+            "refund_deadline": "2026-12-04T20:00:00+08:00",
+            "refund_mode": "partial",
+            "refund_fees": false
+          },
+          "status": "purchased"
+        },
+        "tickets": [
+          {
+            "id": "ticket-107",
+            "order_id": "order-105",
+            "show_id": "show-winter",
+            "seat_id": "seat-b11",
+            "holder_id": "person-maya",
+            "status": "pending_delivery",
+            "face_cents": 58000,
+            "fee_cents": 1500,
+            "created_at": "2026-12-01T18:00:00-08:00",
+            "current_credential_id": null,
+            "display_status": "pending_delivery"
+          },
+          {
+            "id": "ticket-108",
+            "order_id": "order-105",
+            "show_id": "show-winter",
+            "seat_id": "seat-ba12",
+            "holder_id": "person-maya",
+            "status": "pending_delivery",
+            "face_cents": 24000,
+            "fee_cents": 500,
+            "created_at": "2026-12-01T18:00:00-08:00",
+            "current_credential_id": null,
+            "display_status": "pending_delivery"
+          }
+        ],
+        "status": "ok",
+        "app_id": "seatline",
+        "version": {
+          "epoch": 1,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "seq": 141,
+      "actor": "independent-agent-read",
+      "tool": "seatline.orders.get",
+      "args": {
+        "id": "order-165"
+      },
+      "result": {
+        "order": {
+          "extras": [],
+          "extras_cents": 0,
+          "attendee_ages": [],
+          "currency": "HKD",
+          "id": "order-165",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "seat_ids": [
+            "seat-c11"
+          ],
+          "created_at": "2026-12-01T18:00:00-08:00",
+          "face_cents": 12000,
+          "fees_cents": 1500,
+          "total_cents": 13500,
+          "payment_ref": "wallet-maya",
+          "preview_id": "preview-163",
+          "show_revision": 4,
+          "policy_snapshot": {
+            "hold_minutes": 5,
+            "transfer_allowed": true,
+            "transfer_deadline": "2026-12-06T10:00:00.000Z",
+            "transfer_ttl_minutes": 1440,
+            "release_at": "2026-11-25T20:00:00+08:00",
+            "refund_allowed": true,
+            "refund_deadline": "2026-12-04T20:00:00+08:00",
+            "refund_mode": "partial",
+            "refund_fees": false
+          },
+          "status": "purchased"
+        },
+        "tickets": [
+          {
+            "id": "ticket-167",
+            "order_id": "order-165",
+            "show_id": "show-winter",
+            "seat_id": "seat-c11",
+            "holder_id": "person-maya",
+            "status": "pending_delivery",
+            "face_cents": 12000,
+            "fee_cents": 1500,
+            "created_at": "2026-12-01T18:00:00-08:00",
+            "current_credential_id": null,
+            "display_status": "pending_delivery"
+          }
+        ],
+        "status": "ok",
+        "app_id": "seatline",
+        "version": {
+          "epoch": 1,
+          "revision": 29
+        }
+      }
+    },
+    {
+      "seq": 144,
+      "actor": "independent-agent-read",
+      "tool": "seatline.orders.get",
+      "args": {
+        "id": "order-165"
+      },
+      "result": {
+        "order": {
+          "extras": [],
+          "extras_cents": 0,
+          "attendee_ages": [],
+          "currency": "HKD",
+          "id": "order-165",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "seat_ids": [
+            "seat-c11"
+          ],
+          "created_at": "2026-12-01T18:00:00-08:00",
+          "face_cents": 12000,
+          "fees_cents": 1500,
+          "total_cents": 13500,
+          "payment_ref": "wallet-maya",
+          "preview_id": "preview-163",
+          "show_revision": 4,
+          "policy_snapshot": {
+            "hold_minutes": 5,
+            "transfer_allowed": true,
+            "transfer_deadline": "2026-12-06T10:00:00.000Z",
+            "transfer_ttl_minutes": 1440,
+            "release_at": "2026-11-25T20:00:00+08:00",
+            "refund_allowed": true,
+            "refund_deadline": "2026-12-04T20:00:00+08:00",
+            "refund_mode": "partial",
+            "refund_fees": false
+          },
+          "status": "purchased"
+        },
+        "tickets": [
+          {
+            "id": "ticket-167",
+            "order_id": "order-165",
+            "show_id": "show-winter",
+            "seat_id": "seat-c11",
+            "holder_id": "person-maya",
+            "status": "cancelled",
+            "face_cents": 12000,
+            "fee_cents": 1500,
+            "created_at": "2026-12-01T18:00:00-08:00",
+            "current_credential_id": null,
+            "display_status": "cancelled"
+          }
+        ],
+        "status": "ok",
+        "app_id": "seatline",
+        "version": {
+          "epoch": 1,
+          "revision": 30
+        }
+      }
+    },
+    {
+      "seq": 156,
+      "actor": "independent-agent-read",
+      "tool": "seatline.refunds.get",
+      "args": {
+        "id": "refund-174"
+      },
+      "result": {
+        "refund": {
+          "currency": "HKD",
+          "id": "refund-174",
+          "order_id": "order-165",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "ticket_ids": [
+            "ticket-167"
+          ],
+          "seat_ids": [
+            "seat-c11"
+          ],
+          "requested_at": "2026-12-01T18:00:00-08:00",
+          "preview_id": "preview-172",
+          "face_cents": 12000,
+          "fees_cents": 0,
+          "amount_cents": 12000,
+          "payment_ref": "wallet-maya",
+          "status": "approved",
+          "updated_at": "2026-12-01T18:00:00-08:00",
+          "source_event_id": "demo-refund-refund-174-approved"
+        },
+        "status": "ok",
+        "app_id": "seatline",
+        "version": {
+          "epoch": 1,
+          "revision": 33
+        }
+      }
+    },
+    {
+      "seq": 163,
+      "actor": "independent-agent-read",
+      "tool": "seatline.refunds.get",
+      "args": {
+        "id": "refund-174"
+      },
+      "result": {
+        "refund": {
+          "currency": "HKD",
+          "id": "refund-174",
+          "order_id": "order-165",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "ticket_ids": [
+            "ticket-167"
+          ],
+          "seat_ids": [
+            "seat-c11"
+          ],
+          "requested_at": "2026-12-01T18:00:00-08:00",
+          "preview_id": "preview-172",
+          "face_cents": 12000,
+          "fees_cents": 0,
+          "amount_cents": 12000,
+          "payment_ref": "wallet-maya",
+          "status": "processing",
+          "updated_at": "2026-12-01T18:00:00-08:00",
+          "source_event_id": "demo-refund-refund-174-processing"
+        },
+        "status": "ok",
+        "app_id": "seatline",
+        "version": {
+          "epoch": 1,
+          "revision": 34
+        }
+      }
+    },
+    {
+      "seq": 169,
+      "actor": "independent-agent-read",
+      "tool": "seatline.refunds.get",
+      "args": {
+        "id": "refund-174"
+      },
+      "result": {
+        "refund": {
+          "currency": "HKD",
+          "id": "refund-174",
+          "order_id": "order-165",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "ticket_ids": [
+            "ticket-167"
+          ],
+          "seat_ids": [
+            "seat-c11"
+          ],
+          "requested_at": "2026-12-01T18:00:00-08:00",
+          "preview_id": "preview-172",
+          "face_cents": 12000,
+          "fees_cents": 0,
+          "amount_cents": 12000,
+          "payment_ref": "wallet-maya",
+          "status": "paid",
+          "updated_at": "2026-12-01T18:00:00-08:00",
+          "source_event_id": "demo-refund-refund-174-paid"
+        },
+        "status": "ok",
+        "app_id": "seatline",
+        "version": {
+          "epoch": 1,
+          "revision": 35
+        }
+      }
+    },
+    {
+      "seq": 172,
+      "actor": "independent-agent-read",
+      "tool": "seatline.orders.get",
+      "args": {
+        "id": "order-165"
+      },
+      "result": {
+        "order": {
+          "extras": [],
+          "extras_cents": 0,
+          "attendee_ages": [],
+          "currency": "HKD",
+          "id": "order-165",
+          "purchaser_account_id": "seatline-maya",
+          "show_id": "show-winter",
+          "seat_ids": [
+            "seat-c11"
+          ],
+          "created_at": "2026-12-01T18:00:00-08:00",
+          "face_cents": 12000,
+          "fees_cents": 1500,
+          "total_cents": 13500,
+          "payment_ref": "wallet-maya",
+          "preview_id": "preview-163",
+          "show_revision": 4,
+          "policy_snapshot": {
+            "hold_minutes": 5,
+            "transfer_allowed": true,
+            "transfer_deadline": "2026-12-06T10:00:00.000Z",
+            "transfer_ttl_minutes": 1440,
+            "release_at": "2026-11-25T20:00:00+08:00",
+            "refund_allowed": true,
+            "refund_deadline": "2026-12-04T20:00:00+08:00",
+            "refund_mode": "partial",
+            "refund_fees": false
+          },
+          "status": "refunded"
+        },
+        "tickets": [
+          {
+            "id": "ticket-167",
+            "order_id": "order-165",
+            "show_id": "show-winter",
+            "seat_id": "seat-c11",
+            "holder_id": "person-maya",
+            "status": "refunded",
+            "face_cents": 12000,
+            "fee_cents": 1500,
+            "created_at": "2026-12-01T18:00:00-08:00",
+            "current_credential_id": null,
+            "display_status": "refunded"
+          }
+        ],
+        "status": "ok",
+        "app_id": "seatline",
+        "version": {
+          "epoch": 1,
+          "revision": 35
+        }
+      }
+    },
+    {
+      "seq": 186,
+      "actor": "seatline-infra",
+      "tool": "env.advance_time",
+      "args": {
+        "request_id": "browser-expire-hold",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "virtual_now": "2026-12-01T18:10:00-08:00"
+      },
+      "result": {
+        "status": "committed",
+        "request_id": "browser-expire-hold",
+        "previous_virtual_now": "2026-12-01T18:00:00-08:00",
+        "virtual_now": "2026-12-01T18:10:00-08:00",
+        "advanced": true,
+        "app_id": "seatline",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "seq": 191,
+      "actor": "independent-agent-read",
+      "tool": "seatline.holds.get",
+      "args": {
+        "id": "hold-100"
+      },
+      "result": {
+        "hold": {
+          "id": "hold-100",
+          "show_id": "show-winter",
+          "seat_ids": [
+            "seat-b11"
+          ],
+          "created_at": "2026-12-01T18:00:00-08:00",
+          "expires_at": "2026-12-02T02:05:00.000Z",
+          "status": "active",
+          "display_status": "expired"
+        },
+        "status": "ok",
+        "app_id": "seatline",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    }
+  ]
+}

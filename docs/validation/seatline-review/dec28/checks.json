@@ -1,0 +1,375 @@
+{
+  "app_sha256": "c31c927042aff2376b7f327f469fc9bbfe599b9f063a8202668c6b167b707336",
+  "browser": "159.0.8154.113",
+  "viewports": {
+    "phone": {
+      "width": 390,
+      "height": 844
+    },
+    "large": {
+      "width": 430,
+      "height": 932
+    },
+    "desktop": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "errors": [],
+  "checks": [
+    {
+      "item": 1,
+      "check": "Four repeated workflows at one virtual instant",
+      "observed": {
+        "holds": [
+          "released",
+          "released"
+        ],
+        "cancelled": [
+          "cancelled",
+          "cancelled"
+        ],
+        "returns": [
+          "cancelled",
+          "cancelled"
+        ],
+        "holder": "person-alex",
+        "ledger": [
+          [
+            "charge",
+            22000
+          ],
+          [
+            "refund",
+            10500
+          ],
+          [
+            "refund",
+            10500
+          ],
+          [
+            "charge",
+            22000
+          ]
+        ],
+        "balance": 67000
+      }
+    },
+    {
+      "item": 2,
+      "check": "430 × 932, repeat the same pointer coordinates after 600 ms",
+      "observed": {
+        "sendTap": {
+          "x": 120,
+          "y": 612.84375,
+          "delay": 602,
+          "under": "Send invitation",
+          "exposed": "Cancel invitation"
+        },
+        "holdTap": {
+          "x": 215,
+          "y": 725,
+          "delay": 603,
+          "under": "Hold & review",
+          "exposed": "Confirm purchase"
+        },
+        "invitations": [
+          [
+            "recipient-alex",
+            "pending"
+          ],
+          [
+            "recipient-jo",
+            "pending"
+          ]
+        ],
+        "newOrders": 0
+      }
+    },
+    {
+      "item": 3,
+      "check": "One-minute clock changes before hold, purchase, recipient review, send and refund commit",
+      "observed": {
+        "invitations": [
+          [
+            "recipient-alex",
+            "pending"
+          ],
+          [
+            "recipient-jo",
+            "pending"
+          ]
+        ],
+        "purchase": 24000,
+        "refund": 11200
+      }
+    },
+    {
+      "item": 4,
+      "check": "Printed programme checked after closing the first preview",
+      "observed": {
+        "extras": [
+          {
+            "name": "Printed programme",
+            "amount_cents": 600
+          }
+        ],
+        "total": 24000
+      }
+    },
+    {
+      "item": 5,
+      "check": "MCP hold, reload, enter ages, reload the held review and buy",
+      "observed": {
+        "seats": [
+          "seat-p1-7",
+          "seat-p1-8"
+        ],
+        "ages": [
+          34,
+          22
+        ]
+      }
+    },
+    {
+      "item": 5,
+      "check": "Connection lost between hold and preview, then reload",
+      "observed": {
+        "age": 26,
+        "seat": "P1-9"
+      }
+    },
+    {
+      "item": 6,
+      "check": "Keep ages by seat across quantity changes and All events → Back",
+      "observed": {
+        "kept": "34",
+        "removed": "",
+        "selected": 2
+      }
+    },
+    {
+      "item": 7,
+      "check": "Refresh, Browse and programme keep focus. Pending pages survive slow reads.",
+      "observed": [
+        {
+          "name": "Refunds",
+          "redraws": 0,
+          "opened": 0
+        },
+        {
+          "name": "Transfers",
+          "redraws": 0,
+          "opened": 0
+        },
+        {
+          "name": "My tickets",
+          "redraws": 0,
+          "opened": 24
+        }
+      ]
+    },
+    {
+      "item": 8,
+      "check": "Request a refund from the bottom order",
+      "observed": {
+        "fromY": 1176,
+        "toY": 0
+      }
+    },
+    {
+      "item": 8,
+      "check": "Confirmation and refusal survive polling. Refund scrolls to top.",
+      "observed": {
+        "confirmation": "Order confirmed · SL-0002",
+        "refusal": "Your permission for this action has expired or was withdrawn. Ask the account owner to renew it.",
+        "refundScrollY": 0
+      }
+    },
+    {
+      "item": 8,
+      "check": "Visible age warning next to input",
+      "observed": "Enter an age of 16 to 120 in whole years for every seat."
+    },
+    {
+      "item": 9,
+      "check": "Offline My tickets, reconnect and toggle a seat",
+      "observed": {
+        "hash": "#/event/chicago",
+        "seats": 2
+      }
+    },
+    {
+      "item": 9,
+      "check": "Failed map fetch stays on Discover",
+      "observed": {
+        "cards": 6
+      }
+    },
+    {
+      "item": 10,
+      "check": "Past card 31, Back, then All events",
+      "observed": {
+        "scrollY": [
+          12936,
+          12936,
+          12936
+        ]
+      }
+    },
+    {
+      "item": 11,
+      "check": "Connection error",
+      "observed": "We couldn’t reach Seatline. Check your connection and try again."
+    },
+    {
+      "item": 11,
+      "check": "Lost replies replay the original request once per action",
+      "observed": {
+        "replays": [
+          "holds.create",
+          "purchases.confirm",
+          "transfers.send",
+          "transfers.cancel",
+          "refunds.request"
+        ],
+        "newCharges": 1,
+        "invitations": 1,
+        "refunds": 1
+      }
+    },
+    {
+      "item": 12,
+      "check": "Closed event and current holder count",
+      "observed": {
+        "card": "CONCERT · POSTPONED · NEW DATE PENDING\nA Ceremony of Harp & Carols\n\nHong Kong Sinfonietta\n\nHong Kong\nPostponed\nSales closed\nView event",
+        "panel": "Your tickets\nA Ceremony of Harp & Carols\n\nPostponed · New date pending\n\n1 ticket\n\nView my tickets"
+      }
+    },
+    {
+      "item": 12,
+      "check": "Closed event and current holder count",
+      "observed": {
+        "card": "CONCERT · VENUE CHANGED · USE THE NEW HALL AFTER TICKET REPLACEMENT.\nA Ceremony of Harp & Carols\n\nHong Kong Sinfonietta\n\nHong Kong\nVenue changed\nSales closed\nView event",
+        "panel": "Your tickets\nA Ceremony of Harp & Carols\n\nVenue changed · Use the new hall after ticket replacement.\n\n1 ticket\n\nView my tickets"
+      }
+    },
+    {
+      "item": 12,
+      "check": "Closed event and current holder count",
+      "observed": {
+        "card": "CONCERT · CANCELLED\nA Ceremony of Harp & Carols\n\nHong Kong Sinfonietta\n\nHong Kong\nCancelled\nSales closed\nView event",
+        "panel": "Your tickets\nA Ceremony of Harp & Carols\n\nCancelled\n\n1 ticket\n\nView my tickets"
+      }
+    },
+    {
+      "item": 12,
+      "check": "Exclude the paid refund from Your tickets",
+      "observed": "Your tickets\nA Ceremony of Harp & Carols\n\nDec 5, 2026, 8:00 PM · Hong Kong City Hall Concert Hall\n\n1 ticket\n\nView my tickets"
+    },
+    {
+      "item": 13,
+      "check": "Cancelled and three days past. No return action or entry claim.",
+      "observed": {
+        "cancelled": "Event cancelled",
+        "past": "A Ceremony of Harp & Carols · A11\nClose\nTicket\nFront Stalls · Row A · Seat 11\nOrder\nSL-0001\nA11\n\nPast event"
+      }
+    },
+    {
+      "item": 14,
+      "check": "Activity and transfer timestamps",
+      "observed": {
+        "dates": [
+          "Oct 22, 2026, 8:00 AM PT",
+          "Oct 22, 2026, 7:00 AM PT",
+          "Oct 22, 2026, 6:00 AM PT",
+          "Oct 22, 2026, 5:00 AM PT",
+          "Oct 22, 2025, 7:00 AM PT",
+          "Oct 22, 2025, 5:00 AM PT"
+        ],
+        "when": "Dec 1, 2026, 6:00 PM PT"
+      }
+    },
+    {
+      "item": 15,
+      "check": "390 px amount and legend text each on one line, wallet padding on both sides",
+      "observed": {
+        "amount": "HK$595.00",
+        "venuePadding": [
+          16,
+          16
+        ],
+        "extraPadding": [
+          16,
+          16
+        ]
+      }
+    },
+    {
+      "item": 16,
+      "check": "Pending return has one withdrawal control and no second request",
+      "observed": {
+        "returns": [
+          "cancelled",
+          "cancelled"
+        ],
+        "holder": "person-alex"
+      }
+    },
+    {
+      "item": 16,
+      "check": "Withdrawn permission in plain language",
+      "observed": "Your permission for this action has expired or was withdrawn. Ask the account owner to renew it."
+    },
+    {
+      "item": 16,
+      "check": "Venue results match after case and whitespace normalization",
+      "observed": {
+        "query": "  VOLKSOPER   Wien ",
+        "ids": [
+          "show-stage",
+          "chicago",
+          "max-moritz",
+          "flute",
+          "fledermaus"
+        ]
+      }
+    },
+    {
+      "item": 16,
+      "check": "Venue results match after case and whitespace normalization",
+      "observed": {
+        "query": "  hong kong  CITY HALL ",
+        "ids": [
+          "show-winter"
+        ]
+      }
+    },
+    {
+      "item": 16,
+      "check": "Reject missing, 130 and 34.5 before holding seats",
+      "observed": "Enter an age of 16 to 120 in whole years for every seat."
+    },
+    {
+      "item": 16,
+      "check": "Selected date expires during refresh",
+      "observed": {
+        "value": "all",
+        "events": 5
+      }
+    },
+    {
+      "item": 16,
+      "check": "Pending invitation blocks refunds. Rejected is the current final step.",
+      "observed": "2Rejected"
+    },
+    {
+      "item": 16,
+      "check": "Single price and fee-inclusive seat update",
+      "observed": {
+        "before": "Face value $90.00 · All ages",
+        "after": "Face value $96.00 · All ages"
+      }
+    }
+  ]
+}
