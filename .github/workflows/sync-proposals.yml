@@ -2,7 +2,7 @@ name: Sync proposal list
 
 on:
   workflow_run:
-    workflows: [Proposal lifecycle, Assign proposal reviewers]
+    workflows: [Proposal lifecycle]
     types: [completed]
   push:
     branches: [main]
@@ -22,14 +22,14 @@ permissions:
   contents: write
   pull-requests: read
 
-concurrency:
-  group: proposal-automation-writer
-  queue: max
-  cancel-in-progress: false
-
 jobs:
   sync:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # Each sync reads the latest state. Keep one pending refresh and leave
+    # the command and reviewer assignment queue free to process PRs.
+    concurrency:
+      group: proposal-index-writer
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
