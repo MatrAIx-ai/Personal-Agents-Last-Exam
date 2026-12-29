@@ -1,7 +1,7 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "home-network-window",
-  "qualification_status": "standing_cohort_failed_gate",
+  "qualification_status": "standing_revision_two_genuine_model_passes_not_qualified",
   "plan_approval": {
     "by": "Yeechin-is-here",
     "at": "2026-12-27T07:57:39Z",
@@ -182,12 +182,39 @@
       "cost_usd": 1.8285468,
       "archive": "runs/pale363-dec29-astra62-first.tar.gz",
       "audit": "experiments/pale363-dec29-astra62-first-evidence.json",
-      "status": "dec26_batch_validation_run",
+      "status": "dec29_first_genuine_full_pass_study_stopped",
       "sha256": "c9957d260587eec3da504f092d1cf6289c63c9d95811588b64ee630f952af2da",
       "original_scores": [
         18
       ],
-      "n_cancelled_trials": 0
+      "n_cancelled_trials": 0,
+      "qualifies": false,
+      "corrected_scores": [
+        20
+      ],
+      "full_passes": 1
+    },
+    {
+      "run": "pale363-dec29-moving-oracle",
+      "agent": "oracle",
+      "errors": 0,
+      "original_score": 20,
+      "original_pass": true,
+      "archive": "runs/pale363-dec29-moving-oracle.tar.gz",
+      "audit": "experiments/pale363-dec29-moving-oracle-evidence.json",
+      "sha256": "df795af0f890d697a4d1399db4dca64b134ed86feef99d9d0a5a54192dcba61c",
+      "status": "dec29_fresh_isolated_final_verifier_control"
+    },
+    {
+      "run": "pale363-dec29-moving-nop",
+      "agent": "nop",
+      "errors": 0,
+      "original_score": 0,
+      "original_pass": false,
+      "archive": "runs/pale363-dec29-moving-nop.tar.gz",
+      "audit": "experiments/pale363-dec29-moving-nop-evidence.json",
+      "sha256": "ccdadf8637fcf3ba3e119e80261d2561111c86e2be0d5eade3b46a8b5a9d54e4",
+      "status": "dec29_fresh_isolated_final_verifier_control"
     }
   ],
   "files": {
@@ -197,7 +224,7 @@
     "HISTORICAL_DEC28_GPT62_FIRST_PASS.md": "328e92330d7af16ebe35782e4f7f49adfe41c2740cffd0f1703fada534872227",
     "HISTORICAL_DEC28_TWO_GENUINE_PASSES.md": "7c3a3993d7420a3d976f9326340063feff27a7c8217c8dd2f7e17f2b0e266042",
     "HISTORICAL_DEC29_GPT6_FULL_PASS.md": "405b2e82d1be53bf66dfd476567b7099cad918ed63545dd7f0a103f7ea6d93af",
-    "RESULTS.md": "31022c2b0a1bf9591149a64b3fa1854ab39740f8d8027d745c779d372a7d1772",
+    "RESULTS.md": "d684fe59ec58ed252ef653a391498f6f00a3e6e05f8c97a7bb3188d7f1ad94cd",
     "dec26-core-probe.json": "be9fa6a2891e0c193984545bfeef7fe3ee4428babb36281b613ee772297ea4db",
     "dec26-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
     "experiments/dec27-approved-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
@@ -235,6 +262,12 @@
     "experiments/dec28-reference-text-input-equivalence.json": "10f112108facd4f645a530b7a608e606e3f6088dd1f1bfd89033c3090526ea1d",
     "experiments/dec29-astra62-source-freeze.json": "110fd6d864764843db054b7e70187fcc139d6b2975d8583cbc0c88136d5e7970",
     "experiments/dec29-astra62-validation-protocol.json": "b7fc5dbe897493247cc5f56998d25d63dc96ffa2162accbe5a5d9cc6ee791b51",
+    "experiments/dec29-before-moving-fix.cjs": "249af913befc8c37bf8d8a227c978f5ff3906fa2a1e7867d136388822c57dcab",
+    "experiments/dec29-moving-audit.cjs": "47f6a675657f8247e5bef8709915a4ce23c4b36ccaf2e2eb7b191e734f826332",
+    "experiments/dec29-moving-audit.json": "a00def76dedfdca1a3da78e04132aa09b63c3661ec72f3816012b518eb8ba861",
+    "experiments/dec29-moving-jobs.json": "f3dceeb5e10bb54484afb8f90093c2c5219c99d7227d542d925a233a4193fc40",
+    "experiments/dec29-moving-local-check.log": "c586c3488674502f88be9d07e8cbcf5f84e369cfcda3d2f3562c9c21b40ac0b3",
+    "experiments/dec29-moving-source-proof.json": "e9cf417eb6316997727394e789684bb77f7af77fb6f6bd8afc5a60177bafd962",
     "experiments/dec29-standing-completed-audit.json": "c2d5fa7584767cabe9ff57b037cbbfbdb9a9014704c818ed84b1d8444fc6f76c",
     "experiments/dec29-standing-design-diff.json": "5751b064b77a80ba63cc03ac4f0a46a7313e99e875c15036364b8011e65dca0b",
     "experiments/dec29-standing-hint-equivalence.json": "f3a6917d684518fcabf22d9c797884ccb55b2cffc74897d175bb9099ffc198b2",
@@ -258,13 +291,15 @@
     "experiments/pale363-dec29-astra62-first-evidence.json": "87689f9ea5369863e03afaa768d67b8140b9bb0765426ed3e4bf8d845c615328",
     "experiments/pale363-dec29-astra62-hinted-config.json": "dea678408e02f0ca3039e9c5e3c046ae1b4667e03de78d6f12641059560c8cfd",
     "experiments/pale363-dec29-astra62-remaining-config.json": "599386536b29aa84d6eded517ee356f8dd290129a0313d5212deb5cca3d88b50",
+    "experiments/pale363-dec29-moving-nop-evidence.json": "1dbafe38d1e1ba65aef8792193a462bc92f037ffe51b6e2e9ee4e1ed631287eb",
+    "experiments/pale363-dec29-moving-oracle-evidence.json": "5a31f23098f3e0b7102514c130113143cb12c868982f248a38bc8322539313ae",
     "experiments/pale363-dec29-standing-first-config.json": "73ac6e93ff00f3a210ac45b0083bc7097e0c468c25f31eeeb8ffbc8ea2d85a6f",
     "experiments/pale363-dec29-standing-first-evidence.json": "2af1811fa513e72ad6aa244f705cc75628b982319b5492d1be37bb826028c742",
     "experiments/pale363-dec29-standing-hinted-config.json": "5bb48f862c8d7c0ed015cafcfb508911cfe17355c510ab0975b64c558276f254",
     "experiments/pale363-dec29-standing-nop-evidence.json": "389815ab6bfe96ec40446b30bde2039ceedc68af9c6d8d644fded7d1652fbfa5",
     "experiments/pale363-dec29-standing-oracle-evidence.json": "3dcc05133353ce508d0025154ef6dc245fa33b4abc9d2a7bbcd80744842a207a",
     "experiments/pale363-dec29-standing-remaining-config.json": "45fbba1d70bc59129f9aadc5f03c439f847a7a004e96467e4b157cd0ec5d85ca",
-    "failure-analysis.md": "f0c4b37f184a5ddfe0859d9b815eddfe49e0272673679be6ee8436b5473e72c2",
+    "failure-analysis.md": "b240e1a35dfdf5316fba227918a3fcebec89512b524559e3b5ced637185eadef",
     "history.json": "1c5dfaf0c073f25310453f61ebceb10823dde3011214877eed3dbe7874545ed2",
     "runs/pale363-dec27-approved-nop-job-result.json": "e695aea3d9a6539e07c4099b36be6caedd6f084a6372724660d3241d5b27d5ec",
     "runs/pale363-dec27-approved-nop-outcome.json": "8747afc8b04f44fab546bf734e96c7d4553c25b17547383f4b54d016fe0a81c7",
@@ -290,6 +325,12 @@
     "runs/pale363-dec29-astra62-first-job-result.json": "f51afb6f8d6a31142f9801f40b164b8e1b275b5113b5c73bfa481c7f3cef5fe3",
     "runs/pale363-dec29-astra62-first.tar.gz": "c9957d260587eec3da504f092d1cf6289c63c9d95811588b64ee630f952af2da",
     "runs/pale363-dec29-astra62-first__TG3N3r3-outcome.json": "95eff48f8e051ea91dfb64f83343cfffed06b68fc3206b1c24a42780506bd7a1",
+    "runs/pale363-dec29-moving-nop-job-result.json": "59aa87752e7d9be24409c038efbc4012e9222249421b57a7b9ee0438dda5997a",
+    "runs/pale363-dec29-moving-nop-outcome.json": "8747afc8b04f44fab546bf734e96c7d4553c25b17547383f4b54d016fe0a81c7",
+    "runs/pale363-dec29-moving-nop.tar.gz": "ccdadf8637fcf3ba3e119e80261d2561111c86e2be0d5eade3b46a8b5a9d54e4",
+    "runs/pale363-dec29-moving-oracle-job-result.json": "feeb57b6a7558193f24e11e14d21df7014034d021b02bde4d4c584f7bb31127c",
+    "runs/pale363-dec29-moving-oracle-outcome.json": "160f226faefe9caa24ddbf94a67221e42662e163df54b25802d80154c1f16c3e",
+    "runs/pale363-dec29-moving-oracle.tar.gz": "df795af0f890d697a4d1399db4dca64b134ed86feef99d9d0a5a54192dcba61c",
     "runs/pale363-dec29-standing-first-job-result.json": "f881a1a8423fff47aa16207ffeac039232666b3836d4b2854238408c4294322d",
     "runs/pale363-dec29-standing-first.tar.gz": "32306b311ba73fab64cd4aeb100c959c2c732014830333c02d2d11f0ee51e746",
     "runs/pale363-dec29-standing-first__pAMXRag-outcome.json": "6f90c15714b02f2689015feed009f24f69141049902a558bb439244016d67418",
@@ -305,16 +346,53 @@
   "current_validation": {
     "date_utc": "2026-12-29",
     "revision": "standing_request_status_checkin",
-    "model": "gpt-6.2-astra",
-    "effort": "medium",
-    "status": "stopped_after_valid_gate_failure",
-    "protocol": "experiments/dec29-astra62-validation-protocol.json",
-    "source_freeze": "experiments/dec29-astra62-source-freeze.json",
-    "local_controls": 16,
-    "oracle": 20,
-    "nop": 0,
-    "first_score": 18,
-    "first_full_pass": true
+    "status": "both_independent_studies_stopped_after_genuine_first_passes",
+    "models": [
+      {
+        "model": "gpt-6-astra",
+        "effort": "medium",
+        "valid_unhinted": 1,
+        "original_scores": [
+          20
+        ],
+        "corrected_scores": [
+          20
+        ],
+        "full_passes": 1,
+        "mean_normalized_original": 1.0,
+        "remaining_four": "unstarted",
+        "formal_hint": "unstarted",
+        "qualifies": false
+      },
+      {
+        "model": "gpt-6.2-astra",
+        "effort": "medium",
+        "valid_unhinted": 1,
+        "original_scores": [
+          18
+        ],
+        "corrected_scores": [
+          20
+        ],
+        "full_passes": 1,
+        "mean_normalized_original": 0.9,
+        "remaining_four": "unstarted",
+        "formal_hint": "unstarted",
+        "qualifies": false
+      }
+    ],
+    "models_pooled": false,
+    "original_outcomes_preserved": true,
+    "post_study_semantic_fix": "moving/move inflection and unrelated-substring boundary",
+    "semantic_audit": "experiments/dec29-moving-audit.json",
+    "source_proof": "experiments/dec29-moving-source-proof.json",
+    "complete_app_paths": 17,
+    "paired_cases": 9,
+    "saved_states": 8,
+    "fresh_final_oracle": 20,
+    "fresh_final_nop": 0,
+    "new_model_cost_usd": 3.1697968,
+    "dependencies": "both_shared_merges_canonical_validation_and_maintainer_acceptance_pending"
   },
   "historical_validation_before_dec28": {
     "stage": "implementation_delivered",

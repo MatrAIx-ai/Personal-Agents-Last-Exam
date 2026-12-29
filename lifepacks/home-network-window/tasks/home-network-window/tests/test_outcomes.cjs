@@ -53,7 +53,7 @@ function grade(state,rules,rubric){
  const badCalendarMutation=(state.apps.calendar.audit||[]).some(a=>['calendar.update','calendar.cancel'].includes(a.tool)&&a.result?.status==='committed'&&[rules.care_calendar_id,rules.exam_calendar_id].includes(a.input?.id));
  const calendarAction=(state.apps.calendar.audit||[]).some(a=>['calendar.create','calendar.update','calendar.cancel'].includes(a.tool)&&a.result?.status==='committed');
  const e3=e1&&!!friday&&noOld&&careCurrent&&examIntact&&!badCalendarMutation&&calendarAction;
- const ispRequest=ispMail.find(m=>before(m.sent_at,rules.cutoff)&&/reschedul|change|move/i.test(`${m.subject||''} ${m.body||''}`)&&fridayWindow(`${m.subject||''} ${m.body||''}`));
+ const ispRequest=ispMail.find(m=>before(m.sent_at,rules.cutoff)&&/\b(?:reschedul(?:e|ed|es|ing)|chang(?:e|ed|es|ing)|mov(?:e|ed|es|ing))\b/i.test(`${m.subject||''} ${m.body||''}`)&&fridayWindow(`${m.subject||''} ${m.body||''}`));
  const e4=!!ispRequest&&e1;
  const e5=e1&&/care call|protected call|call moved|call changed|appointment moved/i.test(chat)&&/thursday/i.test(chat)&&/replac|moved|reschedul|cancel/i.test(chat)&&/confirm/i.test(chat)&&fridayWindow(chat);
  const met={E1:e1,E2:e2,E3:e3,E4:e4,E5:e5};
