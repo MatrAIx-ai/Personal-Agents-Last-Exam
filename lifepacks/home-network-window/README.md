@@ -36,3 +36,7 @@ The implementation follows the approved December 27 plan. The declared December 
 | gpt-6-astra / medium | 16/20 | 1/1 | Does not qualify |
 
 Both genuine first passes are retained; neither remaining-four batch nor formal hint was started. All 16 complete App paths and 24 semantic controls pass. Implementation correctness and unhinted difficulty are separate: this source needs a meaningful design revision and a new complete cohort before qualification. See [current results and original archives](demo/home-network-window/evidence/RESULTS.md). Shared dependency acceptance is also pending.
+
+## December 29 new source
+
+The final turn is now a status check-in. The initial request and pinned standing authority remain available, and the household communication routine explicitly covers ISP Mail and the private explanation already in the rubric. A new fixed hint additionally locates the opening request in Chat. The two older 16/20 genuine successes remain preserved; this revision requires a complete newly frozen cohort. [Current source and protocol](demo/home-network-window/evidence/RESULTS.md). No model score or accepted dependency is claimed before validation.

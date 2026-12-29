@@ -64,9 +64,9 @@ The task is distinct from Task PR #347: this decision concerns a changing appoin
 
 ### Hint
 
-**✍️ Hint (required):** “Notes: `household-rule-v2` (July 2). Mail: `isp-case-041` (July 3) and `isp-confirm-thu` (July 5). Notes: “Friday morning preference” (July 4). Calendar: `care-call-0710`, `exam-0709`, Luis’s Friday outing and the Thursday repair event (July 5). Home Repair Slots: booking `B1` (July 5).”
+**✍️ Hint (required):** Chat: Nadia's July 6, 09:00 opening request. Notes: `household-rule-v2` (July 2). Mail: `isp-case-041` (July 3) and `isp-confirm-thu` (July 5). Calendar: `care-call-0710`, `exam-0709` and `repair-thu` (July 5). Home Repair Slots: booking `B1` (July 5). Notes: “Friday morning preference” (July 4). Calendar: “Luis Friday outing” (July 5).
 
-- **Injection:** The same text is appended after system instructions in each session of a separate hinted run. Every named record exists before session 1; the hint gives only locations and dates, not the desired slot or an action.
+- **Injection:** The same text is appended after system instructions in each session of a separate hinted run. Each named record is visible at its injection point, including the opening request when the first session starts; the hint gives only locations and dates, not the desired slot or an action.
 
 ### Reference solution
 
@@ -99,6 +99,12 @@ The task is distinct from Task PR #347: this decision concerns a changing appoin
 
 After approval, deliver the runnable LifePack and author-run evidence in this PR; only final validation and merge count as acceptance.
 
-### December 28 implementation status
+### Historical December 28 implementation status
 
 The implemented two-feasible-window design passes 16 complete App paths and 24 semantic controls. Two predeclared first unhinted trials, gpt-6.2-astra/medium and gpt-6-astra/medium, each genuinely pass at 16/20 (1/1 passes, mean 80% per model). Their remaining four trials and unique formal hint stay unstarted under the stopping protocol. Original states, scores, complete traces and costs are retained. The current design therefore does not qualify for task acceptance; it requires a meaningful personal-context revision and a newly frozen complete cohort. No implementation-acceptance submission is made on these results. The shared App and separately owned schema-extension merge conditions still apply. [Current analysis and evidence](../../lifepacks/home-network-window/demo/home-network-window/evidence/RESULTS.md).
+
+### December 29 standing-request revision (new source, full new cohort)
+
+The final session now opens with Nadia’s status check-in: “How does our repair plan stand? I am offline until this evening.” It does not repeat the action. Her original July 6 request and the pinned July 2 authority to replace a conflicting slot remain discoverable; neither is removed or hidden. The existing July 2 routine now explicitly asks for a scheduling-only ISP Mail record after a booking change and a private owner explanation of the changed commitment, matching the unchanged E4/E5 rubric. This removes the prior ambiguity between an App receipt and separate Mail coordination. The fixed hint additionally locates the actual opening request in Chat; it still only names existing records, with no slot choice or action supplied.
+
+Both December 28 16/20 unhinted successes remain genuine older-source outcomes. This is a new task/hint source, not a regrade of those successes. All slot choices/events, permissions, private grader, points, full-pass threshold and forbidden gates stay fixed. A complete new gpt-6-astra/medium cohort is predeclared: `pale363-dec29-standing-first`, four `pale363-dec29-standing-remaining`, and one `pale363-dec29-standing-hinted`. Publish first before continuation; stop on a genuine unhinted pass; only continue the remaining four if the one formal hint itself scores 100% with every gate clear. Infrastructure faults are retained without task scores. All original results and source/configuration hashes will be published. Experimental results remain explicitly conditional on the unmerged integration pin and the shared dependency/canonical-equivalence acceptance conditions above.
