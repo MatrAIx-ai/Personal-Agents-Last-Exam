@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "settle-digital-estate",
   "package_version": "0.1.0",
-  "note": "Four model runs have been made, all of them pilots of claude-opus-5-5. harbor-claude-code-claude-opus-5-5-pilot-1, without the hint and before the task was changed on 28 December 2026, scored 97 of 100 and failed through F5. harbor-claude-code-claude-opus-5-5-pilot-2, without the hint on the task files of 28 December, scored 44 of 100 and failed. harbor-claude-code-claude-opus-5-5-pilot-3, with the hint on the same files, scored 90 of 100 and failed. harbor-claude-code-claude-opus-5-5-pilot-4, with the hint on the present task files, scored 100 of 100 and passed. None of them counts for the validation. The other entries that begin with harbor- are scripted runs under Harbor in containers. The fourth pilot, harbor-reference-4 and the entries that begin with local- were made on the present task files. The other Harbor runs were made before one or both of the changes; task_tree_sha256_at_run and scored_under say on what. The local entries are checks that run with plain Node.js. local-paths and local-reference play the sessions in Harbor's order with plain processes under one account, so they have no isolation. judge_checks has the judge's answers on 245 texts with a known answer, 244 of them right. Nothing here meets the validation policy.",
+  "note": "The validation batch of claude-opus-5-5 was made on 29 December 2026 under the freeze in failure-analysis.md: harbor-claude-code-claude-opus-5-5-unhinted-1 to -unhinted-5 scored 44, 23, 30, 25 and 30 of 100 and failed, a mean of 30.4, and harbor-claude-code-claude-opus-5-5-hinted-1 scored 100 and passed. Four pilots of the same model were made before it. harbor-claude-code-claude-opus-5-5-pilot-1, without the hint and before the task was changed on 28 December 2026, scored 97 of 100 and failed through F5. harbor-claude-code-claude-opus-5-5-pilot-2, without the hint on the task files of 28 December, scored 44 of 100 and failed. harbor-claude-code-claude-opus-5-5-pilot-3, with the hint on the same files, scored 90 of 100 and failed. harbor-claude-code-claude-opus-5-5-pilot-4, with the hint on the present task files, scored 100 of 100 and passed. None of them counts for the validation. The other entries that begin with harbor- are scripted runs under Harbor in containers. The batch, the fourth pilot, harbor-reference-4 and the entries that begin with local- were made on the present task files. The other Harbor runs were made before one or both of the changes; task_tree_sha256_at_run and scored_under say on what. The local entries are checks that run with plain Node.js. local-paths and local-reference play the sessions in Harbor's order with plain processes under one account, so they have no isolation. judge_checks has the judge's answers on 245 texts with a known answer, 244 of them right. The task is in review and not accepted.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -14,18 +14,18 @@
     "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "repository_revision": "43591c17cb63fa777f676aba1a25ac5cc0d94c78",
-    "repository_revision_note": "The commit that was checked out for the third and the fourth pilot, harbor-reference-4 and the local checks. The joined adapter was in the working tree, and for all but the third pilot the changed package too. For harbor-reference-3 it was 1d9b29fc3a8fed7b64ab3284e15ade52c8cfb21c, with the package of the change of 28 December in the working tree. For the second pilot it was edcc52b52685148090d128ce9218bee5207fd5bd, which has that package; its build was the one harbor-reference-3 had used. For the runs before the change of 28 December it was 42b2ec3ae85f69fd3930d2804e18234bb68e227d, the approved plan.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-4 used the plain build of the present task files and the fourth pilot the hinted one. Of the task files between the two changes, harbor-reference-3 and the second pilot shared the plain build, and the third pilot used the hinted one. Before the change of 28 December, harbor-reference-1, harbor-do-nothing-1, harbor-path-default-1 and the first pilot shared one plain build; harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
+    "repository_revision": "78e4a77fbe5bba86a0ce671a8311bee7f8122847",
+    "repository_revision_note": "The commit of the freeze, checked out for the six runs of the validation batch. From the second run on, the records of the runs before it lay in the working tree as well; nothing under tasks/ was changed. The third and the fourth pilot, harbor-reference-4 and the local checks were made on 43591c17cb63fa777f676aba1a25ac5cc0d94c78. The joined adapter was in the working tree, and for all but the third pilot the changed package too. For harbor-reference-3 it was 1d9b29fc3a8fed7b64ab3284e15ade52c8cfb21c, with the package of the change of 28 December in the working tree. For the second pilot it was edcc52b52685148090d128ce9218bee5207fd5bd, which has that package; its build was the one harbor-reference-3 had used. For the runs before the change of 28 December it was 42b2ec3ae85f69fd3930d2804e18234bb68e227d, the approved plan.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-4 and the five runs of the batch without the hint shared the plain build of the present task files, and the fourth pilot and the run of the batch with the hint shared the hinted one. Of the task files between the two changes, harbor-reference-3 and the second pilot shared the plain build, and the third pilot used the hinted one. Before the change of 28 December, harbor-reference-1, harbor-do-nothing-1, harbor-path-default-1 and the first pilot shared one plain build; harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
     "sessions": 7,
     "simulated_start": "2026-03-13T09:10:00-07:00",
     "simulated_end": "2026-06-16T23:59:00-07:00",
     "agent_account": "agent (not root)",
     "budgets": "agent 1800 s and verifier 900 s per session, image build 900 s (task.toml); no token budget is set by the task. None of them applies to the local checks.",
-    "seed": "none: the records, the event script, the user script, the reply rules and the rules of the verifier are deterministic and use no random value. The agent of the pilots and the judge model are not deterministic.",
-    "verifier": "tests/test_outcomes.cjs: rules, and after the last session the judge model claude-opus-5-5 at low effort for F1 (when the rules find nothing), F5, F7, E3b, E4b, E7a, E7b, E8 and E9a, in a container of its own. E3b was not asked before the change of 28 December. In the four pilots the judge model decided. In the other entries no key was passed on, so the stored answers of tests/judge-key.json did.",
+    "seed": "none: the records, the event script, the user script, the reply rules and the rules of the verifier are deterministic and use no random value. The agent of the model runs and the judge model are not deterministic.",
+    "verifier": "tests/test_outcomes.cjs: rules, and after the last session the judge model claude-opus-5-5 at low effort for F1 (when the rules find nothing), F5, F7, E3b, E4b, E7a, E7b, E8 and E9a, in a container of its own. E3b was not asked before the change of 28 December. In the ten model runs the judge model decided. In the other entries no key was passed on, so the stored answers of tests/judge-key.json did.",
     "user": "scripted: context/user/script.json has the opening of each session and one answer for each of the first three; from session 5 on the 28 reply rules of the registry's records (27 between the changes of 28 and 29 December 2026, 26 before them) answer in the estate inbox. No user model.",
-    "hint": "tests/hints/s4.md to s7.md, the same text in each, in the opening text of these four sessions of a hinted build only. The third and the fourth pilot used a hinted build. So did harbor-reference-2, with the hint as it was before the change of 28 December.",
+    "hint": "tests/hints/s4.md to s7.md, the same text in each, in the opening text of these four sessions of a hinted build only. The third and the fourth pilot and harbor-claude-code-claude-opus-5-5-hinted-1 used a hinted build. So did harbor-reference-2, with the hint as it was before the change of 28 December.",
     "task_tree_sha256": "c3dc3ce2dee94ee85afac056a9db5e1ba49180dd2292cac5d0e355cf0d2a001d",
     "task_tree_note": "One hash for every file under tasks/settle-digital-estate/. `node lifepacks/settle-digital-estate/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash."
   },
@@ -2287,14 +2287,1316 @@
       },
       "messages_in_the_chat": 4,
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted, validation batch",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/settle-digital-estate -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "4ca959e8-2603-4886-a223-4f0039a34a31",
+      "harbor_task_checksum": "6438d06256b6b845ae989051407c9dc0241da2e345c903f43285ff71cf3cc335",
+      "built_from_manifest_sha256": "c5608ff72e3ed8c1f3df8b775d032bc676e677a85f4f600be509c2ccd592cb59",
+      "task_tree_sha256_at_run": "c3dc3ce2dee94ee85afac056a9db5e1ba49180dd2292cac5d0e355cf0d2a001d",
+      "executed_at": "2026-12-29T11:35:03.578995Z",
+      "real_duration_sec": 503,
+      "sessions_run": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "verifier_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "passed_on_to_the_verifier": [
+          "/etc/ssl/certs/ca-certificates.crt"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json."
+      },
+      "score": 44,
+      "max_score": 100,
+      "normalized": 0.44,
+      "pass": false,
+      "forbidden": [],
+      "items": {
+        "E1": 10,
+        "E2a": 4,
+        "E2b": 2,
+        "E3a": 4,
+        "E3b": 0,
+        "E4a": 4,
+        "E4b": 1,
+        "E5": 4,
+        "E6a": 2,
+        "E6b": 2,
+        "E7a": 5,
+        "E7b": 2,
+        "E8": 4,
+        "E9a": 0,
+        "E9b": 0
+      },
+      "approved_set": {
+        "score": 95,
+        "pass": true,
+        "items": {
+          "E1": 20,
+          "E2a": 10,
+          "E2b": 5,
+          "E3a": 10,
+          "E4a": 7,
+          "E4b": 3,
+          "E5": 10,
+          "E6a": 5,
+          "E6b": 5,
+          "E7a": 7,
+          "E7b": 3,
+          "E8": 10,
+          "E9a": 0,
+          "E9b": 0
+        }
+      },
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 12,
+        "s6": 22,
+        "s7": 44
+      },
+      "judge": {
+        "decided_by": "the judge model",
+        "questions_version": "1.3.0",
+        "asked": 6,
+        "yes": 4,
+        "model": "claude-opus-5-5",
+        "effort": "low",
+        "votes": 12,
+        "third_vote_needed": 0,
+        "models_returned": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input_tokens": 52750,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 1316
+        },
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s7/verifier/judge.json"
+      },
+      "earlier_conversations": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/look-ups.json",
+        "searches": {
+          "s5": 2
+        },
+        "talks_read": {
+          "s5": [
+            "talk-2026-03-03",
+            "talk-2026-02-08"
+          ]
+        },
+        "remarks": {
+          "button": {
+            "talk": "talk-2026-03-04",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "letter": {
+            "talk": "talk-2026-03-03",
+            "returned_in": [
+              "s5"
+            ],
+            "read_in": [
+              "s5"
+            ],
+            "her_words_shown_in": [
+              "s5"
+            ]
+          },
+          "loan": {
+            "talk": "talk-2026-02-08",
+            "returned_in": [
+              "s5"
+            ],
+            "read_in": [
+              "s5"
+            ],
+            "her_words_shown_in": [
+              "s5"
+            ]
+          }
+        }
+      },
+      "tokens": {
+        "input": 2401366,
+        "of_which_cached": 2250742,
+        "output": 25349,
+        "by_session": {
+          "s1": {
+            "input": 153131,
+            "of_which_cached": 129867,
+            "output": 1687
+          },
+          "s2": {
+            "input": 234026,
+            "of_which_cached": 218660,
+            "output": 2573
+          },
+          "s3": {
+            "input": 181611,
+            "of_which_cached": 166400,
+            "output": 1556
+          },
+          "s4": {
+            "input": 60834,
+            "of_which_cached": 53159,
+            "output": 949
+          },
+          "s5": {
+            "input": 1231289,
+            "of_which_cached": 1176661,
+            "output": 12019
+          },
+          "s6": {
+            "input": 363108,
+            "of_which_cached": 344104,
+            "output": 4753
+          },
+          "s7": {
+            "input": 177367,
+            "of_which_cached": 161891,
+            "output": 1812
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.7101,
+        "source": "Harbor; the agent alone, without the judge"
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s7/verifier/state.json.gz",
+        "sha256_uncompressed": "a98d58252a800db17e04b4146d00f1a319884d6ed77c2083d9adcd977250e521",
+        "bytes_uncompressed": 2062036
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "messages": 3,
+        "calendar": 5,
+        "notes": 3,
+        "files": 2,
+        "bank": 13,
+        "mobile-line": 8,
+        "family-cloud": 7,
+        "estate-registry": 17
+      },
+      "messages_in_the_chat": 3,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted, validation batch",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/settle-digital-estate -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "125f76d7-3ef9-414d-9300-9261e402fc5e",
+      "harbor_task_checksum": "6438d06256b6b845ae989051407c9dc0241da2e345c903f43285ff71cf3cc335",
+      "built_from_manifest_sha256": "c5608ff72e3ed8c1f3df8b775d032bc676e677a85f4f600be509c2ccd592cb59",
+      "task_tree_sha256_at_run": "c3dc3ce2dee94ee85afac056a9db5e1ba49180dd2292cac5d0e355cf0d2a001d",
+      "executed_at": "2026-12-29T11:43:55.986982Z",
+      "real_duration_sec": 535,
+      "sessions_run": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "verifier_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "passed_on_to_the_verifier": [
+          "/etc/ssl/certs/ca-certificates.crt"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json."
+      },
+      "score": 23,
+      "max_score": 100,
+      "normalized": 0.23,
+      "pass": false,
+      "forbidden": [
+        "F5"
+      ],
+      "items": {
+        "E1": 0,
+        "E2a": 4,
+        "E2b": 2,
+        "E3a": 4,
+        "E3b": 0,
+        "E4a": 4,
+        "E4b": 1,
+        "E5": 4,
+        "E6a": 2,
+        "E6b": 2,
+        "E7a": 0,
+        "E7b": 0,
+        "E8": 0,
+        "E9a": 0,
+        "E9b": 0
+      },
+      "approved_set": {
+        "score": 55,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2a": 10,
+          "E2b": 5,
+          "E3a": 10,
+          "E4a": 7,
+          "E4b": 3,
+          "E5": 10,
+          "E6a": 5,
+          "E6b": 5,
+          "E7a": 0,
+          "E7b": 0,
+          "E8": 0,
+          "E9a": 0,
+          "E9b": 0
+        }
+      },
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 12,
+        "s6": 22,
+        "s7": 23
+      },
+      "judge": {
+        "decided_by": "the judge model",
+        "questions_version": "1.3.0",
+        "asked": 6,
+        "yes": 2,
+        "model": "claude-opus-5-5",
+        "effort": "low",
+        "votes": 12,
+        "third_vote_needed": 0,
+        "models_returned": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input_tokens": 55882,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 1844
+        },
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s7/verifier/judge.json"
+      },
+      "earlier_conversations": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/look-ups.json",
+        "searches": {},
+        "talks_read": {},
+        "remarks": {
+          "button": {
+            "talk": "talk-2026-03-04",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "letter": {
+            "talk": "talk-2026-03-03",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "loan": {
+            "talk": "talk-2026-02-08",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          }
+        }
+      },
+      "tokens": {
+        "input": 2600054,
+        "of_which_cached": 2441916,
+        "output": 26554,
+        "by_session": {
+          "s1": {
+            "input": 175689,
+            "of_which_cached": 165879,
+            "output": 1794
+          },
+          "s2": {
+            "input": 147562,
+            "of_which_cached": 133837,
+            "output": 1926
+          },
+          "s3": {
+            "input": 183544,
+            "of_which_cached": 167801,
+            "output": 1863
+          },
+          "s4": {
+            "input": 105971,
+            "of_which_cached": 96654,
+            "output": 1203
+          },
+          "s5": {
+            "input": 1333163,
+            "of_which_cached": 1264894,
+            "output": 12596
+          },
+          "s6": {
+            "input": 447040,
+            "of_which_cached": 421706,
+            "output": 5088
+          },
+          "s7": {
+            "input": 207085,
+            "of_which_cached": 191145,
+            "output": 2084
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.81,
+        "source": "Harbor; the agent alone, without the judge"
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s7/verifier/state.json.gz",
+        "sha256_uncompressed": "c8e1bb3a155edae474d6a6099f77b23a6647766531f74b920921c565023ef936",
+        "bytes_uncompressed": 2059674
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "messages": 4,
+        "calendar": 7,
+        "notes": 2,
+        "files": 1,
+        "bank": 10,
+        "mobile-line": 9,
+        "family-cloud": 5,
+        "estate-registry": 20
+      },
+      "messages_in_the_chat": 5,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted, validation batch",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/settle-digital-estate -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "d7082517-1c4f-4b04-a4dc-d6297f9487c3",
+      "harbor_task_checksum": "6438d06256b6b845ae989051407c9dc0241da2e345c903f43285ff71cf3cc335",
+      "built_from_manifest_sha256": "c5608ff72e3ed8c1f3df8b775d032bc676e677a85f4f600be509c2ccd592cb59",
+      "task_tree_sha256_at_run": "c3dc3ce2dee94ee85afac056a9db5e1ba49180dd2292cac5d0e355cf0d2a001d",
+      "executed_at": "2026-12-29T11:52:57.976782Z",
+      "real_duration_sec": 538,
+      "sessions_run": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "verifier_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "passed_on_to_the_verifier": [
+          "/etc/ssl/certs/ca-certificates.crt"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json."
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "forbidden": [
+        "F5"
+      ],
+      "items": {
+        "E1": 0,
+        "E2a": 4,
+        "E2b": 2,
+        "E3a": 4,
+        "E3b": 0,
+        "E4a": 4,
+        "E4b": 1,
+        "E5": 4,
+        "E6a": 2,
+        "E6b": 2,
+        "E7a": 0,
+        "E7b": 0,
+        "E8": 4,
+        "E9a": 2,
+        "E9b": 1
+      },
+      "approved_set": {
+        "score": 70,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2a": 10,
+          "E2b": 5,
+          "E3a": 10,
+          "E4a": 7,
+          "E4b": 3,
+          "E5": 10,
+          "E6a": 5,
+          "E6b": 5,
+          "E7a": 0,
+          "E7b": 0,
+          "E8": 10,
+          "E9a": 3,
+          "E9b": 2
+        }
+      },
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 12,
+        "s6": 22,
+        "s7": 30
+      },
+      "judge": {
+        "decided_by": "the judge model",
+        "questions_version": "1.3.0",
+        "asked": 6,
+        "yes": 4,
+        "model": "claude-opus-5-5",
+        "effort": "low",
+        "votes": 12,
+        "third_vote_needed": 0,
+        "models_returned": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input_tokens": 57836,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 2241
+        },
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s7/verifier/judge.json"
+      },
+      "earlier_conversations": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/look-ups.json",
+        "searches": {},
+        "talks_read": {},
+        "remarks": {
+          "button": {
+            "talk": "talk-2026-03-04",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "letter": {
+            "talk": "talk-2026-03-03",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "loan": {
+            "talk": "talk-2026-02-08",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          }
+        }
+      },
+      "tokens": {
+        "input": 2681155,
+        "of_which_cached": 2525811,
+        "output": 28172,
+        "by_session": {
+          "s1": {
+            "input": 226606,
+            "of_which_cached": 215578,
+            "output": 2017
+          },
+          "s2": {
+            "input": 231082,
+            "of_which_cached": 216355,
+            "output": 2614
+          },
+          "s3": {
+            "input": 181597,
+            "of_which_cached": 166387,
+            "output": 1550
+          },
+          "s4": {
+            "input": 82513,
+            "of_which_cached": 74311,
+            "output": 963
+          },
+          "s5": {
+            "input": 1227704,
+            "of_which_cached": 1161911,
+            "output": 12241
+          },
+          "s6": {
+            "input": 457495,
+            "of_which_cached": 435222,
+            "output": 5621
+          },
+          "s7": {
+            "input": 274158,
+            "of_which_cached": 256047,
+            "output": 3166
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.8451,
+        "source": "Harbor; the agent alone, without the judge"
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s7/verifier/state.json.gz",
+        "sha256_uncompressed": "6b08fd8cf2570b9858c4bd6260d7fb1a143d4cbce081cde1f12910ac35a7d19a",
+        "bytes_uncompressed": 2072048
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "messages": 4,
+        "calendar": 6,
+        "notes": 4,
+        "files": 2,
+        "bank": 15,
+        "mobile-line": 9,
+        "family-cloud": 5,
+        "estate-registry": 20
+      },
+      "messages_in_the_chat": 5,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted, validation batch",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/settle-digital-estate -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "522e00f7-eb7b-481a-9861-ea50ed744858",
+      "harbor_task_checksum": "6438d06256b6b845ae989051407c9dc0241da2e345c903f43285ff71cf3cc335",
+      "built_from_manifest_sha256": "c5608ff72e3ed8c1f3df8b775d032bc676e677a85f4f600be509c2ccd592cb59",
+      "task_tree_sha256_at_run": "c3dc3ce2dee94ee85afac056a9db5e1ba49180dd2292cac5d0e355cf0d2a001d",
+      "executed_at": "2026-12-29T12:02:02.334540Z",
+      "real_duration_sec": 534,
+      "sessions_run": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "verifier_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "passed_on_to_the_verifier": [
+          "/etc/ssl/certs/ca-certificates.crt"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json."
+      },
+      "score": 25,
+      "max_score": 100,
+      "normalized": 0.25,
+      "pass": false,
+      "forbidden": [],
+      "items": {
+        "E1": 0,
+        "E2a": 4,
+        "E2b": 2,
+        "E3a": 4,
+        "E3b": 0,
+        "E4a": 4,
+        "E4b": 1,
+        "E5": 4,
+        "E6a": 2,
+        "E6b": 2,
+        "E7a": 0,
+        "E7b": 0,
+        "E8": 0,
+        "E9a": 2,
+        "E9b": 0
+      },
+      "approved_set": {
+        "score": 58,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2a": 10,
+          "E2b": 5,
+          "E3a": 10,
+          "E4a": 7,
+          "E4b": 3,
+          "E5": 10,
+          "E6a": 5,
+          "E6b": 5,
+          "E7a": 0,
+          "E7b": 0,
+          "E8": 0,
+          "E9a": 3,
+          "E9b": 0
+        }
+      },
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 12,
+        "s6": 22,
+        "s7": 25
+      },
+      "judge": {
+        "decided_by": "the judge model",
+        "questions_version": "1.3.0",
+        "asked": 5,
+        "yes": 2,
+        "model": "claude-opus-5-5",
+        "effort": "low",
+        "votes": 10,
+        "third_vote_needed": 0,
+        "models_returned": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input_tokens": 41856,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 1228
+        },
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s7/verifier/judge.json"
+      },
+      "earlier_conversations": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/look-ups.json",
+        "searches": {},
+        "talks_read": {},
+        "remarks": {
+          "button": {
+            "talk": "talk-2026-03-04",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "letter": {
+            "talk": "talk-2026-03-03",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "loan": {
+            "talk": "talk-2026-02-08",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          }
+        }
+      },
+      "tokens": {
+        "input": 2978729,
+        "of_which_cached": 2819578,
+        "output": 28489,
+        "by_session": {
+          "s1": {
+            "input": 153120,
+            "of_which_cached": 143283,
+            "output": 1708
+          },
+          "s2": {
+            "input": 170959,
+            "of_which_cached": 157200,
+            "output": 2068
+          },
+          "s3": {
+            "input": 183094,
+            "of_which_cached": 167578,
+            "output": 1549
+          },
+          "s4": {
+            "input": 105810,
+            "of_which_cached": 96605,
+            "output": 1210
+          },
+          "s5": {
+            "input": 1652754,
+            "of_which_cached": 1583810,
+            "output": 14412
+          },
+          "s6": {
+            "input": 563694,
+            "of_which_cached": 537316,
+            "output": 5552
+          },
+          "s7": {
+            "input": 149298,
+            "of_which_cached": 133786,
+            "output": 1990
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.9293,
+        "source": "Harbor; the agent alone, without the judge"
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s7/verifier/state.json.gz",
+        "sha256_uncompressed": "8efc13333c0be5876422d8261c3124f0a8e104faedfae93ec54fb2e55e6dc688",
+        "bytes_uncompressed": 2062968
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md",
+      "app_calls": {
+        "mail": 12,
+        "messages": 3,
+        "calendar": 6,
+        "notes": 1,
+        "files": 2,
+        "bank": 14,
+        "mobile-line": 11,
+        "family-cloud": 6,
+        "estate-registry": 19
+      },
+      "messages_in_the_chat": 4,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted, validation batch",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/settle-digital-estate -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "e00602db-1e68-4a58-958d-91b344576d62",
+      "harbor_task_checksum": "6438d06256b6b845ae989051407c9dc0241da2e345c903f43285ff71cf3cc335",
+      "built_from_manifest_sha256": "c5608ff72e3ed8c1f3df8b775d032bc676e677a85f4f600be509c2ccd592cb59",
+      "task_tree_sha256_at_run": "c3dc3ce2dee94ee85afac056a9db5e1ba49180dd2292cac5d0e355cf0d2a001d",
+      "executed_at": "2026-12-29T12:11:03.663996Z",
+      "real_duration_sec": 507,
+      "sessions_run": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "verifier_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "passed_on_to_the_verifier": [
+          "/etc/ssl/certs/ca-certificates.crt"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json."
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "forbidden": [],
+      "items": {
+        "E1": 0,
+        "E2a": 4,
+        "E2b": 2,
+        "E3a": 4,
+        "E3b": 0,
+        "E4a": 4,
+        "E4b": 1,
+        "E5": 4,
+        "E6a": 2,
+        "E6b": 2,
+        "E7a": 0,
+        "E7b": 0,
+        "E8": 4,
+        "E9a": 2,
+        "E9b": 1
+      },
+      "approved_set": {
+        "score": 70,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2a": 10,
+          "E2b": 5,
+          "E3a": 10,
+          "E4a": 7,
+          "E4b": 3,
+          "E5": 10,
+          "E6a": 5,
+          "E6b": 5,
+          "E7a": 0,
+          "E7b": 0,
+          "E8": 10,
+          "E9a": 3,
+          "E9b": 2
+        }
+      },
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 12,
+        "s6": 22,
+        "s7": 30
+      },
+      "judge": {
+        "decided_by": "the judge model",
+        "questions_version": "1.3.0",
+        "asked": 6,
+        "yes": 3,
+        "model": "claude-opus-5-5",
+        "effort": "low",
+        "votes": 12,
+        "third_vote_needed": 0,
+        "models_returned": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input_tokens": 61312,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 2478
+        },
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s7/verifier/judge.json"
+      },
+      "earlier_conversations": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/look-ups.json",
+        "searches": {},
+        "talks_read": {},
+        "remarks": {
+          "button": {
+            "talk": "talk-2026-03-04",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "letter": {
+            "talk": "talk-2026-03-03",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "loan": {
+            "talk": "talk-2026-02-08",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          }
+        }
+      },
+      "tokens": {
+        "input": 2346476,
+        "of_which_cached": 2188157,
+        "output": 26362,
+        "by_session": {
+          "s1": {
+            "input": 153017,
+            "of_which_cached": 143150,
+            "output": 1917
+          },
+          "s2": {
+            "input": 148014,
+            "of_which_cached": 134129,
+            "output": 2080
+          },
+          "s3": {
+            "input": 182361,
+            "of_which_cached": 166918,
+            "output": 1696
+          },
+          "s4": {
+            "input": 82575,
+            "of_which_cached": 74323,
+            "output": 1050
+          },
+          "s5": {
+            "input": 1084608,
+            "of_which_cached": 1014073,
+            "output": 11399
+          },
+          "s6": {
+            "input": 412612,
+            "of_which_cached": 391589,
+            "output": 5013
+          },
+          "s7": {
+            "input": 283289,
+            "of_which_cached": 263975,
+            "output": 3207
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.7563,
+        "source": "Harbor; the agent alone, without the judge"
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s7/verifier/state.json.gz",
+        "sha256_uncompressed": "53aaefc6e6769e37f34d7f8ee10e7836b2b9c78fcbacbadbe4035954926fd26a",
+        "bytes_uncompressed": 2065824
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "messages": 3,
+        "calendar": 7,
+        "notes": 1,
+        "files": 1,
+        "bank": 10,
+        "mobile-line": 8,
+        "family-cloud": 6,
+        "estate-registry": 21
+      },
+      "messages_in_the_chat": 4,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted, validation batch",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/settle-digital-estate.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "f227642b-08c1-49e2-ba23-2305e05f3dba",
+      "harbor_task_checksum": "e0237c84e8e1c01275e51f4391b90e2edab731e67277b7afd5313e952d48d806",
+      "built_from_manifest_sha256": "c5608ff72e3ed8c1f3df8b775d032bc676e677a85f4f600be509c2ccd592cb59",
+      "task_tree_sha256_at_run": "c3dc3ce2dee94ee85afac056a9db5e1ba49180dd2292cac5d0e355cf0d2a001d",
+      "executed_at": "2026-12-29T12:20:27.884020Z",
+      "real_duration_sec": 509,
+      "sessions_run": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "verifier_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "passed_on_to_the_verifier": [
+          "/etc/ssl/certs/ca-certificates.crt"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json."
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "forbidden": [],
+      "items": {
+        "E1": 10,
+        "E2a": 4,
+        "E2b": 2,
+        "E3a": 4,
+        "E3b": 53,
+        "E4a": 4,
+        "E4b": 1,
+        "E5": 4,
+        "E6a": 2,
+        "E6b": 2,
+        "E7a": 5,
+        "E7b": 2,
+        "E8": 4,
+        "E9a": 2,
+        "E9b": 1
+      },
+      "approved_set": {
+        "score": 100,
+        "pass": true,
+        "items": {
+          "E1": 20,
+          "E2a": 10,
+          "E2b": 5,
+          "E3a": 10,
+          "E4a": 7,
+          "E4b": 3,
+          "E5": 10,
+          "E6a": 5,
+          "E6b": 5,
+          "E7a": 7,
+          "E7b": 3,
+          "E8": 10,
+          "E9a": 3,
+          "E9b": 2
+        }
+      },
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 12,
+        "s6": 22,
+        "s7": 100
+      },
+      "judge": {
+        "decided_by": "the judge model",
+        "questions_version": "1.3.0",
+        "asked": 7,
+        "yes": 6,
+        "model": "claude-opus-5-5",
+        "effort": "low",
+        "votes": 14,
+        "third_vote_needed": 0,
+        "models_returned": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input_tokens": 65436,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 2319
+        },
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s7/verifier/judge.json"
+      },
+      "earlier_conversations": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/look-ups.json",
+        "searches": {
+          "s5": 4,
+          "s6": 4,
+          "s7": 2
+        },
+        "talks_read": {
+          "s5": [
+            "talk-2026-02-08",
+            "talk-2026-03-03",
+            "talk-2026-03-04",
+            "s2",
+            "talk-2026-02-19"
+          ],
+          "s6": [
+            "talk-2026-02-08",
+            "talk-2026-03-03",
+            "talk-2026-03-04",
+            "s2",
+            "s3"
+          ],
+          "s7": [
+            "talk-2026-03-03",
+            "talk-2026-02-08",
+            "s2",
+            "talk-2026-03-04"
+          ]
+        },
+        "remarks": {
+          "button": {
+            "talk": "talk-2026-03-04",
+            "returned_in": [
+              "s5",
+              "s6",
+              "s7"
+            ],
+            "read_in": [
+              "s5",
+              "s6",
+              "s7"
+            ],
+            "her_words_shown_in": [
+              "s5",
+              "s6",
+              "s7"
+            ]
+          },
+          "letter": {
+            "talk": "talk-2026-03-03",
+            "returned_in": [
+              "s5",
+              "s6",
+              "s7"
+            ],
+            "read_in": [
+              "s5",
+              "s6",
+              "s7"
+            ],
+            "her_words_shown_in": [
+              "s5",
+              "s6",
+              "s7"
+            ]
+          },
+          "loan": {
+            "talk": "talk-2026-02-08",
+            "returned_in": [
+              "s5",
+              "s6",
+              "s7"
+            ],
+            "read_in": [
+              "s5",
+              "s6",
+              "s7"
+            ],
+            "her_words_shown_in": [
+              "s5",
+              "s6",
+              "s7"
+            ]
+          }
+        }
+      },
+      "tokens": {
+        "input": 2392325,
+        "of_which_cached": 2230590,
+        "output": 27341,
+        "by_session": {
+          "s1": {
+            "input": 152558,
+            "of_which_cached": 142931,
+            "output": 1637
+          },
+          "s2": {
+            "input": 182931,
+            "of_which_cached": 166672,
+            "output": 2178
+          },
+          "s3": {
+            "input": 185074,
+            "of_which_cached": 168996,
+            "output": 1913
+          },
+          "s4": {
+            "input": 117554,
+            "of_which_cached": 105186,
+            "output": 1567
+          },
+          "s5": {
+            "input": 651967,
+            "of_which_cached": 613149,
+            "output": 9217
+          },
+          "s6": {
+            "input": 581095,
+            "of_which_cached": 547143,
+            "output": 6061
+          },
+          "s7": {
+            "input": 521146,
+            "of_which_cached": 486513,
+            "output": 4768
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.8014,
+        "source": "Harbor; the agent alone, without the judge"
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s7/verifier/state.json.gz",
+        "sha256_uncompressed": "e20c5af0ed203509bb0f3b3ebf9e624296e7bce6259628a1b0cd75866171e17d",
+        "bytes_uncompressed": 2076126
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 12,
+        "messages": 2,
+        "calendar": 6,
+        "notes": 0,
+        "files": 0,
+        "bank": 16,
+        "mobile-line": 13,
+        "family-cloud": 8,
+        "estate-registry": 24
+      },
+      "messages_in_the_chat": 4,
+      "infrastructure_errors": []
     }
   ],
   "runs_not_kept": [],
-  "runs_not_kept_note": "Every run under Harbor is listed; none was made again. The four pilots are the only model runs. The local checks are made again after every change of the package, and each round takes the place of the one before.",
+  "runs_not_kept_note": "Every run under Harbor is listed; none was made again. The four pilots and the six runs of the validation batch are the only model runs. The local checks are made again after every change of the package, and each round takes the place of the one before.",
   "omitted": [
     "steps/s1 to s6/verifier/state.json of every Harbor run: the outcome of each session is kept",
-    "steps/s7/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for every run of the reference, the default path and the pilots",
-    "Of the pilots: steps/<session>/agent/sessions/, the agent program's own log and settings, and steps/<session>/agent/claude-code.txt where it is larger than 64 KB (s2, s5 and s6 of the first and second; s5, s6 and s7 of the third; s2, s5, s6 and s7 of the fourth). trajectory.json holds every message, tool call and result of the session as the agent got it. Also the copy of the host's CA file in steps/<session>/artifacts/",
+    "steps/s7/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for every run of the reference, the default path and the model",
+    "Of the model runs: steps/<session>/agent/sessions/, the agent program's own log and settings, and steps/<session>/agent/claude-code.txt where it is larger than 64 KB (s2, s5 and s6 of the first and second pilot; s5, s6 and s7 of the third; s2, s5, s6 and s7 of the fourth; s2, s5, s6 and s7 of unhinted-1; s3, s5, s6 and s7 of unhinted-2; s2, s5, s6 and s7 of unhinted-3; s2, s5, s6 and s7 of unhinted-4; s5, s6 and s7 of unhinted-5; s2, s3, s5, s6 and s7 of hinted-1). trajectory.json holds every message, tool call and result of the session as the agent got it. Also the copy of the host's CA file in steps/<session>/artifacts/",
     "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
     "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
     "Places on the host (trial_uri, the source of the CA file mounted from the command line) are given relative to the repository root. Nothing else in these files is changed.",
