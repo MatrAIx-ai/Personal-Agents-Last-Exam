@@ -103,6 +103,19 @@ Implementation review, as handled:
 3. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 4. **Shops.** Each item's shop is drawn from the shops of its kind (`KIND` and `SHOPS` in the generator); a test named the four pairs the reviewer found. Replaced in the third review: the shop is now the real retailer of the product.
 
+Re-review of 28 December, as handled (page only; no tool, rule or record changed):
+
+1. **Required dates.** A required date with only part filled in is refused with "Enter both a date and a time for “Join by”." and no longer offers to leave it empty. Every sentence about one field now stands right under that field, so it is in view with it.
+2. **A new record after a lost answer.** When a new record (Add item, New exchange, Reserve, Join) is refused because something changed, nothing was written, so the next Save is a new request with the current version. A request whose answer was lost keeps its ID and version, so a write that did happen is not made twice. Add item keeps what was typed when the form is closed, until it is saved.
+3. **Impossible years.** A date with a year of five digits is refused in words that name the field ("Enter a valid date and time for “Date”, with a four-digit year."); no program error is shown.
+4. **Double tap.** A second press on the same spot within 800 ms does nothing when a dialog opened or closed, or the page was drawn, in between, unless it lands on the same control again (a checkbox ticked twice). A double tap therefore cannot confirm Release or Mark purchased. Enter, Space and a deliberate press still work.
+5. **Back keeps the place.** Back and forward return to the scroll position on every page, and Refresh and a save keep it. A page opened anew starts at its top, or on a phone at its content, as before.
+6. **Messages in view.** A result ("Saved.") and a problem ("The connection was lost …", with Try again) are also shown at the foot of the window, wherever the page is scrolled.
+7. **Member search.** The box is 270 px wide where the bar has room, with tighter spacing from 1181 to 1320 px, and has a row of its own under the sections from 901 to 1180 px; nothing scrolls sideways (`gui/style.css`).
+8. **Clock changes.** A typed time gets the offset in force at that local time, so March 14, 2027, 4:00 AM is stored and shown as 4:00 AM, and saving again leaves it as it was.
+9. **Keyboard.** After saving an item, a sort and "Show removed items" the keyboard stays on that control; a page opened anew gives it to its heading. `gui/README.md` describes the versions as they are now.
+10. **Checks.** Browser 123 checks (23 new, one or more per point). With the previous page and style every new check fails or cannot complete (several fail only after an earlier step of the same run fails). Business tests 27, unchanged. `w6-01-connection-lost.png` and `w6-02-search-1280.png` are new; the other screenshots are retaken, since the search box is wider. The layout report is not re-measured (see `evidence/layout/README.md`).
+
 Re-review of 27 December, as handled (page only; no tool, rule or record changed):
 
 1. **One refresh at a time.** A refresh asked for while one is running is done once, right after it, so the page drawn is the one asked for last: pressing Wish lists while My shopping is loading ends on the wish list.
