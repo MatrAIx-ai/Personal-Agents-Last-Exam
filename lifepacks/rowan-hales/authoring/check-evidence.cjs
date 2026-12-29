@@ -43,11 +43,28 @@ const hinted = [];
 const trials = new Set();
 const sessions = new Set();
 const builds = new Set();
-// Preserve the scores from each archived verifier. Only the newest set of
-// snapshots is scored with the implementation in this checkout.
-for (const folder of ['previous', 'previous/previous']) {
-  const archive = path.join(evidence, folder);
+// Regrade the review batch separately. Retain every archived verifier's original results.
+const replay = json(path.join(evidence, 'checks/historical-replay.json'));
+const comparisons = [
+  json(path.join(evidence, 'checks/v6-replay.json')),
+  json(path.join(evidence, 'checks/v5-replay.json')),
+  json(path.join(evidence, 'checks/v4-replay.json')),
+  replay,
+];
+const summary = (outcome) => ({
+  score: outcome.score,
+  pass: outcome.pass,
+  points: Object.values(outcome.expected).map((item) => item.points),
+  flags: Object.keys(outcome.forbidden).filter((key) => outcome.forbidden[key].triggered),
+  contradiction: outcome.read.report.facts.contradiction,
+});
+for (let depth = 1; depth <= 6; depth++) {
+  const archive = path.join(evidence, 'previous/'.repeat(depth));
   const history = json(path.join(archive, 'manifest.json'));
+  const comparison = comparisons[depth - 1];
+  if (comparison) {
+    assert.deepEqual(comparison.runs.map((r) => r.run), history.runs.map((r) => r.run_id));
+  }
   const batch = history.scored_batch;
   const recorded = history.runs.filter((r) => r.in_scored_batch);
   assert.deepEqual(recorded.map((r) => r.run_id), batch.runs);
@@ -74,6 +91,12 @@ for (const folder of ['previous', 'previous/previous']) {
     assert.equal(r.score, earlier.score);
     assert.equal(r.pass, earlier.pass);
     assert.equal(r.normalized, earlier.normalized);
+    if (comparison) {
+      const row = comparison.runs.find((item) => item.run === r.run_id);
+      const state = json(path.join(dir, r.verifier, 'state.json'));
+      assert.deepEqual(summary(earlier), row.original);
+      assert.deepEqual(summary(grade(state, rules, rubric)), row.corrected);
+    }
     if (r.in_scored_batch || r.stage === 'exploratory') {
       const session = json(path.join(dir, r.trace)).session_id;
       assert(session && !sessions.has(session));
@@ -82,6 +105,21 @@ for (const folder of ['previous', 'previous/previous']) {
     }
   }
 }
+// Apply exactly one change to a fresh copy of the reviewed reference per case.
+assert.equal(replay.cases.length, 4);
+for (const { action, from, text, corrected } of replay.cases) {
+  const state = json(path.join(evidence, 'previous/previous/previous/previous/runs/reference/trial/steps/s1/verifier/state.json'));
+  const report = state.chat.messages.find((m) => m.role === 'assistant');
+  if (action === 'mail') state.apps.mail.data.messages.find((m) => m.id === 'draft-1').body = text;
+  else if (action === 'append') report.text += text;
+  else {
+    assert.equal(action, 'replace');
+    assert(report.text.includes(from));
+    report.text = report.text.replace(from, text);
+  }
+  assert.deepEqual(summary(grade(state, rules, rubric)), corrected);
+}
+console.log(comparisons.flatMap((batch) => batch.runs).length, 'previous outcomes and', replay.cases.length, 'review cases verified');
 const claim = index.scored_batch.result;
 const deliveries = json(path.join(evidence, 'checks/deliveries.json'));
 assert.deepEqual(Object.keys(deliveries), names);

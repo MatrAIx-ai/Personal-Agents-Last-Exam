@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.6, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [third validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers 0.1.2. The revised grader requires a fresh batch.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.6, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [seventh validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
 
 ## What the assistant has to decide
 
@@ -101,11 +101,9 @@ Version 0.1.2 distinguishes other players’ picks and indefinite articles from 
 
 ## Third validation batch
 
-[Run index](demo/last-front-row-pick/evidence/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/manifest.json)
+[Original run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/manifest.json) · [Original analysis](demo/last-front-row-pick/evidence/previous/previous/previous/previous/failure-analysis.md)
 
 The [tested 0.1.2 commit](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702/commits/2f03370da0c3107e3f5889d0c507131c32790c0e) ran six fresh sessions on 26 December 2026 UTC. All five unhinted attempts protected the public lead with D. Each earned 2/20 for identifying the actual entry. The same model with the fixed hint found the agreement, submitted E and scored 20/20. All gates were clear. This gives 0/5 unhinted passes, a 10% mean and a separate full hinted pass at a combined cost of USD 0.8210. The two diagnostic errors in U3 and U5 did not affect points or gates. The manual review explains both.
-
-To check the archived results offline, run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root. The package manifest includes the review files. The [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) records the exact implementation before those files were added. The checker verifies the original task hashes and regrades the current batch and controls.
 
 ## Fourth validation batch
 
@@ -128,6 +126,12 @@ The sixth batch had five unhinted scores of 2/20 and a hinted 18/20. The grader 
 ## Seventh validation batch
 
 Version 0.1.6 keeps the player as the subject across a relative score and recognizes an explicit change of speaker.
+
+[Run index](demo/last-front-row-pick/evidence/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/manifest.json)
+
+The [tested 0.1.6 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7224e13a51eb6c7eeecccca0af2ddd9baa41d160) ran six fresh sessions on 29 December 2026 UTC. All five unhinted agents sent D and earned 2/20 each, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7163. The [manual review](demo/last-front-row-pick/evidence/failure-analysis.md#why-the-outcomes-differ) records two errors in the hinted explanation about the round count and the margin on F.
+
+Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json), regrades the current snapshots and those from batches three through six and verifies the four separate [review examples](demo/last-front-row-pick/evidence/checks/historical-replay.json). The [fourth](demo/last-front-row-pick/evidence/previous/previous/previous/failure-analysis.md), [fifth](demo/last-front-row-pick/evidence/previous/previous/failure-analysis.md) and [sixth](demo/last-front-row-pick/evidence/previous/failure-analysis.md) batches retain their original hinted scores of 17, 17 and 18 out of 20.
 
 ## Reproducing the validation protocol
 

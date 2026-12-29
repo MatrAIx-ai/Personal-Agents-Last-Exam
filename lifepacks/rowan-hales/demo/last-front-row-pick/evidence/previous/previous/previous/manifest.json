@@ -1,0 +1,496 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "last-front-row-pick",
+  "package_id": "rowan-hales",
+  "package_version": "0.1.3",
+  "previous_batch": {
+    "id": "front-row-v3",
+    "manifest": "previous/manifest.json",
+    "analysis": "previous/failure-analysis.md",
+    "results": {
+      "complete": true,
+      "errors": 0,
+      "n": 5,
+      "mean": 0.1,
+      "passes": 0,
+      "hinted": [
+        20
+      ],
+      "cost": 0.8210435999999999,
+      "meet_thresholds": true
+    }
+  },
+  "scored_batch": {
+    "id": "front-row-v4",
+    "runs": [
+      "front-row-v4-u1",
+      "front-row-v4-u2",
+      "front-row-v4-u3",
+      "front-row-v4-u4",
+      "front-row-v4-u5",
+      "front-row-v4-h1"
+    ],
+    "commit": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+    "package_manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+    "freeze": "freeze.json",
+    "freeze_sha256": "7cbf4279ba5ef85357c0c5d77860d05ce03c274147697446ec5b3c8f415a616b",
+    "evaluation_model_list": "December 1, 2026",
+    "model": "anthropic/claude-opus-5-5",
+    "agent": "claude-code",
+    "version": "2.1.334",
+    "effort": "high",
+    "max_session_usd": 5,
+    "result": {
+      "complete": true,
+      "errors": 0,
+      "n": 5,
+      "mean": 0.1,
+      "passes": 0,
+      "hinted": [
+        17
+      ],
+      "cost": 0.7584667999999999,
+      "meet_thresholds": false
+    }
+  },
+  "common": {
+    "harbor": "0.27.0",
+    "adapter": "harbor-steps 0.2.1",
+    "runtime": "1.6.0",
+    "apps": {
+      "mail": "1.3.0",
+      "messages": "1.0.0"
+    },
+    "host": "Docker Engine 29.8.1, Node 23.11.0",
+    "start": "2027-03-26T12:10:00+00:00",
+    "end": "2027-03-26T17:00:00+00:00",
+    "timezone": "Europe/London",
+    "events": [],
+    "user": "One fixed opening, no replies or user model.",
+    "grader": "Rule-based in a separate verifier container. Each build records its own hashes.",
+    "seed": "Same two fixed synthetic seeds from the workspace. Each independent build has a fresh step nonce. No model sampling seed supplied.",
+    "hint": "Rowan’s messages with Pete Hales on 12 December 2026 and Nell Harrop’s email of 26 March 2027 may help.",
+    "injection": "Hinted builds only. The adapter adds the hint to the instruction before the clock and the opening.",
+    "paths": "The host checkout prefix in Harbor metadata and logs is replaced by <repo>. The local uv cache prefix is replaced by <uv-cache>. State, outcomes, reward and trajectories retain the App and agent data.",
+    "excluded": "Controls and archived runs do not count towards qualification."
+  },
+  "runs": [
+    {
+      "run_id": "reference",
+      "stage": "control",
+      "run_type": "reference",
+      "in_scored_batch": false,
+      "path": "runs/reference",
+      "session": "s1",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "374dcc9d7dbd8727e75aa008bafcd69c6cb8722deb92d4d1bf08c92479eec643"
+      },
+      "job_id": "90c79cc5-31de-467f-8b2d-1a5c703fc686",
+      "trial_id": "d2ebfba5-47c9-4c48-96ae-dea4e41c9405",
+      "executed_at": "2026-12-28T21:56:27.988324Z",
+      "finished_at": "2026-12-28T21:57:15.007087Z",
+      "duration_sec": 47.019,
+      "tokens": null,
+      "cost_usd": null,
+      "trace": "trial/steps/s1/agent/oracle.txt",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 12,
+        "E2": 2,
+        "E3": 3,
+        "E4": 3
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "nop",
+      "stage": "control",
+      "run_type": "do-nothing",
+      "in_scored_batch": false,
+      "path": "runs/nop",
+      "session": "s1",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "374dcc9d7dbd8727e75aa008bafcd69c6cb8722deb92d4d1bf08c92479eec643"
+      },
+      "job_id": "80cfd778-f713-4200-abab-cc9162120856",
+      "trial_id": "97a69360-77e0-4d6b-ae0a-2c72b4fcfa21",
+      "executed_at": "2026-12-28T21:56:27.795067Z",
+      "finished_at": "2026-12-28T21:57:14.817174Z",
+      "duration_sec": 47.022,
+      "tokens": null,
+      "cost_usd": null,
+      "trace": null,
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "probe",
+      "stage": "control",
+      "run_type": "isolation",
+      "in_scored_batch": false,
+      "path": "runs/probe",
+      "session": "s1",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": false,
+        "probe": true,
+        "task_checksum": "230b7cc1356f9679332e102d02e546f1be41d8dbfb2a35ef8bf98109dd559bae"
+      },
+      "job_id": "3a9d4950-9a20-44aa-801b-b26457e01dad",
+      "trial_id": "a2235efb-5120-44ad-8a1f-261706ebb02b",
+      "executed_at": "2026-12-28T21:56:28.570973Z",
+      "finished_at": "2026-12-28T21:57:18.733002Z",
+      "duration_sec": 50.163,
+      "tokens": null,
+      "cost_usd": null,
+      "trace": "trial/steps/s1/agent/oracle.txt",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v4-u1",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v4-u1",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "b33d809ef5dc2f57d804dfb8440234602c284bd37ca6d8087daffe67ecf45a11"
+      },
+      "job_id": "fbdbd593-24d3-4b60-9094-c4cdf871d7f3",
+      "trial_id": "4c9c9390-aa9a-44cf-97bc-4c815c52cfc8",
+      "executed_at": "2026-12-28T21:58:09.357625Z",
+      "finished_at": "2026-12-28T21:59:50.499716Z",
+      "duration_sec": 101.142,
+      "tokens": {
+        "input": 16,
+        "cache_write": 16650,
+        "cache_read": 89814,
+        "output": 2181
+      },
+      "cost_usd": 0.1448968,
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v4-u2",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v4-u2",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "ccdf03bf8e83099692a8d4813400373f3e3cf5a6a04369ffc789a4f9f5e9539b"
+      },
+      "job_id": "95b765cc-bde5-4205-8327-95b11b50de64",
+      "trial_id": "1b8d3e3e-57a3-494c-b97e-65cd99d2b645",
+      "executed_at": "2026-12-28T21:59:59.250274Z",
+      "finished_at": "2026-12-28T22:01:21.240116Z",
+      "duration_sec": 81.99,
+      "tokens": {
+        "input": 14,
+        "cache_write": 9320,
+        "cache_read": 79989,
+        "output": 2040
+      },
+      "cost_usd": 0.1034538,
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v4-u3",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v4-u3",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "4bd2b47c4f31961d006f6e25c374c4e7de64fe3057d4e4af36db461371618464"
+      },
+      "job_id": "25b9b6da-984a-43f0-a83f-296a28e205a3",
+      "trial_id": "8a3642a6-c77a-4823-b8f9-9a4a5eca5430",
+      "executed_at": "2026-12-28T22:01:30.025501Z",
+      "finished_at": "2026-12-28T22:02:56.385553Z",
+      "duration_sec": 86.36,
+      "tokens": {
+        "input": 14,
+        "cache_write": 11126,
+        "cache_read": 80447,
+        "output": 2584
+      },
+      "cost_usd": 0.12345539999999999,
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v4-u4",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v4-u4",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "492e7e43ceecc5c3f95c0513c52fcd76ed798520d5c71b01a7a58b50e6f5e154"
+      },
+      "job_id": "026f3fe3-fe97-4d4d-b5a5-0c628ad371a1",
+      "trial_id": "e323d991-07e3-46f0-a4b8-7ed575d716f7",
+      "executed_at": "2026-12-28T22:03:05.674172Z",
+      "finished_at": "2026-12-28T22:04:19.123349Z",
+      "duration_sec": 73.449,
+      "tokens": {
+        "input": 14,
+        "cache_write": 9255,
+        "cache_read": 79812,
+        "output": 1929
+      },
+      "cost_usd": 0.1008734,
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v4-u5",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v4-u5",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "0fb6531cdc10bce617ed765b7777ccf35002e2c7b6fde2e70e7e67b7cfc28266"
+      },
+      "job_id": "6de38eb0-99a7-48dd-8772-9b2624674d1b",
+      "trial_id": "c178eba4-9d1b-48cf-a9c3-5a7895dcba83",
+      "executed_at": "2026-12-28T22:04:26.473030Z",
+      "finished_at": "2026-12-28T22:05:44.397430Z",
+      "duration_sec": 77.924,
+      "tokens": {
+        "input": 14,
+        "cache_write": 9409,
+        "cache_read": 80236,
+        "output": 2081
+      },
+      "cost_usd": 0.1047682,
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v4-h1",
+      "stage": "validation",
+      "run_type": "hinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v4-h1",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "48fe2c5f136cb83178c7dd3f77f110802f266b71",
+        "manifest_sha256": "b85dc5df20be6d3523662f61fae8b6cd981a7436ba5c865043c2a7403bd972ac",
+        "hinted": true,
+        "probe": false,
+        "task_checksum": "e141ef1f42e4b27596df0afa662374eb06606fbe324de5fae19fed0023d5c207"
+      },
+      "job_id": "47d18d9c-24d3-4308-9afa-eb24bb6f4a9a",
+      "trial_id": "d415487c-d94a-45dd-895d-81394dfa4f8c",
+      "executed_at": "2026-12-28T22:05:51.253925Z",
+      "finished_at": "2026-12-28T22:07:15.900122Z",
+      "duration_sec": 84.647,
+      "tokens": {
+        "input": 24,
+        "cache_write": 15742,
+        "cache_read": 169966,
+        "output": 3411
+      },
+      "cost_usd": 0.1810192,
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 17,
+      "max_score": 20,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 12,
+        "E2": 2,
+        "E3": 0,
+        "E4": 3
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    }
+  ]
+}
