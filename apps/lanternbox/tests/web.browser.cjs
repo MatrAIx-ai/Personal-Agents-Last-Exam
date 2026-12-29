@@ -212,14 +212,18 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await shot('w3-05-stale-form', 'W3, stale: a form opened before another change reports the conflict and saves nothing');
     check('A form opened before another change reports the conflict and saves nothing', JSON.stringify(await data()) === mid && await page.evaluate(() => document.querySelector('dialog').open));
     check('The conflict offers Read again in the form', await page.isVisible('#read-again') && await page.isHidden('dialog button[type=submit]'));
-    await page.click('#read-again'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle();
+    await page.click('#read-again'); await page.waitForSelector('dialog[open] #form-kept'); await settle();
+    check('Read again opens the same form on the current state and keeps what was typed', await page.inputValue('dialog [name=name]') === 'Written in a stale form' && await page.isVisible('dialog button[type=submit]') && JSON.stringify(await data()) === mid);
+    await closeForm(); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle();
     // A page read before another change: its Delete profile form shows what the page showed, so the delete is refused and nothing is removed.
     const victim = (await data()).profiles.find(p => p.profile_id === 'prof-timi'); await open(victim.profile_id);
     snap = await infra.call('env.snapshot');
     await infra.call('env.apply_event', {expected_version: snap.version, event: {event_id: 'web-stale-2', at: '2026-11-22T23:19:00-05:00', operation: 'lanternbox.device.signed_in', payload: {device_id: 'dev-tablet-03', name: 'Kitchen tablet', kind: 'tablet'}}});
     await page.click('[data-action="profiles.delete"]'); await page.waitForSelector('dialog[open] form'); await refusal('stale_version');
     check('Delete profile on a page read before another change is refused and deletes nothing', (await data()).profiles.some(p => p.profile_id === victim.profile_id) && await page.isVisible('#read-again'));
-    await page.click('#read-again'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle();
+    await page.click('#read-again'); await page.waitForSelector('dialog[open] #form-kept'); await settle();
+    check('After Read again the Delete profile question opens again on the current state', /^Delete /.test(await page.textContent('dialog h2')) && await page.isVisible('dialog button[type=submit]') && (await data()).profiles.some(p => p.profile_id === victim.profile_id));
+    await closeForm(); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle();
     // Saving a form with nothing changed writes nothing.
     const rev3 = async () => (await infra.call("env.snapshot")).version.revision, before3 = await rev3(), rows3 = (await data()).activity.length;
     await page.click('[data-action="profiles.update"]'); await page.waitForSelector('dialog[open] form'); await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open);
@@ -451,6 +455,180 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const clipped = await page.evaluate(() => [...document.querySelectorAll('.collection .lb-card')].filter(c => [...c.querySelectorAll('*')].some(n => n.children.length === 0 && n.textContent.trim() && n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflow !== 'visible')).length);
     check('On expired titles the name under the card is shown whole', clipped === 0 && await page.locator('.collection .lb-card').count() >= 2);
     await shot('w1-11-expired-cards', 'W1: expired titles, with the whole name under each card', true);
+    // The review of 28 December: double presses, places, messages in view, kept text, the phone profile, refused controls, lists and focus.
+    {
+      const nowIso = (await infra.call('env.snapshot')).snapshot.virtual_now ?? null;
+      const apply = async (id, at, operation, payload) => { const s = await infra.call('env.snapshot'); return infra.call('env.apply_event', {expected_version: s.version, event: {event_id: id, at, operation, payload}}); };
+      const stamp = () => new Date(Date.parse((nowIso || '2026-12-03T00:00:00-05:00')) + 60000).toISOString();
+      const dialogOpen = () => page.evaluate(() => document.querySelector('dialog').open);
+      const pressTwice = async (x, y, gap) => { await page.mouse.click(x, y); await page.waitForTimeout(gap); await page.mouse.click(x, y); await page.waitForTimeout(500); };
+      // Puts the confirm button of the opener's dialog under the opener, then presses that spot twice.
+      const doublePress = async (opener, gap) => {
+        await opener.scrollIntoViewIfNeeded(); await opener.click(); await page.waitForSelector('dialog[open] form');
+        const s = await page.locator('dialog button[type=submit]').boundingBox(); await closeForm(); await page.waitForFunction(() => !document.querySelector('dialog').open); await page.waitForTimeout(700);
+        const o = await opener.boundingBox(); await page.evaluate(d => scrollBy({top: d, behavior: 'instant'}), (o.y + o.height / 2) - (s.y + s.height / 2));
+        await opener.evaluate((n, d) => n.closest('.lb-strip')?.scrollBy({left: d, behavior: 'instant'}), (o.x + o.width / 2) - (s.x + s.width / 2)); await page.waitForTimeout(150);
+        const b = await opener.boundingBox(), left = Math.max(b.x, s.x), right = Math.min(b.x + b.width, s.x + s.width), top = Math.max(b.y, s.y), bottom = Math.min(b.y + b.height, s.y + s.height);
+        assert.ok(right - left > 4 && bottom - top > 4, 'the confirm button lies under the opener ' + JSON.stringify({b, s}));
+        await pressTwice((left + right) / 2, (top + bottom) / 2, gap);
+      };
+      // 1. A double press cannot confirm a question it opened, or reach the page under a dialog it closed.
+      await page.setViewportSize({width: 390, height: 800});
+      const d0 = await data(), victims = d0.profiles.filter(p => p.profile_id !== d0.account.owner_profile_id), adult = victims.slice(1).find(p => p.kind === 'adult' && ['16+', '18+'].includes(p.maturity_ceiling))?.profile_id ?? d0.account.owner_profile_id;
+      const target = victims[0].profile_id;
+      await at('#/profiles/' + target);
+      await doublePress(page.locator('[data-action="profiles.delete"]'), 120);
+      check('At 390 px a double tap on Delete profile shows the question and deletes nothing', await dialogOpen() && (await data()).profiles.some(p => p.profile_id === target));
+      await closeForm(); await page.waitForFunction(() => !document.querySelector('dialog').open); await page.waitForTimeout(700);
+      await doublePress(page.locator('[data-action="profiles.delete"]'), 400);
+      check('The same holds with 400 ms between the two presses', await dialogOpen() && (await data()).profiles.some(p => p.profile_id === target));
+      await page.waitForTimeout(700); await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle();
+      check('A deliberate press on the confirm button still deletes the profile', !(await data()).profiles.some(p => p.profile_id === target));
+      await page.setViewportSize({width: 1280, height: 900});
+      // 1b. Mark watched.
+      await as(adult); await at('#/title/ttl-why-we-fight');
+      const marks = page.locator('.lb-episodes').first().locator('[data-action="progress.set"]', {hasText: 'Mark watched'}), mark = marks.nth(Math.floor(await marks.count() / 2)), markedBefore = (await data()).progress.filter(r => r.completed).length;
+      await doublePress(mark, 150);
+      check('A double click on Mark watched shows the question and marks nothing', await dialogOpen() && (await data()).progress.filter(r => r.completed).length === markedBefore);
+      await closeForm(); await page.waitForFunction(() => !document.querySelector('dialog').open); await page.waitForTimeout(700);
+      // 1c. A double click on Cancel of Set position closes the form and does not open what is under it.
+      await at('#/browse'); await as(d0.account.owner_profile_id); await at('#/title/ttl-caminandes');
+      const setAt = page.locator('.lb-episode [data-action="progress.set"]', {hasText: 'Set position'}).first(), here = page.url();
+      await setAt.scrollIntoViewIfNeeded(); await setAt.click(); await page.waitForSelector('dialog[open] form');
+      const c = await page.locator('dialog .form-actions button', {hasText: 'Cancel'}).boundingBox(); await closeForm(); await page.waitForFunction(() => !document.querySelector('dialog').open); await page.waitForTimeout(700);
+      // Bring a poster of another title under the Cancel button: a card of a row that reaches that column, at the button's height.
+      const spot = await page.evaluate(c => { for (const rail of document.querySelectorAll('.collection .lb-rail')) for (const card of rail.querySelectorAll('.lb-card')) {
+          let b = card.getBoundingClientRect(); const left = Math.max(b.left, c.x), right = Math.min(b.right, c.x + c.width); if (right - left < 8) continue;
+          scrollBy({top: b.top + b.height / 2 - (c.y + c.height / 2), behavior: 'instant'}); b = card.getBoundingClientRect();
+          const x = (left + right) / 2, y = c.y + c.height / 2, a = document.elementFromPoint(x, y)?.closest('a[href^="#/title/"]');
+          if (a && a.getAttribute('href') !== location.hash) return {x, y}; } return null; }, c);
+      assert.ok(spot, 'a poster of another title lies under the Cancel button');
+      await page.evaluate(() => [...document.querySelectorAll('.lb-episode [data-action="progress.set"]')].find(b => b.textContent === 'Set position').click()); await page.waitForSelector('dialog[open] form');
+      await pressTwice(spot.x, spot.y, 150);
+      check('A double click on Cancel closes the form and does not open the title under it', page.url() === here && !(await dialogOpen()));
+      await page.waitForTimeout(700);
+      // 1d. A double click on a Home poster.
+      await at('#/browse'); await as('');
+      const posterSpot = await page.evaluate(() => { const r = document.querySelectorAll('.lb-rail')[2]; r.scrollIntoView({block: 'center', behavior: 'instant'}); const card = [...r.querySelectorAll('.lb-card')].find(c => { const b = c.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }); const b = card.getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 3, id: card.dataset.recordId}; });
+      await pressTwice(posterSpot.x, posterSpot.y, 450); await settle();
+      check('A double click on a Home poster opens that title and no other', page.url().endsWith('#/title/' + posterSpot.id));
+      await page.waitForTimeout(700);
+
+      // 2. Back returns to the same place: the scroll, the rails and the rows opened with Show more. Refresh and a save keep them too.
+      await at('#/browse');
+      const railName = await page.evaluate(() => { const r = [...document.querySelectorAll('.lb-rail')].find(r => r.querySelector('.lb-arrow:not(.left)')); r.scrollIntoView({block: 'center', behavior: 'instant'}); scrollBy({top: 37, behavior: 'instant'}); return r.querySelector('h2').textContent; });
+      const rail = page.locator('.lb-rail', {has: page.locator('h2', {hasText: railName})}).first(), railLeft = () => rail.locator('.lb-strip').evaluate(n => Math.round(n.scrollLeft));
+      await rail.locator('.lb-arrow:not(.left)').click(); await page.waitForFunction(n => [...document.querySelectorAll('.lb-rail')].find(r => r.querySelector('h2').textContent === n).querySelector('.lb-strip').scrollLeft > 100, railName); await page.waitForTimeout(700);
+      const placeBefore = {y: await page.evaluate(() => Math.round(scrollY)), left: await railLeft()};
+      await page.locator('#refresh').evaluate(b => b.click()); await settle();
+      check('Refresh keeps the page where it was and the rail where it was moved', Math.abs(await page.evaluate(() => scrollY) - placeBefore.y) <= 2 && Math.abs(await railLeft() - placeBefore.left) <= 2);
+      const pick = await page.evaluate(n => { const r = [...document.querySelectorAll('.lb-rail')].find(r => r.querySelector('h2').textContent === n), strip = r.querySelector('.lb-strip').getBoundingClientRect();
+        const card = [...r.querySelectorAll('.lb-card')].find(c => { const b = c.getBoundingClientRect(); return b.left >= strip.left && b.right <= strip.right; }); const b = card.getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 3}; }, railName);
+      await page.mouse.click(pick.x, pick.y); await settle();
+      check('Opening a title from there starts the title page at its top', await page.evaluate(() => scrollY === 0) && /#\/title\//.test(page.url()));
+      await page.goBack(); await settle();
+      check('Back returns Home to the same scroll position and the rail to where it was moved', Math.abs(await page.evaluate(() => scrollY) - placeBefore.y) <= 2 && Math.abs(await railLeft() - placeBefore.left) <= 2);
+      await at('#/account');
+      if (await page.locator('#more-bills').count()) {
+        await page.click('#more-bills'); await settle(); const shownBills = await page.locator('[data-charge-id]').count();
+        check('After Show more the keyboard stays on Show more, or on the page heading once everything is shown', await page.evaluate(() => document.getElementById('more-bills') ? document.activeElement?.id === 'more-bills' : document.activeElement?.tagName === 'H2'));
+        await page.evaluate(() => scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})); const yBills = await page.evaluate(() => Math.round(scrollY));
+        await page.evaluate(() => document.querySelector('a[data-view=plans]').click()); await settle(); await page.goBack(); await settle();
+        check('Back keeps the charges opened with Show more and the place on the page', await page.locator('[data-charge-id]').count() === shownBills && Math.abs(await page.evaluate(() => scrollY) - yBills) <= 2);
+      }
+      await as(adult); await at('#/title/ttl-why-we-fight');
+      const lastOpen = await page.evaluate(() => { for (const r of document.querySelectorAll('.lb-episodes')) { const eps = r.querySelectorAll('.lb-episode'), last = eps[eps.length - 1];
+        const b = [...last.querySelectorAll('[data-action="progress.set"]')].find(x => x.textContent === 'Mark watched' && !x.disabled); if (b) { const s = r.querySelector('.lb-strip'); r.scrollIntoView({block: 'center', behavior: 'instant'}); s.scrollTo({left: s.scrollWidth, behavior: 'instant'}); return r.querySelector('h2').textContent; } } return null; });
+      if (lastOpen) {
+        const season = page.locator('.lb-rail', {has: page.locator('h2', {hasText: lastOpen})}).first(); await page.waitForTimeout(300); const leftBefore = await season.locator('.lb-strip').evaluate(n => Math.round(n.scrollLeft));
+        await season.locator('.lb-episode').last().locator('[data-action="progress.set"]', {hasText: 'Mark watched'}).click(); await save();
+        check('Mark watched on the last episode of a season keeps the season’s row where it was', leftBefore > 0 && Math.abs(await season.locator('.lb-strip').evaluate(n => Math.round(n.scrollLeft)) - leftBefore) <= 2);
+      }
+
+      // 3. Back to start is shown whole on every started episode from 900 to 1280 px.
+      await at('#/title/ttl-why-we-fight');
+      // A started episode that is not finished has all three buttons: Mark watched, Set position and Back to start.
+      { const fresh = page.locator('.lb-episode', {has: page.locator('[data-action="progress.set"]:not([disabled])', {hasText: 'Mark watched'})}).nth(1);
+        await fresh.locator('[data-action="progress.set"]', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '1:00'); await save(); }
+      for (const width of [900, 1100, 1280]) {
+        await page.setViewportSize({width, height: 900}); await at('#/title/ttl-why-we-fight');
+        const cut = await page.evaluate(() => [...document.querySelectorAll('.lb-episode')].filter(a => [...a.querySelectorAll('button')].some(b => b.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom + 0.5)).length);
+        const three = await page.evaluate(() => [...document.querySelectorAll('.lb-episode')].some(a => a.querySelectorAll('.lb-actions button').length === 3));
+        check('At ' + width + ' px every button of every episode is shown whole, Back to start included', cut === 0 && three);
+      }
+      await page.setViewportSize({width: 1280, height: 900});
+
+      // 4. A result or a lost connection is said in view, not only at the foot of the page.
+      await at('#/browse'); await page.evaluate(() => scrollTo({top: 1500, behavior: 'instant'}));
+      const consoleBefore = consoleErrors.length; await context.setOffline(true);
+      await page.click('[data-view=notifications]'); await page.waitForSelector('#notice:not([hidden])');
+      const box = await page.locator('#notice').boundingBox();
+      check('Offline, a menu link says at once and in view that the connection was lost, with Try again', /connection was lost/.test(await page.textContent('#notice')) && box.y >= 0 && box.y + box.height <= 900 && await page.isVisible('#notice-retry'));
+      await shot('w1-12-connection-lost', 'W1, problem: the connection was lost; the message is in view with Try again');
+      await context.setOffline(false); await page.click('#notice-retry'); await settle();
+      check('Try again reads the page once the connection is back, and the message goes', page.url().endsWith('#/notifications') && await page.isVisible('[data-notification-id]') && await page.isHidden('#notice'));
+      consoleErrors.splice(consoleBefore, consoleErrors.length - consoleBefore, ...consoleErrors.slice(consoleBefore).filter(t => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(t)));
+
+      // 7b. Notifications: the newest first, with how many are shown.
+      { const notes = (await data()).notifications, ids = await page.locator('[data-notification-id]').evaluateAll(n => n.map(x => x.getAttribute('data-notification-id')));
+        check('Notifications start with the newest and say how many of how many are shown', ids[0] === notes.at(-1).notification_id && ids.length === Math.min(30, notes.length) && new RegExp('Showing ' + ids.length + ' of ' + notes.length + ', newest first').test(await page.textContent('[data-notes]')) && (await page.locator('#more-notes').count() === (notes.length > 30 ? 1 : 0))); }
+
+      // 5. A new profile saves after an unrelated change, and typed text survives Read again.
+      await at('#/profiles');
+      await page.click('[data-action="profiles.create"]'); await page.fill('dialog [name=name]', 'Kofi'); await page.selectOption('dialog [name=ceiling]', '13+');
+      await apply('web-unrelated-1', stamp(), 'lanternbox.device.signed_in', {device_id: 'dev-web-unrelated-1', name: 'Hall TV', kind: 'tv'});
+      await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle();
+      const kofi = (await data()).profiles.find(p => p.name === 'Kofi');
+      check('A new profile is created although something else changed while the form was open', kofi && kofi.maturity_ceiling === '13+');
+      { const b = await page.locator('#notice').boundingBox(); check('"Saved." is shown in view', /Saved\./.test(await page.textContent('#notice')) && b.y >= 0 && b.y + b.height <= 900); }
+      await at('#/title/ttl-why-we-fight');
+      const ep = page.locator('.lb-episode', {has: page.locator('[data-action="progress.set"]:not([disabled])', {hasText: 'Set position'})}).first(), epId = await ep.locator('[data-playable-id]').getAttribute('data-playable-id');
+      await ep.locator('[data-action="progress.set"]', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '1:30');
+      await apply('web-unrelated-2', new Date(Date.parse(stamp()) + 60000).toISOString(), 'lanternbox.device.signed_in', {device_id: 'dev-web-unrelated-2', name: 'Attic laptop', kind: 'computer'});
+      await refusal('stale_version'); await page.click('#read-again'); await page.waitForSelector('dialog[open] #form-kept');
+      check('After Read again, Set position opens on the current state with the typed 1:30', await page.inputValue('dialog [name=position]') === '1:30');
+      await shot('w3-09-read-again-kept', 'W3, after Read again: the same form on the current state, with what was typed');
+      await save();
+      check('Saving it then stores 1:30', (await row(adult, epId)).position_seconds === 90);
+
+      // 6. On a phone, the chosen profile's details are in view.
+      await page.setViewportSize({width: 390, height: 844}); await at('#/profiles');
+      const other = ((await data()).profiles.find(p => p.name === 'Kofi') ?? (await data()).profiles.find(p => p.profile_id !== d0.account.owner_profile_id)).profile_id;
+      await page.click('[data-record-id="' + other + '"]'); await settle();
+      check('At 390 px, choosing a profile brings its details into view and gives them the keyboard', await page.evaluate(() => { const t = document.querySelector('.detail').getBoundingClientRect().top; return t >= -1 && t < innerHeight / 2; }) && await page.evaluate(() => document.activeElement?.hasAttribute('data-profile-id')));
+      await shot('w1-13-profile-narrow', 'W1: at 390 px, the chosen profile with its details in view');
+      await page.setViewportSize({width: 1280, height: 900});
+
+      // 7c. The keyboard is not lost.
+      await at('#/browse'); await page.click('input[name=query]'); await page.keyboard.type('the'); await page.keyboard.press('Enter'); await settle();
+      check('After a search the keyboard stays in the search box', await page.evaluate(() => document.activeElement?.name === 'query'));
+      await page.focus('select[name=kind]'); await page.selectOption('select[name=kind]', 'film'); await settle();
+      check('After a filter the keyboard stays on the filter', await page.evaluate(() => document.activeElement?.name === 'kind'));
+      await page.focus('#refresh'); await page.keyboard.press('Enter'); await settle();
+      check('After Refresh the keyboard stays on Refresh', await page.evaluate(() => document.activeElement?.id === 'refresh'));
+      await page.focus('.collection .lb-card'); await page.keyboard.press('Enter'); await settle();
+      check('Opening a title gives the keyboard to its heading', await page.evaluate(() => document.activeElement?.matches('h2[data-title-id]')));
+
+      // 7d. A title with no genre.
+      await apply('web-no-genre', new Date(Date.parse(stamp()) + 120000).toISOString(), 'lanternbox.catalog.title_added', {title: {title_id: 'ttl-web-no-genre', kind: 'film', name: 'An Untitled Reel', year: 1925, maturity: 'all', genres: [], synopsis: null, directors: [], cast: [], source: null, available_from: '2026-11-01T00:00:00-05:00', available_until: null, runtime_seconds: 600, seasons: []}});
+      await at('#/browse');
+      check('A title with no genre has a row with a heading', await page.evaluate(() => { const card = document.querySelector('.collection [data-record-id="ttl-web-no-genre"]'), r = card?.closest('.lb-rail'); return Boolean(r) && r.querySelector('h2').textContent === 'More Titles' && [...document.querySelectorAll('.lb-rail h2')].every(h => h.textContent.trim()); }));
+      await at('#/title/ttl-web-no-genre');
+      check('Its page shows no empty Genres line and no empty part in its facts', !/Genres/.test(await page.textContent('.lb-about')) && !/•\s*•|•\s*$/.test(await page.textContent('.lb-meta')));
+
+      // 7a. A control whose write can only be refused is disabled, with the reason beside it.
+      const expired = (await data()).titles.find(t => t.kind === 'film' && t.available_until && Date.parse(t.available_until) < Date.parse('2026-12-03T05:00:00Z') && t.maturity !== '18+');
+      await as((await data()).account.owner_profile_id); await at('#/title/' + expired.title_id);
+      const reasonOf = sel => page.locator(sel).first().evaluate(b => b.disabled && document.getElementById(b.getAttribute('aria-describedby'))?.textContent);
+      check('On an expired title, Set position is disabled and says why', /left the catalog/.test(await reasonOf('[data-action="progress.set"]') || ''));
+      snap = await infra.call('env.snapshot');
+      await infra.call('env.advance_time', {expected_version: snap.version, virtual_now: '2026-12-10T00:00:01-05:00', request_id: 'web-clock-suspend'});
+      await at('#/profiles');
+      check('When the account is suspended, every write control is disabled and says why', / · Suspended · /.test(await page.textContent('#status')) && await page.locator('[data-action]:not([disabled])').count() === 0 &&
+        /suspended, so it can be read but not changed/.test(await reasonOf('[data-action="profiles.update"]') || '') && await page.locator('[data-action="profiles.create"][disabled]').count() === 1);
+      await at('#/title/ttl-private-snafu');
+      check('…and on a title page too', await page.locator('[data-action]:not([disabled])').count() === 0 && await page.locator('[data-action][disabled]').count() > 0);
+    }
     check('No JavaScript error was raised', errors.length === 0);
     check('The browser console shows no error except the two this test causes on purpose', consoleErrors.length <= 2 && consoleErrors.filter(t => !/ERR_FAILED|403 \(Forbidden\)/.test(t)).length === 0);
 
