@@ -802,7 +802,7 @@ function bringUp(...nodes) {
 }
 function loading(value) {
   // The controls can be pressed only from now on, however long ago they were drawn: the guard counts from here.
-  if (!value && root.getAttribute('aria-busy') === 'true') stir();
+  if (!value && root.getAttribute('aria-busy') === 'true') {back++; stir();}
   root.setAttribute('aria-busy', String(value));
   for (const b of main.querySelectorAll('button')) if (value) b.disabled = true; else if (!b.dataset.keepDisabled) b.disabled = false;
   // The header Refresh is off while a write is pending, while its words wait for a page change still drawing, and while
@@ -934,7 +934,7 @@ window.addEventListener('pointerdown', e => {
 for (const type of ['pointerup', 'pointercancel', 'contextmenu']) window.addEventListener(type, () => {pressedAt = 0;}, true);
 // Only the window's own: a control that loses the focus to the one being pressed reports a blur here too.
 window.addEventListener('blur', e => {if (e.target === window) pressedAt = 0;}, true);
-let press = null, pointer = null, stirred = 0, redrawn = null, unaimed = false;
+let press = null, pointer = null, stirred = 0, redrawn = null, unaimed = false, down = null, back = 0;
 const within = (r, p, d) => p.x >= r.left - d && p.x <= r.right + d && p.y >= r.top - d && p.y <= r.bottom + d;
 const controlOf = t => {const n = t?.closest?.(CONTROL); return n ? n.control || n : t === dialog ? dialog : null;};
 const slack = e => e.pointerType === 'mouse' ? 6 : 24;
@@ -973,6 +973,22 @@ function notAimed(e, n) {
   if (!redrawn || now - redrawn.at > REDRAWN_MS || e.pointerType === 'mouse' && pointer?.at > redrawn.at || !main.contains(n)) return false;
   return !redrawn.spots.some(([, k, r]) => k === key && within(r, at, 6));
 }
+// A press can go down before the page is ready, or before it is drawn anew or moves, and lift just after. Its click counts
+// only on the control the press went down on: the same one of the same record, saying the same (a price can have changed),
+// on at the press, with no moment since in which the controls came back. The browser also gives a tap just beside a small
+// control to that control: this counts if the control has not moved. A link, which changes nothing, need only be the same.
+// A click with no press just before it (the keyboard, a script, assistive technology) is not judged.
+const REACH = 40, saysNow = n => n.matches('button') ? n.textContent : '';
+const controlsBy = e => [...root.querySelectorAll(CONTROL)].map(el => ({el, r: el.getBoundingClientRect()}))
+  .filter(({r}) => r.width && r.height && within(r, {x: e.clientX, y: e.clientY}, REACH))
+  .map(({el, r}) => {const node = controlOf(el); return {el, r, node, key: focusKey(node), off: !!node.disabled, says: saysNow(node)};});
+function strayed(t, n) {
+  if (!down || down.up && performance.now() - down.up > 1000 || n === dialog && down.node === dialog) return false;
+  const key = focusKey(n), same = d => d.node === n || key && d.key === key;
+  const stands = d => {const r = (d.el.isConnected ? d.el : t.closest(CONTROL) || n).getBoundingClientRect(); return Math.abs(r.left - d.r.left) < 2 && Math.abs(r.top - d.r.top) < 2;};
+  const from = down.near.find(d => same(d) && (d.node === down.node || stands(d)));
+  return !from || !n.matches('a[href]') && (from.off || down.back !== back || from.says !== saysNow(n));
+}
 document.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || pointer && pointer.x === e.clientX && pointer.y === e.clientY) return;
   pointer = {x: e.clientX, y: e.clientY, at: performance.now()};
@@ -981,6 +997,7 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('pointerdown', e => {
   if (press && Math.hypot(press.x - e.clientX, press.y - e.clientY) > press.slack) press = null;
   const n = controlOf(e.target);
+  if (e.isPrimary) down = {node: n, near: controlsBy(e), back, up: 0};
   unaimed = !!n && notAimed(e, n);
   if (unaimed) {
     // Seen also when the control came there by a redraw the page made by itself.
@@ -988,8 +1005,11 @@ document.addEventListener('pointerdown', e => {
     e.stopImmediatePropagation(); return;
   }
   press = {x: e.clientX, y: e.clientY, at: performance.now(), slack: slack(e), bar: nav.scrollLeft};
-  press.controls = controlsAt(press);
+  // A control that was off is not one the person has pressed: when it comes back it is held like any other new one.
+  press.controls = controlsAt(press).filter(([node]) => !node.disabled);
 }, true);
+document.addEventListener('pointerup', e => {if (down && e.isPrimary) down.up = performance.now();}, true);
+document.addEventListener('pointercancel', e => {if (e.isPrimary) down = null;}, true);
 for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => {press = null; unaimed = false;}, {capture: true, passive: true});
 // A finger moves a little during a tap; only one that moves away (a scroll) ends the watch.
 document.addEventListener('touchmove', e => {
@@ -998,7 +1018,9 @@ document.addEventListener('touchmove', e => {
 }, {capture: true, passive: true});
 document.addEventListener('mousedown', e => {if (unaimed) {e.preventDefault(); e.stopImmediatePropagation();}}, true);
 document.addEventListener('click', e => {
-  if (unaimed && e.detail > 0) {e.preventDefault(); e.stopImmediatePropagation();}
+  const n = e.detail > 0 ? controlOf(e.target) : null, late = !!n && !unaimed && strayed(e.target, n);
+  if (unaimed && e.detail > 0 || late) {e.preventDefault(); e.stopImmediatePropagation();}
+  if (late) {swallowed = {node: n, until: Math.max(stirred + GUARD_MS, performance.now() + 300)}; showHeld();}
   unaimed = false;
 }, true);
 // A key held down presses a button once.

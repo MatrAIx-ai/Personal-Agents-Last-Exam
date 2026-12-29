@@ -4569,7 +4569,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         check(tag + 'a change made after the page found the lost one, without a redraw, blames nobody else', Object.values(got).every(x => /That was your earlier try, so this one did not go through/.test(x.said) && !/another window|elsewhere/.test(x.said + x.notes)) && Number(got.sell.price) === 36 && made.length === 1 && more === 1, {got, made: made.length, more});
         return '"' + got.sell.said + '"; "' + got.buy.said + '"; MCP: one listing and one purchase';
       });
-      await step(pn, at + 'Open the Sell form and leave it untouched. An alert changes over MCP; while the page reads that change, which takes 1.5 seconds, go to the price with the keyboard and type €33. Once more after pressing "Refresh".',
+      await step(pn, at + 'Open the Sell form and leave it untouched. An alert changes over MCP; while the page reads that change, which takes 1.5 seconds, go to the price with the keyboard and type €35. Once more after pressing "Refresh".',
         'The price and the focus stay, and the page says that a change is waiting. After "Refresh" the price stays as well.', async () => {
         const got = {}, field = 'main input[name=price]', alarm = (await n.write('turnrow.alerts.create', {show_id: SJ, quantity: 2, max_all_in_per_ticket_cents: 112, adjacent_only: true})).alert;
         for (const how of ['check', 'refresh']) {
@@ -4579,13 +4579,13 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
           await pn.route('**/api/call', slow);
           if (how === 'check') await n.write('turnrow.alerts.update', {id: alarm.alert_id, patch: {max_all_in_per_ticket_cents: 113}}); else await pn.click('[data-action=refresh]');
           const met = await Promise.race([seen, pause(20000).then(() => false)]);
-          await pn.focus(field); await pn.keyboard.type('33'); await pause(5500); await pn.unroute('**/api/call', slow); await settled(pn);
+          await pn.focus(field); await pn.keyboard.type('35'); await pause(5500); await pn.unroute('**/api/call', slow); await settled(pn);
           got[how] = {met, price: await pn.inputValue(field), focus: await pn.evaluate(f => document.activeElement === document.querySelector(f), field), said: await saysNow()};
           await reload(pn); await settled(pn); if (await pn.locator('main [data-action=start-over]').count()) await pn.click('main [data-action=start-over]');
         }
         const left = (await ends('wallet.list', {show_id: SC, status: ['held']})).tickets.length;
         await n.write('turnrow.alerts.delete', {id: alarm.alert_id}); await nav(pn, '#/explore');
-        check(tag + 'what is typed while the page is read again stays', Object.values(got).every(x => x.met && Number(x.price) === 33 && x.focus) && /^Something changed elsewhere/.test(got.check.said) && left > 0, got);
+        check(tag + 'what is typed while the page is read again stays', Object.values(got).every(x => x.met && Number(x.price) === 35 && x.focus) && /^Something changed elsewhere/.test(got.check.said) && left > 0, got);
         return '"' + got.check.said + '"; the price is ' + got.check.price + ', after "Refresh" ' + got.refresh.price + '; MCP: ' + left + ' seats still to list';
       });
       await step(pn, at + 'Click "Buy" and reload the page: once after every answer was lost, once while the answer is still on its way, and once before Turnrow has got the request, clicking "Buy" again after that.',
@@ -4759,6 +4759,53 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         check(tag + 'a press too early after a refused save sends nothing and is not silent; a later one and Enter save', early === 1 && stands === 1 && before === 4100 && (!under.same || under.off === 'true' && under.opacity === '0.5') && ready === null && saved === 4500 && entered === 4600,
           {under, early, stands, before, ready, saved, entered});
         return (under.same ? 'The button is dimmed, aria-disabled' : 'The button opened beside the spot') + '; MCP: ' + money(before) + ' after the early press, ' + money(saved) + ' after the later one, ' + money(entered) + ' after Enter';
+      });
+      await step(pn, at + 'With a finger: another fan raises a price just before "Buy" is tapped, so it is refused. Tap the same spot again: down while "Buy" is off, up just after it is back. Hold "Buy" while the page draws the next price, and hold the text below it while "Buy" moves there. The same on "Save changes" of "Edit listing", when the listing has changed over MCP; then tap it once more a moment later.',
+        'The tap that began before the page was ready buys and saves nothing. The later tap saves.', async () => {
+        const id = 'mkt-n1-finger-' + size.width, now = (await n.agent.call('turnrow.account.get')).version.virtual_now || START, touch = await pn.context().newCDPSession(pn);
+        const change = async (name, c) => n.world.apply({event_id: 'n1-finger-' + name, at: now, operation: 'market.update', payload: {changes: [c]}});
+        const down = (x, y) => touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]}), lift = () => touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        const middle = async s => {await pn.locator(s).evaluate(b => b.scrollIntoView({block: 'center'})); await pause(100); const b = await pn.locator(s).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2];};
+        const over = ([x, y], s) => pn.evaluate(([x, y, s]) => {const b = document.elementFromPoint(x, y)?.closest('button'); return !!b && b === document.querySelector(s) && !b.disabled;}, [x, y, s]);
+        // Taps `s`; the second tap goes down while the page is busy and lifts once `s`, moved to that spot, is on again.
+        const twice = async (s, on) => {
+          const spot = await middle(s); let wrote = false;
+          const slow = async r => {if (/\.(create|update)$/.test(r.request().postDataJSON()?.name)) wrote = true; else if (wrote) await pause(400); return r.fallback();};
+          await pn.route('**/api/call', slow); await down(...spot); await pause(40); await lift(); await pause(500);
+          const busy = await pn.getAttribute('#app', 'aria-busy'); await down(...spot);
+          await pn.waitForFunction(([s, on]) => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector(s)?.disabled === false && new RegExp(on).test(document.body.innerText), [s, on], {polling: 5, timeout: 20000});
+          await pn.evaluate(([x, y, s]) => {const b = document.querySelector(s), m = b.closest('dialog') || document.querySelector('#main'), r = b.getBoundingClientRect(); document.documentElement.style.overflowX = 'hidden'; m.style.translate = (x - r.left - r.width / 2) + 'px ' + (y - r.top - r.height / 2) + 'px';}, [...spot, s]);
+          const under = await over(spot, s); await lift(); await pause(600); await settled(pn); await pn.unroute('**/api/call', slow);
+          await pn.evaluate(() => {document.documentElement.style.overflowX = ''; for (const m of document.querySelectorAll('#main, dialog')) m.style.translate = '';});
+          return {busy, under};
+        };
+        await touch.send('Emulation.setTouchEmulationEnabled', {enabled: true});
+        await change('add-' + size.width, {op: 'add', listing_id: id, listing: {show_id: SJ, seller_label: 'Jonas K.', section_id: 'A', row: '20', seat_ids: ['A-20-1', 'A-20-2'], price_per_ticket_cents: 4000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: now}});
+        const had = (await bought()).length; await nav(pn, '#/explore'); await nav(pn, '#/show/' + SJ + '/1//' + id); await pause(1300);
+        await change('up-' + size.width, {op: 'reprice', listing_id: id, price_per_ticket_cents: 5000});
+        const buy = await twice('[data-action=buy]', 'Something changed since');
+        // A finger on Buy while the page itself draws the next price, and one on plain text that Buy then moves under.
+        let onNew = false, moved = false;
+        if (await pn.locator('[data-action=buy]').count()) {
+          await pause(1300); const held = await middle('[data-action=buy]'), dear = await pn.innerText('[data-action=buy]'); await down(...held);
+          await change('up-again-' + size.width, {op: 'reprice', listing_id: id, price_per_ticket_cents: 5100});
+          await pn.waitForFunction(t => {const b = document.querySelector('[data-action=buy]'); return b && !b.disabled && b.innerText !== t;}, dear, {polling: 20, timeout: 20000}); await settled(pn);
+          onNew = await over(held, '[data-action=buy]'); await lift(); await pause(600); await settled(pn); await pause(1300);
+          const text = await middle('.tr-guarantee'), onText = await pn.evaluate(([x, y]) => !document.elementFromPoint(x, y).closest('button, a, label, input'), text); await down(...text);
+          await pn.evaluate(([x, y]) => {const b = document.querySelector('[data-action=buy]'), r = b.getBoundingClientRect(); document.querySelector('#main').style.translate = (x - r.left - r.width / 2) + 'px ' + (y - r.top - r.height / 2) + 'px';}, text);
+          moved = onText && await over(text, '[data-action=buy]'); await lift(); await pause(600); await settled(pn); await pn.evaluate(() => {document.querySelector('#main').style.translate = '';});
+        }
+        const has = (await bought()).length, asked = (await pn.locator('[data-action=buy]').allInnerTexts()).join().trim() || 'nothing: Buy is gone';
+        const submit = 'dialog [data-action=dialog-submit]', was = await listingNow(); await anew('listings'); await editOpen('49'); await pause(1300);
+        await n.write('turnrow.listings.update', {id: mine.listing_id, patch: {split_rule: was.split_rule === 'any' ? 'all_together' : 'any'}});
+        const save = await twice(submit, 'Something changed elsewhere'), early = (await listingNow()).price_per_ticket_cents; await pause(1300);
+        if (await pn.locator('dialog[open]').count()) {await down(...await middle(submit)); await pause(40); await lift(); await says(/^Listing updated/); await settled(pn);}
+        const later = (await listingNow()).price_per_ticket_cents;
+        await n.write('turnrow.listings.update', {id: mine.listing_id, patch: {price_per_ticket_cents: was.price_per_ticket_cents, split_rule: was.split_rule}});
+        await touch.send('Emulation.setTouchEmulationEnabled', {enabled: false}); await touch.detach();
+        await nav(pn, '#/explore'); await change('gone-' + size.width, {op: 'remove', listing_id: id});
+        check(tag + 'a tap that began before the page was ready does nothing', [buy, save].every(t => t.busy === 'true' && t.under) && onNew && moved && has === had && early === was.price_per_ticket_cents && later === 4900, {buy, save, onNew, moved, had, has, asked, early, later});
+        return 'The page asks "' + asked + '"; MCP: ' + has + ' purchases, as before; the listing at ' + money(early) + ', then ' + money(later);
       });
       await step(pn, at + 'In "Edit listing" save €47.00; two answers are lost. Wait until the dialog says that it was saved after all, having typed €48.00 meanwhile, and click "Save changes" once.',
         'The dialog keeps €48.00 and says that it is not saved yet; one click saves it. Nobody else is named for the change.', async () => {
