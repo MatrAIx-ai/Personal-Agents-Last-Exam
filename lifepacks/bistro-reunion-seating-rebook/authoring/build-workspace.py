@@ -143,7 +143,8 @@ mail('pavilion', 'alder', '2026-11-04', 'Garden Pavilion confirmed • #AS-7740'
 mail('pear', 'bakery', '2026-11-10', 'Paid receipt #BK-1110 • autumn pear galette',
      'Confirming I paid the full $66 from our studio reunion pool today for the Nov 21 galette. Please keep the receipt under Sonia Alverez.', 'sent')
 event('evt-reunion', '2026-11-21', '18:00', '20:00', 'Studio reunion for six #AS-7740', 'Alder & Salt Bistro, Garden Pavilion')
-event('evt-choir', '2026-11-18', '18:00', '20:00', 'Wednesday choir rehearsal', 'Parish hall')
+# Match the recurring slot in the choir schedule and protect the occurrence in the task week.
+event('evt-choir', '2026-11-18', '19:00', '21:00', 'Wednesday choir rehearsal', 'Trinity Parish Hall')
 event('evt-client', '2026-11-20', '12:00', '13:30', 'Client walkthrough', 'Canal Street')
 for i, title in enumerate(['Review field sheets', 'Acoustics test', 'Choir materials pickup', 'Pick up meter', 'Morning site inspection']):
     event('evt-week-'+str(i), f'2026-11-{16+i}', '09:45', '11:15', title, 'Boston')
@@ -185,6 +186,9 @@ threads = {
     'luis': ('pottery fair', 'kiln tour', 'glaze samples'),
     'jo': ('alto rehearsal', 'music folders', 'choir room'),
 }
+# Authored archive recovered from the contributor's smoke branch (ab0c2c8e).
+archive = json.loads((PACKAGE/'authoring/archive.json').read_text())
+assert len(archive) == counts['files']
 for j, (_, app, i) in enumerate(schedule):
     day = start + timedelta(days=round(j*(end-start).days/(len(schedule)-1)))
     project = projects[i % len(projects)]
@@ -192,33 +196,60 @@ for j, (_, app, i) in enumerate(schedule):
     key = f'{app}-{i:03}'
     room = f'{1+i%4}{(i*7)%30:02}'
     if app == 'calendar':
+        if day.weekday() == 2:
+            event(key, day, '19:00', '21:00', 'Choir rehearsal', 'Trinity Parish Hall')
+            continue
+        if day.weekday() >= 5:
+            event(key, day, '10:00', '11:30', ['Choir section practice', 'River walk with Maya',
+                  'Condo garden shift', 'Alumni sketch group', 'Library returns'][i % 5],
+                  ['Trinity Parish Hall', 'Esplanade', 'Courtyard', 'Back Bay', 'BPL'][i % 5])
+            continue
         event(key, day, '13:00', '14:00', f'{project} • {item} review', f'Room {room}')
     elif app == 'mail':
-        if i % 5 == 0:
+        if i % 7 == 0:
+            mail(key, 'jo', day, f'Wednesday folder • {day:%b %d}',
+                 f'Bring the {["red", "black", "blue"][i%3]} score and mark the pickup in bar {14+i}. '
+                 f'We have the hall from 7 to 9. {["Altos first.", "Use the side door.", "Piano is being tuned before us.", "Leave chairs stacked in fours."][i%4]}', 'archive')
+        elif i % 5 == 0:
             mail(key, 'omar', day, f'Condo maintenance • {day:%B %Y}',
                  f'Access to the utility closet on level {1+i%4} is scheduled for {day+timedelta(days=4)}. Please label any boxes before then.', 'archive')
         else:
-            mail(key, 'nia', day, f'{project} / {item}',
-                 f'Sonia, the latest drawings include room {room}. Please use revision {1+i//12} for the {item} check. I left a copy in the project folder. — Nia',
+            request = [
+                f'Use revision {1+i//12} for the {item} check in room {room}. The old drawing is still on the wall.',
+                f'Facilities can unlock room {room} after 11. Can you bring a spare meter for the {item} check?',
+                f'I sent the client our {item} notes. They asked for a photo from the rear corner of {room}.',
+                f'Please file the {item} readings under {project}, room {room}. I will send the floor plan separately.',
+                f'We need a second {item} reading in {room} after the contractor finishes. Could you flag it for Friday?',
+                f'Room {room} is occupied this afternoon. Please leave the {item} report at reception instead.',
+                f'Thanks for checking {item} in {room}. I included your markups in the permit set.',
+            ][(i+i//12) % 7]
+            mail(key, 'nia', day, f'{project} / {item}', request,
                  'inbox' if i % 3 == 1 else 'archive')
     elif app == 'notes':
-        note(key, day, f'{project} field observations',
-             f'Room {room}, {item}. Check the reading with all doors closed before issuing revision {1+i//12}.', 'fieldwork')
+        action = ['Check the reading with all doors closed', 'Photograph the return grille',
+                  'Ask for an empty-room baseline', 'Send the revised plan to Nia',
+                  'Compare the front row and rear aisle', 'Keep the meter clear of the partition',
+                  'Allow twenty minutes for equipment setup'][i % 7]
+        note(key, day, f'{project} field observations', f'Room {room}, {item}. {action}.', 'fieldwork')
     elif app == 'files':
-        if i % 4 == 0:
-            device = ['washer', 'oven', 'air_filter', 'kettle', 'thermostat', 'fan'][i//4 % 6]
-            document('Personal', day, f'{day:%Y%m%d}_{device}_service',
-                     f'Unit 3B • {day} • {device} inspection. Service receipt MA-{1000+i}. Parts covered for twelve months.')
-        else:
-            document('Project Reports', day, f'{day:%Y%m%d}_{project.lower().replace(" ", "_")}',
-                     f'{project} — {day}\nRoom {room}: {item}. Measured background level {32+i%18} dBA with doors shut. Check again after fit-out.')
+        spec = archive[i]
+        document(spec['folder'], spec['day'], spec['name'],
+                 f"{spec['heading']}\n{spec['day']}\n\n{spec['body']}")
     elif app == 'messages':
         who = list(threads)[i % 6]
-        topic = threads[who][i//6 % 3]
-        phrase = ['Do you still have the notes for the {}?', 'I can bring the {} materials over on Sunday.',
-                  'Thanks for the {} update. I saved a copy.', 'Could we talk about the {} after lunch?',
-                  'Just sent you my latest edits for the {}.'][i//6 % 5]
-        message(key, who, day, phrase.format(topic), outgoing=i//6 % 2 == 1)
+        turn = i // 6
+        topic = threads[who][(turn//2) % 3]
+        exchanges = [
+            ('Can I bring the {} notes next time?', 'Please do. I have a clean folder for the {}.'),
+            ('Did the {} file come through?', 'Yes, thanks! I put the {} in my weekend pile.'),
+            ('I have two extra copies of the {} handout.', 'Can you save a copy of the {} for me?'),
+            ('Any chance you still have that {} photo?', 'Found the {} photo on my old phone. I’ll send a print.'),
+            ('The {} discussion has moved to the library.', 'The library works. I’ll bring my {} notes.'),
+            ('Would the {} work for a ten-minute talk?', 'Yes, especially with a quick demo of the {}.'),
+            ('Do you want the {} materials back?', 'Keep the {} materials for the next group.'),
+            ('I found your pencil in the {} folder.', 'Thanks for keeping it with the {}.'),
+        ]
+        message(key, who, day, exchanges[turn//2][turn%2].format(topic), outgoing=turn%2 == 1)
     else:
         record('tasks', key, day, title=f'File {project} measurements', description=f'Attach room {room} {item} log.',
                list='Studio', assignee_person_id=OWNER, due_at=stamp(day, '17:00'), priority=1,
