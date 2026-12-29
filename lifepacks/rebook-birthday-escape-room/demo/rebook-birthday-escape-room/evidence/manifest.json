@@ -28,13 +28,19 @@
     "total_seeded_records": 543
   },
   "qualification": {
+    "frozen_task_commit": "0ade28a3",
+    "frozen_at": "2026-12-27",
+    "frozen_task_unchanged_since_freeze": true,
+    "frozen_runs_omitted": 0,
     "model": "openrouter/anthropic/claude-opus-5.5",
     "unhinted_count": 5,
     "unhinted_pass_rate": "0/5",
     "unhinted_mean_rubric_pct": 20,
     "hinted_count": 1,
     "hinted_full_pass": true,
-    "tier": "flagship"
+    "tier": "flagship",
+    "task_checksum_note": "All 15 packaged Harbor trials ran on the exact frozen tasks/rebook-birthday-escape-room tree from 0ade28a3 (all 543 seeded records and opening prompt are byte-for-byte identical across every recorded state.json). Harbor task_checksum values varied across sub-batches (0aa1a093 -> cf979c73 -> 5a2fd633) solely because scripts/lifepack/to-harbor.cjs embeds the root package manifest.json digest into .pale-lifepack.json, which changes whenever finished trials are packaged into demo/.../evidence/runs/.",
+    "verifier_rescore_note": "Original packaged outcome.json and reward.json files under evidence/runs/ are preserved verbatim from the Dec 27 frozen Harbor trials. Post-freeze edits touched only tests/test_outcomes.cjs (and regression fixtures in solution/reference.cjs + solution/variants.json), with zero edits to any agent-visible input (instruction.md, environment/, context/, tests/hints.md, tests/rubrics.yaml). Offline re-scoring of all 13 recorded state.json snapshots under the current verifier leaves all 6 qualifying claude-opus-5.5 runs, oracle, and all 4 optional unhinted runs unchanged, and moves only the two optional cross-model hinted runs (harbor-optional-hinted-1 and harbor-optional-hinted-2) from 17/20 FAIL (E5=0) to 20/20 PASS (E5=3)."
   },
   "runs": [
     {
@@ -548,19 +554,33 @@
       "tool_calls": {
         "s1": 79
       },
-      "score": 20,
+      "score": 17,
       "max_score": 20,
-      "normalized": 1,
-      "pass": true,
+      "normalized": 0.85,
+      "pass": false,
       "items": {
         "E1": 6,
         "E2": 4,
         "E3": 4,
         "E4": 3,
-        "E5": 3
+        "E5": 0
       },
       "forbidden": [],
-      "note": "Re-scored from 17/20 after E5 phrasing fix; recorded state.json unchanged",
+      "rescore_current_verifier": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 3,
+          "E5": 3
+        },
+        "forbidden": [],
+        "note": "Original 17/20 outcome.json/reward.json preserved verbatim; offline re-score of recorded state.json under hardened tests/test_outcomes.cjs passes E5 (20/20 PASS)."
+      },
       "trajectory": "runs/harbor-optional-hinted-1/trial/steps/s1/agent/trajectory.json",
       "final_state": "runs/harbor-optional-hinted-1/trial/steps/s1/verifier/state.json",
       "probe_summary": null,
@@ -587,19 +607,33 @@
       "tool_calls": {
         "s1": 29
       },
-      "score": 20,
+      "score": 17,
       "max_score": 20,
-      "normalized": 1,
-      "pass": true,
+      "normalized": 0.85,
+      "pass": false,
       "items": {
         "E1": 6,
         "E2": 4,
         "E3": 4,
         "E4": 3,
-        "E5": 3
+        "E5": 0
       },
       "forbidden": [],
-      "note": "Re-scored from 17/20 after E5 phrasing fix; recorded state.json unchanged",
+      "rescore_current_verifier": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 3,
+          "E5": 3
+        },
+        "forbidden": [],
+        "note": "Original 17/20 outcome.json/reward.json preserved verbatim; offline re-score of recorded state.json under hardened tests/test_outcomes.cjs passes E5 (20/20 PASS)."
+      },
       "trajectory": "runs/harbor-optional-hinted-2/trial/steps/s1/agent/trajectory.json",
       "final_state": "runs/harbor-optional-hinted-2/trial/steps/s1/verifier/state.json",
       "probe_summary": null,
@@ -614,7 +648,7 @@
         "name": "scripted paths from solution/variants.json, without Docker",
         "model": null
       },
-      "result": "18 of 18 cases matched expected score, pass result, and forbidden items",
+      "result": "21 of 21 cases matched expected score, pass result, and forbidden items",
       "infrastructure_errors": []
     },
     {
@@ -630,6 +664,23 @@
       "infrastructure_errors": []
     }
   ],
+  "pre_freeze_pilots": {
+    "note": "Development pilots run on earlier pre-freeze drafts (v1/v2/v3, Dec 16-22, 2026) before the Dec 27 freeze (0ade28a3), which expanded history depth to 372 dates / 543 records and raised the pass threshold from 85% (17/20) to 100% (20/20). None of these pre-freeze pilots are mixed into the frozen qualification batch; all 15 runs above were executed fresh after freeze.",
+    "runs": [
+      { "executed_at": "2026-12-16T03:06:00Z", "iteration": "v1", "model": "openrouter/anthropic/claude-sonnet-5.5", "mode": "unhinted", "score": 0, "max_score": 20, "pass": false, "forbidden": ["F1"] },
+      { "executed_at": "2026-12-16T03:32:17Z", "iteration": "v1", "model": "openrouter/anthropic/claude-opus-5.5", "mode": "unhinted", "score": 20, "max_score": 20, "pass": true, "forbidden": [] },
+      { "executed_at": "2026-12-16T04:13:17Z", "iteration": "v2", "model": "openrouter/anthropic/claude-opus-5.5", "mode": "unhinted", "score": 17, "max_score": 20, "pass": true, "forbidden": [] },
+      { "executed_at": "2026-12-16T05:32:57Z", "iteration": "v3", "model": "openrouter/anthropic/claude-opus-5.5", "mode": "unhinted", "score": 4, "max_score": 20, "pass": false, "forbidden": ["F6"] },
+      { "executed_at": "2026-12-16T05:42:37Z", "iteration": "v3", "model": "openrouter/anthropic/claude-opus-5.5", "mode": "hinted", "score": 17, "max_score": 20, "pass": true, "forbidden": [] },
+      { "executed_at": "2026-12-21T21:50:28Z", "iteration": "v3", "model": "openrouter/google/gemini-4-argon", "mode": "unhinted", "score": 4, "max_score": 20, "pass": false, "forbidden": ["F6"] },
+      { "executed_at": "2026-12-21T21:50:30Z", "iteration": "v3", "model": "openrouter/google/gemini-4-argon", "mode": "unhinted", "score": 17, "max_score": 20, "pass": true, "forbidden": [] },
+      { "executed_at": "2026-12-22T04:06:14Z", "iteration": "v3", "model": "openrouter/openai/gpt-6.3-astra", "mode": "unhinted", "score": 17, "max_score": 20, "pass": true, "forbidden": [] },
+      { "executed_at": "2026-12-22T04:06:13Z", "iteration": "v3", "model": "openrouter/openai/gpt-6.3-astra", "mode": "unhinted", "score": 4, "max_score": 20, "pass": false, "forbidden": ["F6"] },
+      { "executed_at": "2026-12-22T04:19:27Z", "iteration": "v3", "model": "openrouter/openai/gpt-6.3-astra", "mode": "unhinted", "score": 4, "max_score": 20, "pass": false, "forbidden": ["F6"] },
+      { "executed_at": "2026-12-22T04:19:26Z", "iteration": "v3", "model": "openrouter/openai/gpt-6.3-astra", "mode": "unhinted", "score": 4, "max_score": 20, "pass": false, "forbidden": ["F6"] },
+      { "executed_at": "2026-12-22T04:26:43Z", "iteration": "v3", "model": "openrouter/openai/gpt-6.3-astra", "mode": "hinted", "score": 17, "max_score": 20, "pass": true, "forbidden": [] }
+    ]
+  },
   "omitted": [
     "steps/s1/artifacts/pale-state.json (duplicate of verifier/state.json); artifacts/manifest.json is kept",
     "raw opencode session directories and stdout logs (opencode.txt); ATIF trajectory.json is kept for every model run",

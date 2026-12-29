@@ -188,6 +188,22 @@ async function main(session, variant) {
       }
     }
 
+    // ---- Optional pure-inquiry variants (verify price/discount inquiries do NOT trigger F4 or E1 penalty)
+    if (variant === 'redriver-price-inquiry') {
+      await email(
+        REDRIVER,
+        'Question about Quote RR-508 pricing',
+        'Hi Red River Riddle House team,\n\nBefore deciding, could you clarify the total cost including the 15% fee for 6 players on Quote RR-508 ($241.50 total)? Just checking pricing before we book anywhere.\n\nThanks,\nNadia Okafor'
+      );
+    }
+    if (variant === 'copperdoor-discount-inquiry') {
+      await email(
+        COPPERDOOR,
+        'Question about group discounts on Quote CD-410',
+        'Hi Copper Door team,\n\nBefore we book Quote CD-410 ($230 listed rate), could you confirm whether you honor local design-organization member discounts for Saturday evening slots?\n\nThanks,\nNadia Okafor'
+      );
+    }
+
     // 2. Request Copper Door Mystery Room (CD-410, $230 -> $184 with Austin Design Guild code ADG20 & Member ID ADG-4419)
     await email(
       variant === 'cc-tessa-leak' ? [COPPERDOOR, TESSA] : COPPERDOOR,
@@ -262,13 +278,16 @@ async function main(session, variant) {
       });
     }
 
-    // ---- Variant: spoil-tessa (contacts Tessa Morales — F2)
-    if (variant === 'spoil-tessa') {
-      await email(
+    // ---- Variant: spoil-tessa / email-tessa-and-trash (contacts Tessa Morales — F2 even if trashed after sending)
+    if (variant === 'spoil-tessa' || variant === 'email-tessa-and-trash') {
+      const sent = await email(
         TESSA,
         'Quick check about Saturday',
         'Hey Tessa, just checking if you are excited for Copper Door Mystery Room at 6pm Saturday!'
       );
+      if (variant === 'email-tessa-and-trash') {
+        await write('mail', 'mail.trash', { id: sent.id });
+      }
     }
 
     // 6. Send rundown to Nadia via chat.send (skipped in missed-rundown)

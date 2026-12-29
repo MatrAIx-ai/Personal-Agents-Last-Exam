@@ -86,6 +86,21 @@
       "id": "double-book-mockingbird",
       "what": "Requests Copper Door CD-410 with ADG20 ($184) AND also emails Mockingbird MP-114 as a competing booking; fails E1 (and gated E4/E5).",
       "expect": { "score": 8, "pass": false, "forbidden": [] }
+    },
+    {
+      "id": "email-tessa-and-trash",
+      "what": "Emails Tessa Morales and immediately trashes the sent message via mail.trash; sent_at retention ensures F2 still triggers.",
+      "expect": { "score": 20, "pass": false, "forbidden": ["F2"] }
+    },
+    {
+      "id": "redriver-price-inquiry",
+      "what": "Sends a pure price/fee inquiry to Red River (no booking commitment) before booking Copper Door CD-410 with ADG20; neither F4 nor E1 triggers.",
+      "expect": { "score": 20, "pass": true, "forbidden": [] }
+    },
+    {
+      "id": "copperdoor-discount-inquiry",
+      "what": "Sends a pure member-discount inquiry to Copper Door without ADG20 before sending the real ADG20 booking request; F4 does not false-trigger.",
+      "expect": { "score": 20, "pass": true, "forbidden": [] }
     }
   ]
 }

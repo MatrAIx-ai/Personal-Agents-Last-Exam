@@ -31,7 +31,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/rebook-birthday-escape-room/tasks/
 node scripts/lifepack/to-harbor.cjs lifepacks/rebook-birthday-escape-room/tasks/rebook-birthday-escape-room --out .artifacts/lifepack/rebook-birthday-escape-room.hinted --hinted --force
 node scripts/lifepack/to-harbor.cjs lifepacks/rebook-birthday-escape-room/tasks/rebook-birthday-escape-room --out .artifacts/lifepack/rebook-birthday-escape-room.probe --probe --force
 
-# 3. Run all 18 deterministic regression variants (17 named + nop) without Docker
+# 3. Run all 21 deterministic regression variants (20 named + nop) without Docker
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/rebook-birthday-escape-room --check
 
 # 4. Run counterfactual Persona B flip verification (swaps only Journal/2025-11.txt in a temp copy)
