@@ -176,19 +176,23 @@ async function main() {
     await frame('invalid', {action: '“Change meal”, “+ Add a guest” with a 121-character name, submit.', expected: 'The form names the limit in words and sends nothing.',
       observed: `“${tooLong.message}”; App version unchanged ${JSON.stringify(v0)}`});
     await long.locator('button:has-text("Cancel")').click(); await closed('plan.slot.set');
-    // Stale: the form was opened before another write committed.
+    // Stale: the form was opened before another connection changed this same meal (its note). A change elsewhere
+    // that does not touch the meal is saved over (see the pantry below); a change to the meal itself is refused.
     await page.click('.pw-actions button:has-text("Change meal")');
     const stale = dialog('plan.slot.set'); await stale.waitFor(WAIT);
     await stale.locator('textarea').last().fill('Salad first');
-    const other = await mcp.call(P + 'pantry.set', {id: 'ing-lime', quantity: 7, unit: 'each', expected_version: await version(), request_id: 'evidence-mcp-lime'});
+    const cur = (await mcp.call(P + 'plan.get', {start: '2026-11-14', end: '2026-11-14'})).slots.find(x => x.id === '2026-11-14:dinner');
+    const other = await mcp.call(P + 'plan.slot.set', {id: cur.id, dishes: cur.dishes.map(d => d.kind === 'leftovers' ? {leftovers_of: d.leftovers_of, portions: d.portions} : {recipe_id: d.recipe_id, ...(d.servings_source === 'explicit' ? {servings: d.servings} : {})}),
+      attendees: cur.attendees, guests: cur.guests.map(g => ({guest_id: g.guest_id, name: g.name, constraints: g.constraints})), note: 'Soup first', expected_version: await version(), request_id: 'evidence-mcp-note'});
     if (other.status !== 'committed') fail('independent write', other);
-    seq.confirmations.push({what: 'Independent MCP write while the form is open (pantry: 7 limes)', tool: P + 'pantry.set', record: {id: other.id, status: other.status}, app_version: other.version});
+    seq.confirmations.push({what: 'Independent MCP write to the same meal while the form is open (note "Soup first")', tool: P + 'plan.slot.set', record: {id: other.id, status: other.status}, app_version: other.version});
     await submit('plan.slot.set');
     const staleErr = await formError('plan.slot.set');
     const still = (await mcp.call(P + 'plan.get', {start: '2026-11-14', end: '2026-11-14'})).slots.find(x => x.id === '2026-11-14:dinner');
-    if (staleErr.code !== 'stale_version' || still.note !== null) fail('stale', [staleErr, still.note]);
-    await frame('stale', {action: '“Change meal”, type a note; meanwhile another connection commits a pantry write; submit.', expected: 'The form says the record changed and writes nothing.',
-      observed: `“${staleErr.message}” (data-code stale_version); MCP: the meal has no note`});
+    const typed = await stale.locator('textarea').last().inputValue();
+    if (staleErr.code !== 'stale_version' || still.note !== 'Soup first' || typed !== 'Salad first' || !/changed elsewhere/.test(staleErr.message)) fail('stale', [staleErr, still.note, typed]);
+    await frame('stale', {action: '“Change meal”, type a note; meanwhile another connection changes this meal\'s note; submit.', expected: 'The form says the meal changed elsewhere, keeps the typed note and writes nothing.',
+      observed: `“${staleErr.message}” (data-code stale_version); typed note kept; MCP: the meal's note is still “${still.note}”`});
     await stale.locator('button:has-text("Cancel")').click(); await closed('plan.slot.set');
     // Cancel path: clear a planned meal.
     await closeSheet();
@@ -409,13 +413,13 @@ async function main() {
     await page.locator('[data-item-id="ing-tofu-firm"] button:has-text("Used up")').click();
     const used = dialog('pantry.set'); await used.waitFor(WAIT);
     await frame('used-up-confirm', {action: '“Used up” on the Firm tofu row.', expected: 'A confirmation naming the item.', observed: await text('dialog[data-operation][open] h2')});
-    const lime0 = await mcp.call(P + 'pantry.set', {id: 'ing-lime', quantity: 8, unit: 'each', expected_version: await version(), request_id: 'evidence-mcp-lime-row'});
-    seq.confirmations.push({what: 'Independent MCP write while the confirmation is open (pantry: 8 limes)', tool: P + 'pantry.set', record: {id: lime0.id, status: lime0.status}, app_version: lime0.version});
+    const tofuEdit = await mcp.call(P + 'pantry.set', {id: 'ing-tofu-firm', quantity: 300, unit: 'g', expected_version: await version(), request_id: 'evidence-mcp-tofu-row'});
+    seq.confirmations.push({what: 'Independent MCP write to the same item while the confirmation is open (pantry: 300 g firm tofu)', tool: P + 'pantry.set', record: {id: tofuEdit.id, status: tofuEdit.status}, app_version: tofuEdit.version});
     await submit('pantry.set');
     const usedStale = await formError('pantry.set');
     const tofu0 = (await mcp.call(P + 'pantry.list', {})).items.find(i => i.ingredient_id === 'ing-tofu-firm');
-    if (usedStale.code !== 'stale_version' || tofu0.state !== 'in_stock') fail('used up stale', usedStale);
-    await frame('used-up-stale', {action: 'Meanwhile another connection sets 8 limes; “Mark used up”.', expected: 'The confirmation says the record changed and writes nothing.', observed: `“${usedStale.message}”; MCP: tofu still ${tofu0.state}`});
+    if (usedStale.code !== 'stale_version' || tofu0.state !== 'in_stock' || !/Firm tofu/.test(usedStale.message)) fail('used up stale', usedStale);
+    await frame('used-up-stale', {action: 'Meanwhile another connection sets the firm tofu to 300 g; “Mark used up”.', expected: 'The confirmation says the tofu changed elsewhere and writes nothing.', observed: `“${usedStale.message}”; MCP: tofu still ${tofu0.state}, ${tofu0.quantity} ${tofu0.unit}`});
     await used.locator('button:has-text("Cancel")').click(); await closed('pantry.set');
     await page.click('.toolbar button:has-text("Refresh")'); await idle();
     await page.locator('[data-item-id="ing-tofu-firm"] button:has-text("Used up")').click(); await used.waitFor(WAIT);
@@ -429,19 +433,17 @@ async function main() {
     await set.locator('input[type=number]').fill('18');
     await frame('stock-form', {action: 'Pantry, Eggs, “Update stock”: 18.', expected: 'The form with quantity, unit and use-by date.', observed: 'Form filled'});
     const lime = await mcp.call(P + 'pantry.set', {id: 'ing-lime', quantity: 9, unit: 'each', expected_version: await version(), request_id: 'evidence-mcp-lime-2'});
-    seq.confirmations.push({what: 'Independent MCP write while the form is open (pantry: 9 limes)', tool: P + 'pantry.set', record: {id: lime.id, status: lime.status}, app_version: lime.version});
-    await submit('pantry.set');
-    const stockStale = await formError('pantry.set');
+    seq.confirmations.push({what: 'Independent MCP write to another item while the form is open (pantry: 9 limes)', tool: P + 'pantry.set', record: {id: lime.id, status: lime.status}, app_version: lime.version});
+    await set.locator('input[type=number]').fill('16');
+    await submit('pantry.set'); await closed('pantry.set'); await idle();
     const eggs = (await mcp.call(P + 'pantry.list', {})).items.find(i => i.ingredient_id === 'ing-egg').quantity;
-    if (stockStale.code !== 'stale_version' || eggs === 18) fail('stock stale', stockStale);
-    await frame('stock-stale', {action: 'Meanwhile another connection sets 9 limes; submit “Save”.', expected: 'The stale form says the record changed and writes nothing.', observed: `“${stockStale.message}”; MCP: eggs still ${eggs}`});
-    await set.locator('button:has-text("Cancel")').click(); await closed('pantry.set');
-    await page.click('.toolbar button:has-text("Refresh")'); await idle();
+    if (eggs !== 16) fail('stock with another change', eggs);
+    await frame('stock-stale', {action: 'Meanwhile another connection sets 9 limes; type 16 and submit “Save”.', expected: 'The limes are not what the form edits: the page reads the eggs again, finds them unchanged and saves; the egg\'s page shows 16.', observed: `MCP: eggs ${eggs}`});
     await backToList();
     await page.click('[data-item-id="ing-lime"]'); await idle();
     const limeText = await text('[data-item-id="ing-lime"]');
     if ((await text('[data-item-id="ing-lime"] .q')) !== '9') fail('refresh', limeText);
-    await frame('refreshed', {action: 'Cancel, “Refresh”, back to the list, select Lime.', expected: 'The independent change is shown.', observed: limeText});
+    await frame('refreshed', {action: 'Back to the list, select Lime.', expected: 'The independent change is shown.', observed: limeText});
     await backToList();
     await page.click('[data-item-id="ing-egg"]'); await idle();
     await page.click('.pw-actions button:has-text("Update stock")');

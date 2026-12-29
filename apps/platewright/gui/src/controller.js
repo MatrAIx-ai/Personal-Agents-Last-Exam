@@ -39,7 +39,9 @@ body[data-app=platewright] .pw-free{overflow-wrap:break-word}
 body[data-pw-view] .collection-head{display:none}
 body[data-app=platewright] .detail-actions{display:none}
 body[data-app=platewright] #status{display:none}
-body[data-app=platewright] #status.pw-show,body[data-app=platewright] #status[data-error=true]{display:block;height:auto;min-height:0;margin:12px 36px 0;padding:12px 16px;border-radius:4px;font-size:14px;font-weight:500;background:#e5f3e8;color:#1e5b31;border-left:4px solid var(--ok)}
+/* The status is a snackbar at the foot of the window, as Mealie's notices: it moves nothing, so a second press lands
+   where the first did, and presses go through it (it is text only), so it never stands in front of a control. */
+body[data-app=platewright] #status.pw-show,body[data-app=platewright] #status[data-error=true]{display:block;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;pointer-events:none;width:max-content;max-width:min(640px,calc(100vw - 32px));height:auto;min-height:0;margin:0;padding:12px 16px;border-radius:4px;font-size:14px;font-weight:500;background:#e5f3e8;color:#1e5b31;border-left:4px solid var(--ok);box-shadow:0 3px 5px -1px #0003,0 6px 10px #00000024}
 body[data-app=platewright] #status[data-error=true]{background:#fdecea;color:#9b2a24;border-left-color:var(--bad)}
 /* App bar */
 body[data-app=platewright] .app-shell{grid-template-columns:256px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -139,6 +141,7 @@ body[data-app=platewright] .tags{display:flex;gap:4px;flex-wrap:wrap;margin:10px
 .pw-thumb.card{width:100%;height:200px;border-radius:4px 4px 0 0}
 .pw-thumb.m{width:125px;height:150px;border-radius:4px 0 0 4px}
 .pw-thumb.hero{width:100%;height:400px;border-radius:0}
+.pw-thumb.hero.native{background:#f1ede6}.pw-thumb.hero.native img{position:static;width:auto;height:auto;max-width:min(100%,360px);max-height:min(100%,360px);object-fit:contain}
 .pw-avatar{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#dcefe4;color:#1e5b31;font-size:15px;font-weight:600}
 .pw-avatar.other{background:#eeeeee;color:#616161}
 .pw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -461,7 +464,6 @@ dialog[data-operation="platewright.plan.slot.mark"]{max-width:720px!important}
  body.pw-drawer-open[data-app=platewright] .sidebar{transform:none}
  body.pw-drawer-open .pw-scrim{display:block;position:fixed;inset:48px 0 0 0;z-index:35;background:#21212166}
  body[data-app=platewright].pw-rail-hidden .sidebar{display:flex}
- #status.pw-show,#status[data-error=true]{margin:12px 16px 0!important}
  .pw-pane,.pw-page,.pw-recipe,.pw-formpage{padding:16px 16px 32px}
  .pw-title{padding:8px 0 16px}.pw-title .disc{width:64px;height:64px;font-size:30px}.pw-title .pw-illus{width:192px;height:120px}
  .pw-rgrid{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -545,7 +547,7 @@ function toggleDrawer(){
  else{const hidden=document.body.classList.toggle('pw-rail-hidden');document.querySelector('.pw-burger')?.setAttribute('aria-expanded',String(!hidden));}
 }
 // Choosing a drawer item opens that view as it starts: its list, the current week, no record open.
-function leaveForNav(){recipeOpen=false;routeEdit=false;shopOpen=false;weekStart=null;pastOpen=false;for(const k of Object.keys(focus))focus[k]=null;closeMenu();setDrawer(false);}
+function leaveForNav(){moves++;recipeOpen=false;routeEdit=false;shopOpen=false;weekStart=null;pastOpen=false;for(const k of Object.keys(focus))focus[k]=null;closeMenu();setDrawer(false);}
 let menuOpen=false;
 const closeMenu=()=>{menuOpen=false;document.querySelector('.pw-menu')?.remove();document.querySelector('.pw-create>button')?.setAttribute('aria-expanded','false');};
 function createItems(){
@@ -605,29 +607,150 @@ function watchStatus(){
 }
 const announce=text=>{const s=document.getElementById('status');if(s){delete s.dataset.error;s.textContent=text;}};
 const memberName=id=>memberNames.get(id)||'A household member';
-const button=(label,onclick,extra={})=>el('button',{type:'button',onclick:e=>{e.stopPropagation();Promise.resolve(onclick(e)).catch(err=>UI.error(err));},...extra},label);
+// A button whose action is still running (an opener reading what its dialog shows, a view being read) ignores
+// further presses, so a double click or a double tap opens one dialog and runs one action. A write that
+// must count every press (the servings steps, the ticks) returns at once and queues its write instead.
+const button=(label,onclick,extra={})=>{const b=el('button',{type:'button',onclick:e=>{e.stopPropagation();if(b.dataset.pwRunning)return;
+ let r;try{r=onclick(e);}catch(err){UI.error(err);return;}
+ if(r&&typeof r.then==='function'){b.dataset.pwRunning='1';r.catch(err=>UI.error(err)).finally(()=>{delete b.dataset.pwRunning;});}},...extra},label);return b;};
+// Opening a dialog after a read: the person may have moved on meanwhile (another view, another address). Every
+// move adds one to the generation; an opener that started in an earlier generation does not open.
+let moves=0;
+const moved=since=>since!==moves;
+
+// ---- Writes -------------------------------------------------------------------------------------------------
+// Every write of the page goes through write(): one at a time, in the order the person pressed (a press made
+// while another write runs waits for it, none is lost), with "Saving…" in the status line while it runs. An
+// error stays on screen until the last queued write is done: a later success never replaces it.
+// A refusal for a stale version means the household changed after this page last read it, often in something
+// the write does not touch (another member's need, the pantry while a meal is planned). The page then reads
+// the record the write changes: if it is as the page showed it, the write is sent again with the version of
+// that read; if it changed, nothing is saved and the message says what changed (a form keeps what was typed).
+let writeQueue=Promise.resolve(),writesWaiting=0,batchError=null;
+const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+function write(tool,args,{before,success,silent,settle}={}){
+ if(!writesWaiting)batchError=null;
+ writesWaiting++;
+ let settled=false;const done=()=>{if(!settled){settled=true;settle?.();}};
+ const job=writeQueue.then(async()=>{
+  if(!batchError)announce('Saving…');
+  try{
+   const a=typeof args==='function'?args():args;
+   if(a==null){done();if(!batchError&&writesWaiting===1)announce('All changes saved');return null;}
+   const b=before===undefined?pageRecord(tool,a):typeof before==='function'?before():before;
+   const result=await sendWrite(tool,a,b,done);
+   if(batchError)UI.error(batchError);else if(success)announce(typeof success==='function'?success(result):success);
+   return result;
+  }catch(e){done();if(!silent){batchError=e;UI.error(e);}else if(batchError)UI.error(batchError);throw e;}
+  finally{writesWaiting--;}
+ });
+ writeQueue=job.catch(()=>{});
+ return job;
+}
+async function sendWrite(tool,args,before,sent){
+ let result=null;
+ try{result=await UI.perform(tool,args,{refreshAfter:false});}
+ catch(e){
+  if(e.code!=='stale_version')throw e;
+  for(let i=0;i<3&&!result;i++){
+   const now=await readTarget(tool,args);
+   const change=changeText(tool,args,before,now.record);
+   if(change)throw Object.assign(Error(change+', so nothing was saved.'),{code:'stale_version'});
+   try{result=await UI.call(tool,{...clone(args),expected_version:now.version,request_id:'web-'+crypto.randomUUID()});}
+   catch(e2){if(e2.code!=='stale_version')throw e2;}
+  }
+  if(!result)throw Object.assign(Error('Other changes kept arriving, so nothing was saved. Try again in a moment.'),{code:'stale_version'});
+ }
+ sent?.();
+ await UI.refresh(result.id||UI.selected?.id);
+ return result;
+}
+// The record a write changes, as the page last showed it: undefined when the page did not show it (then only
+// the App's own rules decide), null when the page showed there was none.
+const slotDate=id=>String(id||'').slice(0,10);
+function pageRecord(tool,a){
+ const x=UI.aux||{};
+ if(tool===TOOLS.update||tool===TOOLS.variant)return UI.selected?.id===a.id?UI.selected:undefined;
+ if(tool===TOOLS.slotSet||tool===TOOLS.slotMark){const p=x.plan;if(!p||slotDate(a.id)<p.start||slotDate(a.id)>p.end)return undefined;return p.slots.find(s=>s.id===a.id)||null;}
+ if(tool===TOOLS.pantrySet)return x.pantry?x.pantry.items.find(i=>i.ingredient_id===a.id)||null:undefined;
+ if(tool===TOOLS.lineSet||tool===TOOLS.lineRemove){if(!a.id)return undefined;const l=x.shopping?.list;return l?l.lines.find(i=>i.id===a.id)||null:undefined;}
+ if(tool===TOOLS.constraintSet||tool===TOOLS.constraintRemove){const cid=tool===TOOLS.constraintSet?a.constraint?.id:a.constraint_id;if(!cid)return undefined;
+  const m=(x.household?.members||[]).find(p=>p.person_id===a.id);return m?m.constraints.find(c=>c.id===cid)||null:undefined;}
+ return undefined;
+}
+// Reads that record now, with the version of the read.
+async function readTarget(tool,a){
+ if(tool===TOOLS.update||tool===TOOLS.variant){const r=await UI.call(TOOLS.recipe,{id:a.id});return {version:r.version,record:r.recipe};}
+ if(tool===TOOLS.slotSet||tool===TOOLS.slotMark){const d=slotDate(a.id),r=await UI.call(TOOLS.plan,{start:d,end:d});return {version:r.version,record:r.slots.find(s=>s.id===a.id)||null};}
+ if(tool===TOOLS.pantrySet){const r=await UI.call(TOOLS.pantry,{include_out:true});return {version:r.version,record:r.items.find(i=>i.ingredient_id===a.id)||null};}
+ if(tool===TOOLS.lineSet||tool===TOOLS.lineRemove||tool===TOOLS.generate){const r=await UI.call(TOOLS.shopping,{});return {version:r.version,record:a.id?r.list?.lines.find(l=>l.id===a.id)||null:null};}
+ const r=await UI.call(TOOLS.household,{});
+ const cid=tool===TOOLS.constraintSet?a.constraint?.id:tool===TOOLS.constraintRemove?a.constraint_id:null;
+ return {version:r.version,record:cid?(r.members.find(m=>m.person_id===a.id)?.constraints.find(c=>c.id===cid)||null):null};
+}
+// What of a record a write depends on: a dish's servings only when they were set for the meal (the others follow
+// who is eating), a line's amount only when it was typed by hand, a need without its history.
+function fingerprint(tool,r){
+ if(r==null)return null;
+ if(tool===TOOLS.update||tool===TOOLS.variant)return JSON.stringify([r.revision,r.state]);
+ if(tool===TOOLS.slotSet||tool===TOOLS.slotMark)return JSON.stringify([r.state,r.dishes.map(d=>[d.kind,d.recipe_id,d.servings_source==='explicit'?d.servings:null,d.leftovers_of,d.portions]),
+  r.attendees,r.guests.map(g=>[g.guest_id,g.name,g.constraints]),r.note||null]);
+ if(tool===TOOLS.pantrySet)return JSON.stringify([r.state,r.quantity,r.unit,r.use_by||null]);
+ if(tool===TOOLS.lineSet||tool===TOOLS.lineRemove)return JSON.stringify([r.state,r.kind==='manual'?[r.text,r.ingredient_id,r.quantity,r.unit]:null]);
+ const {history,...rest}=r;return JSON.stringify(rest);
+}
+// The words for what changed, or null when the write may go ahead.
+function changeText(tool,a,before,now){
+ if(before===undefined||fingerprint(tool,before)===fingerprint(tool,now))return null;
+ if(tool===TOOLS.update||tool===TOOLS.variant){
+  if(before.state!==now.state)return now.title+' was '+(now.state==='archived'?'archived':'restored')+' elsewhere while this was open';
+  return now.title+' was edited elsewhere while this was open (it is now revision '+now.revision+')';
+ }
+ if(tool===TOOLS.slotSet||tool===TOOLS.slotMark){const at=slotLabel(a.id);
+  if(!before)return at+' was planned elsewhere while this was open ('+slotSummary(now)+')';
+  if(!now)return at+' was removed from the plan elsewhere while this was open';
+  if(before.state!==now.state)return at+' was '+(now.state==='cleared'||!now.dishes.length?'cleared':'marked '+now.state)+' elsewhere while this was open';
+  return at+' was changed elsewhere while this was open (now '+slotSummary(now)+' for '+servingsText(now)+')';}
+ if(tool===TOOLS.pantrySet){const name=(now||before).name;
+  if(!before)return name+' was added to the pantry elsewhere while this was open ('+qty(now.quantity,now.unit)+')';
+  if(now.state==='out'&&before.state!=='out')return name+' was marked used up elsewhere while this was open';
+  return name+'\u2019s stock was changed elsewhere while this was open (now '+(now.state==='out'?'none left':qty(now.quantity,now.unit))+(now.use_by?', use by '+fullDate(now.use_by):'')+')';}
+ if(tool===TOOLS.lineSet||tool===TOOLS.lineRemove){const name=before.name||before.text;
+  if(!now)return name+' was removed from the list elsewhere while this was open';
+  if(before.state!==now.state)return name+' was '+({ticked:'ticked',needed:'put back on the list',excluded:'left off the list'}[now.state]||words(now.state))+' elsewhere while this was open';
+  return name+' was changed elsewhere while this was open (now '+qty(now.quantity,now.unit)+')';}
+ const who=memberName(a.id),what=constraintText(before).replace(/^./,x=>x.toLowerCase());
+ if(!now)return who+'\u2019s need ('+what+') was removed elsewhere while this was open';
+ if(now.ended_at&&!before.ended_at)return who+'\u2019s need ('+what+') was ended elsewhere while this was open';
+ return who+'\u2019s need ('+what+') was changed elsewhere while this was open';
+}
 const rerender=()=>UI.navigate(UI.section);
-const show=(section,key,id)=>{focus[key]=id;return UI.navigate(section);};
+const show=(section,key,id)=>{if(PAGE_KEYS[section]&&section===UI.section&&document.body.dataset.pwDetail!=='open'){listScroll=window.scrollY;listScrollFor=section;}focus[key]=id;return UI.navigate(section);};
 function field(label,input,help){return el('label',{class:'field'},el('span',{},label),input,help?el('small',{},help):null);}
 function select(options,value,attrs={}){const s=el('select',attrs);for(const o of options){const [v,l]=Array.isArray(o)?o:[o,cap(o)];s.append(el('option',{value:v},l));}if(value!=null)s.value=String(value);return s;}
-const dateInput=(value,attrs={})=>el('input',{type:'date',value:value||'',...attrs});
+// A date field takes four-digit years only (the App's dates are YYYY-MM-DD); the browser stops a form with a longer year.
+const dateInput=(value,attrs={})=>el('input',{type:'date',value:value||'',min:'1000-01-01',max:'9999-12-31',...attrs});
+const DAY=/^\d{4}-\d{2}-\d{2}$/;
 const numberInput=(value,attrs={})=>el('input',{type:'number',step:'any',value:value??'',...attrs});
 const textInput=(value,attrs={})=>el('input',{type:'text',value:value??'',...attrs});
 function checks(options,chosen){const box=el('div',{class:'pw-checks'});for(const [v,l] of options)box.append(el('label',{},el('input',{type:'checkbox',value:v,checked:chosen.includes(v)}),l));box.values=()=>[...box.querySelectorAll('input:checked')].map(i=>i.value);return box;}
 // Recipe pictures: page assets keyed by recipe ID (not business data; no tool returns them), served by the
 // Host as same-origin files from the App's declared static root (gui/public/, which holds only the pictures and the page illustrations, so gui/public/pictures/<id>.jpg is
-// /pictures/<id>.jpg). The build lists which recipes have a picture and which variants show their base's.
-const PICTURES=new Set(),PICTURE_ALIASES={}; // filled in by scripts/build-controller.cjs
-// A variant shows its base recipe's picture when the record names its base (base).
-function pictureUrl(id,base){
- const key=PICTURES.has(id)?id:PICTURE_ALIASES[id]||(PICTURES.has(base)?base:null);
- return key?'/pictures/'+key+'.jpg':null;
+// /pictures/<id>.jpg). The build lists which recipes have a picture (360 px) and which also have the larger one the
+// recipe page shows (pictures/hero/<id>.jpg, 800 px). A recipe shows only its own picture: a variant changes what is
+// on the plate (a meatless chili, a turkey bolognese), so it shows the drawing, as any recipe without a picture.
+const PICTURES=new Set(),HERO=new Set(); // filled in by scripts/build-controller.cjs
+function pictureUrl(id,large){
+ if(!PICTURES.has(id))return null;
+ return large&&HERO.has(id)?'/pictures/hero/'+id+'.jpg':'/pictures/'+id+'.jpg';
 }
 // A recipe's picture, or for a recipe without one (a recipe a task adds) the page's own drawing of a plate between
 // a fork and a knife, where Mealie shows its fork-and-knife drawing (gui/public/illustrations/no-picture.svg).
 const NO_PICTURE='/illustrations/no-picture.svg';
-const thumb=(id,title,size='',base)=>{const url=pictureUrl(id,base);
- return el('span',{class:'pw-thumb photo'+(url?'':' none')+(size?' '+size:''),'aria-hidden':'true'},el('img',{src:url||NO_PICTURE,alt:'',decoding:'async'}));};
+// On the recipe page the picture is the large file; a recipe whose large file does not exist shows its 360 px picture
+// at its own size, centred (never stretched).
+const thumb=(id,title,size='')=>{const url=pictureUrl(id,size==='hero'),native=size==='hero'&&url&&!HERO.has(id);
+ return el('span',{class:'pw-thumb photo'+(url?'':' none')+(size?' '+size:'')+(native?' native':''),'aria-hidden':'true'},el('img',{src:url||NO_PICTURE,alt:'',decoding:'async'}));};
 // The drawings above the page titles (Members, Shopping Lists, Pantry, Timeline), as Mealie heads those pages.
 const illustration=name=>el('img',{class:'pw-illus',src:'/illustrations/'+name+'.svg',alt:'',width:'240',height:'150'});
 // A round icon button whose name is its tooltip and its accessible name (Mealie's buttons under the picture).
@@ -693,20 +816,21 @@ function findingText(f,lineName){
 // null when the arguments fit. The App itself still checks every rule after this.
 const FIELD_WORDS={title:'The title',method_tags:'Method',tags:'Each tag',steps:'Each step',note:'The note',reason:'The reason',text:'The item text',
  name:'Each guest name',lines:'Ingredients',servings:'Servings',quantity:'The quantity',portions:'Portions',made:'Portions made',eaten:'Portions eaten',
- max:'The maximum',tag:'The tag',active_minutes:'Active minutes',total_minutes:'Total minutes',dishes:'Dishes',guests:'Guests',attendees:'Who is eating',constraints:'Needs'};
+ max:'The maximum',tag:'The tag',use_by:'The use-by date',effective_from:'The start date',expires_on:'The end date',start:'The first day',end:'The last day',date:'The date',active_minutes:'Active minutes',total_minutes:'Total minutes',dishes:'Dishes',guests:'Guests',attendees:'Who is eating',constraints:'Needs'};
 const AT_LEAST={method_tags:'Choose at least one method.',steps:'Add at least one step.',lines:'Add at least one ingredient.',swaps:'Choose at least one swap.'};
 const fieldWords=key=>FIELD_WORDS[key]||cap(words(key||'a value'));
 function schemaProblem(s,v,key=''){
  if(!s||typeof s!=='object')return null;
  if(s.anyOf)return s.anyOf.some(x=>!schemaProblem(x,v,key))?null:schemaProblem(s.anyOf.find(x=>x.type!=='null')||s.anyOf[0],v,key);
  const name=fieldWords(key);
+ if(s.type==='null')return v===null?null:name+' must be left empty.';
  if(s.enum&&!s.enum.includes(v))return name+' has a value the App does not offer.';
  if(s.type==='string'){
   if(typeof v!=='string')return name+' must be text.';
   if(s.minLength&&v.length<s.minLength)return name+' cannot be empty.';
   // The length is counted as the schema counts it (UTF-16 units), so an emoji can count as two or more.
   if(s.maxLength!=null&&v.length>s.maxLength)return name+' can be at most '+s.maxLength+' characters'+([...v].length<v.length?' (an emoji or some other symbols count as two or more)':'')+'.';
-  if(s.pattern&&!new RegExp(s.pattern).test(v))return name+' is not in the expected form.';
+  if(s.pattern&&!new RegExp(s.pattern).test(v))return s.pattern==='^\\d{4}-\\d{2}-\\d{2}$'?name+' must be a full date with a four-digit year.':name+' is not in the expected form.';
  }
  if(s.type==='number'||s.type==='integer'){
   if(typeof v!=='number'||!Number.isFinite(v))return name+' must be a number.';
@@ -734,8 +858,13 @@ function schemaProblem(s,v,key=''){
 // submitted again; Core decides. A refusal shows the App's message (its code is kept on the element
 // for tests) and nothing is assumed.
 let formNumber=0;
-function formDialog({title,tool,fields=[],build,submitLabel,note,after,danger,page,aside,head,onClose,onCancel}){
+function formDialog({title,tool,fields=[],build,submitLabel,note,after,danger,page,aside,head,onClose,onCancel,before,since}){
  if(!has(tool))throw Error('This operation is not allowed for the current account and policy.');
+ // One form at a time: an opener pressed twice, or two openers pressed one after the other while their reads
+ // ran, open one dialog; an opener whose read finished after the person moved on opens nothing.
+ if(since!==undefined&&moved(since))return null;
+ if(!page){const open=document.querySelector('dialog[open][data-operation],dialog.pw-filterdlg[open]');if(open)return open;}
+ const returnTo=focusMemo(document.activeElement);
  const error=el('p',{role:'alert',class:'form-error'}),formId='pw-form-'+(++formNumber);
  const submit=el('button',{type:'submit',class:danger?'':'primary',form:formId},submitLabel||title);
  // Dialogs are Mealie's: a title bar (red for a destructive action), the fields, Cancel at the left and the action
@@ -747,11 +876,14 @@ function formDialog({title,tool,fields=[],build,submitLabel,note,after,danger,pa
  const form=el('form',{id:formId},el('h2',{},title),note?el('p',{class:'muted'},note):null,el('div',{class:'fields'},...(aside&&!page?[aside]:[]),...fields),error,head?null:actions);
  if(head)head.append(el('div',{class:'pw-editbar'},actions));
  form.addEventListener('submit',async event=>{
-  event.preventDefault();error.textContent='';delete error.dataset.code;submit.disabled=true;
+  event.preventDefault();if(submit.disabled)return;error.textContent='';delete error.dataset.code;submit.disabled=true;
+  // While the write runs the button says so and the form is marked busy (a save can take a few seconds).
+  const label=submit.textContent;submit.textContent='Saving…';d.setAttribute('aria-busy','true');
   try{const args=await build();const problem=schemaProblem(schemas.get(tool),args);if(problem)throw Object.assign(Error(problem),{code:'form_check'});
-   const result=await UI.perform(tool,args);saved=true;d.dataset.saved='1';d.close();onClose?.();announce('Saved: '+(submitLabel||title).replace(/\?$/,'')+'.');await after?.(result);}
+   const result=await write(tool,args,{before,silent:true});saved=true;d.dataset.saved='1';d.close();onClose?.();announce('Saved: '+(submitLabel||title).replace(/\?$/,'')+'.');await after?.(result);
+   restoreFocus(returnTo);}
   catch(e){error.textContent=e.message;error.dataset.code=e.code||'request_failed';}
-  finally{submit.disabled=false;}
+  finally{submit.disabled=false;submit.textContent=label;d.removeAttribute('aria-busy');}
  });
  if(head)d.append(head);
  d.append(form);
@@ -771,14 +903,47 @@ const confirmDialog=(title,tool,args,note,after,submitLabel,danger=true)=>formDi
 // A record of a list (a shopping line, a pantry item, a member) opens on its own page in place of the list,
 // with a way back; a meal opens in a sheet over the week. Both are drawn from the reads of the view, so a
 // write from them sends the version those reads returned.
-let sheet=null,listScroll=0;
+let sheet=null,listScroll=0,listScrollFor=null;
+// Focus after a dialog, a sheet or a form closes on a save: back on the control that opened it, or, when the
+// save redrew the view, on the control with the same name in the new drawing (the same meal, the same row's
+// button), else on the heading of what is shown. Escape and Cancel leave it to the browser, which returns it to
+// the opener. Nothing moves the focus when the person already put it somewhere.
+const nameOf=e=>e?(e.getAttribute('aria-label')||e.textContent||'').trim():'';
+function focusMemo(e){
+ if(!e||e===document.body||!e.closest?.('#app'))return null;
+ const holder=e.closest('[data-slot-id],[data-line-id],[data-item-id],[data-record-id],[data-person-id]');
+ return {node:e,tag:e.tagName,name:nameOf(e),holder:holder?[...holder.attributes].filter(a=>a.name.startsWith('data-')&&a.name.endsWith('-id')).map(a=>'['+a.name+'="'+window.CSS.escape(a.value)+'"]').join(''):null};
+}
+function findFocus(m){
+ if(m?.node?.isConnected&&m.node.getClientRects().length)return m.node;
+ const shown=e=>e.getClientRects().length&&!e.disabled&&!e.closest('[hidden],dialog:not([open])');
+ if(m){const pool=[...document.querySelectorAll('#app '+m.tag.toLowerCase())].filter(shown);
+  const same=pool.filter(e=>nameOf(e)===m.name);
+  const inHolder=m.holder?same.find(e=>e.closest(m.holder))||[...document.querySelectorAll('#app '+m.holder)].find(shown):null;
+  if(inHolder||same.length===1)return inHolder||same[0];}
+ const h=[...document.querySelectorAll('#app .pw-page h2,#app .pw-rhead h2,#app .pw-title h2,#app .pw-pane h2,#app .pw-pane h3')].find(shown);
+ if(h&&!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');
+ return h||null;
+}
+function restoreFocus(m,tries=60){
+ const go=()=>{
+  if(document.querySelector('dialog[open]')||(document.activeElement&&document.activeElement!==document.body&&document.activeElement.isConnected))return;
+  const busy=document.querySelector('#app')?.getAttribute('aria-busy')==='true'||document.querySelector('#records .empty h3')?.textContent.startsWith('Loading');
+  const t=busy?null:findFocus(m);
+  if(t)t.focus({preventScroll:true});else if(tries-->0)setTimeout(go,50);
+ };
+ setTimeout(go,0);
+}
 // Called at the start of every draw: the sheet of the previous draw goes, and what is open stays open.
 function sheetDone(){if(!sheet)return;const d=sheet;sheet=null;d.dataset.replaced='1';if(d.open)d.close();d.remove();}
 function openSheet(label,content){
  const d=el('dialog',{class:'pw-sheet','aria-label':label});
  d.append(el('header',{},el('h2',{},label),button('Close',()=>d.close())),content);
+ const id=focus.week;
  d.addEventListener('close',()=>{if(d.dataset.replaced)return;sheet=null;d.remove();focus.week=null;scheduleSync();
-  for(const b of document.querySelectorAll('.pw-slot[aria-pressed=true]'))b.setAttribute('aria-pressed','false');});
+  for(const b of document.querySelectorAll('.pw-slot[aria-pressed=true]'))b.setAttribute('aria-pressed','false');
+  // Closing the meal puts the focus back on the meal's card in the week (the card was drawn again when the sheet opened).
+  if(document.activeElement===document.body||!document.activeElement){const card=document.querySelector('.pw-slot[data-slot-id="'+window.CSS.escape(String(id))+'"]');if(card)card.focus({preventScroll:true});}});
  document.body.append(d);sheet=d;d.showModal();
 }
 const backTo=(key,label)=>button('‹ '+label,()=>{focus[key]=null;return rerender();},{class:'pw-back'});
@@ -791,12 +956,14 @@ function pageOpen(ui){
 }
 // Coming to a view from another one shows its list; the list and the page keep their own scroll position.
 let pageSection=null;
+// The list's place is taken when a record is opened from it (show(), before the view is drawn again) and given
+// back when the list returns (‹ Back, the browser's Back).
 function markPage(ui){
  if(pageSection!==ui.section)pageSection=ui.section;
  const was=document.body.dataset.pwDetail==='open',open=pageOpen(ui);
  document.body.dataset.pwDetail=open?'open':'closed';
- if(open&&!was){listScroll=window.scrollY;window.scrollTo(0,0);}
- else if(!open&&was){const y=listScroll;setTimeout(()=>window.scrollTo(0,y),0);}
+ if(open&&!was){if(listScrollFor!==ui.section){listScroll=0;listScrollFor=ui.section;}window.scrollTo(0,0);}
+ else if(!open&&was){const y=listScrollFor===ui.section?listScroll:0;listScrollFor=null;setTimeout(()=>window.scrollTo(0,y),0);}
 }
 
 // ---- Meal plan --------------------------------------------------------------------------------------
@@ -827,7 +994,7 @@ function weekView(shown,ui){
  if(!plan)return el('div',{class:'empty'},el('h3',{},'The plan is not available'),el('p',{},'This account cannot read the meal plan.'));
  const move=n=>{weekStart=addDays(plan.start,n);focus.week=null;return ui.refresh();};
  const jump=dateInput('',{'aria-label':'Go to a date'});
- jump.addEventListener('change',()=>{if(!jump.value)return;weekStart=weekOf(jump.value,ui.aux.household?.household?.week_start);focus.week=null;ui.refresh().catch(ui.error);});
+ jump.addEventListener('change',()=>{if(!DAY.test(jump.value))return;weekStart=weekOf(jump.value,ui.aux.household?.household?.week_start);focus.week=null;ui.refresh().catch(ui.error);});
  const range=dayLabel(plan.start,{day:'numeric',month:'short'})+' – '+dayLabel(plan.end,{day:'numeric',month:'short',year:'numeric'});
  const pane=el('div',{class:'pw-pane pw-week'},el('div',{class:'pw-bar pw-plantop'},
   button('‹',()=>move(-7),{'aria-label':'Previous week',class:'nav'}),el('h3',{},range),button('›',()=>move(7),{'aria-label':'Next week',class:'nav'}),
@@ -881,10 +1048,21 @@ function slotArgs(s,index,servings){
 function servingsChip(s,i,d,today){
  if(d.kind==='leftovers')return el('span',{class:'serv'},'Leftovers '+plural(d.portions,'portion'));
  const why=!has(TOOLS.slotSet)?'This account cannot change the plan':s.state!=='planned'?'This meal is '+s.state+'; it can no longer change':s.date<today?'This meal is in the past':null;
- const step=n=>async()=>{if(n<1||n>200)return;await UI.perform(TOOLS.slotSet,slotArgs(s,i,n));announce('Saved: '+d.title+' for '+plural(n,'serving')+'.');};
- const b=(glyph,label,n)=>button(glyph,step(n),{class:'pw-sstep','aria-label':label+' of '+d.title,title:why||label,disabled:!!why||n<1||n>200});
- return el('span',{class:'pw-servstep','data-dish':String(i)},b('−','Fewer servings',d.servings-1),el('span',{class:'serv'},'Serves '+d.servings),b('+','More servings',d.servings+1));
+ // Every press counts: the number shown is the saved servings plus the presses still waiting, and each queued
+ // write sends the servings of the latest read plus its own step, so two presses of + make two more servings.
+ const key=s.id+'#'+i,shown=()=>d.servings+(pendingServings.get(key)||0);
+ const serv=el('span',{class:'serv'},'Serves '+shown());
+ const sync=()=>{serv.textContent='Serves '+shown();less.disabled=!!why||shown()<=1;more.disabled=!!why||shown()>=200;};
+ const step=delta=>()=>{const want=shown()+delta;if(want<1||want>200)return;
+  pendingServings.set(key,(pendingServings.get(key)||0)+delta);sync();
+  write(TOOLS.slotSet,()=>{const cur=UI.aux.plan?.slots.find(x=>x.id===s.id)||s,n=(cur.dishes[i]?.servings??d.servings)+delta;return n<1||n>200?null:slotArgs(cur,i,n);},
+   {before:()=>UI.aux.plan?.slots.find(x=>x.id===s.id)||s,success:()=>'Saved: '+d.title+' for '+plural(UI.aux.plan?.slots.find(x=>x.id===s.id)?.dishes[i]?.servings??want,'serving')+'.',
+    settle:()=>{const left=(pendingServings.get(key)||0)-delta;if(left)pendingServings.set(key,left);else pendingServings.delete(key);if(serv.isConnected)sync();}}).catch(()=>{});};
+ const b=(glyph,label,delta)=>button(glyph,step(delta),{class:'pw-sstep','aria-label':label+' of '+d.title,title:why||label,disabled:!!why||shown()+delta<1||shown()+delta>200});
+ const less=b('−','Fewer servings',-1),more=b('+','More servings',1);
+ return el('span',{class:'pw-servstep','data-dish':String(i)},less,serv,more);
 }
+const pendingServings=new Map();
 const servingsText=s=>s.dishes.map(d=>d.kind==='leftovers'?'leftovers, '+plural(d.portions,'portion'):plural(d.servings,'serving')).join(' + ');
 // "This week": the first block of the current week. Its reads (the plan of the last four
 // weeks and the next one, and the shopping list unless the view has just read it) are sent together
@@ -986,9 +1164,9 @@ function recipePicker(recipes,initial,context){
  const meta=r=>[r.total_minutes?r.total_minutes+' min':null,'serves '+r.servings,...r.tags.slice(0,2)].filter(Boolean).join(' · ');
  const hits=()=>{const q=input.value.trim().toLowerCase();return recipes.filter(r=>!q||r.title.toLowerCase().includes(q)||r.tags.some(t=>t.toLowerCase().includes(q)));};
  const drawOptions=()=>{const h=hits();options.replaceChildren(...h.slice(0,40).map(r=>el('button',{type:'button',role:'option','data-recipe-id':r.id,'aria-selected':String(r.id===chosen),onclick:()=>choose(r.id)},
-  thumb(r.id,r.title,'s',r.variant_of),el('span',{},r.title,el('small',{},meta(r))))),...(h.length?[]:[el('p',{class:'muted'},'No recipe matches.')]));};
+  thumb(r.id,r.title,'s'),el('span',{},r.title,el('small',{},meta(r))))),...(h.length?[]:[el('p',{class:'muted'},'No recipe matches.')]));};
  const drawCard=()=>{const r=byId.get(chosen);card.hidden=!r;if(!r){card.replaceChildren();return;}
-  card.replaceChildren(thumb(r.id,r.title,'',r.variant_of),el('div',{class:'grow'},el('strong',{},r.title),el('small',{},meta(r)),el('small',{},r.contains.length?'Contains '+r.contains.map(words).join(', '):'None of the nine allergens'),flags),
+  card.replaceChildren(thumb(r.id,r.title,''),el('div',{class:'grow'},el('strong',{},r.title),el('small',{},meta(r)),el('small',{},r.contains.length?'Contains '+r.contains.map(words).join(', '):'None of the nine allergens'),flags),
    button('Change',()=>{options.hidden=false;drawOptions();input.focus();}));};
  async function check(){
   if(!chosen||!has(TOOLS.check)){flags.replaceChildren();return;}
@@ -1007,6 +1185,7 @@ function recipePicker(recipes,initial,context){
  return {node:el('div',{class:'pw-pickbox'},input,options,card),value:()=>chosen,check};
 }
 async function slotEditor(slot){
+ const since=moves;
  const today=UI.aux.today,recipes=(await allRecipes()).filter(r=>r.state==='active').sort((a,b)=>a.title.localeCompare(b.title));
  const members=(UI.aux.household?.members)||(await UI.call(TOOLS.household,{})).members;
  const id=slot.id||null,dateBox=dateInput(slot.date,{min:today,required:true}),mealBox=select(MEALS,slot.meal||'dinner');
@@ -1065,11 +1244,12 @@ async function slotEditor(slot){
  readGuests=()=>{try{return [...guests.querySelectorAll('[data-guest]')].map(r=>r.read());}catch(e){return [];}};
  checkAll();
  const note=el('textarea',{rows:2},slot.note||'');
- formDialog({title:id?'Change '+slot.meal+' on '+dayLabel(slot.date):'Plan a meal',tool:TOOLS.slotSet,submitLabel:'Save meal',
+ formDialog({since,title:id?'Change '+slot.meal+' on '+dayLabel(slot.date):'Plan a meal',tool:TOOLS.slotSet,submitLabel:'Save meal',
   note:'A dish that is wrong for someone is still planned; the plan then shows why.',
   fields:[el('div',{class:'pw-inline'},el('label',{},'Date',dateBox),el('label',{},'Meal',mealBox)),field('Dishes',dishes),field('Who is eating',attendees),field('Guests',guests),field('Note',note)],
   build:()=>{
    if(!dateBox.value)throw Error('Choose a date.');
+   if(!DAY.test(dateBox.value))throw Error('The date must be a full date with a four-digit year.');
    return {id:id||dateBox.value+':'+mealBox.value,dishes:[...dishes.querySelectorAll('[data-dish]')].map(r=>r.read()),attendees:attendees.values(),
     guests:[...guests.querySelectorAll('[data-guest]')].map(r=>r.read()),...(note.value.trim()?{note:note.value.trim()}:{})};
   },
@@ -1092,7 +1272,7 @@ function markDialog(s,status,ui,fromSheet){
   s.guests.length?metadata('Guests',s.guests.map(g=>g.name+(g.constraints.length?' ('+g.constraints.map(constraintText).join('; ')+')':'')).join(', ')):null,
   metadata('The check',flagged.length?flagged.map(flagText).join('; '):'Right for everyone at the table'),
   s.note?metadata('Note',s.note):null));
- formDialog({title:status==='cooked'?'Mark as cooked':'Mark as skipped',tool:TOOLS.slotMark,submitLabel:status==='cooked'?'Mark cooked':'Mark skipped',
+ formDialog({before:s,title:status==='cooked'?'Mark as cooked':'Mark as skipped',tool:TOOLS.slotMark,submitLabel:status==='cooked'?'Mark cooked':'Mark skipped',
   note:status==='cooked'?'What is left over becomes available to later meals for a few days.':'The meal stays in the history as skipped.',
   aside:status==='cooked'?overview:null,onCancel:fromSheet?()=>show('week','week',s.id).catch(UI.error):null,
   fields:status==='cooked'?[...rows.map(r=>r.node),el('label',{class:'pw-checks'},deduct,'Take the ingredients from the pantry')]:[],
@@ -1111,7 +1291,7 @@ const searchBox=()=>document.querySelector('.toolbar input[type=search]');
 function recipeCard(r,ui){
  return el('button',{type:'button',class:'pw-rcard','data-record-id':r.id,'aria-pressed':String(ui.selected?.id===r.id&&recipeOpen),
    onclick:()=>{savedScroll=window.scrollY;recipeOpen=true;routeEdit=false;ui.select(r.id).then(()=>{document.body.dataset.pwRecipe='open';window.scrollTo(0,0);scheduleSync();}).catch(ui.error);}},
-  thumb(r.id,r.title,'card',r.variant_of),el('span',{class:'body'},el('strong',{},r.title),
+  thumb(r.id,r.title,'card'),el('span',{class:'body'},el('strong',{},r.title),
    el('small',{},[r.total_minutes?r.total_minutes+' min':null,'serves '+r.servings,r.variant_of?'variant':null].filter(Boolean).join(' · ')),
    r.contains.length?el('small',{},'Contains '+r.contains.map(words).join(', ')):el('small',{},'None of the nine allergens'),
    el('span',{class:'tag'},courseOf(r))));
@@ -1125,6 +1305,7 @@ const filterArgs=()=>({...(recipeFilters.allergen_free.length?{allergen_free:rec
 const filterChips=()=>[...recipeFilters.allergen_free.map(a=>['allergen_free',a,'No '+words(a)+(recipeFilters.strict?' (strict)':'')]),...recipeFilters.diet.map(d=>['diet',d,cap(d)]),
  ...recipeFilters.tags.map(t=>['tags',t,'Tag: '+t]),...(recipeFilters.max_total_minutes!=null?[['max_total_minutes',null,'At most '+recipeFilters.max_total_minutes+' min']]:[])];
 async function filterDialog(ui){
+ const since=moves;
  const tags=[...new Set((await allRecipes()).filter(r=>r.state==='active').flatMap(r=>r.tags))].sort();
  const allergens=checks(ALLERGENS.map(a=>[a,cap(a)]),recipeFilters.allergen_free),strict=el('input',{type:'checkbox',checked:recipeFilters.strict});
  const diets=checks(DIETS.map(d=>[d,cap(d)]),recipeFilters.diet),tagBox=checks(tags.map(t=>[t,t]),recipeFilters.tags);
@@ -1137,10 +1318,14 @@ async function filterDialog(ui){
   el('div',{class:'form-actions'},el('button',{type:'button',onclick:()=>d.close()},'Cancel'),el('button',{type:'submit'},'Apply')));
  form.addEventListener('submit',e=>{e.preventDefault();const m=minutes.value===''?null:Math.max(0,Math.round(Number(minutes.value)));
   recipeFilters={allergen_free:allergens.values(),strict:strict.checked,diet:diets.values(),tags:tagBox.values(),max_total_minutes:Number.isFinite(m)?m:null};d.close();ui.refresh().catch(ui.error);});
+ if(moved(since)||document.querySelector('dialog[open][data-operation],dialog.pw-filterdlg[open]'))return;
  d.append(form);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
 }
 function recipeList(shown,ui){
  const pane=el('div',{class:'pw-pane'}),archived=ui.section==='archived';
+ // Coming back from a recipe to the grid (Back, or the drawer's Recipes) returns to the card that was opened,
+ // reading the further pages again when the card was on one of them.
+ const backY=document.body.dataset.pwRecipe==='open'&&!recipeOpen?savedScroll:0;
  document.body.dataset.pwRecipe=recipeOpen?'open':'closed';
  const box=searchBox();
  // The field mirrors the app bar's search (one query, sent with the list read); typing keeps the focus here.
@@ -1166,6 +1351,9 @@ function recipeList(shown,ui){
   const foot=el('div',{class:'pw-more-recipes'},more);pane.append(foot);
   if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&foot.isConnected)loadMore(ui,add,more).catch(ui.error);else if(!foot.isConnected)io.disconnect();},{rootMargin:'200px'});io.observe(foot);}
  }
+ if(backY>0){savedScroll=0;const more=pane.querySelector('.pw-more-recipes button');
+  setTimeout(async()=>{try{for(let n=0;n<100&&more&&pane.isConnected&&recipeMore.next!==null&&document.documentElement.scrollHeight<backY+innerHeight;n++){if(recipeMore.loading)await new Promise(r=>setTimeout(r,50));else await loadMore(ui,add,more);}}catch(e){/* the grid stays as it is */}
+   if(pane.isConnected&&!recipeOpen)window.scrollTo(0,backY);},0);}
  const all=shown.length+(archived?0:recipeMore.items.length);
  if(!all||!grid.children.length){
   pane.append(el('div',{class:'empty'},el('h3',{},'No recipes here'),el('p',{},box?.value?'Nothing matches “'+box.value+'”'+(chips.length?' with these filters.':'.'):chips.length?'No recipe matches these filters.':'Try a different search.'),
@@ -1205,7 +1393,7 @@ function recipeHead(r,actions,lastMade){
  return el('div',{class:'pw-rhead'},el('div',{class:'left'},el('h2',{},r.title),
    r.tags.length?el('div',{class:'tags'},r.tags.map(tag)):null,
    el('dl',{class:'pw-rfacts'},facts.map(([ic,k,v])=>el('div',{},el('dt',{},el('span',{class:'ic','aria-hidden':'true'},ic),k),el('dd',{},v)))),lastMade||null),
-  el('div',{class:'right'},thumb(r.id,r.title,'hero',r.variant?.base_recipe_id),actions||null));
+  el('div',{class:'right'},thumb(r.id,r.title,'hero'),actions||null));
 }
 // "Last Made" from the plan's history: the latest cooked meal with this recipe in the last 42 days, then the 84 before
 // (read together only when needed). Its + opens the cook dialog for the meal on today's plan that has this recipe;
@@ -1249,7 +1437,7 @@ function recipeView(r,ui){
   iconButton('↺','Restore',()=>confirmDialog('Restore '+r.title+'?',TOOLS.update,{id:r.id,patch:{archived:false}},'It goes back into the recipe box.',()=>{recipeOpen=true;return UI.navigate('recipes');},'Restore recipe',false)));
  // The suitability check for chosen people on a chosen day.
  const members=ui.aux.household?.members||[],who=checks(members.map(m=>[m.person_id,m.display_name]),members.map(m=>m.person_id)),on=dateInput(ui.aux.today),verdicts=el('div',{class:'pw-verdicts'});
- const runCheck=async()=>{const c=await ui.call(TOOLS.check,{id:r.id,members:who.values(),...(on.value?{date:on.value}:{})});
+ const runCheck=async()=>{if(on.value&&!DAY.test(on.value))throw Error('The date must be a full date with a four-digit year.');const c=await ui.call(TOOLS.check,{id:r.id,members:who.values(),...(on.value?{date:on.value}:{})});
   verdicts.replaceChildren(...c.verdicts.map(v=>el('div',{'data-verdict':v.verdict},el('strong',{},v.name),el('span',{class:'pw-warn '+v.verdict},VERDICT[v.verdict]),
    el('small',{},[...v.findings.map(f=>findingText(f,lineNamer(r))),...(v.unchecked.length?['limit cannot be checked: nutrition unknown']:[])].join('; ')))));};
  art.append(...[recipeHead(r,actions,lastMadePill(r,ui)),
@@ -1265,7 +1453,7 @@ function recipeView(r,ui){
   el('h3',{class:'pw-sect'},el('span',{class:'ic','aria-hidden':'true'},'◷'),'Revisions'),history(r.history,x=>x.revision?'revision '+x.revision:'')].flat().filter(x=>x!=null));
  scheduleSync();
  // A direct visit to the editor's address opens the editor once that recipe is read.
- if(editFor===r.id){editFor=null;if(r.state==='active'&&!r.variant&&has(TOOLS.update)&&!document.querySelector('.pw-formpage'))setTimeout(()=>{if(UI.selected?.id===r.id)recipeEditor(r).catch(ui.error);},0);else{routeEdit=false;scheduleSync();}}
+ if(editFor===r.id){editFor=null;const since=moves;if(r.state==='active'&&!r.variant&&has(TOOLS.update)&&!document.querySelector('.pw-formpage'))setTimeout(()=>{if(UI.selected?.id===r.id&&!moved(since)&&recipeOpen&&RECIPE_VIEWS.includes(UI.section))recipeEditor(r).catch(ui.error);},0);else{routeEdit=false;scheduleSync();}}
  return art;
 }
 // A chip picker (Mealie's tag and category selects): the chosen values as chips with ✕, a list to choose from, and for
@@ -1304,6 +1492,7 @@ function stepCards(steps){
  return node;
 }
 async function recipeEditor(r){
+ const since=moves;
  const [ingredients,known]=await Promise.all([allIngredients(),allRecipes().catch(()=>[])]),byId=new Map(ingredients.map(i=>[i.id,i]));
  const title=textInput(r?.title,{required:true}),servings=numberInput(r?.base_servings??r?.servings??4,{min:1,max:200,required:true});
  const methods=chipPicker({label:'Method',options:enumOf(TOOLS.create,'method_tags'),chosen:r?.method_tags||[]});
@@ -1327,8 +1516,9 @@ async function recipeEditor(r){
   active_minutes:active.value===''?null:Number(active.value),total_minutes:total.value===''?null:Number(total.value)});
  // Mealie edits a recipe in place: the header stays, Close and Save sit in a row under it, the fields follow; the
  // method and the tags are cards beside the step cards, as Mealie's categories and tags beside its instructions.
+ if(moved(since))return;
  if(r){routeEdit=true;scheduleSync();}
- formDialog({title:r?'Edit recipe':'New recipe',tool:r?TOOLS.update:TOOLS.create,submitLabel:r?'Save changes':'Save recipe',note:r?'Saving adds a revision; earlier revisions stay readable.':null,
+ formDialog({since,title:r?'Edit recipe':'New recipe',tool:r?TOOLS.update:TOOLS.create,submitLabel:r?'Save changes':'Save recipe',note:r?'Saving adds a revision; earlier revisions stay readable.':null,
   page:true,head:r?recipeHead(r):null,onClose:()=>{if(r){routeEdit=false;scheduleSync();}},
   fields:[field('Title',title),el('div',{class:'pw-inline'},el('label',{},'Serves',servings),el('label',{},'Active minutes',active),el('label',{},'Total minutes',total)),
    field('Ingredients',lines),
@@ -1343,6 +1533,7 @@ async function recipeEditor(r){
   after:x=>{recipeOpen=true;routeEdit=false;return UI.navigate('recipes').then(()=>UI.select(x.id)).then(()=>{document.body.dataset.pwRecipe='open';scheduleSync();});}});
 }
 async function variantDialog(r){
+ const since=moves;
  const subs=await UI.call(TOOLS.substitutions,{id:r.id});
  // Every ingredient line that has an applicable rule, with "keep" and each substitute as a choice; the
  // rule's note says why it works. Rules that do not apply to this recipe's methods are not offered.
@@ -1358,7 +1549,7 @@ async function variantDialog(r){
   const p=await UI.call(TOOLS.preview,{id:r.id,swaps:swaps(),...(title.value.trim()?{title:title.value.trim()}:{})});
   out.replaceChildren(el('strong',{},p.title),...p.check.map((v,i)=>el('div',{},el('span',{},v.name),el('span',{class:'pw-warn '+p.base_check[i].verdict},VERDICT[p.base_check[i].verdict]),'→',el('span',{class:'pw-warn '+v.verdict},VERDICT[v.verdict]))));
  });
- formDialog({title:'Swap ingredients in '+r.title,tool:TOOLS.variant,submitLabel:'Save as a variant',note:'A variant is a recipe of its own that records what was swapped. Preview shows exactly what will be saved and how it checks for the household today.',
+ formDialog({since,title:'Swap ingredients in '+r.title,tool:TOOLS.variant,submitLabel:'Save as a variant',note:'A variant is a recipe of its own that records what was swapped. Preview shows exactly what will be saved and how it checks for the household today.',
   fields:[...(choices.length?choices.map(c=>c.node):[el('p',{class:'muted'},'No substitution rule applies to this recipe.')]),field('Variant title',title),previewBtn,out],
   build:()=>{if(!swaps().length)throw Error('Choose at least one swap.');return {id:r.id,swaps:swaps(),...(title.value.trim()?{title:title.value.trim()}:{})};},
   after:x=>{recipeOpen=true;return UI.navigate('recipes').then(()=>UI.select(x.id)).then(()=>{document.body.dataset.pwRecipe='open';});}});
@@ -1369,6 +1560,7 @@ async function variantDialog(r){
 const pageTitle=(picture,title,text)=>el('header',{class:'pw-title'},illustration(picture),el('h2',{},title),text?el('p',{},text):null);
 const listWindow=list=>dayLabel(list.start,{day:'numeric',month:'short'})+' – '+dayLabel(list.end,{day:'numeric',month:'short'});
 // Mealie's Shopping Lists: an overview of the lists with Create, then a list's own page.
+const pendingTicks=new Map();
 function shoppingView(shown,ui){
  const list=ui.aux.shopping?.list;
  if(!shopOpen){
@@ -1399,8 +1591,16 @@ function shoppingView(shown,ui){
  const forText=l=>l.kind==='manual'?'Added by hand':l.slots.map(id=>[dishesOf(id),slotLabel(id)].filter(Boolean).join(' · ')).join('; ');
  // A line as Mealie writes it: the checkbox, the amount, the food in bold; what it is for under it.
  const row=l=>{
-  const box=el('input',{type:'checkbox',checked:l.state==='ticked','aria-label':(l.state==='ticked'?'Untick ':'Tick ')+(l.name||l.text),disabled:!has(TOOLS.lineSet)||l.state==='excluded'});
-  box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();UI.perform(TOOLS.lineSet,{id:l.id,ticked:l.state!=='ticked'}).catch(err=>UI.error(err));});
+  // A tick shows at once and is queued: ticking four rows in a row saves four ticks, and ticking a row twice
+  // before its write runs saves nothing (each write sends what the row shows when its turn comes).
+  const wanted=pendingTicks.has(l.id)?pendingTicks.get(l.id).want:l.state==='ticked';
+  const box=el('input',{type:'checkbox',checked:wanted,'aria-label':(wanted?'Untick ':'Tick ')+(l.name||l.text),disabled:!has(TOOLS.lineSet)||l.state==='excluded'});
+  box.addEventListener('click',e=>{e.stopPropagation();
+   const p=pendingTicks.get(l.id)||{want:l.state==='ticked',n:0};p.want=!p.want;p.n++;pendingTicks.set(l.id,p);
+   box.checked=p.want;box.setAttribute('aria-label',(p.want?'Untick ':'Tick ')+(l.name||l.text));setTimeout(()=>{if(box.isConnected)box.checked=p.want;},0);
+   write(TOOLS.lineSet,()=>{const cur=UI.aux.shopping?.list?.lines.find(x=>x.id===l.id)||l;return (cur.state==='ticked')===p.want?null:{id:l.id,ticked:p.want};},
+    {before:()=>{const cur=UI.aux.shopping?.list?.lines.find(x=>x.id===l.id);return cur===undefined?l:cur;},success:()=>(p.want?'Ticked ':'Unticked ')+(l.name||l.text)+'.',
+     settle:()=>{if(--p.n<=0&&pendingTicks.get(l.id)===p)pendingTicks.delete(l.id);}}).catch(()=>{});});
   const open=()=>show('shopping','shopping',l.id).catch(ui.error);
   return el('div',{class:'pw-row '+l.state,role:'button',tabindex:'0','data-line-id':l.id,'aria-pressed':String(focus.shopping===l.id),onclick:open,onkeydown:activate(open)},
    box,el('span',{class:'grow'},el('span',{},qty(l.quantity,l.unit)?qty(l.quantity,l.unit)+' ':'',el('strong',{class:'pw-free'},l.name||l.text)),el('small',{},forText(l))),
@@ -1443,14 +1643,16 @@ function lineDetail(ui){
   l.excluded_reason?metadata('Why not',l.excluded_reason):null,el('h3',{},'History'),history(l.history));
 }
 async function generateDialog(w){
+ const since=moves;
  // Without a list, the form starts on the current week of the plan.
  if(!w){const p=has(TOOLS.plan)?await UI.call(TOOLS.plan,{}):null;w={start:p?.start||UI.aux.today||'',end:p?.end||UI.aux.today||''};}
  const start=dateInput(w.start,{required:true}),end=dateInput(w.end,{required:true});
- formDialog({title:'Make a shopping list',tool:TOOLS.generate,submitLabel:'Make list',note:'From every planned meal in the window (at most 28 days), less usable pantry stock. Your own items, ticks and exclusions are kept.',
+ formDialog({since,title:'Make a shopping list',tool:TOOLS.generate,submitLabel:'Make list',note:'From every planned meal in the window (at most 28 days), less usable pantry stock. Your own items, ticks and exclusions are kept.',
   fields:[el('div',{class:'pw-inline'},el('label',{},'From',start),el('label',{},'To',end))],build:()=>({start:start.value,end:end.value}),
   after:()=>{shopOpen=true;focus.shopping=null;return rerender();}});
 }
 async function lineDialog(l,typed){
+ const since=moves;
  const ingredients=await allIngredients(),byId=new Map(ingredients.map(i=>[i.id,i]));
  const ing=select([['','Something else (free text)']].concat(ingredients.map(i=>[i.id,i.name])),l?.ingredient_id||'',{'aria-label':'Ingredient'});
  const text=textInput(l?.text||'',{placeholder:'e.g. Birthday candles'}),q=numberInput(l?.quantity??1,{min:0}),unit=unitSelect(byId.get(l?.ingredient_id),TOOLS.lineSet,l?.unit||'each');
@@ -1460,7 +1662,7 @@ async function lineDialog(l,typed){
   if(hit){ing.value=hit.id;refillUnits(unit,hit,TOOLS.lineSet);unit.value=hit.buy_unit;}else text.value=typed;}
  text.disabled=!!ing.value;
  if(l)ing.disabled=true;
- formDialog({title:l?'Edit item':'Add to the list',tool:TOOLS.lineSet,submitLabel:l?'Save':'Add',
+ formDialog({since,title:l?'Edit item':'Add to the list',tool:TOOLS.lineSet,submitLabel:l?'Save':'Add',
   fields:[field('Ingredient',ing),field('Or',text),el('div',{class:'pw-inline'},el('label',{},'Quantity',q),el('label',{},'Unit',unit))],
   build:()=>{const base={quantity:Number(q.value),unit:unit.value};
    if(l)return {id:l.id,...base,...(l.ingredient_id?{}:{text:text.value.trim()})};
@@ -1516,7 +1718,7 @@ function pantryRow(i){
  const status=i.state==='out'?el('span',{class:'pw-state st'},'Used up'):i.freshness==='expired'?el('span',{class:'pw-warn unsafe st'},'Expired'):i.freshness==='use_soon'?el('span',{class:'pw-warn st'},'Use soon'):el('span',{class:'st muted'},i.freshness==='fresh'?'Fresh':'No date');
  // "Used up" on the row asks first, naming the item, and sends the version of the list on screen.
  const used=i.state==='in_stock'&&has(TOOLS.pantrySet)?button('Used up',()=>confirmDialog('Mark '+i.name+' used up?',TOOLS.pantrySet,{id:i.ingredient_id,quantity:0,unit:i.unit},'It stays in the pantry list as used up, with its history.',null,'Mark used up'),{class:'act','aria-label':'Mark '+i.name+' used up'}):el('span',{class:'act'});
- const edit=has(TOOLS.pantrySet)?iconButton('✎','Edit '+i.name,()=>pantryDialog(i),{class:'flat'}):null;
+ const edit=has(TOOLS.pantrySet)?iconButton('✎','Edit '+i.name,()=>pantryDialog(i,{stay:true}),{class:'flat'}):null;
  return el('div',{class:'pw-prow '+(i.state==='out'?'out':i.freshness),role:'button',tabindex:'0','data-item-id':i.ingredient_id,'aria-pressed':String(focus.pantry===i.ingredient_id),onclick:open,onkeydown:activate(open)},
   el('strong',{},i.name),el('span',{class:'q'},i.state==='out'?'none left':qty(i.quantity,i.unit)),
   el('span',{class:'u'},i.use_by?'Use by '+fullDate(i.use_by)+(i.state==='in_stock'&&i.days_left!=null&&i.days_left>=0?' · '+daysLeft(i.days_left):''):'No use-by date'),status,
@@ -1531,16 +1733,18 @@ function pantryDetail(ui){
   metadata('In stock',qty(i.quantity,i.unit)),metadata('Use by',i.use_by?fullDate(i.use_by):'No date'),metadata('Last changed',time(i.updated_at)),
   el('h3',{},'History'),history(i.history,r=>qty(r.quantity,r.unit)+(r.use_by?' · use by '+fullDate(r.use_by):'')+(r.slot_id?' · cooking '+slotLabel(r.slot_id):'')));
 }
-async function pantryDialog(item){
+async function pantryDialog(item,{stay}={}){
+ const since=moves;
  const ingredients=await allIngredients(),byId=new Map(ingredients.map(i=>[i.id,i]));
  const ing=select([['','Choose an ingredient']].concat(ingredients.map(i=>[i.id,i.name])),item?.ingredient_id||'',{'aria-label':'Ingredient',required:true,disabled:!!item});
  const q=numberInput(item?.quantity??'',{min:0,required:true}),unit=unitSelect(byId.get(item?.ingredient_id),TOOLS.pantrySet,item?.unit||byId.get(item?.ingredient_id)?.buy_unit);
  ing.addEventListener('change',()=>{const i=byId.get(ing.value);refillUnits(unit,i,TOOLS.pantrySet);if(i)unit.value=i.buy_unit;});
  const useBy=dateInput(item?.use_by),none=el('input',{type:'checkbox',checked:!!item&&!item.use_by});
- formDialog({title:item?'Update '+item.name:'Add to the pantry',tool:TOOLS.pantrySet,submitLabel:'Save',
+ formDialog({since,title:item?'Update '+item.name:'Add to the pantry',tool:TOOLS.pantrySet,submitLabel:'Save',
   fields:[field('Ingredient',ing),el('div',{class:'pw-inline'},el('label',{},'Quantity',q),el('label',{},'Unit',unit)),el('div',{class:'pw-inline'},el('label',{},'Use by',useBy),el('label',{class:'pw-checks'},none,'No use-by date'))],
   build:()=>{const id=item?.ingredient_id||ing.value;if(!id)throw Error('Choose an ingredient.');return {id,quantity:Number(q.value),unit:unit.value,...(none.checked?{use_by:null}:useBy.value?{use_by:useBy.value}:{})};},
-  after:r=>{focus.pantry=r.id;return UI.navigate('pantry');}});
+  // Saved from a row's pencil, the table stays where it was; from Add item or the item's page, the item's page shows.
+  after:r=>{if(stay)return;focus.pantry=r.id;return UI.navigate('pantry');}});
 }
 
 // ---- Household --------------------------------------------------------------------------------------
@@ -1639,7 +1843,7 @@ function activityView(shown,ui){
   const pic=pics.get(x.object_id);
   feed.append(el('article',{class:'pw-act'+(pic?'':' nopic'),'data-notification-id':x.id},
    el('header',{},avatar(x.by?memberName(x.by):'?',!x.by),el('strong',{},x.title)),
-   pic?thumb(pic.id,pic.title,'m',pic.base):null,
+   pic?thumb(pic.id,pic.title,'m'):null,
    el('div',{class:'txt'},el('p',{class:'pw-free'},x.body),el('small',{class:'when'},(x.by?memberName(x.by):'Not a member')+' · '+(KIND_WORDS[x.kind]||cap(x.kind))+' · '+time(x.at)))));
  }
  if(!n.length)feed.append(el('p',{class:'muted'},all.length?'Nothing matches these filters.':'Nothing in this period.'));
@@ -1669,6 +1873,7 @@ async function activityPictures(rows,read){
 // Each view reads only what it shows: its main list is the shared client's list call and at most one
 // more read follows it (reads the page needs together are sent together). Every call costs one Core
 // transaction over the whole household history, so nothing that cannot change is read twice.
+const RECIPE_VIEWS=['recipes','archived'];
 const recipeLike=r=>r&&'revision' in r&&'servings' in r;
 const VIEWS={
  week:{list:TOOLS.plan,collection:'slots',args:()=>weekStart?{start:weekStart,end:addDays(weekStart,6)}:{}},
@@ -1739,7 +1944,7 @@ const HOME={section:'recipes',parts:[],query:new URLSearchParams()};
 window.addEventListener('popstate',()=>{
  if(!UI)return;
  const r=parseRoute(location.hash)||HOME,before=UI.section,beforeWeek=weekStart,beforeDays=activityDays;
- popping++;sheetDone();closeMenu();setDrawer(false);
+ popping++;moves++;sheetDone();closeMenu();setDrawer(false);
  for(const f of document.querySelectorAll('.pw-formpage')){f.dataset.left='1';f.close();}
  for(const d of document.querySelectorAll('dialog[open]')){d.dataset.replaced='1';d.close();}
  const s=applyRoute(r);
@@ -1759,7 +1964,9 @@ const config={
   UI=ui;const view=ui.section;
   // Typing a search goes back from a recipe page to the matching cards.
   const box=document.querySelector('.toolbar input[type=search]');
-  if(box&&!box.dataset.pwWatch){box.dataset.pwWatch='1';box.addEventListener('input',()=>{recipeOpen=false;routeEdit=false;if(document.body.dataset.pwRecipe)document.body.dataset.pwRecipe='closed';});}
+  // The app bar's search is the recipe box's ("Search recipes"): typing it on another view goes to the recipes.
+  if(box&&!box.dataset.pwWatch){box.dataset.pwWatch='1';box.addEventListener('input',()=>{recipeOpen=false;routeEdit=false;if(document.body.dataset.pwRecipe)document.body.dataset.pwRecipe='closed';
+   if(!RECIPE_VIEWS.includes(UI.section)){const q=box.value;leaveForNav();box.value=q;UI.navigate('recipes').catch(UI.error);}});}
   // The tool schemas (for option lists) do not change while the page is open.
   if(!schemas.size){const listed=await fetch('/api/tools');if(listed.ok)schemas=new Map((await listed.json()).tools.map(t=>[t.name,t.inputSchema]));}
   const read=(name,args)=>ui.has(name)?ui.call(name,args):Promise.resolve(null);
@@ -1807,6 +2014,9 @@ const config={
   return aux;
  },
  sections:ui=>{
+  // The search applies to the recipes only: on any other view the field is emptied before that view is read, so the
+  // shared client never narrows the plan, the pantry, the members or the timeline by what was typed for recipes.
+  {const box=searchBox();if(box?.value&&!RECIPE_VIEWS.includes(ui.section))box.value='';}
   // Moving to another view reads that view's data; the page shows "Loading" until it arrives.
   if(loadedFor&&!ready(ui)&&!switching){switching=true;setTimeout(()=>ui.refresh().catch(ui.error).finally(()=>{switching=false;if(UI&&!ready(UI))rerender().catch(UI.error);}),0);}
   // Mealie's drawer order: Recipes, Meal Planner, Shopping Lists, Timeline; a divider and the archived

@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const {build, pictures, aliases, TARGET} = require('../scripts/build-controller.cjs');
+const {build, pictures, heroes, TARGET} = require('../scripts/build-controller.cjs');
 const root = path.resolve(__dirname, '..');
 
 // Width and height from a baseline or progressive JPEG's start-of-frame segment.
@@ -32,23 +32,25 @@ test('the pictures are files under the declared static root, served as /pictures
   // The published directory holds the recipe pictures and the page illustrations (SVG drawings) and nothing else: no page source, document or script.
   const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.relative(path.join(root, web.root), path.join(d, e.name))]);
   const published = walk(path.join(root, web.root));
-  assert.deepEqual(published.filter(f => !/^pictures\/[a-z0-9-]+\.jpg$/.test(f) && !/^illustrations\/[a-z-]+\.svg$/.test(f)), [], 'only pictures and the page illustrations are published');
+  assert.deepEqual(published.filter(f => !/^pictures\/(hero\/)?[a-z0-9-]+\.jpg$/.test(f) && !/^illustrations\/[a-z-]+\.svg$/.test(f)), [], 'only pictures and the page illustrations are published');
   // The illustrations are plain drawings: shapes only, no script, link, text or embedded image.
   for (const f of published.filter(x => x.startsWith('illustrations/'))) {
     const svg = fs.readFileSync(path.join(root, web.root, f), 'utf8');
     assert.ok(svg.startsWith('<svg ') && !/<script|<foreignObject|<text|<image|href=|on[a-z]+=|url\(/i.test(svg) && svg.length < 4000, f);
   }
   const controller = fs.readFileSync(path.join(root, TARGET), 'utf8');
-  assert.ok(controller.includes("'/pictures/'+key+'.jpg'"), 'the controller names pictures by their path under the root');
+  assert.ok(controller.includes("'/pictures/'+id+'.jpg'") && controller.includes("'/pictures/hero/'+id+'.jpg'"), 'the controller names pictures by their path under the root');
   assert.ok(!/base64|atob\(|createObjectURL/.test(controller), 'no picture travels inside the controller');
   for (const p of pictures()) assert.ok(fs.statSync(path.join(root, web.root, 'pictures', p.id + '.jpg')).isFile(), p.id);
 });
 
-test('every recipe of the reference household has a picture, and the pictures stay small', () => {
-  const pics = pictures(), ids = new Set(pics.map(p => p.id)), alias = aliases(ids);
+test('every written recipe of the reference household has a picture, variants none, and the pictures stay small', () => {
+  const pics = pictures(), ids = new Set(pics.map(p => p.id));
   const seed = require('../fixtures/reference.json');
-  const missing = seed.recipes.filter(r => !ids.has(r.id) && !alias[r.id]).map(r => r.id);
+  const missing = seed.recipes.filter(r => !r.variant && !ids.has(r.id)).map(r => r.id);
   assert.deepEqual(missing, [], 'recipes without a picture');
+  // A variant changes what is on the plate, so it never shows its base recipe's picture (it shows the drawing).
+  assert.deepEqual(seed.recipes.filter(r => r.variant && ids.has(r.id)).map(r => r.id), [], 'variants with a picture file');
   const unused = pics.filter(p => !seed.recipes.some(r => r.id === p.id)).map(p => p.id);
   assert.deepEqual(unused, [], 'pictures for no recipe');
   let total = 0;
@@ -59,4 +61,22 @@ test('every recipe of the reference household has a picture, and the pictures st
     total += p.bytes.length;
   }
   assert.ok(total <= 1200000, 'pictures together ' + total + ' bytes');
+  // The recipe page's larger pictures: 800 px squares made from the same sources (never enlarged from the 360 px
+  // files), each beside its small picture, at most 130,000 bytes each and 5,200,000 together.
+  let big = 0;
+  for (const p of heroes()) {
+    assert.ok(ids.has(p.id), p.id + ': a large picture without its small one');
+    const {width, height} = jpegSize(p.bytes);
+    assert.ok(width === 800 && height === 800, `hero ${p.id}: ${width}x${height}`);
+    assert.ok(p.bytes.length <= 130000, `hero ${p.id}: ${p.bytes.length} bytes`);
+    big += p.bytes.length;
+  }
+  assert.ok(big <= 5200000, 'large pictures together ' + big + ' bytes');
+});
+
+test('the README states the generated controller\'s size as it is', () => {
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const m = /`gui\/src\/app\.js` is ([\d,]+) bytes/.exec(readme);
+  assert.ok(m, 'the README states the size of gui/src/app.js in bytes');
+  assert.equal(Number(m[1].replace(/,/g, '')), fs.statSync(path.join(root, TARGET)).size, 'README size of ' + TARGET);
 });

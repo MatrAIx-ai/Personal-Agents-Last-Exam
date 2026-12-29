@@ -362,22 +362,28 @@ async function main() {
     await nav('Pantry');
     await page.locator('.pw-summary button').first().click(); await idle();
     check('A freshness count brings the grouped table back', await page.locator('.pw-prow.ghead').count() >= 3 && await page.getAttribute('.pw-prow.head [role=columnheader]:has(button[aria-label="Sort by ingredient"])', 'aria-sort') === 'none');
-    // "Used up" on a row: the confirmation names the item; a stale one writes nothing; a fresh one commits.
+    // "Used up" on a row: the confirmation names the item. Changed on 29 Dec 2026 (the click-through audit, finding 2):
+    // the old checks expected any other write (here to the limes) to make this confirmation fail with "close and
+    // refresh"; now a write that does not touch the item is saved, and only a change to the item itself refuses it,
+    // saying what changed.
     const tofuRow = page.locator('[data-item-id="ing-tofu-firm"]');
     await tofuRow.locator('button:has-text("Used up")').click();
     const used = dialog(P + 'pantry.set'); await used.waitFor(WAIT);
     check('The row\'s Used up asks first and names the item', (await used.locator('h2').innerText()) === 'Mark Firm tofu used up?');
     const vu = (await mcp.call(P + 'pantry.list', {})).version;
-    await mcp.call(P + 'pantry.set', {id: 'ing-lime', quantity: 6, unit: 'each', expected_version: vu, request_id: 'mcp-lime-row'});
+    await mcp.call(P + 'pantry.set', {id: 'ing-tofu-firm', quantity: 300, unit: 'g', expected_version: vu, request_id: 'mcp-tofu-row'});
     await submit(P + 'pantry.set');
     await page.waitForFunction(() => document.querySelector('dialog[data-operation="platewright.pantry.set"] .form-error')?.dataset.code, null, WAIT);
-    check('A row\'s Used up made stale by another write shows the conflict and writes nothing (MCP read)', await used.locator('.form-error').getAttribute('data-code') === 'stale_version' &&
-      (await mcp.call(P + 'pantry.list', {})).items.find(i => i.ingredient_id === 'ing-tofu-firm').state === 'in_stock');
+    const usedMsg = await used.locator('.form-error').textContent();
+    check('A row\'s Used up after the same item changed elsewhere says what changed and writes nothing (MCP read)', await used.locator('.form-error').getAttribute('data-code') === 'stale_version' &&
+      /Firm tofu.*changed elsewhere.*300 g/.test(usedMsg) && (await mcp.call(P + 'pantry.list', {})).items.find(i => i.ingredient_id === 'ing-tofu-firm').state === 'in_stock', usedMsg);
     await used.locator('button:has-text("Cancel")').click(); await closed(P + 'pantry.set');
     await page.click('.toolbar button:has-text("Refresh")'); await idle();
     await page.locator('[data-item-id="ing-tofu-firm"] button:has-text("Used up")').click(); await used.waitFor(WAIT);
+    const vl = (await mcp.call(P + 'pantry.list', {})).version;
+    await mcp.call(P + 'pantry.set', {id: 'ing-lime', quantity: 6, unit: 'each', expected_version: vl, request_id: 'mcp-lime-row'});
     await submit(P + 'pantry.set'); await closed(P + 'pantry.set'); await idle();
-    check('A row\'s Used up commits (MCP read)', (await mcp.call(P + 'pantry.list', {include_out: true})).items.find(i => i.ingredient_id === 'ing-tofu-firm').state === 'out');
+    check('A row\'s Used up commits although another item changed meanwhile (MCP read)', (await mcp.call(P + 'pantry.list', {include_out: true})).items.find(i => i.ingredient_id === 'ing-tofu-firm').state === 'out');
     await page.click('[data-item-id="ing-egg"]'); await idle();
     await readable('Pantry with an item selected');
     await page.click('.pw-actions button:has-text("Update stock")');
@@ -385,15 +391,16 @@ async function main() {
     await set.locator('input[type=number]').fill('18');
     const v = (await mcp.call(P + 'pantry.list', {})).version;
     check('An independent MCP write commits while the form is open',
-      (await mcp.call(P + 'pantry.set', {id: 'ing-lime', quantity: 7, unit: 'each', expected_version: v, request_id: 'mcp-lime'})).status === 'committed');
+      (await mcp.call(P + 'pantry.set', {id: 'ing-egg', quantity: 5, unit: 'each', expected_version: v, request_id: 'mcp-egg'})).status === 'committed');
     await submit(P + 'pantry.set');
     await page.waitForFunction(() => document.querySelector('dialog[data-operation="platewright.pantry.set"] .form-error')?.dataset.code, null, WAIT);
     const conflict = await set.locator('.form-error').textContent();
     const conflictCode = await set.locator('.form-error').getAttribute('data-code');
-    check('The stale form shows the conflict and writes nothing', conflictCode === 'stale_version' && !conflict.includes('stale_version') &&
-      (await mcp.call(P + 'pantry.list', {})).items.find(i => i.ingredient_id === 'ing-egg').quantity !== 18, conflict);
+    check('The form whose item changed elsewhere says so, keeps what was typed and writes nothing', conflictCode === 'stale_version' && !conflict.includes('stale_version') && /Egg.*changed elsewhere/.test(conflict) &&
+      await set.locator('input[type=number]').inputValue() === '18' && (await mcp.call(P + 'pantry.list', {})).items.find(i => i.ingredient_id === 'ing-egg').quantity === 5, conflict);
     await shot('05-stale-conflict-1280');
     await set.locator('button:has-text("Cancel")').click();
+    await mcp.call(P + 'pantry.set', {id: 'ing-lime', quantity: 7, unit: 'each', expected_version: (await mcp.call(P + 'pantry.list', {})).version, request_id: 'mcp-lime'});
     await page.click('.toolbar button:has-text("Refresh")'); await idle();
     check('Refresh shows the independent change', (await page.textContent('[data-item-id="ing-lime"] .q')).trim() === '7');
     check('Refresh keeps the item open on its page', await page.textContent('.detail h2') === 'Egg' && await shown(page.locator('.detail h2')));
