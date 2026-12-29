@@ -1,0 +1,202 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "study",
+  "app_version": "1.0.0",
+  "package_sha256": "52eda6e1a62ad20f3c657554c782337931749a549a906053d75d06a190e933ff",
+  "node": "v22.23.5",
+  "verified_at": "2026-12-02T07:26:50.231Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for study.list_cards",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for study.get_card",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for study.get_plan",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for study.preview_plan",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for study.get_capacity",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for study.get_queue",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for study.reveal",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for study.get_history",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "TAP version 13\n# Subtest: queue order, no visible answers, and same-day capacity\nok 1 - queue order, no visible answers, and same-day capacity\n  ---\n  duration_ms: 15.183632\n  type: 'test'\n  ...\n# Subtest: midnight, skipped days, overdue and stale form\nok 2 - midnight, skipped days, overdue and stale form\n  ---\n  duration_ms: 0.825072\n  type: 'test'\n  ...\n# Subtest: seed denies impossible constraints and dangling foreign references\nok 3 - seed denies impossible constraints and dangling foreign references\n  ---\n  duration_ms: 0.45537\n  type: 'test'\n  ...\n# Subtest: edit, suspend and restore keep due day and append-only ledger\nok 4 - edit, suspend and restore keep due day and append-only ledger\n  ---\n  duration_ms: 6.057551\n  type: 'test'\n  ...\n# Subtest: preview/discard, capacity shortfall, and explicit plan save\nok 5 - preview/discard, capacity shortfall, and explicit plan save\n  ---\n  duration_ms: 5.490725\n  type: 'test'\n  ...\n# Subtest: pause/resume cursor, latest same-day undo, and repeat rating\nok 6 - pause/resume cursor, latest same-day undo, and repeat rating\n  ---\n  duration_ms: 37.395834\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 397.889328\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\n  \"example\": \"business-only read\",\n  \"day\": 0,\n  \"cards\": [\n    \"C1\",\n    \"C4\",\n    \"C2\"\n  ],\n  \"incoming_events\": \"deferred\"\n}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

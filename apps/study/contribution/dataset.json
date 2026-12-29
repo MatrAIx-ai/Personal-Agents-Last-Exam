@@ -1,0 +1,64 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "study-minimal",
+  "version": "1.0.0",
+  "description": "Original synthetic language study fixtures",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "36 original synthetic Spanish phrase pairs across three fictional decks; no imported decks, downloads, external services, or real learner records.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Manual fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "authored-synthetic",
+      "kind": "synthetic",
+      "description": "Fictional contents, identities, and activity; no collection from any source.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Deterministic calendar and spaced practice through the App\u2019s actual queue and scheduler; authored English and Spanish prompts",
+        "tool": "Node.js deterministic generator",
+        "tool_version": "1.0.0",
+        "seed": "51027",
+        "parameters": {
+          "start": "2025-01-01",
+          "end": "2026-12-31",
+          "timezone": "Asia/Shanghai"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Stable synthetic IDs, explicit UTC+08:00 clock and intentionally mixed due/new queue."
+  ],
+  "expected_counts": {
+    "records": 36,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
