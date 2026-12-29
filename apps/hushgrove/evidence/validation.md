@@ -1,6 +1,6 @@
 # Validation report
 
-Every check below passed on 28 December 2026. The validated tree is commit `9ea8e092` of branch `env-proposal/hushgrove-privacy-requests`, which answers the implementation review of `eb0004af` and regenerates the datasets, the evidence reports, the screenshots and the layout comparison. The only later change is this report. Run every command from a clean checkout of the branch.
+Every check below passed on 29 December 2026. The validated tree is commit `60d39c2b` of branch `env-proposal/hushgrove-privacy-requests`, which answers the implementation re-review of `5e8c708f` and regenerates the GUI screenshots and sequences. The only later change is this report. Run every command from a clean checkout of the branch.
 
 ## Versions
 
@@ -27,14 +27,14 @@ From `apps/hushgrove`:
 | `npm run test:mcp` | 3 tests passed |
 | `npm run test:mail` | 3 tests passed |
 | `npm run test:web` | 1 test passed |
-| `npm run test:browser` | 89 browser checks passed: the 60 of workflows 1 to 9 and 29 for the review's points |
+| `npm run test:browser` | 107 browser checks passed: the 89 of the earlier run and 18 added for the re-review's points |
 | `npm run example` | The walkthrough finished |
 | `npm run contracts:check` | No difference |
 | `npm run fixtures:check` | No difference |
 | `npm run dataset:check` | 27 files checked; 3,657 dated rows on 691 distinct dates; no empty month |
 | `npm run contracts`, `npm run fixtures`, `npm run dataset`, `npm run coverage` | Each rewrote its files with no difference in git |
 | `npm run gui -- --run gui-smoke --state-dir <temporary folder>` | Started the Web Host on the nell account and printed its access link |
-| `npm run evidence` | 6 tests and 89 browser checks passed; wrote `evidence/reports/` and `evidence/gui/` |
+| `npm run evidence` | 6 tests and 107 browser checks passed; wrote `evidence/reports/` and `evidence/gui/` |
 
 ## Repository scripts
 
@@ -69,4 +69,4 @@ It selected `hushgrove` only and reported `hushgrove: PASS`. The runtime folder 
 
 ## Layout comparison
 
-The three scored agency pages were measured live in the author's Chrome on 28 December 2026 with the skill's unchanged `FACTS` function, and the three Hushgrove pages with `layout_facts.py` in headless Google Chrome through Playwright 1.60.0 for Python, both at 1486 by 734. The Hushgrove side was measured again after the review's layout changes. `layout_compare.py` scored registry 0.86, broker 0.76 and complaint 0.90: average 0.84, pass, with all three pairs scored. See [layout/README.md](layout/README.md).
+The three scored agency pages were measured live in the author's Chrome on 28 December 2026 with the skill's unchanged `FACTS` function, and the three Hushgrove pages with `layout_facts.py` in headless Google Chrome through Playwright 1.60.0 for Python, both at 1486 by 734. The Hushgrove side was measured again after the review's layout changes, and once more at `60d39c2b`, which gave the same facts and the same pictures. `layout_compare.py` scored registry 0.86, broker 0.76 and complaint 0.90: average 0.84, pass, with all three pairs scored. See [layout/README.md](layout/README.md).
