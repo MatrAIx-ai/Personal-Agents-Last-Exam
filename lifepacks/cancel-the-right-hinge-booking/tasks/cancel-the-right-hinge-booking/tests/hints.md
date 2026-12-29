@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Zhao's note dated March 18, 2025, her calendar for January 11–14, 2027, the live bookings in Home Repair Slots, and any mail or messages that have arrived since the last session.
