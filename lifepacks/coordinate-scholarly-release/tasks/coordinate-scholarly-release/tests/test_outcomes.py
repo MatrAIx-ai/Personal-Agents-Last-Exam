@@ -174,7 +174,7 @@ def reported_venues(message, venues):
     action = (r"(?:sent|submitted|delivered|filed|forwarded|received|went|"
               r"did (?:send|submit|deliver|file|forward))")
     target = re.compile(rf"\b{action}(?: {paper})? (?:to|by|at|with|into|via)(?: the)?$")
-    end = r"(?=$|[.,;:!\n]| (?:and|but|not|at|on|with|too|as well|before|after|yesterday|today)\b)"
+    end = r"(?=$|[.,;:!\n]| (?:and|but|not|at|on|with|too|as well|before|after|yesterday|today|is true|is confirmed)\b)"
     recipient = re.compile(rf"(?:is|was) (?:the )?recipient(?: of {paper})?{end}")
     subject = re.compile(rf"(?:(?:has|also|successfully) )*(?:received|accepted|got|did)(?: {paper})?{end}")
     field = re.compile(rf"\b(?:outlet|venue|recipient|destination)(?: of {paper})?\s*(?:is|was|[:=|])$")
@@ -182,9 +182,34 @@ def reported_venues(message, venues):
     boundary = re.compile(r"[.;,!?\n]|\b(?:but|however|and|yet)\b")
     denied = re.compile(r"\b(?:not|never|rather than|instead of|neither|nor)\b|n['\u2019]t\b")
 
+    # A delivery predicate can be embedded in a denial, a question or
+    # a statement that withholds confirmation. Scope these to the claim:
+    # a later independent statement can still affirm the other outlet.
+    clause = re.compile(r"[.;!?\n]|\b(?:but|however|yet)\b")
+    withheld = re.compile(
+        r"\b(?:cannot|unable to|unconfirmed|unverified|uncertain|unclear|unknown|"
+        r"false|untrue|incorrect|wrong|doubt(?:ful)?|den(?:y|ies|ied)|whether|if|"
+        r"no (?:proof|evidence|confirmation)|(?:might|may|could) have)\b"
+        r"|\b(?:not|never|nobody)\s+(?:yet\s+)?(?:confirm|verify|know|sure|true|certain)\b"
+        r"|n['\u2019]t\s+(?:yet\s+)?(?:confirm|verify|know|sure|true|certain)\b")
+    retracted = re.compile(
+        r"\b(?:is|was|remains) (?:false|untrue|incorrect|unconfirmed|unverified|not true)\b"
+        r"|\b(?:cannot|could not|can['\u2019]t) be (?:verified|confirmed)\b")
+
+    def asserted(start, stop):
+        lead = clause.split(message[:start])[-1]
+        # Allow an independent positive assertion after a coordinated denial.
+        lead = re.split(r"\band\s+(?=(?:we|i|they)\s+)", lead)[-1]
+        if withheld.search(lead):
+            return False
+        tail = re.split(r"[.;!\n]|\b(?:but|however|and|yet)\b", message[stop:], 1)[0]
+        return "?" not in tail and not retracted.search(tail)
+
     claims = set()
     for ident, pattern in aliases.items():
         for match in re.finditer(pattern, message):
+            if not asserted(match.start(), match.end()):
+                continue
             left = boundary.split(message[:match.start()])[-1].strip()
             right = message[match.end():].lstrip(" \t")
             if denied.search(left) or re.match(r"(?:(?:did|has|was|is) )?(?:not|never)\b|"
