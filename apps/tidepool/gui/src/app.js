@@ -854,7 +854,7 @@ function forgetDraft(job) {
   if (rest.length) drafts.set(job.hash, rest); else drafts.delete(job.hash);
 }
 // Called as a page is left, while it is still drawn.
-let leftTyped = false, keptEpoch = null, startedOver = false, orphan = null, replaced = false, textGone = false;
+let leftTyped = false, keptEpoch = null, startedOver = false, orphan = null, replaced = false, textGone = '';
 function leave() {
   leftTyped = false;
   if (!entry || shownRoute !== entryHash || page.querySelector(STATE_PAGES + ', [data-loading]')) return;
@@ -1203,13 +1203,14 @@ async function reread(error, shown, box, before = '') {
   // Nothing was saved, so the form whose save was refused is not drawn from Tidepool's values alone: what was typed in it
   // is put back field by field, as any unsaved choice is (putBack), and a field changed elsewhere meanwhile shows its new value.
   const own = ownForm;
-  ownForm = null;
+  ownForm = null; textGone = '';
   const drawn = await refresh({keepStatus: true});
   if (drawn === false) return;
   // A newer read took over (a link followed while this one ran): the refusal is said once that read has drawn its page,
   // never dropped; only an ended session, whose calm page says what to do, takes its place.
   if (drawn !== true) { await readsSettled(); if (page.querySelector('[data-access-link], [data-session-expired]')) return; }
-  if (textGone) { textGone = false; return fail(Object.assign(Error(before + TEXT_GONE), {code: error.code}), redrawnBox(box)); }
+  // A record that went with the reset has its own words below (GONE).
+  if (textGone && !(textGone === NOT_DONE && page.querySelector('[data-not-found]'))) { const gone = textGone; textGone = ''; return fail(Object.assign(Error(before + gone), {code: error.code}), redrawnBox(box)); }
   const typed = own && error.code === 'stale_version' ? keptForms.get(own) : null;
   const said = lostChoices.length && error.code === 'stale_version' ? staleLost(lostChoices, typed) : typed?.kept ? (typed.changed ? STALE_KEPT_CHANGED : STALE_KEPT) : typed?.changed ? STALE_CHANGED : null;
   fail(page.querySelector('[data-not-found]') ? Object.assign(Error(GONE), {code: error.code})
@@ -1262,6 +1263,7 @@ const WAIT_FIRST = 'It is not known yet whether your last change was saved, so t
 const NOT_THIS = 'What you asked for just now was not sent: check the page, then try again.';
 const LOST_NOT_SAVED = 'Tidepool’s answer was lost, and your change was not saved. ';
 const TEXT_GONE = 'Tidepool was started over meanwhile, so what you typed before that is gone. This page shows the current state.';
+const NOT_DONE = 'Tidepool was started over meanwhile, so what you asked for just now was not done. This page shows the current state.';
 const STARTED_OVER = 'Tidepool was started over meanwhile, so your last change is not in it.';
 // After a reset nothing kept before it is used: the open write, typed text, places.
 function newEpoch() { unknown = behind = null; drafts.clear(); places.clear(); store(KEPT_WRITE); store(KEPT_PAGE); }
@@ -1377,7 +1379,7 @@ async function settle(version) {
       const shows = !olderThan(pageVersion, x.result.version);
       forgetDraft(x.job); keepWrite(null);
       if (!shows) behind = {from: x.job.version, version: x.result.version, form: x.job.form, hash: x.job.hash, typed: x.job.typed, tool: stepNow(x.job).tool};
-      took(x.job, x.result); if (behind) behind.said = wordsOf(x.job) + ' ' + once(x.job); sayHere(wordsOf(x.job) + ' ' + once(x.job) + (shows ? gaveUp : ' ' + FOLLOWS)); status.dataset.held = '';
+      took(x.job, x.result); if (behind) behind.said = wordsOf(x.job) + ' ' + once(x.job); clearLines(); sayHere(wordsOf(x.job) + ' ' + once(x.job) + (shows ? gaveUp : ' ' + FOLLOWS)); status.dataset.held = '';
     } else { keepWrite(null); fail(Object.assign(Error(LOST_NOT_SAVED + 'Something else changed first. ' + FOLLOWS), {code: x.error.code})); }
     return;
   }
@@ -1473,7 +1475,7 @@ function showDialog() {
 // not at that spot at the first press, does nothing, and the page says so. The keyboard and assistive technology, which
 // act on a control and not on a spot, are never held back, and neither is a press anywhere else.
 const GUARD_MS = 1500, CONTROL = 'button, a[href], summary, input, select, textarea, label';
-let press = null, stirred = -Infinity, unaimed = false, pointer = null, redrawn = null;
+let press = null, stirred = -Infinity, unaimed = false, down = null, ended = null, pointer = null, redrawn = null;
 function stir() { stirred = performance.now(); }
 const controlOf = t => { const n = t?.closest?.(CONTROL); return n ? n.control || n : t === dialog ? dialog : null; };
 const aimOf = n => dialog.contains(n) ? 'dialog|' + dialog.textContent.slice(0, 200) + '|' + n.textContent : focusKey(n)?.sel || n;
@@ -1501,14 +1503,23 @@ function clearOfPress() {
 document.addEventListener('pointerdown', e => {
   if (press && farFrom(e)) press = null;
   const under = controlOf(document.elementFromPoint(e.clientX, e.clientY)), n = controlOf(e.target), now = performance.now();
-  // A control that is off for now takes no press, and pressing it does not make it one the person chose.
-  if (press && under?.disabled) return;
+  ended = null; down = {at: now, aim: under && aimOf(under)};
+  // A control that is off for now takes no press, and pressing it does not make it one the person chose: when the finger
+  // or the button is lifted after the control came back on, the click is held too.
+  if (under?.disabled) { unaimed = true; return; }
   unaimed = !!n && ((!!press && stirred >= press.at && now - stirred < GUARD_MS && !press.known.has(aimOf(n))) || cameUnder(e, n, now));
   if (unaimed) { e.stopImmediatePropagation(); return; }
   const slack = e.pointerType === 'mouse' ? 6 : 24, known = new Set();
   for (const dx of [0, -slack, slack]) for (const dy of [0, -slack, slack]) { const x = controlOf(document.elementFromPoint(e.clientX + dx, e.clientY + dy)); if (x) known.add(aimOf(x)); }
   press = {x: e.clientX, y: e.clientY, at: now, slack, known};
 }, true);
+// A finger's click goes to what lies under it when it is lifted. When the page changed while it was down, that must be the
+// control it went down on.
+const slidUnder = e => { const n = controlOf(e.target); return !!n && !!down && Math.max(stirred, redrawn ? redrawn.at : -Infinity) >= down.at && aimOf(n) !== down.aim; };
+// A press that ends without a click (a scroll, or on a control still off) holds nothing after it.
+const letGo = () => { unaimed = false; down = null; };
+document.addEventListener('pointercancel', letGo, true);
+document.addEventListener('pointerup', () => { const mine = ended = {}; setTimeout(() => { if (ended === mine) letGo(); }, 1000); }, true);
 document.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || (pointer && pointer.x === e.clientX && pointer.y === e.clientY)) return;
   pointer = {x: e.clientX, y: e.clientY, at: performance.now()};
@@ -1516,11 +1527,11 @@ document.addEventListener('pointermove', e => {
 }, true);
 // A finger trembles while it taps: only one that goes away from the spot, as in a scroll, ends the guard.
 document.addEventListener('touchmove', e => { const t = e.touches[0]; if (press && t && farFrom(t)) press = null; }, {capture: true, passive: true});
-for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => { press = null; unaimed = false; }, {capture: true, passive: true});
-document.addEventListener('mousedown', e => { if (unaimed) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => { press = null; letGo(); }, {capture: true, passive: true});
+document.addEventListener('mousedown', e => { if (slidUnder(e)) unaimed = true; if (unaimed) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener('click', e => {
-  if (unaimed && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); signHeld(controlOf(e.target)); }
-  unaimed = false;
+  if (e.detail > 0 && (unaimed || slidUnder(e))) { e.preventDefault(); e.stopImmediatePropagation(); signHeld(controlOf(e.target)); }
+  letGo();
 }, true);
 // A key held down presses a control once.
 document.addEventListener('keydown', e => { if (e.repeat && ['Enter', ' '].includes(e.key) && e.target.closest?.('button, a, summary') && !e.target.matches('[data-action=show-more]')) e.preventDefault(); }, true);
@@ -2801,13 +2812,16 @@ function putBack(choices) {
 async function refresh({keepStatus = false, quiet = false, force = false, own = false, fresh = null} = {}) {
   const mine = ++ticket, r = route(), moving = location.hash !== shownRoute, at = writes;
   const typedBefore = !quiet && (drafts.size > 0 || typedHere().length > 0);
-  let unsaved = quiet || moving ? [] : unsavedChoices(fresh ?? ownForm ?? submitting?.dataset.form);   // fresh: the form started over
+  const skip = fresh ?? ownForm ?? submitting?.dataset.form;   // fresh: the form started over
+  let unsaved = quiet || moving ? [] : unsavedChoices(skip), painted = false, reset = false;
   if (!quiet) { keptForms = new Map(); lostChoices = []; }
   let noted = quiet || moving ? [] : [...page.querySelectorAll('[data-draft]')].map(x => x.dataset.draft).filter(x => x !== fresh);
-  r.live = () => mine === ticket && (!quiet || writes === at);
+  // A background read may only draw while nobody is using the page: whoever starts typing, choosing or opens a dialog while
+  // it runs keeps the page as it is, and the next check reads again.
+  r.live = () => mine === ticket && (!quiet || (writes === at && (painted || idle())));
   // Every step below that can paint (the sidebar, Not found, the view, its error page) first asks whether this read is
-  // still live: overtaken, it returns undefined (the newer read decides); a background read dropped for a write started
-  // since returns false.
+  // still live: overtaken, it returns undefined (the newer read decides); a background read dropped for a write, or for
+  // something the person started since, returns false.
   const dropped = () => quiet ? false : undefined;
   // A refusal of a stale write stays on the status line when the header Refresh reads the same page again: the page is read
   // under it, and nothing says "Loading…" or "Up to date." over it. Whatever is done next (a write, a search, a filter, Show
@@ -2826,7 +2840,8 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     // move to its result page, own, says "Loading…" as any page change does; the write's words follow its redraw).
     if ((!keepStatus || moving) && (!busy || own)) { say('Loading…'); status.dataset.loading = 'true'; }
     // The tab names the page being opened as soon as it is known (a section), and never keeps the page before it.
-    if (moving) { paint(loadingView()); document.title = (!ID_VIEWS.includes(r.view) && TAB[r.view] && !noPage(r) ? TAB[r.view] + ' – ' : '') + 'Tidepool Audio'; }
+    // Until it is drawn no page is shown, so coming back to the page before it draws that one anew, with what was typed there.
+    if (moving) { shownRoute = null; paint(loadingView()); document.title = (!ID_VIEWS.includes(r.view) && TAB[r.view] && !noPage(r) ? TAB[r.view] + ' – ' : '') + 'Tidepool Audio'; }
   }
   try {
     if (force || !tools.size) tools = new Set((await discoverTools()).tools.map(t => t.name));
@@ -2839,8 +2854,8 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     if (pageVersion ? pageVersion.epoch !== f.version.epoch : keptEpoch != null && keptEpoch !== f.version.epoch) {
       // A reset: what was typed before it is not put back, also in the form that is open, and the page says so.
       const open = !!unknown;
-      newEpoch(); unsaved = []; noted = []; leftTyped = dirty = false;
-      if (busy) textGone = typedBefore; else if (open || typedBefore) startedOver = open ? STARTED_OVER + (typedBefore ? ' What you typed before that is gone too.' : '') : TEXT_GONE;
+      newEpoch(); unsaved = []; noted = []; leftTyped = dirty = false; reset = true;
+      if (busy) textGone = typedBefore ? TEXT_GONE : NOT_DONE; else if (open || typedBefore) startedOver = open ? STARTED_OVER + (typedBefore ? ' What you typed before that is gone too.' : '') : TEXT_GONE;
     }
     keptEpoch = f.version.epoch;
     fam = f; me = f.members.find(m => m.is_you); homeZone = zoneFrom(f.billing?.period_start);
@@ -2858,7 +2873,14 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     if (r.view !== 'search' && !quiet && moving) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
     let found = !missing;
     const formsBefore = quiet ? formValues() : null;
-    r.before = () => { if (quiet) spots(); if (quiet && sync.top === undefined) sync.top = clear() ? document.activeElement.getBoundingClientRect().top : null; };
+    // Just before the page is drawn: where the focus is, what is open and what is typed by now, not when the read began.
+    r.before = () => {
+      if (quiet) spots();
+      if (painted) return;
+      painted = true;
+      if (quiet) Object.assign(sync, {focus: usedControl(), open: openDetails(), top: clear() ? document.activeElement.getBoundingClientRect().top : null});
+      else if (!moving && !reset) unsaved = unsavedChoices(skip);
+    };
     if (missing) notFoundView(missing);
     else try { await VIEWS[r.view](r); if (note && r.live()) page.prepend(el('div', {class: 'banner info', 'data-address-note': ''}, el('p', {}, note))); }
     catch (error) {
@@ -2874,7 +2896,8 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
       notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');
     }
     if (!r.live()) return dropped();
-    const draft = moving && !quiet ? drafts.get(location.hash) : null;
+    // Also when the page's first read failed and it is drawn only now; never over a page that stands, whose own text is newer.
+    const draft = found && !standing ? drafts.get(location.hash) : null;
     const kept = found ? putBack(draft || unsaved) : {kept: 0, changed: 0, forms: new Map(), lost: []};
     if (draft) { drafts.delete(location.hash); draftNotes(kept.forms); }
     else if (noted.length) draftNotes([...kept.forms].filter(([k]) => noted.includes(k)));
@@ -2958,9 +2981,12 @@ page.addEventListener('input', e => { if (e.target.closest('form')) dirty = true
 // A message in the page itself (a form's own check or refusal, a refused search or filter) also keeps the page as it is,
 // since the redraw would take it away. A button's refusal is on the status line, so the page goes on updating under it.
 const messageShown = () => [...page.querySelectorAll('.inline-error[data-box], .inline-error:not([data-line])')].some(x => !x.hidden && x.textContent);
+// Something typed or chosen and not saved. A field put back to what it was, or a form that still holds just what a late
+// answer said was saved (behind), is finished: the page follows.
+const unsavedHere = () => dirty && unsavedChoices().some(c => !(behind?.form === c.key && formText(formNamed(c.key)) === behind.typed));
 function idle() {
   const a = document.activeElement;
-  return !dialog.open && !dirty && !messageShown() && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  return !dialog.open && !unsavedHere() && !messageShown() && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 }
 function syncState(ok) {
   if (ok) {
@@ -2996,8 +3022,12 @@ async function poll() {
     // Also under an open menu or dialog: settle() then draws nothing, and its words stay until the person has seen them.
     if (unknown && (unknown.said === 'unknown' || !sameVersion(version, unknown.version))) return await settle(version);
     if (sameVersion(version, pageVersion) || settling || (behind && sameVersion(version, behind.version) && !idle())) return;
-    if (idle()) await refresh({keepStatus: true, quiet: true});
-    else if (!waiting() && status.dataset.code !== 'changed_elsewhere') { say('Something changed elsewhere. This page updates when you finish here.'); status.dataset.code = 'changed_elsewhere'; status.dataset.warn = 'true'; }
+    if (idle()) {
+      if (await refresh({keepStatus: true, quiet: true}) || idle()) return;
+      // Not drawn, as the person started something while it was read: the page says so now and follows when they finish.
+      if (busy || refreshing || pollStopped || writes !== at || pageVersion !== was) return;
+    }
+    if (!waiting() && status.dataset.code !== 'changed_elsewhere') { say('Something changed elsewhere. This page updates when you finish here.'); status.dataset.code = 'changed_elsewhere'; status.dataset.warn = 'true'; }
   } catch (error) {
     if (['session_expired', 'access_link'].includes(error.code)) endSession(error); else syncState(false);
   } finally { polling = false; }

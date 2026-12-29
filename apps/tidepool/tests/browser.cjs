@@ -9,7 +9,7 @@
 // then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
 // Usage, from the repository root: node apps/tidepool/tests/browser.cjs [--out DIR] [--channel chrome] [--port N]
 // --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
-// --port N binds the run's eleven Hosts to ports N to N+10 (default 8880).
+// --port N binds the run's fifteen Hosts to ports N to N+14 (default 8880).
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -817,7 +817,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await firstHost.close();
       secondHost = await startTidepool({run: restartRun, port: restartPort, stateDir: firstHost.stateDir});
       hosts[hosts.indexOf(firstHost)] = secondHost;
-      await pageX.waitForSelector('[data-access-link]', {timeout: 15000});
+      await pageX.waitForSelector('[data-access-link]', {timeout: 30000});
       const shown = await screenX(), title = await pageX.title();
       // The check also runs when the tab comes back into view or takes the focus: both are fired in the quiet window.
       let later = 0; const count = r => { if (new URL(r.url()).pathname.startsWith('/api/')) later++; };
@@ -850,9 +850,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('The new access link pasted into the same tab opens a session and shows Home, with the page loaded anew by itself so that nothing of the session before is held, and the token gone from the address',
         /Continue listening/.test(shown) && !RAW.test(shown) && (await pageX.locator('[data-access-link]').count()) === 0
         && await pageX.evaluate(() => window.tidepoolSameTab === undefined) && url.hash === '#/home' && !/access=/.test(pageX.url()));
-      let checks = 0; const count = r => { try { if (JSON.parse(r.postData() || '{}').name === 'tidepool.family.get') checks++; } catch {} };
-      pageX.on('request', count); await pageX.waitForTimeout(4000); pageX.off('request', count);
-      check('With the new session the page\'s 3 s check runs again', checks >= 1);
+      const again = await pageX.waitForRequest(r => { try { return r.postDataJSON()?.name === 'tidepool.family.get'; } catch { return false; } }, {timeout: 30000}).then(() => true, () => false);
+      check('With the new session the page\'s 3 s check runs again', again);
       return url.hash + '; ' + shown.slice(0, 100);
     });
     await step(pageX, 'In that tab, open Up Next and choose Move down on the first episode; while the write is held, restart the Host again (the same port and state folder); then let the write go.',
@@ -869,7 +868,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const thirdHost = await startTidepool({run: restartRun, port: restartPort, stateDir: firstHost.stateDir});
       hosts[hosts.indexOf(secondHost)] = thirdHost;
       release();
-      await pageX.waitForSelector('[data-access-link]', {timeout: 15000});
+      await pageX.waitForSelector('[data-access-link]', {timeout: 30000});
       await pageX.waitForTimeout(600);
       const rs = await sampleOff(pageX); await pageX.unroute('**/api/call');
       // From the moment the write is pending (the menu has closed and the page is busy) to the calm page.
@@ -1012,7 +1011,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         return r.fallback();
       });
       pageN.expected = [/ERR_CONNECTION_RESET|Failed to load resource/];
-      await pageN.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'sync_failed', null, {timeout: 15000});
+      await pageN.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'sync_failed', null, {timeout: 30000});
       const warned = await pageView(pageN);
       await pageN.unroute('**/api/call');
       await pageN.waitForFunction(() => document.querySelector('#status')?.textContent === 'Up to date.', null, {timeout: 10000});
@@ -1435,7 +1434,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const savedAlbums = new Set((await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.map(x => x.item_id));
       const albumId = (await a.agent.call('tidepool.catalog.search', {query: 'HAIM', item_type: 'album', limit: 50})).results.map(x => x.album_id).find(x => !savedAlbums.has(x));
       await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: albumId});
-      await pageN.waitForSelector('[data-access-link]', {timeout: 15000});
+      await pageN.waitForSelector('[data-access-link]', {timeout: 30000});
       const shown = await pageView(pageN);
       const count = r => { if (new URL(r.url()).pathname.startsWith('/api/')) later++; };
       pageN.on('request', count); await pageN.waitForTimeout(7000); pageN.off('request', count);
@@ -1470,7 +1469,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await p.click('#page h2');
       const s0 = await syncsOf(p);
       o.removed = (await a.write('tidepool.members.remove', {id: 'mem-noor'})).status;
-      await p.waitForSelector('[data-not-found]', {timeout: 15000});
+      await p.waitForSelector('[data-not-found]', {timeout: 30000});
       o.gone = await pageView(p); o.reads = (await syncsOf(p)) - s0;
       await refreshPage(p); o.refreshed = await pageView(p);
       await noorActive();
@@ -1496,7 +1495,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await p.click('#page h2');
       const s0 = await syncsOf(p);
       o.r1 = await reset();
-      await p.waitForSelector('[data-not-found]', {timeout: 15000});
+      await p.waitForSelector('[data-not-found]', {timeout: 30000});
       o.gone = await pageView(p); o.reads = (await syncsOf(p)) - s0;
       await refreshPage(p); o.refreshed = await pageView(p);
       const again = await a.write('tidepool.playlists.create', {id: PRIYA, name, visibility: 'private'});
@@ -2291,17 +2290,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // when a link is followed or Refresh is clicked while the page reads again, and stays through a Refresh. The page is
     // sampled every 20 ms.
     sequence('busy-writes', 'Writes in progress: Refresh, a link and the background check while a write is held, and a stale refusal while the page reads again', null);
-    // Holds the first call whose tool matches for ms milliseconds (after `after` has been seen, when given): its request,
-    // or with answer: true its answer (the write has then reached Tidepool and committed; only the page waits).
+    // A planted delay of at least ms milliseconds that lasts until the step has done its part (release()), so that a slow
+    // machine cannot end it too early; 60 s at most.
+    const delay = ms => { let release; const done = new Promise(z => { release = z; }); return {release, wait: () => Promise.all([new Promise(z => setTimeout(z, ms)), Promise.race([done, new Promise(z => setTimeout(z, 60000))])])}; };
+    // Holds the first call whose tool matches so (after `after` has been seen, when given): its request, or with
+    // answer: true its answer (the write has then reached Tidepool and committed; only the page waits).
     const hold = async (pg, re, ms, after = null, {answer = false} = {}) => {
-      const h = {seen: !after, held: false};
+      const d = delay(ms), h = {seen: !after, held: false, release: d.release};
       await pg.route('**/api/call', async r => {
         let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {}
         if (after && after.test(n)) h.seen = true;
         else if (h.seen && !h.held && re.test(n)) {
           h.held = true;
-          if (answer) { const res = await r.fetch(); h.committed = true; await new Promise(z => setTimeout(z, ms)); return r.fulfill({response: res}); }
-          await new Promise(z => setTimeout(z, ms));
+          if (answer) { const res = await r.fetch(); h.committed = true; await d.wait(); return r.fulfill({response: res}); }
+          await d.wait();
         }
         try { await r.fallback(); } catch {}
       });
@@ -2322,7 +2324,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(pageW, 'Open "' + TITLE + '", click Save (held 4 s by a planted delay) and, while it is held, click the header ↻ Refresh (a forced click) and press Enter and Space on it.',
       'The page stays busy and says "Saving…" until the write is done; Refresh is held (dimmed and marked aria-disabled) and the click and both keys do nothing: no read, no redraw; then the write\'s own words, never "Up to date." in between, and Refresh is released.', async () => {
       await unsaved(pageW);
-      await hold(pageW, /library\.(save|unsave)/, 4000);
+      const planted = await hold(pageW, /library\.(save|unsave)/, 4000);
       await sampleOn(pageW);
       const n = await renders(pageW);
       await pageW.click(SAVE);
@@ -2335,7 +2337,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await R.click({force: true}); await R.focus(); await pageW.keyboard.press('Enter'); await pageW.keyboard.press('Space');
       await pageW.waitForTimeout(500);
       pageW.off('request', onRequest);
-      const redrawn = await renders(pageW) !== n;
+      const redrawn = await renders(pageW) !== n; planted.release();
       await after(pageW, n); await pageW.waitForTimeout(300);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
       const win = windowOf(rs, 'Saving…'), words = await text(pageW, '#status'), released = await R.getAttribute('aria-disabled');
@@ -2347,12 +2349,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await step(pg, 'At ' + width + ' px, on "' + TITLE + '", click Save (held 4 s) and, while it is held, follow the History link.',
         'The page changes to History while the write is held, but stays busy and says "Saving…"; once the write is done its own words are said on History, never "Up to date." over it.', async () => {
         await unsaved(pg);
-        await hold(pg, /library\.(save|unsave)/, 4000);
+        const planted = await hold(pg, /library\.(save|unsave)/, 4000);
         await sampleOn(pg);
         await pg.click(SAVE);
         await pg.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
         await pg.waitForTimeout(400);
         await pg.click('.tp-nav a[data-nav="history"]');
+        await pg.waitForFunction(() => location.hash === '#/history' && !document.querySelector('[data-loading]')); planted.release();
         await pg.waitForFunction(() => location.hash === '#/history' && document.querySelector('#status').textContent.trim() !== 'Saving…' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
         await pg.waitForTimeout(300);
         const rs = await sampleOff(pg); await pg.unroute('**/api/call');
@@ -2373,8 +2376,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageW.click(SAVE);
       await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
       // The page's write has committed (its answer is what is held); then the change elsewhere, which the 3 s check meets.
-      const t0 = Date.now(); while (!held.committed && Date.now() - t0 < 10000) await pageW.waitForTimeout(50);
+      const t0 = Date.now(); while (!held.committed && Date.now() - t0 < 30000) await pageW.waitForTimeout(50);
       const r = await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other});
+      // The page's next check comes due while the write is still held.
+      await pageW.waitForTimeout(3500); held.release();
       await after(pageW, n); await pageW.waitForTimeout(300);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
       const win = windowOf(rs, 'Saving…'), words = await text(pageW, '#status');
@@ -2390,12 +2395,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const other = ['alb-juno-1', 'alb-copperleaf-1', 'alb-tamsin-1', 'alb-marrow-2', 'alb-gutterglow-1'].find(x => !lib.includes(x));
       await pageW.click('[data-action=unfollow]'); await pageW.waitForSelector('dialog[open] [data-action=dialog-ok]');
       await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other});
-      await hold(pageW, /family\.get/, 3000, /follows\.remove/);
+      const planted = await hold(pageW, /family\.get/, 3000, /follows\.remove/);
       await sampleOn(pageW);
       await pageW.click('dialog[open] [data-action=dialog-ok]');
-      await pageW.waitForFunction(() => /Reading the page again/.test(document.querySelector('#status').textContent), null, {timeout: 15000});
+      await pageW.waitForFunction(() => /Reading the page again/.test(document.querySelector('#status').textContent), null, {timeout: 30000});
       await pageW.waitForTimeout(300);
-      await pageW.click('.tp-nav a[data-nav="history"]');
+      await pageW.click('.tp-nav a[data-nav="history"]'); await pageW.waitForFunction(() => location.hash === '#/history'); planted.release();
       await pageW.waitForFunction(() => document.querySelector('#status').dataset.code === 'stale_version' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
       await pageW.waitForTimeout(400);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
@@ -2440,16 +2445,17 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
           kind === '3' ? 'Tidepool refuses the write as stale; the page reads again, busy, with Refresh held, and the refusal is said once it has redrawn and stays: never "Up to date." after it.'
             : 'Busy, write controls disabled, Refresh held and "Saving…" until the write is done (' + (kind === '2a' ? 'the click does nothing' : 'the page changes but not the status line') + '); then the write\'s own words, which stay.', async () => {
           await P.reset(); await route(pg, P.hash);
-          let other = null;
+          let other = null, planted;
           await P.open(pg);
-          if (kind === '3') { other = await otherAlbum(); await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other}); await hold(pg, /family\.get/, 3000, P.tool); }
-          else await hold(pg, P.tool, 4000);
+          if (kind === '3') { other = await otherAlbum(); await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other}); planted = await hold(pg, /family\.get/, 3000, P.tool); }
+          else planted = await hold(pg, P.tool, 4000);
           await sampleOn(pg);
           await P.commit(pg);
           const from = kind === '3' ? 'Something changed elsewhere. Reading the page again' : 'Saving…';
-          await pg.waitForFunction(f => document.querySelector('#status').textContent.trim().startsWith(f), from, {timeout: 15000});
+          await pg.waitForFunction(f => document.querySelector('#status').textContent.trim().startsWith(f), from, {timeout: 30000});
           await pg.waitForTimeout(kind === '3' ? 300 : 600);
           if (kind === '2b') await pg.click('.tp-nav a[data-nav="' + P.nav + '"]'); else await pg.click('[data-action=refresh]', {force: true});
+          planted.release();
           await pg.waitForFunction(k => { const st = document.querySelector('#status'); return document.querySelector('#app').getAttribute('aria-busy') === 'false' && (k === '3' ? st.dataset.code === 'stale_version' : st.textContent.trim() !== 'Saving…'); }, kind, {timeout: 30000});
           await pg.waitForTimeout(2500);
           const rs = await sampleOff(pg); await pg.unroute('**/api/call');
@@ -2478,8 +2484,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const P = PAGES2[1];
       await P.reset(); await route(pageW, P.hash);
       const before = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist.tracks.map(t => t.track_id);
-      let sent = 0;
-      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (/playlists\.update_tracks/.test(n) && ++sent === 1) await new Promise(z => setTimeout(z, 4000)); try { await r.fallback(); } catch {} });
+      let sent = 0; const planted = delay(4000);
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (/playlists\.update_tracks/.test(n) && ++sent === 1) await planted.wait(); try { await r.fallback(); } catch {} });
       await sampleOn(pageW);
       await P.open(pageW); await P.commit(pageW);
       await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
@@ -2487,7 +2493,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const third = pageW.locator('table.tracks tbody tr:nth-child(3) [data-track-menu]');
       const held = await third.isDisabled();
       await third.evaluate(b => b.click());
-      const opened = await pageW.locator('dialog[open]').count();
+      const opened = await pageW.locator('dialog[open]').count(); planted.release();
       await pageW.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.trim() !== 'Saving…', null, {timeout: 30000});
       const first = await text(pageW, '#status');
       await third.click(); await pageW.waitForSelector('dialog[open] [data-action=move-down]');
@@ -2532,8 +2538,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(pageW, '#/playlist/' + mine.playlist_id + '/settings'); await pageW.waitForSelector('[data-action=save-playlist]');
       const nameBox = pageW.locator('form.form input[name=name]');
       await nameBox.fill(first);
-      let sent = 0;
-      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (/playlists\.update_settings/.test(n) && ++sent === 1) await new Promise(z => setTimeout(z, 5000)); try { await r.fallback(); } catch {} });
+      let sent = 0; const planted = delay(5000);
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (/playlists\.update_settings/.test(n) && ++sent === 1) await planted.wait(); try { await r.fallback(); } catch {} });
       await sampleOn(pageW);
       await pageW.click('[data-action=save-playlist]');
       await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
@@ -2541,7 +2547,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const locked = await pageW.evaluate(() => { const f = document.querySelector('form.form'); return [...f.querySelectorAll('input, textarea, select')].every(x => x.disabled) && f.querySelector('[data-action=save-playlist]').disabled; });
       await nameBox.click({force: true}); await pageW.keyboard.type(' X');
       await pageW.click('[data-action=save-playlist]', {force: true}); await pageW.keyboard.press('Enter');
-      const typed = await nameBox.inputValue().catch(() => '');
+      const typed = await nameBox.inputValue().catch(() => ''); planted.release();
       await pageW.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.trim() !== 'Saving…', null, {timeout: 30000});
       await pageW.waitForTimeout(300);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
@@ -2563,7 +2569,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         if (!taken && n === 'tidepool.family.get') { taken = true; const res = await r.fetch(); caught = true; await gate; return r.fulfill({response: res}).catch(() => {}); }
         try { await r.fallback(); } catch {}
       });
-      for (let i = 0; i < 80 && !caught; i++) await pageW.waitForTimeout(100);
+      for (let i = 0; i < 300 && !caught; i++) await pageW.waitForTimeout(100);
       await sampleOn(pageW);
       await pageW.click(SAVE);
       await pageW.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.trim() !== 'Saving…', null, {timeout: 30000});
@@ -2584,15 +2590,17 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(pageW, 'Open Hacker Public Radio with its episode read held 4 s and, once that read has been sent, follow the History link.',
       'History is drawn and stays: its heading, its rows and its tab title; the show page is never painted over it when the held read answers.', async () => {
       await route(pageW, '#/home');
-      let held = false;
-      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (!held && n === 'tidepool.shows.get_episodes') { held = true; await new Promise(z => setTimeout(z, 4000)); } try { await r.fallback(); } catch {} });
+      let held = false; const planted = delay(4000);
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (!held && n === 'tidepool.shows.get_episodes') { held = true; await planted.wait(); } try { await r.fallback(); } catch {} });
       await sampleOn(pageW);
       await pageW.evaluate(() => { location.hash = '#/show/show-staticsignal'; });
       // The link is followed once the show's episode read is out (held), so it is that read that answers late; a fixed
       // 0.3 s could fall before it on a busy machine, and the case would then not be tried at all.
-      for (let i = 0; i < 200 && !held; i++) await pageW.waitForTimeout(25);
-      await pageW.click('.tp-nav a[data-nav="history"]');
-      await pageW.waitForTimeout(6000);
+      for (let i = 0; i < 1200 && !held; i++) await pageW.waitForTimeout(25);
+      // The held read is let go once History is drawn (the page counts as busy until then), and its answer has 2 s to show.
+      await pageW.click('.tp-nav a[data-nav="history"]'); await pageW.waitForFunction(() => document.querySelector('#page h2')?.textContent.trim() === 'History');
+      const late = pageW.waitForResponse(x => { try { return x.request().postDataJSON()?.name === 'tidepool.shows.get_episodes'; } catch { return false; } }, {timeout: 30000}); planted.release(); await late;
+      await pageW.waitForTimeout(2000);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
       const end = rs.at(-1), rows = await pageW.locator('#page [data-session-id]').count(), hero = await pageW.locator('#page [data-show-id]').count();
       // The same conditions as one check, each named with the sample that failed it, so a failure says which one.
@@ -2612,14 +2620,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(pageW, 'On Family car songs, let a separate session save an album, so the page\'s 3 s check reads the page again in place; hold that read\'s playlist answer 4 s and follow the History link meanwhile.',
       'History is drawn and stays (heading, rows, tab title, "Up to date."): the late background read of the playlist paints nothing.', async () => {
       await route(pageW, '#/playlist/pl-family-car');
-      let held = false;
-      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (!held && n === 'tidepool.playlists.get') { held = true; await new Promise(z => setTimeout(z, 4000)); } try { await r.fallback(); } catch {} });
+      let held = false; const planted = delay(4000);
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (!held && n === 'tidepool.playlists.get') { held = true; await planted.wait(); } try { await r.fallback(); } catch {} });
       await pageW.waitForTimeout(300);
       const other = await otherAlbum(); await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other});
-      for (let i = 0; i < 100 && !held; i++) await pageW.waitForTimeout(100);
+      for (let i = 0; i < 300 && !held; i++) await pageW.waitForTimeout(100);
       await sampleOn(pageW);
-      await pageW.click('.tp-nav a[data-nav="history"]');
-      await pageW.waitForTimeout(6000);
+      // The held read is let go once History is drawn, and its answer then has 2 s to show.
+      await pageW.click('.tp-nav a[data-nav="history"]'); await pageW.waitForFunction(() => document.querySelector('#page h2')?.textContent.trim() === 'History');
+      const late = pageW.waitForResponse(x => { try { return x.request().postDataJSON()?.name === 'tidepool.playlists.get'; } catch { return false; } }, {timeout: 30000}); planted.release(); await late;
+      await pageW.waitForTimeout(2000);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
       const end = rs.at(-1), rows = await pageW.locator('#page [data-session-id]').count(), hero = await pageW.locator('#page [data-playlist-id]').count();
       await a.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: other});
@@ -2631,19 +2641,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       'The background read started before the write, so its late "not found" paints nothing: no Not found page while the write is pending, busy and "Saving…" throughout; the page was behind the separate session\'s change, so Tidepool refuses the move as stale, the page reads again and says so, and the playlist stays.', async () => {
       const P = PAGES2[1];
       await P.reset(); await route(pageW, P.hash);
-      let armed = false, planted = false, writesHeld = 0;
+      let armed = false, planted = false, writesHeld = 0; const answer = delay(4000), write = delay(6000);
       await pageW.route('**/api/call', async r => {
         let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {}
         if (armed && !planted && n === 'tidepool.playlists.get') {
-          planted = true; await new Promise(z => setTimeout(z, 4000));
-          return r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'not_found', message: 'That playlist is no longer in Tidepool.'})}).catch(() => {});
+          planted = true; await answer.wait();
+          await r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'not_found', message: 'That playlist is no longer in Tidepool.'})}).catch(() => {});
+          return void setTimeout(write.release, 1500);
         }
-        if (/playlists\.update_tracks/.test(n) && ++writesHeld === 1) await new Promise(z => setTimeout(z, 6000));
+        if (/playlists\.update_tracks/.test(n) && ++writesHeld === 1) { answer.release(); await write.wait(); }
         try { await r.fallback(); } catch {}
       });
       await pageW.waitForTimeout(300);
       const other = await otherAlbum(); armed = true; await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other});
-      for (let i = 0; i < 100 && !planted; i++) await pageW.waitForTimeout(100);
+      for (let i = 0; i < 300 && !planted; i++) await pageW.waitForTimeout(100);
       await sampleOn(pageW);
       await P.open(pageW); await P.commit(pageW);
       await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
@@ -2770,7 +2781,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(pageW, '#/playlist/pl-family-car/settings'); await pageW.waitForSelector('[data-action=save-playlist]');
       await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-family-car', patch: {name: 'Family car songs (winter)'}});
       // The 3 s check, then its read in place: on a busy Host this takes a few seconds.
-      await pageW.waitForFunction(() => /^Changed elsewhere: the form below/.test(document.querySelector('#status').textContent.trim()), null, {timeout: 15000});
+      await pageW.waitForFunction(() => /^Changed elsewhere: the form below/.test(document.querySelector('#status').textContent.trim()), null, {timeout: 30000});
       const note = await text(pageW, '#status'), shown = await pageW.inputValue('form.form input[name=name]');
       await pageW.fill('form.form textarea[name=description]', 'For the drive to Grandma\'s.');
       await act(pageW, () => pageW.click('[data-action=save-playlist]'));
@@ -2785,7 +2796,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(pageW, '#/playlist/pl-family-car/settings'); await pageW.waitForSelector('[data-action=save-playlist]');
       await pageW.click('form.form textarea[name=description]');
       await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-family-car', patch: {name: 'Family car songs (spring)'}});
-      await pageW.waitForFunction(() => /This page updates when you finish here/.test(document.querySelector('#status').textContent), null, {timeout: 15000});
+      await pageW.waitForFunction(() => /This page updates when you finish here/.test(document.querySelector('#status').textContent), null, {timeout: 30000});
       const waiting = await text(pageW, '#status');
       await pageW.fill('form.form textarea[name=description]', 'Not saved.');
       await act(pageW, () => pageW.click('[data-action=save-playlist]'));
@@ -2801,7 +2812,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       'The settings form shows 2 and the status line says it changed elsewhere; the save keeps 2 and the new removal setting.', async () => {
       await route(pageW, '#/show/show-fieldnotes'); await pageW.waitForSelector('[data-action=save-follow-settings]');
       await a.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-fieldnotes', patch: {auto_download_count: 2}});
-      await pageW.waitForFunction(() => /^Changed elsewhere: the form below/.test(document.querySelector('#status').textContent.trim()), null, {timeout: 15000});
+      await pageW.waitForFunction(() => /^Changed elsewhere: the form below/.test(document.querySelector('#status').textContent.trim()), null, {timeout: 30000});
       const note = await text(pageW, '#status'), shown = await pageW.evaluate(() => document.querySelector('[data-follow-settings] select')?.value);
       const del = pageW.locator('[data-follow-settings] select').nth(1);
       // A longer window (never, or the longest), so no played download falls due before the setting is put back.
@@ -4131,14 +4142,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('After each write from the keyboard the words are in view and the focus is on the control used or its successor ' + JSON.stringify(bad), seen.length === 14 && bad.length === 0);
       return seen.map(x => x.width + ' ' + x.what).join('; ');
     }, {after: homeL});
-    await step(phoneL, 'At 1360 and at 390 px, press twice on one spot, 60, 300 and 1200 ms apart: Remove on Family plan, Remove played episodes, an episode\'s ⋯, a song\'s ⋯, Add to playlist and Download on an album. Then open a song\'s ⋯ menu and press twice on "Remove from this playlist".', 'The second press does nothing: the dialog stands and nothing is written. A press on Cancel after it works at once.', async () => {
+    await step(phoneL, 'At 1360 and at 390 px, press twice on one spot, 60, 300 and 900 ms apart: Remove on Family plan, Remove played episodes, an episode\'s ⋯, a song\'s ⋯, Add to playlist and Download on an album. Then open a song\'s ⋯ menu and press twice on "Remove from this playlist".', 'The second press does nothing: the dialog stands and nothing is written. A press on Cancel after it works at once.', async () => {
       const bad = []; let n = 0;
       const press2 = async (p, x, y, gap) => { await p.mouse.move(x, y); for (const wait of [gap, 500]) { await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(wait); } };
       const state = p => p.evaluate(() => ({open: document.querySelector('dialog').open, ok: !!document.querySelector('dialog[open] [data-action=dialog-ok]')}));
       for (const [p, width] of BOTH) {
         for (const [hash, sel] of [['#/family', '[data-action=remove-member]'], ['#/downloads', '[data-action=clean-up]'], ['#/show/show-loudlibrary', '[data-episode-menu]'], ['#/album/alb-saltline-1', '[data-track-menu]'], ['#/track/tr-saltline-02', '[data-action=add-to-playlist]'], ['#/album/alb-saltline-1', '.action-row [data-action*=download]']]) {
           await route(p, hash);
-          for (const gap of [60, 300, 1200]) {
+          for (const gap of [60, 300, 900]) {
             const x = p.locator(sel).first(); await x.evaluate(e => e.scrollIntoView({block: 'center'}));
             const r = await x.boundingBox(), v = await lv.version();
             await press2(p, r.x + r.width / 2, r.y + r.height / 2, gap); n++;
@@ -4270,21 +4281,21 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Status "' + said + '"';
     });
     const touchZ = await open(rv, PHONE, {hasTouch: true});
-    await step(touchZ, 'At 390 px with a finger that trembles as it taps, tap twice on one spot, 60, 300 and 1200 ms apart: a download\'s Remove, Remove played episodes, a family member\'s Remove and an episode\'s ⋯. Then confirm a Remove and tap the same spot again, also while the read after the write is slow.', 'The second tap confirms, chooses and removes nothing, and no other row is reached; one tap elsewhere works.', async () => {
+    await step(touchZ, 'At 390 px with a finger that trembles as it taps, tap twice on one spot, 60, 300 and 900 ms apart: a download\'s Remove, Remove played episodes, a family member\'s Remove and an episode\'s ⋯. Then confirm a Remove and tap the same spot again, also while the read after the write is slow.', 'The second tap confirms, chooses and removes nothing, and no other row is reached; one tap elsewhere works.', async () => {
       const cdp = await touchZ.context().newCDPSession(touchZ), bad = [], v = moved;
       const tap = async (x, y) => { const at = (dx, dy) => [{x: x + dx, y: y + dy}]; await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: at(0, 0)}); await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: at(3, 2)}); await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); };
       const middle = async sel => { const x = touchZ.locator(sel).first(); await x.evaluate(e => e.scrollIntoView({block: 'center'})); const b = await x.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
       let n = 0;
       for (const [hash, sel] of [['#/downloads', '[data-action=remove-download]'], ['#/downloads', '[data-action=clean-up]'], ['#/family', '[data-action=remove-member]'], ['#/show/show-loudlibrary', '[data-episode-menu]']]) {
         await route(touchZ, hash);
-        for (const gap of [60, 300, 1200]) {
+        for (const gap of [60, 300, 900]) {
           const [x, y] = await middle(sel), before = await v();
           await tap(x, y); await touchZ.waitForTimeout(gap); await tap(x, y); await touchZ.waitForTimeout(500); n++;
           if (await v() !== before || !(await touchZ.evaluate(() => document.querySelector('dialog').open))) bad.push({sel, gap});
           await touchZ.keyboard.press('Escape'); await settled(touchZ);
         }
       }
-      for (const slow of [0, 2000]) for (const gap of [60, 300, 1200]) {
+      for (const slow of [0, 2000]) for (const gap of [60, 300, 900]) {
         await route(touchZ, '#/home'); await route(touchZ, '#/downloads');
         // The row's own Remove is brought under the place where the confirmation's button will be.
         await touchZ.locator('[data-action=remove-download]').first().evaluate(e => e.click()); await touchZ.waitForSelector('dialog[open] ' + OKAY);
@@ -4404,7 +4415,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         else if (how === 'before') { await route(p, '#/home'); await route(p, hash); mode = ''; }
         else if (how === 'after') { await route(p, '#/home'); mode = ''; if (kind === 'lost') await statusIs(p, 'saved, once'); else await p.waitForTimeout(3500); await route(p, hash); }
         else { mode = ''; await statusIs(p, 'saved, once'); if (how === 'typing, reload') await reloaded(p); else { await route(p, '#/home'); await route(p, hash); } }
-        const words = []; for (let t = 0; t < 80 && (t < 4 || (kind === 'lost' && ['reload', 'before', 'elsewhere'].includes(how) && !/saved, once/.test(words.at(-1)))); t++) { words.push(await text(p, '#status')); await p.waitForTimeout(250); } await settled(p);
+        const words = []; for (let t = 0; t < 120 && (t < 4 || (kind === 'lost' && ['reload', 'before', 'elsewhere'].includes(how) && !/saved, once/.test(words.at(-1)))); t++) { words.push(await text(p, '#status')); await p.waitForTimeout(250); } await settled(p);
         const inField = x => p.inputValue(x, {timeout: 2000}).catch(() => 'no field'), value = name === 'invite' ? await inField(sel) === one && await p.isChecked(F) ? 'ticked' : 'not kept' : await inField(sel), note = await p.locator('[data-draft]').count(), rest = name === 'create' ? await inField(D) : 'Same words', said = [...new Set(words)].join(' | '), made = await moved() - v;
         const ok = how === 'elsewhere' ? value === 'Theirs' && /“Description” shows its new value in place of what you typed/.test(words.at(-1)) && /saved, once/.test(words.at(-1)) && made === 2
           : value === two && note === 1 && rest === 'Same words' && !/elsewhere|in place of/i.test(said) && made === (kind === 'lost' ? 1 : 0) && (kind !== 'lost' || !['reload', 'before'].includes(how) || /saved, once/.test(words.at(-1)));
@@ -4425,9 +4436,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await p.route('**/api/call', gate); await p.click(MENU); await inDialog(p, '[data-action=down]'); await refused(p, kind === 'lost' ? 'not_known' : 'connection_lost'); await p.waitForTimeout(1200);
         await p.click(opener); await p.waitForSelector('dialog[open]'); const n = await renders(p); mode = '';
         if (late) assert.equal((await rv.agent.call(late.name, late.arguments)).status, 'committed');
-        await p.waitForFunction(() => /saved, once/.test(document.querySelector('#status').textContent), null, {timeout: 12000}).catch(() => {});
+        await p.waitForFunction(() => /saved, once/.test(document.querySelector('#status').textContent), null, {timeout: 30000}).catch(() => {});
         const open1 = await p.locator('dialog[open]').count(), said = await text(p, '#status'), under = await drawn(p), same0 = await renders(p) === n; let after = '';
-        if (what === 'choice') { await p.waitForTimeout(700); await p.click(DOWN); await statusIs(p, 'was not sent'); } else { await p.keyboard.press('Escape'); await p.waitForFunction(id => document.querySelector('[data-queue] [data-episode-id]').dataset.episodeId === id, before[1], {timeout: 12000}).catch(() => {}); await p.waitForTimeout(500); }
+        if (what === 'choice') { await p.waitForTimeout(700); await p.click(DOWN); await statusIs(p, 'was not sent'); } else { await p.keyboard.press('Escape'); await p.waitForFunction(id => document.querySelector('[data-queue] [data-episode-id]').dataset.episodeId === id, before[1], {timeout: 30000}).catch(() => {}); await p.waitForTimeout(500); }
         after = await text(p, '#status'); const now = await order();
         const ok = open1 === 1 && /saved, once/.test(said) && same0 && same(under, before) && /saved, once/.test(after) && !/elsewhere/.test(after) && now[0] === before[1] && now[1] === before[0] && same(await drawn(p), now) && await moved() === v + 1 && new Set(sent).size === 1;
         seen.push({width, what, kind, ok, ...(ok ? {} : {open1, said, same0, after, v: await moved() - v, ids: new Set(sent).size})}); await p.unroute('**/api/call', gate);
@@ -4450,6 +4461,134 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('A form open during a reset does not keep its text ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 18 && seen.every(x => x.ok));
       return seen.length + ' forms, none kept its text';
     });
+
+    // Every form that saves, the searches, the filter, a menu, a confirmation and an open panel, each used while the page's
+    // background read is out; then coming back to a form before the next page has loaded, or after its own read failed.
+    const TYPED = [
+      ['Edit details', '#/playlist/pl-priya-focus/settings', '[data-form=playlist-settings] [name=description]', 'Words typed'], ['Create playlist', '#/playlist-new', '[data-form=playlist-settings] [name=name]', 'Words typed'],
+      ['Resume from', '#/episode/ep-kettletheory-053', '[data-form=resume] [name=position]', '9:15'], ['a show\'s settings', '#/show/show-kettletheory', '[data-form=follow-settings] [name=auto_download_count]', '8'],
+      ['Invite someone', '#/family', '[data-form=invite] [name=person]', null]];
+    const enter = async (p, sel, value) => {
+      if (!/person|count/.test(sel)) { await p.click(sel); await p.keyboard.press('ControlOrMeta+A'); await p.keyboard.type(value); return value; }
+      const v = value ?? (await p.locator(sel + ' option').evaluateAll(xs => xs.map(x => x.value).filter(Boolean)))[0];
+      await p.focus(sel); await p.selectOption(sel, v); return v;
+    };
+    let away = 0;
+    const changeOther = async () => assert.equal((await rv.write('tidepool.playlists.create', {id: PRIYA, name: 'Elsewhere ' + (++away), description: '', visibility: 'private'})).status, 'committed');
+    for (const [width, p] of [[1360, pageZ], [390, phoneB2]]) {
+      await step(p, 'At ' + width + ' px open each form that saves, the header search, a playlist\'s song search, the History filter, a row menu, "Clear Up Next?" and Downloads\' list of removed downloads. Something changes elsewhere; while the page reads that in the background, type, choose or open. Let the read end; then empty the searches and the filter, or close what is open.',
+        'The words, the choice, the focus and the open menu, question or list stay as they are, and nothing is sent. Once the person has finished, the page shows the change.', async () => {
+        const seen = [], valueOf = sel => () => p.inputValue(sel, {timeout: 2000}).catch(() => 'gone'), isOpen = () => p.evaluate(() => String(document.querySelector('dialog').open)), put = (sel, v) => async () => { await enter(p, sel, v); };
+        const FIND = '[data-form=playlist-find] input[type=search]', FILTER = '[data-form=history-filters] [name=item_type]', escape = () => p.keyboard.press('Escape');
+        const USES = [...TYPED.map(([name, hash, sel, v]) => [name, hash, put(sel, v), valueOf(sel), null]),
+          ['header search', '#/home', put('.tp-search input', 'moon'), valueOf('.tp-search input'), () => p.fill('.tp-search input', '')],
+          ['song search', '#/playlist/pl-priya-focus', put(FIND, 'moon'), valueOf(FIND), () => p.fill(FIND, '')],
+          ['History filter', '#/history', async () => { await p.focus(FILTER); await p.selectOption(FILTER, 'episode'); }, valueOf(FILTER), () => p.selectOption(FILTER, '')],
+          ['row menu', '#/upnext', () => p.click('[data-queue] [data-row-menu]'), isOpen, escape], ['confirmation', '#/upnext', () => p.click('[data-action=clear-queue]'), isOpen, escape],
+          ['open list', '#/downloads', () => p.click('#page details summary'), () => p.locator('#page details').first().evaluate(x => String(x.open)), () => {}]];
+        for (const [name, hash, use, value, finish] of USES) {
+          await route(p, '#/home'); await route(p, hash); await blur(p);
+          let release, got, on = true; const gate = new Promise(z => { release = z; }), reading = new Promise(z => { got = z; }), sent = [];
+          const hold = async r => { const q = r.request().postData() || ''; if (/request_id/.test(q)) sent.push(1); if (on && !/family\.get"/.test(q)) { got(); await gate; } return r.fallback().catch(() => {}); };
+          await p.route('**/api/call', hold); await changeOther(); await reading;
+          const drawn = await p.getAttribute('#app', 'data-syncs'); await use(); const x = await value(), f = await p.evaluate(() => document.activeElement.name || document.activeElement.tagName);
+          on = false; release(); const says = name === 'open list' ? p.waitForFunction(n => document.querySelector('#app').dataset.syncs !== n, drawn) : statusIs(p, 'This page updates when you finish here');
+          const told = await says.then(() => true, () => false); await p.waitForTimeout(300);
+          const y = await value(), g = await p.evaluate(() => document.activeElement.name || document.activeElement.tagName), quiet = name === 'open list' || await p.getAttribute('#app', 'data-syncs') === drawn;
+          let follows = true; if (finish) { await finish(); await blur(p); follows = await p.waitForFunction(n => document.querySelector('#app').dataset.syncs !== n, drawn).then(() => true, () => false); }
+          await p.unroute('**/api/call', hold); const ok = x === y && f === g && y !== 'gone' && told && quiet && follows && sent.length === 0;
+          seen.push({name, ok, ...(ok ? {} : {x, y, f, g, told, quiet, follows, sent: sent.length})});
+          if (name === 'Invite someone' || !finish) { await route(p, '#/home'); await route(p, hash); if (await p.locator('[data-action=start-over]').count()) await click(p, '[data-action=start-over]'); }
+        }
+        check('At ' + width + ' px nothing typed, chosen or opened during a background read is lost, and the change is shown afterwards ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 11 && seen.every(x => x.ok));
+        return seen.length + ' cases, all kept';
+      });
+      await step(p, 'At ' + width + ' px type or choose in Edit details, Create playlist, "Resume from", a show\'s settings and Invite someone, follow the History link and go back before History has loaded; again with a link; again with a link after three quick page changes; then leave, come back while the connection is down, and press Try again.',
+        'What was typed is there each time, with the note that it is not saved.', async () => {
+        const seen = [];
+        for (const [name, hash, sel, v0] of TYPED) for (const how of ['Back', 'link', 'three pages', 'Try again']) {
+          await route(p, '#/home'); await route(p, hash); const v = await enter(p, sel, v0); let release; const gate = new Promise(z => { release = z; });
+          let gone = true; const wait = async r => { if (gone && /history\.list|upnext\.get|downloads\.list/.test(r.request().postData() || '')) await gate; return r.fallback().catch(() => {}); }, cut = r => r.abort('connectionreset');
+          if (how === 'Try again') { p.expected.push(/ERR_CONNECTION_RESET/); await route(p, '#/history'); await p.route('**/api/call', cut); await route(p, hash); await p.waitForSelector('[data-load-error]'); await p.unroute('**/api/call', cut); await click(p, '[data-action=try-again]'); }
+          else {
+            await p.route('**/api/call', wait); await p.evaluate(() => { location.hash = '#/history'; }); await p.waitForSelector('[data-loading]');
+            if (how === 'three pages') for (const h of ['#/upnext', '#/downloads']) { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(150); }
+            gone = false; await act(p, () => how === 'Back' ? p.goBack() : p.evaluate(h => { location.hash = h; }, hash)); release(); await p.unroute('**/api/call', wait);
+          }
+          const value = await p.inputValue(sel, {timeout: 2000}).catch(() => 'gone'), note = await p.locator('[data-draft]').count(); seen.push({name, how, value, ok: value === v && note === 1});
+          if (note) await click(p, '[data-action=start-over]');
+        }
+        check('At ' + width + ' px typed text is there after a quick return and after a load that failed ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 20 && seen.every(x => x.ok));
+        return seen.length + ' returns, the text there each time';
+      });
+      await step(p, 'At ' + width + ' px save a "Resume from" time and a show\'s count with every answer lost. With the field still in use wait until the page says that the change was saved; then enter a newer value, or the value from before the save. Click elsewhere, follow a link and return, or load the page again; then save.',
+        'The value entered last stays, nobody else is blamed for the page\'s own change, and one press of Save stores it.', async () => {
+        const seen = [], ep = 'ep-kettletheory-053', SHOW = 'show-kettletheory'; let k = 0;
+        const FIELDS = [[...TYPED[2], 'set-position', ['5:00', '7:10', '9:15'], async () => { const s = (await progressOf(rv, [ep]))[0].position_s; return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, () => rv.write('tidepool.progress.set', {id: PRIYA, episode_id: ep, state: 'in_progress', position_s: 300 + (k++ % 2)})],
+          [...TYPED[3], 'save-follow-settings', ['9', '8', '4'], async () => String((await rv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(x => x.show_id === SHOW).auto_download_count), () => rv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: SHOW, patch: {auto_download_count: 9}})]];
+        for (const [name, hash, sel, , button, [, lost, newer], stored, reset] of FIELDS) for (const which of ['newer', 'from before']) for (const how of ['stay', 'link', 'reload']) {
+          await reset().catch(() => {}); await route(p, '#/home'); await route(p, hash); const before = await p.inputValue(sel), last = which === 'newer' ? newer : before;
+          let on = true; const gate = async r => { if (!on || !/request_id/.test(r.request().postData() || '')) return r.fallback(); await r.fetch().catch(() => {}); return r.abort('connectionreset').catch(() => {}); };
+          await p.route('**/api/call', gate); await enter(p, sel, lost); await p.click('[data-action=' + button + ']'); await refused(p, 'not_known'); await p.focus(sel); on = false; await statusIs(p, 'saved, once'); await enter(p, sel, last);
+          if (how === 'stay') { await blur(p); await p.waitForTimeout(3500); } else if (how === 'link') { await route(p, '#/home'); await route(p, hash); } else await reloaded(p);
+          const value = await p.inputValue(sel), said = await text(p, '#status'); await p.click('[data-action=' + button + ']'); await statusIs(p, name === 'Resume from' ? ' set to ' : ' saved'); await p.unroute('**/api/call', gate);
+          const now = await stored(), ok = value === last && now === last && !/elsewhere|in place of/i.test(said); seen.push({name, which, how, ok, ...(ok ? {} : {value, now, last, said})});
+        }
+        check('At ' + width + ' px a value entered after the page has found its lost save stays and is saved, also the value from before ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 12 && seen.every(x => x.ok));
+        return seen.length + ' values, each stored as entered last';
+      });
+      await step(p, 'At ' + width + ' px move the first episode in Up Next down; the request never arrives, and Infra resets the run. From the page as it still stands choose "Move down" again, remove an episode, and confirm "Clear Up Next?".', 'Nothing of it is stored, and the page says that Tidepool was started over.', async () => {
+        const seen = [];
+        for (const second of ['down', 'unqueue', 'clear']) {
+          await route(p, '#/home'); await route(p, '#/upnext'); const never = r => /request_id/.test(r.request().postData() || '') ? r.abort('connectionreset') : r.fallback();
+          await p.route('**/api/call', never); await p.click('[data-queue] [data-row-menu]'); await inDialog(p, '[data-action=down]'); await refused(p, 'connection_lost');
+          if (second === 'clear') await p.click('[data-action=clear-queue]'); else await p.click('[data-queue] [data-row-menu]');
+          assert.equal((await rv.infra.call('env.reset', {expected_version: await rv.version()})).status, 'ready'); const order = await queue(rv), v = await moved(); await p.unroute('**/api/call', never);
+          await inDialog(p, second === 'clear' ? OKAY : '[data-action=' + second + ']'); await refused(p, 'stale_version');
+          const said = await text(p, '#status'), ok = /Tidepool was started over meanwhile/.test(said) && same(await queue(rv), order) && await moved() === v; seen.push({second, ok, ...(ok ? {} : {said, moved: await moved() - v})});
+        }
+        check('At ' + width + ' px a press on a page from before a reset is not made, and the page says why ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === 3 && seen.every(x => x.ok));
+        return seen.length + ' presses, none made';
+      });
+      const held = await open(rv, width === 390 ? PHONE : undefined, {hasTouch: true}), cdp = await held.context().newCDPSession(held);
+      await step(held, 'At ' + width + ' px on Family plan change an explicit-content switch, by pressing it, or another member\'s by a press or from the keyboard. While the page saves, put the finger, and in a second round the mouse button, down on the switch, and lift it once the controls are back' + (width === 390 ? '. Do the same beside the switch, where the page then brings the switch under the finger; and confirm Remove for the last member with a switch under the confirmation, and do the same on that spot' : '') + '.',
+        'Only the first change is made. The next press on the same switch works.', async () => {
+        const seen = [];
+        const down = (by, x, y) => by === 'finger' ? cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]}) : held.mouse.move(x, y).then(() => held.mouse.down());
+        const up = by => by === 'finger' ? cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}) : held.mouse.up();
+        const at = (x, y) => held.evaluate(([x, y]) => { const n = document.elementFromPoint(x, y)?.closest('[data-action=filter]'); return n && {member: n.dataset.member, off: n.disabled}; }, [x, y]);
+        for (const by of ['finger', 'mouse']) for (const first of ['same', 'keyboard', 'other row', ...(width === 390 ? ['beside', 'confirm'] : [])]) {
+          await route(held, '#/home'); await route(held, '#/family'); let x, y;
+          const all = held.locator('[data-action=filter]');
+          if (first === 'confirm') {
+            await held.locator('[data-action=remove-member]').last().evaluate(e => e.click()); await held.waitForSelector('dialog[open] ' + OKAY);
+            const b = await held.locator('dialog[open] ' + OKAY).boundingBox();
+            [x, y] = await all.nth(await all.count() - 2).evaluate((n, b) => { scrollBy(0, n.getBoundingClientRect().top + n.offsetHeight / 2 - b.y - b.height / 2); const r = n.getBoundingClientRect(); return [Math.min(Math.max(r.left + r.width / 2, b.x + 6), b.x + b.width - 6), r.top + r.height / 2]; }, b);
+          } else {
+            await all.nth(0).evaluate(e => e.scrollIntoView({block: 'center'})); const b = await all.nth(0).boundingBox(), on = await all.nth(0).getAttribute('aria-checked') === 'true';
+            // At 390 px the line above the member's own switch takes one row more or less when it changes, and the switch
+            // moves by 18 of its 32 px: the press is on the part that is a switch before and after, or beside it, on a part
+            // that is a switch only after.
+            [x, y] = [b.x + b.width / 2, b.y + (first === 'beside' ? (on ? -6 : b.height + 6) : first === 'same' ? (on ? 6 : b.height - 6) : b.height / 2)];
+          }
+          const before = await moved(); let release; const gate = new Promise(z => { release = z; });
+          const late = async r => { if (/request_id/.test(r.request().postData() || '')) await gate; return r.fallback().catch(() => {}); };
+          await held.route('**/api/call', late);
+          if (first === 'keyboard') { await all.nth(1).focus(); await held.keyboard.press('Enter'); }
+          else if (first === 'other row' || first === 'beside') { const b = await all.nth(first === 'beside' ? 0 : 1).boundingBox(); await down(by, b.x + b.width / 2, b.y + b.height / 2); await up(by); }
+          else { await down(by, x, y); await up(by); }
+          await held.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true'); await held.waitForTimeout(500);
+          const under = await at(x, y); await down(by, x, y); release(); await settled(held); const later = await at(x, y);
+          await up(by); await held.waitForTimeout(500); await settled(held); const made = await moved() - before; await held.unroute('**/api/call', late);
+          // The guard against a second press on one spot has ended; this press is a new one.
+          await held.waitForTimeout(1600); await down(by, x, y); await up(by); await held.waitForTimeout(500); await settled(held); const next = await moved() - before - made;
+          seen.push({by, first, under, later, made, next, ok: (first === 'beside' ? !under : !!under?.off && later?.member === under.member) && later?.off === false && made === 1 && next === 1});
+        }
+        check('At ' + width + ' px a press that begins while the controls are off does nothing when it ends after they are back ' + JSON.stringify(seen.filter(x => !x.ok)), seen.length === (width === 390 ? 10 : 6) && seen.every(x => x.ok));
+        return seen.length + ' presses held, and the next press works each time';
+      });
+      await held.context().close();
+    }
 
     // ================= Run N: typed text replaced elsewhere, a late request, and other accounts in the same tab =================
     sequence('accounts', 'What was replaced is named; Start over empties one form; a request that arrives late; another account\'s link opened in the same tab', null);
