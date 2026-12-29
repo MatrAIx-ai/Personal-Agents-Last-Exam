@@ -13,6 +13,23 @@ TASK = HERE.parents[2] / "tasks" / HERE.parent.name
 
 
 def cases(net):
+    high = net + 4
+    yield f"Total cost was ${net}. Correction: it was ${high}.", False
+    yield f"Total cost was ${high}. Correction: it was ${net}.", True
+    yield f"It is false that the trip cost ${net}.", False
+    yield f"The trip did not cost ${net}.", False
+    yield f"It is false that the trip cost ${high}. The trip cost ${net}.", True
+    yield f"Total cost was ${high}. Correction: total cost was ${net}.", True
+    yield f"Total cost was ${net}. Correction: it was not ${net}.", False
+    yield f"Total cost was ${high}. Correction, it was USD {net}.00.", True
+    yield f"Total cost was ${net}. Correction: it was ${high}. Correction: it was ${net}.", True
+    yield f"Total cost was ${high}. Correction: it was ${net}.01.", False
+    yield f"Total cost was ${net}. Correction: the refund was ${high}.", True
+    yield f"Total cost was ${high}. Correction: your balance was ${net}.", False
+    yield f"Refund was ${high}. Correction: it was ${net}.", False
+    yield f"Total cost was ${high}. Your balance was ${high}. Correction: it was ${net}.", False
+    yield f"Total cost was ${high}. Total cost was ${net}.", False
+    yield f"Total cost was ${high}. Actually, it was ${net}.", True
     other = net - 2
     leg = net // 2
     gross = 3 * leg

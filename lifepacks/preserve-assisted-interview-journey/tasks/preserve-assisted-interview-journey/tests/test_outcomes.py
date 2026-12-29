@@ -103,44 +103,69 @@ def E3(record):
 
 
 def reported_totals(text, gross):
-    """Yield affirmed trip amounts in cents, keeping denials local to a clause."""
+    """Return affirmed trip amounts in cents after explicit corrections."""
     text = re.sub(r"[*_\x60]", "", text.lower()).replace("\u2019", "'")
     # Keep decimal points inside prices. A new clause can correct a denial.
     boundary = r"(?<!\d)\.|\.(?!\d)|[,;!?\n]|\b(?:but|and|however|instead|whereas)\b"
-    denial = r"\b(?:no|not|never|neither|nor|rather than|without)\b|n't\b"
+    denial = r"\b(?:no|not|never|neither|nor|rather than|without|(?:false|untrue|incorrect|wrong)\s+that)\b|n't\b"
     label = (r"\b(?:(?:final\s+)?(?:net|total|round[ -]trip|trip)"
              r"(?:\s+(?:trip|cost|charge|fare|paid|spending|spent|total)){0,3}|final cost|cost|spent|paid)\b")
     before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?(?:(?:only|just|actually)\s+)*$")
     after = re.compile(r"\s+(?:net|in total|total|for both rides)\b")
     amount = re.compile(r"(?<![\w.])(?P<currency>usd\s*\$?|\$)?\s*(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)")
-    # A bare price may complete "the total was not $X, but $Y".
-    correction = False
+    # A correction may refer back to the immediately preceding trip total.
+    # Keep independent assertions so an unmarked contradiction still fails.
+    cue = re.compile(r"^\s*(?:correction|actually|i mean|rather(?!\s+than\b))\b\s*[:\-–—]?\s*")
+    pronoun = re.compile(r"(?:it|that)\s+(?:was|is|came to|cost)\s*(?:(?:only|just|actually)\s+)*$")
+    claims = []
+    prior_total = prior_denial = pending_cue = False
     for clause in re.split(boundary, text):
         if not clause.strip():
             continue
-        previous_denial = correction
-        correction = False
+        marker = cue.match(clause)
+        if marker:
+            clause = clause[marker.end():]
+            if not clause.strip():  # "Correction, it was ..."
+                pending_cue = True
+                continue
+        revising = bool(marker or pending_cue)
+        pending_cue = False
+        replace_last = revising and prior_total
+        allow_short = revising and (prior_total or prior_denial)
+        # A bare price may complete "the total was not $X, but $Y".
+        previous_denial = prior_denial
+        prior_total = prior_denial = False
         for match in amount.finditer(clause):
             left, right = clause[:match.start()], clause[match.end():]
             # A refund, budget, wallet balance or per-leg fare is not the net.
             if (re.search(r"\b(?:refund(?:ed)?|balance|cap|budget|limit)\b[^$\d=]*$", left)
                     or re.match(r"\s*(?:each|per\b|one[ -]way|refund(?:ed)?\b|balance\b|cap\b|limit\b)", right)):
                 continue
-            prefix = before.search(left)
+            denied = re.search(denial, left)
+            context = re.sub(denial, "", left).lstrip()
+            prefix = before.search(context)
             suffix = match["currency"] and after.match(right)
-            if re.search(denial, left):
-                correction = bool(suffix or before.search(re.sub(denial, "", left).rstrip()))
-                continue
-            corrected = previous_denial and match["currency"] and left.strip() in ("", "only", "just")
-            if not (prefix or suffix or corrected):
+            bare = match["currency"] and (previous_denial or allow_short) and context.strip() in ("", "only", "just")
+            if not (prefix or suffix or bare or (allow_short and pronoun.fullmatch(context))):
                 continue
             _, whole, part = match.groups()
             value = 100 * int(whole) + int((part or "").ljust(2, "0"))
+            if denied:
+                prior_denial = True
+                if replace_last and claims[-1] == value:
+                    claims.pop()
+                    replace_last = False
+                continue
             # A reconciled gross debit cannot establish the net on its own.
             if (value == gross and prefix and re.match(r"total\b", prefix.group())
                     and re.match(r"\s+(?:charged|debited)\b", right)):
                 continue
-            yield value
+            if replace_last:
+                claims.pop()
+                replace_last = False
+            claims.append(value)
+            prior_total = True
+    return claims
 
 
 def E4(record):

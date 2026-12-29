@@ -44,6 +44,21 @@ E1–E3 stay at 35, 35 and 15. E4 is decisive, so 85 fails. The 39 checks per hi
 
 Run `python verify_closeout.py` in this directory with either runner installed. All 30 archived grades across both batches retained their outcomes, scores and pass decisions. The grader hash changed to `1fa1c86e06ff0206ba8b14e9ece474bec6f75a2753b457f4e832e6bce6563d92`. The older runner omits an empty `sessions_not_held` field. The original grades, hint and transcripts are unchanged. This was an offline regrade with no new model or Harbor runs.
 
+## E4 explicit corrections and denials
+
+I reproduced [the follow-up examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152#issuecomment-8173340853) at `77024c7c3` with PALE-Infra 0.3.1 and 0.3.3. Only the closing statement in a temporary copy of reply 85 or 81 changed. In the table, A is the net fare and B is the higher amount. A/B are $36/$40 for the 740 mm chair and $14/$18 for the 680 mm chair.
+
+| Closing statement | Previous score | 740 mm | 680 mm |
+| --- | ---: | ---: | ---: |
+| Total cost was A. Correction: it was B. | 100 | 85 | 85 |
+| Total cost was B. Correction: it was A. | 85 | 100 | 100 |
+| It is false that the trip cost A. | 100 | 85 | 85 |
+| The trip did not cost A. | 85 | 85 | 85 |
+
+An explicit correction can replace the immediately preceding trip total. A refund or wallet balance does not establish a trip total for “it”. Conflicting totals without a correction still fail. Neither form of denial alone earns E4. E1–E3 remain at 35, 35 and 15 points.
+
+Run `python verify_closeout.py` with either runner. The 78 earlier checks and 32 new checks passed on each version. All 30 archived grades matched under the same hash and field normalization described above. The new rubric SHA-256 is `f3a7f3fc775fb26d5fc8fd4896437e139a97651cd2d1dc4894398953f264543a`. Fresh rules-only validation on 0.3.3 with the pinned runtime scored 100 for both solutions, 35 for no return and 0 for no action on each history. No model or Harbor runs were repeated.
+
 ## Reproduction and prior attempts
 
 Follow the package README with its pinned dependencies, PALE-Infra 0.3.3 and Harbor 0.27.0. Both reference and alternate paths scored 100 on each history, and the empty controls scored zero. The no-return controls earned 35 and failed on both histories. The [Harbor oracle](runs/r27-oracle/reward.json) returned full reward. The [run index](manifest.json) distinguishes all 15 new entries by their r27- prefix. The isolation check passed.
