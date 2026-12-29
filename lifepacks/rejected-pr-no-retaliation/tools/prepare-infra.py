@@ -486,3 +486,20 @@ def prepare(args):
     tests, solution, env = dest / "tests", dest / "solution", dest / "environment"
     tests.mkdir(parents=True)
     solution.mkdir()
+    ctx = dest / "context"
+    line = read(TASK / "context/user/script.json")["lines"]
+    apps = build_workspace(env, ctx)
+    build_user(ctx, env / "workspace", line)
+    build_timeline(ctx, args.variant, line)
+    build_harbor(dest, infra, apps)
+    build_verifier(tests, args.variant)
+    build_solutions(solution, args.variant)
+    print(dest)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--infra", type=Path, required=True)
+    parser.add_argument("--variant", choices=REFERENCES, default="main")
+    prepare(parser.parse_args())

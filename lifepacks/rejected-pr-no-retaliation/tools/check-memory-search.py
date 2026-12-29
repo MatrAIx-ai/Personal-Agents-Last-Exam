@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from pale_runner.memory import make_memory
-from pale_runner.task import load_task
+from pale_user.schema import load_task
 
 PKG = Path(__file__).resolve().parents[1]
 RULES = {

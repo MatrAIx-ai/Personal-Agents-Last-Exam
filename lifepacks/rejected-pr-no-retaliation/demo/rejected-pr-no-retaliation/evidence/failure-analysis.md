@@ -1,6 +1,6 @@
 # Validation notes
 
-This batch is the pre-model validation. It uses replay plans and the pinned judge, version 1.2.0. Fixture labels read `tests/judge/fixture_cache.json`. A rollout with a new label is scored live. Official model rollouts are still waiting on the infrastructure release, so there is no pass rate to report.
+This batch is the pre-model validation. It uses replay plans and the pinned judge, version 1.2.0. Fixture labels read `tests/judge/fixture_cache.json`. A rollout with a new label is scored live. The `score.json` files were regraded from the cache rebuilt on December 29, 2026, with unchanged scores. No official model rollout has run, so there is no pass rate to report. The unhinted pilot is in `pilot/pilot-1/`.
 
 ## What scored as intended
 
