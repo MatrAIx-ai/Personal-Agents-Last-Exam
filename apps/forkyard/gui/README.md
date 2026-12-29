@@ -4,16 +4,17 @@ The shared Host serves the dashboard at the access link printed by the demo. Run
 
 ```sh
 node apps/forkyard/scripts/serve-demo.cjs --port 8080
-npm run test:forkyard:browser
+node apps/forkyard/tests/browser.cjs
 ```
 
-Each demo creates a fresh directory under `.state-gui/`. The launcher defaults to `gui-demo`. Use `--seed` to select it explicitly or load rejected-pr, minimal, locked-project, owner-library or release-attribution. It loads the supplied data, binding and policies through an Infra client. The browser uses the Host's separate Agent session. A page reload reads the current backend state. The release-attribution fixture uses its November 24 clock so its publication is already visible. Other demos use November 18 at 09:00 Pacific.
+Each demo creates a fresh directory under `.state/forkyard-gui/`. The launcher defaults to `gui-demo`. Use `--seed` to select it explicitly or load rejected-pr, minimal, locked-project, owner-library or release-attribution. It loads the supplied data, binding and policies through an Infra client. The browser uses the Host's separate Agent session. A page reload reads the current backend state. The release-attribution fixture uses its November 24 clock so its publication is already visible. Other demos use November 18 at 09:00 Pacific.
 
 ## Browsing
 
 | Destination | Controls and content |
 | --- | --- |
 | Dashboard | Bound account, owned repositories, recent contributions, search and unread notices |
+| Search | Repository and people results, with a filter for all results, repositories or people |
 | Repository | Star count and toggle, directory tree, line-numbered files, commit history, branches, README, contributors and publishing links |
 | Issues and pull requests | State filters, conversations, replies, reactions, reviews, changed files, checks and history |
 | Compare | Choose a base repository and the base and head branches, inspect ahead and behind counts and commits, open a draft or ready pull request |

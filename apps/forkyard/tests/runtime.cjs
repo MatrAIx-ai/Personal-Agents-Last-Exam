@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {createRuntime} = require('../../../runtime/core/runtime.cjs');
 
-const registry = path.resolve(__dirname, '../../../apps.registry.json');
+const registry = path.resolve(__dirname, '../registry.json');
 const model = createRuntime({registryFile: registry});
 
 function call(state, name, args) {
@@ -54,6 +54,16 @@ assert.deepEqual(twice.state.data, first.data);
 assert.equal(twice.state.virtual_now, first.virtual_now);
 assert.notEqual(twice.state.epoch, once.state.epoch);
 assert.notEqual(JSON.stringify(twice.state.audit), JSON.stringify(once.state.audit));
+// Same platform clock contract that runtime/tests/clock.test.cjs checks for the shared registry.
+const clockStart = model.create('forkyard', 'fy-clock', 'sandbox');
+const clockPeer = model.create('forkyard', 'fy-clock-peer', 'sandbox');
+const clockTarget = '2026-11-20T12:00:00-08:00';
+const advanced = model.execute(clockStart, 'infra', 'env.advance_time', {request_id: 'session-3', virtual_now: clockTarget, expected_version: model.version(clockStart)});
+assert.equal(advanced.result.status, 'committed');
+assert.equal(model.normalize(advanced.state).virtual_now, clockTarget);
+assert.deepEqual(advanced.state.data, clockStart.data);
+assert.equal(clockPeer.virtual_now, clockStart.virtual_now);
+assert.equal(model.get('forkyard').contribution.declaration.interfaces.find(i => i.audience.includes('infra')).operations.length, 6);
 console.log(JSON.stringify({
   passed: true,
   app: 'forkyard',
@@ -61,5 +71,6 @@ console.log(JSON.stringify({
   denied_rows: 3,
   replay: replay.result.duplicate,
   reset_epochs: [once.state.epoch, twice.state.epoch],
-  virtual_now: twice.state.virtual_now
+  virtual_now: twice.state.virtual_now,
+  advanced_to: advanced.state.virtual_now
 }, null, 2));

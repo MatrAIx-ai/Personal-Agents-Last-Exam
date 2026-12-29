@@ -11,7 +11,7 @@ const repoRoot = path.resolve(appRoot, '../..');
 const {createRuntime} = require(path.join(repoRoot, 'runtime/core/runtime.cjs'));
 const {Client} = require(path.join(repoRoot, 'runtime/client.cjs'));
 const {publishPending, reconcile, inspectReceiver} = require(path.join(appRoot, 'src/publisher.cjs'));
-const registry = path.join(repoRoot, 'apps.registry.json');
+const registry = path.join(repoRoot, 'apps/forkyard/registry.json');
 const mailRegistry = path.join(repoRoot, 'examples/registry.mail.json');
 
 function seed() {

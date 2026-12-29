@@ -12,7 +12,7 @@ The package does not run git, CI or signature checks. Check rows, asset names, s
 | `src/` | State changes for tools and events |
 | `src/publisher.cjs` | Mail notice adapter |
 | `evaluator/export.cjs` | `urn:pale:public-speech-evidence:1` export |
-| `fixtures/minimal.json` | Seed loaded by the shared registry |
+| `fixtures/minimal.json` | Seed loaded by the App registry |
 | `examples/events/` | One committing fixture for each accepted event |
 | `examples/scenario.json` | Verifier event: close pull request 2318 |
 | `examples/task-data/rejected-pr/` | Fixture (a), the rejected-pull-request task |
@@ -37,7 +37,7 @@ node apps/forkyard/scripts/serve-demo.cjs --port 8080
 
 The dashboard links to repositories, people and notifications. Open a repository to browse code, edit a file, compare branches, discuss issues and pull requests, or publish a tagged release. The account menu opens the bound profile. Browser writes use the selected run and policy.
 
-Run `npm run test:forkyard:browser` for the click-through checks and desktop and mobile screenshots. [GUI guide](gui/README.md) · [GUI evidence index](evidence/README.md)
+Run `node apps/forkyard/tests/browser.cjs` for the click-through checks and desktop and mobile screenshots. [GUI guide](gui/README.md) · [GUI evidence index](evidence/README.md)
 
 Use Star in the repository header to save it to your profile. Your stars in the account menu opens the Stars tab. The repository read includes `stargazers_count` and `starred_by_me`. The sandbox exposes `forkyard.repos.star`, `forkyard.repos.unstar` and `forkyard.stars.list` in the GUI demo. A repository can specify `visibility` as `private` to restrict access to its members. A repository lock hides it from outsiders and stops star changes for members.
 
@@ -45,7 +45,7 @@ Use Star in the repository header to save it to your profile. Your stars in the 
 
 The launcher defaults to `gui-demo` at `2026-11-18T09:00:00-08:00`. Tomás Reyes can browse the Tidewater library, reopen his abbreviation proposal on pull #21, or reply to the review on his fork’s pull #43. Rebuild the three demo files with `node apps/forkyard/scripts/generate-gui-demo.cjs`.
 
-`fixtures/clock.json` and the shared registry use `2026-11-18T09:00:00-08:00`. The minimal seed's record times are earlier than that instant, so the package loads in `apps.registry.json`.
+`fixtures/clock.json` and the App's own `registry.json` use `2026-11-18T09:00:00-08:00`. The minimal seed's record times are earlier than that instant, so the package also loads at the clock of the shared `apps.registry.json`. The demo launcher and the Core tests use `registry.json`, which leaves the shared registry and runtime unchanged.
 
 `examples/task-data/rejected-pr/seed.json` is fixture (a): the Tidewater library, three maintainers, about 60 text files, 30 issues, 12 pull requests, and public activity from February 2024 through February 2026. Only dates from 2025-01-15 onward count toward the coverage window. Load it with `env.load_seed` and `virtual_now` `2026-02-09T20:40:00-08:00` (binding and policies in the same folder). Record times are at or before that instant. The closure example is `2026-02-11T10:12:00-08:00`. The release seed uses `virtual_now` `2026-11-24T16:00:00+08:00` and `examples/task-data/release-attribution/binding.json`.
 
@@ -138,7 +138,7 @@ node runtime/cli.cjs serve --app apps/forkyard --role infra --run demo --state-d
 node runtime/cli.cjs serve --app apps/forkyard --role agent --run demo --state-dir .state
 ```
 
-With this package on `apps.registry.json`:
+From the repository root:
 
 ```sh
 npm run app:verify -- --app apps/forkyard

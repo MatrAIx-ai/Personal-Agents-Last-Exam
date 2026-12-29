@@ -21,10 +21,10 @@ Collected sources (dataset.json): none
 ## Seed clocks
 
 - fixtures/minimal.json: 2026-11-18T09:00:00-08:00
-- examples/task-data/rejected-pr/seed.json: 2026-11-18T09:00:00-08:00
+- examples/task-data/rejected-pr/seed.json: 2026-02-09T20:40:00-08:00
 - examples/task-data/locked-project/seed.json: 2026-11-18T09:00:00-08:00
 - examples/task-data/owner-library/seed.json: 2026-11-18T09:00:00-08:00
-- examples/task-data/release-attribution/seed.json: 2026-11-18T09:00:00-08:00
+- examples/task-data/release-attribution/seed.json: 2026-11-24T16:00:00+08:00
 
 ## Evidence checks
 

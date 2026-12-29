@@ -1,15 +1,16 @@
 import {call,pages} from './api.js';
-import {searchInput} from './rail.js';
+import {searchInput,railLayout,railNav} from './rail.js';
 import {icon,avatar} from './icons.js';
 import {h,box,pathOf,link,title,muted,empty,count,date,enc,person,action,field,disclose,tabs,human} from './ui.js';
 
 const glyph = {commit:'commit',pull:'pull',review:'check',comment:'chat'};
 const activityVerb = {commit:'committed to',pull:'opened a pull request in',review:'reviewed a pull request in',comment:'commented in'};
-export function searchForm(go,query = '', compact = false) {
-  const input = h('input',{type:'search',name:'q',value:query,placeholder:compact?'Search Forkyard':'Search repositories and people','aria-label':'Search Forkyard'});
+export function searchForm(go,query = '', compact = false, type = '') {
+  const short = matchMedia('(max-width:700px)').matches;
+  const input = h('input',{type:'search',name:'q',value:query,placeholder:compact?(short?'Search':'Search Forkyard'):'Search repositories and people','aria-label':'Search Forkyard'});
   return h('form',{class:compact?'search compact':'search',role:'search',action:'/search',onsubmit:e=>{
     e.preventDefault();
-    go('/search?q='+encodeURIComponent(input.value));
+    go('/search?q='+encodeURIComponent(input.value)+(type?'&type='+type:''));
   }},icon('search'),input,compact ? h('kbd',{},'/') : h('button',{type:'submit'},'Search'));
 }
 function repositories(rows, ctx, small = false) {
@@ -66,13 +67,22 @@ export async function dashboard(ctx) {
       h('hr'),h('h2',{},'People'),ctx.people.slice(0,6).map(p=>link('/'+enc(p.handle),[avatar(p.account_id),box('',h('strong',{},p.display_name),muted('@'+p.handle))],'identity'))));
 }
 export async function search(ctx) {
-  const q = new URLSearchParams(location.search).get('q') || '';
+  const params = new URLSearchParams(location.search);
+  const q = params.get('q') || '';
+  const type = ['repositories','people'].includes(params.get('type')) ? params.get('type') : '';
   ctx.pageTitle = q ? 'Search results for '+q : 'Search';
   const [repos,people] = await Promise.all([call('repos.search',{query:q}),call('people.search',{query:q})]);
-  return box('narrow',title('Search Forkyard'),searchForm(ctx.go,q),!repos.repositories.length && !people.accounts.length ?
-    empty('search','No search results','Try another name, handle or repository keyword.',link('/search','Clear search','button')) :
-    [h('h2',{},'Repositories ',count(repos.repositories.length)),repositories(repos.repositories,ctx),
-      h('h2',{},'People ',count(people.accounts.length)),box('panel',people.accounts.map(p=>box('listrow',avatar(p.account_id),box('grow',link('/'+enc(p.handle),p.display_name,'strong'),muted(' @'+p.handle),h('p',{},p.bio)))))] );
+  const href = kind=>'/search?q='+encodeURIComponent(q)+(kind?'&type='+kind:'');
+  const total = repos.repositories.length+people.accounts.length;
+  const filters = [['','All results','search',total],['repositories','Repositories','repo',repos.repositories.length],['people','People','people',people.accounts.length]];
+  const rail = railNav('Result type',filters.map(([kind,label,glyph,n])=>[href(kind),[label,' ',count(n)],glyph,type===kind]));
+  const showRepos = type!=='people' && repos.repositories.length>0;
+  const showPeople = type!=='repositories' && people.accounts.length>0;
+  return railLayout('search-layout','Filter by',rail,[title('Search Forkyard'),searchForm(ctx.go,q,false,type),
+    !showRepos && !showPeople && empty('search','No search results','Try another name, handle or repository keyword.',
+      total ? link(href(''),'Show all results','button') : link('/search','Clear search','button')),
+    showRepos && [h('h2',{},'Repositories ',count(repos.repositories.length)),repositories(repos.repositories,ctx)],
+    showPeople && [h('h2',{},'People ',count(people.accounts.length)),box('panel',people.accounts.map(p=>box('listrow',avatar(p.account_id),box('grow',link('/'+enc(p.handle),p.display_name,'strong'),muted(' @'+p.handle),h('p',{},p.bio)))))]]);
 }
 export function notifications(ctx) {
   const only = new URLSearchParams(location.search).has('unread');
@@ -125,7 +135,7 @@ export async function profile(ctx,result,tab) {
   const social = (key,on,off,state) => action(ctx,{tool:'people.'+(state?off:on),label:human(state?off:on),args:{account_id:a.account_id},success:key+' updated.'});
   return box('profile',h('aside',{class:'profile-id'},avatar(a.account_id,true),title(a.display_name),h('p',{class:'handle'},a.handle),h('p',{},a.bio),
     edit,ctx.viewer && typeof result.viewer_follows==='boolean' && box('actions',social('Following','follow','unfollow',result.viewer_follows),social('Block settings','block','unblock',result.viewer_blocks)),
-    typeof result.follower_count==='number' && box('metadata',icon('people'),result.follower_count+' followers · '+result.following_count+' following'),
+    typeof result.follower_count==='number' && box('metadata',icon('people'),result.follower_count+(result.follower_count===1?' follower · ':' followers · ')+result.following_count+' following'),
     a.location && box('metadata',icon('location'),a.location),a.links.map(value=>{
       try { const u = new URL(value); if (['http:','https:'].includes(u.protocol)) return link(u.href,value,'profile-link','link'); } catch {}
       return h('p',{},value);

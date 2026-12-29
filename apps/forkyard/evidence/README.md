@@ -24,7 +24,7 @@ Open the access URL printed by the launcher. In another terminal, run the captur
 ```sh
 export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome
 node apps/forkyard/scripts/capture-workflows.cjs
-npm run test:forkyard:browser
+node apps/forkyard/tests/browser.cjs
 ```
 
 ## December 3 layout comparison
@@ -141,7 +141,7 @@ Both columns link to actual viewport PNGs. Each record includes the route, title
 | `node --test apps/forkyard/tests/business.test.cjs` | 13 passed. |
 | `node --test apps/forkyard/tests/*.test.cjs` | 16 passed, including the business tests. |
 | `node --test apps/forkyard/tests/public-regressions.cjs` | 10 passed. |
-| `npm run test:forkyard:browser` | 35 checks passed, including the pending star and stale response at the repository header. |
+| `node apps/forkyard/tests/browser.cjs` | 35 checks passed, including the pending star and stale response at the repository header. |
 | `node apps/forkyard/scripts/capture-workflows.cjs` | 60 desktop PNGs and 19 narrow PNGs. Both runs recorded zero console or page errors. |
 | `node apps/forkyard/tests/runtime.cjs` | Three denied rows, successful replay, reset epochs 2 and 3. |
 | `node apps/forkyard/tests/mail-integration.cjs` | One Mail message added. Duplicate handling, recipient denial and the halted run passed. |

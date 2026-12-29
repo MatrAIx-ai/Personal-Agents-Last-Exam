@@ -10,7 +10,7 @@ const {digest} = require('../../../runtime/messaging/src/contracts.cjs');
 const {publishPending, reconcile, inspectReceiver, routerEventId, messageFor, resetDelivery} = require('../src/publisher.cjs');
 
 const root = path.resolve(__dirname, '../../..');
-const registry = path.join(root, 'apps.registry.json');
+const registry = path.join(root, 'apps/forkyard/registry.json');
 const mailRegistry = path.join(root, 'examples/registry.mail.json');
 
 function mayaSeed() {

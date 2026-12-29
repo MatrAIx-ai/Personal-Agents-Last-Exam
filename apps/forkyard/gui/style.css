@@ -423,3 +423,30 @@ main:focus {outline:none}
   .popular-grid {grid-template-columns:1fr}
   .asset-row {flex-wrap:wrap}
 }
+
+/* Search results and the narrow repository summary */
+.search-layout {--rail-width:280px;min-height:calc(100vh - 65px)}
+.search-layout .rail-content {max-width:960px;width:100%;padding-top:24px}
+.search-layout .rail-content>.search {margin-bottom:20px}
+.search-layout .rail-nav .count {margin-left:auto}
+.repo-intro {display:none}
+@media(max-width:700px) {
+  .repo-intro {display:block;margin:0 0 14px;font-size:16px}
+  .repo-side .description.has-intro {display:none}
+  .global>.push-right {flex:1}
+  .search.compact {width:100%;max-width:220px;margin-left:auto}
+  .search-layout {min-height:0}
+  .search-layout .rail-content {padding-top:14px}
+}
+@media(max-width:700px) {
+  .branch-table thead {display:none}
+  .branch-table table,.branch-table tbody {display:block}
+  .branch-table tr {display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:8px 12px;border-bottom:1px solid var(--line)}
+  .branch-table tr:last-child {border-bottom:0}
+  .branch-table td {padding:0;border:0}
+  .branch-table td:first-child {flex-basis:100%}
+  .branch-table td:last-child {margin-left:auto}
+  .branch-table td a {display:inline-flex;align-items:center}
+  .pull-thread .tabs .icon,.pull-files .tabs .icon {display:none}
+}
+.narrow>a.button {margin-top:14px}

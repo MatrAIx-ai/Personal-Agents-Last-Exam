@@ -91,7 +91,9 @@ export async function tree(ctx,ref,path='') {
     link(base+'/tags','Tags','meta-link','tag'),link(base+'/compare/'+enc(ctx.repository.default_branch)+'...'+enc(ref),'Compare','button push-right','pull'));
   const rows = [...entries].sort(([a,x],[b,y])=>Number(y.dir)-Number(x.dir)||a.localeCompare(b));
   const latest = entry=>commits.find(c=>c.files.some(f=>entry.dir?f.path.startsWith(entry.path+'/'):f.path===entry.path));
-  return box('repo-layout',box('grow',actions,path && breadcrumbs(ctx,ref,path),
+  const lead = releases.releases.find(r=>r.latest) || releases.releases.filter(r=>r.status!=='draft').at(-1) || releases.releases.at(-1);
+  const intro = !path && ctx.repository.description;
+  return box('repo-layout',box('grow',intro && h('p',{class:'repo-intro'},intro),actions,path && breadcrumbs(ctx,ref,path),
     box('panel filelist',box('panel-head',tip && person(ctx,tip.author_account_id),tip && link(base+'/commit/'+enc(tip.sha),tip.message.split('\n')[0],'truncate'),
       link(base+'/commits/'+enc(ref),commits.length+' commits','push-right meta-link','time')),
       path && link(fileUrl(repo,'tree',ref,path.split('/').slice(0,-1).join('/')),'..','file-row'),
@@ -101,11 +103,11 @@ export async function tree(ctx,ref,path='') {
           commit && link(base+'/commit/'+enc(commit.sha),commit.message.split('\n')[0],'truncate muted'),commit && date(commit.committed_at));
       })),
     readme && box('panel readme',box('panel-head',icon('book'),h('strong',{},'README'),link(fileUrl(repo,'blob',ref,readme.path),'View file','push-right')),markdown(readmeText))),
-    h('aside',{class:'repo-side'},h('h2',{},'About'),h('p',{class:'description'},ctx.repository.description),
+    h('aside',{class:'repo-side'},h('h2',{},'About'),h('p',{class:intro?'description has-intro':'description'},ctx.repository.description),
       readme && link(fileUrl(repo,'blob',ref,readme.path),'Readme','side-link','book'),
       link(base+'/commits/'+enc(ref),'Activity','side-link','graph'),h('hr'),
       link(base+'/releases',['Releases ',count(releases.releases.length)],'side-title'),
-      releases.releases.length ? link(base+'/releases/tag/'+enc(releases.releases.at(-1).tag),releases.releases.at(-1).title,'side-link','release') : h('p',{class:'muted'},'No releases published'),h('hr'),
+      lead ? link(base+'/releases/tag/'+enc(lead.tag),lead.title,'side-link','release') : h('p',{class:'muted'},'No releases published'),h('hr'),
       link(base+'/tags',['Tags ',count(tags.tags.length)],'side-title'),tags.tags.slice(-3).reverse().map(t=>link(base+'/tree/'+enc(t.name),t.name,'side-link','tag')),h('hr'),
       h('h2',{},'Contributors ',count(contributors.length)),box('contributors',contributors.map(id=>{const a=ctx.people.find(p=>p.account_id===id);return a && h('a',{href:'/'+enc(a.handle),title:a.display_name,'aria-label':a.handle},avatar(id));}))));
 }

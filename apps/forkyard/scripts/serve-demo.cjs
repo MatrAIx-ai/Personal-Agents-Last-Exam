@@ -7,12 +7,12 @@ const {Client} = require('../../../runtime/client.cjs');
 const appDir = path.resolve(__dirname,'..');
 const root = path.resolve(appDir,'../..');
 const seeds = ['gui-demo','rejected-pr','locked-project','owner-library','release-attribution','minimal'];
-async function startDemo({seed='gui-demo',port=0,directory=path.join(root,'.state-gui'),profile='sandbox'}={}) {
+async function startDemo({seed='gui-demo',port=0,directory=path.join(root,'.state','forkyard-gui'),profile='sandbox'}={}) {
   if (!seeds.includes(seed)) throw Error('Unknown seed: '+seed);
   fs.mkdirSync(directory,{recursive:true});
   const stateDir = fs.mkdtempSync(path.join(directory,seed+'-'));
   const run = 'forkyard-gui';
-  const host = await start({app:'forkyard',run,stateDir,profile,port});
+  const host = await start({app:'forkyard',registry:path.join(appDir,'registry.json'),run,stateDir,profile,port});
   const client = new Client('forkyard','infra',run,stateDir,'demo-seed',{registry:host.registry});
   try {
     await client.initialize();

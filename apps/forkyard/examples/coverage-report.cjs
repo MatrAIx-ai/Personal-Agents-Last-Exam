@@ -256,7 +256,7 @@ function printReport(out) {
 
 async function loadOwnerLibrary(repoRoot, dir) {
   const {createRuntime} = require(path.join(repoRoot, 'runtime/core/runtime.cjs'));
-  const model = createRuntime({registryFile: path.join(repoRoot, 'apps.registry.json')});
+  const model = createRuntime({registryFile: path.join(dir, 'registry.json')});
   let state = model.create('forkyard', 'cov-lib', 'scenario');
   let step = model.execute(state, 'infra', 'env.load_seed', {
     expected_version: model.version(state),

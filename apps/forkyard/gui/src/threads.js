@@ -168,8 +168,7 @@ export async function topic(ctx,issue,number,section='conversation') {
     ctx.viewer && (issue || (!reason && ctx.tools.has('pulls.comment'))) && box('panel compose',box('panel-head',icon('chat'),h('strong',{},'Add a comment')),action(ctx,{tool:issue?'issues.comment':'pulls.comment',label:'Comment',primary:true,reason,
       fields:[field('Comment','text','',{area:true,required:true})],args:v=>({...args,...v}),success:'Comment posted.'}))),
     h('aside',{class:'repo-side'},!issue && [h('h3',{},'Reviewers'),row.reviewers.length?row.reviewers.map(id=>box('side-link',person(ctx,id))):muted('No reviewers assigned'),review,h('hr')],
-      h('h3',{},'Labels'),row.labels?.length?row.labels.map(l=>h('span',{class:'pill'},l)):muted('None yet'),
-      issue && [h('hr'),h('h3',{},'Participants'),...Array.from(new Set([row.author_account_id,...result.comments.filter(c=>!c.deleted).map(c=>c.author_account_id)]),id=>box('side-link',person(ctx,id))) ])));
+      h('h3',{},'Participants'),...Array.from(new Set([row.author_account_id,...result.comments.filter(c=>!c.deleted).map(c=>c.author_account_id),...(result.reviews || []).map(r=>r.author_account_id)]),id=>box('side-link',person(ctx,id))))));
 }
 
 export async function compare(ctx,spec) {

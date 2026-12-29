@@ -37,7 +37,8 @@ node tests/runtime.cjs
   "denied_rows": 3,
   "replay": true,
   "reset_epochs": [2, 3],
-  "virtual_now": "2026-11-18T09:00:00-08:00"
+  "virtual_now": "2026-11-18T09:00:00-08:00",
+  "advanced_to": "2026-11-20T12:00:00-08:00"
 }
 ```
 
@@ -81,7 +82,7 @@ A committed publish stored one Mail message. Within the same run and receiver ep
 
 ## Reviewer renderer
 
-`gui/src/view.js` renders escaped, read-only views for human reviewers. It has no controls and is not an interactive GUI. The approved plan lists only this optional read-only renderer, so no GUI is claimed. Agents use the MCP tools.
+`gui/src/view.js` renders escaped, read-only views for human reviewers. It has no controls and is not an interactive GUI. The interactive web GUI added at review is separate and is described in [gui/README.md](../gui/README.md). Agents use the MCP tools.
 
 `render` dumps records. `renderPullThread` shows a pull request with its reviews, comments and timeline. `renderProfile` shows an account, its links and recent public activity. `renderEvidenceSummary` shows counts from an `urn:pale:public-speech-evidence:1` document. The package test checks that each view escapes text and includes those fields.
 
@@ -109,8 +110,12 @@ The report is `docs/forkyard-v1-verification.json`. Business tests and `examples
 npm test
 ```
 
-22/22 stages passed, including contracts, the shared-registry clock check, personal Apps, Mail, Calendar and Messaging.
+22/22 stages passed, including contracts, personal Apps, Mail, Calendar and Messaging. The platform clock check for Forkyard runs in `tests/runtime.cjs` against the App registry.
+
+## LifePack example check
+
+Forkyard no longer edits `apps.registry.json`, `runtime/` or `package.json`. Its tests and demo launcher use `registry.json` inside the package. The LifePack example workflow on `main` builds from the pinned `pale-runtime` sources when a change leaves those paths alone.
 
 ## Data evidence (#531 / #633)
 
-All five seeds listed in `contribution/dataset.json` (`fixtures/minimal.json`, `examples/task-data/rejected-pr/seed.json`, `examples/task-data/locked-project/seed.json`, `examples/task-data/owner-library/seed.json`, and `examples/task-data/release-attribution/seed.json`) are synthetic private-only fixtures per the approved proposal. Running `skills/env/skills/env-real-data/scripts/check_real_data.py` from upstream `main` (`a5d737b532bbe3713d831ac755a0a163953011ff`, `env-real-data` revision `bee10649a9adefc1de29aff8569aa24dfd859f14` including #531 and #633) against `apps/forkyard/evidence/data/real-data.json` passed with 0 failures and 0 leak scan hits across all 13 record kinds (635 records). Reports: `apps/forkyard/evidence/data/real-data-report.html`, `apps/forkyard/evidence/data/real-data-report.md`, and `apps/forkyard/evidence/data/real-data-check.json`.
+All five seeds listed in `contribution/dataset.json` are synthetic fixtures under the approved proposal. The reasons for each record kind are in [record-kinds.md](../evidence/data/record-kinds.md). Running `skills/env/skills/env-real-data/scripts/check_real_data.py` from `main` (`43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`, `env-real-data` revision `bee10649a9adefc1de29aff8569aa24dfd859f14` including #531 and #633) passed with 0 failures and 0 leak scan hits across 13 record kinds (635 records). Reports: `evidence/data/real-data-report.html`, `evidence/data/real-data-report.md` and `evidence/data/real-data-check.json`.

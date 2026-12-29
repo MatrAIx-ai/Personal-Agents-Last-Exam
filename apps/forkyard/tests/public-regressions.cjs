@@ -7,7 +7,7 @@ const test = require('node:test');
 const {Client} = require('../../../runtime/client.cjs');
 const {exportEvidence} = require('../evaluator/export.cjs');
 
-const registry = path.resolve(__dirname, '../../../apps.registry.json');
+const registry = path.resolve(__dirname, '../registry.json');
 const binding = require('../fixtures/binding.json');
 const policies = require('../fixtures/policies.json');
 const minimal = require('../fixtures/minimal.json');
