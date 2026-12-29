@@ -4,6 +4,16 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 
 ## Current execution evidence
 
+### Initial tools across six sessions
+
+The [startup comparison](demo/piano-trial-evidence/evidence/session-startup.md)
+checks each initial Codex request against its saved trace. The stock
+configuration advertised only chat. Making all services mandatory in
+parallel produced four session startup errors despite a valid Harbor
+reward. Serializing the initial handshakes exposed all seven services in
+each session. A separate check completed 42 direct reads. The fixed
+responses in these runs provide no evidence of model performance.
+
 ### Harbor results after the delivery fix
 
 CloudLab ran the [delivery-bound verifier](https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/commit/503b34ddc284cf7c6217d190db99f9b32930b7f8)
