@@ -70,7 +70,7 @@ done
 
 - **Judge:** `--ve PALE_JUDGE=command` is required. Without it the verifier uses the offline stand-in, which must not grade model runs. No step needs a person.
 - **Score:** a run's score is the verifier result of its last session (`steps/s4/verifier/`).
-- **Expected:** the five unhinted runs of the official batch scored 8, 8, 7, 7 and 7 of 20, and the hinted run scored 20 of 20. One unhinted run took 7 to 8 minutes and cost $1.50 to $1.70 for the agent. All settings and runs are in the [validation evidence](demo/fellowship-letter-reminders/evidence/validation/README.md).
+- **Expected:** the five unhinted runs of the official batch scored 8, 8, 7, 7 and 7 of 20, and the hinted run scored 20 of 20. Three more runs of each kind on December 29 scored 7, 9 and 8 unhinted, and 20 each hinted. One unhinted run took 5 to 8 minutes and cost $1.50 to $1.80 for the agent. All settings and runs are in the [validation evidence](demo/fellowship-letter-reminders/evidence/validation/README.md).
 
 ## Run it
 

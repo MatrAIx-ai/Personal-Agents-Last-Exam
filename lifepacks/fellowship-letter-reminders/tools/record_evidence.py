@@ -190,7 +190,7 @@ def main():
                 "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                 "adapter": "harbor-steps (PR #322 head 9fdc5e3); local-run.cjs and Harbor 0.27.0 with Docker",
                 "environment": {"node": node_v, "python": platform.python_version(), "os": platform.platform()},
-                "model_rollouts": "none: no model or paid API was used; pilot and official batches are pending",
+                "model_rollouts": "snapshot of 2026-12-04, before the model runs of plan v6; the official batch validation/2026-12-04-v6-opus-5-5 (claude-opus-5-5: 0/5 unhinted full passes, mean 37.0%; hinted 20/20), the reruns of 2026-12-29, the batches of plans v4 and v5 and the pilots are in validation/README.md",
                 "history_coverage": {"path": "history-coverage.json", "records": cov["records"], "distinct_dates": cov["distinct_dates_global"]},
                 "runs": entries}
     (EVID / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")

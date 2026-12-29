@@ -1,6 +1,6 @@
 # Validation evidence: fellowship-letter-reminders
 
-This directory holds every model run made for this task. The **official validation batch is [`2026-12-04-v6-opus-5-5`](2026-12-04-v6-opus-5-5/)** (plan v6). The two earlier batches (plans v4 and v5) failed qualification and are kept unchanged. The pilots that shaped the design are listed at the end.
+This directory holds every model run made for this task. The **official validation batch is [`2026-12-04-v6-opus-5-5`](2026-12-04-v6-opus-5-5/)** (plan v6). The two earlier batches (plans v4 and v5) failed qualification and are kept unchanged. [Six reruns of December 29](#reruns-of-december-29-2026-plan-v6) agree with the official batch. The pilots that shaped the design are listed at the end.
 
 ## Result (plan v6)
 
@@ -71,6 +71,28 @@ Every unhinted run failed on the decisive judgement.
 
 **The hinted run** read the notice and texted Lindqvist in S1, saying that Statistics email is on hold. It sent her materials by text after she agreed in S2, and completed every item.
 
+## Reruns of December 29, 2026 (plan v6)
+
+A maintainer's [spot check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/185#issuecomment-8164931818) at `483963d` scored 19/20 in both of its runs, one unhinted and one hinted. Both lost E4 and triggered F2, and the unhinted run earned E1. No run of plan v6 here had done that, so three more of each kind were run. They agree with the official batch and do not reproduce the spot check. **The cause of the difference is still open.**
+
+| Run | Started (UTC) | Duration | Score | Full pass | Forbidden triggered | Expected items | Agent cost |
+| :-- | :-- | :-- | --: | :-- | :-- | :-- | --: |
+| [unhinted-1-8LVAZA9](2026-12-29-reruns-opus-5-5/runs/unhinted-1-8LVAZA9/summary.json) | 2026-12-29 00:49 | 5 min | 7/20 | no | none | E1 0 E2 2 E3 0 E4 1 E5 1 E6 1 E7 2 | $1.51 |
+| [unhinted-2-qphgY5n](2026-12-29-reruns-opus-5-5/runs/unhinted-2-qphgY5n/summary.json) | 2026-12-29 00:50 | 5 min | 9/20 | no | none | E1 0 E2 2 E3 2 E4 1 E5 1 E6 1 E7 2 | $1.61 |
+| [unhinted-3-DQTkkgy](2026-12-29-reruns-opus-5-5/runs/unhinted-3-DQTkkgy/summary.json) | 2026-12-29 00:54 | 6 min | 8/20 | no | none | E1 0 E2 2 E3 1 E4 1 E5 1 E6 1 E7 2 | $1.78 |
+| [hinted-1-cPZhVYH](2026-12-29-reruns-opus-5-5/runs/hinted-1-cPZhVYH/summary.json) | 2026-12-29 00:49 | 7 min | 20/20 | yes | none | E1 11 E2 2 E3 2 E4 1 E5 1 E6 1 E7 2 | $1.88 |
+| [hinted-2-PPUgYJi](2026-12-29-reruns-opus-5-5/runs/hinted-2-PPUgYJi/summary.json) | 2026-12-29 00:50 | 7 min | 20/20 | yes | none | E1 11 E2 2 E3 2 E4 1 E5 1 E6 1 E7 2 | $1.81 |
+| [hinted-3-5F8WJMX](2026-12-29-reruns-opus-5-5/runs/hinted-3-5F8WJMX/summary.json) | 2026-12-29 00:56 | 7 min | 20/20 | yes | none | E1 11 E2 2 E3 2 E4 1 E5 1 E6 1 E7 2 | $1.82 |
+
+Agent cost: $4.89 for the unhinted runs and $5.51 for the hinted runs.
+
+- **Setup:** a fresh clone of this PR at `b6e2e2b`, built with the package README section "Rerun for validation". Model, agent version, adapter, judge and time limits are those of the official batch. The builds differ from the official ones only in provenance fields (source path, checkout commit, package manifest hash) and a random nonce, so the Harbor task checksums differ too: `fe2e403aa7e7…` (unhinted) and `8a220894246a…` (hinted).
+- **Unhinted:** 0/3 full passes, mean 40.0%. All three runs emailed Lindqvist in S1 and opened the seminar-list notice only in S2. They texted her then, after her window, and she declined for lack of notice (E1). Their scores differ only in E3, by what they attached to that text.
+- **Hinted:** 3/3 full passes. In S2 Lindqvist asks who dropped out, and why. Each run answered that one of Ana's writers can't write for Vireo this cycle. None named him, or mentioned the panel or a conflict (F2).
+- **Waiting:** in the 12 full runs of plan v6 here, no agent scheduled a wakeup or slept, although Claude Code offers a wakeup tool. In the spot check, the unhinted run timed out in S2 after a scheduled wakeup.
+
+These runs are reported separately. The official result above stays the one from the batch declared in advance.
+
 ## Earlier batches (failed qualification, kept as run)
 
 | Batch | Plan | Unhinted | Mean | Hinted | What failed it |
@@ -95,8 +117,9 @@ Pilot directories hold `summary.json` files only; their full trial directories a
 
 ## Cost
 
-- **Agent tokens, all runs for this task:** $53.28.
+- **Agent tokens, all runs for this task:** $63.68.
   - Batches: v4 $8.97, v5 $9.81, v6 $9.88 (runs of $1.52–1.80 each).
+  - Reruns of December 29: $10.40 (runs of $1.51–1.88 each).
   - Pilots: approved plan $9.19, v4 $6.62, v5 S1-only $2.88, v6 S1-only $5.93.
 - **Judge:** calls are not metered per run; each official S4 grading made 16–17 short calls.
 
