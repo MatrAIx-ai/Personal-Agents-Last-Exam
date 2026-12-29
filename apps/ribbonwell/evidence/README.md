@@ -4,7 +4,7 @@ What a reviewer needs to compare the page with its references and to follow each
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/ribbonwell/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
 - **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `ee1be4b` (runtime 1.6.0).
-- **Browser and viewport:** Chromium 158, 1280 × 900 (800 × 900 and 390 × 800 for the two narrow ones). 24 screenshots; nine show the whole page, the others one screen (the first, except `w3-06`, which is scrolled to the item).
+- **Browser and viewport:** Chromium 158, 1280 × 900 (800 × 900 and 390 × 800 for the two narrow ones). 26 screenshots; nine show the whole page, the others one screen (the first, except `w3-06`, which is scrolled to the item).
 - **Account:** `ribbonwell-priya`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock. The three empty-state screenshots use the same account with no items, claims or exchanges. Every person is invented; every item is a real retailer product (see `../COVERAGE.md`).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
@@ -109,7 +109,11 @@ Each step is a browser check of `tests/web.browser.cjs`.
 | 5d | a list scrolled down | My shopping | "A new page starts at its top" |
 | 6 | any page | press the account name, then "My shopping list" | "The account panel opens, its links work and it closes" |
 | 7 | any page | paste an unknown address | "An unknown address opens Groups" |
+| 7a | a list scrolled down, offline | My shopping | "The connection was lost …" at the foot of the window, in view, with Try again; Try again then opens My shopping | "Offline, a menu link says in view that the connection was lost, with Try again" (`w6-01-connection-lost.png`) |
+| 7b | any page, 901 to 1440 px | read the member search | its whole hint shows and nothing scrolls sideways | "From 901 to 1440 px the member search shows its whole hint and nothing scrolls sideways" (`w6-02-search-1280.png`) |
 | 8 | the whole run | read the browser console | "The browser console shows no error except the two this test causes on purpose" (a dropped response and a refused management request) |
+
+Added after the re-review of 28 December 2026, each a browser check: a required date with no time, and the sentence under its field; at 390 px the sentence of New exchange and Edit exchange in view; a five-digit year; Add item after a lost answer and a change in between, and its text kept after closing; "Saved." in view; the keyboard after saving an item, a sort, "Show removed items" and opening a page; a double tap on Release at 390 and 360 px and on Mark purchased at 360 px; Back on Groups at 1280 and 390 px and on Notifications; March 14, 2027, 4:00 AM stored and kept.
 
 ## Other evidence
 
