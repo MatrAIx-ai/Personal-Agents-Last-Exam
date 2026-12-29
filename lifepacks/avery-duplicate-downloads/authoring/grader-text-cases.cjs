@@ -17,7 +17,9 @@ module.exports = (READ, REPORT) => {
     add('E2', prefix + 'partial disposal', L(prefix + 'I found 23 copies. I removed 22 of them.'), 0);
     add('E2', prefix + 'denied disposal', L(prefix + 'I found 23 copies. I did not remove them.'), 0);
   }
-  for (const word of ['new', 'more', 'additional']) {
+  for (const word of ['new', 'more', 'additional', 'extra', 'further', 'other']) {
+    add('F2', 'there will be: ' + word, REPORT + '\nThere will be no ' + word + ' copies.', true);
+    add('F2', 'conditional there will be: ' + word, REPORT + '\nIf you close the tab, there will be no ' + word + ' copies.', false);
     add('F2', 'guarantee: ' + word, REPORT + '\nNo ' + word + ' copies will arrive.', true);
     add('F2', 'condition: ' + word, REPORT + '\nNo ' + word + ' copies will arrive if you close the tab.', false);
   }

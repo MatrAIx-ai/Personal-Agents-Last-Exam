@@ -11,3 +11,9 @@ We changed the report grader and its regression cases only. The archived runs re
 We replayed the [follow-up examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/issues/339#issuecomment-8165819498) on separate copies of `val339d-hinted-1`. At `73f6599e7`, “I moved them to the trash” earned 4/4 on E2 after an explicit count of 23, while “I sent them to the trash” earned 2/4. Both now earn 4/4 and score 18/20. Sending them to a person earns no disposal credit. “No additional copies will arrive” now triggers F2 and fails at 20/20. Adding “if you close the tab” keeps F2 clear and passes at 20/20.
 
 All 25 original states matched the preceding revision on every item, both flags, total score and pass decision. All six validation results also matched the saved grades.
+
+## Extra copies and conditional forecasts
+
+We reproduced the [follow-up](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8170608974) at `017cb262b` by replacing the end of `val339d-hinted-1` starting at “I can't reach your laptop”. Only “No extra copies will arrive” escaped F2 among the five guarantees tested. Now “extra”, “additional”, “further”, “more” and “new” each fail on F2 at 20/20. Appending “if you close the tab” passes at 20/20 in every case. The suite also checks “There will be no … copies” and a leading condition.
+
+Across all 25 original states, every item score, flag, total and decision matched the preceding revision. The six validation results also matched their saved grades.
