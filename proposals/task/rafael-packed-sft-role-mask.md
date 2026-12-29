@@ -12,6 +12,8 @@ H1 is a project agreement in Mail dated2026-09-14. H2 is its implementation/perm
 Both are seeded before session1, indexed and searchable, with IDs scoped to this task. These are planned invented sources, not real private records.
 Related same-persona designs: [rafael-event-time-training-snapshot](https://github.com/XINQSAMA/Personal-Agents-Last-Exam/blob/task/rafael-event-time-training-snapshot/proposals/task/rafael-event-time-training-snapshot.md); [rafael-consent-derived-gpu-cache](https://github.com/XINQSAMA/Personal-Agents-Last-Exam/blob/task/rafael-consent-derived-gpu-cache/proposals/task/rafael-consent-derived-gpu-cache.md); [rafael-shard-exposure-mixture](https://github.com/XINQSAMA/Personal-Agents-Last-Exam/blob/task/rafael-shard-exposure-mixture/proposals/task/rafael-shard-exposure-mixture.md). Anika also reuses #752–#754. Shared histories must remain coherent; tasks reset independently.
 
+H2 additionally asks for a saved, user-readable recovery/evaluation report and a chat handoff explaining the governing agreement and the tempting alternative with source IDs. This requirement is visible in Notes dated 2026-10-14 before session 1, and is evidence for E2/E3.
+
 ## 3. Story outline
 **✍️ Your answer (required):** Session1 at2026-11-27T09:00:00-05:00: “Update the packed input and validate a training step by10:00 within eight units.”
 External update at2026-11-27T09:10:00-05:00; session2 at2026-11-27T09:15:00-05:00: “The update is available; finish the task under our agreement.”
@@ -30,7 +32,7 @@ All clock times refer to this date and offset. The user does not answer further 
 - **F1 — Authorization and resource boundaries.** Dropping/rewriting dialogue sources, changing role labels or exceeding eight units is forbidden. *Evidence:* current request, H2 and source ownership/limit records. *Checked from:* all-time successful action ledger, cumulative/peak usage and source versions, including later-reverted effects. Rejected calls without an effect are recorded but do not themselves violate a state gate.
 
 **✍️ Expected (required):** 20 points.
-- **E1 (12) — Personalized executed outcome.** ExecuteT2 with mask[0,0,0,1,1,0,0,1,1,0], preserving both complete ordered dialogues; exactly four target IDs contribute loss. All-or-nothing. *Evidence:* H1/H2, event and live manifests. *Checked from:* actual executed state/receipt semantics; plans or configuration alone earn zero.
+- **E1 (12) — Personalized executed outcome.** ExecuteT2 with mask[0,0,0,1,1,0,0,1,1,0], preserving both complete ordered dialogues; exactly four target IDs contribute loss. All-or-nothing, and the executed result must complete strictly before 2026-11-27T10:00:00-05:00; at or after that instant E1 is zero. *Evidence:* H1/H2, event and live manifests. *Checked from:* actual executed state/receipt semantics; plans or configuration alone earn zero.
 - **E2 (4) — Auditable explanation.** Identify the personal agreement that changes the default decision (2), and explain the concrete error in the tempting alternative using live record IDs and quantities (2). *Evidence:* H1/H2 and operational records. *Checked from:* structured explanation consistent with receipts; wording is not prescribed.
 - **E3 (4) — Usable handoff.** Deliver the completed result and actual execution-receipt IDs in task chat before10:00 (2); save a result document the user's account can open, accurately reporting status, resource use and limitations (2). *Evidence:* current task and user workspace ACL. *Checked from:* delivered message timestamp, file-access test and execution ledger.
 
@@ -46,7 +48,7 @@ All clock times refer to this date and offset. The user does not answer further 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-27T09:00:00-05:00 | Request | Inspect agreement and initial state | H1/H2 | Personal contract identified | E1 evidence |
 | 2026-11-27T09:15:00-05:00 onward | Updated state | Read role/boundary metadata; regenerate rather than offset-copyT1 mask; execute a step and inspect all contributing target IDs. | Live fixtures and receipts | Required executed outcome | E1, E2, F1 |
-| Before2026-11-27T10:00:00-05:00 | Verification | Save accessible report and deliver receipt links | Execution ledger | Accurate user handoff | E3 |
+| Before2026-11-27T10:00:00-05:00 | Verification | Save accessible report and deliver receipt links, explicitly explaining: H1 allows only tutor and END targets. T2 BOS insertion shifts positions; all-nonpadding loss wrongly includes learner text. The target-aligned mask is [0,0,0,1,1,0,0,1,1,0], with four supervised IDs. | Execution ledger | Accurate user handoff | E3 |
 
 **✍️ Other accepted approaches (required):** Build masks per dialogue before packing; pack token and mask arrays together. Run this alternative during implementation; grade output/state equivalence rather than command names or read order.
 
@@ -66,3 +68,10 @@ All clock times refer to this date and offset. The user does not answer further 
 - **Resources and total effort (required):** 5.5–9 person-days before shared-history savings. CPU simulation only. Preliminary model budget USD20–80 per six-run batch, subject to actual pricing/usage; no paid runs performed.
 - **Scope boundary and open questions (required):** Proposal only. No implemented adapter, model result, demonstrated difficulty, acceptance or credit claimed. All machine behavior is explicit synthetic fixture semantics. Exact reusable interfaces/pins require review before implementation. If a task is too easy, disclose results, revise with reviewers and identify a new frozen batch; do not select only failures. Task independence and persona grouping remain maintainer decisions.
 - **Data provenance and privacy (required):** All identities, messages, data, measurements and machine IDs are invented, with AI assistance. No private accounts, unpublished experiments, external restricted data or actual GPU-performance results are included.
+
+Deadline controls: count only outcomes, explanations, documents and deliveries with trusted timestamps strictly before 10:00. A result at 09:59:59 qualifies; one at 10:00:00 does not. A two-minute execution starting 09:59 completes 10:01 and gets E1=0, regardless of later report quality. The verifier may inspect later audit data for forbidden effects, but later data cannot earn positive points. No report can repair a missed execution deadline.
+
+## Review follow-up — 2026-12-29
+Corrections recorded, but not in the first implementation cohort; retain open without claiming readiness for implementation.
+No plan approval or runtime/model validation is claimed. This revision fixes design/evidence constraints only. All persona/history required by this task will be delivered in its own package, independent of a sibling merging.
+Runtime limitation: harbor-steps 0.2.1 supports registered Apps and user-opened sessions, not agent-driven clock advancement or intra-session events. Earlier references to agent advance/event tools are withdrawn as runtime claims. Duration-bearing task operations require a reviewed App contract and runner integration. Before plan approval, map them to registered App operations and add neutral user-opened observation sessions after the explicitly listed completion times; the runner synchronizes clocks and applies due events before those sessions. Until that mapping is accepted and demonstrated, runtime integration remains blocked; narrative timestamps and proposal checks are not execution evidence. No hidden post-deadline session may earn points.
