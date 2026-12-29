@@ -43,10 +43,9 @@ async function errorOf(p) { await p.waitForFunction(() => document.querySelector
 const shot = (p, name) => p.screenshot({path: path.join(out, name + '.png'), fullPage: true});
 const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 const navCount = (p, id) => p.$eval('nav button[data-section=' + id + '] small', e => e.textContent).catch(() => '');
-// At phone width Lunch, Notifications and Account sit under the bottom bar's More.
+// At phone width the sections are in the menu that opens from the top left, as the reference portal's MENU.
 async function phoneSection(p, label) {
-  if (['Lunch', 'Notifications', 'Account'].includes(label)) { await p.click('nav button.bn-more-tab'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")'); }
-  else await p.click('nav button:has-text("' + label + '")');
+  await p.click('.toolbar .bn-menu-btn'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")');
   await p.waitForTimeout(50); await settled(p);
 }
 
@@ -73,11 +72,11 @@ async function formStates(browser, h) {
         const t = document.querySelector('[data-form-state]'), f = document.querySelector('.bn-facts-row'), nx = document.querySelector('[data-form-next], .bn-actionbar');
         return {id: document.querySelector('article[data-form-id]')?.dataset.formId, tag: t?.textContent, tagVisible: t && vis(t), facts: f?.innerText.replace(/\s*\n\s*/g, ' '), factsVisible: f && vis(f),
           primary: [...document.querySelectorAll('.detail button.primary')].filter(vis).map(b => b.textContent), next: document.querySelector('[data-form-next]')?.textContent || null, nextVisible: nx && vis(nx),
-          trail: document.querySelector('.bn-trail')?.innerText.replace(/\s+/g, ' ') || '', title: document.querySelector('article[data-form-id] h2')?.textContent, status: document.querySelector('[data-form-status] ul')?.innerText || '', statusVisible: Boolean(document.querySelector('[data-form-status] li')) && vis(document.querySelector('[data-form-status] li'))}; });
-      check(width + 'px ' + id + ': first view shows "' + tag + '", who it is for, the due time and ' + (primary.length ? 'one primary action "' + primary[0] + '"' : 'that nothing is to be done') + ', who signed when' + (width < 760 ? '' : ', and where it is (Home › Forms › form)'),
+          trail: document.querySelector('.bn-title')?.innerText.replace(/\s+/g, ' ').trim() || '', title: document.querySelector('article[data-form-id] h2')?.textContent, status: document.querySelector('[data-form-status] ul')?.innerText || '', statusVisible: Boolean(document.querySelector('[data-form-status] li')) && vis(document.querySelector('[data-form-status] li'))}; });
+      check(width + 'px ' + id + ': first view shows "' + tag + '", who it is for, the due time and ' + (primary.length ? 'one primary action "' + primary[0] + '"' : 'that nothing is to be done') + ', who signed when, and the page title names it (Forms − form)',
         m.id === id && m.tag === tag && m.tagVisible && m.factsVisible && /^(Due|Closed) \w{3}, \w{3} \d+, \d+:\d\d [AP]M/.test(m.facts) && / For \S/.test(m.facts) && m.nextVisible &&
         JSON.stringify(m.primary) === JSON.stringify(primary) && m.next === nothing && m.statusVisible && status.every(x => m.status.includes(x)) &&
-        (width < 760 || m.trail.startsWith('Home › Forms › ' + m.title + ' · ')), m);
+        m.trail.startsWith('Forms − ' + m.title + ' · '), m);
     }
     await p.context().close();
   }
@@ -103,17 +102,18 @@ async function clickThrough(browser, h, width) {
     return out; });
   const find = s => p.evaluateHandle(s => [...document.querySelectorAll('nav button, .toolbar button, .sidebar-foot button, .detail button, .collection button, .detail summary, .collection summary')]
     .find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && !e.closest('dialog') && (e.tagName + '.' + (e.className || '') + ':' + e.textContent.replace(/[0-9]+/g, '#').trim().slice(0, 40)) === s; }) || null, s);
-  const dead = [];
+  const dead = [], nullViews = [];
   let total = 0, current = 0;
   for (const view of VIEW_IDS) {
     await visit(p, 'view=' + view);
     const route = await p.evaluate(() => location.hash);
+    if (await p.evaluate(() => /\bnull\b|\bundefined\b/.test(document.body.innerText))) nullViews.push(view);
     for (const s of await controls()) {
       let handle = await find(s);
       if (!(await handle.evaluate(x => Boolean(x)))) { await visit(p, route.slice(1) === 'view=home' ? 'view=account' : 'view=home'); await visit(p, route.slice(1)); handle = await find(s); }
       if (!(await handle.evaluate(x => Boolean(x)))) continue;
       // The tab or chip of what is already shown keeps it shown; that is its expected result.
-      if (await handle.evaluate(x => x.getAttribute('aria-current') === 'page' || x.getAttribute('aria-pressed') === 'true')) { current++; continue; }
+      if (await handle.evaluate(x => x.getAttribute('aria-current') === 'page' || x.getAttribute('aria-pressed') === 'true' || x.getAttribute('aria-selected') === 'true')) { current++; continue; }
       const before = await state(), c0 = calls; total++;
       await handle.evaluate(x => { x.scrollIntoView({block: 'center'}); x.click(); });
       await p.waitForTimeout(250); await settled(p).catch(() => {});
@@ -123,6 +123,7 @@ async function clickThrough(browser, h, width) {
       if ((await p.evaluate(() => location.hash)) !== route) await visit(p, route.slice(1));
     }
   }
+  check(width + 'px: no view shows "null" or "undefined" anywhere on the page, the page title included', nullViews.length === 0, nullViews);
   check(width + 'px: every navigation item, button, row, chip, tab and folded group of the seven views responds (' + total + ' controls clicked; the current tab or chip, ' + current + ' times, keeps its view)', dead.length === 0 && total > 30, {dead, total, current});
   // Back/forward, reload and a direct visit.
   await visit(p, 'view=home');
@@ -155,6 +156,100 @@ async function clickThrough(browser, h, width) {
   await p.context().close();
 }
 
+
+// The rules every view and dialog follows (the defect kinds a reviewer found by clicking through a sibling App),
+// at both widths on a run of their own: a quick second press, one dialog per opener, the place and the focus
+// kept after a dialog closes, entries kept after a refusal for a change made elsewhere, partly typed amounts and
+// times refused before sending, Enter sends, a filter that stays on its own page, progress while a request runs,
+// and no message that names a control the phone layout hides.
+async function interactionRules(browser, width) {
+  const h = await host('sandbox', 'bellnote-browser-rules-' + width);
+  const mcp = new Client('bellnote', 'agent', 'bellnote-browser-rules-' + width, h.stateDir, 'bellnote-rules-' + width, {registry});
+  await mcp.initialize();
+  const p = await page(browser, h, width), W = width + 'px: ';
+  const go = label => (width < 500 ? phoneSection(p, label) : section(p, label));
+  const dialogs = () => p.$$eval('dialog[open]', d => d.length);
+  const theo = async () => (await mcp.call('bellnote.forms.get', {id: 'form-winter-concert'})).form.responses.find(r => r.child_id === 'child-theo').state;
+  try {
+    // 1. A double click on a destructive opener opens one confirmation and confirms nothing.
+    await visit(p, 'view=forms&form=form-winter-concert');
+    const withdraw = 'div.bn-item[data-child-id=child-theo] button:has-text("Withdraw answer")';
+    await p.locator(withdraw).scrollIntoViewIfNeeded();
+    const y0 = await p.evaluate(() => scrollY);
+    await p.dblclick(withdraw); await p.waitForTimeout(400);
+    check(W + 'a double click on "Withdraw answer" opens one confirmation and withdraws nothing', (await dialogs()) === 1 && (await theo()) === 'signed');
+    await p.keyboard.press('Escape'); await closed(p);
+    check(W + 'closing the confirmation keeps the place in the page and gives the focus back to "Withdraw answer"', Math.abs((await p.evaluate(() => scrollY)) - y0) <= 2 &&
+      await p.evaluate(() => document.activeElement?.textContent === 'Withdraw answer'));
+    // 2. Home: a double click on "Add money" opens one Add money sheet.
+    await visit(p, 'view=home');
+    await p.dblclick('.bn-attention .bn-item button:has-text("Add money")');
+    await p.waitForSelector('dialog[open][data-operation="bellnote.lunch.topup"]', {timeout: 20000}); await p.waitForTimeout(400);
+    check(W + 'a double click on Home\'s "Add money" opens one sheet', (await dialogs()) === 1);
+    // 3. Partly typed amount: refused before anything is sent.
+    let calls = 0; const count = r => { if (/\/api\/call/.test(r.url()) && /lunch\.topup/.test(r.postData() || '')) calls++; }; p.on('request', count);
+    await p.fill('dialog[open] [data-money-for=amount_cents]', '12.3.4'); await p.click('dialog[open] .form-actions button.primary'); await p.waitForTimeout(300);
+    check(W + 'a partly typed amount (12.3.4) is refused in the form and nothing is sent', calls === 0 && (await dialogs()) === 1 && await p.$eval('dialog[open] [data-money-for=amount_cents]', i => !i.validity.valid));
+    // 4. A change made elsewhere: refused, then "Reload and keep my entries" puts the amount back and it can be sent.
+    await p.fill('dialog[open] [data-money-for=amount_cents]', '20.00');
+    const pv = (await mcp.call('bellnote.preferences.get')).version;
+    await mcp.call('bellnote.preferences.update', {email_notices: true, expected_version: pv, request_id: 'rules-other-' + width});
+    await p.press('dialog[open] [data-money-for=amount_cents]', 'Enter');
+    const refused = await errorOf(p);
+    check(W + 'Enter sends the form; a change made elsewhere refuses it as stale and offers "Reload and keep my entries"', refused.code === 'stale_version' && calls === 1 && await p.isVisible('dialog[open] button.bn-keep'), refused);
+    await p.click('dialog[open] button.bn-keep');
+    await p.waitForSelector('dialog[open][data-operation="bellnote.lunch.topup"]', {timeout: 20000}); await p.waitForTimeout(200);
+    check(W + 'after "Reload and keep my entries" the same sheet is open again with $20.00 still typed', (await p.inputValue('dialog[open] [data-money-for=amount_cents]')) === '20.00' && (await dialogs()) === 1);
+    const before = (await mcp.call('bellnote.lunch.account_get', {id: 'lunch-ines'})).account.balance_cents;
+    await p.click('dialog[open] .form-actions button.primary'); await closed(p);
+    const after = (await mcp.call('bellnote.lunch.account_get', {id: 'lunch-ines'})).account.balance_cents;
+    check(W + 'the kept entry is sent against the current state: MCP reads the balance $20.00 higher', after - before === 2000, {before, after});
+    await p.waitForTimeout(300);
+    check(W + 'after saving, the focus is on the control that opened the sheet', await p.evaluate(() => /Add money/.test(document.activeElement?.textContent || '')));
+    p.off('request', count);
+    // 5. Partly typed time in the report form is refused before sending.
+    await go('Attendance');
+    await p.click('button:has-text("Report absence or late arrival")');
+    await p.selectOption('dialog[open] [data-field=kind]', 'late').catch(() => {});
+    const time = await p.$('dialog[open] [data-field=time_local]');
+    if (time) { await time.fill('9:'); await p.click('dialog[open] .form-actions button.primary'); await p.waitForTimeout(200); }
+    check(W + 'a partly typed time (9:) is refused in the report form', !time || (await time.evaluate(i => !i.validity.valid)) && (await dialogs()) === 1);
+    await p.keyboard.press('Escape'); await closed(p);
+    // 6. A filter stays on its page: the forms filter does not narrow Home or the badges.
+    await go('Forms');
+    const filter = await p.$('.bn-filter');
+    if (filter) { await filter.fill('zzzz'); await p.waitForTimeout(150); }
+    await go('Home');
+    check(W + 'the forms filter does not narrow Home: three children and the same items that need attention', (await p.$$('.bn-kid')).length === 3 && (await p.$$('.bn-attention .bn-item')).length >= 2);
+    // 7. Progress: while a request runs a bar shows at the top.
+    const bar = await p.evaluate(() => { const a = document.querySelector('#app'); a.setAttribute('aria-busy', 'true'); const h = getComputedStyle(a, '::before').height; a.setAttribute('aria-busy', 'false'); return h; });
+    check(W + 'while a request runs a progress bar shows at the top of the page', bar === '3px', bar);
+    // 8. Messages never name a control the layout hides: Refresh is visible at this width.
+    check(W + 'Refresh, which messages may name, is visible at this width', await p.isVisible('.toolbar button:has-text("Refresh")'));
+    // 9. The menu (phone) or a dialog opener pressed twice opens one copy.
+    if (width < 500) { await p.dblclick('.toolbar .bn-menu-btn'); await p.waitForTimeout(400); check(W + 'a double tap on the menu button opens one menu and leaves it open', (await p.$$('dialog.bn-drawer[open]')).length === 1); await p.keyboard.press('Escape'); }
+    if (width < 500) {
+      // A double tap on a touch screen: the second tap lands on the confirmation that the first one opened.
+      const tc = await browser.newContext({viewport: {width, height: 844}, hasTouch: true, isMobile: true}), t = await tc.newPage();
+      t.on('pageerror', e => consoleErrors.push(width + ': ' + e.message));
+      await t.goto(h.accessUrl); await settled(t);
+      await visit(t, 'view=forms&form=form-winter-concert');
+      await t.locator(withdraw).scrollIntoViewIfNeeded(); await t.waitForTimeout(100);
+      const box = await t.locator(withdraw).boundingBox();
+      await t.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await t.waitForTimeout(60);
+      const second = await t.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? [...d.querySelectorAll('button')].map(b => { const r = b.getBoundingClientRect(); return [b.textContent, r.x + r.width / 2, r.y + r.height / 2]; }) : []; });
+      // the second tap at the same place, wherever the new dialog's buttons are; and then on its confirm button itself, 80 ms later
+      await t.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await t.waitForTimeout(80);
+      const confirm = second.find(x => /Withdraw/.test(x[0]) && x[0] !== 'Withdraw answer') || second.at(-1);
+      if (confirm && Math.hypot(confirm[1] - (box.x + box.width / 2), confirm[2] - (box.y + box.height / 2)) < 40) { await t.touchscreen.tap(confirm[1], confirm[2]); await t.waitForTimeout(80); }
+      await t.waitForTimeout(400);
+      check(W + 'a double tap on "Withdraw answer" opens one confirmation and withdraws nothing', (await t.$$eval('dialog[open]', d => d.length)) === 1 && (await theo()) === 'signed');
+      await tc.close();
+    }
+    check(W + 'no browser JavaScript errors in the interaction rules', !consoleErrors.some(x => x.startsWith(width + ':')), consoleErrors);
+  } finally { await p.context().close(); await mcp.close(); await h.stop(); }
+}
+
 async function run() {
   fs.mkdirSync(out, {recursive: true});
   const browser = await chromium.launch();
@@ -165,6 +260,7 @@ async function run() {
     await mcp.initialize(); await infra.initialize();
     await formStates(browser, h);
     for (const width of [1280, 390]) await clickThrough(browser, h, width);
+    for (const width of [1280, 390]) await interactionRules(browser, width);
     const p = await page(browser, h, 1280);
     check('Host serves the App-owned page and Home lists three children', (await p.$$('.bn-kid')).length === 3);
     check('Home lists the children as one table row each (child, grade and school, today, way home, lunch balance), not a card grid', (await p.$$('table.bn-kids tbody tr.bn-kid')).length === 3 &&
@@ -175,6 +271,10 @@ async function run() {
     check('Navigation badges: 2 forms to answer, notifications of the week, low lunch balance', (await navCount(p, 'forms')) === '2' && Number(await navCount(p, 'notices')) > 0 && (await navCount(p, 'lunch')) === 'Low');
     const attention = await p.$$eval('.bn-attention .bn-item button.primary', b => b.map(x => x.textContent));
     check('Each item that needs attention has a specific primary action and forms carry a due chip', JSON.stringify(attention) === JSON.stringify(['Review and sign again', 'Sign for Ines', 'Add money']) && (await p.$$('.bn-attention .bn-due')).length === 2, attention);
+    const homeShape = await p.evaluate(() => ({title: document.querySelector('.bn-title')?.innerText.trim(), greet: [...document.querySelectorAll('.bn-greet p')].map(x => x.textContent),
+      found: document.querySelector('.bn-found')?.textContent, nulls: /\bnull\b|\bundefined\b/.test(document.body.innerText), actionRight: [...document.querySelectorAll('.bn-attention .bn-item')].every(i => { const b = i.querySelector('button.primary'); return b && b.getBoundingClientRect().right > i.getBoundingClientRect().right - 40; })}));
+    check('Home opens as the reference portal\'s first page: page title, greeting band, notes with the action at the right, then "3 children were found." over the table', homeShape.title === 'Home' && homeShape.greet[0] === 'Hello, Maya.' &&
+      /^Today is Tuesday, November 17\. 3 children at /.test(homeShape.greet[1]) && homeShape.found === '3 children were found.' && homeShape.actionRight && !homeShape.nulls, homeShape);
     check('Home puts what needs attention before the children', await p.evaluate(() => document.querySelector('.bn-attention').compareDocumentPosition(document.querySelector('.bn-kid')) & Node.DOCUMENT_POSITION_FOLLOWING));
     // Home -> Add money opens the Lunch sheet for Ines directly; a change made elsewhere makes it stale.
     await p.click('.bn-attention .bn-item button:has-text("Add money")');
@@ -429,13 +529,22 @@ async function run() {
 
     // Account: preferences through the shared form.
     await section(p, 'Account');
+    const acctTabs = await p.$$eval('.bn-tabs [role=tab]', t => t.map(x => x.textContent + (x.getAttribute('aria-selected') === 'true' ? '*' : '')));
+    check('Account is one page with tabs, as the reference\'s My Preferences: Family and rights first', JSON.stringify(acctTabs) === JSON.stringify(['Family and rights*', 'Notifications by email', 'Payment methods', 'Payments']), acctTabs);
+    await p.focus('.bn-tabs [aria-selected=true]'); await p.keyboard.press('ArrowRight');
+    check('Arrow keys move between the tabs and keep the focus on the tab', (await p.evaluate(() => document.activeElement?.dataset.tab)) === 'email' && (await p.evaluate(() => location.hash)) === '#view=account&tab=email');
+    await p.reload(); await settled(p);
+    check('A reload keeps the Account tab', (await p.getAttribute('.bn-tabs [aria-selected=true]', 'data-tab')) === 'email');
     await p.click('.detail button:has-text("Edit")');
     await p.selectOption('dialog[open] [data-field=email_notices]', 'false');
     await p.selectOption('dialog[open] [data-field=default_payment_method_id]', 'pm-0002');
     await submitDialog(p); await closed(p);
     const prefs = (await mcp.call('bellnote.preferences.get')).preferences;
     check('Preferences commit; MCP reads them', prefs.email_notices === false && prefs.default_payment_method_id === 'pm-0002');
-    check('Account states rights as sentences, never as tokens, and totals the payments', (await p.textContent('div.bn-item[data-child-id=child-nico]')).includes('Forms for Nico are signed by Sam Reyes') && !/\bcustodial\b|can_sign|can_pay/.test(await p.textContent('.detail')) && (await p.textContent('.detail')).includes('Refunded'));
+    await p.click('.bn-tabs [data-tab=family]');
+    const rightsText = await p.textContent('div.bn-item[data-child-id=child-nico]');
+    await p.click('.bn-tabs [data-tab=payments]');
+    check('Account states rights as sentences, never as tokens, and totals the payments below the list', rightsText.includes('Forms for Nico are signed by Sam Reyes') && !/\bcustodial\b|can_sign|can_pay/.test(rightsText) && (await p.textContent('.detail')).includes('Refunded') && (await p.textContent('.bn-totals')).includes('Net:'));
     const payHeads = await p.$$eval('table.bn-payments thead th', t => t.map(x => x.textContent));
     check('Payments are a table in the order of a school billing page: amount, date, comment, then how and status', JSON.stringify(payHeads) === JSON.stringify(['Amount', 'Date', 'Comment', 'Paid with', 'Status']) && (await p.$$('table.bn-payments tbody tr[data-payment-id]')).length >= 3, payHeads);
     await shot(p, 'desktop-account');
@@ -443,6 +552,8 @@ async function run() {
     let pv = (await mcp.call('bellnote.preferences.get')).version;
     check('Another client turns email copies on', (await mcp.call('bellnote.preferences.update', {email_notices: true, expected_version: pv, request_id: 'mcp-pref-other-1'})).status === 'committed');
     await section(p, 'Home'); await section(p, 'Account');
+    check('Coming back to Account opens the tab last shown', (await p.getAttribute('.bn-tabs [aria-selected=true]', 'data-tab')) === 'payments');
+    await p.click('.bn-tabs [data-tab=email]');
     check('After moving between views the Account view shows the other client\'s change', (await p.textContent('.detail')).includes('Email copies on'));
     await p.click('.detail button:has-text("Edit")');
     check('The preferences form is prefilled with the current value', (await p.inputValue('dialog[open] [data-field=email_notices]')) === 'true');
@@ -487,7 +598,7 @@ async function run() {
 
     // Infra closes a school day and moves the time while the page is open; moving between views shows both.
     await section(p, 'Attendance');
-    check('The toolbar shows the district\'s today', (await p.textContent('.bn-today strong')) === 'Tuesday, November 17');
+    check('The menu shows the district\'s today under the guardian\'s name', (await p.textContent('.bn-today strong')) === 'Tuesday, November 17');
     let iv = (await infra.call('env.snapshot')).version;
     const closedDay = await infra.call('env.apply_event', {expected_version: iv, event: {event_id: 'ev-browser-close', at: '2026-11-17T09:00:00-08:00', operation: 'bellnote.school.day_changed',
       payload: {school_id: 'school-alder', date: '2026-11-20', kind: 'closed', reason: 'Water main repair'}}});
@@ -495,7 +606,7 @@ async function run() {
     const moved = await infra.call('env.advance_time', {expected_version: iv, request_id: 'browser-advance-1', virtual_now: '2026-11-18T07:00:00-08:00'});
     check('Infra closes Friday and moves the time to Wednesday 07:00', ['committed', 'ready'].includes(closedDay.status) && ['committed', 'ready'].includes(moved.status), {closedDay, moved});
     await section(p, 'Home');
-    check('After moving to another view the toolbar shows the new today', (await p.textContent('.bn-today strong')) === 'Wednesday, November 18');
+    check('After moving to another view the menu shows the new today', (await p.textContent('.bn-today strong')) === 'Wednesday, November 18');
     await section(p, 'Attendance');
     await p.click('button:has-text("Report absence or late arrival")');
     const offered = await p.$$eval('dialog[open] [data-field=start] option', o => o.map(x => x.value));
@@ -518,21 +629,28 @@ async function run() {
 
     // Phone width: every view, no horizontal page scroll.
     const phone = await page(browser, h, 390);
-    const tabs = await phone.$$eval('nav button', b => b.filter(x => x.offsetParent && getComputedStyle(x).display !== 'none').map(x => x.textContent.replace(/[0-9]+$|Low$/, '').trim()));
-    check('390px: a bottom tab bar with Home, Attendance, Forms, Pickup and More', JSON.stringify(tabs) === JSON.stringify(['Home', 'Attendance', 'Forms', 'Pickup', 'More']) &&
-      await phone.$eval('nav', n => getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().bottom === window.innerHeight), tabs);
+    const menuAt = await phone.$eval('.toolbar .bn-menu-btn', b => { const r = b.getBoundingClientRect(); return {left: r.left, top: r.top, nav: getComputedStyle(document.querySelector('.sidebar nav')).display}; });
+    await phone.click('.toolbar .bn-menu-btn');
+    const tabs = await phone.$$eval('dialog[open] button[data-more]', b => b.map(x => x.textContent.replace(/[0-9]+$|Low$/, '').trim()));
+    check('390px: the menu opens from a button at the top left (as the reference\'s MENU) and lists the seven sections, no bottom bar', JSON.stringify(tabs) === JSON.stringify(['Home', 'Attendance', 'Forms', 'Pickup', 'Lunch', 'Notifications', 'Account']) &&
+      menuAt.left < 40 && menuAt.top < 40 && menuAt.nav === 'none', {tabs, menuAt});
+    await phone.keyboard.press('Escape'); await phone.waitForTimeout(100);
+    check('390px: closing the menu gives the focus back to the menu button', await phone.evaluate(() => document.activeElement?.classList.contains('bn-menu-btn')));
+    await phone.click('.toolbar .bn-menu-btn'); await phone.click('.toolbar .bn-menu-btn', {force: true}).catch(() => {});
+    check('390px: a second press on the menu button opens no second menu', (await phone.$$('dialog.bn-drawer')).length === 1);
+    await phone.keyboard.press('Escape'); await phone.waitForTimeout(100);
     for (const [label, name] of [['Home', 'home'], ['Attendance', 'attendance'], ['Forms', 'forms'], ['Pickup', 'pickup'], ['Lunch', 'lunch'], ['Notifications', 'notifications'], ['Account', 'account']]) {
       await phoneSection(phone, label);
       check('390px ' + name + ' has no horizontal overflow', await noOverflow(phone));
       if (['attendance', 'pickup', 'lunch'].includes(name)) {
         const fold = await phone.evaluate(() => ({list: getComputedStyle(document.querySelector('.collection')).display, pick: getComputedStyle(document.querySelector('.bn-kidpick')).display,
-          action: document.querySelector('.bn-head .bn-buttons button.primary, .bn-now button.primary')?.getBoundingClientRect().bottom, bar: document.querySelector('nav').getBoundingClientRect().top}));
+          action: document.querySelector('.bn-head .bn-buttons button.primary, .bn-now button.primary')?.getBoundingClientRect().bottom, bar: window.innerHeight}));
         check('390px ' + name + ': one-line child selector instead of the child list, primary action on the first screen', fold.list === 'none' && fold.pick === 'block' && fold.action > 0 && fold.action < fold.bar, fold);
       }
       if (name === 'lunch') {
         const bar = await phone.evaluate(() => ({toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, brandTop: document.querySelector('.brand').getBoundingClientRect().top,
-          detailTop: document.querySelector('.detail').getBoundingClientRect().top, boxed: [...document.querySelectorAll('.detail .bn-card, .detail .bn-account')].filter(e => getComputedStyle(e).borderLeftStyle !== 'none' && parseFloat(getComputedStyle(e).borderLeftWidth) > 0).length}));
-        check('390px: brand, date and Refresh share one compact bar, and sections are divided rather than boxed', bar.toolbar <= 60 && bar.brandTop < bar.toolbar && bar.detailTop <= 64 && bar.boxed === 0, bar);
+          detailTop: document.querySelector('.detail').getBoundingClientRect().top, title: document.querySelector('.bn-title')?.innerText.trim(), boxed: [...document.querySelectorAll('.detail .bn-card, .detail .bn-account')].filter(e => getComputedStyle(e).borderLeftStyle !== 'none' && parseFloat(getComputedStyle(e).borderLeftWidth) > 0).length}));
+        check('390px: menu, brand and Refresh share one compact bar, the page title stands under it, and sections are divided rather than boxed', bar.toolbar <= 60 && bar.brandTop < bar.toolbar && bar.detailTop <= 120 && /^Lunch − \S/.test(bar.title || '') && bar.boxed === 0, bar);
       }
       await shot(phone, 'phone-' + name);
     }
@@ -545,7 +663,7 @@ async function run() {
     const r = await host('scenario', 'bellnote-browser-scenario');
     try {
       const rp = await page(browser, r, 1280);
-      check('Restricted profile says the session is view only', (await rp.textContent('.bn-today')).includes('View only'));
+      check('Restricted profile says the session is view only', (await rp.textContent('.bn-title')).includes('View only'));
       for (const label of ['Attendance', 'Forms', 'Pickup', 'Lunch', 'Account']) await section(rp, label);
       await section(rp, 'Lunch');
       check('Restricted profile renders no write controls', !(await rp.$('button:has-text("Add money")')) && !(await rp.$('button:has-text("Alerts and limits")')));

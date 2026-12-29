@@ -66,8 +66,7 @@ async function frame(p, file, meta, focus) {
   frames.push({file: file + '.png', viewport: vp.width + 'x' + vp.height, capture: 'full page', focus: focus || null, ...meta});
 }
 async function phoneSection(p, label) {
-  if (['Lunch', 'Notifications', 'Account'].includes(label)) { await p.click('nav button.bn-more-tab'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")'); }
-  else await p.click('nav button:has-text("' + label + '")');
+  await p.click('.toolbar .bn-menu-btn'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")');
   await p.waitForTimeout(50); await settled(p);
 }
 const v = x => x && {epoch: x.epoch, revision: x.revision};
@@ -379,11 +378,12 @@ async function run() {
 
     // ---- Account: email copies (the preference behind the optional Mail notices).
     await section(p, 'Account');
+    await p.click('.bn-tabs [data-tab=email]');
     await p.click('.detail button:has-text("Edit")');
     const prefilled = await p.inputValue('dialog[open] [data-field=email_notices]');
     check('Preferences form prefilled with the other client\'s change (email copies on)', prefilled === 'true', prefilled);
     await p.selectOption('dialog[open] [data-field=default_payment_method_id]', 'pm-0002');
-    await frame(p, 'account-01-preferences-form', {workflow: 'Account', step: 'edit', action: 'Account → Edit: the form opens with email copies on (set by the other client during W4); change the default card to the one ending 2291, Save',
+    await frame(p, 'account-01-preferences-form', {workflow: 'Account', step: 'edit', action: 'Account → Notifications by email → Edit: the form opens with email copies on (set by the other client during W4); change the default card to the one ending 2291, Save',
       expected: 'Prefilled with the current values', observed: 'email copies Yes, card ending 2291 chosen', browser_test: ['The preferences form is prefilled with the current value']}, 'dialog[open]');
     await submitDialog(p); await closed(p);
     const prefs = await mcp.call('bellnote.preferences.get');
@@ -394,7 +394,8 @@ async function run() {
       observed: 'email copies on, card ending 2291 default; kept after reload', reload: 'kept', mcp: {tool: 'bellnote.preferences.get', observed: 'email_notices ' + prefs.preferences.email_notices + ', default ' + prefs.preferences.default_payment_method_id, version: v(prefs.version)},
       browser_test: ['Preferences commit; MCP reads them']});
     const pays = (await mcp.call('bellnote.payments.list', {})).payments;
-    await frame(p, 'account-03-payments', {workflow: 'Account', step: 'read', action: 'Scroll to Payments', expected: 'Today\'s form fee and top-up paid; Theo\'s winter concert fee refunded (W2)',
+    await p.click('.bn-tabs [data-tab=payments]');
+    await frame(p, 'account-03-payments', {workflow: 'Account', step: 'read', action: 'Account → Payments tab', expected: 'Today\'s form fee and top-up paid; Theo\'s winter concert fee refunded (W2)',
       observed: pays.filter(x => x.status === 'refunded').length + ' refunded, ' + pays.filter(x => x.status === 'paid').length + ' paid in the last 60 days',
       mcp: {tool: 'bellnote.payments.list', observed: pays.slice(0, 3).map(x => x.id + ' ' + x.kind + ' ' + x.status).join('; ')}}, 'h3:has-text("Payments")');
 
@@ -407,21 +408,31 @@ async function run() {
 
     // ---- Phone width.
     const phone = await page(browser, h, PHONE);
-    const PHONE_EXPECT = {home: 'Needs your attention first with full-width actions, then the children; bottom tab bar with count badges',
-      attendance: 'One-line child selector and the report button on the first screen; the month calendar', forms: 'Forms list with who still has to answer; bottom tab bar',
-      pickup: 'Child selector and "Add pickup person" on the first screen', lunch: 'Lunch opened from More: child selector, "Add money" on the first screen, balance with its state'};
+    const PHONE_EXPECT = {home: 'Page title, greeting band, then Needs your attention with full-width actions, then the children; the menu button at the top left carries the count badge',
+      attendance: 'One-line child selector and the report button on the first screen; the month calendar', forms: 'Forms list with who still has to answer',
+      pickup: 'Child selector and "Add pickup person" on the first screen', lunch: 'Lunch opened from the menu: child selector, "Add money" on the first screen, balance with its state'};
     for (const [label, name] of [['Home', 'home'], ['Attendance', 'attendance'], ['Forms', 'forms'], ['Pickup', 'pickup'], ['Lunch', 'lunch']]) {
       await phoneSection(phone, label);
       if (name === 'attendance' || name === 'pickup') await phone.selectOption('select[data-kid-select]', 'child-theo').then(() => settled(phone));
       const fits = await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       const action = await phone.evaluate(() => { const b = document.querySelector('.bn-head .bn-buttons button.primary, .bn-now button.primary, .bn-attention button.primary'); return b ? Math.round(b.getBoundingClientRect().bottom) : null; });
       check('390px ' + name + ' has no horizontal overflow', fits);
-      await frame(phone, 'phone-' + name, {workflow: 'Phone width', step: label, action: 'Open ' + label + ' at 390 px' + (name === 'lunch' ? ' (More → Lunch)' : ''), expected: PHONE_EXPECT[name] + '; no horizontal page scroll',
+      await frame(phone, 'phone-' + name, {workflow: 'Phone width', step: label, action: 'Open ' + label + ' at 390 px' + ' (Menu → ' + label + ')', expected: PHONE_EXPECT[name] + '; no horizontal page scroll',
         observed: (fits ? 'no horizontal overflow' : 'OVERFLOW') + (action ? '; primary action ends ' + action + ' px from the top (screen 844 px)' : ''), browser_test: ['390px ' + name + ' has no horizontal overflow']});
     }
-    await phone.click('nav button.bn-more-tab');
-    await frame(phone, 'phone-more', {workflow: 'Phone width', step: 'More', action: 'Tap More in the bottom bar', expected: 'Lunch, Notifications and Account with their badges', observed: 'sheet open',
-      browser_test: ['390px: a bottom tab bar with Home, Attendance, Forms, Pickup and More']}, 'dialog[open]');
+    await phoneSection(phone, 'Account');
+    await phone.click('.bn-tabs [data-tab=email]');
+    await phone.click('.detail button:has-text("Edit")');
+    await frame(phone, 'phone-account-preferences', {workflow: 'Phone width', step: 'Account preferences', action: 'Menu → Account → Notifications by email → Edit at 390 px', expected: 'The preferences form over the Account tabs, fields full width', observed: 'form open',
+      browser_test: ['390px account has no horizontal overflow']}, 'dialog[open]');
+    await closeDialog(phone); await settled(phone);
+    await phone.click('.bn-tabs [data-tab=payments]');
+    check('390px Account payments tab has no horizontal overflow', await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await frame(phone, 'phone-account-payments', {workflow: 'Phone width', step: 'Account payments', action: 'Account → Payments tab at 390 px', expected: 'Each payment as a stacked row (comment, date, card; amount and status at the right), the totals under the list', observed: 'no horizontal overflow',
+      browser_test: ['390px account has no horizontal overflow']});
+    await phone.click('.toolbar .bn-menu-btn');
+    await frame(phone, 'phone-menu', {workflow: 'Phone width', step: 'Menu', action: 'Tap the menu button at the top left', expected: 'The guardian and the district\'s day, then the seven sections with their badges, as the reference portal\'s MENU', observed: 'menu open',
+      browser_test: ['390px: the menu opens from a button at the top left (as the reference\'s MENU) and lists the seven sections, no bottom bar']}, 'dialog[open]');
     await phone.click('dialog[open] .form-actions button');
     await phone.context().close();
 
@@ -430,8 +441,8 @@ async function run() {
     try {
       const rp = await page(browser, r, DESKTOP);
       await section(rp, 'Lunch');
-      check('Read-only profile: no write controls', (await rp.textContent('.bn-today')).includes('View only') && !(await rp.$('button:has-text("Add money")')));
-      await frame(rp, 'restricted-01-view-only', {workflow: 'Read-only profile', step: 'denied', action: 'Host started with --profile scenario; Lunch', expected: '"View only" in the toolbar and no write controls', observed: 'view only, no Add money',
+      check('Read-only profile: no write controls', (await rp.textContent('.bn-title')).includes('View only') && !(await rp.$('button:has-text("Add money")')));
+      await frame(rp, 'restricted-01-view-only', {workflow: 'Read-only profile', step: 'denied', action: 'Host started with --profile scenario; Lunch', expected: '"View only" under the page title and no write controls', observed: 'view only, no Add money',
         browser_test: ['Restricted profile says the session is view only', 'Restricted profile renders no write controls']});
       await rp.context().close();
     } finally { await r.stop(); }

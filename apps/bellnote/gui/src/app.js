@@ -18,13 +18,11 @@ body[data-app=bellnote][data-bn-single] .collection{display:none}
 body[data-app=bellnote][data-bn-view=attendance] .workspace,body[data-app=bellnote][data-bn-view=pickup] .workspace,body[data-app=bellnote][data-bn-view=lunch] .workspace{grid-template-columns:270px minmax(0,1fr)}
 body[data-app=bellnote] .sidebar nav button small.bn-count{margin-left:auto;background:#e3ebe7;color:#24493d;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;line-height:18px}
 body[data-app=bellnote] .sidebar nav button small.bn-count.warn{background:#fff0cf;color:var(--warn)}
-body[data-app=bellnote] .sidebar nav button.bn-more-tab{display:none}
 body[data-app=bellnote] .nav-symbol{display:inline-grid;place-items:center}
 .bn-ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 body[data-app=bellnote] .sidebar-foot{padding:14px 4px 0}
 .bn-me{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:6px;text-align:left;border-radius:10px}
 .bn-me strong{display:block;font-size:12px}.bn-me small{font-size:11px}
-.bn-trail{display:flex;align-items:center;gap:8px;font-size:13px;color:#5b6b7c;min-width:0;margin-left:28px;padding-left:20px;border-left:1px solid var(--line);white-space:nowrap;overflow:hidden}.bn-trail a{color:#24493d;text-decoration:none}.bn-trail a:hover{text-decoration:underline}.bn-trail [aria-current]{color:#1d2733;font-weight:600;overflow:hidden;text-overflow:ellipsis}.bn-trail .sep{color:#aab4bf}
 .bn-today{display:flex;flex-direction:column;min-width:0}.bn-today strong{font-size:15px;letter-spacing:-.01em}.bn-today small{font-size:11px}
 .bn-list{padding:0 14px 18px;display:grid;gap:8px}.bn-earlier>summary{cursor:pointer;list-style-position:inside}.bn-earlier[open]>summary{margin-bottom:8px}.bn-card .bn-earlier>summary{font-size:13px;color:#4f5d71;margin-top:10px;font-weight:600}.bn-list>h3,.bn-group{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 8px 2px}
 .bn-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 12px}
@@ -105,18 +103,13 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 .bn-more-list{display:grid;gap:6px}.bn-more-list button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px}.bn-more-list small{margin-left:auto}
 @media(max-width:760px){
  body[data-app=bellnote] #records{max-height:none}
- body[data-app=bellnote] .app-main{padding-bottom:72px}
  body[data-app=bellnote] .app-shell{position:relative}
- body[data-app=bellnote] .sidebar{position:absolute;top:0;left:0;z-index:5;height:56px;flex-direction:row;align-items:center;padding:0 16px;gap:10px;background:transparent;border:0}
- body[data-app=bellnote] .sidebar nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:#fff;border-top:1px solid var(--line);padding:4px 2px 6px;overflow:visible;box-shadow:0 -4px 14px #20364b12}
- body[data-app=bellnote] .sidebar nav button{flex-direction:column;gap:1px;padding:6px 2px;font-size:11px;white-space:normal;position:relative;border-radius:10px;line-height:1.2;text-align:center}
- body[data-app=bellnote] .sidebar nav button .bn-ic{width:21px;height:21px}
- body[data-app=bellnote] .sidebar nav button.bn-tab-more{display:none}
- body[data-app=bellnote] .sidebar nav button.bn-more-tab{display:flex}
- body[data-app=bellnote] .sidebar nav button small.bn-count{position:absolute;top:1px;left:calc(50% + 5px);margin:0;background:#c0392b;color:#fff;font-size:10px;line-height:16px;padding:0 5px}
- body[data-app=bellnote] .sidebar nav button small.bn-count.warn{background:#d98e04;color:#fff}
- body[data-app=bellnote] .toolbar{height:56px;min-height:0;padding:6px 12px 6px 148px;gap:8px}
- body[data-app=bellnote] .bn-today strong{font-size:13px;white-space:nowrap}
+ body[data-app=bellnote] .sidebar{position:absolute;top:0;left:52px;z-index:5;height:56px;flex-direction:row;align-items:center;padding:0 16px;gap:10px;background:transparent;border:0}
+ body[data-app=bellnote] .toolbar{height:56px;min-height:0;padding:6px 12px;gap:8px}
+ body[data-app=bellnote] .sidebar nav,body[data-app=bellnote] .sidebar-foot{display:none}
+ body[data-app=bellnote] .toolbar .bn-menu-btn{display:inline-flex;margin:0 auto 0 0}
+ .bn-title{font-size:21px;padding:14px 16px 2px}.bn-title-ic{width:30px;height:30px}
+ .bn-page{padding-top:8px!important}
  body[data-app=bellnote] #status.bn-show,body[data-app=bellnote] #status[data-error=true]{margin:10px 16px 0}
  body[data-app=bellnote][data-bn-view=attendance] .collection,body[data-app=bellnote][data-bn-view=pickup] .collection,body[data-app=bellnote][data-bn-view=lunch] .collection{display:none}
  .bn-kidpick{display:block;margin-top:10px;font-weight:600;font-size:15px;padding:9px 12px}
@@ -126,13 +119,43 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
  .bn-attention .bn-item{grid-template-columns:auto minmax(0,1fr)}.bn-attention .bn-item .bn-buttons{grid-column:1/-1}.bn-attention .bn-item .bn-buttons button{flex:1}
  .bn-item.lead{grid-template-columns:auto minmax(0,1fr)}.bn-item.lead .bn-buttons,.bn-item.lead>.bn-badge{grid-column:2/-1}
  .bn-table{font-size:12px}.bn-table th,.bn-table td{padding:7px 6px}
- .bn-today small{display:none}.bn-trail{display:none}.bn-month td.bn-cell{height:44px;padding:3px 4px}.bn-cell span{font-size:9px}.bn-nrow .bn-act{margin-left:0}
+ .bn-month td.bn-cell{height:44px;padding:3px 4px}.bn-cell span{font-size:9px}.bn-nrow .bn-act{margin-left:0}
  .bn-actionbar button{flex:1 1 100%}
  .bn-now>div{grid-template-columns:minmax(0,1fr);padding:12px 0}.bn-now .bn-buttons{justify-content:flex-start}.bn-now .bn-buttons button{flex:1 1 auto}.bn-now>.bn-note{margin:0 0 10px}
  .bn-kids thead{display:none}.bn-kids,.bn-kids tbody,.bn-kids tr,.bn-kids td,.bn-kids th[scope=row]{display:block;border:0;padding:0}.bn-kids tr{padding:10px 0;border-bottom:1px solid var(--line)}.bn-kids td{padding:2px 0 0 40px}.bn-kids td.bn-links{text-align:left;padding-left:34px}.bn-kids td[data-label]::before{content:attr(data-label) ": ";color:var(--muted)}
  .bn-payments thead{display:none}.bn-payments,.bn-payments tbody{display:block}.bn-payments tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid #f0f2f6}.bn-payments td{display:block;border:0;padding:0;font-size:12px}.bn-payments td:nth-child(1){grid-column:2;grid-row:1}.bn-payments td:nth-child(2){grid-column:1;grid-row:2;color:var(--muted)}.bn-payments td:nth-child(3){grid-column:1;grid-row:1}.bn-payments td:nth-child(4){grid-column:1;grid-row:3;color:var(--muted)}.bn-payments td:nth-child(5){grid-column:2;grid-row:2/4;text-align:right}.bn-payments td .bn-badge{margin:0}
  .bn-account{grid-template-columns:minmax(0,1fr)}.bn-account .bn-facts{grid-template-columns:max-content minmax(0,1fr)}
+ dialog .form-actions{flex-wrap:wrap}dialog .form-actions button{white-space:nowrap}.bn-keep{order:-1;flex:1 1 100%}
  .bn-facts-row{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px}.bn-facts-row dt{font-size:12px}
+}
+
+body[data-app=bellnote] #app[aria-busy=true]::before{content:'';position:fixed;z-index:60;top:0;left:0;height:3px;width:40%;background:var(--accent);animation:bn-busy 1s ease-in-out infinite}@keyframes bn-busy{0%{left:-40%}100%{left:100%}}
+.bn-menu-btn{display:none;align-items:center;gap:6px;border:0;background:transparent;padding:6px 8px;font-size:12px;font-weight:600;color:#253144;position:relative}.bn-menu-btn .bn-ic{width:22px;height:22px}.bn-menu-btn small.bn-count{position:absolute;top:0;left:20px;background:#c0392b;color:#fff;border-radius:999px;font-size:10px;line-height:16px;padding:0 5px}.bn-menu-btn>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.bn-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:18px 140px 8px 16px;font-size:26px;font-weight:500;letter-spacing:-.01em;color:#253144}
+.bn-title-ic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--accent);flex-shrink:0}.bn-title-text{min-width:0;overflow-wrap:anywhere}
+.bn-viewonly{flex-basis:100%;font-size:12px;font-weight:600;color:var(--warn)}
+.bn-greet{border:1px solid var(--line);border-radius:4px;background:#f9fafb;margin:0 0 14px}.bn-greet p{margin:0;padding:9px 12px;font-size:14px}.bn-greet p+p{border-top:1px solid var(--line);color:#344257}
+.bn-home .bn-sec{border-top:0;padding-top:4px}.bn-found{font-size:12px!important;font-weight:500;color:#5b687b;margin:4px 0 6px!important}
+.bn-home .bn-attention{gap:8px}.bn-home .bn-attention .bn-item{border:0;border-left:4px solid #d98e04;border-radius:0;background:#fff;box-shadow:0 0 0 1px var(--line);padding:10px 14px}
+.bn-home .bn-kids{margin:0}.bn-sec>h3 button{font-size:11px;font-weight:500;padding:4px 10px}
+.bn-tabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line);margin:0 0 14px}.bn-tabs button{border:0;border-radius:0;background:transparent;padding:9px 14px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#4f6a8a;border-bottom:2px solid transparent;margin-bottom:-1px}.bn-tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.bn-acct .bn-tabpanel>.bn-card{border:0;padding:0;border-radius:0}
+.bn-totals{display:grid;grid-template-columns:max-content max-content;gap:2px 8px;justify-content:start;margin:12px 0 0;padding:10px 12px;background:#f6f7fa;font-size:13px}.bn-totals dt{text-align:right;color:#344257}.bn-totals dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.bn-drawer{margin:0;max-height:100vh;height:100vh;width:min(300px,86vw);border-radius:0;padding:18px 14px}.bn-drawer-who{display:grid;gap:2px;padding:0 6px 12px;border-bottom:1px solid var(--line);margin-bottom:10px}.bn-drawer-who small{font-size:12px;color:#5b687b}.bn-drawer .bn-more-list{gap:0}.bn-drawer .bn-more-list button{border:0;border-bottom:1px solid var(--line);border-radius:0}.bn-drawer .bn-more-list button[aria-current=page]{background:var(--soft);font-weight:600}
+@media(min-width:761px){
+ body[data-app=bellnote] .app-shell{grid-template-columns:224px minmax(0,1fr)}
+ body[data-app=bellnote] .sidebar{padding:18px 0;gap:0}
+ body[data-app=bellnote] .brand{padding:0 16px 12px}
+ body[data-app=bellnote] .sidebar-foot{order:1;margin:0;padding:10px 12px 12px;border-top:0;border-bottom:1px solid var(--line);display:block}
+ body[data-app=bellnote] .sidebar-foot .bn-today{padding:4px 6px 0}.bn-today strong{font-size:12px}
+ body[data-app=bellnote] .sidebar>.actions{order:2}
+ body[data-app=bellnote] .sidebar nav{order:3;gap:0}
+ body[data-app=bellnote] .sidebar nav button{border-radius:0;border-bottom:1px solid var(--line);padding:11px 16px}
+ body[data-app=bellnote] .app-main{position:relative}
+ body[data-app=bellnote] .toolbar{position:absolute;top:18px;right:16px;height:auto;padding:0;border:0;background:none;z-index:2}
+ body[data-app=bellnote] .detail article.bn-page{padding:4px 16px 40px;max-width:none;margin:0}
+ body[data-app=bellnote] .workspace{min-height:0}
+ body[data-app=bellnote] #status.bn-show,body[data-app=bellnote] #status[data-error=true]{margin:4px 16px 8px}
 }
 `;
 try{const sheet=new CSSStyleSheet();sheet.replaceSync(STYLE);document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];}catch{/* shared styles still apply */}
@@ -141,7 +164,7 @@ try{const sheet=new CSSStyleSheet();sheet.replaceSync(STYLE);document.adoptedSty
 const ICONS={home:['M3 11l9-7 9 7','M5 10v10h14V10','M10 20v-6h4v6'],calendar:['M4 6h16v14H4z','M4 10h16','M8 3v5','M16 3v5'],
  form:['M6 3h9l4 4v14H6z','M14 3v5h5','M9 13h7','M9 17h5'],pickup:['M3 14l2-6h14l2 6v4H3z','M3 14h18','M7 18v2','M17 18v2','M7 16h.01','M17 16h.01'],
  lunch:['M3 6h18v12H3z','M3 10h18','M7 15h4'],bell:['M6 16v-5a6 6 0 0112 0v5l2 2H4z','M10 20a2 2 0 004 0'],person:['M12 12a4 4 0 100-8 4 4 0 000 8z','M4 21a8 8 0 0116 0'],
- more:['M5 12h.01','M12 12h.01','M19 12h.01'],alert:['M12 3l10 18H2z','M12 10v5','M12 18h.01'],clock:['M12 3a9 9 0 100 18 9 9 0 000-18z','M12 7v5l3 2'],
+ more:['M5 12h.01','M12 12h.01','M19 12h.01'],menu:['M4 6h16','M4 12h16','M4 18h16'],alert:['M12 3l10 18H2z','M12 10v5','M12 18h.01'],clock:['M12 3a9 9 0 100 18 9 9 0 000-18z','M12 7v5l3 2'],
  info:['M12 3a9 9 0 100 18 9 9 0 000-18z','M12 11v6','M12 7.5h.01'],check:['M5 12l5 5 9-10'],school:['M3 21h18','M5 21V9l7-5 7 5v12','M10 21v-5h4v5'],
  med:['M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z'],lock:['M6 11h12v9H6z','M8 11V8a4 4 0 018 0v3'],shield:['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'],block:['M12 3a9 9 0 100 18 9 9 0 000-18z','M6 6l12 12']};
 const NS='http://www.w3.org/2000/svg';
@@ -188,10 +211,10 @@ const store={get:k=>{try{return sessionStorage.getItem('bellnote-'+k);}catch{ret
 // reload, back/forward and a link to a view open the same view, child and form. The fragment is read
 // before the shared client starts (it may also carry the access token, which the client removes).
 const SECTIONS=['home','attendance','forms','pickup','lunch','notices','account'],CHILD_VIEWS=['attendance','pickup','lunch'];
-function routeOf(hash){const q=new URLSearchParams(hash.replace(/^#/,''));const view=q.get('view');return SECTIONS.includes(view)?{view,child:q.get('child'),form:q.get('form')}:null;}
+function routeOf(hash){const q=new URLSearchParams(hash.replace(/^#/,''));const view=q.get('view');return SECTIONS.includes(view)?{view,child:q.get('child'),form:q.get('form'),tab:q.get('tab')}:null;}
 const startRoute=routeOf(location.hash);
-if(startRoute){try{sessionStorage.setItem('bellnote-section',startRoute.view);}catch{/* the route still opens below */}if(startRoute.child)store.set('child',startRoute.child);if(startRoute.form)store.set('form',startRoute.form);}
-const nav={child:store.get('child'),form:store.get('form'),notice:null,formFilter:'',noticeGroup:'',noticeKid:'',noticeAll:false,intent:null,scroll:Boolean(startRoute?.form)};
+if(startRoute){try{sessionStorage.setItem('bellnote-section',startRoute.view);}catch{/* the route still opens below */}if(startRoute.child)store.set('child',startRoute.child);if(startRoute.form)store.set('form',startRoute.form);if(startRoute.view==='account')store.set('tab',startRoute.tab);}
+const nav={child:store.get('child'),form:store.get('form'),accountTab:store.get('tab'),notice:null,formFilter:'',noticeGroup:'',noticeKid:'',noticeAll:false,intent:null,scroll:Boolean(startRoute?.form)};
 const keyOf=ui=>[ui.section,nav.child||'',ui.section==='forms'?nav.form||'':''].join('|');
 const mine=k=>k.guardians.find(g=>g.is_me)||{};
 const can=(k,right)=>Boolean(mine(k)[right]);
@@ -224,6 +247,7 @@ const LABELS={
 };
 const labels={};
 function act(ui,a,tool,defaults){
+ if(dialogOpen())return;
  formContext={tool,a};for(const k of Object.keys(labels))delete labels[k];Object.assign(labels,LABELS[tool]||{});
  ui.action(tool,defaults);
  // The shared form is built from the tool schema; adjust it for a guardian before it is used.
@@ -263,7 +287,7 @@ function moneyField(cents,required){
 // Core's own refusals carry protocol wording; the page says what happened instead.
 const PLAIN={invalid_arguments:'Some details are not in the expected format. Check each field and try again.',
  idempotency_conflict:'This form was already sent with different details. Close it, refresh and try again.',
- stale_version:'Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Close this and the page shows the latest details.',
+ stale_version:'Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Reload and keep my entries reads the latest details and puts back what you typed; Close discards it.',
  permission_denied:'This session can only view the account; nothing was sent.'};
 // App refusals already say what happened; a few get the next step a parent can take.
 const NEXT={conflict:' Nothing was sent.',restricted_person:' Nothing was saved. Please contact the school office about this person.',not_permitted:' Nothing was sent.',too_late:' Nothing was sent; please call the school office instead.'};
@@ -291,6 +315,84 @@ function watchStatus(){
 }
 // Closing a form that was refused as stale re-reads the account, so the page shows what changed.
 document.addEventListener('close',e=>{if(e.target?.querySelector?.('.form-error[data-code=stale_version]')?.textContent&&currentUi)reloadSoon(currentUi);},true);
+// ---------- rules every view and dialog follows ----------
+// 1. The second press of a double click (as the browser counts it) or of a double tap (a touch within 400 ms and
+//    40 px of the last one) never acts on something other than what the first press was on, such as a dialog, or a
+//    button, that the first press just made appear there. Keyboard presses are not affected.
+let lastPress=null,pointerKind='mouse';
+new MutationObserver(ms=>{for(const m of ms)if(m.target.tagName==='DIALOG'&&m.target.open)m.target.dataset.bnOpenedAt=String(performance.now());})
+ .observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
+document.addEventListener('pointerdown',e=>{pointerKind=e.pointerType||'mouse';},true);
+document.addEventListener('click',e=>{
+ if(!e.detail)return;
+ const b=e.target.closest?.('button,summary,a,select,input,[role=tab]'),d=e.target.closest?.('dialog');
+ const second=lastPress&&(e.detail>=2||pointerKind!=='mouse'&&e.timeStamp-lastPress.t<400&&Math.hypot(e.clientX-lastPress.x,e.clientY-lastPress.y)<40);
+ if(second&&((b&&b!==lastPress.b)||(d&&Number(d.dataset.bnOpenedAt||0)>lastPress.t))){e.preventDefault();e.stopImmediatePropagation();return;}
+ lastPress={t:e.timeStamp,x:e.clientX,y:e.clientY,b};
+},true);
+// 2. One dialog at a time: an opener pressed again while its dialog is open opens no second copy.
+const dialogOpen=()=>Boolean(document.querySelector('dialog[open]'));
+// 3. Closing a dialog keeps the place: the page's scroll and the list's scroll are what they were, and the
+//    keyboard focus goes back to the control that opened it (or the same control once the page is drawn again).
+let opener=null;
+const SCOPE='[data-child-id],[data-form-id],[data-notice-id],[data-date],[data-person-id],[data-report-id],[data-payment-id],[data-method-id],[data-tab]';
+const scopeOf=e=>{const x=e.closest(SCOPE);return x?x.tagName+'|'+Object.entries(x.dataset).sort().join('|'):'';};
+const signature=e=>e&&{tag:e.tagName,text:e.textContent.trim().slice(0,60),data:Object.entries(e.dataset||{}).sort().join('|'),scope:scopeOf(e)};
+const findLike=sig=>findSig(sig)||(sig&&[...document.querySelectorAll('.detail '+sig.tag)].find(e=>e.offsetParent&&!e.closest('dialog')&&e.textContent.trim().slice(0,60)===sig.text));
+const findSig=sig=>sig&&[...document.querySelectorAll(sig.tag)].find(e=>!e.closest('dialog')&&e.textContent.trim().slice(0,60)===sig.text&&Object.entries(e.dataset||{}).sort().join('|')===sig.data&&scopeOf(e)===sig.scope);
+const noteOpener=e=>{if(e.target.closest?.('dialog'))return;const c=e.target.closest?.('button,summary,a,[role=tab]');if(c)opener={sig:signature(c),y:scrollY,list:document.querySelector('#records')?.scrollTop||0};};
+document.addEventListener('pointerdown',noteOpener,true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')noteOpener(e);},true);
+document.addEventListener('close',e=>{
+ if(e.target?.tagName!=='DIALOG')return;e.target.querySelector('.bn-keep')?.remove();const back=opener;if(!back)return;
+ const t0=performance.now();
+ const settle=()=>{
+  const busy=document.querySelector('#app')?.getAttribute('aria-busy')==='true';
+  if(busy&&performance.now()-t0<5000)return setTimeout(settle,60);
+  if(dialogOpen())return;
+  if(Math.abs(scrollY-back.y)>2)scrollTo(0,back.y);
+  const list=document.querySelector('#records');if(list&&Math.abs(list.scrollTop-back.list)>2)list.scrollTop=back.list;
+  const a=document.activeElement;
+  if(!a||a===document.body||!a.isConnected){const again=findLike(back.sig)||document.querySelector('.bn-title');if(again){if(again.classList.contains('bn-title'))again.tabIndex=-1;again.focus({preventScroll:true});}}
+ };
+ setTimeout(settle,0);
+},true);
+// 4. A form refused because something else changed keeps what was typed: "Reload and keep my entries" reads the
+//    account again and opens the same form from the same control with the entries put back, so it can be sent
+//    against the current state (which may refuse it again, for example a form that is now signed).
+function keepEntries(d){
+ const vals=[...d.querySelectorAll('[data-field],[data-money-for],[data-question],input[name],textarea[name]')].filter(x=>x.type!=='hidden'&&!x.disabled)
+  .map(x=>({key:x.dataset.field?'f:'+x.dataset.field:x.dataset.moneyFor?'m:'+x.dataset.moneyFor:x.dataset.question?'q:'+x.dataset.question+(x.type==='radio'||x.type==='checkbox'?'='+x.value:''):'n:'+x.name+(x.type==='radio'?'='+x.value:''),
+   value:x.type==='radio'||x.type==='checkbox'?x.checked:x.value}));
+ return {op:d.dataset.operation||'',vals};
+}
+function putEntries(d,kept){
+ for(const {key,value} of kept.vals){
+  const [kind,rest]=[key.slice(0,1),key.slice(2)],[name,opt]=rest.split('=');
+  const sel=kind==='f'?'[data-field="'+name+'"]':kind==='m'?'[data-money-for="'+name+'"]':kind==='q'?'[data-question="'+name+'"]':'[name="'+name+'"]';
+  for(const x of d.querySelectorAll(sel)){
+   if(x.type==='hidden')continue;
+   if(x.type==='radio'||x.type==='checkbox'){if(opt===undefined||x.value===opt){x.checked=value;x.dispatchEvent(new Event('change',{bubbles:true}));}}
+   else if([...(x.options||[{value}])].some(o=>o.value===value)){x.value=value;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}));}
+  }
+ }
+}
+new MutationObserver(()=>{for(const err of document.querySelectorAll('dialog[open] .form-error[data-code=stale_version]')){
+ const d=err.closest('dialog'),bar=d.querySelector('.form-actions');if(!err.textContent||!bar||bar.querySelector('.bn-keep'))continue;
+ const sig=opener?.sig;
+ const keepBtn=(el('button',{type:'button',class:'bn-keep',onclick:async()=>{
+  const kept=keepEntries(d),ui=currentUi;d.querySelector('.form-error').textContent='';d.close();
+  await ui.refresh().catch(ui.error);
+  await new Promise(r=>{const t0=performance.now();const w=()=>document.querySelector('#app')?.getAttribute('aria-busy')==='false'&&!stale(ui)||performance.now()-t0>5000?r():setTimeout(w,60);w();});
+  const again=findLike(sig);
+  if(!again){say('The page now shows the latest details; the form you were filling in no longer applies, so nothing was sent.');return;}
+  again.click();
+  await new Promise(r=>{const t0=performance.now();const w=()=>document.querySelector('dialog[open]')||performance.now()-t0>3000?r():setTimeout(w,40);w();});
+  const nd=document.querySelector('dialog[open]');if(nd&&(nd.dataset.operation||'')===kept.op){putEntries(nd,kept);nd.querySelector('.form-actions button.primary')?.focus();}
+  else{nd?.close();say('The page now shows the latest details; the form you were filling in no longer applies, so nothing was sent.');}
+ }},'Reload and keep my entries'));
+ const primary=bar.querySelector('button.primary');if(primary)primary.before(keepBtn);else bar.append(keepBtn);
+}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-code']});
 const monthText=m=>{const [y,mo]=m.split('-').map(Number);return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',year:'numeric'}).format(new Date(Date.UTC(y,mo-1,15)));};
 function methodOptions(a){return (a.prefs?.payment_methods||[]).filter(m=>m.usable).map(m=>({value:m.id,label:m.label+(m.expiry_month?' · expires '+monthText(m.expiry_month):'')}));}
 function pickupOptions(a){
@@ -323,6 +425,7 @@ function field(name){
  return {};
 }
 function sheet(title,lead,content,submitLabel,submit){
+ if(dialogOpen())return document.querySelector('dialog[open]');
  const err=el('p',{role:'alert',class:'form-error'}),button=el('button',{type:'submit',class:'primary'},submitLabel);
  const d=el('dialog',{class:'bn-dialog','aria-label':title});
  const form=el('form',{},el('h2',{},title),lead?el('p',{class:'bn-lead'},lead):null,content,err,el('div',{class:'form-actions'},el('button',{type:'button',onclick:()=>d.close()},'Close'),button));
@@ -331,9 +434,11 @@ function sheet(title,lead,content,submitLabel,submit){
  d.append(form);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();return d;
 }
 function confirmWrite(ui,{title,lead,tool,args,submit,operation,done}){
+ if(dialogOpen())return;
  const d=sheet(title,lead,null,submit,async()=>{await ui.perform(tool,args);if(done)say(done);});d.dataset.operation=operation||tool;
 }
 function answerSheet(ui,a,form,kid,existing){
+ if(dialogOpen())return;
  const prefill=existing?.answers||{},inputs=[];
  const choice=el('div',{class:'bn-choice',role:'radiogroup','aria-label':'Your answer'});
  const radio=(value,label,checked)=>el('label',{},el('input',{type:'radio',name:'bn-action',value,checked}),label);
@@ -525,11 +630,14 @@ function homeView(ui){
    el('td',{class:'bn-links'},link('Attendance',()=>go(ui,'attendance',{child:k.id})),can(k,'custodial')?link('Pickup',()=>go(ui,'pickup',{child:k.id})):null,link('Lunch',()=>go(ui,'lunch',{child:k.id}))));
  })));
  const schools=[...new Set(a.kids.map(k=>k.school_name))];
- return el('article',{class:'bn-page'},el('header',{class:'bn-head'},el('div',{},el('span',{class:'kicker'},longDay(a.today)),el('h2',{},'Hello, '+first(a.me.display_name||'there')),el('p',{},plural(a.kids.length,'child','children')+' at '+list(schools)))),
-  el('section',{class:'bn-card'},el('h3',{},'Needs your attention',badge(String(items.length),items.length?'warn':'good')),items.length?el('div',{class:'bn-attention'},items):panel('good','check','Nothing is waiting for you.')),
-  el('h3',{class:'bn-section-title'},'Your children'),kids,
-  el('div',{class:'bn-two'},el('section',{class:'bn-card'},el('h3',{},'Changed ways home this week'),changes.length?el('div',{class:'bn-items'},changes):el('p',{class:'bn-note'},'Every child goes home the usual way this week.')),
-   el('section',{class:'bn-card'},el('h3',{},'Latest from school',button('All notifications',()=>go(ui,'notices'))),notes.length?el('div',{class:'bn-items'},notes.map(n=>el('div',{class:'bn-item'},el('div',{},el('strong',{},n.title),el('small',{},when(n.at)+' · '+NOTICE[n.kind]))))):el('p',{class:'bn-note'},'No notifications in the last 30 days.'))));
+ // Laid out as the reference portal's first page: a greeting band, the notes that need the guardian
+ // (each with its action at the right), then the family's children as one table, then the week's news.
+ return el('article',{class:'bn-page bn-home'},
+  el('div',{class:'bn-greet'},el('p',{},el('strong',{},'Hello, '+first(a.me.display_name||'there')+'.')),el('p',{},'Today is '+longDay(a.today)+'. '+plural(a.kids.length,'child','children')+' at '+list(schools)+'.')),
+  el('section',{class:'bn-sec bn-notes'},el('h3',{},'Needs your attention',badge(String(items.length),items.length?'warn':'good')),items.length?el('div',{class:'bn-attention'},items):panel('good','check','Nothing is waiting for you.')),
+  el('section',{class:'bn-sec'},el('h3',{class:'bn-found'},plural(a.kids.length,'child was','children were')+' found.'),kids),
+  el('section',{class:'bn-sec'},el('h3',{},'Changed ways home this week'),changes.length?el('div',{class:'bn-items'},changes):el('p',{class:'bn-note'},'Every child goes home the usual way this week.')),
+  el('section',{class:'bn-sec'},el('h3',{},'Latest from school',button('All notifications',()=>go(ui,'notices'))),notes.length?el('div',{class:'bn-items'},notes.map(n=>el('div',{class:'bn-item'},el('div',{},el('strong',{},n.title),el('small',{},when(n.at)+' · '+NOTICE[n.kind]))))):el('p',{class:'bn-note'},'No notifications in the last 30 days.')));
 }
 
 // ---------- Attendance ----------
@@ -848,29 +956,36 @@ function rightsLine(g){
  const can=[g.custodial?'report absences and manage pickup':null,g.can_pickup?'collect from school':null,g.can_sign?'sign forms':null,g.can_pay?'pay fees and lunch':null].filter(Boolean);
  return (g.is_me?'You':g.display_name)+(can.length?' can '+list(can):' can see this child’s records only')+'.';
 }
+// A tab shows another part of what was read; nothing is read again. The tab is part of the address.
+function showTab(ui,id){
+ nav.accountTab=id;store.set('tab',id);const old=document.querySelector('.detail .bn-acct');if(!old)return;
+ old.replaceWith(accountView(ui));syncRoute(ui);document.querySelector('.bn-tabs [aria-selected=true]')?.focus();
+}
 function accountView(ui){
  const a=ui.aux,p=a.prefs,methods=new Map(p.payment_methods.map(m=>[m.id,m.label]));
  const pays=[...a.payments].sort((x,y)=>Date.parse(y.paid_at)-Date.parse(x.paid_at));
  const paid=pays.reduce((n,x)=>n+x.amount_cents,0),refunded=pays.filter(x=>x.status==='refunded').reduce((n,x)=>n+x.amount_cents,0);
- return el('article',{class:'bn-page'},el('header',{class:'bn-head'},el('div',{},el('span',{class:'kicker'},'Account'),el('h2',{},a.me.display_name||'Your account'),el('p',{},'Guardian of '+list(a.kids.map(k=>first(k.display_name)))+' · family, rights and payments this school year'))),
-  el('section',{class:'bn-card'},el('h3',{},'Family and rights'),el('div',{class:'bn-items'},a.kids.map(k=>el('div',{class:'bn-item lead','data-child-id':k.id},avatarFor(a,k),el('div',{},el('strong',{},k.display_name+' · Grade '+k.grade+', '+k.school_name),
+ const tabs=[['family','Family and rights'],['email','Notifications by email'],['methods','Payment methods'],['payments','Payments']],tab=tabs.some(t=>t[0]===nav.accountTab)?nav.accountTab:'family';
+ // One part of the account at a time behind tabs, as the reference portal's My Preferences page has them.
+ const parts={family:()=>el('section',{class:'bn-card'},el('h3',{},'Family and rights'),el('div',{class:'bn-items'},a.kids.map(k=>el('div',{class:'bn-item lead','data-child-id':k.id},avatarFor(a,k),el('div',{},el('strong',{},k.display_name+' · Grade '+k.grade+', '+k.school_name),
    el('small',{},k.guardians.map(rightsLine).join(' ')),!can(k,'can_sign')||!can(k,'custodial')||!can(k,'can_pay')?el('small',{},[!can(k,'custodial')?'Pickup for '+first(k.display_name)+' is managed by '+list(holders(k,'custodial'))+'.':null,!can(k,'can_sign')?'Forms for '+first(k.display_name)+' are signed by '+list(holders(k,'can_sign'))+'.':null,!can(k,'can_pay')?'Payments for '+first(k.display_name)+' are made by '+list(holders(k,'can_pay'))+'.':null].filter(Boolean).join(' ')):null))))),
-  el('section',{class:'bn-card','data-prefs':''},el('h3',{},'Notifications by email',ui.has('bellnote.preferences.update')?button('Edit',()=>act(ui,a,'bellnote.preferences.update',{email_notices:p.preferences.email_notices,default_payment_method_id:p.preferences.default_payment_method_id})):null),
+ email:()=>el('section',{class:'bn-card','data-prefs':''},el('h3',{},'Notifications by email',ui.has('bellnote.preferences.update')?button('Edit',()=>act(ui,a,'bellnote.preferences.update',{email_notices:p.preferences.email_notices,default_payment_method_id:p.preferences.default_payment_method_id})):null),
    el('div',{class:'bn-item lead'},el('span',{class:'bn-avatar sq','aria-hidden':'true'},icon('bell')),el('div',{},el('strong',{},p.preferences.email_notices?'Email copies on':'Email copies off'),el('small',{},'Notifications always appear here; with email copies on, each one is also sent to your email. Default card: '+(methods.get(p.preferences.default_payment_method_id)||'none')+'.')))),
-  el('section',{class:'bn-card'},el('h3',{},'Payment methods'),el('div',{class:'bn-items'},p.payment_methods.map(m=>el('div',{class:'bn-item lead','data-method-id':m.id},el('span',{class:'bn-avatar sq','aria-hidden':'true'},icon('lunch')),el('div',{},el('strong',{},m.label),el('small',{},(m.expiry_month?(m.expired?'Expired ':'Expires ')+monthText(m.expiry_month):'No expiry')+(m.id===p.preferences.default_payment_method_id?' · default':''))),
+ methods:()=>el('section',{class:'bn-card'},el('h3',{},'Payment methods'),el('div',{class:'bn-items'},p.payment_methods.map(m=>el('div',{class:'bn-item lead','data-method-id':m.id},el('span',{class:'bn-avatar sq','aria-hidden':'true'},icon('lunch')),el('div',{},el('strong',{},m.label),el('small',{},(m.expiry_month?(m.expired?'Expired ':'Expires ')+monthText(m.expiry_month):'No expiry')+(m.id===p.preferences.default_payment_method_id?' · default':''))),
    badge(m.usable?'Usable':m.expired?'Expired':'Declined',m.usable?'good':'bad'))))),
-  // Payments as a school billing page lists them: amount, date, comment, then how it was paid and its status.
-  el('section',{class:'bn-card'},el('h3',{},'Payments this school year'),pays.length?el('div',{},
-   el('dl',{class:'bn-facts bn-facts-row'},el('dt',{},'Paid'),el('dd',{},money(paid)),el('dt',{},'Refunded'),el('dd',{},money(refunded)),el('dt',{},'Net'),el('dd',{},money(paid-refunded))),
+ payments:()=>el('section',{class:'bn-card'},el('h3',{},'Payments this school year'),pays.length?el('div',{},
    el('table',{class:'bn-table bn-payments'},el('thead',{},el('tr',{},el('th',{scope:'col',class:'num'},'Amount'),el('th',{scope:'col'},'Date'),el('th',{scope:'col'},'Comment'),el('th',{scope:'col'},'Paid with'),el('th',{scope:'col'},'Status'))),
     el('tbody',{},pays.map(x=>el('tr',{'data-payment-id':x.id},el('td',{class:'bn-amount num'},money(x.amount_cents)),el('td',{class:'bn-when'},when(x.paid_at)),
      el('td',{},el('strong',{},(x.kind==='form_fee'?'Form fee':'Lunch top-up')+' · '+kidName(a,x.child_id)),x.refunded_at?el('small',{},'Refunded '+when(x.refunded_at)+(x.refund_reason?' ('+words(x.refund_reason)+')':'')):null),
-     el('td',{},methods.get(x.payment_method_id)||'a payment method no longer on file'),el('td',{},badge(words(x.status),x.status==='paid'?'good':''))))))):el('p',{class:'bn-note'},'No payments this school year.')));
+     el('td',{},methods.get(x.payment_method_id)||'a payment method no longer on file'),el('td',{},badge(words(x.status),x.status==='paid'?'good':'')))))),
+   el('dl',{class:'bn-totals'},el('dt',{},'Paid this school year:'),el('dd',{},money(paid)),el('dt',{},'Less: refunded:'),el('dd',{},money(refunded)),el('dt',{},'Net:'),el('dd',{},el('strong',{},money(paid-refunded))))):el('p',{class:'bn-note'},'No payments this school year.'))};
+ return el('article',{class:'bn-page bn-acct'},el('header',{class:'bn-head'},el('div',{},el('h2',{},a.me.display_name||'Your account'),el('p',{},'Guardian of '+list(a.kids.map(k=>first(k.display_name)))+' · family, rights and payments this school year'))),
+  el('div',{class:'bn-tabs',role:'tablist','aria-label':'Account'},tabs.map(([id,label])=>el('button',{type:'button',role:'tab',id:'bn-tab-'+id,'data-tab':id,'aria-selected':String(id===tab),'aria-controls':'bn-tabpanel',tabindex:id===tab?'0':'-1',onclick:()=>showTab(ui,id),onkeydown:e=>{const i=tabs.findIndex(t=>t[0]===id),j=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:null;if(j==null)return;e.preventDefault();showTab(ui,tabs[(j+tabs.length)%tabs.length][0]);}},label))),
+  el('div',{class:'bn-tabpanel',id:'bn-tabpanel',role:'tabpanel','aria-labelledby':'bn-tab-'+tab,'data-tab':tab},parts[tab]()));
 }
 
-// ---------- frame: navigation badges, phone tab bar, account footer ----------
+// ---------- frame: navigation badges, the phone menu, the signed-in guardian ----------
 const SECTION_ICON={home:'home',attendance:'calendar',forms:'form',pickup:'pickup',lunch:'lunch',notices:'bell',account:'person'};
-const MORE=['lunch','notices','account'];
 function countFor(a,id){
  if(!a?.counts)return null;
  if(id==='forms'&&a.counts.forms)return [String(a.counts.forms),'',a.counts.forms+' forms to answer'];
@@ -881,42 +996,46 @@ function countFor(a,id){
 function decorateNav(ui){
  const navEl=document.querySelector('.sidebar nav');if(!navEl)return;
  const ids=config.sections().map(s=>s.id),a=ui.aux;
- [...navEl.querySelectorAll('button:not(.bn-more-tab)')].forEach((b,i)=>{
+ [...navEl.querySelectorAll('button')].forEach((b,i)=>{
   const id=ids[i];b.dataset.section=id;b.querySelector('.nav-symbol')?.replaceChildren(icon(SECTION_ICON[id]));
-  if(MORE.includes(id))b.classList.add('bn-tab-more');
   const small=b.querySelector('small'),c=countFor(a,id);
   if(small){small.className=c?'bn-count '+c[1]:'';small.textContent=c?c[0]:'';if(c)small.title=c[2];}
  });
- const more=MORE.map(id=>countFor(a,id)).filter(Boolean),n=(a?.counts?.notices||0)+(a?.counts?.low.length?1:0);
- navEl.append(el('button',{type:'button',class:'bn-more-tab','aria-current':MORE.includes(ui.section)?'page':false,'aria-haspopup':'dialog',onclick:()=>moreSheet(ui)},
-  el('span',{class:'nav-symbol','aria-hidden':'true'},icon('more')),el('span',{},'More'),more.length?el('small',{class:'bn-count'+(a.counts.notices?'':' warn')},String(n)):null));
+ // On a phone the menu opens from a button at the top left, as the reference portal's MENU does.
+ const bar=document.querySelector('.toolbar');if(!bar)return;
+ const n=ids.map(id=>countFor(a,id)).filter(c=>c&&c[0]!=='Low').reduce((x,c)=>x+Number(c[0]),0)||(a?.counts?.low.length?1:0);
+ const btn=bar.querySelector('.bn-menu-btn')||el('button',{type:'button',class:'bn-menu-btn','aria-haspopup':'dialog','aria-label':'Menu',onclick:()=>menuSheet(currentUi)});
+ btn.replaceChildren(...[icon('menu'),el('span',{},'Menu'),n?el('small',{class:'bn-count'},String(n)):null].filter(Boolean));
+ if(!btn.isConnected)bar.prepend(btn);
 }
-function moreSheet(ui){
- const d=el('dialog',{class:'bn-dialog bn-more-sheet','aria-label':'More'});
- const names={lunch:'Lunch',notices:'Notifications',account:'Account'};
- d.append(el('h2',{},'More'),el('div',{class:'bn-more-list'},MORE.map(id=>{const c=countFor(ui.aux,id);return el('button',{type:'button','data-more':id,onclick:()=>{d.close();ui.navigate(id).catch(ui.error);}},icon(SECTION_ICON[id]),el('span',{},names[id]),c?el('small',{class:'bn-badge '+(c[1]||'info')},c[0]):null);})),
+function menuSheet(ui){
+ if(dialogOpen())return;
+ const d=el('dialog',{class:'bn-dialog bn-drawer','aria-label':'Menu'}),a=ui.aux;
+ d.append(el('div',{class:'bn-drawer-who'},el('strong',{},a.me?.display_name||'Bellnote'),el('small',{},a.today?longDay(a.today):''),el('small',{},'Times in '+zoneName())),
+  el('div',{class:'bn-more-list'},config.sections().map(s=>{const c=countFor(a,s.id);return el('button',{type:'button','data-more':s.id,'aria-current':s.id===ui.section?'page':false,onclick:()=>{d.close();ui.navigate(s.id).catch(ui.error);}},icon(SECTION_ICON[s.id]),el('span',{},s.label),c?el('small',{class:'bn-badge '+(c[1]||'info')},c[0]):null);})),
   el('div',{class:'form-actions'},button('Close',()=>d.close())));
- d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+ d.addEventListener('click',e=>{if(e.target===d)d.close();});
+ d.addEventListener('close',()=>{d.remove();document.querySelector('.toolbar .bn-menu-btn')?.focus();});document.body.append(d);d.showModal();
 }
 function frameContext(ui){
  const a=ui.aux,box=document.querySelector('.bn-today')||el('div',{class:'bn-today'});
- if(!box.isConnected)document.querySelector('.toolbar')?.prepend(box);
- box.replaceChildren(el('strong',{},a.today?longDay(a.today):'Bellnote'),el('small',{},(a.writes?.length?'':'View only: this session cannot change anything · ')+'Times in '+zoneName()));
- // Where the guardian is, as the reference portals show it above the page: the section, then the child or the form.
- const trail=document.querySelector('.bn-trail')||el('nav',{class:'bn-trail','aria-label':'You are here'});
- if(!trail.isConnected)box.after(trail);
+ box.replaceChildren(el('strong',{},a.today?longDay(a.today):'Bellnote'),el('small',{},'Times in '+zoneName()));
+ // The page title, as the reference portal heads each page ("Student − Accounts"): the section's icon and
+ // name, then the child or the form shown. It stands above the page at every width.
+ const title=document.querySelector('.bn-title')||el('h2',{class:'bn-title'});
+ if(!title.isConnected)document.querySelector('.app-main #status')?.before(title);
  const sec=config.sections().find(x=>x.id===ui.section),leaf=ui.section==='forms'?a.form&&a.form.title+' · '+list(a.form.child_ids.map(id=>first(kidName(a,id)))):CHILD_VIEWS.includes(ui.section)&&a.child?a.child.display_name:null;
- trail.replaceChildren(ui.section==='home'?el('span',{'aria-current':'page'},'Home'):el('a',{href:'#view=home',onclick:e=>{e.preventDefault();go(ui,'home');}},'Home'),
-  ui.section==='home'?null:el('span',{class:'sep','aria-hidden':'true'},'›'),ui.section==='home'?null:leaf?el('a',{href:'#view='+ui.section,onclick:e=>{e.preventDefault();go(ui,ui.section);}},sec.label):el('span',{'aria-current':'page'},sec.label),
-  leaf?el('span',{class:'sep','aria-hidden':'true'},'›'):null,leaf?el('span',{'aria-current':'page'},leaf):null);
+ title.replaceChildren(...[el('span',{class:'bn-title-ic','aria-hidden':'true'},icon(SECTION_ICON[ui.section])),el('span',{class:'bn-title-text'},sec.label+(leaf?' − '+leaf:'')),
+  a.writes?.length?null:el('small',{class:'bn-viewonly'},'View only: this session cannot change anything')].filter(Boolean));
+ // Who is signed in and the district's day, at the top of the menu as the reference portal shows them.
  const foot=document.querySelector('.sidebar-foot');
  if(foot&&a.me?.display_name)foot.replaceChildren(el('button',{type:'button',class:'bn-me',onclick:()=>go(ui,'account'),'aria-label':'Account of '+a.me.display_name},
-  el('span',{class:'bn-avatar','aria-hidden':'true'},initials(a.me.display_name)),el('span',{},el('strong',{},a.me.display_name),el('small',{},'Guardian · '+plural(a.kids.length,'child','children')))));
+  el('span',{class:'bn-avatar','aria-hidden':'true'},initials(a.me.display_name)),el('span',{},el('strong',{},a.me.display_name),el('small',{},'Guardian · '+plural(a.kids.length,'child','children')))),box);
  watchStatus();
 }
 // The address of what is shown; a new view, child or form adds a history entry, the same one replaces it.
 let routing=false;
-function routeFor(ui){const q=new URLSearchParams({view:ui.section});if(CHILD_VIEWS.includes(ui.section)&&ui.aux.child)q.set('child',ui.aux.child.id);if(ui.section==='forms'&&ui.aux.form)q.set('form',ui.aux.form.id);return '#'+q.toString();}
+function routeFor(ui){const q=new URLSearchParams({view:ui.section});if(CHILD_VIEWS.includes(ui.section)&&ui.aux.child)q.set('child',ui.aux.child.id);if(ui.section==='forms'&&ui.aux.form)q.set('form',ui.aux.form.id);if(ui.section==='account'&&nav.accountTab&&nav.accountTab!=='family')q.set('tab',nav.accountTab);return '#'+q.toString();}
 function syncRoute(ui){
  const want=routeFor(ui);if(location.hash===want){routing=false;return;}
  if(routing||!routeOf(location.hash))history.replaceState(null,'',location.pathname+want);else history.pushState(null,'',location.pathname+want);
@@ -925,7 +1044,7 @@ function syncRoute(ui){
 window.addEventListener('popstate',()=>{
  const r=routeOf(location.hash),ui=currentUi;if(!r||!ui)return;
  document.querySelector('dialog[open]')?.close();
- routing=true;const patch={};if(r.child)patch.child=r.child;if(r.form)patch.form=r.form;
+ routing=true;const patch={};if(r.child)patch.child=r.child;if(r.form)patch.form=r.form;if(r.view==='account'){nav.accountTab=r.tab||'family';store.set('tab',r.tab);}
  go(ui,r.view,patch);
 });
 // A primary action chosen elsewhere (Home, a notification) opens once its view has been read.

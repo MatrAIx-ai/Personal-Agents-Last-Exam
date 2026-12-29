@@ -10,7 +10,7 @@ SIDE is one of:
   cand        Bellnote on the shared Web Host (runtime/web/server.cjs), started by this script on a fresh run of the
               reference fixture in a temporary state directory. The page's own controls are driven through the same
               steps as tests/web-evidence.cjs up to each measured state; its writes go to that temporary run only.
-  ref-phone / cand-phone   the phone pair (b20) at the viewport given.
+  ref-phone / cand-phone   the phone pairs (b20-b23) at the viewport given.
 
 Each state is measured with the skill's own FACTS script and picture (skills/env/skills/gui-layout-compare/
 scripts/layout_facts.py, imported unchanged), and written in the JSON shape layout_facts.py writes, so
@@ -29,14 +29,13 @@ R = 'https://www.rosariosis.org/demonstration/'
 M = R + 'Modules.php?modname='
 REF_SETTLE = 1500
 
-# The pairs measured. b03, b05, b06, b07, b09, b13, b15, b18 and b19 are qualitative references and b10 is N/A
-# (see evidence/reference-pairs.md); none of them is measured.
+# The pairs measured. b03, b04, b05, b06, b07, b09, b13, b15, b18 and b19 are qualitative references and b10 is N/A
+# (see evidence/reference-pairs.md); none of them is measured. b04 (Bellnote's absence report form beside the
+# password tab) is qualitative: RosarioSIS's parent role has no form to report an absence, so no page matches.
 REF = {
     'b01-home': M + 'misc/Portal.php',
-    'b02-attendance': M + 'School_Setup/Calendar.php',
-    # the password tab as it opens (nothing typed or submitted); Bellnote's side is its report form, opened and
-    # filled in but not sent
-    'b04-report-form': M + 'Users/Preferences.php&tab=password',
+    # the parent role's own attendance page (the student's attendance by day), not the school calendar
+    'b02-attendance': M + 'Attendance/DailySummary.php',
     'b08-pickup': M + 'Students/Student.php&category_id=3&student_id=1',
     'b11-way-home': M + 'Students/Student.php&category_id=3&address_id=1',
     'b12-lunch': M + 'Food_Service/Accounts.php',
@@ -45,7 +44,16 @@ REF = {
     'b16-preferences': M + 'Users/Preferences.php&tab=display_options',
     'b17-payments': M + 'Student_Billing/StudentPayments.php',
 }
-REF_PHONE = {'b20-phone-lunch': M + 'Food_Service/Accounts.php'}
+# The states whose live reference page can be scored at 390x844, the same page as its desktop pair. Account
+# preferences (Users/Preferences.php&tab=display_options) and payments (Student_Billing/StudentPayments.php) are
+# not in the list: at 390 px both RosarioSIS pages show too little for the skill to score (no list and fewer than
+# 12 pieces of text: "the reference shows no content column, card grid or list"), so they are qualitative.
+REF_PHONE = {
+    'b20-phone-lunch': M + 'Food_Service/Accounts.php',
+    'b21-phone-home': M + 'misc/Portal.php',
+    'b22-phone-attendance': M + 'Attendance/DailySummary.php',
+    'b23-phone-pickup': M + 'Students/Student.php&category_id=3&student_id=1',
+}
 
 DEBUG_FACTS = LF.FACTS.replace("facts_version: 9,", """facts_version: 9,
     debug: (() => { const d = e => e.tagName + '.' + String(e.className).trim().split(/\\s+/)[0] + ' '
@@ -149,7 +157,7 @@ async def desktop_flow(p, measure):
     await p.click('button:has-text("Report absence or late arrival")')
     await p.select_option('dialog[open] [data-field=start]', '2026-11-18')
     await p.fill('dialog[open] [data-field=reason]', 'Dentist appointment')
-    await measure('b04-report-form')          # filled in, not sent (the reference's form is not submitted either)
+    # b04 (the report form) is a qualitative reference now; the report is still sent, the later states need it
     await submit(p); await closed(p)
     await section(p, 'Pickup')
     await measure('b08-pickup')
@@ -183,18 +191,32 @@ async def desktop_flow(p, measure):
     await p.reload(); await settled(p)
     await measure('b14-lunch-statement')
     await section(p, 'Account')
+    await p.click('.bn-tabs [data-tab=email]'); await settled(p)
     await p.click('.detail button:has-text("Edit")')
     await p.select_option('dialog[open] [data-field=default_payment_method_id]', 'pm-0002')
     await measure('b16-preferences')
     await submit(p); await closed(p)
     await p.reload(); await settled(p)
+    await p.click('.bn-tabs [data-tab=payments]'); await settled(p)
     await measure('b17-payments')
 
 
-async def phone_flow(p, measure):
-    await p.click('nav button.bn-more-tab')
-    await p.click('dialog[open] button[data-more]:has-text("Lunch")')
+async def phone_section(p, label):
+    await p.click('.toolbar .bn-menu-btn')
+    await p.click(f'dialog[open] button[data-more]:has-text("{label}")')
     await p.wait_for_timeout(50); await settled(p)
+
+
+async def phone_flow(p, measure):
+    # the same states as the desktop pairs, at the start of the run (no write is needed for them)
+    await measure('b21-phone-home')
+    await phone_section(p, 'Attendance')
+    await child_phone(p, 'child-theo')
+    await measure('b22-phone-attendance')
+    await phone_section(p, 'Pickup')
+    await child_phone(p, 'child-theo')
+    await measure('b23-phone-pickup')
+    await phone_section(p, 'Lunch')
     await child_phone(p, 'child-ines')
     await measure('b20-phone-lunch')
 
