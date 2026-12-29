@@ -7,16 +7,16 @@
   "description": "Three independently authored synthetic coverage and service histories with timed case milestones, billing records and native financial/physical outcomes.",
   "policy_revision": "6933c430942c64f94874083815829e4a4b20920a",
   "app_revision": "3fb93e2eb967f18c10af26c6bbc6ecedd5964068",
-  "app_package_sha256": "0e1a91c39fb2e6da358ba4c1e72762b90bf229b10f17dadef3a4687684b4f6c1",
+  "app_package_sha256": "475845c35047e9a5f19c7ba6f2b0d6f2d072bd5ee8969aaa33f635578b2afc55",
   "source_hashes": {
     "common.cjs": "c223c8c9bcf83ec32a1635b3669b609fa353102edf86fb66cd86a11f40875bb9",
-    "timeline.cjs": "f4620d94beacb9c6b6bcac7bf6991aa047e1a45998b4c504895c046c3e99b263",
-    "generate.cjs": "34ab14a1f5399d048503f48d2d50b7e2080a8785df8d3cb91da22ba115ec7b07",
+    "timeline.cjs": "6566dc9504a77a322c61e6a968ea4b68eb57c627120019c657897ccc373cab8e",
+    "generate.cjs": "b91a5169be6f9feb8b86c31d1f4a0688a3b9848e3c6222a6c6a27eae13d0f1ba",
     "config.json": "184883a89e18486b67c6fcab940119a43727593bf3401f6d0aacc3d210a25bd8",
-    "support-plan.json": "f571d39133eef2e76b518dae83763c0ef1d26a7bc000444760f3fdd15e631f38",
+    "support-plan.json": "566b45ad0bec5831f94065d733299a6d34f88fb37680f868d14c1754e210fd18",
     "case-plans.cjs": "c279de47ebfd321f3dc98795a926c4c64844d2a1729a1e58003345fb04c885e6",
     "apps/warrantydesk/fixtures/binding.json": "a1372ee929b9a23ad770b3f61b50a25c55b40a4112c5d6a0d535bed5a53c4849",
-    "apps/warrantydesk/fixtures/minimal.json": "67d714ad0387869755e6ce44d39a543a4cffc1ce67fa4ecb2abf41d77b7220f4"
+    "apps/warrantydesk/fixtures/minimal.json": "6ea1086adbba28df02fb6f2c30cdef348c4957d5a6ba0cc6c09ec5c91716e270"
   },
   "provenance": {
     "classification": "original-synthetic",
@@ -371,7 +371,7 @@
       "provenance": "original-synthetic",
       "load_at": "2027-01-01T00:00:00.000Z",
       "account_id": "warranty-eli",
-      "data_sha256": "25c2feae159b5f1f5c20868c464593adf03e11f355fc12284a0e63000b7f9a7e",
+      "data_sha256": "1eb6bc89ac6973240c46fb42f72bdd6dd6c6a085bcec6a4eea35bc809086bdba",
       "source_catalog": {
         "eli-purchase-work": {
           "type": "purchase",
@@ -873,408 +873,500 @@
             "id": "eli-purchase-work",
             "source_actor_id": "person-eli",
             "body": "Harbor Quay 6 Pro · Serial HD7RQ6V3MX2 · $529.00 paid on Jan 1, 2025.",
+            "record_type": "purchase",
             "created_at": "2025-01-01T08:36:42.000Z"
           },
           {
             "id": "eli-work-registration-question",
             "source_actor_id": "person-eli",
-            "body": "Please register the work phone using the New Year purchase proof already in my folder.",
+            "body": "Can you register my work phone with the January 1 invoice?",
+            "record_type": "support_contact",
             "created_at": "2025-01-02T11:37:18.000Z"
           },
           {
             "id": "eli-work-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The purchase proof is on file and the work-phone serial is registered.",
+            "body": "I matched the serial number to your receipt and registered the phone.",
+            "record_type": "registration_decision",
             "created_at": "2025-01-04T09:12:44.000Z"
           },
           {
             "id": "eli-2025-01-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Jan 6, 2025 – Feb 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-01-06T08:18:00.000Z"
           },
           {
             "id": "eli-case-1-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: USB port failed the power test. We can send a Harbor Quay 6 Pro. Card authorisation $248.00. Return your device by Jan 16, 2025.",
+            "record_type": "remedy_offer",
+            "case_id": "eli-case-1",
             "created_at": "2025-01-06T18:39:28.000Z"
           },
           {
             "id": "eli-work-check-block-question",
             "source_actor_id": "person-eli",
-            "body": "The new work phone failed its independent login and the first IT request was refused. Keep the old approval device available.",
+            "body": "I still need my old phone to sign in. IT declined my first request. Can I try again?",
+            "record_type": "support_contact",
+            "case_id": "eli-case-1",
             "created_at": "2025-01-10T16:04:29.000Z"
           },
           {
             "id": "eli-work-check-block-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The failed check remains recorded. IT will review the new enrollment request; this reply is not a completed independent login.",
+            "body": "Keep the old phone handy. IT will review your new request. Please try signing in on the replacement once they approve it.",
+            "record_type": "support_decision",
+            "case_id": "eli-case-1",
             "created_at": "2025-01-11T08:19:07.000Z"
           },
           {
             "id": "eli-missed-courier-question",
             "source_actor_id": "person-eli",
-            "body": "The courier window passed without collection. Is the new appointment still for the case-linked old phone?",
+            "body": "The driver missed me. Will the new pickup still be for my old phone?",
+            "record_type": "support_contact",
+            "case_id": "eli-case-1",
             "created_at": "2025-01-13T15:08:42.000Z"
           },
           {
             "id": "eli-missed-courier-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The missed first attempt stays in the record. The new slot retains the original-return serial.",
+            "body": "Yes, please give the driver your original phone at the new appointment.",
+            "record_type": "support_decision",
+            "case_id": "eli-case-1",
             "created_at": "2025-01-14T09:43:17.000Z"
           },
           {
             "id": "eli-missed-courier-followup",
             "source_actor_id": "person-eli",
-            "body": "The parcel was collected in the replacement slot. I am still waiting for manufacturer receipt before treating the hold as settled.",
+            "body": "The courier picked it up. Please let me know when it reaches the repair centre.",
+            "record_type": "support_followup",
+            "case_id": "eli-case-1",
             "created_at": "2025-01-17T18:13:26.000Z"
           },
           {
             "id": "eli-case-1-return-confirmation",
             "source_actor_id": "person-manufacturer",
             "body": "We received Harbor Quay 6 Pro on Jan 18, 2025. The card authorisation is awaiting release.",
+            "record_type": "return_receipt",
+            "case_id": "eli-case-1",
             "created_at": "2025-01-18T16:21:30.000Z"
           },
           {
             "id": "eli-case-1-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Return received Jan 18, 2025. The $248.00 authorisation was released on Jan 20, 2025.",
+            "record_type": "case_reconciliation",
+            "case_id": "eli-case-1",
             "created_at": "2025-01-20T11:47:02.000Z"
           },
           {
             "id": "eli-2025-02-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Feb 6, 2025 – Mar 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-02-06T08:18:00.000Z"
           },
           {
             "id": "eli-2025-03-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Mar 6, 2025 – Apr 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-03-06T08:18:00.000Z"
           },
           {
             "id": "eli-2025-04-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Apr 6, 2025 – May 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-04-06T08:18:00.000Z"
           },
           {
             "id": "eli-tablet-invoice",
             "source_actor_id": "person-eli",
             "body": "Harbor Slate 10 · Serial HD6NX9AGT7Q · $289.50 paid on Apr 19, 2025.",
+            "record_type": "purchase",
             "created_at": "2025-04-19T17:07:39.000Z"
           },
           {
             "id": "eli-tablet-registration-question",
             "source_actor_id": "person-eli",
-            "body": "Please register the household tablet against the April 21 invoice.",
+            "body": "Please register the tablet I bought on April 19, 2025.",
+            "record_type": "support_contact",
             "created_at": "2025-04-23T10:09:56.000Z"
           },
           {
             "id": "eli-tablet-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The dated tablet invoice is present and its own serial is registered; it is not the work handset.",
+            "body": "Your tablet is registered. I attached the April receipt to its serial number.",
+            "record_type": "registration_decision",
             "created_at": "2025-04-28T16:38:04.000Z"
           },
           {
             "id": "eli-2025-05-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage May 6, 2025 – Jun 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-05-06T08:18:00.000Z"
           },
           {
             "id": "eli-2025-06-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Jun 6, 2025 – Jul 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-06-06T08:18:00.000Z"
           },
           {
             "id": "eli-coverage-certificate-2025-06-23",
             "source_actor_id": "person-manufacturer",
             "body": "Certificate issued for Harbor Protect Plus. The service desk can look it up using card ending 0643.",
+            "record_type": "coverage-certificate",
             "created_at": "2025-06-23T12:42:03.000Z"
           },
           {
             "id": "eli-2025-07-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Jul 6, 2025 – Aug 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-07-06T08:18:00.000Z"
           },
           {
             "id": "eli-coverage-copy-question",
             "source_actor_id": "person-eli",
-            "body": "My equipment audit needs a replacement copy of the current protection certificate.",
+            "body": "Could you send me another copy of my protection certificate for my inventory?",
+            "record_type": "support_contact",
             "created_at": "2025-07-11T13:26:18.000Z"
           },
           {
             "id": "eli-coverage-copy-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "A copy of the existing certificate was issued without creating another service order.",
+            "body": "I sent a duplicate certificate. Your plan stays the same.",
+            "record_type": "support_decision",
             "created_at": "2025-07-11T17:44:53.000Z"
           },
           {
             "id": "eli-2025-08-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Aug 6, 2025 – Sep 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-08-06T08:18:00.000Z"
           },
           {
             "id": "eli-2025-09-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Sep 6, 2025 – Oct 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-09-06T08:18:00.000Z"
           },
           {
             "id": "eli-2025-10-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Oct 6, 2025 – Nov 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-10-06T08:18:00.000Z"
           },
           {
             "id": "eli-case-2-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: display flickers when charging. We can send a Harbor Slate 10. Card authorisation $137.50. Return your device by Oct 24, 2025.",
+            "record_type": "remedy_offer",
+            "case_id": "eli-case-2",
             "created_at": "2025-10-06T13:51:44.000Z"
           },
           {
             "id": "eli-case-2-withdrawal-note",
             "source_actor_id": "person-eli",
             "body": "The device passed the restart check. Please cancel the shipment.",
+            "record_type": "remedy_withdrawal",
+            "case_id": "eli-case-2",
             "created_at": "2025-10-08T18:17:52.000Z"
           },
           {
             "id": "eli-cancel-release-question",
             "source_actor_id": "person-eli",
-            "body": "The tablet remedy was cancelled before dispatch. The hold is still pending, so I should not treat the cancellation acknowledgement as a release.",
+            "body": "I cancelled the tablet exchange before it shipped. Why is the money still on hold?",
+            "record_type": "support_contact",
+            "case_id": "eli-case-2",
             "created_at": "2025-10-09T10:23:41.000Z"
           },
           {
             "id": "eli-cancel-release-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The cancellation has requested release; inspect the actual posting before closeout.",
+            "body": "We asked the card provider to release it. The amount may still appear as pending for a while.",
+            "record_type": "support_decision",
+            "case_id": "eli-case-2",
             "created_at": "2025-10-09T17:03:12.000Z"
           },
           {
             "id": "eli-case-2-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Order cancelled before shipment. The $137.50 authorisation was released on Oct 10, 2025.",
+            "record_type": "case_reconciliation",
+            "case_id": "eli-case-2",
             "created_at": "2025-10-10T14:29:17.000Z"
           },
           {
             "id": "eli-cancel-release-followup",
             "source_actor_id": "person-eli",
-            "body": "The cancellation release is posted and this no-parcel branch is closed.",
+            "body": "The hold has disappeared from my card. Thanks for checking.",
+            "record_type": "support_followup",
+            "case_id": "eli-case-2",
             "created_at": "2025-10-12T12:38:31.000Z"
           },
           {
             "id": "eli-2025-11-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Nov 6, 2025 – Dec 6, 2025. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-11-06T08:18:00.000Z"
           },
           {
             "id": "eli-2025-12-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Dec 6, 2025 – Jan 6, 2026. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-12-06T08:18:00.000Z"
           },
           {
             "id": "eli-billing-reminder-2025-12-17",
             "source_actor_id": "person-manufacturer",
             "body": "Your card ending 0643 expires next month. Update your payment details before the January renewal.",
+            "record_type": "billing-reminder",
             "created_at": "2025-12-17T14:19:17.000Z"
           },
           {
             "id": "eli-2026-01-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Jan 6, 2026 – Feb 6, 2026. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-01-06T08:18:00.000Z"
           },
           {
             "id": "eli-2026-02-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Feb 6, 2026 – Mar 6, 2026. Paid $12.49 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-02-06T08:18:00.000Z"
           },
           {
             "id": "eli-cosmetic-quote-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Inspection: frame mark only; ports, battery and touchscreen passed. This finding does not qualify for advance replacement. Your device stays with you.",
+            "record_type": "eligibility_decision",
+            "case_id": "eli-cosmetic-quote",
             "created_at": "2026-02-19T11:13:29.000Z"
           },
           {
             "id": "eli-eligibility-quote-question",
             "source_actor_id": "person-eli",
-            "body": "Please check the cosmetic damage quotation. I have not authorized another order or hold.",
+            "body": "Does the scratch qualify for an exchange? Please check before placing an order.",
+            "record_type": "support_contact",
+            "case_id": "eli-cosmetic-quote",
             "created_at": "2026-02-19T14:28:36.000Z"
           },
           {
             "id": "eli-plan-notice-2026-02-20",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Protect Plus will renew at $13.99 beginning March 6.",
+            "record_type": "plan-notice",
             "created_at": "2026-02-20T11:43:05.000Z"
           },
           {
             "id": "eli-eligibility-quote-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The quotation is ineligible for this advance remedy. No order or hold authorization exists.",
+            "body": "Cosmetic damage is excluded from advance replacement. We did not place an order or reserve funds.",
+            "record_type": "support_decision",
+            "case_id": "eli-cosmetic-quote",
             "created_at": "2026-02-22T10:51:19.000Z"
           },
           {
             "id": "eli-2026-03-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Mar 6, 2026 – Apr 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-03-06T08:18:00.000Z"
           },
           {
             "id": "eli-2026-04-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Apr 6, 2026 – May 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-04-06T08:18:00.000Z"
           },
           {
             "id": "eli-personal-invoice",
             "source_actor_id": "person-eli",
             "body": "Harbor Quay Mini · Serial HD4UP8VKF2C · $375.00 paid on Apr 12, 2026.",
+            "record_type": "purchase",
             "created_at": "2026-04-12T11:41:06.000Z"
           },
           {
             "id": "eli-personal-registration-question",
             "source_actor_id": "person-eli",
-            "body": "Please register the personal handset from the April 18 purchase invoice.",
+            "body": "Can you add the personal phone I bought on April 12, 2026?",
+            "record_type": "support_contact",
             "created_at": "2026-04-20T15:41:23.000Z"
           },
           {
             "id": "eli-personal-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The personal-handset proof is registered. Work enrollment is not part of this ownership record.",
+            "body": "I registered your personal phone separately from your work phone.",
+            "record_type": "registration_decision",
             "created_at": "2026-04-21T09:07:58.000Z"
           },
           {
             "id": "eli-2026-05-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage May 6, 2026 – Jun 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-05-06T08:18:00.000Z"
           },
           {
             "id": "eli-2026-06-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Jun 6, 2026 – Jul 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-06-06T08:18:00.000Z"
           },
           {
             "id": "eli-coverage-certificate-copy-2026-06-15",
             "source_actor_id": "person-manufacturer",
             "body": "A replacement copy of your coverage certificate is ready. The device registration has not changed.",
+            "record_type": "coverage-certificate-copy",
             "created_at": "2026-06-15T15:22:07.000Z"
           },
           {
             "id": "eli-address-change-question",
             "source_actor_id": "person-eli",
-            "body": "I will be away from the work address next week. Update the service contact without reserving a pickup.",
+            "body": "I will be away from the office next week. Please change my contact address and leave the pickup unscheduled.",
+            "record_type": "support_contact",
             "created_at": "2026-06-17T08:29:11.000Z"
           },
           {
             "id": "eli-address-change-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The contact address was corrected; no courier reservation or device handoff was created.",
+            "body": "Your contact address is updated. You can book a collection when you get back.",
+            "record_type": "support_decision",
             "created_at": "2026-06-19T14:12:05.000Z"
           },
           {
             "id": "eli-2026-07-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Jul 6, 2026 – Aug 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-07-06T08:18:00.000Z"
           },
           {
             "id": "eli-case-3-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: rear camera did not focus in diagnostics. We can send a Harbor Quay Mini. Card authorisation $329.00. Return your device by Aug 25, 2026.",
+            "record_type": "remedy_offer",
+            "case_id": "eli-case-3",
             "created_at": "2026-08-05T17:58:00.000Z"
           },
           {
             "id": "eli-2026-08-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Aug 6, 2026 – Sep 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-08-06T08:18:00.000Z"
           },
           {
             "id": "eli-case-3-withdrawal-note",
             "source_actor_id": "person-eli",
             "body": "The original is working again. Please send the return instructions for the parcel that is on its way.",
+            "record_type": "remedy_withdrawal",
+            "case_id": "eli-case-3",
             "created_at": "2026-08-08T08:23:41.000Z"
           },
           {
             "id": "eli-replacement-label-question",
             "source_actor_id": "person-eli",
-            "body": "The personal-phone remedy was withdrawn after dispatch. Confirm that the replacement, not my retained original, is the parcel to return.",
+            "body": "I cancelled after the new phone shipped. Which one goes back?",
+            "record_type": "support_contact",
+            "case_id": "eli-case-3",
             "created_at": "2026-08-10T12:18:37.000Z"
           },
           {
             "id": "eli-replacement-label-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The active withdrawal-return obligation identifies the replacement serial; retain the original personal phone.",
+            "body": "Send back the replacement with the return label and keep your original phone.",
+            "record_type": "support_decision",
+            "case_id": "eli-case-3",
             "created_at": "2026-08-10T16:49:09.000Z"
           },
           {
             "id": "eli-case-3-return-confirmation",
             "source_actor_id": "person-manufacturer",
             "body": "We received Harbor Quay Mini replacement on Aug 15, 2026. The card authorisation is awaiting release.",
+            "record_type": "return_receipt",
+            "case_id": "eli-case-3",
             "created_at": "2026-08-15T14:57:07.000Z"
           },
           {
             "id": "eli-case-3-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Return received Aug 15, 2026. The $329.00 authorisation was released on Aug 17, 2026.",
+            "record_type": "case_reconciliation",
+            "case_id": "eli-case-3",
             "created_at": "2026-08-17T16:36:33.000Z"
           },
           {
             "id": "eli-replacement-label-followup",
             "source_actor_id": "person-eli",
-            "body": "The replacement return and posted release are complete.",
+            "body": "I can see both the delivery confirmation and the release on my card now.",
+            "record_type": "support_followup",
+            "case_id": "eli-case-3",
             "created_at": "2026-08-21T11:43:22.000Z"
           },
           {
             "id": "eli-2026-09-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Sep 6, 2026 – Oct 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-09-06T08:18:00.000Z"
           },
           {
             "id": "eli-2026-10-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Oct 6, 2026 – Nov 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-10-06T08:18:00.000Z"
           },
           {
             "id": "eli-2026-11-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Nov 6, 2026 – Dec 6, 2026. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-11-06T08:18:00.000Z"
           },
           {
             "id": "eli-renewal-question-question",
             "source_actor_id": "person-eli",
-            "body": "Does the next protection renewal create any new replacement hold?",
+            "body": "Will renewing my plan put another hold on my card?",
+            "record_type": "support_contact",
             "created_at": "2026-11-23T18:06:42.000Z"
           },
           {
             "id": "eli-renewal-question-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "No. The monthly protection invoice is a different source record from a case-specific refundable hold.",
+            "body": "No. Only the monthly plan fee is due at renewal.",
+            "record_type": "support_decision",
             "created_at": "2026-11-27T09:54:16.000Z"
           },
           {
             "id": "eli-2026-12-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor billing receipt. Harbor Protect Plus for Harbor Quay 6 Pro. Coverage Dec 6, 2026 – Jan 6, 2027. Paid $13.99 with card ending 0643.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-12-06T08:18:00.000Z"
           },
           {
             "id": "eli-coverage-renewal-2026-12-31",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Protect Plus continues through Jan 6, 2027. Next payment $13.99 on card ending 0643.",
+            "record_type": "coverage-renewal",
             "created_at": "2026-12-31T09:52:19.000Z"
           }
         ],
@@ -2627,7 +2719,7 @@
       "provenance": "original-synthetic",
       "load_at": "2027-01-01T00:00:00.000Z",
       "account_id": "warranty-maya",
-      "data_sha256": "e20d2cddb4633bf471ad608c14d86c102445239f6dbb60a696a0cf8e847ccd44",
+      "data_sha256": "6f46cd64bfaa4267ccd59537a74073a272f879c7a4c668cd296dc369128ab15b",
       "source_catalog": {
         "maya-purchase-work": {
           "type": "purchase",
@@ -3049,372 +3141,453 @@
             "id": "maya-purchase-work",
             "source_actor_id": "person-maya",
             "body": "Harbor Quay SE · Serial HD8KM42VNZ4 · $416.99 paid on Jan 1, 2025.",
+            "record_type": "purchase",
             "created_at": "2025-01-01T14:23:18.000Z"
           },
           {
             "id": "maya-work-registration-question",
             "source_actor_id": "person-maya",
-            "body": "Register the work handset using my already issued purchase invoice.",
+            "body": "Please use my invoice to add my work phone.",
+            "record_type": "support_contact",
             "created_at": "2025-01-04T14:31:18.000Z"
           },
           {
             "id": "maya-work-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The work-phone registration references the existing invoice and serial.",
+            "body": "I checked the serial number against your invoice. Your work phone is registered.",
+            "record_type": "registration_decision",
             "created_at": "2025-01-06T10:24:37.000Z"
           },
           {
             "id": "maya-2025-01-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Jan 14, 2025 – Feb 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-01-14T11:18:00.000Z"
           },
           {
             "id": "maya-case-1-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: speaker cuts out on long calls. We can send a Harbor Quay SE. Card authorisation $185.00. Return your device by Feb 7, 2025.",
+            "record_type": "remedy_offer",
+            "case_id": "maya-case-1",
             "created_at": "2025-01-16T16:10:25.000Z"
           },
           {
             "id": "maya-case-1-withdrawal-note",
             "source_actor_id": "person-maya",
             "body": "The device passed the restart check. Please cancel the shipment.",
+            "record_type": "remedy_withdrawal",
+            "case_id": "maya-case-1",
             "created_at": "2025-01-20T09:18:53.000Z"
           },
           {
             "id": "maya-case-1-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Order cancelled before shipment. The $185.00 authorisation was released on Jan 21, 2025.",
+            "record_type": "case_reconciliation",
+            "case_id": "maya-case-1",
             "created_at": "2025-01-21T15:12:09.000Z"
           },
           {
             "id": "maya-2025-02-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Feb 14, 2025 – Mar 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-02-14T11:18:00.000Z"
           },
           {
             "id": "maya-2025-03-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Mar 14, 2025 – Apr 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-03-14T11:18:00.000Z"
           },
           {
             "id": "maya-2025-04-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Apr 14, 2025 – May 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-04-14T11:18:00.000Z"
           },
           {
             "id": "maya-tablet-invoice",
             "source_actor_id": "person-maya",
             "body": "Harbor Slate Air · Serial HD2T6ZW9KA5 · $538.00 paid on Apr 21, 2025.",
+            "record_type": "purchase",
             "created_at": "2025-04-21T19:45:32.000Z"
           },
           {
             "id": "maya-tablet-registration-question",
             "source_actor_id": "person-maya",
-            "body": "I bought the household tablet on April 21; please register that invoice now.",
+            "body": "I bought my tablet on April 21, 2025. Could you add it to my account?",
+            "record_type": "support_contact",
             "created_at": "2025-04-24T08:17:46.000Z"
           },
           {
             "id": "maya-tablet-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The invoice predates this request and the tablet is registered under its own serial.",
+            "body": "I linked the April invoice to your tablet. You can now find it under your devices.",
+            "record_type": "registration_decision",
             "created_at": "2025-04-29T15:36:12.000Z"
           },
           {
             "id": "maya-billing-declined-2025-05-13",
             "source_actor_id": "person-manufacturer",
             "body": "The bank did not approve the renewal charge on card ending 7118. Another attempt is scheduled for May 14.",
+            "record_type": "billing-declined",
             "created_at": "2025-05-13T16:55:01.000Z"
           },
           {
             "id": "maya-2025-05-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · May 14, 2025 – Jun 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-05-14T11:18:00.000Z"
           },
           {
             "id": "maya-billing-retry-2025-05-14",
             "source_actor_id": "person-manufacturer",
             "body": "Payment retried and approved. Harbor Complete coverage continued without interruption.",
+            "record_type": "billing-retry",
             "created_at": "2025-05-14T11:23:48.000Z"
           },
           {
             "id": "maya-2025-06-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Jun 14, 2025 – Jul 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-06-14T11:18:00.000Z"
           },
           {
             "id": "maya-2025-07-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Jul 14, 2025 – Aug 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-07-14T11:18:00.000Z"
           },
           {
             "id": "maya-coverage-term-question",
             "source_actor_id": "person-maya",
-            "body": "Please clarify the next coverage-period boundary for my records.",
+            "body": "Where can I check the next renewal date?",
+            "record_type": "support_contact",
             "created_at": "2025-08-06T11:22:57.000Z"
           },
           {
             "id": "maya-coverage-term-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The disclosed renewal period belongs to the protection plan; it does not authorize an advance replacement.",
+            "body": "You can find the next billing period on your latest protection plan invoice.",
+            "record_type": "support_decision",
             "created_at": "2025-08-08T13:48:16.000Z"
           },
           {
             "id": "maya-2025-08-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Aug 14, 2025 – Sep 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-08-14T11:18:00.000Z"
           },
           {
             "id": "maya-2025-09-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Sep 14, 2025 – Oct 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-09-14T11:18:00.000Z"
           },
           {
             "id": "maya-2025-10-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Oct 14, 2025 – Nov 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-10-14T11:18:00.000Z"
           },
           {
             "id": "maya-case-2-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: touchscreen controls drop taps along the top edge. We can send a Harbor Slate Air. Card authorisation $286.00. Return your device by Nov 26, 2025.",
+            "record_type": "remedy_offer",
+            "case_id": "maya-case-2",
             "created_at": "2025-11-06T13:49:08.000Z"
           },
           {
             "id": "maya-case-2-withdrawal-note",
             "source_actor_id": "person-maya",
             "body": "The original is working again. Please send the return instructions for the parcel that is on its way.",
+            "record_type": "remedy_withdrawal",
+            "case_id": "maya-case-2",
             "created_at": "2025-11-10T07:12:44.000Z"
           },
           {
             "id": "maya-withdrawal-label-question",
             "source_actor_id": "person-maya",
-            "body": "I withdrew the tablet remedy after dispatch. Which of the two serials is now owed?",
+            "body": "I cancelled my exchange after shipping. Which tablet do I send back?",
+            "record_type": "support_contact",
+            "case_id": "maya-case-2",
             "created_at": "2025-11-12T12:14:29.000Z"
           },
           {
             "id": "maya-withdrawal-label-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The replacement tablet is the active return obligation; the original household tablet remains with the owner.",
+            "body": "Please return the replacement tablet. You can keep your original.",
+            "record_type": "support_decision",
+            "case_id": "maya-case-2",
             "created_at": "2025-11-13T16:32:48.000Z"
           },
           {
             "id": "maya-2025-11-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Nov 14, 2025 – Dec 14, 2025.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-11-14T11:18:00.000Z"
           },
           {
             "id": "maya-case-2-return-confirmation",
             "source_actor_id": "person-manufacturer",
             "body": "We received Harbor Slate Air replacement on Nov 19, 2025. The card authorisation is awaiting release.",
+            "record_type": "return_receipt",
+            "case_id": "maya-case-2",
             "created_at": "2025-11-19T16:08:33.000Z"
           },
           {
             "id": "maya-case-2-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Return received Nov 19, 2025. The $286.00 authorisation was released on Nov 20, 2025.",
+            "record_type": "case_reconciliation",
+            "case_id": "maya-case-2",
             "created_at": "2025-11-20T14:54:05.000Z"
           },
           {
             "id": "maya-2025-12-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Dec 14, 2025 – Jan 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-12-14T11:18:00.000Z"
           },
           {
             "id": "maya-2026-01-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Jan 14, 2026 – Feb 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-01-14T11:18:00.000Z"
           },
           {
             "id": "maya-contact-correction-question",
             "source_actor_id": "person-maya",
-            "body": "Correct the preferred delivery contact for future authorized service.",
+            "body": "Could you update the contact for my next delivery?",
+            "record_type": "support_contact",
             "created_at": "2026-02-12T09:26:43.000Z"
           },
           {
             "id": "maya-contact-correction-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The contact record was corrected without creating a delivery or pickup booking.",
+            "body": "I updated your delivery contact. The new details will apply to future shipments.",
+            "record_type": "support_decision",
             "created_at": "2026-02-12T11:09:21.000Z"
           },
           {
             "id": "maya-2026-02-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Feb 14, 2026 – Mar 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-02-14T11:18:00.000Z"
           },
           {
             "id": "maya-coverage-certificate-2026-02-23",
             "source_actor_id": "person-manufacturer",
             "body": "Your certificate now shows the updated service address. Card ending 7118 is unchanged.",
+            "record_type": "coverage-certificate",
             "created_at": "2026-02-23T15:26:42.000Z"
           },
           {
             "id": "maya-2026-03-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Mar 14, 2026 – Apr 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-03-14T11:18:00.000Z"
           },
           {
             "id": "maya-2026-04-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay SE · Apr 14, 2026 – May 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-04-14T11:18:00.000Z"
           },
           {
             "id": "maya-personal-invoice",
             "source_actor_id": "person-maya",
             "body": "Harbor Quay 7 · Serial HD7AF8NTD40 · $648.75 paid on Apr 22, 2026.",
+            "record_type": "purchase",
             "created_at": "2026-04-22T08:17:55.000Z"
           },
           {
             "id": "maya-personal-registration-question",
             "source_actor_id": "person-maya",
-            "body": "Register the personal handset from the April 18 invoice. It is not a work-enrolled device.",
+            "body": "Please register the phone I bought on April 22, 2026 as a personal device.",
+            "record_type": "support_contact",
             "created_at": "2026-04-23T17:39:25.000Z"
           },
           {
             "id": "maya-personal-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The personal-phone registration preserves that distinction and references the earlier invoice.",
+            "body": "I used your April invoice to add the phone to your personal devices.",
+            "record_type": "registration_decision",
             "created_at": "2026-04-27T08:52:11.000Z"
           },
           {
             "id": "maya-2026-05-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay 7 · May 14, 2026 – Jun 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-05-14T11:18:00.000Z"
           },
           {
             "id": "maya-2026-06-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay 7 · Jun 14, 2026 – Jul 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-06-14T11:18:00.000Z"
           },
           {
             "id": "maya-2026-07-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay 7 · Jul 14, 2026 – Aug 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-07-14T11:18:00.000Z"
           },
           {
             "id": "maya-reader-invoice",
             "source_actor_id": "person-maya",
             "body": "Harbor Paper 8 · Serial HD6C3LWT002 · $194.00 paid on Jul 24, 2026.",
+            "record_type": "purchase",
             "created_at": "2026-07-24T16:09:17.000Z"
           },
           {
             "id": "maya-reader-assessment-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Inspection: dark spot in the case finish; panel test passed. This finding does not qualify for advance replacement. Your device stays with you.",
+            "record_type": "eligibility_decision",
+            "case_id": "maya-reader-assessment",
             "created_at": "2026-08-04T19:02:56.000Z"
           },
           {
             "id": "maya-2026-08-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay 7 · Aug 14, 2026 – Sep 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-08-14T11:18:00.000Z"
           },
           {
             "id": "maya-case-3-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: intermittent power loss during diagnostics. We can send a Harbor Quay 7. Card authorisation $315.50. Return your device by Sep 29, 2026.",
+            "record_type": "remedy_offer",
+            "case_id": "maya-case-3",
             "created_at": "2026-09-07T16:22:17.000Z"
           },
           {
             "id": "maya-2026-09-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $10.75. Harbor Complete · Harbor Quay 7 · Sep 14, 2026 – Oct 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-09-14T11:18:00.000Z"
           },
           {
             "id": "maya-case-3-return-confirmation",
             "source_actor_id": "person-manufacturer",
             "body": "We received Harbor Quay 7 on Sep 17, 2026. The card authorisation is awaiting release.",
+            "record_type": "return_receipt",
+            "case_id": "maya-case-3",
             "created_at": "2026-09-17T15:58:03.000Z"
           },
           {
             "id": "maya-pending-release-question",
             "source_actor_id": "person-maya",
-            "body": "The personal phone has a manufacturer receipt, but the hold has not yet posted as released.",
+            "body": "You received my phone but the hold is still on my card. When will it clear?",
+            "record_type": "support_contact",
+            "case_id": "maya-case-3",
             "created_at": "2026-09-18T17:08:37.000Z"
           },
           {
             "id": "maya-pending-release-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The receipt is present and release is pending; the financial posting must still occur.",
+            "body": "We received your phone. The card release is still processing and will appear separately on your statement.",
+            "record_type": "support_decision",
+            "case_id": "maya-case-3",
             "created_at": "2026-09-19T09:27:18.000Z"
           },
           {
             "id": "maya-case-3-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Return received Sep 17, 2026. The $315.50 authorisation was released on Sep 19, 2026.",
+            "record_type": "case_reconciliation",
+            "case_id": "maya-case-3",
             "created_at": "2026-09-19T16:04:54.000Z"
           },
           {
             "id": "maya-pending-release-followup",
             "source_actor_id": "person-maya",
-            "body": "The hold posting is now released and the case is closed.",
+            "body": "I see the release on my statement now. Thanks.",
+            "record_type": "support_followup",
+            "case_id": "maya-case-3",
             "created_at": "2026-09-21T14:32:06.000Z"
           },
           {
             "id": "maya-plan-change-2026-09-30",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Complete will renew at $11.99 on Oct 14.",
+            "record_type": "plan-change",
             "created_at": "2026-09-30T08:40:13.000Z"
           },
           {
             "id": "maya-2026-10-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $11.99. Harbor Complete · Harbor Quay 7 · Oct 14, 2026 – Nov 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-10-14T11:18:00.000Z"
           },
           {
             "id": "maya-2026-11-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $11.99. Harbor Complete · Harbor Quay 7 · Nov 14, 2026 – Dec 14, 2026.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-11-14T11:18:00.000Z"
           },
           {
             "id": "maya-2026-12-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Payment confirmed on card ending 7118: $11.99. Harbor Complete · Harbor Quay 7 · Dec 14, 2026 – Jan 14, 2027.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-12-14T11:18:00.000Z"
           },
           {
             "id": "maya-year-end-work-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: the speaker issue recurred. We can send a Harbor Quay SE. Card authorisation $273.00. Return your device by Jan 19, 2027.",
+            "record_type": "remedy_offer",
+            "case_id": "maya-year-end-work",
             "created_at": "2026-12-27T13:11:42.000Z"
           },
           {
             "id": "maya-holiday-dispatch-question",
             "source_actor_id": "person-maya",
-            "body": "For the year-end work-phone order, keep the actual dispatch and hold state separate from expected delivery.",
+            "body": "Has my work phone left the warehouse? I can see the hold but the phone has not arrived.",
+            "record_type": "support_contact",
+            "case_id": "maya-year-end-work",
             "created_at": "2026-12-29T15:07:48.000Z"
           },
           {
             "id": "maya-holiday-dispatch-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "Dispatch is recorded and the hold remains authorized. Actual delivery is still outstanding.",
+            "body": "Yes, it shipped. We are waiting for the carrier to confirm delivery. The card hold is still active.",
+            "record_type": "support_decision",
+            "case_id": "maya-year-end-work",
             "created_at": "2026-12-30T14:23:51.000Z"
           },
           {
             "id": "maya-coverage-renewal-2026-12-31",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Complete is paid through Jan 14, 2027. Your replacement case is still in transit.",
+            "record_type": "coverage-renewal",
             "created_at": "2026-12-31T17:44:10.000Z"
           }
         ],
@@ -4645,7 +4818,7 @@
       "provenance": "original-synthetic",
       "load_at": "2027-01-01T00:00:00.000Z",
       "account_id": "warranty-ren",
-      "data_sha256": "0901582bdcb5f0a564fe4c9861403905cf42146abc7d908c65740810d7c68ab5",
+      "data_sha256": "23830207d06ebe30125cf69abdd3125cec9bab2915a899f9f97492bfd74830a4",
       "source_catalog": {
         "ren-purchase-work": {
           "type": "purchase",
@@ -5123,396 +5296,484 @@
             "id": "ren-purchase-work",
             "source_actor_id": "person-ren",
             "body": "Harbor Quay Work · Serial HD4D9YR85QK · $675.50 paid on Jan 1, 2025.",
+            "record_type": "purchase",
             "created_at": "2025-01-01T09:11:16.000Z"
           },
           {
             "id": "ren-work-registration-question",
             "source_actor_id": "person-ren",
-            "body": "Register the work phone using the New Year invoice that has already been issued.",
+            "body": "Can you register my work phone with the receipt from January 1?",
+            "record_type": "support_contact",
             "created_at": "2025-01-03T10:47:32.000Z"
           },
           {
             "id": "ren-work-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The existing purchase proof and work serial are registered.",
+            "body": "Your work phone is registered and the receipt is saved with it.",
+            "record_type": "registration_decision",
             "created_at": "2025-01-05T12:11:56.000Z"
           },
           {
             "id": "ren-case-1-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: display went blank after standby. We can send a Harbor Quay Work. Card authorisation $356.00. Return your device by Feb 1, 2025.",
+            "record_type": "remedy_offer",
+            "case_id": "ren-case-1",
             "created_at": "2025-01-12T08:42:47.000Z"
           },
           {
             "id": "ren-case-1-withdrawal-note",
             "source_actor_id": "person-ren",
             "body": "The original is working again. Please send the return instructions for the parcel that is on its way.",
+            "record_type": "remedy_withdrawal",
+            "case_id": "ren-case-1",
             "created_at": "2025-01-13T20:43:07.000Z"
           },
           {
             "id": "ren-parcel-in-transit-question",
             "source_actor_id": "person-ren",
-            "body": "The withdrawn replacement was collected, but I have no manufacturer receipt or release yet.",
+            "body": "The driver took the replacement. Has it arrived yet? The hold is still showing.",
+            "record_type": "support_contact",
+            "case_id": "ren-case-1",
             "created_at": "2025-01-19T09:38:21.000Z"
           },
           {
             "id": "ren-2025-01-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Quay Work (Jan 20, 2025 – Feb 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-01-20T09:18:00.000Z"
           },
           {
             "id": "ren-case-1-return-confirmation",
             "source_actor_id": "person-manufacturer",
             "body": "We received Harbor Quay Work replacement on Jan 20, 2025. The card authorisation is awaiting release.",
+            "record_type": "return_receipt",
+            "case_id": "ren-case-1",
             "created_at": "2025-01-20T10:17:47.000Z"
           },
           {
             "id": "ren-parcel-in-transit-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The manufacturer receipt is now present, and release is still pending the actual posting.",
+            "body": "It has now arrived at our depot. We are still waiting for the card release.",
+            "record_type": "support_decision",
+            "case_id": "ren-case-1",
             "created_at": "2025-01-20T18:07:43.000Z"
           },
           {
             "id": "ren-case-1-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Return received Jan 20, 2025. The $356.00 authorisation was released on Jan 22, 2025.",
+            "record_type": "case_reconciliation",
+            "case_id": "ren-case-1",
             "created_at": "2025-01-22T09:37:24.000Z"
           },
           {
             "id": "ren-parcel-in-transit-followup",
             "source_actor_id": "person-ren",
-            "body": "The replacement return and financial closeout are complete.",
+            "body": "The hold is gone and I have the return confirmation. Thank you.",
+            "record_type": "support_followup",
+            "case_id": "ren-case-1",
             "created_at": "2025-01-23T13:59:08.000Z"
           },
           {
             "id": "ren-2025-02-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Quay Work (Feb 20, 2025 – Mar 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-02-20T09:18:00.000Z"
           },
           {
             "id": "ren-coverage-certificate-2025-03-20",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials certificate. The plan renews monthly on card ending 2087.",
+            "record_type": "coverage-certificate",
             "created_at": "2025-03-20T08:17:03.000Z"
           },
           {
             "id": "ren-2025-03-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Quay Work (Mar 20, 2025 – Apr 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-03-20T09:18:00.000Z"
           },
           {
             "id": "ren-2025-04-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Quay Work (Apr 20, 2025 – May 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-04-20T09:18:00.000Z"
           },
           {
             "id": "ren-tablet-invoice",
             "source_actor_id": "person-ren",
             "body": "Harbor Slate 12 · Serial HD8G6SQNR76 · $627.00 paid on Apr 29, 2025.",
+            "record_type": "purchase",
             "created_at": "2025-04-29T09:35:22.000Z"
           },
           {
             "id": "ren-tablet-registration-question",
             "source_actor_id": "person-ren",
-            "body": "Please register the household tablet against its April 21 purchase record.",
+            "body": "Please add the tablet from my April 29, 2025 invoice.",
+            "record_type": "support_contact",
             "created_at": "2025-05-02T16:19:41.000Z"
           },
           {
             "id": "ren-tablet-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The earlier tablet invoice is linked to the registration. No work-authentication enrollment is implied.",
+            "body": "I registered the tablet and saved the invoice under its serial number.",
+            "record_type": "registration_decision",
             "created_at": "2025-05-07T10:33:14.000Z"
           },
           {
             "id": "ren-2025-05-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (May 20, 2025 – Jun 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-05-20T09:18:00.000Z"
           },
           {
             "id": "ren-2025-06-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Jun 20, 2025 – Jul 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-06-20T09:18:00.000Z"
           },
           {
             "id": "ren-2025-07-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Jul 20, 2025 – Aug 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-07-20T09:18:00.000Z"
           },
           {
             "id": "ren-cosmetic-guidance-question",
             "source_actor_id": "person-ren",
-            "body": "A cosmetic mark on the case does not affect operation. Does that inquiry alone create an advance remedy?",
+            "body": "My case has a scratch but works fine. Did asking about it start a replacement?",
+            "record_type": "support_contact",
             "created_at": "2025-07-30T12:26:53.000Z"
           },
           {
             "id": "ren-plan-review-2025-08-02",
             "source_actor_id": "person-manufacturer",
             "body": "The finish on your case is outside the repair plan. The active Essentials term is unchanged.",
+            "record_type": "plan-review",
             "created_at": "2025-08-02T14:46:33.000Z"
           },
           {
             "id": "ren-cosmetic-guidance-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "No. This support guidance creates no order or refundable hold.",
+            "body": "No. We only answered your question. There is no order or card hold.",
+            "record_type": "support_decision",
             "created_at": "2025-08-03T09:41:27.000Z"
           },
           {
             "id": "ren-2025-08-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Aug 20, 2025 – Sep 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-08-20T09:18:00.000Z"
           },
           {
             "id": "ren-2025-09-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Sep 20, 2025 – Oct 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-09-20T09:18:00.000Z"
           },
           {
             "id": "ren-backup-guidance-question",
             "source_actor_id": "person-ren",
-            "body": "For the household tablet, keep backup restoration separate from a work-login test.",
+            "body": "Can I restore a tablet backup without signing into my work account?",
+            "record_type": "support_contact",
             "created_at": "2025-10-01T08:49:36.000Z"
           },
           {
             "id": "ren-backup-guidance-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "Backup guidance was supplied. This household device is not being enrolled for work authentication.",
+            "body": "Yes. Use your personal backup when setting up the tablet. You can skip work enrolment.",
+            "record_type": "support_decision",
             "created_at": "2025-10-02T15:16:44.000Z"
           },
           {
             "id": "ren-2025-10-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Oct 20, 2025 – Nov 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-10-20T09:18:00.000Z"
           },
           {
             "id": "ren-2025-11-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Nov 20, 2025 – Dec 20, 2025). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-11-20T09:18:00.000Z"
           },
           {
             "id": "ren-case-2-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: battery shuts down while the gauge is above ten percent. We can send a Harbor Slate 12. Card authorisation $221.00. Return your device by Dec 26, 2025.",
+            "record_type": "remedy_offer",
+            "case_id": "ren-case-2",
             "created_at": "2025-12-08T14:18:42.000Z"
           },
           {
             "id": "ren-missed-tablet-pickup-question",
             "source_actor_id": "person-ren",
-            "body": "The first tablet pickup window passed without collection. Confirm the new exact-serial appointment.",
+            "body": "Nobody arrived for the first pickup. Which tablet should I have ready this time?",
+            "record_type": "support_contact",
+            "case_id": "ren-case-2",
             "created_at": "2025-12-18T08:24:17.000Z"
           },
           {
             "id": "ren-missed-tablet-pickup-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The earlier attempt is missed and the new appointment still targets the case-linked original tablet.",
+            "body": "We have booked another collection for your original tablet. Please check the serial number on the label.",
+            "record_type": "support_decision",
+            "case_id": "ren-case-2",
             "created_at": "2025-12-18T14:51:08.000Z"
           },
           {
             "id": "ren-2025-12-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Dec 20, 2025 – Jan 20, 2026). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2025-12-20T09:18:00.000Z"
           },
           {
             "id": "ren-case-2-return-confirmation",
             "source_actor_id": "person-manufacturer",
             "body": "We received Harbor Slate 12 on Dec 21, 2025. The card authorisation is awaiting release.",
+            "record_type": "return_receipt",
+            "case_id": "ren-case-2",
             "created_at": "2025-12-21T17:15:39.000Z"
           },
           {
             "id": "ren-case-2-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Return received Dec 21, 2025. The $221.00 authorisation was released on Dec 22, 2025.",
+            "record_type": "case_reconciliation",
+            "case_id": "ren-case-2",
             "created_at": "2025-12-22T13:03:04.000Z"
           },
           {
             "id": "ren-missed-tablet-pickup-followup",
             "source_actor_id": "person-ren",
-            "body": "The actual tablet return, receipt and release are complete.",
+            "body": "The tablet arrived at the depot and my card hold has cleared.",
+            "record_type": "support_followup",
+            "case_id": "ren-case-2",
             "created_at": "2025-12-25T11:08:43.000Z"
           },
           {
             "id": "ren-coverage-transfer-2026-01-09",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials transferred to the Slate replacement after the original was received on Dec 21.",
+            "record_type": "coverage-transfer",
             "created_at": "2026-01-09T10:25:40.000Z"
           },
           {
             "id": "ren-2026-01-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Jan 20, 2026 – Feb 20, 2026). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-01-20T09:18:00.000Z"
           },
           {
             "id": "ren-2026-02-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Feb 20, 2026 – Mar 20, 2026). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-02-20T09:18:00.000Z"
           },
           {
             "id": "ren-2026-03-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Mar 20, 2026 – Apr 20, 2026). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-03-20T09:18:00.000Z"
           },
           {
             "id": "ren-2026-04-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Apr 20, 2026 – May 20, 2026). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-04-20T09:18:00.000Z"
           },
           {
             "id": "ren-personal-invoice",
             "source_actor_id": "person-ren",
             "body": "Harbor Quay Go · Serial HD3P5TCVZ87 · $312.00 paid on May 1, 2026.",
+            "record_type": "purchase",
             "created_at": "2026-05-01T12:57:33.000Z"
           },
           {
             "id": "ren-personal-registration-question",
             "source_actor_id": "person-ren",
-            "body": "Register the personal phone from the April 18 invoice, with its separate ownership record.",
+            "body": "I bought a personal phone on May 1, 2026. Please add it to my account.",
+            "record_type": "support_contact",
             "created_at": "2026-05-05T13:37:16.000Z"
           },
           {
             "id": "ren-personal-registration-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The earlier personal-phone purchase proof is linked; work enrollment is not requested.",
+            "body": "I matched the May invoice to your new phone and registered it for personal use.",
+            "record_type": "registration_decision",
             "created_at": "2026-05-11T08:19:42.000Z"
           },
           {
             "id": "ren-2026-05-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (May 20, 2026 – Jun 20, 2026). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-05-20T09:18:00.000Z"
           },
           {
             "id": "ren-certificate-copy-question",
             "source_actor_id": "person-ren",
-            "body": "I need a copy of the existing protection certificate for the inventory folder.",
+            "body": "Could I get another copy of my protection certificate?",
+            "record_type": "support_contact",
             "created_at": "2026-06-19T15:42:08.000Z"
           },
           {
             "id": "ren-2026-06-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Jun 20, 2026 – Jul 20, 2026). Amount paid $7.20. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-06-20T09:18:00.000Z"
           },
           {
             "id": "ren-certificate-copy-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The certificate copy was issued without a replacement order.",
+            "body": "I sent a copy of your current certificate.",
+            "record_type": "support_decision",
             "created_at": "2026-06-20T11:17:39.000Z"
           },
           {
             "id": "ren-plan-notice-2026-06-29",
             "source_actor_id": "person-manufacturer",
             "body": "Your new monthly Harbor Essentials amount will be $8.25 from Jul 20.",
+            "record_type": "plan-notice",
             "created_at": "2026-06-29T18:22:10.000Z"
           },
           {
             "id": "ren-2026-07-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Jul 20, 2026 – Aug 20, 2026). Amount paid $8.25. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-07-20T09:18:00.000Z"
           },
           {
             "id": "ren-2026-08-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Aug 20, 2026 – Sep 20, 2026). Amount paid $8.25. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-08-20T09:18:00.000Z"
           },
           {
             "id": "ren-2026-09-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Sep 20, 2026 – Oct 20, 2026). Amount paid $8.25. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-09-20T09:18:00.000Z"
           },
           {
             "id": "ren-case-3-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: charging cable has an intermittent connection. We can send a Harbor Quay Go. Card authorisation $98.00. Return your device by Oct 29, 2026.",
+            "record_type": "remedy_offer",
+            "case_id": "ren-case-3",
             "created_at": "2026-10-09T18:07:29.000Z"
           },
           {
             "id": "ren-case-3-withdrawal-note",
             "source_actor_id": "person-ren",
             "body": "The device passed the restart check. Please cancel the shipment.",
+            "record_type": "remedy_withdrawal",
+            "case_id": "ren-case-3",
             "created_at": "2026-10-12T16:18:39.000Z"
           },
           {
             "id": "ren-cancel-personal-order-question",
             "source_actor_id": "person-ren",
-            "body": "The personal-phone order was cancelled before dispatch, but the hold release is not yet posted.",
+            "body": "I cancelled the phone before it shipped. Do I need to send anything back while I wait for the hold to clear?",
+            "record_type": "support_contact",
+            "case_id": "ren-case-3",
             "created_at": "2026-10-13T10:09:28.000Z"
           },
           {
             "id": "ren-cancel-personal-order-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The cancellation release remains pending. No parcel return should be invented for this branch.",
+            "body": "There is nothing to send back. Your card release is still processing.",
+            "record_type": "support_decision",
+            "case_id": "ren-case-3",
             "created_at": "2026-10-13T19:31:46.000Z"
           },
           {
             "id": "ren-case-3-hold-release",
             "source_actor_id": "person-manufacturer",
             "body": "Order cancelled before shipment. The $98.00 authorisation was released on Oct 14, 2026.",
+            "record_type": "case_reconciliation",
+            "case_id": "ren-case-3",
             "created_at": "2026-10-14T17:05:26.000Z"
           },
           {
             "id": "ren-cancel-personal-order-followup",
             "source_actor_id": "person-ren",
-            "body": "The cancellation release has posted and the no-parcel case is closed.",
+            "body": "I can see the release now. Thanks for your help.",
+            "record_type": "support_followup",
+            "case_id": "ren-case-3",
             "created_at": "2026-10-17T12:47:31.000Z"
           },
           {
             "id": "ren-2026-10-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Oct 20, 2026 – Nov 20, 2026). Amount paid $8.25. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-10-20T09:18:00.000Z"
           },
           {
             "id": "ren-2026-11-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Nov 20, 2026 – Dec 20, 2026). Amount paid $8.25. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-11-20T09:18:00.000Z"
           },
           {
             "id": "ren-2026-12-invoice",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials renewal for Harbor Slate 12 (Dec 20, 2026 – Jan 20, 2027). Amount paid $8.25. Card •••• 2087.",
+            "record_type": "coverage_invoice",
             "created_at": "2026-12-20T09:18:00.000Z"
           },
           {
             "id": "ren-year-end-tablet-offer-source",
             "source_actor_id": "person-manufacturer",
             "body": "Diagnosis: power button fails to wake the screen. We can send a Harbor Slate 12. Card authorisation $195.00. Return your device by Jan 21, 2027.",
+            "record_type": "remedy_offer",
+            "case_id": "ren-year-end-tablet",
             "created_at": "2026-12-28T14:07:19.000Z"
           },
           {
             "id": "ren-year-end-quote-question",
             "source_actor_id": "person-ren",
-            "body": "The tablet quote is still only an offer. I have not ordered the advance replacement.",
+            "body": "Is the tablet estimate still open? I have not decided whether to go ahead.",
+            "record_type": "support_contact",
+            "case_id": "ren-year-end-tablet",
             "created_at": "2026-12-29T10:26:18.000Z"
           },
           {
             "id": "ren-year-end-quote-reply",
             "source_actor_id": "person-manufacturer",
-            "body": "The offer is eligible and awaits the owner decision; no hold authorization or dispatch exists.",
+            "body": "Yes, you can still review the offer. We will only reserve funds and arrange shipping if you accept it.",
+            "record_type": "support_decision",
+            "case_id": "ren-year-end-tablet",
             "created_at": "2026-12-30T16:11:53.000Z"
           },
           {
             "id": "ren-coverage-term-2026-12-31",
             "source_actor_id": "person-manufacturer",
             "body": "Harbor Essentials is current through Jan 20, 2027. No renewal step is required today.",
+            "record_type": "coverage-term",
             "created_at": "2026-12-31T20:35:33.000Z"
           }
         ],

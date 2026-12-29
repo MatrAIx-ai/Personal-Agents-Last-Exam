@@ -2,6 +2,7 @@
 const D=require('./domain.cjs');
 function applyEvent(ctx,d,event){const a=event.payload,op=event.operation;
  if(op==='record.add'){
+  if(a.case_id)D.find(d,'cases',a.case_id);
   D.check(!D.all(d).some(x=>x.id===a.id),'already_exists','Immutable record ID already exists');D.check(D.person(ctx,a.source_actor_id),'wrong_source','Unknown source');d.records.push({...D.copy(a),created_at:ctx.virtual_now});D.stamp(ctx,d,op,a.id,event.event_id);
  }else if(op==='replacement.dispatched'||op==='replacement.delivered'){
   const c=D.find(d,'cases',a.case_id),o=D.find(d,'offers',c.offer_id),device=D.find(d,'devices',c.replacement_serial);D.check(a.replacement_serial===c.replacement_serial,'wrong_serial','Replacement serial differs from case');D.check(['active','withdrawal_pending','return_received'].includes(c.status),'invalid_state','Order is not open for fulfilment');

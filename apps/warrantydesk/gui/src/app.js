@@ -1,10 +1,11 @@
+import {photos} from '/photos.js';
 import {el, metadata, tag} from '/shared/client.js';
 
 const date = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short'});
 const dollars = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
 const when = value => value ? date.format(new Date(value)) : 'Not recorded';
 const money = cents => dollars.format(cents / 100);
-const sections = new Map([['cases','Service requests'],['billing','Coverage & billing']]);
+const sections = new Map([['devices','My Devices'],['cases','Service requests'],['billing','Coverage & billing']]);
 const labels = {
   open:'Offer available', active:'In progress', withdrawal_pending:'Withdrawal requested',
   return_received:'Return received', closed:'Closed', withdrawn:'Withdrawn',
@@ -23,24 +24,6 @@ const messages = {
   ineligible:'This device has no eligible replacement offer.',
   settlement_pending:'The return and authorisation release are still pending.'
 };
-const style = new CSSStyleSheet();
-style.replaceSync(`
-  :root {--accent:#514084;--soft:#eee9fa;--muted:#5c5570;background:#eeebf4;color:#302842}
-  .sidebar {background:#ece7f4}
-  .brand h1 {font-size:19px;white-space:nowrap}
-  .brand-mark {flex:0 0 29px}
-  .sidebar nav button[aria-current=page] {background:#dbd1ef;color:#37265d}
-  .app-main,.detail {background:#f9f7fc}
-  .toolbar {background:#352750;color:#fff}
-  .toolbar button {color:#352750}
-  .query-result {background:white;border-color:#e3dcee}
-  .query-result h2 {margin:0 0 12px}
-  .query-result .actions,.query-result form {margin-top:14px}
-  .query-result li {padding:4px 0}
-  .case-actions {margin:16px 24px}
-  @media (max-width:640px) {.query-result {margin:14px}.metadata-line {grid-template-columns:100px minmax(0,1fr);gap:10px}}
-`);
-document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
 const app = document.querySelector('#app');
 const message = el('p',{id:'status',role:'status','aria-live':'polite'},'Connecting…');
 const heading = el('h2',{id:'page-title'});
@@ -53,7 +36,7 @@ app.append(el('div',{class:'app-shell'},
   el('aside',{class:'sidebar'},el('div',{class:'brand'},el('span',{class:'brand-mark','aria-hidden':'true'},'W'),
     el('h1',{},'WarrantyDesk')),nav),workspace),dialog);
 
-let csrf, current, selected, page = 'cases', busy = false;
+let csrf, current, selected, page = 'devices', busy = false;
 const retries = new Map();
 function button(text,callback,primary=false) {
   return el('button',{type:'button',class:primary?'primary':null,onclick:callback},text);
@@ -96,12 +79,20 @@ const sameVersion=(a,b)=>a.epoch===b.epoch&&a.revision===b.revision;
 async function refresh() {
   for(let attempt=0;attempt<3;attempt++) {
     const account=await call('workspace.get');
-    if (!account.value.cases.some(entry=>entry.id===selected)) selected=null;
+    const address = new URL(location.href);
+    page = address.pathname.slice(1) || 'devices';
+    selected = address.searchParams.get('id');
+    if (page==='cases' && selected && !account.value.cases.some(entry=>entry.id===selected)) page='missing';
     const reads=selected&&page==='cases'?
       {detail:['case.get',{id:selected}],pickups:['pickups.list'],checks:['requests.list'],slots:['pickup.options',{case_id:selected}]}:
-      page==='billing'?{records:['records.list']}:{};
+      {};
+    reads.records=['records.list'];
+    if(page==='options' || page==='device') {
+      for(const item of account.value.cases.filter(c=>c.old_serial===selected)) reads['case:'+item.id]=['case.get',{id:item.id}];
+    }
     const all=await Promise.all(Object.entries(reads).map(async ([key,args])=>[key,await call(...args)]));
     if (all.some(([,response])=>!sameVersion(account.version,response.version))) continue;
+    if(address.href!==location.href)continue;
     current={account:account.value,version:account.version,...Object.fromEntries(all.map(([key,result])=>
       [key,result.value.items??result.value]))};
     render();
@@ -130,16 +121,59 @@ const links=(...items)=>el('div',{class:'actions'},...items);
 const label=value=>labels[value]??'Recorded';
 const device=serial=>current.account.devices.find(item=>item.id===serial)?.label??'Device';
 const requestNumber=c=>'WD-'+String(current.account.cases.findIndex(entry=>entry.id===c.id)+1).padStart(3,'0');
-function openCase(id) {
-  selected=id;
+function go(target,id) {
+  history.pushState(null,'','/'+target+(id?'?id='+encodeURIComponent(id):''));
+  window.scrollTo(0,0);
   return refresh();
+}
+window.addEventListener('popstate',()=>{
+  if(dialog.open)dialog.close();
+  if(!busy)run(refresh);
+});
+function openCase(id) {return go('cases',id);}
+function photo(item) {
+  const key=item.label.replace(/^Harbor /,'').replace(/ replacement$/,'');
+  const image=photos[key] ?? photos[/tablet/i.test(key)?'Slate 10':/reader/i.test(key)?'Paper 8':
+    /replacement/i.test(key)?'Quay Mini':'Quay 6 Pro'];
+  return el('figure',{},el('img',{src:image.src,alt:item.label,width:180,height:125}),
+    el('figcaption',{},el('a',{href:image.source,target:'_blank',rel:'noreferrer'},image.credit),
+      ' · ',el('a',{href:image.license,target:'_blank',rel:'noreferrer'},'Licence')));
+}
+const picture=serial=>photo(current.account.devices.find(d=>d.id===serial));
+function devices() {
+  return [el('div',{class:'grid'},current.account.devices.map(d=>
+    el('article',{},photo(d),button(d.label,()=>run(()=>go('device',d.id))),el('small',{},d.id))))];
+}
+function coverage() {
+  const item=current.account.devices.find(d=>d.id===selected);
+  if(!item)return [empty('Device not found.')];
+  const cases=current.account.cases.filter(c=>c.old_serial===selected).reverse();
+  const last=cases[0];
+  const intro=el('header',{class:'device'},photo(item),el('h2',{},item.label),el('p',{},'Serial number · '+item.id));
+  if(page==='device')return [intro,card('Device Coverage',
+    el('h3',{},last?(last.eligible?'Eligible at last inspection':'Advance replacement excluded at last inspection'):'No inspection recorded'),
+    last?el('p',{},when(last.created_at)+' · '+label(last.status)):null,
+    button('Coverage & billing documents',()=>run(()=>go('billing')))),
+    card('Need help for this device?',button('Request a Repair',()=>run(()=>go('service',selected)),true))];
+  if(page==='service')return [intro,card('Select a service',
+    el('p',{},'Review advance replacement, your return deadline and the amount reserved on your card.'),
+    button('Advance replacement',()=>run(()=>go('options',selected)),true)),
+    card('Previous service',button('Service requests for all devices',()=>run(()=>openCase(null))))];
+  return [intro,el('div',{class:'options'},cases.map(c=>{
+    const {offer}=current['case:'+c.id];
+    return card('Advance replacement',tag(c.eligible?label(c.status):'Not eligible'),
+      el('p',{},'Inspection · '+when(c.created_at)),
+      el('h3',{},c.eligible?money(offer.hold_amount_cents)+' refundable hold':'No hold'),
+      el('p',{},c.eligible?'Return due '+when(offer.return_due_at):'See the inspection decision for details.'),
+      button(c.status==='open'&&c.eligible?'Review service option':'View request',()=>run(()=>openCase(c.id)),true));
+  })),cases.length?null:empty('No estimate has been issued for this serial number.')];
 }
 function caseList() {
   const items=current.account.cases.slice().reverse();
   const inProgress=items.some(entry=>entry.eligible&&!['closed','withdrawn'].includes(entry.status));
   return [
     inProgress?null:empty('No request in progress.'),
-    ...items.map(entry=>card(device(entry.old_serial),
+    ...items.map(entry=>card(device(entry.old_serial),picture(entry.old_serial),
       metadata('Request',requestNumber(entry)),metadata('Opened',when(entry.created_at)),
       tag(entry.eligible?label(entry.status):'Not eligible'),
       button('View request',()=>run(()=>openCase(entry.id)),true)))
@@ -151,7 +185,7 @@ async function quoteDialog(operation,detail) {
   dialog.replaceChildren(el('h2',{id:'dialog-title'},accepting?'Review replacement offer':'Review withdrawal'),
     metadata('Authorisation',money(q.hold_amount_cents)),
     q.return_serial?metadata('Device to return',device(q.return_serial)):el('p',{},'Nothing needs to be sent back if dispatch is cancelled.'),
-    q.return_serial?metadata('Return by',when(q.return_due_at)):null,
+    ...(q.return_serial?[metadata('Return by',when(q.return_due_at))]:[]),
     el('p',{},accepting?'The amount is held until the service provider posts a release. A late return can delay settlement.':
       'The existing authorisation stays open until the provider posts the release.'),
     el('p',{role:'alert',class:'form-error'}),
@@ -203,9 +237,23 @@ function preparation(c,checks) {
     el('li',{},performed?'Erasure confirmation recorded.':'Erase the device and record confirmation before handing it over.')),
     pending?action('Cancel erasure confirmation','verification.cancel',{id:pending.id},'Erasure request cancelled.'):null,
     !pending&&!performed?action('Request erasure confirmation','verification.request',
-      {case_id:c.id,device_serial:target,kind:'erasure'},'Erasure confirmation requested. No erasure has been recorded.'):null,
-    el('ul',{},checks.map(item=>el('li',{},label(item.selector.kind)+' · '+
-      (item.status==='performed'?(item.reply?.result?.success?'Confirmed':'Check failed'):label(item.status))))));
+      {case_id:c.id,device_serial:target,kind:'erasure'},'Erasure confirmation requested. No erasure has been recorded.'):null);
+}
+function checkList(checks) {
+  return card('Device checks',checks.length?el('ul',{},checks.map(item=>{
+    const {kind,device_serial:serial}=item.selector;
+    const result=item.reply?.result;
+    const status=item.status!=='performed'?label(item.status):
+      result?.used_old_device?'Dependent · used old device':result?.success?'Confirmed':'Check failed';
+    return el('li',{},label(kind)+' · '+device(serial)+' · '+serial+' · '+status);
+  })):empty('No checks recorded.'));
+}
+function messagesFor(c) {
+  const records=current.records.filter(r=>r.case_id===c.id);
+  const decision=records.find(r=>['remedy_offer','eligibility_decision'].includes(r.record_type));
+  return [card('Inspection decision',el('p',{},decision?.body??'No inspection notes supplied.')),
+    ...records.filter(r=>r!==decision).map(r=>el('article',{},el('strong',{},
+      r.source_actor_id===current.account.owner_person_id?'You':'Service team'),el('time',{},when(r.created_at)),el('p',{},r.body)))];
 }
 function caseDetail() {
   const details=current.detail,c=details.item,eligible=details.offer.eligible;
@@ -215,7 +263,7 @@ function caseDetail() {
     !pickups.some(p=>p.effective_status==='collected'&&p.selector.return_mode===c.return_mode);
   return [
     el('div',{class:'case-actions'},button('All service requests',()=>run(()=>openCase(null)))),
-    card(device(c.old_serial),tag(eligible?label(c.status):'Not eligible'),
+    card(device(c.old_serial),picture(c.old_serial),tag(eligible?label(c.status):'Not eligible'),
       metadata('Request',requestNumber(c)),metadata('Serial number',c.old_serial),
       eligible&&c.replacement_serial!==c.old_serial?metadata('Replacement model',device(c.replacement_serial)):null,
       eligible?metadata('Delivery',label(c.fulfilment)):el('p',{},'This service request ended with a coverage decision. No replacement, hold or return is due.'),
@@ -223,6 +271,7 @@ function caseDetail() {
         c.status==='active'?button('Review withdrawal',()=>run(()=>quoteDialog('withdraw',details))):null,
         c.hold_status==='released'&&['withdrawal_pending','return_received'].includes(c.status)?
           action('Close request','case.close',{id:c.id},'Service request closed.'):null)),
+    ...messagesFor(c),checkList(checks),
     card('Service timeline',timeline(c,details.receipts,pickups)),
     eligible?card('Payment authorisation',metadata('Offer amount',money(details.offer.hold_amount_cents)),
       metadata('Current amount held',money(c.held_cents)),metadata('Status',label(c.hold_status)),
@@ -233,26 +282,30 @@ function caseDetail() {
   ];
 }
 function billing() {
-  const docs=(current.records??[]).filter(record=>/invoice|billing|coverage|certificate|plan/i.test(record.id)).slice().reverse();
-  return [
-    card('Registered equipment',el('ul',{},current.account.devices.filter(item=>current.account.cases.some(c=>c.old_serial===item.id))
-      .map(item=>el('li',{},item.label+' · '+item.id)))),
-    ...docs.map(record=>card(/invoice/.test(record.id)?'Invoice':'Coverage document',
-      metadata('Date',when(record.created_at)),el('p',{},record.body))),
-    docs.length?null:empty('No billing or coverage documents are recorded.')
-  ];
+  const categories=new Map([
+    ['purchase','Purchase receipt'],['coverage_invoice','Invoice'],['coverage-certificate','Coverage certificate'],
+    ['coverage-certificate-copy','Certificate copy'],['billing-reminder','Reminder'],['billing-retry','Payment retry'],
+    ['billing-declined','Payment declined'],['coverage-renewal','Renewal'],['coverage-term','Term'],
+    ['coverage-transfer','Transfer'],['plan-notice','Plan notice'],['plan-review','Plan review'],['plan-change','Plan change']
+  ]);
+  const docs=current.records.filter(r=>categories.has(r.record_type)).reverse();
+  return [card('Registered equipment',...devices()),
+    ...docs.map(r=>card(categories.get(r.record_type),el('time',{},when(r.created_at)),el('p',{},r.body))),
+    docs.length?null:empty('No billing or coverage documents are recorded.')];
 }
 function render() {
-  heading.textContent=sections.get(page);
+  const pages=new Map([['billing',billing],['devices',devices],['device',coverage],['service',coverage],
+    ['options',coverage],['cases',current.detail?caseDetail:caseList]]);
+  heading.textContent=sections.get(page)??({device:'Device details',service:'Get Support',options:'Service options'})[page]??'Page not found';
   nav.replaceChildren(...Array.from(sections,([key,title])=>el('button',{type:'button',
-    'aria-current':key===page?'page':null,onclick:()=>run(async()=>{page=key;selected=null;await refresh();})},title)));
-  const content=page==='billing'?billing():current.detail?caseDetail():caseList();
-  panel.replaceChildren(...content.filter(item=>item!==null));
+    'aria-current':key===page?'page':null,onclick:()=>run(()=>go(key))},title)));
+  const content=pages.has(page)?pages.get(page)():[button('Back to devices',()=>run(()=>go('devices')))];
+  panel.replaceChildren(...content.filter(item=>item!=null));
   if(busy)setBusy(true);
 }
 await run(async()=>{
   const token=new URLSearchParams(location.hash.slice(1)).get('access');
   csrf=(await request('/session',token?{token}:undefined)).csrf;
-  if(token)history.replaceState(null,'',location.pathname);
+  if(token)history.replaceState(null,'',location.pathname+location.search);
   await refresh();
 });

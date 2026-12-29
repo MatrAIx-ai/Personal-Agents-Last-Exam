@@ -48,7 +48,7 @@ function addCases(t, p, owner) {
    h.note(plan.id+'-offer-source',manufacturer,eligible?'remedy_offer':'eligibility_decision',
     eligible ? 'Diagnosis: '+plan.fault+'. We can send a '+plan.model+
       '. Card authorisation '+usd(plan.hold)+'. Return your device by '+date(due)+'.' :
-     'Inspection: '+plan.fault+'. This finding does not qualify for advance replacement. Your device stays with you.');
+     'Inspection: '+plan.fault+'. This finding does not qualify for advance replacement. Your device stays with you.',plan.id);
   });
   function remedy(h, action) {
    const {quote} = h.call('remedy.preview',{case_id:plan.id,action});
@@ -65,7 +65,7 @@ function addCases(t, p, owner) {
    remedy(h,'withdraw');
    h.note(plan.id+'-withdrawal-note',owner,'remedy_withdrawal',afterShipment ?
     'The original is working again. Please send the return instructions for the parcel that is on its way.' :
-    'The device passed the restart check. Please cancel the shipment.');
+    'The device passed the restart check. Please cancel the shipment.',plan.id);
   });
   for (const [kind,side,start,finish,outcome] of plan.checks ?? []) {
    let check;
@@ -91,14 +91,14 @@ function addCases(t, p, owner) {
   if (plan.receive) t.at(plan.receive,h=>{
    h.event('return.received',{selector:collected.selector,source_actor_id:manufacturer});
    h.note(plan.id+'-return-confirmation',manufacturer,'return_receipt',
-    'We received '+known.get(target)+' on '+date(h.now)+'. The card authorisation is awaiting release.');
+    'We received '+known.get(target)+' on '+date(h.now)+'. The card authorisation is awaiting release.',plan.id);
   });
   if (plan.release) t.at(plan.release,h=>{
    const reason=plan.ship?{return_mode:returnMode,device_serial:target}:{reason:'cancelled_before_dispatch'};
    h.event('hold.released',{case_id:plan.id,source_actor_id:manufacturer,...reason});
    h.note(plan.id+'-hold-release',manufacturer,'case_reconciliation',
     (plan.receive?'Return received '+date(plan.receive)+'. ':'Order cancelled before shipment. ')+
-    'The '+usd(plan.hold)+' authorisation was released on '+date(h.now)+'.');
+    'The '+usd(plan.hold)+' authorisation was released on '+date(h.now)+'.',plan.id);
   });
   if (plan.close) t.at(plan.close,h=>h.call('case.close',{id:plan.id}));
  }
@@ -156,7 +156,7 @@ const seeds=Object.entries(plans).map(([key,p])=>{
   C.assert.ok(ok,item.id+' source statement has no matching account fact: '+condition);return evidence;
  }
  for(const item of support[key]){
-  const emit=(h,suffix,type,body,condition)=>{const proof=trigger(h,condition,item);h.note(item.id+'-'+suffix,suffix==='reply'?'person-manufacturer':owner,type,body);h.sources[item.id+'-'+suffix].trigger_evidence={...proof,checked_at:h.now};};
+  const emit=(h,suffix,type,body,condition)=>{const proof=trigger(h,condition,item);h.note(item.id+'-'+suffix,suffix==='reply'?'person-manufacturer':owner,type,body,item.case_id);h.sources[item.id+'-'+suffix].trigger_evidence={...proof,checked_at:h.now};};
   t.at(item.question_at,h=>emit(h,'question','support_contact',item.question,item.condition));
   t.at(item.reply_at,h=>emit(h,'reply',item.condition==='purchase'?'registration_decision':'support_decision',item.reply,item.reply_condition||item.condition));
   if(item.follow_at)t.at(item.follow_at,h=>emit(h,'followup','support_followup',item.follow_text,item.follow_condition));

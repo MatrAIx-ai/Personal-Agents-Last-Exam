@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const {chromium, expect} = require('playwright/test');
+const {chromium, expect: baseExpect} = require('playwright/test');
+const expect = baseExpect.configure({timeout:20000});
 const root = path.resolve(__dirname, '../../..');
 const app = path.join(root, 'apps/warrantydesk');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
@@ -35,12 +36,17 @@ async function main() {
     const snap = () => infra.call('env.snapshot');
     const read = async () => (await snap()).snapshot.data;
     const capture = async (name, observation) => {
+      await expect(page.locator('main')).toHaveAttribute('aria-busy','false',{timeout:15000});
+      await page.locator('img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
       const state = await snap();
       await page.screenshot({path:path.join(out,name+'.png'),fullPage:true});
       files.push({file:name+'.png',observation,version:state.version,time:state.snapshot.virtual_now});
     };
     const button = text => page.getByRole('button',{name:text,exact:true});
-    const nav = text => page.getByRole('navigation').getByRole('button',{name:text,exact:true}).click();
+    const nav = async text => {
+      await page.getByRole('navigation').getByRole('button',{name:text,exact:true}).click();
+      await expect(page.locator('#page-title')).toHaveText(text,{timeout:15000});
+    };
     const visible = text => expect(page.getByText(text,{exact:false}).first()).toBeVisible();
     const status = text => expect(page.getByRole('status')).toContainText(text);
     const slot = value => page.getByRole('combobox',{name:'Pickup window'}).selectOption(value);
@@ -61,6 +67,7 @@ async function main() {
     }
 
     await page.goto(host.accessUrl);
+    await nav('Service requests');
     await button('View request').click();
     await visible('Offer available');
     await capture('01-request','Service request and current eligibility.');
@@ -73,7 +80,6 @@ async function main() {
     assert.equal((await read()).postings.at(-1).kind,'authorization');
     await capture('03-accepted','Accepted order and actual authorisation read back from Core.');
     await page.reload();
-    await button('View request').click();
     await visible('In progress');
     await button('Review withdrawal').click();
     await expect(page.getByRole('dialog')).toContainText('Nothing needs to be sent back');
@@ -119,6 +125,18 @@ async function main() {
       source_actor_id:'person-courier'},'2027-02-23T10:13:11-06:00');
     await button('Refresh').click();
     await visible('Replacement delivered');
+    const agent=new Client('warrantydesk','agent',run,stateDir,'device-checks',{registry:registry.registry});
+    await agent.initialize();
+    try {
+      const result=await agent.call('warrantydesk.verification.request',{case_id:'case-1',
+        device_serial:'NEW-42',kind:'independent_work_login',expected_version:(await snap()).version,request_id:'check-work'});
+      assert.equal(result.status,'committed');
+      const q=result.value.item;
+      await event('verification.reply',{selector:q.selector,source_actor_id:q.source_actor_id,
+        status:'performed',result:{success:true,used_old_device:true}});
+      await button('Refresh').click();
+      await visible('NEW-42 · Dependent · used old device');
+    } finally { await agent.close(); }
     await capture('08-delivered','Shipping and actual replacement delivery are distinct timeline entries.');
     await slot('slot-25');
     await button('Book pickup').click();
