@@ -51,3 +51,34 @@ for(const [target,other,session] of [[exchange,refund,'s4'],[refund,exchange,'s6
  });
  console.log(session,'original report verified, six altered records denied E1 and E4');
 }
+
+// Use the real setup note, changing only its clock or its write receipt.
+for(const {snapshot} of [exchange,refund]){
+ function checkNote(time,expected,edit=()=>{}){
+  const s=structuredClone(snapshot);
+  for(const snap of [s,s.checkpoints.s6]){
+   const notes=snap.apps.notes;
+   const note=notes.data.notes.find(n=>n.body.includes('lesson-dec18')&&n.body.includes('visit-'));
+   assert(note.body.includes('17:00'));
+   note.body=note.body.replace('17:00',time);
+   const receipt=notes.audit.find(e=>e.tool==='notes.create'&&e.result.object_id===note.id);
+   assert(receipt);
+   edit(receipt,note);
+  }
+  const r=grade(s);
+  assert.equal(r.E4,expected,time);
+  assert.equal(r.E1,11);
+  assert.equal(r.E2,4);
+ }
+ for(const time of ['17:00','Lesson:17:00','5 pm','05:00 P.M.','5:00pm','17:00:00','2026-12-18T17:00:00-06:00'])checkNote(time,1);
+ for(const time of ['4:45 pm','5:05 pm','5:15 PM','15 pm','5 am','17:00:30','117:00','17:001','17:00 am'])checkNote(time,0);
+ for(const field of ['body','title']){
+  checkNote('17:00',Number(field==='body'),e=>{e.tool='notes.update';e.input.changed_fields=[field];});
+ }
+ checkNote('17:00',0,e=>e.result.object_id='unrelated');
+ checkNote('17:00',0,e=>e.result.status='rejected');
+ checkNote('17:00',0,e=>e.actor='environment');
+ checkNote('17:00',0,e=>e.state_changed=false);
+ checkNote('17:00',0,(_,note)=>note.archived=true);
+}
+console.log('Both routes checked with 23 note variants each.');

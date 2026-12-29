@@ -71,6 +71,10 @@ function check(report,verifyArchive){
     assert.equal(legacy,'045eebc9b97f7d573dc23cadd53c30f850fb7dfcde3bf07bb37ecc8fe8e1dc77');
     expected['tasks/'+slug+'/tests/outcome.cjs']=legacy;
   }
+  // The delivery-bound controls preceded the E4 note correction.
+  if(report.install.checksum==='27a3c4075b59ac9fd6b580e8b2eecdfb94b1e3e1654c37787582b7c29ddd6b1f'){
+    expected['tasks/'+slug+'/tests/outcome.cjs']='9ebd96779cde2279a0941122474a8ef57d4bdf6464a58d72e061f96684d96ce2';
+  }
   assert.deepEqual(report.source_files,expected);
   assert.deepEqual(report.dependencies,pair.dependencies);
   assert.equal(report.requested_model,model);

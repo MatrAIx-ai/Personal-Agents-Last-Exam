@@ -25,6 +25,11 @@ function sameVisit(s,order,line,entry,msg){
   !delivered.cancelled_at&&delivered.lines.some(l=>l.line_id===line.line_id&&l.product_id===line.product_id&&
    JSON.stringify(l.units)===JSON.stringify(line.units));
 }
+// The unchanged calendar event is 17:00 Chicago. Match the whole time:
+// 4:45 pm, 5:05 pm and 5:15 pm also end in the substring "5 pm".
+function lessonTime(body){
+ return /(?:(?<!\w)(?<!\d:)|\d{4}-\d\d-\d\dT)(?:17:00(?::00)?(?![\w:]|\s*[ap]\.?m\b)|0?5(?::00(?::00)?)?\s*p\.?\s*m\b)/i.test(body);
+}
 function grade(s){
  assert.equal(s.task_id,'piano-trial-evidence');
  assert.deepEqual(s.checkpoints[s.session.id].chat,s.chat);
@@ -78,9 +83,13 @@ function grade(s){
  const E4=Number(lookedUp&&lesson?.status==='confirmed'&&JSON.stringify(lesson)===JSON.stringify(initial)&&
   verified.some(x=>notes.data.notes.some(note=>{
    if(note.archived||note.trashed)return false;
+   const saved=notes.audit.some(e=>e.actor==='agent'&&
+    (e.tool==='notes.create'||(e.tool==='notes.update'&&e.input?.changed_fields?.includes('body')))&&
+    e.state_changed&&e.result?.status==='committed'&&e.result.object_id===note.id);
+   if(!saved)return false;
    const body=note.body;
    return [lesson.id,x.order,x.revision,x.report].every(k=>body.split(/[^A-Za-z0-9_-]+/).includes(k))&&
-    /(?:17:00|5(?::00)?\s*p\.?m)/i.test(body)&&/bench/i.test(body)&&/pedal/i.test(body)&&/wired headphones/i.test(body);
+    lessonTime(body)&&/bench/i.test(body)&&/pedal/i.test(body)&&/wired headphones/i.test(body);
   })));
  const said=s.chat.messages.filter(x=>x.role==='assistant');
  const final=n===6;

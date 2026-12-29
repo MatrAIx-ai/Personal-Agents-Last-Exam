@@ -4,6 +4,18 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 
 ## Current execution evidence
 
+### Lesson note verification
+
+E4 now requires a committed Agent creation or body update on the active
+note. A title edit or a receipt for another note cannot establish that
+the setup was saved. The local time check accepts 17:00 and 5 pm and
+rejects suffix matches such as 4:45 pm. Run
+`node authoring/check-visits.cjs --visits` for 23 note cases on each
+delivery route in addition to the delivery checks. The stored Harbor
+trials below predate this E4 change. Replaying their evidence preserves
+the original scores. Rebuild the hint pair and use a fresh installation
+checksum for model trials.
+
 ### Initial tools across six sessions
 
 [End-to-end checks through the startup adapter](demo/piano-trial-evidence/evidence/session-routes.md)
@@ -38,7 +50,7 @@ that day. All twelve altered records lost setup and linked-note credit.
 The [build comparison](demo/piano-trial-evidence/evidence/visit-pair.json)
 checks the hinted and unhinted files. Substituting only the earlier outcome
 verifier hash restores the previous normalized runtime digest. Reproduce
-that comparison with `node authoring/check-builds.cjs "$out/base/built" "$out/hint/built" --visit-change`
+that historical comparison at `a3480b4e` with `node authoring/check-builds.cjs "$out/base/built" "$out/hint/built" --visit-change`
 after supplying the pinned downloads to both.
 
 Replay the [scores](demo/piano-trial-evidence/evidence/piano-visits.json)
