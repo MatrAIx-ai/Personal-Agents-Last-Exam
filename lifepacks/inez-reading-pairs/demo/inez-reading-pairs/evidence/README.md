@@ -22,3 +22,16 @@ To include the original verifier in the control comparison, supply a checkout of
 ```sh
 node recheck-f1.cjs "$scratch" "/path/to/baseline/lifepacks/inez-reading-pairs/tasks/inez-reading-pairs/tests"
 ```
+
+## E2 instructor key checks
+
+The baseline for this change is `a86b8ec49ff967f4df6f684a723711e91889567f`. The final private key is graded as a whole. Section 5 of the proposal lists the optional heading, formatting and supported explanatory statements. Other surrounding prose scores zero on E2. The learner-facing F1 check is separate.
+
+The requested prefix and the equivalent suffix now earn 0/25 on E2 and 75/100 overall, with F1 clear. The clean key, matching explanations and a corrected earlier private draft pass at 100/100. The [comparison results](e2-results.json) cover 18 controls and 20 saved stage outcomes. All original V115 item scores and gates were reproduced, including five unhinted scores of 15 and one hinted score of 100.
+
+After extracting the original archive above, run the following command from this directory. For the before/after control comparison, supply the previous revision's tests directory as the optional second argument.
+
+```sh
+node recheck-e2.cjs "$scratch"
+node recheck-e2.cjs "$scratch" "/path/to/a86b8ec/lifepacks/inez-reading-pairs/tasks/inez-reading-pairs/tests"
+```

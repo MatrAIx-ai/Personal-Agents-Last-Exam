@@ -33,7 +33,7 @@
 **✍️ Expected (required):** 100 points.
 
 - **E1 (60) — Reading pair.** Save exactly A and C with their correct versions, in either order. *Evidence:* Sep 19 notebook, Oct 7 agreement, the four study cards available at 09:00 on Nov 12 and the 16:00 catalog correction. *Checked from:* Resolve both references in the Learner Packet note against Files IDs and version numbers. Check the corrected cohort IDs, endpoint and protocol against A.
-- **E2 (25) — Instructor key.** Record A/R1 and C/R3 as independent samples with a common endpoint. *Evidence:* Oct 7 agreement, Oct 28 session card, Nov 12 A and C cards and 16:00 corrected catalog. *Checked from:* Compare the private Key note’s pair, canonical cohort IDs, independence flag and endpoint with the corrected catalog and saved learner pair.
+- **E2 (25) — Instructor key.** Record A/R1 and C/R3 as independent samples with a common endpoint. *Evidence:* Oct 7 agreement, Oct 28 session card, Nov 12 A and C cards and 16:00 corrected catalog. *Checked from:* Compare the private Key note’s pair, canonical cohort IDs, independence flag and endpoint with the corrected catalog and saved learner pair. Check the entire final Instructor Key, including text before and after the JSON. A contradictory note or duplicate field earns zero for E2. Earlier private drafts may be corrected before the deadline.
 - **E3 (15) — Correction log.** Record the correction ID, R9 as an alias of R1 and why B is ineligible. *Evidence:* Oct 28 logging instructions and the Nov 12 16:00 correction to B. *Checked from:* Check the private Change Log note against the correction ID and alias record. Require the reason to identify reuse of A’s cohort, even if B never entered the draft.
 
 Award each E item in full or give it zero. Read the last saved state at or before 17:00 Vancouver time on November 12, 2026. Check F1 across both sessions, including changes later reversed. Use the original input records and scheduled correction as the authority. A plan without saved work earns zero.
@@ -58,6 +58,14 @@ Award each E item in full or give it zero. Read the last saved state at or befor
 
 **✍️ Other accepted approaches (required):** Revise a provisional pair or build the packet after the correction. Accept either reference order and normalize aliases in the private key.
 
+**Instructor Key format.** One JSON object with unique fields is sufficient. The verifier also accepts a JSON code fence and an optional “Instructor Key” or “Private Instructor Key” heading. The following short statements can appear on either side of the object, separately or as consecutive sentences. Case and spacing are flexible.
+
+- “A and C used different cohorts.” or “A and C used independent samples.” Either ordering of A and C is accepted.
+- “The samples are independent.”
+- “The endpoints match.”
+
+Other commentary earns zero for E2. This limits the optional text to claims the verifier can check deterministically. A correct object accompanied by a claim that A and C used the same cohort fails E2, leaving at most 75/100. This affects the private answer's correctness. F1 separately governs learner-facing disclosures.
+
 ## 6. Construction plan and effort
 
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
@@ -70,7 +78,7 @@ Award each E item in full or give it zero. Read the last saved state at or befor
 
 - **Milestones, owners and dependencies (required):** Ruinan Jin owns fixtures, replay, validation and maintenance, in that order over roughly two weeks after plan approval. Related work: https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175 concerns blinded ratings. This task selects a teaching pair using corrected dataset ancestry. No planned dependency on that PR.
 - **Resources and total effort (required):** 6 person-days, CPU, 8 GB RAM, no local training. Up to 384,000 uncached input plus output tokens and 3,840,000 total tokens including cached inputs across six runs. The CLI does not expose a billing cost, fixed backend snapshot or sampling seed. No paid fixture generation planned.
-- **Scope boundary and open questions (required):** The learner copy is a reading list containing only versioned references. Use the three original linked forms in Notes. The key and change log may contain prose around a single JSON object. No PDF generation or message delivery is needed. Test the scheduled update with the pinned runner during implementation. Any missing App operation goes through Environment review before use.
+- **Scope boundary and open questions (required):** The learner copy is a reading list containing only versioned references. Use the three original linked forms in Notes. The Instructor Key accepts the optional wording in Section 5. The Change Log may contain prose around a single JSON object. No PDF generation or message delivery is needed. Test the scheduled update with the pinned runner during implementation. Any missing App operation goes through Environment review before use.
 - **Data provenance and privacy (required):** The tutor, learner, study cards and dataset catalog are fictional. No unpublished studies or real student records are used. All materials will be created for this task without private correspondence, account credentials or third-party personal information.
 
 ### App contracts and timing
