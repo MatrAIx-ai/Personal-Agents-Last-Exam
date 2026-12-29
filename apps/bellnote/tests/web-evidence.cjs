@@ -489,6 +489,7 @@ function core(m) {
   }
   const w5 = m.frames.filter(x => x.file.startsWith('w5-'));
   L.push('### Signature integrity (W5): the current signature holds', '',
+    'The same sequence at both widths, 1280×900 and 390×844, with a screenshot, the visible result and the MCP state per step (the authorised guardian signs; the stale page and the unauthorised guardians are refused; the signature is the same after Refresh and a reload): [signing/README.md](signing/README.md) (`npm run web:signing`).', '',
     'Maya signs the aquarium form on version 2 in one tab (frames w2-03 and w2-04 above). A second tab of the same session, opened before that and not refreshed, is then used to sign again, and the same overwrite is tried through the public interfaces: an Agent MCP client and Infra events for the other guardians. Every attempt is refused and the signature read back over MCP is identical (signer, state, form version, answers, time, payment and history) after each one and after a reload.', '');
   w5.forEach((fr, i) => L.push((i + 1) + '. [' + fr.file + '](' + fr.file + '): ' + fr.action + '. Shown: ' + fr.observed.replace(/\|/g, '·')));
   L.push('', '| Who, through what | Attempt | Result | Signature unchanged | Version after |', '| --- | --- | --- | --- | --- |',

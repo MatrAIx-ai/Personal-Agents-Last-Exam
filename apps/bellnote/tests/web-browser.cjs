@@ -649,8 +649,8 @@ async function run() {
       }
       if (name === 'lunch') {
         const bar = await phone.evaluate(() => ({toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, brandTop: document.querySelector('.brand').getBoundingClientRect().top,
-          detailTop: document.querySelector('.detail').getBoundingClientRect().top, title: document.querySelector('.bn-title')?.innerText.trim(), boxed: [...document.querySelectorAll('.detail .bn-card, .detail .bn-account')].filter(e => getComputedStyle(e).borderLeftStyle !== 'none' && parseFloat(getComputedStyle(e).borderLeftWidth) > 0).length}));
-        check('390px: menu, brand and Refresh share one compact bar, the page title stands under it, and sections are divided rather than boxed', bar.toolbar <= 60 && bar.brandTop < bar.toolbar && bar.detailTop <= 120 && /^Lunch − \S/.test(bar.title || '') && bar.boxed === 0, bar);
+          titleTop: document.querySelector('.bn-title').getBoundingClientRect().top, title: document.querySelector('.bn-title')?.innerText.trim(), boxed: [...document.querySelectorAll('.detail .bn-card, .detail .bn-account')].filter(e => getComputedStyle(e).borderLeftStyle !== 'none' && parseFloat(getComputedStyle(e).borderLeftWidth) > 0).length}));
+        check('390px: menu, brand and Refresh share one compact bar, the page title stands under it, and sections are divided rather than boxed', bar.toolbar <= 60 && bar.brandTop < bar.toolbar && bar.titleTop >= bar.toolbar - 1 && bar.titleTop <= bar.toolbar + 8 && /^Lunch − \S/.test(bar.title || '') && bar.boxed === 0, bar);
       }
       await shot(phone, 'phone-' + name);
     }
