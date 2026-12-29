@@ -1,0 +1,97 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "transitwallet-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "transitwallet"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "main",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "upcoming",
+      "path": "/upcoming",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "services",
+      "path": "/services",
+      "asset_bindings": [
+        {
+          "slot": "north",
+          "asset_id": "north",
+          "required": true
+        },
+        {
+          "slot": "south",
+          "asset_id": "south",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "assistance",
+      "path": "/assistance",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "wallet",
+      "path": "/wallet",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "history",
+      "path": "/history",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notifications",
+      "path": "/notifications",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/public/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "root": "gui/public",
+        "spa": true,
+        "icon": "gui/public/favicon.svg",
+        "style": "gui/public/style.css"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}

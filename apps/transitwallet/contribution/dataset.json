@@ -1,0 +1,66 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "transitwallet-reference",
+  "version": "0.1.0",
+  "description": "Default fixtures/nia.json with fixtures/nia-binding.json includes the full 2025–26 account and 12 February departures. Minimal, Sam and Jo fixtures are independent workflow samples.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original names, text, dates, fares, equipment and provider rules.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic authored fixtures",
+        "tool": "Python standard library",
+        "tool_version": "3.12",
+        "seed": 0,
+        "parameters": {
+          "accounts": 3
+        }
+      }
+    },
+    {
+      "source_id": "north",
+      "kind": "reused",
+      "description": "© OpenStreetMap contributors. Share → Image, Standard PNG exported 2026-12-29. Chicago area, west -87.6709258, south 41.84420, east -87.6269258, north 41.86220, scale 1:12000. Reduced to 128 colours without resizing to fit the combined 1 MiB limit. The UI crops the view to fit. Stops are fictional.",
+      "uri": "https://www.openstreetmap.org/#map=15/41.8532/-87.6489258",
+      "license": "ODbL 1.0 (OpenStreetMap data)",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "south",
+      "kind": "reused",
+      "description": "© OpenStreetMap contributors. Share → Image, Standard PNG exported 2026-12-29. Chicago area, west -87.6709258, south 41.81145, east -87.6269258, north 41.82945, scale 1:12000. Reduced to 128 colours without resizing to fit the combined 1 MiB limit. The UI crops the view to fit. Stops are fictional.",
+      "uri": "https://www.openstreetmap.org/#map=15/41.82045/-87.6489258",
+      "license": "ODbL 1.0 (OpenStreetMap data)",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Original synthetic UTF-8 JSON; repeated independent request bodies and ledger snapshots may be legitimate. IDs, references and ordered provenance remain strictly checked."
+  ],
+  "expected_counts": {
+    "records": 364,
+    "assets": 2
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
