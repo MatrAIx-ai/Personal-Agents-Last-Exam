@@ -1,0 +1,1 @@
+Please get Blue ready for the Friday duet warm-up tomorrow. Use the Edit sheet once the desk confirms our booking at four. Leave the masters and my other settings alone. Use the two linked Notes in place and follow my desk procedure. Everything stays offline. Scores are in Music. The marker log gives the timings, no audio editing or playback needed.
