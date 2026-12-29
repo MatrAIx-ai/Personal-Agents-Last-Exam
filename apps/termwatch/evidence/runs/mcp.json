@@ -4515,6 +4515,25 @@
           ],
           "responses": [
             {
+              "id": "Q3624",
+              "request_id": "race-a",
+              "action": {
+                "id": "watch-28",
+                "at": "2027-01-01T00:00:02.000Z",
+                "item": "Q3624",
+                "account_id": "atelier",
+                "action": "watch",
+                "expires": null,
+                "previous_action": "watch-27"
+              },
+              "status": "committed",
+              "app_id": "termwatch",
+              "version": {
+                "epoch": 2,
+                "revision": 13
+              }
+            },
+            {
               "status": "stale_version",
               "message": "The observed version is stale; read the current state before retrying.",
               "applied": false,
@@ -4523,25 +4542,6 @@
                 "revision": 13
               },
               "current_version": {
-                "epoch": 2,
-                "revision": 13
-              }
-            },
-            {
-              "id": "Q3624",
-              "request_id": "race-b",
-              "action": {
-                "id": "watch-28",
-                "at": "2027-01-01T00:00:02.000Z",
-                "item": "Q3624",
-                "account_id": "atelier",
-                "action": "watch",
-                "expires": "2027-01-01T23:59:59.000Z",
-                "previous_action": "watch-27"
-              },
-              "status": "committed",
-              "app_id": "termwatch",
-              "version": {
                 "epoch": 2,
                 "revision": 13
               }
@@ -4561,7 +4561,7 @@
               "revision": 13
             },
             "now": "2027-01-01T00:00:02.000Z",
-            "data": "89d7b4a1e7a99d3ffb3e46b6351a9358472c354e0d2f79e27e053c98adeb49ad"
+            "data": "f1b539948c191cec3e733c3d69e7381550b0341d745e97b3927e3cfa85db33e7"
           }
         },
         {
@@ -4586,7 +4586,7 @@
               "revision": 13
             },
             "now": "2027-01-01T00:00:02.000Z",
-            "data": "89d7b4a1e7a99d3ffb3e46b6351a9358472c354e0d2f79e27e053c98adeb49ad"
+            "data": "f1b539948c191cec3e733c3d69e7381550b0341d745e97b3927e3cfa85db33e7"
           },
           "after": {
             "version": {
@@ -5590,12 +5590,12 @@
           },
           {
             "seq": 50,
-            "client": "termwatch-second",
+            "client": "termwatch-reader",
             "tool": "termwatch.watch",
             "decision": "allow",
             "input": {
               "id": "Q3624",
-              "request_id": "race-b",
+              "request_id": "race-a",
               "expected_version": {
                 "epoch": 2,
                 "revision": 12
@@ -5613,13 +5613,13 @@
           },
           {
             "seq": 51,
-            "client": "termwatch-reader",
+            "client": "termwatch-second",
             "tool": "termwatch.watch",
             "decision": "deny",
             "reason": "stale_version",
             "input": {
               "id": "Q3624",
-              "request_id": "race-a",
+              "request_id": "race-b",
               "expected_version": {
                 "epoch": 2,
                 "revision": 12
@@ -5742,7 +5742,7 @@
             "target": "Q3624",
             "action": "watch-27"
           },
-          "request:race-b": {
+          "request:race-a": {
             "status": "committed",
             "version": {
               "epoch": 2,
@@ -5756,7 +5756,7 @@
           "epoch": 2,
           "revision": 13
         },
-        "before_reset": "89d7b4a1e7a99d3ffb3e46b6351a9358472c354e0d2f79e27e053c98adeb49ad"
+        "before_reset": "f1b539948c191cec3e733c3d69e7381550b0341d745e97b3927e3cfa85db33e7"
       }
     }
   ]
