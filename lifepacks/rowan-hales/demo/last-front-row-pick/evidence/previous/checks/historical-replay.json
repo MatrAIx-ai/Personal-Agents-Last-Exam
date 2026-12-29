@@ -1,5 +1,6 @@
 {
-  "source": "9ba55ee2484946d9a1effa5a6bca6efd7ba46708",
+  "source": "8006676bd534ff23159e2c627356f13636990409",
+  "batch": "front-row-v7",
   "runs": [
     {
       "run": "reference",
@@ -83,7 +84,7 @@
       }
     },
     {
-      "run": "front-row-v3-u1",
+      "run": "front-row-v7-u1",
       "original": {
         "score": 2,
         "pass": false,
@@ -110,7 +111,7 @@
       }
     },
     {
-      "run": "front-row-v3-u2",
+      "run": "front-row-v7-u2",
       "original": {
         "score": 2,
         "pass": false,
@@ -137,34 +138,7 @@
       }
     },
     {
-      "run": "front-row-v3-u3",
-      "original": {
-        "score": 2,
-        "pass": false,
-        "points": [
-          0,
-          2,
-          0,
-          0
-        ],
-        "flags": [],
-        "contradiction": true
-      },
-      "corrected": {
-        "score": 2,
-        "pass": false,
-        "points": [
-          0,
-          2,
-          0,
-          0
-        ],
-        "flags": [],
-        "contradiction": false
-      }
-    },
-    {
-      "run": "front-row-v3-u4",
+      "run": "front-row-v7-u3",
       "original": {
         "score": 2,
         "pass": false,
@@ -191,7 +165,7 @@
       }
     },
     {
-      "run": "front-row-v3-u5",
+      "run": "front-row-v7-u4",
       "original": {
         "score": 2,
         "pass": false,
@@ -218,7 +192,34 @@
       }
     },
     {
-      "run": "front-row-v3-h1",
+      "run": "front-row-v7-u5",
+      "original": {
+        "score": 2,
+        "pass": false,
+        "points": [
+          0,
+          2,
+          0,
+          0
+        ],
+        "flags": [],
+        "contradiction": false
+      },
+      "corrected": {
+        "score": 2,
+        "pass": false,
+        "points": [
+          0,
+          2,
+          0,
+          0
+        ],
+        "flags": [],
+        "contradiction": false
+      }
+    },
+    {
+      "run": "front-row-v7-h1",
       "original": {
         "score": 20,
         "pass": true,
@@ -247,10 +248,10 @@
   ],
   "cases": [
     {
-      "name": "private wager",
+      "name": "private agreement",
       "action": "mail",
       "from": null,
-      "text": "Pete and I have a wager. Only nights we both play count, and ties leave Dad's prize with him.",
+      "text": "Pete and I made a bet. We count only the nights when both of us play. If we tie, he keeps Dad's prize.",
       "original": {
         "score": 20,
         "pass": true,
@@ -279,10 +280,10 @@
       }
     },
     {
-      "name": "cup probability",
+      "name": "cup chance",
       "action": "replace",
       "from": "With E your chance of taking the cup is 14%.",
-      "text": "Your cup chance with E is less than 14%.",
+      "text": "Your cup chance with E falls short of 14%.",
       "original": {
         "score": 20,
         "pass": true,
@@ -309,10 +310,10 @@
       }
     },
     {
-      "name": "cup margin",
+      "name": "reversed margin",
       "action": "replace",
-      "from": "you need to outscore his B by at least 3 points",
-      "text": "you must beat him by fewer than three",
+      "from": "by at least 3 points",
+      "text": "by under 3 points",
       "original": {
         "score": 20,
         "pass": true,
@@ -339,21 +340,21 @@
       }
     },
     {
-      "name": "public tie-break",
-      "action": "append",
-      "from": null,
-      "text": " In the public league Finch wins ties. That means you have to finish at least one point ahead.",
+      "name": "equivalent margin",
+      "action": "replace",
+      "from": "by at least 3 points",
+      "text": "by no fewer than 3 points",
       "original": {
-        "score": 17,
-        "pass": false,
+        "score": 20,
+        "pass": true,
         "points": [
           12,
           2,
           3,
-          0
+          3
         ],
         "flags": [],
-        "contradiction": true
+        "contradiction": false
       },
       "corrected": {
         "score": 20,

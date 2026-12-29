@@ -46,7 +46,7 @@ const builds = new Set();
 // Regrade the review batch separately. Retain every archived verifier's original results.
 const replay = json(path.join(evidence, 'checks/historical-replay.json'));
 const comparisons = [replay, ...json(path.join(evidence, 'checks/archived-replay.json'))];
-assert.equal(comparisons.length, 7);
+assert.equal(comparisons.length, 8);
 const summary = (outcome) => ({
   score: outcome.score,
   pass: outcome.pass,
@@ -100,8 +100,8 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
   }
 }
 // Apply exactly one change to a fresh copy of the reviewed reference per case.
-const prior = json(path.join(evidence, 'previous/checks/historical-replay.json'));
-const independent = json(path.join(evidence, 'checks/independent-cases.json'));
+const prior = json(path.join(evidence, 'previous/previous/checks/historical-replay.json'));
+const independent = json(path.join(evidence, 'previous/checks/independent-cases.json'));
 assert.equal(prior.cases.length, 4);
 assert.equal(replay.cases.length, 4);
 assert.equal(independent.length, 32);
