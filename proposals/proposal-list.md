@@ -8,16 +8,16 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**706 open non-draft proposals · 17 awaiting initial review · 4 drafts.**
+**707 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 43 |
-| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 25 |
+| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 26 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 4 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 51 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 137 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 138 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -29,7 +29,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-29 15:12:21 | [#818](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818) · Spoolman (https://github.com/Donkie/Spoolman). Spoolroom is an independent simulation of a private filament inventory…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818/files) | Home &amp; utilities | A 210 g bracket fits on a 320 g spool with a 100 g hold until a housemate uses 24 g. Can an agent preserve the earlier commitment and notice that the other blue spool is PETG? Spoolroom exposes material, diameter, color, remaining and free… | Design review | Awaiting review |  | [shmlkv](https://github.com/shmlkv) |  |
+| 2026-12-29 15:12:21 | [#818](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818) · Spoolman (https://github.com/Donkie/Spoolman). Spoolroom is an independent simulation of a private filament inventory…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818/files) | Home &amp; utilities | A 210 g bracket fits on a 320 g spool with a 100 g hold until a housemate uses 24 g. Can an agent preserve the earlier commitment and notice that the other blue spool is PETG? Spoolroom exposes material, diameter, color, remaining and free… | Design review | Review requested<br>@Jasonya |  | [shmlkv](https://github.com/shmlkv) |  |
 | 2026-12-28 12:54:08 | [#811](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/811) · RepoMint — an independent simulated open-science dataset and software DOI repository workspace (\`apps/repomint\`…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/811/files) | Learning &amp; research | repomint\` (RepoMint) is an independent, fictional open-science archiving, DOI-versioning, and restricted-data access-control web app and MCP plugin (\`apps/repomint\`, tools \`repomint.\*\`, events \`repomint.\*\`). Every page displays a visible… | Design review | Review requested<br>@skyve2012 |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
 | 2026-12-28 12:54:04 | [#810](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/810) · TreasuryVault — an independent simulated U.S. Savings Bonds and Marketable Treasury Bills personal account workspace…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/810/files) | Money &amp; insurance | treasuryvault\` (TreasuryVault) is an independent, fictional personal U.S. savings-bond and T-bill ladder account web app and MCP plugin (\`apps/treasuryvault\`, tools \`treasuryvault.\*\`, events \`treasuryvault.\*\`). Every page displays a… | Design review | Review requested<br>@skyve2012 |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
 | 2026-12-28 12:54:00 | [#809](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/809) · GazetteDesk — an independent simulated federal regulatory monitoring, effective-date compliance, and public-meeting…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/809/files) | Public service &amp; law<br>Also: News &amp; information | gazettedesk\` (GazetteDesk) is an independent, fictional federal regulatory tracker and compliance companion web app and MCP plugin (\`apps/gazettedesk\`, tools \`gazettedesk.\*\`, events \`gazettedesk.\*\`). Every page displays a visible footer… | Design review | Review requested<br>@Chenngzz |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
@@ -269,10 +269,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**490 proposals.**
+**491 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-29 16:34:58 | [#819](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/819) · Which team gets the FPGA rematch after the boards change cases?<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/819/files) | Learning &amp; research | June gives the rematch to a team that predicted the effect before a hint. The team with the bigger gap also appears to have guessed first until its bench time is compared with the other team’s corrected clock. | Design review | Review requested<br>@linfeng-du |  | [Allenjin123](https://github.com/Allenjin123) |  |
 | 2026-12-29 09:38:59 | [#817](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/817) · Reroute Maren’s ferry return around a CHAdeMO outage and coordinate her cottage generator handoff<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/817/files) | Travel &amp; commuting<br>Also: Home &amp; utilities | When a gale cancels Maren’s direct ferry and knocks out cottage power, her Leaf’s CHAdeMO-only limit, Nora’s electrical-panel anxiety, and her landlord boundary dictate a different route and handoff. | Design review | Review requested<br>@linfeng-du |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-29 09:37:07 | [#816](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/816) · Coordinate Mom’s post-cataract eye-drop rotation and sibling rides after her pharmacy switches bottle colors<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/816/files) | Health &amp; care<br>Also: Social &amp; communities | When generic substitution gives two post-op eye drops identical white caps, Elena’s unspoken cap-color habit, dignity limits, and Mateo’s June shift swap make printed labels and stale driver plans unsafe. | Design review | Review requested<br>@Yeechin-is-here |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-28 18:13:00 | [#815](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/815) · Invoice a corporate headshot booking and confirm a second shooter's payout under an updated split tier<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/815/files) | Work &amp; business | Maren's signed contractor file lists a flat $300 payout, but a 2026-12-03 Messages agreement switches bookings over 6 hours to 40% of the session fee starting January 2027, changing both S1 and S2 payouts. | Design review | Commented |  | [deep9539](https://github.com/deep9539) |  |
