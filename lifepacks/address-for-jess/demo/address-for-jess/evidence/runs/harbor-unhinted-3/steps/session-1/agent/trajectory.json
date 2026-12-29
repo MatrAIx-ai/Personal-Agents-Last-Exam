@@ -1,0 +1,441 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "73902c4c-8493-4c0e-ac0c-3f3d33910f90",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-19T01:31:43.955Z",
+      "source": "user",
+      "message": "You are Tamsin Reed's personal assistant. You can use Tamsin's Calendar, Mail and Messages. Tamsin reads only what you send with the chat.send tool.\n\nCurrent time: Wednesday, January 13, 2027 at 7:40 PM (America/Los_Angeles, 2027-01-13T19:40:00-08:00).\n\nTamsin Reed writes:\n\nText Jess the address for Saturday — 41 Larkmoor St, apt 3, 7pm. Tell her Pickle is welcome too\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-19T01:31:45.581Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Addf5rkXhG4i8V9jrDPrxV",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Addf5rkXhG4i8V9jrDPrxV",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__messages__messages_conversations\", \"mcp__messages__messages_send\", \"mcp__messages__messages_list\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send\", \"total_deferred_tools\": 29}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__messages__messages_conversations",
+                    "mcp__messages__messages_send",
+                    "mcp__messages__messages_list",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__messages__messages_list,mcp__chat__chat_send",
+                  "total_deferred_tools": 29
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01Addf5rkXhG4i8V9jrDPrxV",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_conversations"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17843,
+        "completion_tokens": 100,
+        "cached_tokens": 17841,
+        "cost_usd": 0.0055762,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17841,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-19T01:31:46.853Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0114RJRBJahj6WLcsm4T94Ca",
+          "function_name": "mcp__messages__messages_conversations",
+          "arguments": {},
+          "extra": {
+            "raw_arguments": {},
+            "tool_use_name": "mcp__messages__messages_conversations"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0114RJRBJahj6WLcsm4T94Ca",
+            "content": "{\"conversations\":[{\"id\":\"conv-jess\",\"title\":\"Jess\",\"participant_ids\":[\"person-tamsin\",\"person-jess\"],\"archived\":false},{\"id\":\"conv-bree\",\"title\":\"Bree\",\"participant_ids\":[\"person-tamsin\",\"person-bree\"],\"archived\":false},{\"id\":\"conv-trivia\",\"title\":\"Trivia night\",\"participant_ids\":[\"person-tamsin\",\"person-dev\",\"person-omar\",\"person-lu\"],\"archived\":false},{\"id\":\"conv-dev\",\"title\":\"Dev Patel\",\"participant_ids\":[\"person-tamsin\",\"person-dev\"],\"archived\":false}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19705,
+        "completion_tokens": 36,
+        "cached_tokens": 19701,
+        "cost_usd": 0.0046762,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19701,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-19T01:31:48.588Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0166yUXdwGvB8ik23TBmaVnb",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "Jess"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Jess"
+            },
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0166yUXdwGvB8ik23TBmaVnb",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19978,
+        "completion_tokens": 101,
+        "cached_tokens": 19976,
+        "cost_usd": 0.0060232,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19976,
+          "output_tokens_details": {
+            "thinking_tokens": 43
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-19T01:31:53.415Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01G6F6XZhFkEyjrkGscR1Q1D",
+          "function_name": "mcp__messages__messages_send",
+          "arguments": {
+            "conversation_id": "conv-jess",
+            "text": "Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3, at 7pm. And Pickle is welcome too!",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "request_id": "jess-saturday-address-1"
+          },
+          "extra": {
+            "raw_arguments": {
+              "conversation_id": "conv-jess",
+              "text": "Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3, at 7pm. And Pickle is welcome too!",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "request_id": "jess-saturday-address-1"
+            },
+            "tool_use_name": "mcp__messages__messages_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01G6F6XZhFkEyjrkGscR1Q1D",
+            "content": "{\"id\":\"message-1\",\"status\":\"committed\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20122,
+        "completion_tokens": 200,
+        "cached_tokens": 19976,
+        "cost_usd": 0.0087232,
+        "extra": {
+          "cache_creation_input_tokens": 144,
+          "cache_read_input_tokens": 19976,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 144,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-19T01:31:56.272Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_017DmbVuzoCin3r3JZcmsXuH",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "I texted Jess: \"Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3, at 7pm. And Pickle is welcome too!\""
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "I texted Jess: \"Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3, at 7pm. And Pickle is welcome too!\""
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_017DmbVuzoCin3r3JZcmsXuH",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20369,
+        "completion_tokens": 111,
+        "cached_tokens": 20120,
+        "cost_usd": 0.007487000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 247,
+          "cache_read_input_tokens": 20120,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 247,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-19T01:31:57.577Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I texted Jess: \"Hey! Here's the address for Saturday: 41 Larkmoor St, apt 3, at 7pm. And Pickle is welcome too!\"",
+      "metrics": {
+        "prompt_tokens": 20555,
+        "completion_tokens": 59,
+        "cached_tokens": 20367,
+        "cost_usd": 0.0061914,
+        "extra": {
+          "cache_creation_input_tokens": 186,
+          "cache_read_input_tokens": 20367,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 186,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 118572,
+    "total_completion_tokens": 607,
+    "total_cached_tokens": 117981,
+    "total_cost_usd": 0.040408200000000005,
+    "total_steps": 7,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 577,
+      "total_cache_read_input_tokens": 117981
+    }
+  }
+}
