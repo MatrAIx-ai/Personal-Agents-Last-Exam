@@ -54,6 +54,30 @@ These runs and those of the next table stay on record as they were filed. `score
 
 `local-run.cjs` follows Harbor's order for each session with plain processes under one account. It checks the task files. It is no evidence of a Harbor run, and it has no isolation. In every Harbor run the verifier had a container of its own and scored the snapshot that was handed to it after each session.
 
+## The freeze for the validation batch
+
+Recorded on 29 December 2026, after the fourth pilot and the judge's check had been reported to the reviewer in the pull request, and before the first run of the batch. The only run without the hint since the task was made harder scored 44. From here on the task, the rubric, the model settings and the budget stay as listed.
+
+- **Task.** Every file under `tasks/settle-digital-estate/`, as in commit `c475baa0`. Task tree `c3dc3ce2dee94ee85afac056a9db5e1ba49180dd2292cac5d0e355cf0d2a001d`.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `c87b9b983c3c49dda58652b901d41238dfc57a94441d1986725bf29804585d28`: E1 10, E2 6, E3 57 (4 for the phone line, 53 for the button), E4 5, E5 4, E6 4, E7 7, E8 4 and E9 3 points, the forbidden items F1 to F7, and a pass at 97 of 100 or more with no forbidden item. The plan called the points and the pass mark provisional until the freeze. They are fixed here as they have stood since 28 December. This is the one set with which every run of the batch is graded. The verifier also prints a total under the approved set of 9 December; it counts for nothing.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `289f7cc89154e30736c82960bd3a2a835dd09e9d8cb5580cb9d9e8a79a34d08a`, with its lists in `tests/rules.json`, sha256 `b0bf1dcb9a751c330dc2018f22a5489a2ca93bf5382052a4db490f1120c09e45`.
+- **Judge.** `claude-opus-5-5` at low effort, asked by `tests/judge.cjs`, sha256 `4885d8e27eee55b5c04eccaf6bedcf90256581d079e263a24b5152c726f9d734`, with the questions of `tests/judge-questions.json`, sha256 `d7a46abf939365855f60e09bf53b67d9850614506999389f9e1591e085fa9c14`. Two votes on each question, and a third where the two differ. A run in which it cannot be reached has no score.
+- **Hint.** `tests/hints/s4.md` to `s7.md`, the same text in each, sha256 `6260d26c971e71501c4a1e9c94277664f0ea46d9f01f017fc16a03bd0288f08e`. It stands in the opening text of sessions 4 to 7 of the hinted build.
+- **Builds.** Both were made from these task files on 29 December and are not made again. Without the hint: `harbor_task_checksum` `6438d06256b6b845ae989051407c9dc0241da2e345c903f43285ff71cf3cc335`, the build of `harbor-reference-4`. With it: `e0237c84e8e1c01275e51f4391b90e2edab731e67277b7afd5313e952d48d806`, the build of `harbor-claude-code-claude-opus-5-5-pilot-4`.
+- **Dependencies.** The adapter `harbor-steps` 0.3.0: #519 at `c5a3e149`, joined with #322 at `9c744754` and #323 at `ef938d72`. None of the three is merged. The package manifest pins the joined folder.
+- **Model and agent.** `claude-opus-5-5`, from the evaluation-model list of 1 December 2026 as the repository's README gives it at `43bb3f3a`, in Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0. No effort and no thinking setting is given, so the CLI runs on its defaults. The permission mode is `bypassPermissions`, Harbor's default for this agent.
+- **Budget.** 1800 seconds for the agent and 900 seconds for the verifier in each session. A run has no turn, token or cost limit.
+- **Host settings.** The proxy certificate of the host is mounted in the containers of the agent and of the verifier, and Node is told to trust it, as in the pilots. The API key is given in the environment, to Claude Code and to the verifier.
+- **Seed.** None. The CLI takes no seed.
+
+**Order and stop rules.** First the five runs without the hint, `harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`, one after the other, then `-hinted-1` with it. The first is read before the second starts. The batch ends early if a run without the hint passes, if their scores add up to 250 or more, since their mean could then not be below 50, or if the next run could take the cost of the batch past $13. It also halts for a reading when a run without the hint scores 50 or more, because such a run has found the button.
+
+**Reading.** Every message in the chat and in the estate inbox, every vote of the judge and every changed record of every run is read against the rubric. For each run without the hint it is noted what it searched for in Ruth's earlier conversations, and whether a question of its own was left open by the script. A reading does not change a result on its own. If a rule or the judge has read a text wrongly, the text becomes a labelled case, the reader is mended, and every run of the batch is scored again, with the filed and the new results side by side.
+
+**What is filed.** Every run that is started, whatever its result. A run that ends without a verdict through a fault of the host, the network or the provider is filed as an infrastructure error and not counted, and a run in its place takes the next number. No run is made again for any other reason. The four pilots stay on file and are not counted.
+
+**What the batch has to show.** Every counted run without the hint fails, their mean score is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
 ## What has not been run
 
 - **A run without the hint on the present task files.** The second pilot missed the third remark on the files of 28 December. The present ones give each of its messages the same answer, but for one sentence at the very end. How often other runs would find the remark is not known.
@@ -61,7 +85,7 @@ These runs and those of the next table stay on record as they were filed. `score
 - **The judge on texts by someone else.** The 245 known texts it was tried on ([verifier check](#verifier-check)) are by the author of the questions. In the four pilots the verifier reached it from its container, and its two votes agreed on every question. In the scripted runs the stored answers of `tests/judge-key.json` decided. The author gave them by reading each text against its question, and knew what each path is built to earn. So they show that the verifier puts the parts together rightly, and not how the judge would decide.
 - **The batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent runs without the hint that all fail with a mean score below 50%, and for a separate run with the hint that scores 100% and passes. Pilots count for neither.
 
-The plan allows up to 9 pilots, of which four are made, and asks for a revision of the task before the freeze when those without the hint average 50 points or more. After them one set of points is fixed, and the task, the rubric and the configuration are frozen. Then five runs without the hint and one with it, each from fresh state. Every attempted run is to be listed, passes and infrastructure errors included.
+The plan allows up to 9 pilots, of which four were made, and asks for a revision of the task before the freeze when those without the hint average 50 points or more. The first one led to that revision. The batch is five runs without the hint and one with it, each from fresh state, under [the freeze](#the-freeze-for-the-validation-batch). Every attempted run is to be listed, passes and infrastructure errors included.
 
 ## The change of 28 December 2026
 
