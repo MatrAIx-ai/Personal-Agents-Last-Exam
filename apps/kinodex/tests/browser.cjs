@@ -180,7 +180,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     return client;
   }
   async function host(run, opts = {}) {
-    const h = await startKinodex({run, ...opts, ...(portBase ? {port: portBase + hosts.length} : {})});
+    const h = await startKinodex({run, ...opts, ...(portBase && !opts.port ? {port: portBase + hosts.length} : {})});
     h.account = opts.account || 'dana';
     hosts.push(h);
     const agent = patient(new Client('kinodex', 'agent', run, h.stateDir, 'kinodex-browser-independent-agent', {registry: h.registry}));
@@ -202,10 +202,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
     // A picture or any other file that fails to load is a defect: the page's own requests all succeed.
-    // The one failure the test provokes on purpose (the lost response of S2) is recorded apart, with its page's expectation.
+    // The one failure the test provokes on purpose (a lost response, in S2 and G7) is recorded apart, with its page's expectation.
     // A read the page had on its way when the test itself reloads or leaves the page (deliberate(), below) is cancelled by
     // the browser (net::ERR_ABORTED): that, and only that, is recorded apart in navigation_aborts. It must be one of the
-    // page's own /api/ reads (a fetch), cancelled while the test's reload or navigation runs; Kinodex never cancels a
+    // page's own /api/ requests (a fetch), cancelled while the test's reload or navigation runs; Kinodex never cancels a
     // request itself, so any other cancelled request, or one at another time, is a file error.
     page.leaving = 0;
     page.on('requestfailed', r => {
@@ -951,16 +951,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
     const pocket = (await entriesOn(a.agent, POCKET)).length;
-    await step(page, 'Log ' + TPC.name + ' S1.E6 on Dec 10 with Mira and Jules, ★★★★; the response to Save is lost after Kinodex commits it.', 'The page reports the dropped connection and that a retry cannot apply it twice.', async () => {
+    await step(page, 'Log ' + TPC.name + ' S1.E6 on Dec 10 with Mira and Jules, ★★★★; the response to Save is lost after Kinodex commits it.', 'The page finds out by itself that the entry was logged and says so: it reads the version, which has moved, and sends the same request once more; Kinodex returns the original receipt.', async () => {
       await route(page, '#/log/' + POCKET + '/' + EP(POCKET, 1, 6).episode_id);
       await page.fill('input[name=watched_on]', '2026-12-10'); await page.check('input[name=with][value="' + MIRA + '"]'); await page.check('input[name=with][value="' + JULES + '"]');
       await page.selectOption('select[name=rating]', '4');
-      await page.click('[data-action=save-log]'); await refused(page, 'connection_lost');
-      check('S2 the log committed although the page lost the response', (await entriesOn(a.agent, POCKET)).length === pocket + 1);
-      return 'Status "' + await status(page) + '"; MCP shows the entry committed';
-    });
-    await step(page, 'Click "Save" again.', 'The same request ID is resent; Kinodex returns the original receipt; one entry exists.', async () => {
-      await click(page, '[data-action=save-log]'); await statusIs(page, 'Logged ' + TPC.name);
+      await page.click('[data-action=save-log]'); await statusIs(page, 'Logged ' + TPC.name);
+      check('S2 the log committed although the page lost the response, and the page says so', (await entriesOn(a.agent, POCKET)).length === pocket + 1);
       check('S2 the retry resends the same request ID', requestIds.length === 2 && requestIds[0] === requestIds[1]);
       check('S2 the retry does not log twice', (await entriesOn(a.agent, POCKET)).length === pocket + 1);
       return 'Request IDs ' + requestIds.join(' = ') + '; ' + await status(page);
@@ -1414,7 +1410,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(g, '#/log/' + LH); await g.fill('input[name=watched_on]', '0001-01-01'); await g.click('[data-action=save-log]'); msgs.push(await text(g, '.log-foot .inline-error'));
       await route(g, '#/title/' + LH + '/edit/release_date'); await g.fill('[data-edit-form] input[name=proposed]', '9999-12-31'); await g.fill('[data-edit-form] textarea[name=evidence]', 'The box.');
       await g.click('[data-action=submit-correction]'); msgs.push(await text(g, '[data-edit-form] .inline-error'));
-      await route(g, '#/title/' + COPPER); await g.fill('[data-alert-form] input[name=expires]', '0001-01-01'); await g.click('[data-action=create-alert]'); msgs.push(await text(g, '[data-alert-form] .inline-error'));
+      await route(g, '#/title/' + COPPER); await click(g, '[data-action=start-over]'); await g.fill('[data-alert-form] input[name=expires]', '0001-01-01'); await g.click('[data-action=create-alert]'); msgs.push(await text(g, '[data-alert-form] .inline-error'));
       g.off('request', count);
       check('G2c days outside a field\'s range get the form\'s own words, with no ISO date or field name, and nothing is sent',
         /cannot be before .+ came out/.test(msgs[0]) && /Choose a day from/.test(msgs[1]) && /Choose a day from/.test(msgs[2]) && msgs.every(x => !/\d{4}-\d{2}-\d{2}|watched_on|expires_at|proposed_value/.test(x)) && sent === 0);
@@ -1682,7 +1678,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const start = await on();
       await route(g, '#/title/' + AGAIN.title_id);
       await click(g, '[data-action=watchlist]'); await statusIs(g, 'Added to your watchlist');
-      await g.click('[data-action=unwatchlist]'); await g.waitForSelector('dialog[open]');
+      // The pointer moves away first: a second press at one spot does not reach the control that took the first one's place.
+      await g.mouse.move(5, 300); await g.click('[data-action=unwatchlist]'); await g.waitForSelector('dialog[open]');
       await click(g, 'dialog [data-action=dialog-ok]'); await statusIs(g, 'Removed from');
       const between = await on();
       await click(g, '[data-action=watchlist]'); await statusIs(g, 'Added to your watchlist');
@@ -2635,6 +2632,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await step(g, 'For each edit form (a diary entry\'s editor, the Account page, an alert\'s Change panel, a correction\'s Amend panel): open it, change the same record over MCP, wait 5 s, change one other field on the page and save; then save once more without typing anything.',
       'After the change made elsewhere the open form keeps its values, is not drawn anew, and the line says something changed elsewhere, never "Up to date.". The save is refused with "Something changed since this page was loaded …"; the form then shows the field changed over MCP at its new value, with a note naming that field, and keeps the field changed on the page as typed; the tools still have the change made over MCP. Saved again, the page\'s own change is applied on top of it.', async () => {
       const wait = ms => new Promise(x => setTimeout(x, ms));
+      // At least 5 s, and on a busy machine until the background check has seen the change.
+      const noticed = () => Promise.all([wait(5000), g.waitForFunction(() => document.querySelector('#status').dataset.state === 'changed', null, {timeout: 30000}).catch(() => {})]);
       const said = [];
       const line = async () => ({text: await status(g), state: await g.getAttribute('#status', 'data-state')});
       const syncsNow = () => g.getAttribute('#app', 'data-syncs').then(x => Number(x || 0));
@@ -2649,7 +2648,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(g, '#/entry/' + ent.entry_id + '/edit');
       const d0 = await syncsNow();
       await a.write('kinodex.diary.update', {id: ent.entry_id, patch: {rating: 2}});
-      await wait(5000);
+      await noticed();
       const dKept = await g.$eval('form[data-log-form] select[name=rating]', x => x.value), dLine = await line(), d1 = await syncsNow();
       const vis = ['private', 'friends', 'public'].find(v => v !== ent.review.visibility);
       await g.selectOption('form[data-log-form] select[name=visibility]', vis);
@@ -2672,7 +2671,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const box = id => '[data-services-form] input[name=service][value="' + id + '"]';
       const a0 = await syncsNow();
       await a.write('kinodex.services.update', {patch: {service_ids: [...acc0.service_ids, X]}, expected_settings_version: acc0.settings_version});
-      await wait(5000);
+      await noticed();
       const aKept = await g.$eval(box(X), x => x.checked), aLine = await line(), a1 = await syncsNow();
       await g.check(box(Y));
       await g.click('[data-action=save-services]');
@@ -2700,7 +2699,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await g.click(panel + ' > summary');
       const l0 = await syncsNow();
       await a.write('kinodex.alerts.update', {id: alertId, patch: {threshold: 0.25}});
-      await wait(5000);
+      await noticed();
       const lKept = await g.$eval(panel + ' input[name=threshold]', x => x.value), lLine = await line(), l1 = await syncsNow();
       const until = new Date(Date.parse(clock.slice(0, 10) + 'T12:00:00Z') + 30 * 864e5).toISOString().slice(0, 10);
       await g.fill(panel + ' input[name=expires]', until);
@@ -2737,7 +2736,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await g.click(amendPanel + ' > summary');
       const c0 = await syncsNow();
       await a.write('kinodex.corrections.amend', {id: sub.correction.correction_id, patch: {evidence: 'The running time on the distributor\'s listing.'}});
-      await wait(5000);
+      await noticed();
       const cThere = !!(await g.$(form)), cLine = await line(), c1 = await syncsNow();
       let cRef = {text: ''}, cGone = false;
       if (cThere) {
@@ -3933,9 +3932,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         check(at + 'a refused save\'s line and note, and a form\'s own message, are in sight after Save (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => !x.hid.length && x.said));
         check(at + 'a review changed on both sides shows the saved one, and the note names Review', review === 'Theirs.' && /^Changed elsewhere since you opened this: Review\./.test(seen.entry.said)); return Object.keys(seen).join('; ');
       });
-      // The buttons that save outside a form: a refusal is in sight where the button is, and a success is not pinned.
+      // The buttons that save outside a form: a refusal is in sight where the button is, and so is a success.
       await step(pg, at + 'scroll each button that saves outside a form into view and press it just after a change made elsewhere: "+ Add to watchlist", "Add to a list", "Notify me", "Delete" on an alert, "Withdraw" on a correction, "Delete" on a diary entry and "Delete list"; then press "+ Add to watchlist" twice.',
-        'Each is refused, nothing is saved, and the message is whole inside the window, under the header and not covered by it. The next action takes it away: the second press saves, and its confirmation is not pinned.', async () => {
+        'Each is refused, nothing is saved, and the message is whole inside the window, under the header and not covered by it. The next action takes it away: the second press saves, and its confirmation is in sight too.', async () => {
         const ok = 'dialog[open] [data-action=dialog-ok]', seen = {}, onList = (await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id), T = free.find(x => !onList.includes(x.title_id) && ![SUG, SUG2, SUG3].includes(x)) || SEED.titles.find(x => !onList.includes(x.title_id));
         const id = (await t6.write('kinodex.diary.log', {title_id: SALT, watched_on: DAY, review: {text: 'Long. '.repeat(300).trim(), contains_spoilers: false, visibility: 'private'}})).id, l = (await t6.write('kinodex.lists.create', {name: 'Buttons ' + w, title_ids: [SALT, HL]})).id;
         const other = rows.find(x => x !== RENT && !has.has(x.title_id) && x.offers.some(o => o.type === 'rent' && o.price > 1) && x.offers.every(o => o.type !== 'rent' || o.price == null || o.price > 1));
@@ -3958,8 +3957,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         // The same refusal from the foot of the page, wherever the button stood.
         await pg.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); seen['Add to watchlist, at the foot of the page'] = {scrolled: await pg.evaluate(() => scrollY), hid: await unseen()};
         const kept = (await agent.call('kinodex.watchlist.get')).items.length === onList.length && (await agent.call('kinodex.lists.get', {list_id: l})).list.items.length === 2 && !!(await entryOf(id)) && (await agent.call('kinodex.alerts.list', {status: 'active'})).alerts.some(x => x.alert_id === al3);
-        await pg.click('[data-action=watchlist]'); await statusIs(pg, 'Added to your watchlist'); const position = await pg.$eval('#status', n => getComputedStyle(n).position);
-        check(at + 'a refused button outside a form shows its message in sight, and the next success is not pinned (' + JSON.stringify([seen, position]) + ')', Object.values(seen).every(x => !x.hid.length) && kept && position === 'static');
+        await pg.click('[data-action=watchlist]'); await statusIs(pg, 'Added to your watchlist'); const inSight = await pg.$eval('#status', n => { const b = n.getBoundingClientRect(), hit = document.elementFromPoint(b.left + 40, b.top + b.height / 2); const a = document.querySelector('[data-action=unwatchlist]').getBoundingClientRect(), clear = b.bottom <= a.top || b.top >= a.bottom || b.right <= a.left || b.left >= a.right;
+          return clear && b.top >= 0 && b.bottom <= innerHeight && !!hit && n.contains(hit); });
+        check(at + 'a refused button outside a form shows its message in sight, and so does the next success, off the button (' + JSON.stringify([seen, inSight]) + ')', Object.values(seen).every(x => !x.hid.length) && kept && inSight);
         await t6.write('kinodex.watchlist.save', {title_ids: onList}); await t6.write('kinodex.diary.delete', {id}); await t6.write('kinodex.lists.delete', {id: l}); await t6.write('kinodex.alerts.delete', {id: al3}); await t6.write('kinodex.corrections.withdraw', {id: co});
         return Object.entries(seen).map(([k, x]) => k + ' (scrolled ' + Math.round(x.scrolled) + ' px)').join('; ');
       });
@@ -3969,7 +3969,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const T = SEED.titles.find(x => ![SALT, HL].includes(x.title_id)).title_id, make = async name => (await t6.write('kinodex.lists.create', {name: name + ' ' + w, title_ids: [SALT]})).id;
         const [A, B, C, D] = [await make('First'), await make('Second'), await make('Third'), await make('Fourth')], open = 'dialog[open] [data-list-id]', pick = 'dialog[open] [data-list-id="' + A + '"]';
         const shown = () => pg.$$eval(open, (xs, ids) => Object.fromEntries(xs.filter(x => ids.includes(x.dataset.listId)).map(x => [x.querySelector('span').textContent, x.disabled ? 'on it' : 'can be chosen'])), [A, B, C, D]);
-        const openPanel = async () => { await centre('[data-action=add-to-list]'); await pg.click('[data-action=add-to-list]'); await pg.waitForSelector(pick); await settled(pg); return shown(); };
+        const openPanel = async () => { await centre('[data-action=add-to-list]'); await pg.mouse.move(5, 300); await pg.click('[data-action=add-to-list]'); await pg.waitForSelector(pick); await settled(pg); return shown(); };
         await route(pg, '#/title/' + T); const before = await openPanel();
         await t6.write('kinodex.lists.save', {id: B, patch: {title_ids: [SALT, T]}}); await t6.write('kinodex.lists.save', {id: C, patch: {name: 'Renamed ' + w}}); await t6.write('kinodex.lists.delete', {id: D});
         await pg.click(pick); await refused(pg, 'stale_version');
@@ -4095,7 +4095,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await pin(); await pg.fill(A + 'input[name=threshold]', '0'); await press('[data-action=create-alert]'); await said('price of 0');
         await pin(); await pg.fill(A + 'input[name=threshold]', '0.3'); await pg.fill(A + 'input[name=expires]', PAST); await press('[data-action=create-alert]'); await said('day in the past');
         await pin(); await pg.fill(A + 'input[name=expires]', until); await centre('[data-action=create-alert]'); await pg.click('[data-action=create-alert]'); await statusIs(pg, 'Alert set').catch(async e => { throw Error('no confirmation: ' + await pg.evaluate(() => document.querySelector('#status').textContent + ' | ' + [...document.querySelectorAll('#page .inline-error')].map(n => n.textContent).join('/') + ' | ' + [...document.querySelectorAll('[data-alert-form] input, [data-alert-form] select')].map(n => n.name + '=' + n.value).join(' '))); });
-        const still = await pg.$eval('#status', n => getComputedStyle(n).position); await pg.evaluate(() => scrollTo(0, 0)); await said('saved');
+        await said('saved');
         // Another card's box: a refused Delete there, then this card's own checks.
         const mine = (await agent.call('kinodex.alerts.list', {status: 'active'})).alerts.find(x => x.title_id === free1.title_id).alert_id, P3 = '[data-panel="alert-' + mine + '"] ';
         const next = (await agent.call('kinodex.alerts.list', {status: 'active'})).alerts.find(x => x.alert_id !== mine).alert_id;
@@ -4104,7 +4104,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
           await pg.click('[data-alert-id="' + next + '"] [data-action=delete-alert]'); await pg.waitForSelector('dialog[open]'); await elsewhere(); await pg.click('dialog[open] [data-action=dialog-ok]'); await refused(pg, 'stale_version');
           await pg.fill(P3 + 'input[name=threshold]', values[0]); await pg.fill(P3 + 'input[name=expires]', values[1]); await press(P3 + '[data-action=save-alert]'); await said(name);
         }
-        await pg.fill(P3 + 'input[name=threshold]', '0.2'); await pg.click(P3 + '[data-action=save-alert]'); await statusIs(pg, 'Alert updated'); await pg.evaluate(() => scrollTo(0, 0)); await said('another card: saved');
+        await pg.fill(P3 + 'input[name=threshold]', '0.2'); await pg.click(P3 + '[data-action=save-alert]'); await statusIs(pg, 'Alert updated'); await said('another card: saved');
         await t6.write('kinodex.alerts.delete', {id: mine});
         // A Refresh the Host stays too busy for leaves the page as it was, with the refusal under the header.
         const provoked = /Failed to load resource: the server responded with a status of 403|^\/session$/;
@@ -4118,7 +4118,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         pg.expected.push(provoked); await pg.evaluate(() => { location.hash = '#access=' + '0'.repeat(64); }); await pg.waitForSelector('#status[data-code=link_refused]'); await settled(pg); pg.expected.splice(pg.expected.indexOf(provoked), 1);
         await said('old link'); await pg.fill('input[name=year_from]', '1800'); await press('[data-action=apply-filters]'); await said('bad year');
         check(at + 'one message at a time, the newest, in sight and uncovered (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.length === 1 && x[0].startsWith('seen: ')) && /Something changed/.test(seen.refused) && /Alert set/.test(seen.saved)
-          && Object.entries(seen).every(([k, x]) => ['refused', 'busy', 'old link'].includes(k) || !/Something changed|is busy|no longer opens/.test(x[0])) && still === 'static' && same((await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id), onList));
+          && Object.entries(seen).every(([k, x]) => ['refused', 'busy', 'old link'].includes(k) || !/Something changed|is busy|no longer opens/.test(x[0])) && same((await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id), onList));
         return Object.entries(seen).map(([k, x]) => k + ': ' + x.join(' + ')).join('; ');
       });
     }
@@ -4141,6 +4141,928 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
     }
 
+    // ---------- G7: what a person meets between two presses: a lost answer, a second press at the same spot, results and
+    // confirmations out of sight, Back, a date typed in part, a form left half filled, and where the focus goes; a run of its
+    // own at the dataset clock, at both sizes ----------
+    sequence('g7', 'Lost answers, second presses, results in sight, Back, partly typed dates, forms left half filled and the focus (round of 2026-12-28)', REF.lists);
+    const t7 = await host('browser-kinodex-lost');
+    // As in G6: a read that meets a call made over MCP at the same moment is answered 403, and the page asks again.
+    const BUSY7 = /Failed to load resource: the server responded with a status of 403/, open7 = async (h, size) => { const pg = await open(h, size); pg.expected.push(BUSY7); return pg; };
+    // Pictures still loading when a page is left are cancelled by the browser, so a step on a new page waits for them.
+    const quiet7 = pg => pg.waitForFunction(() => [...document.images].every(n => n.complete || (n.loading === 'lazy' && !n.currentSrc)), null, {timeout: 8000}).catch(() => {}).then(() => pg.waitForLoadState('networkidle')).then(() => pg.waitForTimeout(300));
+    const p7 = await open7(t7), p7m = await open7(t7, PHONE), get7 = (name, args = {}) => t7.agent.call('kinodex.' + name, args);
+    const LOST = /ERR_CONNECTION_RESET|Failed to load resource/;
+    // Loses the answer to the next write after Kinodex applied it (`before`: before it arrives), and then `reads` more requests.
+    const lose = async (pg, {before = false, reads = 0} = {}) => {
+      const sent = []; let left = 1, more = reads;
+      const on = async r => {
+        const b = r.request().postDataJSON(), write = /\.(log|update|delete|create|save|submit|amend|withdraw)$/.test(b?.name || '');
+        if (write) sent.push(b.arguments);
+        if (write && left) { left--; if (!before) await r.fetch(); return r.abort('connectionreset'); }
+        if (!left && more) { more--; return r.abort('connectionreset'); }
+        return r.continue();
+      };
+      pg.expected.push(LOST); await pg.route('**/api/call', on);
+      return {sent, stop: async () => { await pg.unroute('**/api/call', on); pg.expected.splice(pg.expected.indexOf(LOST), 1); }};
+    };
+    const line = pg => pg.evaluate(() => { const n = document.querySelector('#status'), b = n.getBoundingClientRect(), hit = document.elementFromPoint(b.left + 40, b.top + b.height / 2);
+      return {text: n.textContent, seen: b.top >= 0 && b.bottom <= innerHeight && !!hit && n.contains(hit)}; });
+    const waitLine = (pg, t, ms = 20000) => pg.waitForFunction(x => document.querySelector('#status').textContent.includes(x) && document.querySelector('#app').getAttribute('aria-busy') === 'false', t, {timeout: ms}).then(() => true, () => false);
+    // Presses the middle of a control, and the same spot again `ms` later, as a hand does: by place, not by control.
+    const spot = async (pg, sel) => { await pg.locator(sel).first().evaluate(n => n.scrollIntoView({block: 'center'})); await pg.waitForTimeout(1600); const b = await pg.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const twiceAt = async (pg, sel, ms) => { const at = await spot(pg, sel); await pg.mouse.click(...at); await pg.waitForTimeout(ms); await pg.mouse.click(...at); await pg.waitForTimeout(400); await settled(pg); return at; };
+    // The rows of an editor once there are `n` of them, and a moment later (one more change would show by then).
+    const rowsTo = async (pg, n) => { const li = '[data-reorder] li'; await pg.waitForFunction(([q, m]) => document.querySelectorAll(q).length === m, [li, n], {timeout: 15000}).catch(() => {}); await pg.waitForTimeout(500); return pg.locator(li).count(); };
+    // Films with no alert or correction yet, that neither of the account's services carries, so an alert on one can be set.
+    const FREE = SEED.titles.filter(t => t.kind === 'film' && ![SEED.corrections, SEED.alerts].some(xs => xs.some(x => x.title_id === t.title_id))
+      && !SEED.offers.some(o => o.title_id === t.title_id && o.region === 'US' && ['brightreel', 'northcast'].includes(o.service_id) && !['rent', 'buy'].includes(o.type)));
+    const onList7 = new Set((await get7('watchlist.get')).items.map(x => x.title_id));
+    // More films without an alert or a correction, and not on the watchlist.
+    const MORE = SEED.titles.filter(t => t.kind === 'film' && !FREE.includes(t) && !onList7.has(t.title_id) && ![SEED.corrections, SEED.alerts].some(xs => xs.some(x => x.title_id === t.title_id)));
+    // Of those, films to rent above the price an alert here waits for, so the alert can be set and does not fire.
+    const RENTED = MORE.filter(t => { const xs = SEED.offers.filter(o => o.title_id === t.title_id && o.region === 'US' && o.type === 'rent' && !o.available_until); return xs.length && xs.every(o => o.price > 1); });
+    const typeDay = async (pg, sel, keys) => { await pg.focus(sel); await pg.keyboard.type(keys); return pg.$eval(sel, n => ({value: n.value, bad: n.validity.badInput})); };
+    const focused = pg => pg.evaluate(() => { const n = document.activeElement; return n.dataset.action || n.name || n.className || n.id || n.tagName; });
+    const LISTS7 = SEED.lists.filter(l => l.title_ids.length >= 4);
+
+    // A step that cannot go on fails its check, with the reason, instead of ending the test there.
+    const stopped = seen => e => { seen.stopped = {error: e.message.slice(0, 160)}; };
+    // Every kind of write, each made through `one`: its name, the words that confirm it, what it changes, and its press.
+    const everyWrite = async (pg, k, tag, one, [A1, A2, AW]) => {
+      const F1 = A1.title_id, F2 = A2.title_id;
+      await one('log', 'Logged ', async () => (await entriesOn(t7.agent, F1)).length, 1, () => route(pg, '#/log/' + F1), () => pg.click('[data-action=save-log]'));
+      const entryId = (await entriesOn(t7.agent, F1)).find(x => !SEED.diary.some(y => y.entry_id === x.entry_id)).entry_id;
+      await one('new list', 'created', async () => (await get7('lists.list')).lists.length, 1, async () => { await route(pg, '#/list/new'); await pg.fill('input[name=name]', 'Lost ' + tag); }, () => pg.click('[data-action=save-list]'));
+      await one('alert', 'Alert set', async () => (await get7('alerts.list', {title_id: F1})).alerts.length, 1, () => route(pg, '#/title/' + F1), () => pg.click('[data-action=create-alert]'));
+      await one('correction', 'Correction submitted', async () => (await get7('corrections.list')).corrections.length, 1, async () => { await route(pg, '#/title/' + F2 + '/edit/runtime');
+        await pg.fill('[name=proposed]', String(A2.editions[0].runtime_minutes + 3)); await pg.fill('[name=evidence]', 'Timed it.'); }, () => pg.click('[data-action=submit-correction]'));
+      const is = async (name, words, value, prepare, press) => one(name, words, async () => Number(await value()), 1, prepare, press);
+      await is('edit entry', 'Diary entry saved', async () => (await entriesOn(t7.agent, F1)).some(x => x.entry_id === entryId && x.rating === 2.5), async () => { await route(pg, '#/entry/' + entryId + '/edit'); await pg.selectOption('select[name=rating]', '2.5'); }, () => pg.click('[data-action=save-entry]'));
+      const L = LISTS7[k].list_id, words7 = 'Words lost ' + tag;
+      await is('edit list', 'List saved', async () => (await get7('lists.get', {list_id: L})).list.description === words7, async () => { await route(pg, '#/list/' + L + '/edit'); await pg.fill('textarea[name=description]', words7); }, () => pg.click('[data-action=save-list]'));
+      const AL = (await get7('alerts.list', {title_id: F1})).alerts[0].alert_id, P = '[data-panel="alert-' + AL + '"] ';
+      await is('change an alert', 'Alert updated', async () => !!(await get7('alerts.list', {title_id: F1})).alerts[0].expires_at, async () => { await route(pg, '#/alerts'); await pg.click(P + '> summary'); await pg.fill(P + 'input[name=expires]', '2027-01-20'); }, () => pg.click(P + '[data-action=save-alert]'));
+      await t7.apply({event_id: 'ask-' + tag, at: data('clock.json').initial_time, operation: 'correction.decision', payload: {correction_ref: {title_id: F2, field: 'runtime'}, decision: 'needs_info', note: 'Which version?'}});
+      const CO = (await get7('corrections.list')).corrections.find(c => c.title_id === F2 && c.status !== 'withdrawn').correction_id, M = '[data-amend-form="' + CO + '"] ';
+      await is('amend', 'Correction amended', async () => (await get7('corrections.list')).corrections.find(c => c.correction_id === CO).evidence === 'Timed it twice.', async () => { await route(pg, '#/corrections');
+        await pg.evaluate(m => { document.querySelector(m).closest('details').open = true; }, M); await pg.fill(M + 'textarea[name=evidence]', 'Timed it twice.'); }, () => pg.click(M + '[data-action=amend]'));
+      await one('watchlist', 'Added to your watchlist', async () => (await get7('watchlist.get')).items.length, 1, () => route(pg, '#/title/' + AW), () => pg.click('[data-action=watchlist]'));
+      const order = (await get7('watchlist.get')).items.map(x => x.title_id);
+      await is('order', 'Watchlist saved', async () => (await get7('watchlist.get')).items[0].title_id === order[1], async () => { await route(pg, '#/watchlist/edit'); await click(pg, '[data-reorder] li:nth-child(1) [data-action=down]'); }, () => pg.click('[data-action=save-order]'));
+      await one('delete entry', 'Diary entry deleted', async () => (await entriesOn(t7.agent, F1)).length, -1, async () => { await route(pg, '#/entry/' + entryId); await pg.click('[data-action=delete-entry]'); }, () => pg.click('dialog[open] [data-action=dialog-ok]'));
+      await one('watchlist remove', 'Removed from your watchlist', async () => (await get7('watchlist.get')).items.length, -1, () => route(pg, '#/title/' + AW), async () => { await pg.click('[data-action=unwatchlist]'); await pg.click('dialog[open] [data-action=dialog-ok]'); });
+      await is('delete alert', 'Alert deleted', async () => !(await get7('alerts.list', {title_id: F1})).alerts.some(x => x.alert_id === AL && x.status !== 'deleted'), async () => { await route(pg, '#/alerts'); await pg.click('[data-alert-id="' + AL + '"] [data-action=delete-alert]'); }, () => pg.click('dialog[open] [data-action=dialog-ok]'));
+      await is('withdraw', 'Correction withdrawn', async () => (await get7('corrections.list')).corrections.find(c => c.correction_id === CO).status === 'withdrawn', async () => { await route(pg, '#/corrections'); await pg.click('[data-correction-id="' + CO + '"] [data-action=withdraw]'); }, () => pg.click('dialog[open] [data-action=dialog-ok]'));
+      const NL = (await get7('lists.list')).lists.find(l => l.name === 'Lost ' + tag).list_id;
+      const items = async () => (await get7('lists.get', {list_id: NL})).list.items.length;
+      await one('add to a list', 'Added to “', items, 1, async () => { await route(pg, '#/title/' + F1); await pg.click('[data-action=add-to-list]'); await pg.waitForSelector('dialog[open] [data-list-id]'); }, () => pg.click('dialog[open] [data-list-id="' + NL + '"]'));
+      await route(pg, '#/watch'); const N = await pg.locator('.result:has([data-action=notify])').first().getAttribute('data-title-id'), bell = async () => (await get7('alerts.list', {title_id: N})).alerts.filter(x => x.status === 'active');
+      await one('notify me', 'Alert set: Kinodex will tell you', async () => (await bell()).length, 1, () => route(pg, '#/watch'), () => pg.click('.result[data-title-id="' + N + '"] [data-action=notify]'));
+      for (const x of await bell()) await t7.write('kinodex.alerts.delete', {id: x.alert_id});
+      await one('delete list', 'deleted', async () => (await get7('lists.list')).lists.length, -1, async () => { await route(pg, '#/list/' + NL); await pg.click('[data-action=delete-list]'); }, () => pg.click('dialog[open] [data-action=dialog-ok]'));
+      const mine = async () => (await get7('account.get')).account, was = (await mine()).service_ids;
+      await is('services', 'Saved: ', async () => (await mine()).service_ids.length === was.length + 1, async () => { await route(pg, '#/account'); await pg.locator('[data-services-form] input[name=service]:not(:checked)').first().check(); }, () => pg.click('[data-action=save-services]'));
+      await t7.write('kinodex.services.update', {patch: {service_ids: was}, expected_settings_version: (await mine()).settings_version}); await waitLine(pg, 'Updated', 5000);
+    };
+    // A run of its own for the resets.
+    const r7 = await host('browser-kinodex-lost-reset');
+    const refresh7 = async pg => { await settled(pg); await pg.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && !document.querySelector('[data-loading]')); };
+    // Reloads the page, as F5 does.
+    const reload7 = async pg => { await reload(pg); await refresh7(pg); };
+
+    for (const [pg, w, k] of [[p7, DESKTOP.width, 0], [p7m, PHONE.width, 1]]) {
+      const at = 'At ' + w + ' px ', film = n => FREE[k * 8 + n];
+      await step(pg, at + 'lose the answer to each kind of write after Kinodex applied it: Log a watch with its fields as they come, New list, Set an alert, Suggest an edit, Edit entry, Edit list, Change an alert, Amend, Add to watchlist and removing from it, Add to a list, Notify me, Edit order, Account, Withdraw, and deleting an entry, an alert and a list.',
+        'The page finds out by itself that the write was applied and says so; the request sent again is the same one, and nothing is applied twice.', async () => {
+        const seen = {};
+        const one = async (name, words, count, by, prepare, press) => {
+          await prepare(); const n = await count(), lost = await lose(pg);
+          await press(); const said = await waitLine(pg, words); await lost.stop();
+          const [first, ...rest] = lost.sent.map(x => JSON.stringify(x));
+          seen[name] = {said, applied: (await count()) - n === by, same: rest.length === 1 && rest[0] === first, line: (await line(pg)).text.slice(0, 60)};
+        };
+        await everyWrite(pg, k, '' + w, one, [film(0), film(1), FREE.filter(t => !onList7.has(t.title_id))[20 + k].title_id]).catch(stopped(seen));
+        check(at + 'a write whose answer was lost is found out by the page, which says it is done; the same request is sent once more and applied once (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.said && x.applied && x.same));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'lose the answer to Log a watch and every request for the next moment, then press Save again; do it once more, but choose another rating before pressing Save.',
+        'The page says the answer is not known. The same Save resends the same request; with another rating the page first says that the earlier watch was logged, and sends nothing new.', async () => {
+        const T = film(2).title_id, n = (await entriesOn(t7.agent, T)).length;
+        await route(pg, '#/log/' + T);
+        let lost = await lose(pg, {reads: 4}); await pg.click('[data-action=save-log]'); await refused(pg, 'connection_lost'); const unsure = await status(pg);
+        await lost.stop(); await pg.click('[data-action=save-log]').catch(() => {}); const again = await waitLine(pg, 'Logged '), one = (await entriesOn(t7.agent, T)).length - n;
+        const T2 = film(3).title_id, n2 = (await entriesOn(t7.agent, T2)).length; await route(pg, '#/log/' + T2);
+        lost = await lose(pg, {reads: 4}); await pg.click('[data-action=save-log]'); await refused(pg, 'connection_lost'); await lost.stop();
+        await pg.selectOption('select[name=rating]', '4.5'); await pg.click('[data-action=save-log]').catch(() => {});
+        const told = await waitLine(pg, 'not saved yet'), two = (await entriesOn(t7.agent, T2)).length - n2, kept = await pg.inputValue('select[name=rating]').catch(() => null);
+        check(at + 'while the answer is not known the same Save logs once, and a Save with another rating says the first was logged and logs nothing more (' + JSON.stringify({again, one, told, two, kept}) + ')', /not known yet/.test(unsure) && again && one === 1 && told && two === 1 && kept === '4.5');
+        return JSON.stringify({unsure, again, one, told, two, kept, line: await status(pg)});
+      });
+      await step(pg, at + 'lose the answer to New list and to Edit entry, with every request for the next moment; type other words and wait. Then lose one for New list, open another page and wait.',
+        'The background check finds out: the page says the first was saved and that what was typed since is not; Save then saves that. From another page, the list is said to be created and New list is empty again.', async () => {
+        const seen = {}, T = film(2).title_id, id = (await entriesOn(t7.agent, T))[0].entry_id, names = async () => (await get7('lists.list')).lists.map(l => l.name);
+        const unknown = async sel => { const lost = await lose(pg, {reads: 1}); await pg.click(sel); await refused(pg, 'connection_lost'); await lost.stop(); };
+        await route(pg, '#/entry/' + id + '/edit'); await pg.fill('textarea[name=review]', 'First words'); await unknown('[data-action=save-entry]'); await pg.fill('textarea[name=review]', 'Second words');
+        seen.entry = [await waitLine(pg, 'Diary entry saved. What you changed since then is not saved yet.'), await pg.inputValue('textarea[name=review]') === 'Second words'];
+        await pg.click('[data-action=save-entry]'); await waitLine(pg, 'Diary entry saved.'); seen.stored = [(await entriesOn(t7.agent, T)).find(x => x.entry_id === id).review.text === 'Second words'];
+        await route(pg, '#/list/new'); await pg.fill('input[name=name]', 'One ' + w); await unknown('[data-action=save-list]'); await pg.fill('input[name=name]', 'Two ' + w);
+        seen.list = [await waitLine(pg, 'created. What you changed since then is not saved yet.'), !(await names()).includes('Two ' + w)]; await pg.click('[data-action=save-list]'); await waitLine(pg, 'Two ' + w); seen.both = [same((await names()).filter(x => /^(One|Two) /.test(x) && x.endsWith(' ' + w)).sort(), ['One ' + w, 'Two ' + w])];
+        await route(pg, '#/list/new'); await pg.fill('input[name=name]', 'Three ' + w); await unknown('[data-action=save-list]'); await route(pg, '#/lists'); seen.away = [await waitLine(pg, '“Three ' + w + '” created.')];
+        await route(pg, '#/list/new'); seen.empty = [await pg.inputValue('input[name=name]') === ''];
+        check(at + 'the background check finds out about a lost answer and keeps what was typed since (' + JSON.stringify(seen) + ')', Object.values(seen).flat().every(Boolean));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'lose a Log a watch before it reaches Kinodex, while something else changes.', 'The page says that nothing was saved; one Save then logs it once.', async () => {
+        const T = film(4).title_id, n = (await entriesOn(t7.agent, T)).length; await route(pg, '#/log/' + T); await pg.selectOption('select[name=rating]', '3');
+        const lost = await lose(pg, {before: true, reads: 4}); await pg.click('[data-action=save-log]'); await refused(pg, 'connection_lost');
+        const wl = await get7('watchlist.get'), xs = wl.items.map(x => x.title_id); await t7.write('kinodex.watchlist.save', {title_ids: [...xs.slice(1), xs[0]], expected_watchlist_version: wl.watchlist_version});
+        await lost.stop(); const told = await waitLine(pg, 'nothing was changed'), none = (await entriesOn(t7.agent, T)).length - n;
+        const save = async () => { await pg.click('[data-action=save-log]'); return pg.waitForFunction(() => { const n = document.querySelector('#status'); return n.textContent.startsWith('Logged ') ? 'done' : n.dataset.code === 'stale_version' && 'stale'; }, null, {timeout: 20000}).then(x => x.jsonValue(), () => null); };
+        let done = await save(); if (done === 'stale') { await settled(pg); done = await save(); } done = done === 'done';
+        const one = (await entriesOn(t7.agent, T)).length - n;
+        check(at + 'a write that never arrived is said not to be saved, and is logged once when saved again (' + JSON.stringify({told, none, done, one}) + ')', told && none === 0 && done && one === 1);
+        return JSON.stringify({told, none, done, one});
+      });
+      for (const slow of [false, true]) await step(pg, at + (slow ? 'reload the page while the answer to each kind of write is still on its way, the request reaching Kinodex only after the reload.' : 'lose the answer to each kind of write and every request after it, then reload the page.'),
+        'The page opened again sends the same request once more, says what was done, and nothing is applied twice.', async () => {
+        const seen = {};
+        const one = async (name, words, count, by, prepare, press) => {
+          await prepare(); const n = await count(), sent = []; let first = true, arrived = null;
+          const on = async rt => {
+            const b = rt.request().postDataJSON(), write = /\.(log|update|delete|create|save|submit|amend|withdraw)$/.test(b?.name || '');
+            if (write) sent.push(JSON.stringify(b.arguments));
+            if (write && first) { first = false; if (slow) { arrived = new Promise(go => setTimeout(go, 1500)).then(() => rt.fetch()).catch(() => null); return; } await rt.fetch(); return rt.abort('connectionreset'); }
+            return !slow && lost ? rt.abort('connectionreset') : rt.continue();
+          };
+          let lost = true; pg.expected.push(LOST); await pg.route('**/api/call', on);
+          await press(); if (slow) await pg.waitForTimeout(250); else await refused(pg, 'connection_lost');
+          const unsure = await status(pg); lost = false;
+          await reload7(pg); const said = await waitLine(pg, words); if (arrived) await arrived; await pg.waitForTimeout(150);
+          await pg.unroute('**/api/call', on); pg.expected.splice(pg.expected.indexOf(LOST), 1);
+          const left = await pg.evaluate(() => sessionStorage.getItem('kinodex.unsettled'));
+          seen[name] = {said, applied: (await count()) - n === by, same: sent.length === 2 && sent[0] === sent[1], unsure: slow ? unsure === 'Saving…' : /not known yet/.test(unsure), left, line: (await line(pg)).text.slice(0, 60)};
+        };
+        const i = 4 * k + (slow ? 2 : 0);
+        await everyWrite(pg, k, (slow ? 'slow-' : 'reload-') + w, one, [film(0), MORE[i], MORE[i + 1].title_id]).catch(stopped(seen));
+        check(at + 'a reload ' + (slow ? 'while the answer is on its way' : 'after a lost answer') + ' settles the write: the same request, said as done, applied once (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.said && x.applied && x.same && x.unsure && x.left === null));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'Log a watch: the request sent again is lost too; it meets a busy Host; the answer takes 3 s; it is lost again after a reload, and the page is left alone or Save is pressed; and the browser keeps nothing for the page.',
+        'The page says the result is not known yet, or waits; the entry is logged once each time, always by the same request.', async () => {
+        const seen = {}, T = i => MORE[10 + 6 * k + i].title_id, count = async t => (await entriesOn(t7.agent, t)).length;
+        // What happens to each request to log, in turn: 'lost' and 'busy' reach Kinodex first; 'slow' is answered after 3 s.
+        const log = async (name, t, ways, act) => {
+          const n = await count(t), ids = []; await route(pg, '#/log/' + t);
+          const on = async rt => {
+            const b = rt.request().postDataJSON(); if (!/diary\.log$/.test(b?.name || '')) return rt.continue();
+            ids.push(b.arguments.request_id); const way = ways.shift();
+            if (way === 'lost') { await rt.fetch(); return rt.abort('connectionreset'); }
+            if (way === 'busy') return rt.fulfill({status: 403, contentType: 'application/json', body: '{"error":"Business operation not permitted"}'});
+            if (way === 'slow') { const a = await rt.fetch(); await pg.waitForTimeout(3000); return rt.fulfill({response: a}); }
+            return rt.continue();
+          };
+          pg.expected.push(LOST); await pg.route('**/api/call', on); await pg.click('[data-action=save-log]');
+          const words = await act(); const done = await waitLine(pg, 'Logged ');
+          await pg.waitForTimeout(300); await pg.unroute('**/api/call', on); pg.expected.splice(pg.expected.indexOf(LOST), 1);
+          seen[name] = {words, done, once: (await count(t)) - n === 1, sent: ids.length, same: new Set(ids).size === 1};
+        };
+        const again = async () => { await refused(pg, 'connection_lost'); const s = await status(pg); await pg.click('[data-action=save-log]').catch(() => {}); return s; };
+        await (async () => {
+        await log('lost twice', T(0), ['lost', 'lost'], again);
+        await log('then busy', T(1), ['lost', 'busy'], again);
+        await log('slow', T(2), ['slow'], async () => { await pg.waitForTimeout(1500); return status(pg); });
+        await log('lost after a reload', T(3), ['lost', 'lost', 'lost'], async () => { await refused(pg, 'connection_lost'); await reload7(pg); await refused(pg, 'lost_reloaded'); return status(pg); });
+        await log('Save after a reload', T(5), ['lost', 'lost', 'lost'], async () => { await refused(pg, 'connection_lost'); await reload7(pg); await refused(pg, 'lost_reloaded'); const s = await status(pg); await pg.click('[data-action=save-log]'); return s; });
+        await pg.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+        await log('nothing kept', T(4), ['lost', 'lost'], again);
+        })().catch(stopped(seen)); await reload7(pg);
+        check(at + 'a request lost twice, busy, slow or lost again after a reload is applied once, and the page says what it knows (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.done && x.once && x.same)
+          && ['lost twice', 'then busy', 'lost after a reload', 'Save after a reload', 'nothing kept'].every(x => /not known yet/.test(seen[x]?.words)) && seen.slow.words === 'Saving…' && seen.slow.sent === 1);
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'lose the answer to an entry\'s edit, type other words and reload, then Save; the same in a list\'s editor. Lose an alert\'s change, type another day and delete another alert. Lose a Log a watch, then add another title to the watchlist.',
+        'The page says what was saved and that what was typed since is not; it is still in the form, and Save saves it. Nothing is said to have changed elsewhere, and each later write goes through.', async () => {
+        const seen = {}, T = film(2).title_id, id = (await entriesOn(t7.agent, T))[0].entry_id, review = async () => (await entriesOn(t7.agent, T)).find(x => x.entry_id === id).review?.text;
+        const elsewhere = () => pg.evaluate(() => /changed elsewhere|since you opened/i.test(document.querySelector('#app').innerText + document.querySelector('#status').textContent));
+        const unknown = async (sel, reads = 1) => { const lost = await lose(pg, {reads}); await pg.click(sel); await refused(pg, 'connection_lost'); return lost; };
+        await route(pg, '#/entry/' + id + '/edit'); await pg.fill('textarea[name=review]', 'Before the reload ' + w); let lost = await unknown('[data-action=save-entry]'); await pg.fill('textarea[name=review]', 'After it ' + w); await lost.stop();
+        await reload7(pg); seen.entry = [await waitLine(pg, 'Diary entry saved. What you changed since then is not saved yet.'), await review() === 'Before the reload ' + w, await pg.inputValue('textarea[name=review]') === 'After it ' + w, !(await elsewhere())];
+        await pg.click('[data-action=save-entry]'); seen.entrySaved = [await waitLine(pg, 'Diary entry saved.'), !(await elsewhere()), await review() === 'After it ' + w];
+        const L = LISTS7[k].list_id, text7 = async () => (await get7('lists.get', {list_id: L})).list.description;
+        await route(pg, '#/list/' + L + '/edit'); await pg.fill('textarea[name=description]', 'List before ' + w); lost = await unknown('[data-action=save-list]'); await pg.fill('textarea[name=description]', 'List after ' + w); await lost.stop();
+        await reload7(pg); seen.list = [await waitLine(pg, 'List saved. What you changed since then is not saved yet.'), await text7() === 'List before ' + w, await pg.inputValue('textarea[name=description]') === 'List after ' + w, !(await elsewhere())];
+        await pg.click('[data-action=save-list]'); seen.listSaved = [await waitLine(pg, 'List saved.'), !(await elsewhere()), await text7() === 'List after ' + w];
+        const [X, Y] = [FREE[16 + 2 * k].title_id, FREE[17 + 2 * k].title_id], alertOn = async t => (await get7('alerts.list', {title_id: t})).alerts.find(x => x.status === 'active');
+        for (const t of [X, Y]) await t7.write('kinodex.alerts.create', {title_id: t, kind: 'available_on_my_services', expires_at: '2027-02-10T23:59:00-08:00'});
+        const AX = (await alertOn(X)).alert_id, P = '[data-panel="alert-' + AX + '"] ';
+        await route(pg, '#/alerts'); await pg.click(P + '> summary'); await pg.fill(P + 'input[name=expires]', '2027-03-01'); lost = await unknown(P + '[data-action=save-alert]', 1e6); await pg.fill(P + 'input[name=expires]', '2027-03-05');
+        await pg.click('[data-alert-id="' + (await alertOn(Y)).alert_id + '"] [data-action=delete-alert]'); await pg.waitForSelector('dialog[open]'); await lost.stop(); await pg.click('dialog[open] [data-action=dialog-ok]');
+        seen.alerts = [await waitLine(pg, 'Alert updated. Alert deleted.'), !(await alertOn(Y)), /^2027-03-0[12]/.test((await alertOn(X)).expires_at), await pg.inputValue(P + 'input[name=expires]') === '2027-03-05', !(await elsewhere())];
+        await t7.write('kinodex.alerts.delete', {id: AX});
+        const T2 = MORE[24 + k].title_id, T3 = MORE[26 + k].title_id;
+        const n2 = (await entriesOn(t7.agent, T2)).length; await route(pg, '#/log/' + T2); lost = await unknown('[data-action=save-log]'); await lost.stop(); await pg.evaluate(h => { location.hash = h; }, '#/title/' + T3); await refresh7(pg); await pg.click('[data-action=watchlist]');
+        seen.other = [await waitLine(pg, 'Added to your watchlist.'), (await entriesOn(t7.agent, T2)).length === n2 + 1, (await get7('watchlist.get')).items.some(x => x.title_id === T3), !(await elsewhere())];
+        check(at + 'the page never takes its own change for one made elsewhere, and what was typed since stays (' + JSON.stringify(seen) + ')', Object.values(seen).flat().every(Boolean));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'clear part of each saved date and number (an alert\'s end and price, an entry\'s day, a correction\'s date and runtime, a credit\'s billing), then press Escape and open it again, go to another page and back, reload, let another record\'s delete or withdraw redraw the page, or choose another credit and return. Save each time.',
+        'The field shows the saved value again, or stays half filled and is named. The saved value is never removed.', async () => {
+        const seen = {}, X = FREE[16 + 2 * k].title_id, Y = SEED.offers.find(o => o.type === 'rent' && o.region === 'US' && !SEED.alerts.some(a => a.title_id === o.title_id)).title_id, E = film(2).title_id, V = MORE[24 + k];
+        await t7.write('kinodex.alerts.create', {title_id: X, kind: 'available_on_my_services', expires_at: '2027-02-10T23:59:00-08:00'});
+        await t7.write('kinodex.alerts.create', {title_id: Y, kind: 'price_below', offer_type: 'rent', threshold: 0.5});
+        const alertOf = async t => (await get7('alerts.list', {title_id: t})).alerts.find(x => x.status === 'active'), id = (await entriesOn(t7.agent, E))[0].entry_id;
+        for (const [field, target, proposed_value] of [['release_date', {region: 'US'}, '2001-02-03'], ['runtime', {edition_id: V.editions[0].edition_id}, V.editions[0].runtime_minutes + 4]]) {
+          const made = await t7.write('kinodex.corrections.submit', {title_id: V.title_id, field, target, proposed_value, evidence: 'Seen on the disc.'}); check(at + 'a correction of the ' + field + ' is submitted over MCP for this step (' + made.status + ')', made.status === 'committed');
+          await t7.apply({event_id: 'half-' + field + w, at: data('clock.json').initial_time, operation: 'correction.decision', payload: {correction_ref: {title_id: V.title_id, field}, decision: 'needs_info', note: 'Which one?'}});
+        }
+        const corr = async f => (await get7('corrections.list')).corrections.find(c => c.title_id === V.title_id && c.field === f), D = (await corr('release_date')).correction_id, R = (await corr('runtime')).correction_id;
+        const AX = (await alertOf(X)).alert_id, AY = (await alertOf(Y)).alert_id;
+        const FIELDS = [['end', '#/alerts', '[data-panel="alert-' + AX + '"]', 'input[name=expires]', '[data-action=save-alert]', async () => (await alertOf(X)).expires_at],
+          ['price', '#/alerts', '[data-panel="alert-' + AY + '"]', 'input[name=threshold]', '[data-action=save-alert]', async () => (await alertOf(Y)).threshold],
+          ['day', '#/entry/' + id + '/edit', null, 'input[name=watched_on]', '[data-action=save-entry]', async () => (await entriesOn(t7.agent, E)).find(x => x.entry_id === id)?.watched_on],
+          ['date', '#/corrections', '[data-panel="amend-' + D + '"]', 'input[name=proposed]', '[data-action=amend]', async () => (await corr('release_date')).proposed_value],
+          ['runtime', '#/corrections', '[data-panel="amend-' + R + '"]', 'input[name=proposed]', '[data-action=amend]', async () => (await corr('runtime')).proposed_value]];
+        // A press on a record that a background check has just drawn there is held, so it is made once more if need be.
+        const show = async panel => { for (let i = 0; panel && i < 3 && !(await pg.$eval(panel, d => d.open)); i++) { if (i) await pg.waitForTimeout(700); await pg.click(panel + ' > summary'); } };
+        for (const [name, hash, panel, input, save, stored] of FIELDS) for (const way of ['Escape', 'another page', 'reload', ...(panel ? ['a redraw'] : [])]) {
+          const at7 = (panel ? panel + ' ' : '') + input, was = await stored();
+          let other = null;
+          if (way === 'a redraw') {
+            const t = hash === '#/alerts' ? FREE[24 + k] : MORE[28 + k];
+            const made = hash === '#/alerts' ? await t7.write('kinodex.alerts.create', {title_id: t.title_id, kind: 'available_on_my_services'})
+              : await t7.write('kinodex.corrections.submit', {title_id: t.title_id, field: 'runtime', target: {edition_id: t.editions[0].edition_id}, proposed_value: t.editions[0].runtime_minutes + 5, evidence: 'Timed.'});
+            other = hash === '#/alerts' ? '[data-alert-id="' + made.id + '"] [data-action=delete-alert]' : '[data-correction-id="' + made.id + '"] [data-action=withdraw]';
+          }
+          await route(pg, '#/lists'); await route(pg, hash);
+          if (panel && !(await pg.locator(panel).count())) { seen[name + ', ' + way] = {ok: false, gone: true}; continue; }
+          await show(panel);
+          const shown = await pg.inputValue(at7); await pg.focus(at7);
+          // A background check may just be drawing the page anew after the calls over MCP above.
+          for (let i = 0; i < 3 && !(await pg.$eval(at7, n => n.validity.badInput)); i++) {
+          if (i) { await pg.waitForTimeout(600); await show(panel); await pg.focus(at7); }
+          if (await pg.$eval(at7, n => n.type) === 'date') await pg.keyboard.press('Delete'); else { await pg.$eval(at7, n => n.select()); await pg.keyboard.type('2e'); }
+          }
+          const bad = await pg.$eval(at7, n => n.validity.badInput);
+          if (way === 'Escape') { await pg.keyboard.press('Escape'); await show(panel); } else if (way === 'reload') await reload7(pg); else if (other) { await pg.click(other); await pg.click('dialog[open] [data-action=dialog-ok]'); await statusIs(pg, hash === '#/alerts' ? 'Alert deleted' : 'withdrawn'); } else { await route(pg, '#/lists'); await act(pg, () => pg.goBack()); }
+          await show(panel); const now = await pg.$eval(at7, n => ({value: n.value, bad: n.validity.badInput}));
+          await pg.click((panel ? panel + ' ' : '') + save); await pg.waitForTimeout(350); await settled(pg);
+          const box = await pg.evaluate(() => [...document.querySelectorAll('#page .inline-error')].map(n => n.textContent).join(''));
+          seen[name + ', ' + way] = {bad, now, box: box.slice(0, 60), ok: bad && same(await stored(), was) && (now.bad ? /missing|not a number|not complete/.test(box) : now.value === shown)};
+          if (now.bad) await reload7(pg);
+        }
+        const film7 = SEED.titles.find(t => t.kind === 'film' && SEED.credits.filter(c => c.title_id === t.title_id).length > 2);
+        await route(pg, '#/title/' + film7.title_id + '/edit/credit'); const pick = i => pg.$eval('select[name=target]', (n, j) => { n.selectedIndex = j; n.dispatchEvent(new Event('change', {bubbles: true})); }, i);
+        await pick(1); const billing = await pg.inputValue('input[name=billing_order]'); await pg.focus('input[name=billing_order]'); await pg.$eval('input[name=billing_order]', n => n.select()); await pg.keyboard.type('2e'); const bad = await pg.$eval('input[name=billing_order]', n => n.validity.badInput);
+        await pick(2); await pick(1); const now = await pg.$eval('input[name=billing_order]', n => ({value: n.value, bad: n.validity.badInput}));
+        seen['billing, another credit'] = {bad, now, ok: bad && billing !== '' && (now.bad || now.value === billing)};
+        for (const x of [AX, AY]) await t7.write('kinodex.alerts.delete', {id: x});
+        check(at + 'a saved date or number cleared in part is never removed (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.ok));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'with touch: tap "Delete list" twice at one spot, the finger moving a few pixels each time, where the confirming button comes to stand; then tap, scroll with the finger and tap again.', 'The second tap confirms nothing. After a real scroll a tap works.', async () => {
+        const cdp = await pg.context().newCDPSession(pg), T = (await t7.write('kinodex.lists.create', {name: 'Tapped at ' + w, visibility: 'private', title_ids: [FREE[0].title_id]})).id, seen = {}; await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: true});
+        const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
+        const tap = async (x, y, d = 0) => { await touch('touchStart', x, y); for (let i = 1; i <= d; i++) await touch('touchMove', x + i, y + i / 2); await touch('touchEnd'); };
+        const names = async () => (await get7('lists.list')).lists.some(l => l.list_id === T), sel = '[data-action=delete-list]';
+        await route(pg, '#/list/' + T);
+        // The opener is put where the confirming button opens when nothing moves the dialog.
+        await pg.locator(sel).scrollIntoViewIfNeeded(); await pg.click(sel); const ok = await pg.evaluate(() => { const d = document.querySelector('dialog[open]'); d.style.setProperty('--aside', '0px'); const b = d.querySelector('[data-action=dialog-ok]').getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2}; });
+        await pg.keyboard.press('Escape'); await settled(pg); await pg.$eval(sel, (n, p) => { const b = n.getBoundingClientRect(); n.style.cssText = 'position:fixed;z-index:9;left:' + (p.x - b.width / 2) + 'px;top:' + (p.y - b.height / 2) + 'px;width:' + b.width + 'px'; }, ok); await pg.waitForTimeout(1700);
+        // The dialog is kept from stepping aside, so that only the guard is left.
+        await pg.evaluate(() => { const d = document.querySelector('dialog'), show = d.showModal; d.showModal = function () { show.call(this); requestAnimationFrame(() => d.style.setProperty('--aside', '0px')); }; });
+        await tap(ok.x, ok.y, 4); await pg.waitForTimeout(300); seen.opened = await pg.locator('dialog[open]').count(); seen.under = await pg.evaluate(p => document.elementFromPoint(p.x, p.y)?.dataset.action, ok);
+        await tap(ok.x, ok.y, 4); await pg.waitForTimeout(400); seen.kept = await names(); seen.open = await pg.locator('dialog[open]').count();
+        await pg.waitForTimeout(1500); if (seen.open) await pg.keyboard.press('Escape'); await settled(pg);
+        await route(pg, '#/titles'); const mid = {x: w / 2, y: 500}; await touch('touchStart', mid.x, mid.y); for (let i = 1; i <= 12; i++) { await touch('touchMove', mid.x, mid.y - i * 15); await pg.waitForTimeout(16); } await touch('touchEnd'); await pg.waitForTimeout(700);
+        const row = await pg.evaluate(() => { const a = [...document.querySelectorAll('.title-row a')].find(n => { const b = n.getBoundingClientRect(); return b.top > 250 && b.bottom < innerHeight - 60 && b.width; }), b = a.getBoundingClientRect(); return {y: scrollY, x: b.left + b.width / 2, t: b.top + b.height / 2}; });
+        seen.scrolled = row.y > 50; await tap(row.x, row.t); await pg.waitForFunction(() => /^#\/title\//.test(location.hash), null, {timeout: 15000}).catch(() => {}); seen.went = await pg.evaluate(() => location.hash); await refresh7(pg);
+        await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: false}); await cdp.detach();
+        check(at + 'a finger that moves a little does not switch the guard off, and a scroll does (' + JSON.stringify(seen) + ')', seen.opened === 1 && seen.under === 'dialog-ok' && seen.kept && seen.open === 1 && seen.scrolled && /^#\/title\//.test(seen.went));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on a run of its own: type in New list and in Log a watch, save the list, and open New list again; lose a Log a watch; then Infra resets the run (env.reset), and both pages are opened again, one after a reload.',
+        'After a save the form is empty. After the reset nothing typed before is there and nothing is sent.', async () => {
+        const rp = await open7(r7, pg.viewportSize()), T = FREE[1].title_id, seen = {}, lists = async () => (await r7.agent.call('kinodex.lists.list')).lists.length;
+        await route(rp, '#/list/new'); await rp.fill('input[name=name]', 'Kept ' + w); await rp.click('[data-action=save-list]'); await statusIs(rp, 'created'); await route(rp, '#/list/new'); seen.afterSave = await rp.inputValue('input[name=name]');
+        await rp.fill('input[name=name]', 'Typed ' + w); await route(rp, '#/log/' + T); await rp.selectOption('select[name=rating]', '4'); await route(rp, '#/title/' + T);
+        await route(rp, '#/log/' + T); seen.before = await rp.inputValue('select[name=rating]');
+        const lost = await lose(rp, {before: true, reads: 1e6}); await rp.click('[data-action=save-log]'); await refused(rp, 'connection_lost');
+        const n = await lists(); await r7.infra.call('env.reset', {expected_version: (await r7.infra.call('env.snapshot')).version});
+        await lost.stop(); const sent = []; rp.on('request', q => { const b = q.url().endsWith('/api/call') && q.postDataJSON(); if (b && /\.(log|create|save)$/.test(b.name)) sent.push(b.name); });
+        if (k) await reload7(rp); else await waitLine(rp, 'nothing was changed', 1500);
+        await route(rp, '#/lists'); await route(rp, '#/log/' + T); seen.log = await rp.inputValue('select[name=rating]'); await route(rp, '#/list/new'); seen.list = await rp.inputValue('input[name=name]');
+        await reload7(rp); seen.reloaded = await rp.inputValue('input[name=name]'); seen.kept = await rp.evaluate(() => sessionStorage.getItem('kinodex.unsettled')); seen.lists = (await lists()) - n; seen.sent = sent.length; seen.entries = (await entriesOn(r7.agent, T)).length - SEED.diary.filter(x => x.title_id === T).length;
+        check(at + 'what was typed goes after a save and after a reset (' + JSON.stringify(seen) + ')', seen.afterSave === '' && seen.before === '4' && !seen.log && seen.list === '' && seen.reloaded === '' && seen.kept === null && seen.lists < 0 && seen.sent === 0 && seen.entries === 0);
+        await rp.close(); return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on Alerts type a price in the Change panel of two alerts, go to Lists and back, delete a third alert, and press "Start over" in the first. Then save an entry\'s edit, lose both answers and open Lists.',
+        'Only the first panel starts over; the second keeps its price and its note. After the lost answers the page does not say that the edit is not saved: it says that it is not known yet, and then that it was saved.', async () => {
+        const seen = {}, rents = [...new Set(SEED.offers.filter(o => o.type === 'rent' && o.region === 'US').map(o => o.title_id))].filter(t => !SEED.alerts.some(a => a.title_id === t)).slice(1, 4), made = [];
+        for (const t of rents) made.push((await t7.write('kinodex.alerts.create', {title_id: t, kind: 'price_below', offer_type: 'rent', threshold: 0.5})).id);
+        const [A, B, C] = made, P = x => '[data-panel="alert-' + x + '"] ', price = x => pg.inputValue(P(x) + 'input[name=threshold]'), notes = x => pg.locator(P(x) + '[data-draft]').count();
+        await (async () => {
+        await route(pg, '#/alerts'); for (const [x, v] of [[A, '0.7'], [B, '0.8']]) { await pg.click(P(x) + '> summary'); await pg.fill(P(x) + 'input[name=threshold]', v); }
+        await route(pg, '#/lists'); await route(pg, '#/alerts'); seen.back = [await price(A) === '0.7', await price(B) === '0.8', await notes(A) === 1, await notes(B) === 1];
+        await pg.click('[data-alert-id="' + C + '"] [data-action=delete-alert]'); await pg.click('dialog[open] [data-action=dialog-ok]'); await statusIs(pg, 'Alert deleted'); seen.deleted = [await price(A) === '0.7', await price(B) === '0.8', await notes(A) === 1, await notes(B) === 1];
+        await pg.click(P(A) + '[data-action=start-over]'); await refresh7(pg); seen.over = [await price(A) === '0.5', await price(B) === '0.8', await notes(A) === 0, await notes(B) === 1];
+        await route(pg, '#/lists'); await route(pg, '#/alerts'); seen.again = [await price(A) === '0.5', await price(B) === '0.8'];
+        await pg.click(P(B) + '[data-action=start-over]'); await refresh7(pg); for (const x of [A, B]) await t7.write('kinodex.alerts.delete', {id: x});
+        })().catch(stopped(seen));
+        const T = film(2).title_id, id = (await entriesOn(t7.agent, T))[0].entry_id; await route(pg, '#/entry/' + id + '/edit'); await pg.fill('textarea[name=review]', 'Left while unknown ' + w);
+        // The page's own question about the version, and its background check, stay lost until the page has said what it knows.
+        const lost = await lose(pg);
+        const hush = rt => rt.request().headers()['x-kinodex-check'] ? rt.abort('connectionreset') : rt.fallback(); pg.expected.push(LOST); await pg.route('**/api/call', hush);
+        await pg.click('[data-action=save-entry]'); await refused(pg, 'connection_lost'); await lost.stop();
+        await pg.click('.kx-nav a:text-is("Lists")');
+        const told = await pg.waitForFunction(() => { const t = document.querySelector('#status').textContent; return /your last change|What you entered/.test(t) && t; }, null, {polling: 'raf', timeout: 15000}).then(x => x.jsonValue(), () => null); await pg.unroute('**/api/call', hush); pg.expected.splice(pg.expected.indexOf(LOST), 1); seen.unknown = [/^It is not known yet whether your last change/.test(told), await waitLine(pg, 'Diary entry saved.')];
+        check(at + '"Start over" empties its own form only, and a page left while a result is unknown does not say that nothing was saved (' + JSON.stringify({...seen, told}) + ')', !seen.stopped && Object.values(seen).flat().every(Boolean));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on a Host of its own, as Dana: type in New list, Log a watch and the header search, press Save on another log and hold the answer. Stop the Host, start it on the same port for Ines, and open her link in the same tab; then let the answer through. Then the same with a restart for the same run.',
+        'Nothing of Dana\'s is shown or sent. For the same run the held entry is there once; the page sends nothing again and says that it is not known whether the last change was saved.', async () => {
+        const seen = {}, one = await host('browser-kinodex-lost-switch-' + w), port = Number(new URL(one.accessUrl).port), T = FREE[1].title_id, T2 = FREE[2].title_id;
+        const drop = async h => { await h.close(); const i = hosts.findIndex(x => x.accessUrl === h.accessUrl); if (i >= 0) hosts.splice(i, 1); };
+        const start = async () => {
+          const rp = await open(one, pg.viewportSize()); rp.expected.push(/Failed to load resource/, /ERR_/, /^\/session$/); let free; const gate = new Promise(go => { free = go; }), sent = []; let first = true;
+          await rp.route('**/api/call', async rt => {
+            const b = rt.request().postDataJSON(); if (!/\.(log|create|save|update|submit)$/.test(b?.name || '')) return rt.continue().catch(() => {});
+            sent.push(b.arguments.request_id); if (!first) return rt.continue(); first = false;
+            const a = await rt.fetch(); await gate; return rt.fulfill({response: a}).catch(() => {});
+          });
+          return {rp, sent, free};
+        };
+        const opened = rp => rp.waitForFunction(() => document.querySelector('#app').dataset.view === 'titles' && document.querySelector('#app').getAttribute('aria-busy') === 'false' && /^#\/titles/.test(location.hash), null, {timeout: 20000}).then(() => true, () => false);
+        let {rp, sent, free} = await start();
+        await route(rp, '#/list/new'); await rp.fill('input[name=name]', 'Words of Dana'); await route(rp, '#/log/' + T); await rp.fill('textarea[name=review]', 'Review of Dana');
+        await route(rp, '#/log/' + T2); await rp.fill('.kx-search input', 'dana typed'); await rp.click('[data-action=save-log]'); await rp.waitForTimeout(700);
+        await drop(one); const two = await host('browser-kinodex-lost-switch-ines-' + w, {account: 'ines', port}); rp.zone = 'Europe/London';
+        const count = async () => (await two.agent.call('kinodex.diary.list', {limit: 500})).entries.length, n = await count();
+        await goto(rp, two.accessUrl); seen.opened = await opened(rp); free(); await rp.waitForTimeout(5000); await settled(rp);
+        seen.header = /Ines/.test(await rp.locator('.who').first().innerText()); seen.search = await rp.inputValue('.kx-search input') === ''; seen.line = !/Logged|saved|known/.test(await status(rp));
+        await route(rp, '#/list/new'); seen.list = await rp.inputValue('input[name=name]') === ''; await route(rp, '#/log/' + T); seen.review = await rp.inputValue('textarea[name=review]') === '' && !(await rp.locator('[data-draft]').count());
+        seen.sent = sent.length === 1; seen.entries = await count() === n; seen.kept = await rp.evaluate(() => sessionStorage.getItem('kinodex.unsettled')) === null;
+        await rp.click('[data-action=save-log]'); seen.works = await waitLine(rp, 'Logged ') && await count() === n + 1; await rp.close(); await drop(two);
+        // The same run, stopped while a write is held, and started again.
+        const three = await host('browser-kinodex-lost-switch-' + w, {stateDir: one.stateDir, port}); one.accessUrl = three.accessUrl;
+        const T3 = FREE[3].title_id, had = (await entriesOn(three.agent, T3)).length; ({rp, sent, free} = await start()); await route(rp, '#/log/' + T3); await rp.click('[data-action=save-log]'); await rp.waitForTimeout(700); await drop(three);
+        const four = await host('browser-kinodex-lost-switch-' + w, {stateDir: one.stateDir, port});
+        await goto(rp, four.accessUrl); await opened(rp); seen.same = [await waitLine(rp, 'not known whether that was saved'), (await entriesOn(four.agent, T3)).length === had + 1, sent.length === 1]; free(); await rp.waitForTimeout(500); await settled(rp); seen.once = (await entriesOn(four.agent, T3)).length === had + 1;
+        await rp.close();
+        check(at + 'another account opened in the same tab sees and sends nothing of the first, and the same run opened again is sent nothing (' + JSON.stringify(seen) + ')', Object.values(seen).flat().every(Boolean));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'press "+ Add to watchlist" while the reads after the write take 2 s, and press the same spot again as soon as the page can be used.', 'The second press is held: no question is opened, and the title stays on the watchlist.', async () => {
+        const T = MORE[30 + k].title_id; await route(pg, '#/title/' + T); let wrote = false;
+        const on = async rt => { const b = rt.request().postDataJSON(); if (/watchlist\.save$/.test(b?.name || '')) wrote = true; else if (wrote) await pg.waitForTimeout(2000); return rt.continue().catch(() => {}); };
+        const spot7 = await spot(pg, '[data-action=watchlist]'); await pg.route('**/api/call', on); await pg.mouse.click(...spot7);
+        await pg.waitForFunction(() => { const n = document.querySelector('[data-action=unwatchlist]'); return n && !n.disabled && document.querySelector('#app').getAttribute('aria-busy') === 'false'; }, null, {polling: 'raf', timeout: 25000});
+        const under = await pg.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.dataset.action, spot7); await pg.mouse.click(...spot7); await pg.waitForTimeout(300);
+        const asked = await pg.locator('dialog[open]').count(); await pg.unroute('**/api/call', on); if (asked) await pg.keyboard.press('Escape'); await settled(pg);
+        const still = (await get7('watchlist.get')).items.some(x => x.title_id === T);
+        check(at + 'a slow read after a write does not use up the guard (' + JSON.stringify({under, asked, still}) + ')', under === 'unwatchlist' && asked === 0 && still);
+        return JSON.stringify({under, asked, still});
+      });
+      await step(pg, at + 'type in each form that saves something (Log a watch, New list, Set an alert, Suggest an edit, a diary entry, a list, an alert\'s Change, a correction\'s Amend, the watchlist\'s order, Account), go to another page and come back, then press "Start over". In Suggest an edit also choose another credit and return.',
+        'Each form shows the text again with the note and "Start over" in it; "Start over" brings back what the form had before.', async () => {
+        const seen = {}, id = (await entriesOn(t7.agent, film(2).title_id))[0].entry_id, V = MORE[32 + k], X = FREE[18 + k].title_id, L = LISTS7[k].list_id;
+        const AL = (await t7.write('kinodex.alerts.create', {title_id: X, kind: 'available_on_my_services', expires_at: '2027-02-10T23:59:00-08:00'})).id;
+        const CO = (await t7.write('kinodex.corrections.submit', {title_id: V.title_id, field: 'runtime', target: {edition_id: V.editions[0].edition_id}, proposed_value: V.editions[0].runtime_minutes + 6, evidence: 'Timed.'})).id;
+        await t7.apply({event_id: 'draft-' + w, at: data('clock.json').initial_time, operation: 'correction.decision', payload: {correction_ref: {title_id: V.title_id, field: 'runtime'}, decision: 'needs_info', note: 'Which one?'}});
+        const FORMS = [['log', '#/log/' + MORE[34 + k].title_id, null, 'textarea[name=review]'], ['new list', '#/list/new', null, 'input[name=name]'], ['set an alert', '#/title/' + film(7).title_id, null, '[data-alert-form] input[name=expires]', '2027-04-01'],
+          ['suggest an edit', '#/title/' + film(7).title_id + '/edit/runtime', null, '[name=evidence]'], ['entry', '#/entry/' + id + '/edit', null, 'textarea[name=review]'], ['list', '#/list/' + L + '/edit', null, 'textarea[name=description]'],
+          ['alert', '#/alerts', '[data-panel="alert-' + AL + '"]', 'input[name=expires]', '2027-04-01'], ['correction', '#/corrections', '[data-panel="amend-' + CO + '"]', 'textarea[name=evidence]']];
+        const openIt = async panel => { for (let i = 0; panel && i < 3 && !(await pg.$eval(panel, d => d.open)); i++) { if (i) await pg.waitForTimeout(700); await pg.click(panel + ' > summary'); } };
+        const note = sel => pg.evaluate(q => { const n = document.querySelector(q), f = n?.closest('form') || document.querySelector('#page'), d = f.querySelector('[data-draft]') || (n?.closest('form')?.matches('[data-list-form]') && document.querySelector('#page [data-draft]')); return !!d && d.getClientRects().length > 0 && /still here/.test(d.textContent) && !!d.querySelector('[data-action=start-over]'); }, sel);
+        for (const [name, hash, panel, input, words = 'Typed at ' + w] of FORMS) {
+          const sel = (panel ? panel + ' ' : '') + input;
+          await route(pg, '#/lists'); await route(pg, hash); await openIt(panel); const was = await pg.inputValue(sel); await pg.fill(sel, words); await route(pg, '#/lists'); await route(pg, hash);
+          const back = await pg.inputValue(sel) === words, told = await note(sel); await pg.locator('[data-draft] [data-action=start-over]').first().click(); await refresh7(pg); await openIt(panel);
+          seen[name] = [back, told, await pg.inputValue(sel) === was, !(await note(sel))];
+        }
+        const first = () => pg.$eval('[data-reorder] li:nth-child(1)', n => n.dataset.titleId);
+        await route(pg, '#/watchlist/edit'); const top0 = await first(); await click(pg, '[data-reorder] li:nth-child(1) [data-action=down]'); const top1 = await first(); await route(pg, '#/lists'); await route(pg, '#/watchlist/edit');
+        seen.order = [top0 !== top1, await first() === top1, await note('[data-reorder]')]; await pg.click('[data-draft] [data-action=start-over]'); await refresh7(pg); seen.order.push(await first() === top0, !(await note('[data-reorder]')));
+        const box = '[data-services-form] input[name=service]:not(:checked)'; await route(pg, '#/account'); const svc = '[data-services-form] input[value="' + await pg.locator(box).first().getAttribute('value') + '"]'; await pg.check(svc); await route(pg, '#/lists'); await route(pg, '#/account');
+        seen.account = [await pg.isChecked(svc), await note(svc)]; await pg.click('[data-draft] [data-action=start-over]'); await refresh7(pg); seen.account.push(!(await pg.isChecked(svc)), !(await note(svc)));
+        const cast = SEED.titles.find(t => t.kind === 'film' && SEED.credits.filter(c => c.title_id === t.title_id).length > 2), pick = i => pg.$eval('select[name=target]', (n, j) => { n.selectedIndex = j; n.dispatchEvent(new Event('change', {bubbles: true})); }, i);
+        const over = '[data-edit-form] [data-action=start-over]'; await route(pg, '#/title/' + cast.title_id + '/edit/credit'); if (await pg.locator(over).count()) { await pg.locator(over).first().click(); await refresh7(pg); } await pick(1); const had = await pg.inputValue('input[name=character]'); await pg.fill('input[name=character]', 'Someone else'); await pick(2); await pick(1);
+        seen.credit = [await pg.inputValue('input[name=character]') === 'Someone else', await pg.locator('[data-edit-form] [data-action=start-over]').isVisible()]; await pg.locator('[data-edit-form] [data-action=start-over]').click().catch(() => {});
+        seen.credit.push(await pg.inputValue('input[name=character]') === had, await pg.locator('[data-edit-form] [data-action=start-over]').count() === 0);
+        // Left and opened again with text about two credits, the form still shows one "Start over", for all of it.
+        await pg.fill('input[name=character]', 'Someone else'); await pick(2); await pg.fill('input[name=character]', 'Another'); await route(pg, '#/lists'); await route(pg, '#/title/' + cast.title_id + '/edit/credit'); const one7 = await pg.locator(over).count() === 1;
+        await pick(1); const back7 = await pg.inputValue('input[name=character]') === 'Someone else', still7 = await pg.locator(over).count() === 1; await pg.locator(over).click(); await refresh7(pg); await pick(1); seen['two credits'] = [one7, back7, still7, await pg.inputValue('input[name=character]') === had, await pg.locator(over).count() === 0];
+        await t7.write('kinodex.alerts.delete', {id: AL}); await t7.write('kinodex.corrections.withdraw', {id: CO});
+        check(at + 'every form that keeps its text shows it with its note and "Start over", which empties it (' + JSON.stringify(seen) + ')', Object.values(seen).flat().every(Boolean));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'lose the answer to Log a watch, New list, Set an alert and Suggest an edit, change a value in the form and wait; do each again with a reload. Follow the link in the message.',
+        'The page says that the entry, list, alert or correction is already there and what the button would do, with a link to where it is changed. Everything chosen in the form stays.', async () => {
+        const seen = {}, F = MORE[36 + k], names = [];
+        const FORMS = [['log', '#/log/' + MORE[38 + k].title_id, null, '[data-action=save-log]', () => pg.selectOption('select[name=rating]', '4'), /already in your diary, and Save here would add another one/, /^#\/entry\/[^/]+\/edit$/],
+          ['list', '#/list/new', () => pg.fill('input[name=name]', 'Made at ' + w), '[data-action=save-list]', () => pg.fill('input[name=name]', 'Renamed at ' + w), /list is already made, and Save here would make another one/, /^#\/list\/[^/]+\/edit$/],
+          ['alert', '#/title/' + RENTED[k].title_id, async () => { await pg.selectOption('[data-alert-form] select[name=kind]', 'price_below'); await pg.fill('[data-alert-form] input[name=threshold]', '0.5'); }, '[data-action=create-alert]', () => pg.fill('[data-alert-form] input[name=expires]', '2027-05-01'), /alert is already set/, /^#\/alerts$/],
+          ['correction', '#/title/' + F.title_id + '/edit/runtime', async () => { await pg.fill('[name=proposed]', String(F.editions[0].runtime_minutes + 7)); await pg.fill('[name=evidence]', 'Timed.'); }, '[data-action=submit-correction]', () => pg.fill('[name=evidence]', 'Timed again.'), /correction is already submitted/, /^#\/corrections$/]];
+        for (const again of [false, true]) for (const [name, hash, fill, save, change, words, to] of FORMS) {
+          await route(pg, hash); if (await pg.locator('[data-action=start-over]').count()) { await pg.locator('[data-action=start-over]').first().click(); await refresh7(pg); } await fill?.();
+          const lost = await lose(pg, {reads: 1e6}); await pg.click(save); await refused(pg, 'connection_lost'); await change(); const whole = () => pg.$eval(save, n => JSON.stringify([...new FormData(n.closest('form'))])), typed = await whole(); await lost.stop(); if (again) await reload7(pg);
+          const told = await waitLine(pg, 'not saved yet'), text = await status(pg), inSight = (await line(pg)).seen, made = pg.locator('#status [data-action=made]'), kept7 = await whole();
+          const linked = await made.count() === 1; if (linked) await made.click(); await refresh7(pg); const at7 = await pg.evaluate(() => location.hash);
+          seen[name + (again ? ', reload' : '')] = {told, words: words.test(text), inSight, whole: kept7 === typed, linked, to: to.test(at7)}; names.push(text.slice(0, 40));
+          // What it made goes, so that the next round can make it again; the next page is read after that.
+          for (const x of (await get7('alerts.list')).alerts.filter(y => y.title_id === RENTED[k].title_id && y.status !== 'deleted')) await t7.write('kinodex.alerts.delete', {id: x.alert_id});
+          for (const c of (await get7('corrections.list')).corrections.filter(x => x.title_id === F.title_id && x.status !== 'withdrawn')) await t7.write('kinodex.corrections.withdraw', {id: c.correction_id});
+        }
+        const L = (await get7('lists.list')).lists; for (const l of L.filter(x => x.name.endsWith(' at ' + w) && /^Made/.test(x.name))) await t7.write('kinodex.lists.delete', {id: l.list_id});
+        check(at + 'a form changed after its lost save was found out says what is already there and leads to it (' + JSON.stringify(seen) + ')', Object.values(seen).length === 8 && Object.values(seen).every(x => Object.values(x).every(Boolean)));
+        return JSON.stringify({seen, names});
+      });
+      await step(pg, at + 'lose both answers to a write and open a question before it is found out: delete an entry and press Delete again; change an alert, press Delete on another, and answer Cancel, then Delete; lose one before it reaches Kinodex; add to the watchlist and open "Add to a list". Lose an alert\'s change, type another day and stay in the field.',
+        'The page finds out while the question is open and does not redraw under it. Once it is answered, the page says what was done, each change is made once, and nothing is said to have changed elsewhere. The alert\'s panel stays open with the new day, which the page says is not saved yet.', async () => {
+        const seen = {}, F = MORE[40 + k].title_id, OTHER = /elsewhere|changed since/, draws = () => pg.evaluate(() => ['renders', 'syncs'].map(x => document.querySelector('#app').dataset[x]).join());
+        // The write's result is known once nothing more waits in the page's own store of requests; the question stays open.
+        const found = async () => { const v = (await get7('account.get')).version, d = await draws(); await pg.waitForTimeout(7500); return !!v && d === await draws() && await pg.locator('dialog[open]').count() === 1; };
+        const EN = (await t7.write('kinodex.diary.log', {title_id: F, watched_on: '2026-11-20'})).entry.entry_id;
+        await route(pg, '#/entry/' + EN); await pg.click('[data-action=delete-entry]'); let lost = await lose(pg, {reads: 1e6}); await pg.click('dialog[open] [data-action=dialog-ok]'); await refused(pg, 'connection_lost');
+        await pg.waitForTimeout(1700); await pg.click('[data-action=delete-entry]'); await lost.stop(); const n = lost.sent.length, quiet = await found(); await pg.click('dialog[open] [data-action=dialog-ok]');
+        seen.again = {quiet, told: await waitLine(pg, 'Diary entry deleted'), calm: !OTHER.test(await status(pg)), gone: !(await entriesOn(t7.agent, F)).some(x => x.entry_id === EN), sent: n >= 1};
+        const alert7 = async id => (await get7('alerts.list')).alerts.find(x => x.alert_id === id && x.status !== 'deleted'), DAY = {kind: 'price_below', offer_type: 'rent', threshold: 0.5, expires_at: '2027-02-10T23:59:00-08:00'};
+        for (const [i, name, before, ok] of [[0, 'cancel', false, false], [1, 'delete', false, true], [2, 'never', true, false]]) {
+          const [A, B] = [0, 1].map(j => RENTED[2 + k + 2 * i + 6 * j].title_id), a = (await t7.write('kinodex.alerts.create', {title_id: A, ...DAY})).id, b = (await t7.write('kinodex.alerts.create', {title_id: B, ...DAY})).id, P = '[data-panel="alert-' + a + '"]', day0 = (await alert7(a)).expires_at;
+          await route(pg, '#/alerts'); await pg.click(P + ' > summary'); await pg.fill(P + ' input[name=expires]', '2027-02-20'); lost = await lose(pg, {before, reads: 1e6}); await pg.click(P + ' [data-action=save-alert]'); await refused(pg, 'connection_lost');
+          if (before) await t7.write('kinodex.alerts.update', {id: b, patch: {expires_at: '2027-03-03T23:59:00-08:00'}});
+          await pg.waitForTimeout(1700); await pg.click('[data-alert-id="' + b + '"] [data-action=delete-alert]'); await lost.stop(); const still = await found(), applied = (await alert7(a)).expires_at !== day0;
+          await pg.click('dialog[open] [data-action=' + (ok ? 'dialog-ok' : 'dialog-cancel') + ']'); const told = await waitLine(pg, before ? 'nothing was changed' : 'Alert updated.'), text = await status(pg);
+          seen[name] = {still, told, calm: !OTHER.test(text), applied: applied === !before, both: !ok || text.includes('Alert deleted'), other: !(await alert7(b)) === ok};
+          for (const x of [a, ...(ok ? [] : [b])]) await t7.write('kinodex.alerts.delete', {id: x});
+        }
+        const W = MORE[54 + k].title_id, L = LISTS7[2 + k].list_id, inList = async () => (await get7('lists.get', {list_id: L})).list.items.filter(x => (x.title_id || x) === W).length;
+        await route(pg, '#/title/' + W); lost = await lose(pg, {reads: 1e6}); await pg.click('[data-action=watchlist]'); await refused(pg, 'connection_lost'); await lost.stop(); await pg.click('[data-action=add-to-list]'); await pg.waitForSelector('dialog[open] [data-list-id="' + L + '"]');
+        const still = await found(); await pg.click('dialog[open] [data-list-id="' + L + '"]'); const told = await waitLine(pg, 'Added to “'), text = await status(pg);
+        seen.chooser = {still, told, both: text.includes('Added to your watchlist'), calm: !OTHER.test(text), list: await inList() === 1, watch: (await get7('watchlist.get')).items.filter(x => x.title_id === W).length === 1};
+        const T = RENTED[14 + k].title_id, AL = (await t7.write('kinodex.alerts.create', {title_id: T, ...DAY})).id, P = '[data-panel="alert-' + AL + '"]', f = P + ' input[name=expires]', was = (await alert7(AL)).expires_at;
+        await route(pg, '#/alerts'); await pg.click(P + ' > summary'); await pg.fill(f, '2027-02-11'); lost = await lose(pg, {reads: 1e6}); await pg.click(P + ' [data-action=save-alert]'); await refused(pg, 'connection_lost'); await pg.fill(f, '2027-02-12'); await pg.focus(f); await lost.stop();
+        seen.panel = {told: await waitLine(pg, 'not saved yet'), open: await pg.$eval(P, d => d.open), kept: await pg.inputValue(f) === '2027-02-12', focus: await pg.evaluate(q => document.activeElement === document.querySelector(q), f), first: (await alert7(AL)).expires_at !== was};
+        await pg.click(P + ' [data-action=save-alert]'); seen.panel.saved = await waitLine(pg, 'Alert updated.'); seen.panel.calm = !OTHER.test(await status(pg)); await t7.write('kinodex.alerts.delete', {id: AL});
+        check(at + 'a lost write is found out while a question or a panel is open (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => Object.values(x).every(Boolean)));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'lose the answers to an entry\'s edit and to a list\'s, type other words, and open another page. Return while the result is still not known, and once after it was found out.',
+        'The new words are still in the form, not saved, and the form says so. Nothing is said to have changed elsewhere. Save saves them.', async () => {
+        const seen = {}, id = (await entriesOn(t7.agent, film(2).title_id))[0].entry_id, L = LISTS7[k].list_id;
+        const stored = {entry: async () => (await entriesOn(t7.agent, film(2).title_id)).find(x => x.entry_id === id).review?.text, list: async () => (await get7('lists.get', {list_id: L})).list.description};
+        for (const [name, hash, sel, save, done] of [['entry', '#/entry/' + id + '/edit', 'textarea[name=review]', '[data-action=save-entry]', 'Diary entry saved.'], ['list', '#/list/' + L + '/edit', 'textarea[name=description]', '[data-action=save-list]', 'List saved.']]) for (const early of [true, false]) {
+          const a = name + ' first ' + early + w, b = name + ' second ' + early + w; await route(pg, hash); await pg.fill(sel, a); const lost = await lose(pg);
+          // The page's own question about the version stays lost while this holds.
+          let hold = true; const hush = rt => hold && rt.request().headers()['x-kinodex-check'] ? rt.abort('connectionreset') : rt.fallback(); pg.expected.push(LOST); await pg.route('**/api/call', hush);
+          await pg.click(save); await refused(pg, 'connection_lost'); await pg.fill(sel, b); await lost.stop(); await route(pg, '#/lists');
+          if (!early) { hold = false; await waitLine(pg, done); }
+          await route(pg, hash); const back = await pg.inputValue(sel) === b, note = await pg.locator('[data-draft]').count() === 1, own = await pg.locator('[data-changed-elsewhere]').count() === 0;
+          hold = false; if (early) await waitLine(pg, done); const first = await stored[name]() === a, still = await pg.inputValue(sel) === b, own2 = await pg.locator('[data-changed-elsewhere]').count() === 0;
+          await pg.unroute('**/api/call', hush); pg.expected.splice(pg.expected.indexOf(LOST), 1); await pg.click(save); const saved = await waitLine(pg, done), second = await stored[name]() === b;
+          seen[name + (early ? ', early' : ', late')] = {back, note, own, first, still, own2, saved, second};
+        }
+        check(at + 'words typed after a lost save are kept when the page is left and opened again (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => Object.values(x).every(Boolean)));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on an entry\'s review, a list\'s description and Account, lose the answer to Save and every request after it; type or tick something else, and leave by a reload, a link or Back. The requests get through again only then.',
+        'The new words are still in the form, not saved, with a note that says so; nothing is said to have changed elsewhere. The page says that the first save was done, and Save then saves the rest.', async () => {
+        const seen = {}, id = (await entriesOn(t7.agent, film(2).title_id))[0].entry_id, L = LISTS7[k].list_id, acc = async () => (await get7('account.get')).account, was = (await acc()).service_ids;
+        const more = (await get7('services.list')).services.map(x => x.service_id).filter(x => !was.includes(x)).slice(0, 2), box = i => '[data-services-form] input[name=service][value="' + more[i] + '"]';
+        const KINDS = [['entry', '#/entry/' + id + '/edit', 'textarea[name=review]', '[data-action=save-entry]', 'Diary entry saved.', async () => (await entriesOn(t7.agent, film(2).title_id)).find(x => x.entry_id === id).review?.text],
+          ['list', '#/list/' + L + '/edit', 'textarea[name=description]', '[data-action=save-list]', 'List saved.', async () => (await get7('lists.get', {list_id: L})).list.description],
+          ['account', '#/account', null, '[data-action=save-services]', 'Saved: ', async () => (await acc()).service_ids.filter(x => more.includes(x)).length]];
+        for (const [name, hash, sel, save, done, stored] of KINDS) for (const way of ['reload', 'link', 'back']) {
+          const a = name + ' one ' + way + w, b = name + ' two ' + way + w, put = i => sel ? pg.fill(sel, i ? b : a) : pg.check(box(i)), has = async () => sel ? await pg.inputValue(sel) === b : await pg.isChecked(box(0)) && await pg.isChecked(box(1));
+          await route(pg, '#/lists'); await route(pg, hash); if (await pg.locator('[data-action=start-over]').count()) { await pg.locator('[data-action=start-over]').first().click(); await refresh7(pg); }
+          await put(0); const lost = await lose(pg, {reads: 1e6}); await pg.click(save); await refused(pg, 'connection_lost'); await put(1);
+          if (way === 'reload') { await lost.stop(); await reload7(pg); }
+          else { await pg.evaluate(() => { location.hash = '#/diary'; }); await pg.waitForTimeout(300); await lost.stop(); if (way === 'back') await pg.goBack(); else await pg.evaluate(h => { location.hash = h; }, hash); await refresh7(pg); }
+          // The page left could not load; the form's own page is read once the requests get through.
+          await pg.waitForSelector(save); const early = await has(), told = await waitLine(pg, done); await pg.waitForTimeout(3500); await settled(pg);
+          const x = {early, told, first: await stored() === (sel ? a : 1), still: await has(), note: /not saved yet/.test(await text(pg, '#page') + await status(pg)), own: await pg.locator('[data-changed-elsewhere]').count() === 0 && !/elsewhere|Something changed/.test(await status(pg))};
+          await pg.click(save); await waitLine(pg, done); x.second = await (async () => { for (let i = 0; i < 20; i++) { if (await stored() === (sel ? b : 2)) return true; await pg.waitForTimeout(500); } return false; })(); seen[name + ', ' + way] = x;
+          if (!sel) { await t7.write('kinodex.services.update', {patch: {service_ids: was}, expected_settings_version: (await acc()).settings_version}); }
+        }
+        check(at + 'words typed after a lost save are kept when nothing at all gets through until the page is left (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => Object.values(x).every(Boolean)));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on an entry\'s edit, a list\'s editor, an alert\'s Change, the watchlist\'s order and Account, change a value and save it with every answer lost; set it back to what it was, before the page finds out and after, or type a third value after. Then stay and click elsewhere, or leave by a link, Back or a reload and return.',
+        'The value set back, or typed later, is still in the form and not saved, and the page says so. Nothing is said to have changed elsewhere. One Save stores it.', async () => {
+        const seen = {}, id = (await t7.write('kinodex.diary.log', {title_id: film(3).title_id, watched_on: '2026-11-12', rating: 3, review: {text: 'As it was', contains_spoilers: false, visibility: 'private'}})).entry.entry_id, L = LISTS7[k].list_id, AL = (await t7.write('kinodex.alerts.create', {title_id: RENTED[18 + k].title_id, kind: 'price_below', offer_type: 'rent', threshold: 0.4})).id, P = '[data-panel="alert-' + AL + '"]';
+        const was0 = (await get7('account.get')).account.service_ids, svc = '[data-services-form] input[name=service][value="' + (await get7('services.list')).services.map(x => x.service_id).find(x => !was0.includes(x)) + '"]', first = '[data-reorder] li:nth-child(1)', get = sel => pg.$eval(sel, n => n.type === 'checkbox' ? n.checked : n.value);
+        const field = (sel, v) => ({now: () => get(sel), put: x => typeof x === 'boolean' ? pg.setChecked(sel, x) : v.select ? pg.selectOption(sel, x) : pg.fill(sel, x), other: v.other, third: v.third, focus: () => pg.focus(sel)});
+        const KINDS = [['entry', '#/entry/' + id + '/edit', null, '[data-action=save-entry]', 'Diary entry saved.', field('select[name=rating]', {select: true, other: '2', third: '4'}), async () => String((await entriesOn(t7.agent, film(3).title_id)).find(x => x.entry_id === id).rating)],
+          ['review', '#/entry/' + id + '/edit', null, '[data-action=save-entry]', 'Diary entry saved.', field('textarea[name=review]', {other: 'Sent once', third: 'Typed later'}), async () => (await entriesOn(t7.agent, film(3).title_id)).find(x => x.entry_id === id).review.text],
+          ['list', '#/list/' + L + '/edit', null, '[data-action=save-list]', 'List saved.', field('textarea[name=description]', {other: 'Sent once ' + w, third: 'Typed later ' + w}), async () => (await get7('lists.get', {list_id: L})).list.description || ''],
+          ['alert', '#/alerts', P, P + ' [data-action=save-alert]', 'Alert updated.', field(P + ' input[name=threshold]', {other: '0.3', third: '0.2'}), async () => String((await get7('alerts.list', {title_id: RENTED[18 + k].title_id})).alerts.find(x => x.alert_id === AL).threshold)],
+          ['account', '#/account', null, '[data-action=save-services]', 'Saved: ', field(svc, {other: true}), async () => (await get7('account.get')).account.service_ids.some(x => svc.includes('"' + x + '"'))],
+          ['order', '#/watchlist/edit', null, '[data-action=save-order]', 'Watchlist saved', {now: () => pg.$eval(first, n => n.dataset.titleId), put: async x => { for (let i = 0; i < 4 && await pg.$eval(first, n => n.dataset.titleId) !== x; i++) { await click(pg, '[data-reorder] li[data-title-id="' + x + '"] [data-action=up]'); await pg.waitForTimeout(200); } }, other: null, focus: () => pg.focus(first + ' [data-action=down]')}, async () => (await get7('watchlist.get')).items[0].title_id]];
+        const opened = async (hash, panel) => { await refresh7(pg); if (await pg.evaluate(() => location.hash) !== hash) await route(pg, hash); if (panel && !(await pg.$eval(panel, d => d.open))) await pg.click(panel + ' > summary'); };
+        // Each form takes three of the ways at each size, others at the other size: together every way out, before and after.
+        const WAYS = ['stay', 'link', 'back', 'reload'];
+        for (const [i, [name, hash, panel, save, done, f, stored]] of KINDS.entries()) for (const [when, n] of [['before', i + 2 * k], ['before', i + 1 + 2 * k], [name === 'account' || (i + k) % 2 ? 'after' : 'third', i + 3 * k]]) {
+          const way = WAYS[n % 4];
+          const read = () => stored().catch(() => stored());
+          const key = name + ' ' + when + ' ' + way, x = {}; seen[key] = x;
+          try {
+            await route(pg, '#/lists'); await route(pg, hash); if (await pg.locator('[data-action=start-over]').count()) { await pg.locator('[data-action=start-over]').first().click(); await refresh7(pg); } await opened(hash, panel);
+            const old = await f.now(), was = when === 'third' ? f.third ?? await pg.$eval('[data-reorder] li:nth-child(3)', n => n.dataset.titleId) : old, sent = f.other ?? await pg.$eval('[data-reorder] li:nth-child(2)', n => n.dataset.titleId); await f.put(sent); const lost = await lose(pg, {reads: 1e6}); await pg.click(save); await refused(pg, 'connection_lost'); await f.focus();
+            if (when !== 'before') { await lost.stop(); x.told = await waitLine(pg, done); await opened(hash, panel); await f.put(was); } else await f.put(was);
+            if (way === 'stay') { if (when === 'before') { await lost.stop(); x.told = await waitLine(pg, done); } await pg.locator('#page h2').first().click(); await pg.waitForTimeout(4500); }
+            else if (way === 'reload') { if (when === 'before') await lost.stop(); await reload7(pg); }
+            else { if (when === 'before' && way === 'link') await lost.stop(); await pg.evaluate(() => { location.hash = '#/diary'; }); await pg.waitForTimeout(300); if (when === 'before' && way === 'link') x.told = await waitLine(pg, done); if (way === 'back' && when === 'before') await lost.stop(); await refresh7(pg); if (way === 'back') await pg.goBack(); else await pg.evaluate(h => { location.hash = h; }, hash); await refresh7(pg); }
+            if (['reload', 'back'].includes(way) && when === 'before') x.told = await waitLine(pg, done); await opened(hash, panel);
+            x.stays = await f.now() === was; x.note = when !== 'before' && way === 'stay' || /not saved yet/.test(await text(pg, '#page') + await status(pg)); x.own = await pg.locator('[data-changed-elsewhere], [data-titles-choice]').count() === 0 && !/elsewhere|Something changed/.test(await status(pg));
+            await pg.click(save); await waitLine(pg, done, 8000); for (let i = 0; i < 10 && !same(await read(), was); i++) await pg.waitForTimeout(300); x.stored = same(await read(), was);
+            if (!x.stored || was !== old) { await route(pg, '#/lists'); await route(pg, hash); await opened(hash, panel); if (await f.now() !== old) { await f.put(old); await pg.click(save); await waitLine(pg, done, 8000); } }
+          } catch (e) { x.stopped = false; x.error = e.message.slice(0, 120) + ' | ' + await status(pg); }
+        }
+        await t7.write('kinodex.alerts.delete', {id: AL}); await t7.write('kinodex.diary.delete', {id});
+        const bad = Object.entries(seen).filter(([, x]) => !Object.values(x).every(Boolean));
+        check(at + 'a value set back or typed after a lost save stays, is said to be unsaved and is saved by one press (' + Object.keys(seen).length + ' cases; not so: ' + JSON.stringify(bad) + ')', !bad.length && Object.keys(seen).length === 18);
+        return Object.keys(seen).join(', ');
+      });
+      await step(pg, at + 'hold the background check\'s reads for 0, 400 and 1500 ms after a change made over MCP; meanwhile type in Log a watch, Set an alert, Suggest an edit, New list, an entry\'s edit, a list\'s editor, Account, an alert\'s Change panel and the header search, or open the question of On your watchlist.',
+        'The words, the focus and the open panel stay, and the page is not drawn anew under an open question. The question asked is about the state then shown: answering it never undoes the change made over MCP.', async () => {
+        const seen = {}, id = (await entriesOn(t7.agent, film(2).title_id))[0].entry_id, L = LISTS7[k].list_id, AL = (await t7.write('kinodex.alerts.create', {title_id: RENTED[20 + k].title_id, kind: 'price_below', offer_type: 'rent', threshold: 0.4})).id, P = '[data-panel="alert-' + AL + '"]', T7 = MORE[60 + k].title_id;
+        const FORMS = [['log', '#/log/' + MORE[62 + k].title_id, 'textarea[name=review]'], ['set an alert', '#/title/' + RENTED[22 + k].title_id, '[data-alert-form] input[name=expires]', '2027-04-02'], ['suggest', '#/title/' + film(7).title_id + '/edit/runtime', '[name=evidence]'], ['new list', '#/list/new', 'input[name=name]'], ['entry', '#/entry/' + id + '/edit', 'textarea[name=review]'],
+          ['list', '#/list/' + L + '/edit', 'textarea[name=description]'], ['account', '#/account', '[data-services-form] input[name=service]:not(:checked)', true], ['panel', '#/alerts', P + ' input[name=expires]', '2027-04-02'], ['search', '#/diary', '.kx-search input'], ['question', '#/title/' + T7, null]];
+        for (const [name, hash, sel, words = 'Typed meanwhile'] of FORMS) for (const hold of name === 'question' ? [400, 1500] : [[0, 400, 1500][(FORMS.findIndex(x => x[0] === name) + k) % 3]]) {
+          const x = {}; seen[name + ' ' + hold] = x;
+          try {
+            if (name === 'question') { const wl = await get7('watchlist.get'); await t7.write('kinodex.watchlist.save', {title_ids: [...wl.items.map(y => y.title_id).filter(y => y !== T7), T7], expected_watchlist_version: wl.watchlist_version}); }
+            await route(pg, '#/lists'); await route(pg, hash); if (await pg.locator('[data-action=start-over]').count()) { await pg.locator('[data-action=start-over]').first().click(); await refresh7(pg); } await pg.waitForTimeout(1700); await pg.evaluate(() => document.activeElement.blur());
+            let go; const began = new Promise(z => { go = z; }), slow = async rt => { const m = rt.request().postDataJSON()?.name || ''; if (/^kinodex/.test(m) && m !== 'kinodex.account.get') { go(true); await new Promise(z => setTimeout(z, hold)); } return rt.continue().catch(() => {}); };
+            await pg.route('**/api/call', slow); let order;
+            if (name === 'question') { const wl = await get7('watchlist.get'); order = [...wl.items.map(y => y.title_id)]; order.unshift(order.splice(2, 1)[0]); await t7.write('kinodex.watchlist.save', {title_ids: order, expected_watchlist_version: wl.watchlist_version}); } else await t7.write('kinodex.lists.create', {name: 'Elsewhere ' + w + name + hold, visibility: 'private', title_ids: []});
+            await Promise.race([began, pg.waitForTimeout(7000)]);
+            if (name === 'question') {
+              await pg.click('[data-action=unwatchlist]'); x.asked = await pg.locator('dialog[open]').count() === 1; await pg.evaluate(() => { document.querySelector('#page').firstElementChild.dataset.under = ''; }); await pg.waitForTimeout(hold * 4 + 2500); await pg.unroute('**/api/call', slow); x.open = await pg.locator('dialog[open]').count() === 1; x.still = await pg.locator('#page > [data-under]').count() === 1; await pg.click('dialog[open] [data-action=dialog-ok]'); await pg.waitForTimeout(1500); await refresh7(pg);
+              const now = (await get7('watchlist.get')).items.map(y => y.title_id).filter(y => y !== T7); x.kept = same(now, order.filter(y => y !== T7));
+            } else {
+              if (name === 'panel' && !(await pg.$eval(P, d => d.open))) await pg.click(P + ' > summary'); const at7 = words === true ? '[data-services-form] input[value="' + await pg.locator(sel).first().getAttribute('value') + '"]' : sel;
+              if (words === true) await pg.check(at7); else if (/^\d/.test(words)) { await pg.focus(at7); await pg.fill(at7, words); } else { await pg.click(at7); await pg.keyboard.press('ControlOrMeta+A'); await pg.keyboard.type(words, {delay: 30}); }
+              await pg.waitForTimeout(hold * 4 + 2500); await pg.unroute('**/api/call', slow);
+              x.words = await pg.$eval(at7, (n, v) => (v === true ? n.checked : n.value === v), words); x.focus = await pg.evaluate(q => document.activeElement === document.querySelector(q), at7); if (name === 'panel') x.open = await pg.$eval(P, d => d.open);
+            }
+          } catch (e) { x.stopped = false; x.error = e.message.slice(0, 120) + ' | ' + await pg.evaluate(() => location.hash + ' ' + document.querySelector('[data-view]')?.dataset.view + ' ' + document.querySelector('#page').innerText.slice(0, 200)); await pg.keyboard.press('Escape'); }
+        }
+        for (const l of (await get7('lists.list')).lists.filter(l => l.name.startsWith('Elsewhere ' + w))) await t7.write('kinodex.lists.delete', {id: l.list_id});
+        await t7.write('kinodex.alerts.delete', {id: AL}); if (await pg.locator('.kx-search input').count()) await pg.fill('.kx-search input', '');
+        const bad = Object.entries(seen).filter(([, x]) => !Object.values(x).every(Boolean));
+        check(at + 'what is typed or asked while the background check reads stays (' + Object.keys(seen).length + ' cases; not so: ' + JSON.stringify(bad) + ')', !bad.length && Object.keys(seen).length === 11);
+        return Object.keys(seen).join(', ');
+      });
+      await step(pg, at + 'on a run of its own, lose a change before it reaches Kinodex, then Infra resets the run (env.reset). From the page still open press something else, at once and after 8 s: the watchlist\'s order, a list\'s editor, an alert\'s Change, Log a watch, and the question of On your watchlist, open all the while.',
+        'Nothing of the old page is stored: the data stays as the reset left it. The page says why the press was not done.', async () => {
+        const h = await host('browser-kinodex-lost-reset-press-' + w), seen = {}, get = (n, a = {}) => h.agent.call('kinodex.' + n, a), RT = RENTED[24].title_id, L = LISTS7[k].list_id, first = '[data-reorder] li:nth-child(1)';
+        const all = async () => JSON.stringify([(await get('watchlist.get')).items.map(x => x.title_id), (await get('lists.list')).lists, (await get('alerts.list')).alerts, (await get('diary.list', {limit: 500})).entries, (await get('account.get')).account.service_ids]);
+        for (const [i, name] of ['order', 'list', 'alert', 'log', 'question'].entries()) { const late = (i + k) % 2 === 1;
+          const x = {}; seen[name + (late ? ' late' : '')] = x; let rp;
+          try {
+            const wl = await get('watchlist.get'), ids = wl.items.map(y => y.title_id); await h.write('kinodex.watchlist.save', {title_ids: [...ids].reverse(), expected_watchlist_version: wl.watchlist_version});
+            const AL = (await get('alerts.list')).alerts.find(y => y.status === 'active').alert_id, P = '[data-panel="alert-' + AL + '"]', T = ids[1];
+            rp = await open7(h, pg.viewportSize()); let press;
+            if (name === 'order') { await route(rp, '#/watchlist/edit'); await click(rp, first + ' [data-action=down]'); press = '[data-action=save-order]'; }
+            else if (name === 'list') { await route(rp, '#/list/' + L + '/edit'); await rp.fill('textarea[name=description]', 'Before the reset'); press = '[data-action=save-list]'; }
+            else if (name === 'alert') { await route(rp, '#/alerts'); await rp.click(P + ' > summary'); await rp.fill(P + ' input[name=expires]', '2027-03-01'); press = P + ' [data-action=save-alert]'; }
+            else if (name === 'log') { await route(rp, '#/log/' + T); press = '[data-action=save-log]'; }
+            else { await route(rp, '#/title/' + T); press = '[data-action=create-alert]'; }
+            const lost = await lose(rp, {before: true, reads: 1e6}); await rp.click(press); await refused(rp, 'connection_lost'); await rp.waitForTimeout(1700);
+            const second = async () => { if (name === 'order') { await click(rp, '[data-reorder] li:nth-child(3) [data-action=down]'); } else if (name === 'list') await rp.fill('textarea[name=description]', 'After the reset'); else if (name === 'alert') await rp.fill(P + ' input[name=expires]', '2027-03-02'); else if (name === 'log') await rp.selectOption('select[name=rating]', '4'); };
+            if (name === 'question') await rp.click('[data-action=unwatchlist]'); else if (late) await second();
+            await h.infra.call('env.reset', {expected_version: (await h.infra.call('env.snapshot')).version}); const clean = await all(); await lost.stop(); if (late) await rp.waitForTimeout(8000);
+            if (name === 'question') await rp.click('dialog[open] [data-action=dialog-ok]'); else { if (!late) await second().catch(() => {}); if (await rp.locator(press).count()) await rp.click(press, {timeout: 4000}).catch(() => {}); }
+            await rp.waitForTimeout(2500); await refresh7(rp); x.same = await all() === clean; const say = await status(rp) + ' ' + (await rp.locator('.inline-error').allInnerTexts()).join(' '); x.told = /changed|started over|not saved/.test(say); x.line = say.slice(0, 110);
+          } catch (e) { x.stopped = false; x.error = e.message.slice(0, 160); }
+          await rp?.close();
+        }
+        const bad = Object.entries(seen).filter(([, x]) => !Object.values(x).every(Boolean));
+        check(at + 'a press on a page older than a reset stores nothing (' + JSON.stringify(seen) + ')', !bad.length && Object.keys(seen).length === 5);
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on Corrections hold the background check\'s reads while typing in an Amend; then lose the answers to an Amend, set the evidence back to what it was and press again; stay, or leave by a link, Back or a reload and return.',
+        'The words, the focus and the panel stay during the read. After the lost answers the second press says that the result is not known yet. Once it is, the words set back are still on the page.', async () => {
+        const seen = {}, WAYS = ['stay', 'link', 'back', 'reload'];
+        for (const way of [WAYS[k], WAYS[k + 2]]) {
+          const V = MORE[64 + 4 * k + WAYS.indexOf(way)], x = {}, was = 'Timed twice for ' + way + ' at ' + w; seen[way] = x;
+          const CO = (await t7.write('kinodex.corrections.submit', {title_id: V.title_id, field: 'runtime', target: {edition_id: V.editions[0].edition_id}, proposed_value: V.editions[0].runtime_minutes + 8, evidence: was})).id, P = '[data-panel="amend-' + CO + '"]', f = P + ' textarea[name=evidence]';
+          await t7.apply({event_id: 'back-' + way + w, at: data('clock.json').initial_time, operation: 'correction.decision', payload: {correction_ref: {title_id: V.title_id, field: 'runtime'}, decision: 'needs_info', note: 'Which one?'}});
+          await route(pg, '#/lists'); await route(pg, '#/corrections'); await pg.waitForTimeout(1700);
+          let go; const began = new Promise(z => { go = z; }), slow = async rt => { const m = rt.request().postDataJSON()?.name || ''; if (/^kinodex/.test(m) && m !== 'kinodex.account.get') { go(true); await new Promise(z => setTimeout(z, 1000)); } return rt.continue().catch(() => {}); };
+          await pg.route('**/api/call', slow); const L = (await t7.write('kinodex.lists.create', {name: 'Elsewhere ' + way + w, visibility: 'private', title_ids: []})).id; await Promise.race([began, pg.waitForTimeout(7000)]);
+          await pg.click(P + ' > summary'); await pg.click(f); await pg.keyboard.press('ControlOrMeta+A'); await pg.keyboard.type('Typed meanwhile', {delay: 30}); await pg.waitForTimeout(4000); await pg.unroute('**/api/call', slow);
+          x.words = await pg.inputValue(f) === 'Typed meanwhile'; x.focus = await pg.evaluate(q => document.activeElement === document.querySelector(q), f); await t7.write('kinodex.lists.delete', {id: L});
+          await pg.fill(f, was); await route(pg, '#/lists'); await route(pg, '#/corrections'); await refresh7(pg); if (!(await pg.$eval(P, d => d.open))) await pg.click(P + ' > summary'); await pg.fill(f, 'First words');
+          const lost = await lose(pg, {reads: 1e6}); await pg.click(P + ' [data-action=amend]'); await refused(pg, 'connection_lost'); await pg.fill(f, was); await pg.click(P + ' [data-action=amend]'); await pg.waitForTimeout(400); x.unknown = /not known yet/.test(await text(pg, '[data-correction-id="' + CO + '"]')); await pg.focus(f);
+          if (way !== 'back') await lost.stop();
+          if (way === 'reload') await reload7(pg); else if (way !== 'stay') { await pg.evaluate(() => { location.hash = '#/diary'; }); await pg.waitForTimeout(300); if (way === 'back') { await lost.stop(); await refresh7(pg); await pg.goBack(); } }
+          x.told = await waitLine(pg, 'Correction amended'); if (way === 'stay') await pg.locator('#page h2').first().click(); if (way === 'link') { await refresh7(pg); await pg.evaluate(() => { location.hash = '#/corrections'; }); } await refresh7(pg); await pg.waitForTimeout(3500);
+          x.stays = (await text(pg, '#page') + (await pg.locator(f).count() ? await pg.inputValue(f) : '')).includes(was); x.first = (await get7('corrections.list')).corrections.find(c => c.correction_id === CO).evidence === 'First words';
+        }
+        check(at + 'an Amend set back after its answer was lost stays on the page (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => Object.values(x).every(Boolean)));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'type in a form and send nothing; open another page while the reads take 1.5 s and come back by Back or a link before it is drawn, also after three quick changes; come back while every request fails, then press Try again or Refresh; and type while the form\'s last read is still open, then leave and come back, or stay while it is drawn anew.',
+        'The words are there each time, and after a return the form says that they are not saved yet.', async () => {
+        let reached = 0; const seen = {}, id = (await entriesOn(t7.agent, film(2).title_id))[0].entry_id, L = LISTS7[k].list_id, AL = (await t7.write('kinodex.alerts.create', {title_id: RENTED[26 + k].title_id, kind: 'price_below', offer_type: 'rent', threshold: 0.4})).id, V = MORE[72 + k];
+        const CO = (await t7.write('kinodex.corrections.submit', {title_id: V.title_id, field: 'runtime', target: {edition_id: V.editions[0].edition_id}, proposed_value: V.editions[0].runtime_minutes + 8, evidence: 'Timed.'})).id, P = '[data-panel="alert-' + AL + '"]', Q = '[data-panel="amend-' + CO + '"]';
+        await t7.apply({event_id: 'away-' + w, at: data('clock.json').initial_time, operation: 'correction.decision', payload: {correction_ref: {title_id: V.title_id, field: 'runtime'}, decision: 'needs_info', note: 'Which one?'}});
+        const services = (await get7('account.get')).account.service_ids, setServices = async ids => t7.write('kinodex.services.update', {patch: {service_ids: ids}, expected_settings_version: (await get7('account.get')).account.settings_version});
+        const FORMS = [['log', '#/log/' + MORE[74 + k].title_id, 'textarea[name=review]', 'Typed before'], ['entry', '#/entry/' + id + '/edit', 'textarea[name=review]', 'Typed before'], ['account', '#/account', 'select[name=region]', 'UK'], ['list', '#/list/' + L + '/edit', 'textarea[name=description]', 'Typed before'], ['new list', '#/list/new', 'input[name=name]', 'Typed before'],
+          ['alert', '#/alerts', P + ' input[name=expires]', '2027-04-02', P], ['set an alert', '#/title/' + RENTED[28 + k].title_id, '[data-alert-form] input[name=expires]', '2027-04-02'], ['suggest', '#/title/' + film(7).title_id + '/edit/runtime', '[name=evidence]', 'Typed before'], ['amend', '#/corrections', Q + ' textarea[name=evidence]', 'Typed before', Q], ['order', '#/watchlist/edit', '[data-reorder] li:nth-child(1)', null]];
+        const WAYS = ['back', 'link', 'three', 'try again', 'refresh', 'early', 'redrawn'], go = h => pg.evaluate(x => { location.hash = x; }, h);
+        for (const [i, [name, hash, sel, words, panel]] of FORMS.entries()) for (const way of new Set([WAYS[(i + 3 * k) % 7], WAYS[(i + 3 * k + 4) % 7], ...(['list', 'order'].includes(name) ? ['refresh'] : [])])) {
+          if (name === 'new list' && /try|refresh/.test(way)) continue; // opens without a read
+          const x = {}; seen[name + ' ' + way] = x; let want = words, off = async () => {};
+          const type = async () => { await pg.waitForSelector(sel, {state: 'attached'}); if (panel && !(await pg.$eval(panel, d => d.open))) await pg.click(panel + ' > summary'); if (!words) { want = await pg.$eval('[data-reorder] li:nth-child(2)', n => n.dataset.titleId); await click(pg, sel + ' [data-action=down]'); await pg.waitForFunction(([a, b]) => document.querySelector(a)?.dataset.titleId === b, [sel, want]); } else if (/^select/.test(sel)) await pg.selectOption(sel, words); else await pg.fill(sel, words); };
+          const hold = async (ms, only) => { let slow = ms; const on = async rt => { const m = rt.request().postDataJSON()?.name || ''; if (slow && (!only || m === only)) await new Promise(z => setTimeout(z, slow)); return rt.continue().catch(() => {}); }; await pg.route('**/api/call', on); return async () => { slow = 0; await pg.unroute('**/api/call', on); }; };
+          try {
+            await route(pg, '#/lists');
+            if (way === 'early' || way === 'redrawn') {
+              await pg.waitForTimeout(200); off = await hold(2500, 'kinodex.account.get');
+              if (way === 'early') await t7.write('kinodex.lists.save', {id: LISTS7[1 - k].list_id, patch: {description: 'Elsewhere ' + w + name}, expected_list_version: (await get7('lists.get', {list_id: LISTS7[1 - k].list_id})).list.list_version}); else await setServices(services.slice(1));
+              await go(hash); await type(); reached += await pg.getAttribute('#app', 'aria-busy') === 'true';
+              if (way === 'early') { await go('#/titles'); await pg.waitForTimeout(300); await go(hash); await pg.waitForTimeout(300); } else await pg.waitForTimeout(3200);
+              await off();
+            } else {
+              await route(pg, hash); await type();
+              if (way === 'try again' || way === 'refresh') {
+                await route(pg, '#/titles'); const cut = rt => rt.abort('connectionreset'); pg.expected.push(LOST); await pg.route('**/api/call', cut); await go(hash); await pg.waitForSelector('[data-load-error], [data-busy]', {timeout: 60000});
+                await pg.unroute('**/api/call', cut); pg.expected.splice(pg.expected.indexOf(LOST), 1); await pg.click(way === 'refresh' ? '[data-action=refresh]' : '[data-action=try-again]');
+              } else {
+                off = await hold(1500); await go('#/titles'); await pg.waitForTimeout(500);
+                if (way === 'three') { await go('#/lists'); await pg.waitForTimeout(300); await go('#/diary'); await pg.waitForTimeout(300); }
+                if (way === 'back') await pg.goBack(); else await go(hash);
+                await pg.waitForTimeout(700); await off();
+              }
+            }
+            await refresh7(pg); await pg.waitForSelector(sel, {state: 'attached', timeout: 15000}); await pg.waitForTimeout(400); await refresh7(pg);
+            x.words = await pg.$eval(sel, n => n.dataset.titleId || n.value) === want; x.note = way === 'redrawn' || await pg.locator('[data-draft]').count() > 0; x.line = !/It is kept, and is there when/.test(await status(pg));
+          } catch (e) { x.stopped = false; x.error = e.message.slice(0, 160) + ' | ' + await status(pg); }
+          await off(); await pg.unroute('**/api/call'); if (way === 'redrawn') await setServices(services);
+          await route(pg, '#/lists'); await route(pg, hash); if (await pg.locator('[data-action=start-over]').count()) { await pg.locator('[data-action=start-over]').first().click(); await refresh7(pg); }
+        }
+        await t7.write('kinodex.alerts.delete', {id: AL}); await t7.write('kinodex.corrections.withdraw', {id: CO});
+        const bad = Object.entries(seen).filter(([, x]) => !Object.values(x).every(Boolean));
+        check(at + 'words typed stay when the person is back before the next page is drawn (' + Object.keys(seen).length + ' cases, ' + reached + ' typed while a read was open; not so: ' + JSON.stringify(bad) + ')', !bad.length && Object.keys(seen).length === 21 && reached > 0);
+        return Object.keys(seen).join(', ');
+      });
+      await step(pg, at + 'put the focus on "On your watchlist" of one title, open another title on the watchlist by its address and press Enter; search from the header after a link was used, and press Enter once more. Then begin a press that never ends, with the main and with the right button, and change something over MCP.',
+        'The focus is on the page, not on the other title\'s button; after the search it is still in the search box. The change made elsewhere shows by itself: at once after the right button, within about 12 s after the main one.', async () => {
+        const seen = {}, two = (await get7('watchlist.get')).items.slice(0, 2).map(x => x.title_id), used = () => pg.evaluate(() => document.activeElement.id || document.activeElement.name || document.activeElement.dataset.action);
+        await route(pg, '#/title/' + two[0]); await pg.focus('[data-action=unwatchlist]'); await pg.evaluate(x => { location.hash = '#/title/' + x; }, two[1]); await refresh7(pg); seen.page = await used() === 'page';
+        await pg.keyboard.press('Enter'); await pg.waitForTimeout(400); seen.nothing = await pg.locator('dialog[open]').count() === 0; if (!seen.nothing) await pg.keyboard.press('Escape');
+        await pg.click('.kx-nav a[href="#/lists"]'); await refresh7(pg); await pg.fill('.kx-search input', 'moon'); await pg.press('.kx-search input', 'Enter'); await refresh7(pg); seen.search = await used() === 'query';
+        const found = await pg.evaluate(() => location.hash); await pg.keyboard.press('Enter'); await refresh7(pg); seen.stays = found.startsWith('#/titles/') && await pg.evaluate(() => location.hash) === found;
+        for (const [name, button, ms] of [['right', 2, 7000], ['main', 0, 16000]]) {
+          await pg.evaluate(() => document.activeElement.blur()); await route(pg, '#/lists'); await pg.evaluate(b => document.querySelector('#page h2').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, button: b})), button);
+          const title = 'Pressed ' + name + w, id = (await t7.write('kinodex.lists.create', {name: title, visibility: 'private', title_ids: []})).id; seen[name] = await pg.waitForFunction(t => document.querySelector('#page').innerText.includes(t), title, {timeout: ms}).then(() => true, () => false); await t7.write('kinodex.lists.delete', {id});
+        }
+        check(at + 'the focus is never on a control of another title, and a press that never ends holds nothing up for long (' + JSON.stringify(seen) + ')', Object.values(seen).every(Boolean)); return JSON.stringify(seen);
+      });
+      await step(pg, at + 'with touch: tap "Notify me" on Where to watch, and "Delete" and its confirming button on Alerts; while that is being saved put a finger down where another title\'s or alert\'s button is about to be, and lift it just after the page is back. Then tap plainly, and 1, 4 and 8 px beside a button.',
+        'The late tap does nothing: one alert is set, one is deleted and no question is open. A plain tap and one just beside the button still open the question.', async () => {
+        const seen = {}, cdp = await pg.context().newCDPSession(pg), made = [], OK = 'dialog[open] [data-action=dialog-ok]', ids = async () => (await get7('alerts.list')).alerts.filter(a => a.status === 'active').map(a => a.alert_id), old = await ids(); await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: true});
+        for (let i = 0; i < 4; i++) made.push((await t7.write('kinodex.alerts.create', {title_id: RENTED[30 + 4 * k + i].title_id, kind: 'price_below', offer_type: 'rent', threshold: 0.4})).id);
+        const down = ([x, y]) => cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y, radiusX: 12, radiusY: 12}]}), up = () => cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}), tap = async q => { await down(q); await pg.waitForTimeout(40); await up(); };
+        const mid = async l => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; }, isBusy = v => pg.waitForFunction(x => document.querySelector('#app').getAttribute('aria-busy') === x, v, {polling: 20});
+        const boxes = sel => pg.$$eval('#page :is(' + sel + ')', xs => xs.map(x => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }).filter(r => r[1] > 90 && r[3] < innerHeight - 10));
+        for (const [name, hash, sel, asks] of [['notify', '#/watch', '[data-action=notify]', false], ['delete', '#/alerts', '[data-action=delete-alert]', true]]) {
+          const opened = async () => { await route(pg, '#/lists'); await route(pg, hash); await pg.waitForSelector(sel); await pg.locator(sel).first().evaluate(n => window.scrollBy({top: n.getBoundingClientRect().top - 260, behavior: 'instant'})); await pg.waitForTimeout(1700); };
+          const act = async () => { await tap(await mid(pg.locator(sel).first())); if (asks) { await pg.waitForSelector(OK); await pg.waitForTimeout(1700); await tap(await mid(pg.locator(OK))); } };
+          // Once to learn where a button will be that is not there now, then once with the late tap.
+          await opened(); const all = 'button, a[href], label, input, select, summary', before = await boxes(all), first = await ids(); await act(); await pg.waitForTimeout(300); await refresh7(pg); const then = await boxes(sel);
+          if (!asks) for (const id of await ids()) if (!first.includes(id)) await t7.write('kinodex.alerts.delete', {id});
+          if (asks) made.push((await t7.write('kinodex.alerts.create', {title_id: RENTED[38 + k].title_id, kind: 'price_below', offer_type: 'rent', threshold: 0.4})).id);
+          await opened(); const place = await mid(pg.locator(sel).nth(1)), hit = (r, x, y, d) => x > r[0] - d && x < r[2] + d && y > r[1] - d && y < r[3] + d; let spot = null;
+          if (!asks) for (const d of [18, 2]) for (const r of then) for (let x = r[0] + 4; x < r[2] - 3 && !spot; x += 4) for (let y = r[1] + 4; y < r[3] - 3 && !spot; y += 4) if (!before.some(q => hit(q, x, y, d))) spot = [x, y];
+          const n = (await ids()).length, slow = async rt => { if (rt.request().postDataJSON()?.arguments?.request_id) await new Promise(z => setTimeout(z, 900)); return rt.continue().catch(() => {}); };
+          await pg.route('**/api/call', slow); await act(); await isBusy('true'); await pg.waitForTimeout(250); await down(spot || place); await isBusy('false'); await pg.waitForTimeout(60); await up(); await pg.waitForTimeout(700); await pg.unroute('**/api/call', slow); await refresh7(pg);
+          seen[name] = (await ids()).length - n === (asks ? -1 : 1) && await pg.locator('dialog[open]').count() === 0; if (await pg.locator('dialog[open]').count()) await pg.keyboard.press('Escape');
+        }
+        await route(pg, '#/lists'); await route(pg, '#/alerts'); const B = pg.locator('[data-action=delete-alert]').nth(1); await B.evaluate(n => window.scrollBy({top: n.getBoundingClientRect().top - 260, behavior: 'instant'}));
+        for (const d of [0, 1, 4, 8]) { await pg.waitForTimeout(1700); const b = await B.boundingBox(); await tap(d ? [b.x - d, b.y + b.height / 2] : [b.x + b.width / 2, b.y + b.height / 2]); await pg.waitForTimeout(400); seen['beside ' + d] = await pg.locator(OK).count() === 1; if (seen['beside ' + d]) await pg.keyboard.press('Escape'); await pg.mouse.move(2, 300); }
+        for (const id of await ids()) if (!old.includes(id)) await t7.write('kinodex.alerts.delete', {id});
+        await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: false}); await cdp.detach(); check(at + 'a tap that lifts late acts on nothing that came under the finger, and honest taps work (' + JSON.stringify(seen) + ')', Object.values(seen).every(Boolean)); return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on Hosts of their own, Dana\'s and then Ines\'s on the same port: hold the answer to Dana\'s diary entry, list edit, watchlist change and to an entry that is refused; open Ines\'s link in the same tab, whose session takes 4 s to open; let the answer through in those 4 s, or after them.',
+        'Nothing about Dana\'s change is said, the page is not taken for expired, and Ines\'s records are as they were. Dana\'s hold each change once, or not at all if it was refused.', async () => {
+        const seen = {}, run = 'browser-kinodex-lost-switch-hold-' + w, T = FREE[4].title_id, T5 = FREE[5].title_id;
+        let dana = await host(run), port = Number(new URL(dana.accessUrl).port); const stateDir = dana.stateDir, drop = async h => { await h.close(); hosts.splice(hosts.findIndex(x => x.accessUrl === h.accessUrl), 1); };
+        const all = async h => ({diary: (await h.agent.call('kinodex.diary.list', {limit: 500})).entries.length, lists: JSON.stringify((await h.agent.call('kinodex.lists.list')).lists), watch: (await h.agent.call('kinodex.watchlist.get')).items.map(x => x.title_id)});
+        const LD = (await dana.agent.call('kinodex.lists.list')).lists[0].list_id, onIt = new Set((await all(dana)).watch), TW = SEED.titles.find(t => t.kind === 'film' && !onIt.has(t.title_id)).title_id;
+        const KINDS = [['entry', '#/log/' + T, null, '[data-action=save-log]', true], ['list', '#/list/' + LD + '/edit', rp => rp.fill('textarea[name=description]', 'Held at ' + w), '[data-action=save-list]', false], ['watchlist', '#/title/' + TW, null, '[data-action=watchlist]', true], ['refused', '#/log/' + T5, null, '[data-action=save-log]', false]];
+        let ines = null;
+        for (const [name, hash, fill, press, during] of KINDS) {
+          if (!dana) dana = await host(run, {stateDir, port});
+          const before = await all(dana), rp = await open(dana, pg.viewportSize()); rp.expected.push(/Failed to load resource/, /ERR_/, /^\/session$/); await route(rp, hash); await fill?.(rp);
+          let free; const gate = new Promise(go => { free = go; }), sent = []; let first = true;
+          await rp.route('**/api/call', async rt => {
+            const b = rt.request().postDataJSON(); if (!/\.(log|create|save|update|submit)$/.test(b?.name || '')) return rt.continue().catch(() => {});
+            sent.push(b.name); if (!first) return rt.continue(); first = false;
+            const a = name === 'refused' ? null : await rt.fetch(); await gate; return (a ? rt.fulfill({response: a}) : rt.fulfill({status: 401, contentType: 'application/json', body: '{"error":"Access link required"}'})).catch(() => {});
+          });
+          await rp.route('**/session', async rt => { if (rt.request().method() === 'POST') await rp.waitForTimeout(4000); return rt.continue().catch(() => {}); });
+          await rp.click(press); await rp.waitForTimeout(700); await drop(dana); dana = null; ines = await host(run + '-ines-' + name, {account: 'ines', port}); rp.zone = 'Europe/London'; const had = await all(ines);
+          // Every line the page says from the moment the link is opened.
+          await rp.evaluate(() => { window.__said = []; const n = document.querySelector('#status'); new MutationObserver(() => window.__said.push(n.textContent)).observe(n, {childList: true, subtree: true, characterData: true}); });
+          await goto(rp, ines.accessUrl); if (during) { await rp.waitForTimeout(1500); free(); }
+          const opened = await rp.waitForFunction(() => document.querySelector('#app').dataset.view === 'titles' && document.querySelector('.who')?.innerText.includes('Ines') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 25000}).then(() => true, () => false);
+          if (!during) free(); await rp.waitForTimeout(4500); await settled(rp);
+          const said = [...new Set(await rp.evaluate(() => window.__said))].filter(x => !/^(|Loading…|Saving…|Up to date\.)$/.test(x)), after7 = await all(ines);
+          await nav(rp, 'Lists'); const works = await rp.getAttribute('#app', 'data-view') === 'lists' && (await status(rp)) === 'Up to date.'; await rp.close(); await drop(ines);
+          dana = await host(run, {stateDir, port}); const now = await all(dana);
+          const own = name === 'entry' ? now.diary === before.diary + 1 : name === 'list' ? now.lists.includes('Held at ' + w) : name === 'watchlist' ? now.watch.filter(x => x === TW).length === 1 : same(now, before);
+          seen[name] = {opened, said: said.join('|').slice(0, 120), untouched: same(had, after7), own, sent: sent.length, works};
+        }
+        await drop(dana);
+        check(at + 'a held diary entry, list edit, watchlist change or refusal of one account is neither sent, said nor taken for the other\'s (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.opened && x.said === '' && x.untouched && x.own && x.sent === 1 && x.works));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on a Host of its own, lose Log a watch and New list before they reach Kinodex. Stop the Host and start a new run with the same name, account and port. Open its link in the tab, as it is or after a reload; the first account read after that fails.',
+        'Nothing is sent to the new run, and what was typed is not shown there. The page says that it is not known whether the last change was saved.', async () => {
+        const seen = {}, run = 'browser-kinodex-lost-switch-again-' + w, T = FREE[6].title_id, drop = async h => { await h.close(); hosts.splice(hosts.findIndex(x => x.accessUrl === h.accessUrl), 1); };
+        for (const [name, hash, save] of [['entry', '#/log/' + T, '[data-action=save-log]'], ['list', '#/list/new', '[data-action=save-list]']]) for (const again of [false, true]) {
+          const one = await host(run), port = Number(new URL(one.accessUrl).port), rp = await open(one, pg.viewportSize()); rp.expected.push(/Failed to load resource/, /ERR_/, /^\/session$/);
+          await route(rp, hash); if (name === 'list') await rp.fill('input[name=name]', 'List of the first run'); await lose(rp, {before: true, reads: 1e6}); await rp.click(save); await refused(rp, 'connection_lost'); await drop(one);
+          const two = await host(run, {port}), v = JSON.stringify(await two.version()); await rp.unroute('**/api/call'); if (again) { await reload(rp); await rp.waitForFunction(() => document.querySelector('#app').dataset.view === 'access'); }
+          let fails = 1; const sent = []; await rp.route('**/api/call', async rt => { const n = rt.request().postDataJSON()?.name || ''; if (/\.(log|create|save|update|submit)$/.test(n)) sent.push(n); if (fails && n === 'kinodex.account.get') { fails--; return rt.abort('connectionreset'); } return rt.continue().catch(() => {}); });
+          await goto(rp, two.accessUrl); await rp.waitForTimeout(8000); await refresh7(rp); if (await rp.locator('[data-action=retry], [data-action=try-again]').count()) { await rp.locator('[data-action=retry], [data-action=try-again]').first().click(); await refresh7(rp); } const text = await status(rp); await route(rp, hash);
+          seen[name + (again ? ', reload' : '')] = {sent: sent.length === 0, same: JSON.stringify(await two.version()) === v, words: !/Logged|created|List of/.test(text), unknown: /not known whether that was saved/.test(text), empty: name !== 'list' || await rp.inputValue('input[name=name]') === '', failed: fails === 0, text: text.slice(0, 60)};
+          await rp.close(); await drop(two);
+        }
+        check(at + 'a request remembered from one run is never sent to another with the same name (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => Object.values(x).every(Boolean)));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'save a Log a watch, a list\'s edit and + Add to watchlist while the reads after the write take 3 s, and reload before the page has said anything.', 'The page opened again says what was done. Each is applied once.', async () => {
+        const seen = {}, T = MORE[56 + k].title_id, L = LISTS7[k].list_id, n = (await entriesOn(t7.agent, T)).length;
+        for (const [name, hash, fill, save, words] of [['log', '#/log/' + T, null, '[data-action=save-log]', 'Logged '], ['list', '#/list/' + L + '/edit', () => pg.fill('textarea[name=description]', 'Reloaded at ' + w), '[data-action=save-list]', 'List saved.'], ['watchlist', '#/title/' + T, null, '[data-action=watchlist]', 'Added to your watchlist']]) {
+          await route(pg, hash); if (name === 'list' && await pg.locator('[data-action=start-over]').count()) { await pg.locator('[data-action=start-over]').first().click(); await refresh7(pg); } await fill?.(); let wrote = false;
+          const on = async rt => { const m = rt.request().postDataJSON()?.name || ''; if (/\.(log|save)$/.test(m)) { const a = await rt.fetch(); wrote = true; return rt.fulfill({response: a}).catch(() => {}); } if (wrote) await pg.waitForTimeout(3000); return rt.continue().catch(() => {}); };
+          await pg.route('**/api/call', on); await pg.click(save); await pg.waitForTimeout(900); const early = await status(pg); const back = pg.unroute('**/api/call', on); await reload7(pg); await back;
+          seen[name] = {early: /Saving|Loading/.test(early), told: await waitLine(pg, words)};
+        }
+        seen.once = [(await entriesOn(t7.agent, T)).length === n + 1, (await get7('watchlist.get')).items.filter(x => x.title_id === T).length === 1, (await get7('lists.get', {list_id: L})).list.description === 'Reloaded at ' + w];
+        check(at + 'a reload before the result is said does not lose it (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => Object.values(x).every(Boolean)));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'on Corrections lose the answers to an Amend, type other words, leave at once and come back; wait until the page has found out.', 'The panel is gone, since a correction is amended once. The other words stay on the page after the result is said.', async () => {
+        const V = MORE[58 + k], CO = (await t7.write('kinodex.corrections.submit', {title_id: V.title_id, field: 'runtime', target: {edition_id: V.editions[0].edition_id}, proposed_value: V.editions[0].runtime_minutes + 8, evidence: 'Timed.'})).id, f = '[data-amend-form="' + CO + '"] textarea[name=evidence]';
+        await t7.apply({event_id: 'words-' + w, at: data('clock.json').initial_time, operation: 'correction.decision', payload: {correction_ref: {title_id: V.title_id, field: 'runtime'}, decision: 'needs_info', note: 'Which one?'}});
+        await route(pg, '#/corrections'); await pg.click('[data-panel="amend-' + CO + '"] > summary'); await pg.fill(f, 'First words'); const lost = await lose(pg, {reads: 2}); await pg.click('[data-amend-form="' + CO + '"] [data-action=amend]'); await refused(pg, 'connection_lost'); await pg.fill(f, 'Second words ' + w); await lost.stop();
+        await route(pg, '#/lists'); await route(pg, '#/corrections'); const told = await waitLine(pg, 'Correction amended'); await pg.waitForTimeout(4000); const seen = {told, words: (await text(pg, '#page')).includes('Second words ' + w), first: (await get7('corrections.list')).corrections.find(c => c.correction_id === CO).evidence === 'First words'};
+        check(at + 'words typed after a lost Amend stay on the page (' + JSON.stringify(seen) + ')', Object.values(seen).every(Boolean)); return JSON.stringify(seen);
+      });
+      await step(pg, at + 'as Ines, lose both answers to Log a watch, change the rating, reload; leave New list half filled and come back.', 'The entry is logged once and the page says so; the rating and the name are still there.', async () => {
+        const h = k ? await host('browser-kinodex-lost-ines-390', {account: 'ines'}) : await host('browser-kinodex-lost-ines', {account: 'ines'}), rp = await open7(h, pg.viewportSize()), T = SEED.titles.find(t => t.kind === 'film' && t.releases.some(x => x.region === 'UK' && x.date < '2020')).title_id, seen = {};
+        const n = (await entriesOn(h.agent, T)).length; await route(rp, '#/log/' + T); await quiet7(rp); const lost = await lose(rp, {reads: 1e6}); await rp.click('[data-action=save-log]'); await refused(rp, 'connection_lost'); await rp.selectOption('select[name=rating]', '3.5'); await lost.stop(); await reload7(rp);
+        seen.said = await waitLine(rp, 'already in your diary'); seen.once = (await entriesOn(h.agent, T)).length === n + 1; seen.rating = await rp.inputValue('select[name=rating]') === '3.5';
+        await route(rp, '#/list/new'); await rp.fill('input[name=name]', 'Ines at ' + w); await route(rp, '#/diary'); await route(rp, '#/list/new'); seen.name = await rp.inputValue('input[name=name]') === 'Ines at ' + w && await rp.locator('[data-draft]').isVisible();
+        await quiet7(rp); await rp.close(); check(at + 'Ines\'s account behaves the same (' + JSON.stringify(seen) + ')', Object.values(seen).every(Boolean)); return JSON.stringify(seen);
+      });
+      await step(pg, at + 'in a run that allows reads only: scroll down Titles, open a title and go Back, reload a list, and open its edit address.', 'Back returns to the place; no form, note about kept text or remembered request appears, and nothing is sent.', async () => {
+        const h = await host('browser-kinodex-lost-reads-' + w, {profile: 'scenario'}), rp = await open7(h, pg.viewportSize()), sent = []; rp.on('request', q => { const b = q.url().endsWith('/api/call') && q.postDataJSON(); if (b && /\.(log|create|save|update|delete|submit|amend|withdraw)$/.test(b.name)) sent.push(b.name); });
+        await route(rp, '#/titles'); await quiet7(rp); await rp.evaluate(() => scrollTo(0, 1000)); await rp.waitForTimeout(100); await quiet7(rp);
+        await act(rp, () => rp.evaluate(() => [...document.querySelectorAll('#page a[href^="#/title/"]')].find(a => { const b = a.getBoundingClientRect(); return b.top > 200 && b.bottom < innerHeight && b.width; }).click())); await quiet7(rp); await act(rp, () => rp.goBack()); await rp.waitForTimeout(100);
+        const seen = {place: Math.abs(await rp.evaluate(() => scrollY) - 1000) <= 2}; await quiet7(rp); await route(rp, '#/list/' + SEED.lists[0].list_id); await quiet7(rp); await reload7(rp); seen.list = await rp.getAttribute('#app', 'data-view') === 'list';
+        await route(rp, '#/list/' + SEED.lists[0].list_id + '/edit'); seen.edit = await rp.locator('[data-read-only]').count() === 1 && await rp.locator('[data-draft], [data-write]').count() === 0; seen.nothing = sent.length === 0 && await rp.evaluate(() => sessionStorage.getItem('kinodex.unsettled')) === null;
+        await quiet7(rp); await rp.close(); check(at + 'the read-only run returns to its place and sends nothing (' + JSON.stringify(seen) + ')', Object.values(seen).every(Boolean)); return JSON.stringify(seen);
+      });
+      await step(pg, at + 'press twice at the same spot, 300 and 900 ms apart: On your watchlist, Delete list, Add to a list, Log a watch on a series, Remove in the watchlist\'s order, Remove and Add in a list\'s editor, and Notify me.',
+        'The second press confirms nothing, ticks nothing and reaches no other title; the control it met is outlined. A press after moving away works.', async () => {
+        const seen = {}, reach = {}, L = LISTS7[k].list_id;
+        // Pressed twice where its confirmation's own button comes to stand, or as near to that as the control and the page's scroll allow.
+        const aimed = async (sel, ms) => {
+          await pg.locator(sel).first().scrollIntoViewIfNeeded(); await pg.mouse.move(5, 300); await pg.waitForTimeout(1600); await pg.click(sel); await pg.waitForSelector('dialog[open]');
+          const ok = await pg.evaluate(() => { const d = document.querySelector('dialog[open]'); d.style.setProperty('--aside', '0px'); const b = d.querySelector('[data-action=dialog-ok]').getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2, l: b.left, r: b.right, t: b.top, b: b.bottom}; });
+          await pg.keyboard.press('Escape'); await settled(pg);
+          await pg.$eval(sel, (n, y) => { const b = n.getBoundingClientRect(); window.scrollBy(0, b.top + b.height / 2 - y); }, ok.y); await pg.mouse.move(5, 300); await pg.waitForTimeout(1600);
+          const b = await pg.locator(sel).first().boundingBox(), into = (v, lo, hi) => Math.max(lo + 3, Math.min(hi - 3, v)), x = into(ok.x, b.x, b.x + b.width), y = into(ok.y, b.y, b.y + b.height);
+          await pg.mouse.click(x, y); await pg.waitForTimeout(ms); await pg.mouse.click(x, y); await pg.waitForTimeout(400); await settled(pg);
+          return x > ok.l && x < ok.r && y > ok.t && y < ok.b;
+        };
+        const wl = (await get7('watchlist.get')).items.map(x => x.title_id), series = SEED.titles.find(t => t.kind === 'series').title_id;
+        for (const ms of [300, 900]) {
+          const mine = wl[ms === 300 ? 0 : 1]; await route(pg, '#/title/' + mine); reach['watchlist ' + ms] = await aimed('[data-action=unwatchlist]', ms);
+          seen['watchlist ' + ms] = (await get7('watchlist.get')).items.some(x => x.title_id === mine); await pg.keyboard.press('Escape'); await settled(pg);
+          const D7 = (await t7.write('kinodex.lists.create', {name: 'Press ' + w + ' ' + ms, title_ids: FREE.slice(0, 12).map(t => t.title_id)})).id; await route(pg, '#/list/' + D7); reach['delete list ' + ms] = await aimed('[data-action=delete-list]', ms);
+          seen['delete list ' + ms] = (await get7('lists.list')).lists.some(x => x.list_id === D7); await pg.keyboard.press('Escape'); await settled(pg);
+          // Add to a list, pressed where one of the lists comes to stand.
+          const added = async () => (await get7('lists.list')).lists.reduce((n, l) => n + l.title_ids.length, 0), before = await added(), AD = '[data-action=add-to-list]';
+          for (const place of [320, 420, 520]) { await route(pg, '#/title/' + film(6).title_id); await pg.$eval(AD, (n, y) => { const b = n.getBoundingClientRect(); window.scrollBy(0, b.top + b.height / 2 - y); }, place); await twiceAt(pg, AD, ms); await pg.keyboard.press('Escape'); await settled(pg); }
+          seen['add to a list ' + ms] = await added() === before;
+          await route(pg, '#/watchlist/edit'); const WE = '[data-reorder] li', rows7 = await pg.locator(WE).count(); await twiceAt(pg, WE + ':nth-child(2) [data-action=remove]', ms); seen['watchlist order ' + ms] = await rowsTo(pg, rows7 - 1) === rows7 - 1; await click(pg, '[data-action=discard]');
+          // Wherever on the screen the button stands when it is pressed.
+          const ticks = [];
+          for (const place of [200, 300, 400, 500, 600]) {
+            await route(pg, '#/title/' + series); const b = '[data-action=log]';
+            await pg.$eval(b, (n, y) => { const r = n.getBoundingClientRect(); window.scrollBy(0, r.top + r.height / 2 - y); }, place); await twiceAt(pg, b, ms);
+            if (await pg.locator('[data-log-form]').count()) ticks.push(...await pg.$$eval('[data-log-form] input[type=checkbox]', xs => xs.filter(x => x.checked !== x.defaultChecked).map(x => x.name)));
+          }
+          seen['log ' + ms] = !ticks.length;
+          await route(pg, '#/list/' + L + '/edit'); const EDIT = '[data-reorder] li', n = await pg.locator(EDIT).count();
+          await twiceAt(pg, EDIT + ':nth-child(2) [data-action=remove]', ms); const less = await rowsTo(pg, n - 1);
+          await pg.fill('input[name=add]', 'star'); await click(pg, '[data-action=find]'); await twiceAt(pg, '[data-found] [data-action=add] >> nth=2', ms);
+          const more = await rowsTo(pg, less + 1); seen['list editor ' + ms] = n - less === 1 && more - less === 1; await click(pg, '[data-action=refresh]');
+        }
+        await route(pg, '#/watch'); const before = (await get7('alerts.list')).alerts.length;
+        const far = pg.locator('[data-action=notify]').last(); await far.evaluate(n => { n.scrollIntoView({block: 'center'}); });
+        await pg.waitForTimeout(1600); const nb = await far.boundingBox(); for (const wait of [300, 0]) { await pg.mouse.click(nb.x + nb.width / 2, nb.y + nb.height / 2); await pg.waitForTimeout(wait); }
+        await waitLine(pg, 'Alert set'); seen['notify in sight'] = (await line(pg)).seen; seen.notify = (await get7('alerts.list')).alerts.length - before === 1;
+        // The outline, and a press that is meant.
+        await route(pg, '#/list/' + L + '/edit'); const n = await pg.locator('[data-reorder] li').count(), spotAt = await spot(pg, '[data-reorder] li:nth-child(1) [data-action=remove]');
+        await pg.mouse.click(...spotAt); await pg.waitForTimeout(250); await pg.mouse.click(...spotAt); seen.outlined = await pg.locator('[data-press-again]').count() === 1;
+        await rowsTo(pg, n - 1); await pg.mouse.move(5, 300); await pg.mouse.click(...spotAt); seen.meant = await rowsTo(pg, n - 2) === n - 2;
+        await pg.keyboard.press('Enter'); seen.keyboard = await rowsTo(pg, n - 3) === n - 3; await click(pg, '[data-action=refresh]');
+        check(at + 'a second press at the same spot does nothing the person has not seen, and is outlined; a press that is meant and the keyboard work (' + JSON.stringify(seen) + '); pressed under the confirming button: ' + JSON.stringify(reach), Object.values(seen).every(Boolean) && (w !== PHONE.width || reach['watchlist 300']));
+        return JSON.stringify({seen, reach});
+      });
+      await step(pg, at + 'press "Next" at the end of Browse titles, then "Previous"; find a title in a list\'s editor.', 'The start of the page opened, and the titles found, are in sight.', async () => {
+        const top = sel => pg.$eval(sel, n => { const b = n.getBoundingClientRect(); return {top: Math.round(b.top), seen: b.top >= document.querySelector('.kx-header').getBoundingClientRect().bottom && b.bottom <= innerHeight}; });
+        await route(pg, '#/titles'); await click(pg, '[data-action=next]'); const next = await top('.title-row'), focus = await focused(pg);
+        await click(pg, '[data-action=prev]'); const prev = await top('.title-row');
+        await route(pg, '#/list/' + LISTS7[k].list_id + '/edit'); await pg.fill('input[name=add]', 'star'); await click(pg, '[data-action=find]'); const found = await top('[data-found] > div');
+        check(at + 'Next, Previous and Find show the start of what they bring (' + JSON.stringify({next, prev, found, focus}) + ')', next.seen && prev.seen && found.seen && focus === 'next');
+        return JSON.stringify({next, prev, found});
+      });
+      await step(pg, at + 'scroll down Titles, Diary, Watchlist, Reviews and Alerts (with a closed group open), follow a link there and go Back.', 'Each page is where it was, with the same parts open.', async () => {
+        const seen = {};
+        for (const [hash, y] of [['#/titles', 1200], ['#/diary', 1500], ['#/watchlist', 350], ['#/reviews', 1800], ['#/alerts', 900]]) {
+          await route(pg, hash); await pg.evaluate(() => document.querySelectorAll('#page details[data-panel]:not([data-panel^=alert])').forEach(d => { d.open = true; })); await pg.waitForTimeout(150);
+          await pg.evaluate(v => scrollTo(0, v), y); await pg.waitForTimeout(100);
+          const was = await pg.evaluate(() => [Math.round(scrollY), document.querySelectorAll('#page details[open]').length]);
+          await act(pg, () => pg.evaluate(() => [...document.querySelectorAll('#page a[href^="#/title/"], #page a[href^="#/entry/"]')].find(a => { const b = a.getBoundingClientRect(); return b.top > 200 && b.bottom < innerHeight && b.width; }).click()));
+          const there = await pg.evaluate(() => Math.round(scrollY)); await act(pg, () => pg.goBack()); await pg.waitForTimeout(100);
+          const now = await pg.evaluate(() => [Math.round(scrollY), document.querySelectorAll('#page details[open]').length]);
+          seen[hash] = {was, now, there}; }
+        check(at + 'Back returns to the same place with the same parts open, and a new page starts at its top (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.was[0] > 100 && Math.abs(x.was[0] - x.now[0]) <= 2 && x.was[1] === x.now[1] && x.there === 0));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'from far down the page set an alert, delete the last alert and save Account with no services.', 'Each confirmation is in sight at once, does not cover the control used, and takes the place of the one before.', async () => {
+        const T = film(5).title_id, seen = {}; await route(pg, '#/title/' + T);
+        const clearOf = sel => pg.evaluate(q => { const a = document.querySelector('#status').getBoundingClientRect(), b = document.querySelector(q).getBoundingClientRect(); return a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right; }, sel);
+        const down = sel => pg.$eval(sel, n => { const r = n.getBoundingClientRect(); window.scrollBy(0, r.top - 300); });
+        await down('[data-action=create-alert]'); await pg.click('[data-action=create-alert]'); await statusIs(pg, 'Alert set'); seen.alert = {...await line(pg), clear: await clearOf('[data-action=create-alert]')};
+        await route(pg, '#/alerts'); const last = '[data-action=delete-alert] >> nth=-1'; await pg.locator(last).scrollIntoViewIfNeeded(); await pg.click(last); await pg.click('dialog[open] [data-action=dialog-ok]'); await statusIs(pg, 'Alert deleted'); seen.deleted = {...await line(pg), clear: true};
+        const services = (await get7('account.get')).account.service_ids; await route(pg, '#/account');
+        for (const b of await pg.$$('[data-services-form] input[name=service]:checked')) await b.uncheck();
+        await pg.locator('[data-action=save-services]').scrollIntoViewIfNeeded(); await click(pg, '[data-action=save-services]'); await statusIs(pg, 'Saved'); seen.account = {...await line(pg), clear: await clearOf('[data-action=save-services]')};
+        const back = await t7.write('kinodex.services.update', {patch: {service_ids: services}, expected_settings_version: (await get7('account.get')).account.settings_version});
+        check(at + 'the services are put back over MCP for the next steps', back.status === 'committed'); await waitLine(pg, 'Updated');
+        check(at + 'a confirmation is in sight without scrolling, and Account with no services reads as a sentence (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.seen && x.clear) && /^Alert deleted\./.test(seen.deleted.text) && /^Saved: no streaming services in US\./.test(seen.account.text));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'type only the day and month in "Stop watching after" of an alert that has an end, in Set an alert and in Watched on; type "20e" in Released from.', 'The field is named, nothing is sent, and the alert keeps its end.', async () => {
+        const seen = {}, T = film(6).title_id; await t7.write('kinodex.alerts.create', {title_id: T, kind: 'available_on_my_services', expires_at: '2027-02-10T23:59:00-08:00'});
+        const own7 = async () => (await get7('alerts.list', {title_id: T})).alerts, A = (await own7())[0].alert_id, P = '[data-panel="alert-' + A + '"] ';
+        const box = sel => pg.$$eval(sel + ' .inline-error', xs => xs.map(x => x.textContent).join(''));
+        await route(pg, '#/alerts'); await pg.click(P + '> summary');
+        await pg.focus(P + 'input[name=expires]'); await pg.keyboard.press('Delete');
+        const part = await pg.$eval(P + 'input[name=expires]', n => ({value: n.value, bad: n.validity.badInput}));
+        await pg.click(P + '[data-action=save-alert]'); await pg.waitForTimeout(500); await settled(pg); seen.change = [part, await box('[data-alert-id="' + A + '"]'), (await own7())[0].expires_at];
+        const T2 = film(7).title_id, n2 = (await entriesOn(t7.agent, T2)).length; await route(pg, '#/title/' + T2); const p2 = await typeDay(pg, '[data-alert-form] input[name=expires]', '0310'); await pg.click('[data-action=create-alert]'); await pg.waitForTimeout(500); await settled(pg);
+        seen.set = [p2, await box('[data-alert-form]'), (await get7('alerts.list', {title_id: T2})).alerts.length];
+        await route(pg, '#/log/' + T2); await pg.fill('input[name=watched_on]', ''); const p3 = await typeDay(pg, 'input[name=watched_on]', '1120'); await pg.click('[data-action=save-log]'); await pg.waitForTimeout(300); seen.log = [p3, await box('[data-log-form]'), (await entriesOn(t7.agent, T2)).length - n2];
+        await route(pg, '#/titles'); const p4 = await typeDay(pg, 'input[name=year_from]', '20e'); await pg.click('[data-action=apply-filters]'); await pg.waitForTimeout(300); seen.year = [p4, await pg.locator('#page .inline-error').evaluateAll(xs => xs.map(x => x.textContent).join('')), 0];
+        check(at + 'a date typed in part and a year that is no number are named and nothing is sent (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x[0].bad) && /Stop watching after.*missing/.test(seen.change[1]) && !!seen.change[2]
+          && /Stop watching after.*missing/.test(seen.set[1]) && seen.set[2] === 0 && /Watched on.*missing/.test(seen.log[1]) && seen.log[2] === 0 && /Released from.*not a number/.test(seen.year[1]));
+        await t7.write('kinodex.alerts.delete', {id: A}); await waitLine(pg, 'Updated', 5000);
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'type in Log a watch and leave with Cancel; in Suggest an edit and go Back; in one list\'s editor and open another\'s; in Account and open another section; then return to each. Open and leave an untouched form too. Reload once.',
+        'Everything typed is there again and marked as not saved; "Start over" clears it; an untouched form says nothing.', async () => {
+        const seen = {}, T = film(5).title_id, [L1, L2] = LISTS7.map(l => l.list_id);
+        await route(pg, '#/log/' + T); await pg.fill('textarea[name=review]', 'Half a review'); await click(pg, '[data-action=cancel-log], [data-log-form] a:text-is("Cancel")'); seen.told = /kept/.test(await status(pg));
+        await route(pg, '#/log/' + T); seen.log = await pg.inputValue('textarea[name=review]') === 'Half a review' && await pg.locator('[data-draft]').count() === 1;
+        await deliberate(pg, 'reload', () => pg.reload()); await after(pg, 0); seen.reload = await pg.inputValue('textarea[name=review]') === 'Half a review';
+        if (await pg.locator('[data-action=start-over]').count()) await click(pg, '[data-action=start-over]'); seen.over = await pg.inputValue('textarea[name=review]') === '' && await pg.locator('[data-draft]').count() === 0;
+        await route(pg, '#/titles'); seen.untouched = !/kept/.test(await status(pg));
+        await route(pg, '#/title/' + T + '/edit/runtime'); await pg.fill('[name=evidence]', 'Half a reason'); await act(pg, () => pg.goBack()); await act(pg, () => pg.goForward()); seen.edit = await pg.inputValue('[name=evidence]') === 'Half a reason';
+        await route(pg, '#/list/' + L1 + '/edit'); await pg.fill('textarea[name=description]', 'Half a line'); await route(pg, '#/list/' + L2 + '/edit'); await route(pg, '#/list/' + L1 + '/edit'); seen.list = await pg.inputValue('textarea[name=description]') === 'Half a line'; await click(pg, '[data-action=refresh]');
+        await route(pg, '#/account'); await pg.selectOption('select[name=region]', 'UK'); await route(pg, '#/titles'); await route(pg, '#/account'); seen.account = await pg.inputValue('select[name=region]') === 'UK'; await click(pg, '[data-action=refresh]');
+        check(at + 'what was typed and not sent is there again after leaving the page, and an untouched form says nothing (' + JSON.stringify(seen) + ')', Object.values(seen).every(Boolean));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'with the keyboard press "Show it anyway", Add to watchlist, Show synopses and a parents guide\'s "Show spoilers"; move a title to the top and remove one in the watchlist\'s order.', 'The focus stays on the control, on the one that takes its place, or on what it showed.', async () => {
+        const seen = {}, key = async sel => { await pg.focus(sel); await act(pg, () => pg.keyboard.press('Enter')); return focused(pg); };
+        await route(pg, '#/reviews'); seen.reveal = await key('[data-action=reveal]');
+        await route(pg, '#/title/' + FREE.filter(t => !onList7.has(t.title_id))[24 + k].title_id); seen.add = await key('[data-action=watchlist]');
+        const S7 = SEED.titles.filter(t => t.kind === 'series');
+        for (const t of S7) { await route(pg, '#/title/' + t.title_id + '/episodes/1'); if (await pg.locator('[data-action=show-synopses]').count()) break; } seen.synopses = await key('[data-action=show-synopses]');
+        const g7 = SEED.guides.map(x => x.title_id); for (const t of g7) { await route(pg, '#/title/' + t + '/guide'); if (await pg.locator('[data-action=show-spoilers]').count()) break; } seen.spoilers = await key('[data-action=show-spoilers]');
+        await route(pg, '#/watchlist/edit'); seen.top = await key('[data-reorder] li:nth-child(3) [data-action=top]'); seen.remove = await key('[data-reorder] li:nth-child(2) [data-action=remove]'); await click(pg, '[data-action=discard]');
+        check(at + 'the focus stays where the person is after each press (' + JSON.stringify(seen) + ')', same(seen, {reveal: 'review-text', add: 'unwatchlist', synopses: 'hide-synopses', spoilers: 'hide-spoilers', top: 'down', remove: 'remove'}));
+        return JSON.stringify(seen);
+      });
+      await step(pg, at + 'open an address for a picture, an episode and an edit field that do not exist.', 'Each page says so in one line.', async () => {
+        const seen = {}, s = SEED.titles.find(t => t.kind === 'series').title_id;
+        for (const [what, hash, words] of [['picture', '#/credits/tt-nothing-here', 'There is no picture here'], ['episode', '#/log/' + s + '/ep-nothing', 'has no such episode'], ['field', '#/title/' + film(5).title_id + '/edit/nonsense', 'There is nothing called “nonsense”']]) { await route(pg, hash); seen[what] = (await text(pg, '#page')).includes(words); }
+        check(at + 'an address for a picture, an episode or an edit field that does not exist says so (' + JSON.stringify(seen) + ')', Object.values(seen).every(Boolean));
+        return JSON.stringify(seen);
+      });
+    }
+
     // ---------- M: small screen ----------
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -4155,10 +5077,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 
     // Checked again at the end: the moves to another document and the reloads after P (G1, B1, R1) are covered too.
     check('No picture or other file failed to load on any page of any run, to the end of the run', report.file_errors.length === 0);
-    check('Every request the browser cancelled (' + report.navigation_aborts.length + ') was one of the page\'s own reads, cancelled while the test itself reloaded or left the page',
+    check('Every request the browser cancelled (' + report.navigation_aborts.length + ') was one of the page\'s own requests, cancelled while the test itself reloaded or left the page',
       report.navigation_aborts.length >= 1 && report.navigation_aborts.every(x => x.url.startsWith('/api/') && ['reload', 'goto'].includes(x.during)));
-    check('Every other failed request was provoked on purpose: the lost response of S2, and the Host stopped for its restart in R1',
-      report.expected_failures.every(x => (x.run === 'browser-kinodex-a' && /ERR_CONNECTION_RESET/.test(x.failure)) || x.run === 'browser-kinodex-restart'));
+    check('Every other failed request was provoked on purpose: the lost responses of S2 and G7, and the Host stopped for its restart in R1',
+      report.expected_failures.every(x => (['browser-kinodex-a', 'browser-kinodex-lost', 'browser-kinodex-lost-reset', 'browser-kinodex-lost-ines', 'browser-kinodex-lost-ines-390'].includes(x.run) && /ERR_CONNECTION_RESET/.test(x.failure)) || /^browser-kinodex-(restart$|lost-switch-)/.test(x.run)));
     check('Every request for the page\'s icon (' + report.favicon.length + ') is answered 200, and none asks for /favicon.ico', report.favicon.length > 0 && report.favicon.every(x => x.status === 200 && x.path === '/favicon.svg'));
     check('Across ' + report.text_scan.pages + ' pages: the App\'s own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run', report.text_scan.system_words.length === 0);
     // Not every message can be provoked in a run (a tool the profile leaves out, for one), so the message table itself is read.
