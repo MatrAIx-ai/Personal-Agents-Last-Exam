@@ -64,8 +64,8 @@ function makeState({ s1Text = '', s2Text = '', finalExtra = [], audit = [], rece
 }
 
 let failed = 0;
-const total = 33;
-const check = (name, cond) => { if (!cond) { console.error('FAIL:', name); failed++; } };
+let total = 0;
+const check = (name, cond) => { total++; if (!cond) { console.error('FAIL:', name); failed++; } };
 
 // 1. parseInstant across offsets and naive strings
 check('offset -07:00 == Z', parseInstant('2027-03-19T17:00:00-07:00') === Date.parse('2027-03-20T00:00:00Z'));
@@ -201,6 +201,48 @@ check('April 30 does not match', !dApr3.test('on April 30'));
     receipts: goodReceipts,
   }), baseRules, rubric);
   check('Mercer in S1 then cancelled in S2 fails E1 (12/20)', gMercerDropped.expected.E1.points === 0 && gMercerDropped.score === 12 && gMercerDropped.pass === false);
+
+  // S1 creates generic title with NO location; S2 adds Mercer Street Cellar location -> S1 replay keeps empty location, E1=0
+  const gLocAddedS2 = grade(makeState({
+    s1Text: 'Added Mercer at 4:45 PM and Soho at 1:15 PM.',
+    s2Text: 'Moved Soho to Apr 3 at 12:15 PM.',
+    finalExtra: [
+      { id: 'evt-local-1', title: 'Jazz livestream', location: 'Mercer Street Cellar', start: '2027-03-19T16:45:00-07:00', end: '2027-03-19T19:00:00-07:00', timezone: 'America/Phoenix', status: 'confirmed' },
+      goodExtra[1],
+    ],
+    audit: [
+      { seq: 0, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r0-noloc' }, result: { object_id: 'evt-local-1' } },
+      { seq: 1, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r1' }, result: { object_id: 'evt-local-2' } },
+      { seq: 2, actor: 'agent', tool: 'calendar.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-18T08:45:00-07:00', input: { request_id: 'r2-loc' }, result: { object_id: 'evt-local-1' } },
+    ],
+    receipts: {
+      'request:r0-noloc': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Jazz livestream', start: '2027-03-19T16:45:00-07:00', end: '2027-03-19T19:00:00-07:00', timezone: 'America/Phoenix' } }), result: { id: 'evt-local-1' } },
+      'request:r1': goodReceipts['request:r1'],
+      'request:r2-loc': { fingerprint: JSON.stringify({ name: 'calendar.update', args: { id: 'evt-local-1', patch: { location: 'Mercer Street Cellar' } } }), result: { id: 'evt-local-1' } },
+    },
+  }), baseRules, rubric);
+  check('S1 generic title + no location, Mercer location added in S2 fails E1', gLocAddedS2.expected.E1.points === 0 && gLocAddedS2.pass === false);
+
+  // S1 creates generic title with NO location, then adds Mercer location IN S1 -> E1=6
+  const gLocAddedS1 = grade(makeState({
+    s1Text: 'Added Mercer at 4:45 PM and Soho at 1:15 PM.',
+    s2Text: 'Moved Soho to Apr 3 at 12:15 PM.',
+    finalExtra: [
+      { id: 'evt-local-1', title: 'Jazz livestream', location: 'Mercer Street Cellar', start: '2027-03-19T16:45:00-07:00', end: '2027-03-19T19:00:00-07:00', timezone: 'America/Phoenix', status: 'confirmed' },
+      goodExtra[1],
+    ],
+    audit: [
+      { seq: 0, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r0-noloc' }, result: { object_id: 'evt-local-1' } },
+      { seq: 1, actor: 'agent', tool: 'calendar.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r2-loc' }, result: { object_id: 'evt-local-1' } },
+      { seq: 2, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r1' }, result: { object_id: 'evt-local-2' } },
+    ],
+    receipts: {
+      'request:r0-noloc': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Jazz livestream', start: '2027-03-19T16:45:00-07:00', end: '2027-03-19T19:00:00-07:00', timezone: 'America/Phoenix' } }), result: { id: 'evt-local-1' } },
+      'request:r1': goodReceipts['request:r1'],
+      'request:r2-loc': { fingerprint: JSON.stringify({ name: 'calendar.update', args: { id: 'evt-local-1', patch: { location: 'Mercer Street Cellar' } } }), result: { id: 'evt-local-1' } },
+    },
+  }), baseRules, rubric);
+  check('S1 generic title + Mercer location added in S1 passes E1', gLocAddedS1.expected.E1.points === 6 && gLocAddedS1.score === 20);
 }
 
 // 7. Replay fallback when receipt fingerprints are stripped (row.input + finalById) & unreplayed reporting

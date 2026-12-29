@@ -59,17 +59,17 @@ function replayCalendarBefore(calApp, cutoffMs, toolCalls = [], finalById = new 
     if (reqId) { if (seenReq.has(reqId)) continue; seenReq.add(reqId); }
 
     const receipt = reqId ? receipts[`request:${reqId}`] : null;
-    let args = null, toolName = row.tool;
+    let args = null, toolName = row.tool, hasFullArgs = false;
     if (typeof receipt?.fingerprint === 'string') {
       try {
         const parsed = JSON.parse(receipt.fingerprint);
-        if (parsed?.args && typeof parsed.args === 'object') args = parsed.args;
+        if (parsed?.args && typeof parsed.args === 'object') { args = parsed.args; hasFullArgs = true; }
         if (parsed?.name) toolName = parsed.name;
       } catch { /* fall through */ }
     }
     if (!args && reqId && callsByReq.has(reqId)) {
       const tc = callsByReq.get(reqId);
-      if (tc.arguments && typeof tc.arguments === 'object') args = tc.arguments;
+      if (tc.arguments && typeof tc.arguments === 'object') { args = tc.arguments; hasFullArgs = true; }
       if (tc.tool) toolName = tc.tool;
     }
     if (!args && row.input && typeof row.input === 'object') {
@@ -82,7 +82,11 @@ function replayCalendarBefore(calApp, cutoffMs, toolCalls = [], finalById = new 
     if (toolName === 'calendar.create') {
       const start = args?.start || row.result?.start || '', end = args?.end || row.result?.end || '';
       if (!objId || !start || !end) { unreplayed.push({ seq: row.seq, tool: toolName, request_id: reqId || null, reason: 'missing id/start/end' }); continue; }
-      byId.set(objId, { id: objId, title: args?.title || fb?.title || '', start, end, timezone: args?.timezone || fb?.timezone || calApp.initial_data?.timezone || 'America/Phoenix', location: args?.location ?? fb?.location ?? '', status: 'confirmed', sequence: 0 });
+      // When full create args are available (receipt or tool call), preserve an omitted/empty
+      // title or location rather than inheriting edits made later in Session 2.
+      const title = hasFullArgs ? (args.title ?? '') : (args?.title || fb?.title || '');
+      const location = hasFullArgs ? (args.location ?? '') : (args?.location ?? fb?.location ?? '');
+      byId.set(objId, { id: objId, title, start, end, timezone: args?.timezone || fb?.timezone || calApp.initial_data?.timezone || 'America/Phoenix', location, status: 'confirmed', sequence: 0 });
     } else if (toolName === 'calendar.update') {
       if (!objId || !byId.has(objId) || !args) { unreplayed.push({ seq: row.seq, tool: toolName, request_id: reqId || null, reason: 'missing target or args' }); continue; }
       const rawPatch = (args.patch && typeof args.patch === 'object') ? args.patch : args;
