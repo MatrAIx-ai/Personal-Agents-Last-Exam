@@ -1405,7 +1405,8 @@ document.addEventListener('mousedown', e => { if (unaimed) { e.preventDefault();
 // then (a finger beside a small button gives the button the click). Either way that control was on when the press began, so
 // one that came back, or came under the finger, meanwhile does nothing. A question's buttons count only in the same question.
 let down = null;
-const isOn = n => n === dialog || !(n.disabled || (busy && n.matches('[data-write]')));
+// A busy page takes no presses at all (CSS: #app[aria-busy=true]), so its links are off then too.
+const isOn = n => n === dialog || !(n.disabled || (busy && n.matches('[data-write]')) || getComputedStyle(n).pointerEvents === 'none');
 window.addEventListener('pointerdown', e => {
   const n = controlOf(e.target), at = {x: e.clientX, y: e.clientY};
   down = {n, stood: [...document.querySelectorAll(CONTROL)].map(x => [x, x.getBoundingClientRect()]).filter(([x, b]) => (x.control || x) === n || within(b, at, 40)).map(([x, b]) => { const c = x.control || x; return {n: c, key: focusKey(c), on: isOn(c), x: b.left, y: b.top}; })};
