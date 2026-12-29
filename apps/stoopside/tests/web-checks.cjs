@@ -978,7 +978,7 @@ async function main() {
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     if (EVIDENCE) {
       const manifest = {
-        about: 'Curated screenshots written by node apps/stoopside/tests/web-checks.cjs --evidence, all 1280 px wide except the narrow-viewport one. Each step follows the check named in after_check. full_page steps show the whole page with the navigation; pairs_with names the Meetup reference screenshots (evidence/reference/) a step is compared with.',
+        about: 'Curated screenshots written by node apps/stoopside/tests/web-checks.cjs --evidence, all 1280 px wide except the two narrow-viewport ones (38 and 38a). Each step follows the check named in after_check. full_page steps show the whole page with the navigation; pairs_with names the Meetup reference screenshots (evidence/reference/) a step is compared with.',
         app_commit: git('rev-parse', 'HEAD'),
         app_tree_dirty: Boolean(git('status', '--porcelain', '--', 'apps/stoopside/gui', 'apps/stoopside/src', 'apps/stoopside/tools.json', 'apps/stoopside/fixtures')),
         gui_app_js_sha256: sha256(path.join(app, 'gui/src/app.js')),
