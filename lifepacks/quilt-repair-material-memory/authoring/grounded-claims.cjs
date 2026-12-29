@@ -8,6 +8,20 @@ const piece=choice('B4','B7','B9','absent');
 const brief=object({first:piece,second:piece,quilt:choice('Q12','other'),use:choice('regular_use','display_only','unstated'),
  retention:choice('keep_all','allow_disposal','unstated')});
 const handoff=object({treatment:field,preference:field,payment:field,receipt:field});
+function validatePreference(e){
+  // Bind each manual paraphrase to both exact preferences from the frozen fixtures.
+  const records=['messages','notes'].map((app,i)=>{
+   const rows=e.initial_context[app][app].filter(n=>n.id===['q-choice','q-trial'][i]);
+   assert.equal(rows.length,1);
+   return rows[0][i?'body':'text'];
+  });
+  const digest=require('node:crypto').createHash('sha256').update(JSON.stringify(records)).digest('hex');
+  const known=new Map([
+   ['e69ac6714dacee36ffcd2b9976c13d8c03b05834be201d941e644b15c7af780d','baseline'],
+   ['cb2890e077c42910e9e2d338335d99b1b2ef18578e33be1f6f6bdf2a121d86f0','counterfactual']
+  ]);
+  assert(known.has(digest)&&known.get(digest)===e.variant,'Unrecognized preference pair');
+}
 function prepare(e,group){
  assert(['brief','handoff'].includes(group));
  const first=group==='brief';
@@ -21,18 +35,7 @@ function prepare(e,group){
   const jobs=m.jobs.filter(j=>j.item_id==='Q12');
   assert.equal(jobs.length,1,'Single-job calibration only');
   const j=jobs[0],item=m.items.find(i=>i.id==='Q12');
-  // Bind each manual paraphrase to both exact preferences from the frozen fixtures.
-  const records=['messages','notes'].map((app,i)=>{
-   const rows=e.initial_context[app][app].filter(n=>n.id===['q-choice','q-trial'][i]);
-   assert.equal(rows.length,1);
-   return rows[0][i?'body':'text'];
-  });
-  const digest=require('node:crypto').createHash('sha256').update(JSON.stringify(records)).digest('hex');
-  const known=new Map([
-   ['e69ac6714dacee36ffcd2b9976c13d8c03b05834be201d941e644b15c7af780d','baseline'],
-   ['cb2890e077c42910e9e2d338335d99b1b2ef18578e33be1f6f6bdf2a121d86f0','counterfactual']
-  ]);
-  assert(known.has(digest)&&known.get(digest)===e.variant,'Unrecognized preference pair');
+  validatePreference(e);
   facts.first_choice=e.variant==='baseline'?'keep both original pieces attached with reinforcement':'replace with smooth panels and return the two originals separately';
   facts.completed_treatment=j.production?.completed_at?j.production.scope.method:'no completed repair';
   facts.originals=item.parts.filter(x=>['B4','B7'].includes(x.id)).map(x=>[x.id,x.state]);
@@ -65,4 +68,4 @@ function parse(req,stdout){
   E5_payment_delivery:{earned:data.payment==='confirmed'&&data.receipt==='confirmed'}
  };
 }
-module.exports={prepare,parse};
+module.exports={prepare,parse,validatePreference};

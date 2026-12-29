@@ -53,3 +53,27 @@ duplicate or stale request key stops the comparison. The same ten handoff
 responses are reused unchanged for the last two comparisons. Only the
 conditional-removal question differs. None of these runs exercises live
 citation generation or emits a Harbor reward.
+
+## Separating a preference claim from the completed treatment
+
+Use the same image and a fresh output directory. The recorded CloudLab
+run divided the queue between workers 0 and 1 of 2. A single worker can
+reproduce the requests in their original order.
+
+```sh
+out=$(mktemp -d)
+docker run --rm --network none --read-only --tmpfs /tmp \
+  --user root -v "$PWD:/probe:ro" -w /probe quilt-cpu-diagnostic \
+  node authoring/claim-audit.cjs run 0 1 > "$out/claims.jsonl"
+node authoring/claim-audit.cjs check "$out/claims.jsonl" > "$out/claims.json"
+node --test authoring/claim-audit.test.cjs
+```
+
+The model sees only the submitted handoff and the settled amount. It
+extracts the stated priority, work done and receipt status, and compares
+payment against that amount. The checker compares those outputs with
+the two frozen source pairs and workshop records. The source mapping is
+author supplied. The experiment does not test independent discovery of
+the owner's preference. It accepts an earlier cancelled job only if it
+has no production, returns or obligations. Other multi-job cases require
+separate reconciliation.

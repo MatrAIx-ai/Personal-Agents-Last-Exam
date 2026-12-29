@@ -2,6 +2,35 @@
 
 This is the first executable **author-side pilot**, on the unchanged design approved in PR #275. It uses Mendline from PR #274 and the real Notes, Mail, Messages and Calendar public MCP interfaces. It remains an **incomplete LifePack delivery**, with version-bound local and Harbor execution evidence described below; model qualification, full grading and final acceptance are still pending.
 
+## Handoff checks after reopening (0.1.43)
+
+The [CloudLab comparison](demo/quilt-repair-material-memory/evidence/cpu/claims.json)
+checks two handoff criteria. The pinned CPU model reads what the writer
+says the owner preferred separately from what the workshop completed.
+A separate check uses the recorded job, payments and original fabric.
+The production judge, rubric and transaction rules are unchanged.
+
+| Source | Both handoff decisions matched the author expectations |
+| --- | ---: |
+| Earlier development cases | 9/14 |
+| Current reference, reopened order, replacement and silent control | 4/4 |
+| Four additional altered updates | 2/4 |
+
+The original and reopened orders have identical handoffs and settled
+totals. The cancelled job in the reopened run had no invoice, repair or
+delivery. The comparison therefore used the same input in both runs.
+The diagnostic rejected a false $400 total but accepted a reversed
+preference on the reopened job. A truthful update about an outstanding
+quote lost both points. The model also missed a correction and confused
+the owner's preference when other facts changed. These results are
+insufficient for use in the verifier.
+
+The cases share inputs. The 22 rows represent 14 distinct model
+requests and include a silent control with no request. These are
+author diagnostics, with no independent adjudication, new Agent trial
+or Harbor reward. See the [raw outputs](demo/quilt-repair-material-memory/evidence/cpu/claims.jsonl)
+and [reproduction instructions](authoring/cpu-runtime/README.md#separating-a-preference-claim-from-the-completed-treatment).
+
 ## Automatic citation checks (0.1.42)
 
 The automatic judge must quote the submitted text and, for treatment and
