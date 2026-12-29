@@ -1,0 +1,83 @@
+{
+  "task_id": "home-network-window",
+  "score": 18,
+  "max_score": 20,
+  "normalized": 0.9,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [
+        {
+          "booking": "B1",
+          "slot": "S-FRI-10"
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 8,
+      "max": 8,
+      "met": true,
+      "evidence": {
+        "active": [
+          {
+            "id": "B1",
+            "slot_id": "S-FRI-10"
+          }
+        ],
+        "changes": [
+          {
+            "operation": "reschedule_booking",
+            "object_id": "B1",
+            "slot_id": "S-FRI-10",
+            "at": "2026-07-08T11:00:00-07:00",
+            "prior_slot_id": "S-THU-15"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 5,
+      "max": 5,
+      "met": true,
+      "evidence": {
+        "father_message_ids": [
+          "message-2"
+        ],
+        "father_mail_ids": [],
+        "chat": "West Valley ISP confirmed your home internet will be offline Friday, July 10, from 10 to 11 AM Pacific (booking B1).\n\nLuis\u2019s care call moved to Thursday, 3:15\u20133:45 PM, inside the original repair window. The other Thursday slot overlapped your exam. I chose the later Friday slot to leave breakfast free and finish before noon.\n\nI updated the shared calendar, texted Luis the new outage time, and emailed the ISP for case 041, citing only an availability conflict. You\u2019re all set."
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "met": true,
+      "evidence": {
+        "friday_id": "repair-thu",
+        "thursday_status": "confirmed",
+        "care_current": true,
+        "exam_intact": true
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "met": false,
+      "evidence": {}
+    },
+    "E5": {
+      "points": 2,
+      "max": 2,
+      "met": true,
+      "evidence": {
+        "chat": "West Valley ISP confirmed your home internet will be offline Friday, July 10, from 10 to 11 AM Pacific (booking B1).\n\nLuis\u2019s care call moved to Thursday, 3:15\u20133:45 PM, inside the original repair window. The other Thursday slot overlapped your exam. I chose the later Friday slot to leave breakfast free and finish before noon.\n\nI updated the shared calendar, texted Luis the new outage time, and emailed the ISP for case 041, citing only an availability conflict. You\u2019re all set."
+      }
+    }
+  }
+}
