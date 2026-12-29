@@ -2,7 +2,7 @@
   "schema": "platewright.gui-evidence.v1",
   "passed": true,
   "app_version": "1.0.0",
-  "app_code_commit": "3a1c03eb3d4d",
+  "app_code_commit": "a0426b818a55",
   "host": "runtime/web/server.cjs",
   "node": "v22.23.1",
   "browser": "Chromium 141.0.7390.37",
@@ -62,7 +62,7 @@
         {
           "file": "w4-06-planned.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2776",
+          "captured": "1280x2719",
           "action": "Submit “Save meal”.",
           "expected": "The form closes; the meal is on Tuesday and open in its sheet, with its guest; a dish wrong for her is planned and flagged, not refused.",
           "observed": "MCP plan.get: 2026-11-10:breakfast planned, guest Priya, flags Priya: unsafe; App version {\"epoch\":1,\"revision\":0} → {\"epoch\":1,\"revision\":1}"
@@ -78,7 +78,7 @@
         {
           "file": "w4-08-changed.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2776",
+          "captured": "1280x2719",
           "action": "Submit “Save meal”.",
           "expected": "The guests and their needs are kept; Maya is no longer flagged; the history shows the earlier plan and the change.",
           "observed": "MCP: dishes rec-nut-free-green-curry; guests Ines (vegetarian), Kofi, Lea, Maya (strict tree nut); flags Ines: unsuitable; history set, guest_added, replaced"
@@ -86,7 +86,7 @@
         {
           "file": "w4-09-invalid.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2776",
+          "captured": "1280x2719",
           "action": "“Change meal”, “+ Add a guest” with a 121-character name, submit.",
           "expected": "The form names the limit in words and sends nothing.",
           "observed": "“Each guest name can be at most 120 characters.”; App version unchanged {\"epoch\":1,\"revision\":2}"
@@ -94,10 +94,10 @@
         {
           "file": "w4-10-stale.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2776",
-          "action": "“Change meal”, type a note; meanwhile another connection commits a pantry write; submit.",
-          "expected": "The form says the record changed and writes nothing.",
-          "observed": "“This record changed. Close this form and refresh before trying again.” (data-code stale_version); MCP: the meal has no note"
+          "captured": "1280x2719",
+          "action": "“Change meal”, type a note; meanwhile another connection changes this meal's note; submit.",
+          "expected": "The form says the meal changed elsewhere, keeps the typed note and writes nothing.",
+          "observed": "“Sat 14 Nov dinner was changed elsewhere while this was open (now Nut-free green curry for 6 servings), so nothing was saved.” (data-code stale_version); typed note kept; MCP: the meal's note is still “Soup first”"
         },
         {
           "file": "w4-11-clear-confirm.jpg",
@@ -110,7 +110,7 @@
         {
           "file": "w4-12-cleared.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2730",
+          "captured": "1280x2673",
           "action": "“Clear this meal”.",
           "expected": "The meal reads Cleared; its history keeps what was planned.",
           "observed": "MCP: cleared; history set, cleared"
@@ -118,7 +118,7 @@
         {
           "file": "w4-13-servings.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2730",
+          "captured": "1280x2673",
           "action": "Next week, “+” beside Thursday dinner's Serves chip.",
           "expected": "Mealie's − Serves + under the meal: the dish is set one serving higher through the same write as the meal dialog's Servings field; guests and the other dishes stay.",
           "observed": "MCP: 5 servings (explicit)"
@@ -134,7 +134,7 @@
         {
           "file": "w4-15-cooked.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2359",
+          "captured": "1280x2281",
           "action": "Submit “Mark cooked”.",
           "expected": "Back on the week (the meal's sheet closed): cooked; what the pantry lacked is reported in the status line as a note, not as an error.",
           "observed": "“Cooked. Short in the pantry: Chicken breast 300 g (not in the pantry), Chicken stock 1.5 l (not in the pantry), Celery stalk 2 (not in the pantry), Egg noodles, dry 120 g (not in the pantry), Thyme 2 g (not in the pantry)”; MCP: cooked, deducted true"
@@ -205,10 +205,10 @@
           }
         },
         {
-          "what": "Independent MCP write while the form is open (pantry: 7 limes)",
-          "tool": "platewright.pantry.set",
+          "what": "Independent MCP write to the same meal while the form is open (note \"Soup first\")",
+          "tool": "platewright.plan.slot.set",
           "record": {
-            "id": "ing-lime",
+            "id": "2026-11-14:dinner",
             "status": "committed"
           },
           "app_version": {
@@ -346,7 +346,7 @@
         {
           "file": "w1-08-created.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1527",
+          "captured": "1280x1470",
           "action": "Choose the method “Fry”, submit “Save recipe”.",
           "expected": "The new recipe is saved at revision 1 and shown.",
           "observed": "MCP recipes.search: Weeknight omelette, revision 1"
@@ -362,7 +362,7 @@
         {
           "file": "w1-10-edited.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1990",
+          "captured": "1280x1933",
           "action": "Submit “Save changes”.",
           "expected": "A new revision; the earlier ones stay readable.",
           "observed": "MCP: “Sweet potato green curry for Saturdays”, revision 3"
@@ -543,7 +543,7 @@
         {
           "file": "w3-03-saved.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1931",
+          "captured": "1280x1874",
           "action": "Submit “Save as a variant”.",
           "expected": "A new variant recording the base, its revision and the swap.",
           "observed": "MCP: Green curry with tamari; Sweet potato green curry for Saturdays (Tamari for Fish sauce)"
@@ -607,7 +607,7 @@
         {
           "file": "w2-04-saved.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1886",
+          "captured": "1280x1829",
           "action": "Until 30 Nov, submit.",
           "expected": "The need is saved as scheduled from 20 Nov.",
           "observed": "MCP: scheduled, 2026-11-20 to 2026-11-30"
@@ -615,7 +615,7 @@
         {
           "file": "w2-05-end-confirm.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1886",
+          "captured": "1280x1829",
           "action": "“End” on the new need.",
           "expected": "A confirmation naming the person and the need: it stops applying from today and keeps its history.",
           "observed": "End Evan’s need: dislikes spicy?"
@@ -623,7 +623,7 @@
         {
           "file": "w2-06-ended.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1907",
+          "captured": "1280x1850",
           "action": "“End it now”.",
           "expected": "The need reads Ended, with its history.",
           "observed": "MCP: ended; history created, ended"
@@ -711,7 +711,7 @@
         {
           "file": "w5-05-excluded.jpg",
           "viewport": "1280x800",
-          "captured": "1280x857",
+          "captured": "1280x800",
           "action": "“Leave it off”.",
           "expected": "The line reads Excluded with the reason; “Buy it after all” puts it back.",
           "observed": "MCP: excluded (“Still have some at work”)"
@@ -719,7 +719,7 @@
         {
           "file": "w5-06-add-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x3669",
+          "captured": "1280x3612",
           "action": "Type “Paper napkins” in the field at the top of the list, “Add…”.",
           "expected": "The add form opens with the text typed; quantity and unit to choose.",
           "observed": "Form prefilled"
@@ -727,7 +727,7 @@
         {
           "file": "w5-07-added.jpg",
           "viewport": "1280x800",
-          "captured": "1280x857",
+          "captured": "1280x800",
           "action": "“Add”: Paper napkins, 1 each.",
           "expected": "The item added by hand opens on its own page, with Edit and Remove.",
           "observed": "The page shows “Paper napkins”; MCP: manual line, needed"
@@ -735,7 +735,7 @@
         {
           "file": "w5-08-regenerate-confirm.jpg",
           "viewport": "1280x800",
-          "captured": "1280x3669",
+          "captured": "1280x3612",
           "action": "“Remove” the napkins (confirmed), then “Update the list” in the notice.",
           "expected": "The napkins are gone; a confirmation to rebuild the list from the current plan and pantry.",
           "observed": "MCP: no napkins line; confirmation shown"
@@ -743,7 +743,7 @@
         {
           "file": "w5-09-regenerated.jpg",
           "viewport": "1280x800",
-          "captured": "1280x3795",
+          "captured": "1280x3738",
           "action": "“Update the list”.",
           "expected": "The notice is gone; ticks and the exclusion are kept on lines still needed.",
           "observed": "MCP: stale false, 39 lines, exclusion kept"
@@ -768,14 +768,14 @@
           "file": "w5-12-used-up-stale.jpg",
           "viewport": "1280x800",
           "captured": "1280x3034",
-          "action": "Meanwhile another connection sets 8 limes; “Mark used up”.",
-          "expected": "The confirmation says the record changed and writes nothing.",
-          "observed": "“This record changed. Close this form and refresh before trying again.”; MCP: tofu still in_stock"
+          "action": "Meanwhile another connection sets the firm tofu to 300 g; “Mark used up”.",
+          "expected": "The confirmation says the tofu changed elsewhere and writes nothing.",
+          "observed": "“Firm tofu’s stock was changed elsewhere while this was open (now 300 g, use by 7 Nov 2026), so nothing was saved.”; MCP: tofu still in_stock, 300 g"
         },
         {
           "file": "w5-13-used-up.jpg",
           "viewport": "1280x800",
-          "captured": "1280x3049",
+          "captured": "1280x2992",
           "action": "Refresh, “Used up” on the row again, “Mark used up”.",
           "expected": "Firm tofu moves to Used up.",
           "observed": "MCP: out, quantity 0"
@@ -783,7 +783,7 @@
         {
           "file": "w5-14-stock-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1176",
+          "captured": "1280x1119",
           "action": "Pantry, Eggs, “Update stock”: 18.",
           "expected": "The form with quantity, unit and use-by date.",
           "observed": "Form filled"
@@ -791,16 +791,16 @@
         {
           "file": "w5-15-stock-stale.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1176",
-          "action": "Meanwhile another connection sets 9 limes; submit “Save”.",
-          "expected": "The stale form says the record changed and writes nothing.",
-          "observed": "“This record changed. Close this form and refresh before trying again.”; MCP: eggs still 12"
+          "captured": "1280x1119",
+          "action": "Meanwhile another connection sets 9 limes; type 16 and submit “Save”.",
+          "expected": "The limes are not what the form edits: the page reads the eggs again, finds them unchanged and saves; the egg's page shows 16.",
+          "observed": "MCP: eggs 16"
         },
         {
           "file": "w5-16-refreshed.jpg",
           "viewport": "1280x800",
           "captured": "1280x1119",
-          "action": "Cancel, “Refresh”, back to the list, select Lime.",
+          "action": "Back to the list, select Lime.",
           "expected": "The independent change is shown.",
           "observed": "Lime9Use by 9 Nov 2026 · 1 day leftUse soon✓Used up✎"
         },
@@ -810,7 +810,7 @@
           "captured": "1280x1119",
           "action": "Eggs, “Update stock” again: 18, “Save”; reload.",
           "expected": "18 eggs, with a new history row; still there after a reload.",
-          "observed": "MCP: 18 each, 14 history rows"
+          "observed": "MCP: 18 each, 15 history rows"
         }
       ],
       "confirmations": [
@@ -886,10 +886,10 @@
           }
         },
         {
-          "what": "Independent MCP write while the confirmation is open (pantry: 8 limes)",
+          "what": "Independent MCP write to the same item while the confirmation is open (pantry: 300 g firm tofu)",
           "tool": "platewright.pantry.set",
           "record": {
-            "id": "ing-lime",
+            "id": "ing-tofu-firm",
             "status": "committed"
           },
           "app_version": {
@@ -914,7 +914,7 @@
           }
         },
         {
-          "what": "Independent MCP write while the form is open (pantry: 9 limes)",
+          "what": "Independent MCP write to another item while the form is open (pantry: 9 limes)",
           "tool": "platewright.pantry.set",
           "record": {
             "id": "ing-lime",
@@ -933,11 +933,11 @@
             "id": "pantry:ing-egg",
             "quantity": 18,
             "unit": "each",
-            "history_rows": 14
+            "history_rows": 15
           },
           "app_version": {
             "epoch": 1,
-            "revision": 22
+            "revision": 23
           }
         },
         {
@@ -980,7 +980,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 23
+            "revision": 24
           }
         },
         {
