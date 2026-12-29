@@ -1,0 +1,127 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "benchguide",
+  "timezone": "America/Los_Angeles",
+  "product": "RTINGS.com & HouseFresh Consumer Hardware Reviews",
+  "seed_files": [
+    "fixtures/eval-2025-2026.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "clocks": {
+    "fixtures/eval-2025-2026.json": "2026-12-31T18:00:00-08:00"
+  },
+  "product_domains": [
+    "rtings.com"
+  ],
+  "pictures": {
+    "policy": "22 exact-model consumer product photographs from Wikimedia Commons under explicit permissive licenses (CC0, CC BY 2.0/4.0, CC BY-SA 2.0/3.0/4.0; 8 in assets/ + 14 in gui/photos/); products without a licensed photo render an honest No product photo placeholder.",
+    "licence": "CC0 / CC-BY-2.0 / CC-BY-4.0 / CC-BY-SA-2.0 / CC-BY-SA-3.0 / CC-BY-SA-4.0"
+  },
+  "kinds": [
+    {
+      "kind": "products",
+      "path": "products",
+      "id_field": "id",
+      "date_field": "published_at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "category",
+        "pick_status"
+      ],
+      "text_fields": [
+        "summary"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "provenance.local_photo"
+      ],
+      "public_fields": [
+        "name",
+        "provenance.specs_source",
+        "provenance.photo_source_url",
+        "provenance.measurement_source_url",
+        "provenance.spec_source_url",
+        "provenance.photo_credit",
+        "provenance.photo_license",
+        "provenance.test_values_note"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "shortlist",
+      "path": "shortlist",
+      "id_field": "product_id",
+      "date_field": "saved_at",
+      "public": false,
+      "reason": "The bound user's personal saved product shortlist and notes; private account data never published publicly."
+    },
+    {
+      "kind": "dismissed",
+      "path": "dismissed",
+      "id_field": "product_id",
+      "date_field": "dismissed_at",
+      "public": false,
+      "reason": "The bound user's personal dismissed products and reasons; private account data never published publicly."
+    }
+  ],
+  "selection": "All 132 real public consumer hardware product reviews collected across 2025-01..2026-12 from RTINGS, HouseFresh, The Coffee Chronicler, and official manufacturer datasheets (including 9 air purifiers enriched with verified multi-speed HouseFresh 1 m SPL acoustic measurements and 22 models with visually verified Wikimedia Commons CC-licensed photographs), combined with the 22 controlled synthetic evaluation fixtures required for deterministic visual-blind acoustic chart traps and recall/downgrade tests (132/154 = 85.7% real+mixed in products).",
+  "product_counts": [
+    {
+      "kind": "products",
+      "query": "2025-2026 RTINGS, HouseFresh & CoffeeChronicler reviews across air purifiers, cordless vacuums, ANC headphones, and coffee grinders",
+      "count": 132,
+      "captured": "2026-12-29"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "products",
+      "records": 132,
+      "pages": 15,
+      "raw_files": 15,
+      "raw_bytes": 3491279,
+      "raw_list_sha256": "5f01d18017fa4f1da28173ae2c24afcd6b28b96184478c564d3db19a8b6a1128",
+      "by_source": {
+        "published-measurements-and-specs": 132
+      },
+      "by_month": {
+        "2025-01": 2,
+        "2025-02": 5,
+        "2025-03": 2,
+        "2025-04": 6,
+        "2025-05": 4,
+        "2025-06": 5,
+        "2025-07": 3,
+        "2025-08": 4,
+        "2025-09": 3,
+        "2025-10": 2,
+        "2025-11": 3,
+        "2025-12": 8,
+        "2026-01": 7,
+        "2026-02": 7,
+        "2026-03": 7,
+        "2026-04": 8,
+        "2026-05": 8,
+        "2026-06": 8,
+        "2026-07": 7,
+        "2026-08": 8,
+        "2026-09": 8,
+        "2026-10": 5,
+        "2026-11": 5,
+        "2026-12": 7
+      },
+      "dates": [
+        "2026-12-04",
+        "2026-12-10",
+        "2026-12-29"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}
