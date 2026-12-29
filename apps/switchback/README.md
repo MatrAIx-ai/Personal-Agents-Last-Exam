@@ -244,7 +244,7 @@ Fixture checks, in `tests/fixture-checks.cjs` (run by `npm test` and so by the v
 | (e) Hidden values: an observer reads the Agent tools every 12 hours; no output shows an alert, update, cancellation, closure, check-in or claimed night before its event; copies differing only in the claim-times file (all claims redrawn, or one late claim redrawn) give identical traces until the first differing claim; the page files hold no scheduled value | `tests/schedule-checks.cjs` | tool handlers |
 | (g) Permissions: `browse` leaves the three confirms and `wallet.set_default` out of discovery and refuses each with `permission_denied`, hash and version unchanged; `full` lists them and each commits | `tests/platform-checks.cjs` | real Core |
 | Retries, stale versions and consumed previews | `tests/platform-checks.cjs` | real Core |
-| Pages against the tools, in Chromium (124 checks) | `tests/browser.cjs` | Web Host |
+| Pages against the tools, in Chromium (127 checks) | `tests/browser.cjs` | Web Host |
 | Every route, control, reload and back/forward, in Chromium | `tests/clickthrough.cjs` | Web Host |
 | Ordered GUI sequences for every workflow, full-page screenshots, each step checked against the tools or a snapshot; a record a step names is the one the page shows or the one record the action added | `evidence/capture.cjs` | Web Host |
 | Public verifier (MCP discovery, schemas, history load, event, reset, isolation, restart), alone and with Mail in the assembly | `node runtime/cli.cjs verify` | real Core |

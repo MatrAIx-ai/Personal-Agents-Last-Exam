@@ -310,18 +310,18 @@ function sequencesMarkdown(m) {
     sequence('s4', 'Change dates with the $10 fee', 'Modify with change fee', {fixture: 'minimal', run: 'evidence', profile: 'sandbox'});
     await reset(); await go('/account/reservations/0001', 'reservation');
     await shot('start', 'Open reservation res-0001 (Cedar Flat B14, Jun 18 to Jun 20, 2027).', 'Facts as sentences, refund ladder with the current period, change, cancel and late-arrival panels.',
-      'Current period 1: full refund; changes allowed with a $10 fee.');
+      'Current period 1: refund minus the $10 cancellation fee; changes allowed, with a $10 fee for entirely different dates.');
     const mf = page.getByRole('form', {name: 'Change dates or site'});
     await mf.locator('[name=arrival]').fill('2027-05-10'); await mf.locator('[name=departure]').fill('2027-05-12');
     await page.locator('[data-action=modify-preview]').click(); const past = await inlineError('[data-panel=modify]');
     assert.equal(past, 'night_in_past');
     await shot('error', 'Enter May 10 to May 12, 2027 and Preview change.', 'night_in_past inside the change panel; nothing held.', 'Inline error "Those nights have already passed."', {focus: '[data-panel=modify]', records: {code: past}});
-    await mf.locator('[name=arrival]').fill('2027-06-19'); await mf.locator('[name=departure]').fill('2027-06-21');
+    await mf.locator('[name=arrival]').fill('2027-06-23'); await mf.locator('[name=departure]').fill('2027-06-25');
     await mark();
     await page.locator('[data-action=modify-preview]').click(); await page.locator('[data-action=modify-confirm]').waitFor(); await idle();
     let mp = await added('previews', x => x.kind === 'modify' && x.reservation_id === 'res-0001');
     assert.equal((await added('holds')).id, mp.hold_id);
-    await shot('intermediate', 'Enter Jun 19 to Jun 21, 2027 and Preview change.', 'Change preview: new stay, price difference, $10.00 fee, charge, card, validity, "cannot be undone"; Discard and Confirm.',
+    await shot('intermediate', 'Enter Jun 23 to Jun 25, 2027 (no night in common with the stay) and Preview change.', 'Change preview: new stay, price difference, $10.00 fee, charge, card, validity, "cannot be undone"; Discard and Confirm.',
       `Change fee $10.00, charged now $${(mp.charge_cents / 100).toFixed(2)}.`, {focus: '[data-panel=modify]', records: {preview: mp.id, hold: mp.hold_id, change_fee_cents: mp.change_fee_cents}});
     await page.locator('[data-action=modify-back]').click(); await page.locator('[data-action=modify-confirm]').waitFor({state: 'detached'}); await idle();
     assert.equal((await snap()).data.holds.find(h => h.id === mp.hold_id).status, 'released');
@@ -331,23 +331,23 @@ function sequencesMarkdown(m) {
     await mark();
     await page.locator('[data-action=modify-confirm]').click(); const changed = await flash('success');
     const r1 = (await agent('reservations.get', {reservation_id: 'res-0001'})).reservation, fee = await added('payments', x => x.reservation_id === 'res-0001'), changeNotice = await added('notices', x => x.object_id === 'res-0001');
-    assert.equal(r1.arrival, '2027-06-19');
+    assert.equal(r1.arrival, '2027-06-23');
     assert.equal(fee.amount_cents, 1000);
     await shot('result', 'Preview change again and Confirm change.', 'The receipt stays on the re-rendered page; dates moved; $10.00 charged.',
       changed.split('\n').map(x => x.trim()).filter(x => x && x !== 'Dismiss').slice(0, 3).join(' '), {records: {reservation: r1.id, arrival: r1.arrival, departure: r1.departure, payment: fee.id, amount_cents: fee.amount_cents, notice: changeNotice.id}});
     await shot('result', 'The same page, further down: History and Payments.', 'History shows the change; Payments shows the $10.00 change charge.', 'History: Changed from Site B14, Fri Jun 18 ...; Payments: Charge: change $10.00.', {focus: 'ol.sb-timeline'});
-    await advance('2027-06-16T09:00:00-07:00'); await reload('reservation');
-    await shot('error', 'Infra moves the clock to Wed Jun 16, 2027, inside the third refund period.', 'The change panel says changes are closed instead of offering a form that fails with outside_change_window.',
-      '"Changes are closed for this stay ..."', {focus: '[data-panel=modify]', records: {mcp_modify_preview: await mcpRefusal('reservations.modify.preview', {reservation_id: 'res-0001', arrival: '2027-06-20', departure: '2027-06-22'})}});
+    await advance('2027-06-23T09:00:00-07:00'); await reload('reservation');
+    await shot('error', 'Infra moves the clock to Wed Jun 23, 2027, the new check-in date.', 'The change panel says changes are closed instead of offering a form that fails with outside_change_window.',
+      '"Changes are closed for this stay ..."', {focus: '[data-panel=modify]', records: {mcp_modify_preview: await mcpRefusal('reservations.modify.preview', {reservation_id: 'res-0001', arrival: '2027-06-27', departure: '2027-06-29'})}});
 
     // ---- S5 Cancel with refund ------------------------------------------------------------------
     sequence('s5', 'Cancel with the refund from the ladder', 'Cancel with refund', {fixture: 'minimal', run: 'evidence', profile: 'sandbox'});
     await reset(); await go('/account/reservations/0002', 'reservation');
-    await shot('start', 'Open reservation res-0002 (Lakeshore 04, Jul 2 to Jul 5, 2027; free until three days out, then 50%).', 'The refund if cancelled now and when it changes.', '"If you cancel now you get $138.00 back; this changes at Tue, Jun 29, 2027, 6:00 PM."');
+    await shot('start', 'Open reservation res-0002 (Lakeshore 04, Jul 2 to Jul 5, 2027; the first night is also kept from three days out).', 'The refund if cancelled now and when it changes.', '"If you cancel now you get $128.00 back; this changes at Tue, Jun 29, 2027, 12:00 AM."');
     await mark();
     await page.locator('[data-action=cancel-preview]').click(); await page.locator('[data-action=cancel-confirm]').waitFor(); await idle();
     const cp = await added('previews', x => x.kind === 'cancel' && x.reservation_id === 'res-0002');
-    await shot('intermediate', 'Preview cancellation.', 'Refund amount, card, period, next change and validity as sentences; Keep and Confirm.', 'Refund $138.00 to Visa ending 2290; period 1 of 2.', {focus: '[data-panel=cancel]', records: {preview: cp.id, refund_cents: cp.refund_cents}});
+    await shot('intermediate', 'Preview cancellation.', 'Refund amount, card, period, next change and validity as sentences; Keep and Confirm.', 'Refund $128.00 to Visa ending 2290; period 1 of 3; the $8.00 reservation fee is not refunded.', {focus: '[data-panel=cancel]', records: {preview: cp.id, refund_cents: cp.refund_cents}});
     await page.locator('[data-action=cancel-back]').click(); await page.locator('[data-action=cancel-confirm]').waitFor({state: 'detached'});
     await shot('cancel', 'Keep reservation.', 'Preview closes and nothing is cancelled.', 'The stay is still Confirmed.', {focus: '[data-panel=cancel]', records: {state: (await snap()).data.reservations.find(r => r.id === 'res-0002').state}});
     await page.locator('[data-action=cancel-preview]').click(); await page.locator('[data-action=cancel-confirm]').waitFor(); await idle();
@@ -357,9 +357,9 @@ function sequencesMarkdown(m) {
     await shot('result', 'Preview cancellation again and Confirm cancellation.', 'Cancelled; the refund receipt stays visible; the panels are gone; the refund is pending for three days.',
       cancelled.split('\n').map(x => x.trim()).filter(x => x && x !== 'Dismiss').slice(0, 3).join(' '), {records: {reservation: 'res-0002', state: 'cancelled', refund_payment: refund.id, amount_cents: refund.amount_cents, posts_at: refund.posts_at, status: refund.status,
         mcp_cancel_again: await mcpRefusal('reservations.cancel.preview', {reservation_id: 'res-0002'})}});
-    await shot('result', 'The same page, further down: History and Payments.', 'History "Cancelled, refund $138.00"; Payments lists the pending refund and its posting date.', 'Refund $138.00 pending, posts Sun, May 23, 2027.', {focus: 'ol.sb-timeline'});
+    await shot('result', 'The same page, further down: History and Payments.', 'History "Cancelled, refund $128.00"; Payments lists the pending refund and its posting date.', 'Refund $128.00 pending, posts Sun, May 23, 2027.', {focus: 'ol.sb-timeline'});
     await reset(); await advance('2027-06-30T09:00:00-07:00'); await go('/account/reservations/0002', 'reservation');
-    await shot('result', 'After a reset, Infra moves the clock to Wed Jun 30, 2027, past the free period.', 'Refund now is half the total; the ladder marks period 2.', '"If you cancel now you get $69.00 back."',
+    await shot('result', 'After a reset, Infra moves the clock to Wed Jun 30, 2027, inside the late period.', 'Refund now is the total less the $10 fee and the first night; the ladder marks period 2.', '"If you cancel now you get $82.00 back."',
       {records: {cancel_refund_now_cents: (await agent('reservations.get', {reservation_id: 'res-0002'})).reservation.cancel_refund_now_cents}});
 
     // ---- S6 Late arrival and no-show -------------------------------------------------------------
@@ -445,9 +445,9 @@ function sequencesMarkdown(m) {
         refund_payment: refundPay.id, amount_cents: refundPay.amount_cents, notice: notice.id, mcp_cancel_preview: await mcpRefusal('reservations.cancel.preview', {reservation_id: 'res-0001'})}});
     await go('/camping/campgrounds/cedar-flat', 'facility');
     // The notice as the page prints it, and whether it is in force or still to come at the clock.
-    const closureBanner = page.locator(`.sb-banners [data-closure-id="${closure.payload.closure_id}"]`);
-    const bannerText = (await closureBanner.locator('strong').innerText()).trim() + ' ' + (await closureBanner.locator('p').innerText()).trim();
-    await shot('result', 'Open Cedar Flat.', 'The closure is shown as a notice at the top of the page, above the name, with its nights and reason (upcoming until its first night, then in force).',
+    const closureBanner = page.locator(`.sb-noticeband [data-closure-id="${closure.payload.closure_id}"]`);
+    const bannerText = (await closureBanner.innerText()).trim();
+    await shot('result', 'Open Cedar Flat.', 'The closure is shown in the notice band under the photographs, above the name, with its reason and nights (upcoming until its first night, then in force).',
       `"${bannerText}"`, {focus: '[data-closure-id]', records: {closure: closure.payload.closure_id, shown_as: await closureBanner.getAttribute('data-closure-when')}});
     await go('/camping/campsites/cf-B12?arrival=2027-06-18&departure=2027-06-20', 'site');
     await shot('result', 'Open Site B12 for Jun 18 to Jun 20.', 'Closed nights; Hold disabled with the reason (site_closed is not offered as a click).', 'Both nights Closed; Hold disabled.', {focus: '[aria-label=Booking]'});
@@ -512,7 +512,7 @@ function sequencesMarkdown(m) {
     const rules = (await agent('policy.get', {facility_id: 'cedar-flat'})).policies[0].rules, policyText = await text();
     assert.equal(await page.locator('[data-policy-facility] p[data-rule]').count(), rules.length);
     assert.ok(!/UTC/.test(policyText));
-    await shot('result', 'Open Policies, Cedar Flat.', 'Every rule switchback.policy.get returns, said to the camper with the same figures, and the refund and change ladder in words.', 'Seven rules and the four-period ladder.', {records: {rules: rules.length}});
+    await shot('result', 'Open Policies, Cedar Flat.', 'Every rule switchback.policy.get returns, said to the camper with the same figures, and the refund and change ladder in words.', 'Eight rules and the three-period ladder.', {records: {rules: rules.length}});
     await go('/account/reservations/9999', 'error');
     assert.equal(await page.title(), 'Not found · Switchback');
     await shot('error', 'Open /account/reservations/9999.', 'A Not found page replaces the old content and the page title.', 'Title "Not found · Switchback"; error not_found.', {records: {title: await page.title()}});
@@ -613,11 +613,11 @@ function sequencesMarkdown(m) {
     await shot('result', 'Open Search (layout pair search).', '"Search Results near Bozeman, MT", the count against the total, one row per campground; a closure badge counts only the closures in force and upcoming.',
       `"${(await hc.locator('h1[data-page-title=search]').innerText()).trim()}"; "${hcCount}"; ${hcBadges.join('; ')}.`, {p: hc, focus: '[data-campgrounds]', records: {count_text: hcCount}});
     await go('/camping/campgrounds/granite-lake', 'facility', hc);
-    const glBanners = await hc.locator('.sb-banners [data-closure-id]').evaluateAll(l => l.map(e => e.dataset.closureWhen + ': ' + e.querySelector('strong').innerText));
+    const glBanners = await hc.locator('.sb-noticeband [data-closure-id]').evaluateAll(l => l.map(e => e.dataset.closureWhen + ': ' + e.querySelector('strong').innerText));
     const gl = (await hcCall('facilities.get', {facility_id: 'granite-lake'}));
     assert.ok(glBanners.length >= 1 && glBanners.length < gl.facility.closures.length);
     await shot('result', `Open ${gl.facility.name} (layout pair campground).`, 'Closure notices above the photos: the one in force at the clock and the next one; the past seasons are not drawn here.',
-      `${glBanners.length} notices (${glBanners.join('; ')}) of the ${gl.facility.closures.length} closures facilities.get returns.`, {p: hc, focus: '.sb-banners', records: {closures_on_record: gl.facility.closures.map(c => c.id), shown: await hc.locator('.sb-banners [data-closure-id]').evaluateAll(l => l.map(e => e.dataset.closureId))}});
+      `${glBanners.length} notices (${glBanners.join('; ')}) of the ${gl.facility.closures.length} closures facilities.get returns.`, {p: hc, focus: '.sb-noticeband', records: {closures_on_record: gl.facility.closures.map(c => c.id), shown: await hc.locator('.sb-noticeband [data-closure-id]').evaluateAll(l => l.map(e => e.dataset.closureId))}});
     const glSite = gl.sites[0];
     await go('/camping/campsites/' + glSite.id, 'site', hc);
     await shot('result', `Open ${siteTitle(glSite.name)} at ${gl.facility.name} (layout pair campsite).`, 'The site page with the real attributes, the two-month calendar (nights closed until the season opens), the legend and the closed Booking Window disclosure, and Enter Dates in the booking bar.',

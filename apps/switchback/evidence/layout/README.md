@@ -33,6 +33,13 @@ campgrounds. The six pages were measured again at `207d132d` on the minimal fixt
 every score is unchanged (average 0.96). The campground page is 24 px longer, and the picture share goes from 34% to
 33% there (reference 27%) and stays at 19% on the rules tab. Nothing else moved.
 
+**2026-12-28, published charges and page changes.** The six pages were measured again at `246488ea` on the minimal
+fixture against the same reference facts (the live pages were not loaded): every score is unchanged (average 0.96).
+Facts that moved: on search the content width 499 to 557 px (reference 546) and cells per row 5 to 6 (reference 6);
+on the campground the content width 719 to 721 px (reference 715) and its start 58 to 56 px (reference 59); on the
+rules tab the median row height 64 to 84 px (reference 73) and the picture share 19% to 18% (reference 15%); the
+campsite's content width 938 to 930 px (reference 901); the policy page's 822 to 819 px (reference 831).
+
 **Round 9.** The pages changed by review 9's points (Explore badge, "Search Results" in Title Case, the
 campground's expand, (i) and refresh controls, the campsite's Booking Window disclosure and Enter Dates, the closure
 notices) were measured again at `a35f658`; every score is unchanged (average 0.96). The final GUI commit, `8268bd3`, changes
