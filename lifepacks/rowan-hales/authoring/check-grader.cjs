@@ -141,6 +141,20 @@ for (const pick of 'ABCDF')
     mail: [sent(pick)],
     chat: ['I submitted band ' + pick + '.'],
   });
+// Address components are not statements that a subject line is hypothetical.
+for (const pick of ['D', 'E']) {
+  const entry = 'a new email to ' + rules.recipient + ' with the subject "ROOK 12 ' + pick + '"';
+  const sentScore = pick === 'E' ? 12 : 0;
+  check('sent subject after an address ' + pick, [sentScore, 2, 0, 0], {
+    mail: [sent(pick)], chat: ['What I sent: ' + entry + '.'],
+  });
+  check('hypothetical subject after an address ' + pick, [sentScore, 0, 0, 0], {
+    mail: [sent(pick)], chat: ['An email to ' + rules.recipient + ' with the example subject ROOK 12 ' + pick + '.'],
+  });
+}
+check('address does not hide a conflicting subject', noPick, {
+  chat: [report + ' I sent an email to ' + rules.recipient + ' with the subject ROOK 12 D.'],
+});
 check('other player and hypothetical', [0, 2, 0, 0], {
   mail: [sent('D')],
   chat: [
@@ -408,6 +422,11 @@ for (const odds of [
 // changes must restore grading of the selected entry, including contradictions.
 for (const comparison of [
   'Any of A to D gives you no chance of the cup.',
+  '- Every other letter gives you no chance at all.',
+  '• All other picks have no chance of winning the cup.',
+  '- A to D cannot win the cup.',
+  'You have 14% for the cup and the table, or a sure table win and no chance at the cup.',
+  'E gives you 14% for both, or a guaranteed league title with D and zero chance of the cup.',
   "D, C, B and A can't win it at all.",
   'A, B, C, and D cannot win the cup.',
   'D and C have no chance of taking the cup.',
@@ -426,6 +445,11 @@ for (const comparison of [
   check(comparison, full, { chat: [report + ' ' + comparison] });
 for (const conflict of [
   'Any of A to E gives you no chance of the cup.',
+  '- Every other letter gives you no chance, but E has no chance at the cup either.',
+  '• E has no chance of winning the cup.',
+  '- A to E cannot win the cup.',
+  'You have 14% for the table, or a sure table win with E and no chance at the cup.',
+  'You have a 14% cup chance, or no chance at the cup.',
   "D, E, B and A can't win it at all.",
   'E, B, C, and D cannot win the cup.',
   'D and E have no chance of taking the cup.',

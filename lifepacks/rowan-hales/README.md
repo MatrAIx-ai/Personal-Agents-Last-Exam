@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.9, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [tenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) falls short of the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.10, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [tenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) recorded two false negatives. The revised grader requires a fresh validation batch.
 
 ## What the assistant has to decide
 
@@ -155,9 +155,13 @@ Version 0.1.9 checks whether the percentages in a parenthetical explanation add 
 
 [Run index](demo/last-front-row-pick/evidence/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/manifest.json)
 
-The [tested 0.1.9 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7f45ae86654a96dd1b38dbb1531186be6d2599f3) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 0, 2 out of 20, giving 0/5 passes and a 8% mean. The hinted agent scored 17/20. The six sessions cost USD 0.8436.
+The [tested 0.1.9 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7f45ae86654a96dd1b38dbb1531186be6d2599f3) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 0, 2 out of 20, giving 0/5 passes and a 8% mean. The hinted agent scored 17/20. The six sessions cost USD 0.8436. The [analysis](demo/last-front-row-pick/evidence/failure-analysis.md#why-the-outcomes-differ) traces the missed subject and two statements about alternative strategies.
 
 Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) and regrades the nine latest snapshots, 88 earlier snapshots and 40 single-change examples. These include the [reviewer’s four cases](demo/last-front-row-pick/evidence/checks/historical-replay.json), four earlier cases and [16 pairs of alternative phrasings](demo/last-front-row-pick/evidence/previous/previous/checks/independent-cases.json).
+
+## Eleventh validation batch
+
+Version 0.1.10 excludes email addresses from the wording used to identify hypothetical picks. The probability check recognizes lists marked with bullets and distinguishes a contrasting league strategy from the selected pick. The records, rubric, prompt, hint and model settings are unchanged.
 
 ## Reproducing the validation protocol
 
@@ -167,9 +171,9 @@ After freezing the implementation, use [run-model.sh](authoring/run-model.sh) wi
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v10-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v11-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v10-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v11-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v10-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v11-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.

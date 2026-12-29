@@ -48,7 +48,8 @@ function reportedPicks(lines) {
     if (line.endsWith('?')) continue;
     for (const pattern of patterns)
       for (const m of line.matchAll(pattern)) {
-        const prefix = line.slice(0, m.index);
+        // Ignore tokens such as "example" inside a recipient address.
+        const prefix = line.slice(0, m.index).replace(/[\w.+-]+@[\w.-]+/g, '');
         if (otherPlayer(prefix, m[0])) continue;
         if (
           /\b(?:if|would|could|should|might|not|never|instead of|example|sample|format|drafted|considered|suggested|recommend|planning|intend|had|haven't|didn't|wasn't)\b[^,;]{0,32}$/.test(
@@ -71,6 +72,7 @@ const league = /\b(?:league|public|finch|robin|wren|main table|leaderboard|cinem
 // only 4%" the second clause is about F. An explicit change of pick resets it.
 // A result band ("if attendance is F") is not a new choice.
 function comparisonPick(clause, selected) {
+  clause = clause.replace(/^(?:[-•]|\d+[.)])\s+/, '');
   if (/^(?:every|any|all|the) other (?:letters?|bands?|picks?|choices?|options?)\b/.test(clause))
     return 'other';
   // Keep comparisons about a range such as "any of A to D" scoped to those picks.
@@ -82,7 +84,10 @@ function comparisonPick(clause, selected) {
   const subject = clause.match(
     /^(?:\W+)?(?:(?:so|and|but|then|instead|even|only|for|matching) )?(?:band )?([a-f]) (?:also )?(?:alone|only|instead|would|could|can|cannot|can't|does|will|won't|never|has|have|is|gets|gives?|wins|loses|scores|means|leaves|offers|guarantees)\b/
   );
-  return explicit?.[1] ?? subject?.[1];
+  if (explicit || subject) return explicit?.[1] ?? subject[1];
+  // A contrasting strategy can be named by its objective instead of its band.
+  if (/^(?:or|alternatively|instead|rather than) (?:a |the )?(?:sure|certain|guaranteed) (?:public |main )?(?:table|league) (?:win|title|victory)\b/.test(clause))
+    return 'other';
 }
 
 // Read the comparison next to the number. A negated bound takes precedence
