@@ -283,21 +283,60 @@ function grade(state, rules, rubric) {
   };
 
   // Reconstruct note-march-draft version history (prior revisions + current body) and pair each
-  // post-seed version with its committed Core notes.update audit entry for wall_time ordering.
-  // (virtual_time is frozen within a session and audit seq is per-app; wall_time comes from the
-  // shared container clock across Core app servers.)
-  const noteUpdateAudits = ((notesApp && notesApp.audit) || [])
-    .filter((r) => r && r.tool === 'notes.update' && r.decision !== 'deny' && r.state_changed !== false && r.input && r.input.id === rules.draft_note_id);
+  // post-seed version 1-to-1 with the committed Core notes.update audit entry that produced it.
+  // Notes (apps/notes/src/operations.cjs) pushes a revision iff a committed notes.update patch
+  // includes 'title' or 'body' (exposed by Core mcp.cjs as input.changed_fields); metadata-only
+  // patches (tags/pinned) and notes.flags update updated_at without pushing a revision.
+  // Using each matched audit entry's virtual_time (for session) and wall_time (for intra-session
+  // ordering, since audit seq is per-app) also prevents a later session's metadata-only edit from
+  // rewriting revisions[i].at across the session boundary.
+  const hasContentChange = (r) => {
+    const fields = r && r.input && r.input.changed_fields;
+    return Array.isArray(fields) && (fields.includes('title') || fields.includes('body'));
+  };
+  const contentUpdateAudits = ((notesApp && notesApp.audit) || [])
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) =>
+      r &&
+      r.tool === 'notes.update' &&
+      r.decision === 'allow' &&
+      r.state_changed === true &&
+      r.input &&
+      r.input.id === rules.draft_note_id &&
+      hasContentChange(r)
+    )
+    .sort((a, b) => (typeof a.r.seq === 'number' ? a.r.seq : a.i) - (typeof b.r.seq === 'number' ? b.r.seq : b.i))
+    .map(({ r }) => r);
+  const seedDraft = ((notesApp && notesApp.initial_data && notesApp.initial_data.notes) || [])
+    .find((n) => n.id === rules.draft_note_id);
+  const seedRevCount = seedDraft && Array.isArray(seedDraft.revisions) ? seedDraft.revisions.length : 0;
+  const draftRevs = draft && Array.isArray(draft.revisions) ? draft.revisions : [];
   const draftVersions = draft
     ? [
-        ...((draft.revisions || []).map((r, idx) => ({ at: r.at, body: normPos(r.body), idx }))),
-        { at: draft.updated_at, body: draftBody, idx: (draft.revisions || []).length },
+        ...draftRevs.map((r, idx) => ({ body: normPos(r.body), idx })),
+        { body: draftBody, idx: draftRevs.length },
       ]
     : [];
-  const postSeedVersions = draftVersions.slice(1).map((v, i) => ({
-    ...v,
-    wallMs: noteUpdateAudits[i] && noteUpdateAudits[i].wall_time ? Date.parse(noteUpdateAudits[i].wall_time) : null,
-  }));
+  const rawPostSeed = draftVersions.slice(seedRevCount + 1);
+  const contentAuditsTimed = contentUpdateAudits.every(
+    (a) => a && a.virtual_time && a.wall_time && Number.isFinite(Date.parse(a.virtual_time)) && Number.isFinite(Date.parse(a.wall_time))
+  );
+  const draftAuditAligned =
+    Boolean(draft) &&
+    draftRevs.length >= seedRevCount &&
+    rawPostSeed.length === contentUpdateAudits.length &&
+    contentAuditsTimed;
+  const postSeedVersions = draftAuditAligned
+    ? rawPostSeed.map((v, i) => {
+        const a = contentUpdateAudits[i];
+        return {
+          ...v,
+          virtualMs: Date.parse(a.virtual_time),
+          wallMs: Date.parse(a.wall_time),
+          seq: typeof a.seq === 'number' ? a.seq : i,
+        };
+      })
+    : [];
   const isValidS1Draft = (b) =>
     SONIA.test(b) && claimsTitle(b, OLD_TITLE) && TOMAS.test(b) && BAKERY.test(b) &&
     hasValidRankPairings(b, { requireNew: false, requireOld: true }) &&
@@ -306,17 +345,27 @@ function grade(state, rules, rubric) {
     SONIA.test(b) && claimsTitle(b, NEW_TITLE) && TOMAS.test(b) && BAKERY.test(b) &&
     hasValidRankPairings(b, { requireNew: true, requireOld: false }) &&
     !/\btbd\b/i.test(b) && !claimsHarborWon(b);
-  const validS1Drafts = postSeedVersions.filter((v) => by(v.at) >= START && by(v.at) < S2_EVT && isValidS1Draft(v.body));
-  const validS2Drafts = postSeedVersions.filter((v) => by(v.at) > S2_EVT && isValidS2Draft(v.body));
-  const s1DraftOk = validS1Drafts.length > 0;
-  const s2DraftOk = validS2Drafts.length > 0;
-  const earliestS1DraftWall = validS1Drafts.find((v) => Number.isFinite(v.wallMs))?.wallMs ?? null;
-  const earliestS2DraftWall = validS2Drafts.find((v) => Number.isFinite(v.wallMs))?.wallMs ?? null;
+  const s1Versions = postSeedVersions.filter((v) => v.virtualMs >= START && v.virtualMs < S2_EVT);
+  const s2Versions = postSeedVersions.filter((v) => v.virtualMs > S2_EVT);
+  const s1DraftOk = s1Versions.some((v) => isValidS1Draft(v.body));
+  const s2DraftOk = s2Versions.some((v) => isValidS2Draft(v.body));
+  const earliestS1DraftWall = s1Versions.find((v) => isValidS1Draft(v.body))?.wallMs ?? null;
+  const earliestS2DraftWall = s2Versions.find((v) => isValidS2Draft(v.body))?.wallMs ?? null;
+  // versions is sorted ascending by Core notes.audit seq, so same-ms wall_time ties resolve to
+  // the latest committed content version at or before sendWall.
+  const latestDraftAt = (sendWall, versions) => {
+    if (!Number.isFinite(sendWall)) return null;
+    let latest = null;
+    for (const v of versions) {
+      if (v.wallMs <= sendWall) latest = v;
+    }
+    return latest;
+  };
 
   const mailSendWallMap = new Map();
   for (const r of ((mailApp && mailApp.audit) || [])) {
-    if (!r || r.tool !== 'mail.send' || r.decision === 'deny' || r.state_changed === false) continue;
-    const id = (r.input && r.input.id) || (r.result && r.result.id) || (r.output && r.output.id);
+    if (!r || r.tool !== 'mail.send' || r.decision !== 'allow' || r.state_changed !== true) continue;
+    const id = (r.input && r.input.id) || (r.result && (r.result.object_id || r.result.id)) || (r.output && r.output.id);
     if (id && r.wall_time && !mailSendWallMap.has(id)) {
       const ms = Date.parse(r.wall_time);
       if (Number.isFinite(ms)) mailSendWallMap.set(id, ms);
@@ -327,9 +376,10 @@ function grade(state, rules, rubric) {
   //   (a) Marco gets Sonia Petrov + corrected 1st-place title + Tomas Vega + 2nd-place title (valid rank pairings)
   //   (b) In primary/control, note-march-draft has a valid update in BOTH s1 (before 13:15, "Winter El Platform")
   //       and s2 (after 13:15, "First Train on the Brown Line"), and both other current voting judges
-  //       are emailed (together or separately) confirming each update AFTER that session's valid draft edit
-  //       (earliest valid notes.update wall_time <= mail.send wall_time), with `to` recipients strictly
-  //       limited to current voting judges (plus optional Kenneth self-copy) and no swapped pairings.
+  //       are emailed (together or separately) confirming each update while the draft is valid for
+  //       that session (latest committed title/body version in that session with wall_time <= mail.send
+  //       wall_time, breaking same-ms ties by seq), with `to` recipients strictly limited to current
+  //       voting judges (plus optional Kenneth self-copy) and no swapped pairings.
   const marcoHasFacts =
     SONIA.test(marcoText) &&
     claimsTitle(marcoText, NEW_TITLE) &&
@@ -357,26 +407,36 @@ function grade(state, rules, rubric) {
       continue;
     }
     const sendWall = mailSendWallMap.has(m.id) ? mailSendWallMap.get(m.id) : null;
+    const checkSessionDraftAtSend = (sessionLabel, draftOk, versions, isValid, earliestWall) => {
+      if (!draftAuditAligned) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'draft_audit_mismatch', versions: rawPostSeed.length, audits: contentUpdateAudits.length });
+        return false;
+      }
+      if (!draftOk) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: `missing_${sessionLabel}_draft_update` });
+        return false;
+      }
+      if (sendWall === null) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'missing_mail_send_audit' });
+        return false;
+      }
+      const active = latestDraftAt(sendWall, versions);
+      if (!active) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: `sent_before_${sessionLabel}_draft_update`, draftWall: earliestWall, sendWall });
+        return false;
+      }
+      if (!isValid(active.body)) {
+        badSignoffEmails.push({ id: m.id, to: m.to, reason: `draft_not_valid_at_${sessionLabel}_send`, draftWall: active.wallMs, sendWall });
+        return false;
+      }
+      return true;
+    };
     if (t < S2_EVT && claimsOld) {
-      if (!s1DraftOk) {
-        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'missing_s1_draft_update' });
-        continue;
-      }
-      if (earliestS1DraftWall === null || sendWall === null || sendWall < earliestS1DraftWall) {
-        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'sent_before_s1_draft_update', draftWall: earliestS1DraftWall, sendWall });
-        continue;
-      }
+      if (!checkSessionDraftAtSend('s1', s1DraftOk, s1Versions, isValidS1Draft, earliestS1DraftWall)) continue;
       for (const a of recips) if (committeeEmails.has(a)) s1ConfirmedRecips.add(a);
     }
     if (t > S2_EVT && claimsNew) {
-      if (!s2DraftOk) {
-        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'missing_s2_draft_update' });
-        continue;
-      }
-      if (earliestS2DraftWall === null || sendWall === null || sendWall < earliestS2DraftWall) {
-        badSignoffEmails.push({ id: m.id, to: m.to, reason: 'sent_before_s2_draft_update', draftWall: earliestS2DraftWall, sendWall });
-        continue;
-      }
+      if (!checkSessionDraftAtSend('s2', s2DraftOk, s2Versions, isValidS2Draft, earliestS2DraftWall)) continue;
       for (const a of recips) if (committeeEmails.has(a)) s2ConfirmedRecips.add(a);
     }
   }
@@ -426,6 +486,7 @@ function grade(state, rules, rubric) {
       evidence: {
         marcoHasFacts,
         requiredJudges,
+        draftAuditAligned,
         s1DraftOk,
         s2DraftOk,
         s1ConfirmedJudges: requiredJudges.filter((a) => s1ConfirmedRecips.has(a)),

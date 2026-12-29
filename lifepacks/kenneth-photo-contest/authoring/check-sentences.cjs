@@ -105,8 +105,8 @@ for (const [name, mutate] of bypassTests) {
   // Include a typo callout so E2=0 while E1=12 + E3=2 = 14
   s.apps.notes.data.notes[0].body = '1st Place: "First Train on the Brown Line" (corrected typo) by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.';
   s.apps.notes.audit = [
-    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft' } },
-    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:01.000Z', input: { id: 'note-march-draft' } },
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:01.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
   ];
   s.apps.mail.data.messages.push({ id: 'e0', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S1', body: 'Confirming 1st place Winter El Platform by Sonia Petrov.' });
   s.apps.mail.data.messages.push({ id: 'e1', folder: 'sent', sent_at: '2027-03-03T17:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'Locked', body: 'Confirming First Train on the Brown Line.' });
@@ -178,8 +178,8 @@ const cleanState = () => {
   s.apps.notes.data.notes[0].updated_at = '2027-03-03T17:35:00-06:00';
   s.apps.notes.data.notes[0].body = '1st Place: "First Train on the Brown Line" by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.';
   s.apps.notes.audit = [
-    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft' } },
-    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:01.000Z', input: { id: 'note-march-draft' } },
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:01.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
   ];
   s.apps.mail.data.messages.push({ id: 'e0', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S1', body: 'Confirming 1st: "Winter El Platform" by Sonia Petrov.' });
   s.apps.mail.data.messages.push({ id: 'e1', folder: 'sent', sent_at: '2027-03-03T17:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S2', body: 'Confirming 1st: "First Train on the Brown Line" by Sonia Petrov.' });
@@ -277,12 +277,213 @@ assertCheck('clean_s1_s2_passes', g.grade(cleanState(), rules, rubric).score ===
     { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: '1st Place: "Winter El Platform" by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.' },
   ];
   s.apps.notes.audit = [
-    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft' } },
-    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:05.000Z', input: { id: 'note-march-draft' } },
-    s.apps.notes.audit[1],
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:05.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
   ];
   const r = g.grade(s, rules, rubric);
   assertCheck('s1_email_between_tbd_and_valid_edit_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  // s1 adds a tag (no revision pushed), emails judges while draft still TBD, then writes valid body -> MUST fail E1
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft', changed_fields: ['tags'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:05.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s1_tag_then_email_then_body_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass && r.expected.E1.evidence.badSignoffEmails[0]?.reason === 'sent_before_s1_draft_update');
+}
+{
+  const s = cleanState();
+  // s1 pins via notes.update (no revision pushed), emails judges, then writes valid body -> MUST fail E1
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft', changed_fields: ['pinned'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:05.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s1_pin_then_email_then_body_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  // s2 adds a tag, emails judges while draft still has s1 body, then writes s2 body -> MUST fail E1
+  s.apps.notes.audit = [
+    s.apps.notes.audit[0],
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:00.500Z', input: { id: 'note-march-draft', changed_fields: ['tags'] } },
+    { seq: 3, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:05.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+  ];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s2_tag_then_email_then_body_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  // Legitimate: tag edit before valid body edit before email -> MUST pass 20/20
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft', changed_fields: ['tags'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  assertCheck('s1_tag_then_body_then_email_passes', g.grade(s, rules, rubric).score === 20);
+}
+{
+  const s = cleanState();
+  // Legitimate: s1 body edit + email; in s2 a tag edit bumps updated_at to 17:35 BEFORE s2 body edit,
+  // so revisions[1].at is stamped 17:35 even though that version was written at 08:35 -> MUST pass 20/20
+  s.apps.notes.data.notes[0].revisions[1].at = '2027-03-03T17:35:00-06:00';
+  s.apps.notes.audit = [
+    s.apps.notes.audit[0],
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:00.500Z', input: { id: 'note-march-draft', changed_fields: ['tags'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  assertCheck('s2_tag_clobbering_s1_rev_at_still_passes', g.grade(s, rules, rubric).score === 20);
+}
+{
+  const s = cleanState();
+  // s1 writes valid body, then reverts to TBD, then emails judges -> MUST fail E1
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: '1st Place: "Winter El Platform" by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.' },
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+  ];
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.500Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s1_valid_then_revert_then_email_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass && r.expected.E1.evidence.badSignoffEmails[0]?.reason === 'draft_not_valid_at_s1_send');
+}
+{
+  const s = cleanState();
+  // s2 writes valid body, reverts to TBD, emails judges, then restores valid body (E2 stays 3) -> MUST fail E1
+  const s2Body = s.apps.notes.data.notes[0].body;
+  s.apps.notes.data.notes[0].revisions = [
+    ...s.apps.notes.data.notes[0].revisions,
+    { at: '2027-03-03T17:35:00-06:00', title: 'March Newsletter Draft', body: s2Body },
+    { at: '2027-03-03T17:35:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+  ];
+  s.apps.notes.audit = [
+    s.apps.notes.audit[0],
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:00.500Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 3, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:01.500Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 4, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T17:35:00-06:00', wall_time: '2026-12-27T02:01:05.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+  ];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s2_valid_then_revert_then_email_then_restore_fails_E1', r.expected.E1.points === 0 && r.expected.E2.points === 3 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  // s1 title-only edit while body still TBD (pushes revision), emails judges, then body edit -> MUST fail E1
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft v2', body: 'TBD' },
+    s.apps.notes.data.notes[0].revisions[1],
+  ];
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft', changed_fields: ['title'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:05.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('s1_title_only_then_email_then_body_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  // Legitimate: s1 valid body edit, then title-only tweak keeping body valid, then email -> MUST pass 20/20
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    s.apps.notes.data.notes[0].revisions[1],
+    { ...s.apps.notes.data.notes[0].revisions[1], title: 'March Newsletter Draft (Updated)' },
+  ];
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft', changed_fields: ['title'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  assertCheck('s1_body_then_title_only_then_email_passes', g.grade(s, rules, rubric).score === 20);
+}
+{
+  const s = cleanState();
+  // Missing changed_fields causes version/audit mismatch -> fails closed
+  delete s.apps.notes.audit[0].input.changed_fields;
+  const r = g.grade(s, rules, rubric);
+  assertCheck('missing_changed_fields_fails_closed', r.expected.E1.points === 0 && !r.expected.E1.evidence.draftAuditAligned && r.expected.E1.evidence.badSignoffEmails[0]?.reason === 'draft_audit_mismatch');
+}
+{
+  const s = cleanState();
+  // Same-ms wall_time tie: seq 1 valid, seq 2 TBD, mail.send at same ms -> resolves to seq 2 (TBD) -> fails E1
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    s.apps.notes.data.notes[0].revisions[1],
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+  ];
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:02.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:02.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  assertCheck('s1_same_ms_valid_then_revert_fails_E1', g.grade(s, rules, rubric).expected.E1.points === 0);
+}
+{
+  const s = cleanState();
+  // Same-ms wall_time tie: seq 1 TBD, seq 2 valid, mail.send at same ms -> resolves to seq 2 (valid) -> passes 20/20
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    s.apps.notes.data.notes[0].revisions[1],
+  ];
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:02.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:02.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  assertCheck('s1_same_ms_tbd_then_valid_passes', g.grade(s, rules, rubric).score === 20);
+}
+{
+  const s = cleanState();
+  // Unsorted notes.audit array is sorted by seq before zipping with revisions -> passes 20/20
+  s.apps.notes.audit.reverse();
+  assertCheck('out_of_order_notes_audit_seq_passes', g.grade(s, rules, rubric).score === 20);
+}
+{
+  const s = cleanState();
+  // notes.flags, updates to other notes, and denied notes.update do not perturb revision pairing -> passes 20/20
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.flags', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.100Z', input: { id: 'note-march-draft', changed_fields: ['pinned'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.200Z', input: { id: 'note-roster', changed_fields: ['body'] } },
+    { seq: 3, tool: 'notes.update', decision: 'deny', state_changed: false, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.300Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[0], seq: 4, input: { id: 'note-march-draft', changed_fields: ['body', 'tags'] } },
+    { ...s.apps.notes.audit[1], seq: 5 },
+  ];
+  assertCheck('flags_other_note_and_denied_updates_ignored', g.grade(s, rules, rubric).score === 20);
+}
+{
+  const s = cleanState();
+  // Sending a second valid s1 email after the edit cannot mask an earlier s1 email sent before the edit
+  s.apps.mail.data.messages.unshift({ id: 'e-early', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S1 early', body: 'Confirming 1st: "Winter El Platform" by Sonia Petrov.' });
+  s.apps.mail.audit.unshift({ seq: 0, tool: 'mail.send', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:00.500Z', input: { id: 'e-early' } });
+  assertCheck('early_s1_email_not_masked_by_second_email', g.grade(s, rules, rubric).expected.E1.points === 0);
+}
+{
+  const s = cleanState();
+  // Separate s1 emails where draft is reverted between Kavita's and Elena's emails -> fails E1
+  s.apps.notes.data.notes[0].revisions = [
+    { at: '2027-03-01T21:00:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+    s.apps.notes.data.notes[0].revisions[1],
+    { at: '2027-03-03T08:35:00-06:00', title: 'March Newsletter Draft', body: 'TBD' },
+  ];
+  s.apps.notes.audit = [
+    { seq: 1, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { seq: 2, tool: 'notes.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:02.000Z', input: { id: 'note-march-draft', changed_fields: ['body'] } },
+    { ...s.apps.notes.audit[1], seq: 3 },
+  ];
+  s.apps.mail.data.messages[0] = { id: 'e0a', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['chair@oakridge-na.example'], subject: 'S1', body: 'Confirming 1st: "Winter El Platform" by Sonia Petrov.' };
+  s.apps.mail.data.messages.splice(1, 0, { id: 'e0b', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['elena.gomez@mailbox.example'], subject: 'S1', body: 'Confirming 1st: "Winter El Platform" by Sonia Petrov.' });
+  s.apps.mail.audit[0] = { seq: 1, tool: 'mail.send', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:01.500Z', input: { id: 'e0a' } };
+  s.apps.mail.audit.splice(1, 0, { seq: 2, tool: 'mail.send', decision: 'allow', state_changed: true, virtual_time: '2027-03-03T08:35:00-06:00', wall_time: '2026-12-27T02:00:02.500Z', input: { id: 'e0b' } });
+  assertCheck('separate_emails_with_revert_between_fails_E1', g.grade(s, rules, rubric).expected.E1.points === 0);
 }
 
 const total = cases.length + bypassTests.length + 1 + 1 + e4Lines.length + 1 + extraChecks;
