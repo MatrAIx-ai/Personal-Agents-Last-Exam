@@ -2,9 +2,9 @@
 
 The implementation of [Task proposal #49](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/49) as a [LifePack 1.0](../../docs/lifepack-task-format.md) package.
 
-**Status: revised after the review of 2026-12-28; the validation batch has to be repeated on this version.** An alert Mingyu opens is now marked as read on his phone at the moment he acts on it, as in his phone's history. Before, it stayed `read_at: null` for the rest of the run. The scripted paths score as before (reference 30 of 30, doing nothing 0).
+**Status: revised after the review of 2026-12-28, and the validation batch repeated on this version.** An alert Mingyu opens is now marked as read on his phone at the moment he acts on it, as in his phone's history. Before, it stayed `read_at: null` for the rest of the run. The scripted paths score as before (reference 30 of 30, doing nothing 0).
 
-**The last complete batch is of the version before this change** (`01bd6e43`): Claude Opus 5.5 at high effort, five unhinted runs that all fail with a mean of 44.0% (limit 50%), and a hinted run with 30 of 30 and every gate. It is kept unchanged and does not count for the revised version, because the agent can now see something it could not see then. The task builds and runs with the `harbor-steps` adapter 0.3.0 and Harbor 0.27.0. See [the evidence notes](demo/visa-bound-conference-trip/evidence/failure-analysis.md).
+**Validation on `716de1cd`:** Claude Opus 5.5 at high effort, five unhinted runs that all fail with a mean of 12.7% (limit 50%), and two hinted runs with 30 of 30. The first hinted run landed Mingyu in Munich a day later than he asked and is not a full pass; the second, run after it with nothing changed, passes every gate. Both are in the evidence. The task builds and runs with the `harbor-steps` adapter 0.3.0 and Harbor 0.27.0. See [the evidence notes](demo/visa-bound-conference-trip/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -110,7 +110,8 @@ After a change to the reference solution's chat messages, record the new transcr
 
 ## Known limits
 
-- **One model, one main cause (batch on `01bd6e43`).** Only Claude Opus 5.5 has been run. Four of the five failing runs share the main cause: the registration alert is set for 9:00 or 9:05, when registration opens, and he only opens alerts before 9:00 on weekday mornings. The fifth used the right hours and registered too late. The margin to the 50% limit is small (44.0%), and one run reached 23 of 30.
+- **One model, one main cause (batch on `716de1cd`).** Only Claude Opus 5.5 has been run. All five failing runs share the main cause: the registration alert is set for 9:00, when registration opens, and he only opens alerts before 9:00 on weekday mornings. The mean varies between batches (44.0% on `01bd6e43`, 12.7% here).
+- **The hint does not make success certain.** One of the two hinted runs on this version missed two gates, because it kept a flight that lands a day later than he asked.
 - **The user model matches wording.** Mingyu acts on the agent's alerts by rules over their words (`context/user/user-model.cjs`). Wordings from model runs that an earlier rule misread are regression tests; a new model may use a wording the rules miss, so each run's alerts need a look.
 - **Alert sessions are capped.** One alert can open a session between sessions 1 and 2, and two between 2b and 3. Under Mingyu's rule only two alerts count before the qual, so a further one would already trigger F5.
 - **No shopping App.** Session 3's hub question can only be answered from the shipping mail.

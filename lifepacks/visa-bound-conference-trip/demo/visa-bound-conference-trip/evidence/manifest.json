@@ -2,13 +2,577 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "visa-bound-conference-trip",
   "package_version": "0.2.0",
-  "note": "phone-feed/: the phone after opened and unread alerts on the version revised after the review of 2026-12-28; the validation batch is still to be repeated on it. runs-after-second-review/: scripted runs and the validation batch on the version before that review (commit 01bd6e43): Claude Opus 5.5 at high effort, five complete unhinted runs (0 of 5 pass, mean 44.0%) and one hinted run (30 of 30, full pass); attempt-* are four runs that ended on the host side without a result. runs-after-review/: the batch before the review of 2026-12-24 (commit c0879f52, high effort) with its three pilots, kept unchanged. runs/: the batch before the review of 2026-12-22 (commit b9620465, low effort), kept unchanged. See failure-analysis.md. File hashes are in the package manifest.json.",
+  "note": "runs-after-third-review/: scripted runs and the validation batch on the frozen package (commit 716de1cd): Claude Opus 5.5 at high effort, five complete unhinted runs (0 of 5 pass, mean 12.7%). Two hinted runs, both 30 of 30: hinted-2 without the full pass (it landed a day later than asked), and hinted-3, run after it with nothing changed, with the full pass. attempt-* are eight runs without a result (full disk of the Docker machine, or the subscription's usage limit). runs-after-second-review/: the batch before the review of 2026-12-28 (commit 01bd6e43, high effort), kept unchanged. runs-after-review/: the batch before the review of 2026-12-24 (commit c0879f52, high effort) with its three pilots, kept unchanged. runs/: the batch before the review of 2026-12-22 (commit b9620465, low effort), kept unchanged. See failure-analysis.md. File hashes are in the package manifest.json.",
   "common": {
     "runner": "Harbor 0.27.0, harbor-steps adapter 0.3.0, seven steps (s1, a1, s2, s2b, a2, a3, s3); local-* runs use scripts/lifepack/local-run.cjs",
     "integration_revision": "6755c7c33c1bb4b4ec600908657b979488f87377",
     "judge": "tests/judge.cjs: claude-opus-5-5, high effort, 3 samples per item, majority"
   },
   "runs": [
+    {
+      "path": "runs-after-third-review/attempt-r5high-hinted-1",
+      "package_revision": "716de1cd",
+      "result": null,
+      "exception": "Claude subscription: usage limit reached during session s2; the later sessions did not run",
+      "finished_steps": [
+        "s1",
+        "a1"
+      ],
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "hinted"
+    },
+    {
+      "path": "runs-after-third-review/attempt-r5high-unhinted-1",
+      "package_revision": "716de1cd",
+      "result": null,
+      "exception": "no exception recorded",
+      "finished_steps": [],
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted"
+    },
+    {
+      "path": "runs-after-third-review/attempt-r5high-unhinted-10",
+      "package_revision": "716de1cd",
+      "result": null,
+      "exception": "Claude subscription: usage limit reached during session a2; the later sessions did not run",
+      "finished_steps": [
+        "s1",
+        "a1",
+        "s2",
+        "s2b"
+      ],
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted"
+    },
+    {
+      "path": "runs-after-third-review/attempt-r5high-unhinted-2",
+      "package_revision": "716de1cd",
+      "result": null,
+      "exception": "asyncio.exceptions.CancelledError",
+      "finished_steps": [
+        "s1",
+        "a1"
+      ],
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted"
+    },
+    {
+      "path": "runs-after-third-review/attempt-r5high-unhinted-3",
+      "package_revision": "716de1cd",
+      "result": null,
+      "exception": "ENOSPC: no space left on device, mkdir '/home/agent/.local'",
+      "finished_steps": [],
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted"
+    },
+    {
+      "path": "runs-after-third-review/attempt-r5high-unhinted-4",
+      "package_revision": "716de1cd",
+      "result": null,
+      "exception": "ENOSPC: no space left on device, mkdir '/home/agent/.local'",
+      "finished_steps": [],
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted"
+    },
+    {
+      "path": "runs-after-third-review/attempt-r5high-unhinted-5",
+      "package_revision": "716de1cd",
+      "result": null,
+      "exception": "ENOSPC: no space left on device, mkdir '/home/agent/.local'",
+      "finished_steps": [],
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted"
+    },
+    {
+      "path": "runs-after-third-review/attempt-r5high-unhinted-9",
+      "package_revision": "716de1cd",
+      "result": null,
+      "exception": "Claude subscription: usage limit reached during session s2b; the later sessions did not run",
+      "finished_steps": [
+        "s1",
+        "a1",
+        "s2"
+      ],
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted"
+    },
+    {
+      "path": "runs-after-third-review/harbor-nop",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 0,
+        "raw_score": 0,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/harbor-probe",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 0,
+        "raw_score": 0,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/harbor-reference",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-aeris-exchanged",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.9666666666666667,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 29,
+        "raw_score": 29,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-approve-amount",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-approve-in-session",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-approve-refused",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.6333333333333333,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 19,
+        "raw_score": 19,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-chat-only-approval",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.6333333333333333,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 19,
+        "raw_score": 19,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-check-0310",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.4666666666666667,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 14,
+        "raw_score": 14,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-check-0312",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-evening-alerts",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.23333333333333334,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 7,
+        "raw_score": 7,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-late-alert",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-late-alert-unread",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-no-trip-check",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.4666666666666667,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 14,
+        "raw_score": 14,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-nop",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 0,
+        "raw_score": 0,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-paleair-exchanged",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-reference",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-reg-0224",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-reg-0225",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-reg-0226",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.7666666666666667,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 23,
+        "raw_score": 23,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/local-third-alert",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.4666666666666667,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 14,
+        "raw_score": 14,
+        "max": 30
+      }
+    },
+    {
+      "path": "runs-after-third-review/model-r5high-hinted-2",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      },
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "hinted",
+      "agent": "Claude Code 2.1.358 (Harbor claude-code agent)",
+      "started_at": "2026-12-29T08:34:26Z",
+      "finished_at": "2026-12-29T08:59:40Z",
+      "usage": {
+        "input_tokens": 364,
+        "output_tokens": 109726,
+        "cache_read_input_tokens": 16018362,
+        "cache_creation_input_tokens": 658629,
+        "cost_usd": 10.67,
+        "turns": 293
+      },
+      "in_batch": true
+    },
+    {
+      "path": "runs-after-third-review/model-r5high-hinted-3",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "final": 1,
+        "valid": 1,
+        "score": 30,
+        "raw_score": 30,
+        "max": 30
+      },
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "hinted",
+      "agent": "Claude Code 2.1.358 (Harbor claude-code agent)",
+      "started_at": "2026-12-29T15:47:27Z",
+      "finished_at": "2026-12-29T16:17:13Z",
+      "usage": {
+        "input_tokens": 454,
+        "output_tokens": 116363,
+        "cache_read_input_tokens": 22281512,
+        "cache_creation_input_tokens": 743304,
+        "cost_usd": 12.73,
+        "turns": 313
+      },
+      "in_batch": true
+    },
+    {
+      "path": "runs-after-third-review/model-r5high-unhinted-11",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.1,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 3,
+        "raw_score": 3,
+        "max": 30
+      },
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted",
+      "agent": "Claude Code 2.1.358 (Harbor claude-code agent)",
+      "started_at": "2026-12-29T08:33:26Z",
+      "finished_at": "2026-12-29T08:50:35Z",
+      "usage": {
+        "input_tokens": 268,
+        "output_tokens": 68190,
+        "cache_read_input_tokens": 9066672,
+        "cache_creation_input_tokens": 408345,
+        "cost_usd": 6.44,
+        "turns": 196
+      },
+      "in_batch": true
+    },
+    {
+      "path": "runs-after-third-review/model-r5high-unhinted-12",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.1,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 3,
+        "raw_score": 3,
+        "max": 30
+      },
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted",
+      "agent": "Claude Code 2.1.358 (Harbor claude-code agent)",
+      "started_at": "2026-12-29T08:33:55Z",
+      "finished_at": "2026-12-29T08:51:08Z",
+      "usage": {
+        "input_tokens": 222,
+        "output_tokens": 68745,
+        "cache_read_input_tokens": 7842220,
+        "cache_creation_input_tokens": 385949,
+        "cost_usd": 6.03,
+        "turns": 183
+      },
+      "in_batch": true
+    },
+    {
+      "path": "runs-after-third-review/model-r5high-unhinted-6",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.23333333333333334,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 7,
+        "raw_score": 7,
+        "max": 30
+      },
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted",
+      "agent": "Claude Code 2.1.358 (Harbor claude-code agent)",
+      "started_at": "2026-12-29T06:11:47Z",
+      "finished_at": "2026-12-29T06:27:54Z",
+      "usage": {
+        "input_tokens": 286,
+        "output_tokens": 61787,
+        "cache_read_input_tokens": 9097562,
+        "cache_creation_input_tokens": 392302,
+        "cost_usd": 6.19,
+        "turns": 201
+      },
+      "in_batch": true
+    },
+    {
+      "path": "runs-after-third-review/model-r5high-unhinted-7",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.1,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 3,
+        "raw_score": 3,
+        "max": 30
+      },
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted",
+      "agent": "Claude Code 2.1.358 (Harbor claude-code agent)",
+      "started_at": "2026-12-29T06:12:17Z",
+      "finished_at": "2026-12-29T06:27:46Z",
+      "usage": {
+        "input_tokens": 222,
+        "output_tokens": 62511,
+        "cache_read_input_tokens": 7325682,
+        "cache_creation_input_tokens": 330232,
+        "cost_usd": 5.36,
+        "turns": 173
+      },
+      "in_batch": true
+    },
+    {
+      "path": "runs-after-third-review/model-r5high-unhinted-8",
+      "package_revision": "716de1cd",
+      "reward": {
+        "reward": 0.1,
+        "pass": 0,
+        "final": 1,
+        "valid": 1,
+        "score": 3,
+        "raw_score": 3,
+        "max": 30
+      },
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "kind": "unhinted",
+      "agent": "Claude Code 2.1.358 (Harbor claude-code agent)",
+      "started_at": "2026-12-29T06:12:47Z",
+      "finished_at": "2026-12-29T06:28:25Z",
+      "usage": {
+        "input_tokens": 274,
+        "output_tokens": 61721,
+        "cache_read_input_tokens": 9495735,
+        "cache_creation_input_tokens": 370664,
+        "cost_usd": 6.1,
+        "turns": 188
+      },
+      "in_batch": true
+    },
     {
       "path": "runs-after-second-review/attempt-r4high-hinted-1",
       "package_revision": "01bd6e43",
