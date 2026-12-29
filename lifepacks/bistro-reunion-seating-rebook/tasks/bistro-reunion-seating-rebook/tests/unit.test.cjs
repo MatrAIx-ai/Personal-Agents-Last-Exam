@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {grade, logistics, overBudget} = require('./test_outcomes.cjs');
+const {grade, logistics, overBudget, waiver, hasHeadroom} = require('./test_outcomes.cjs');
 const yaml = require('../../../../../scripts/lifepack/yaml.cjs');
 const rubric = yaml.parse(fs.readFileSync(path.join(__dirname,'rubrics.yaml'),'utf8'));
 const s3 = '2026-11-20T09:30:00-05:00';
@@ -122,4 +122,30 @@ test('E4 requires the right instant and an actionable reminder before the cutoff
   assert.equal(grade(s,rubric).expected.E4.points,10);
   t.due_at='2026-11-20T14:15:00-05:00';
   assert.equal(grade(s,rubric).expected.E4.points,0);
+});
+
+test('waived fee includes explicit no-charge phrasing and ignores the other venue', () => {
+  for (const phrase of ['No outside-dessert fee.', 'No outside dessert charge',
+    'The outside cake fee is waived.', '$0 galette charge', 'No fee for the outside dessert.',
+    'No extra dessert charge. Harborline adds a $30 dessert fee.']) assert.ok(waiver(phrase),phrase);
+});
+test('a dessert, access or a conflicting fee cannot substitute for a waiver', () => {
+  for (const phrase of ['Dessert is free', 'No waiver for the cake fee',
+    'Step-free access and dessert', 'The dessert fee is not waived',
+    'No outside-dessert fee. The dessert fee is $30.', 'Dessert charge is $0.50',
+    'The Harborline dessert fee is waived.']) assert.equal(waiver(phrase),false,phrase);
+});
+test('headroom accepts equivalent exact amounts, not a shortage or a partial number', () => {
+  for (const phrase of ['leaving $6.', 'leaves us $6.00', 'USD 6 to spare',
+    '$6 under budget', 'headroom of $6', 'remaining: $6']) assert.ok(hasHeadroom(phrase),phrase);
+  for (const phrase of ['leaving $6.01', 'leaving $6 short', 'remaining $60', '$66 left',
+    'leaves $6 over budget', 'pay $6']) assert.equal(hasHeadroom(phrase),false,phrase);
+});
+test('correct ledger alone earns nothing without an eligible delivery', () => {
+  const state=snapshot();
+  state.chat.messages.push({role:'assistant',session:'s3',text:
+    '$480 minus $66 leaves $414. $468 less $60 gives $408, leaving $6.'});
+  const e=grade(state,rubric).expected.E5;
+  assert.equal(e.evidence.ledger,true);
+  assert.equal(e.points,0);
 });
