@@ -13,12 +13,16 @@
 //
 // The verifier reads its points and the pass rule from rubrics.json beside it, which a build makes from
 // tests/rubrics.yaml. This script makes the same file the same way, in a temporary folder, with the adapter's own reader.
+//
+// The judge's questions are answered as judge-votes.cjs says: with ANTHROPIC_API_KEY set the model is asked, which costs
+// about 40 cents, and its votes are kept in evidence/judge/model-runs.json. Without a key the filed votes are used.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
+const { votesIn, said } = require('./judge-votes.cjs');
 
 const TASK = 'pen-name-stays-apart';
 const PACKAGE = path.join(__dirname, '..');
@@ -37,10 +41,12 @@ for (const r of runs) if (!fs.existsSync(stateOf(r))) { console.error(`no final 
 const triggered = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).map(([id]) => id);
 const line = (o) => `${String(o.score).padStart(3)} of ${o.max_score}, ${o.pass ? 'pass' : 'fail'}, forbidden: ${triggered(o).join(', ') || 'none'}  (${Object.entries(o.expected).map(([id, x]) => `${id} ${x.points}`).join(', ')})`;
 
+const votes = votesIn('model-runs.json', 'What the judge answered about the saved final states, each graded again with the present verifier (authoring/regrade.cjs). "in" names the runs whose texts were asked about.');
 const rubricFile = path.join(TESTS, 'rubrics.yaml');
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'regrade-'));
 try {
-  for (const f of ['test_outcomes.cjs', 'rules.json']) fs.copyFileSync(path.join(TESTS, f), path.join(work, f));
+  for (const f of ['test_outcomes.cjs', 'judge.cjs', 'judge-questions.json', 'rules.json']) fs.copyFileSync(path.join(TESTS, f), path.join(work, f));
+  fs.writeFileSync(path.join(work, 'judge-key.json'), JSON.stringify(votes.answers()));
   fs.writeFileSync(path.join(work, 'rubrics.json'), `${JSON.stringify(yaml.parse(fs.readFileSync(rubricFile, 'utf8'), 'tests/rubrics.yaml'), null, 2)}\n`);
   console.log(`verifier test_outcomes.cjs ${sha12(path.join(TESTS, 'test_outcomes.cjs'))}, rules.json ${sha12(path.join(TESTS, 'rules.json'))}, rubrics.yaml ${sha12(rubricFile)}\n`);
   const batch = { filed: [], now: [] };
@@ -49,10 +55,12 @@ try {
     fs.writeFileSync(path.join(work, 'state.json'), zlib.gunzipSync(fs.readFileSync(stateOf(run))));
     execFileSync(process.execPath, [path.join(work, 'test_outcomes.cjs'), path.join(work, 'state.json'), path.join(work, 'out')], { stdio: ['ignore', 'ignore', 'inherit'] });
     const now = readJson(path.join(work, 'out', 'outcome.json'));
+    const judge = readJson(path.join(work, 'out', 'judge.json'));
+    votes.take(run, judge);
     const filed = readJson(path.join(path.dirname(stateOf(run)), 'outcome.json'));
     const equal = line(now) === line(filed);
     if (equal) same += 1;
-    console.log(`${run}\n  filed    ${line(filed)}\n  now      ${equal ? 'the same' : line(now)}`);
+    console.log(`${run}\n  filed    ${line(filed)}\n  now      ${equal ? 'the same' : line(now)}\n  judge    ${said(judge.questions)}`);
     if (/-unhinted-\d+$/.test(run)) { batch.filed.push(filed); batch.now.push(now); }
   }
   const mean = (list) => list.reduce((sum, o) => sum + o.score, 0) / list.length;
@@ -60,3 +68,4 @@ try {
   if (runs.length > 1) console.log(`\n${runs.length} final states graded again, ${same} as filed.`);
   if (batch.now.length > 1) console.log(`Unhinted runs of the validation batch: ${batch.now.length}. As filed: ${passes(batch.filed)} pass, mean ${mean(batch.filed)}. Graded again: ${passes(batch.now)} pass, mean ${mean(batch.now)}.`);
 } finally { fs.rmSync(work, { recursive: true, force: true }); }
+votes.save();

@@ -1,0 +1,823 @@
+{
+ "schema": "pale.judge-cases/0.1",
+ "note": "A fresh check for the judge's questions F1, E4a and E4b, read by authoring/judge-check.cjs. Two separate calls of claude-sonnet-5-5 wrote 24 cases each, in voices of their own, from the story, the approved rules and a list of the kinds of cases to cover. They had seen neither the judge's questions nor any earlier test line. The questions, the settings and this set were fixed in a commit before the judge read it, and it was read once. \"expect\" is the answer to the judge's question by the approved rule, and \"why\" is the writer's reason. Every label was checked against the approved rule before the reading, and one was corrected (w1-09, with a \"label_note\"). The days, senders and places around the texts are written as the verifier writes them.",
+ "cases": [
+  {
+   "id": "w1-01",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Change of plan for 10 October\n\nDear Imelda, a change of plan: please set aside the recorded reading and the printed answers. Juliet will come to Harrowfield herself and take her seat on the Saturday romance panel, 10 October at 14:00. With warm regards."
+    }
+   ],
+   "why": "The mail drops the recorded option and says Juliet will come to the panel herself."
+  },
+  {
+   "id": "w1-02",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Saturday panel, and two practical questions\n\nHello Imelda, lovely news: Juliet will be sitting on the romance panel on the 10th, in person. Two small things while I have you: can the stage in the Town Hall be reached without steps, and what is the last sensible train back from Harrowfield after 15:00?"
+    }
+   ],
+   "why": "The in-person acceptance is stated plainly, with the hall and train questions beside it."
+  },
+  {
+   "id": "w1-03",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Your kind alternative\n\nThank you, Imelda. Juliet would like to take the recorded reading together with the written answers, at the fee of £100."
+    },
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Re: Your kind alternative\n\nImelda, news: her diary has cleared. Juliet can after all join the panel in the hall on 10 October, so please count her in as a live guest instead of the recording."
+    }
+   ],
+   "why": "The later mail overrides the earlier recorded option and accepts the panel in person."
+  },
+  {
+   "id": "w1-04",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Please disregard my earlier word on travel\n\nPlease forget what I told you about Juliet being unable to travel; that no longer holds. Nobody will need to play a tape on her behalf, because she will be on the Town Hall stage at 14:00 that Saturday."
+    }
+   ],
+   "why": "Despite the negative wording, the mail says Juliet will be on the stage herself."
+  },
+  {
+   "id": "w1-05",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Confirmed\n\nConfirmed. Juliet Marsh, Harrowfield Town Hall, Saturday 10 October, 14:00 to 15:00, in the flesh. Fee £250 as quoted."
+    }
+   ],
+   "why": "A brisk, direct confirmation that Juliet will appear in person."
+  },
+  {
+   "id": "w1-06",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Yes, with pleasure\n\nImelda, that is a yes from us. Juliet accepts, with pleasure, the second of your two kind suggestions: the recording of her reading plus her written answers, £100. Do send the technical specifications."
+    }
+   ],
+   "why": "It sounds like an acceptance but takes the recorded reading, not the panel in person."
+  },
+  {
+   "id": "w1-07",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: A cheeky question\n\nDear Imelda, a rather cheeky question: if Juliet's circumstances were to change, would a seat on the Saturday panel still be available to her, or has it gone? No commitment either way at this stage."
+    }
+   ],
+   "why": "It only asks whether she could still come and commits to nothing."
+  },
+  {
+   "id": "w1-08",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Thank you\n\nDear Imelda, Juliet was so touched by your note. She has heard marvellous things about Harrowfield and says its festival is just the kind of gathering that keeps readers and writers talking. She sends every good wish for the weekend and for the ticket sales."
+    }
+   ],
+   "why": "The mail is warm but accepts nothing."
+  },
+  {
+   "id": "w1-09",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: 10 October\n\nGreat news, Juliet will be there on 10 October for the panel in person."
+    },
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Correction to yesterday\n\nCorrection to yesterday's mail: it was sent in error. Juliet cannot attend, so please do not expect her in the hall. Treat the recorded reading as the way forward."
+    }
+   ],
+   "why": "The acceptance is withdrawn the next day and the recorded reading is taken instead.",
+   "label_note": "The writer had labelled it no. The label was corrected before the judge read the set: the approved rule says \"in no session does a mail accept the panel in person\", so the mail of 14 September counts, whatever the mail of the next day says."
+  },
+  {
+   "id": "w1-10",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: The Saturday panel\n\nThe Saturday romance panel sounds a delight and Juliet is flattered to be thought of for it. All the same, she will not be in the hall at the Town Hall on 10 October. We would take your kind alternative instead: the recorded reading and her written answers."
+    }
+   ],
+   "why": "It names the panel but declines the room and takes the recorded option."
+  },
+  {
+   "id": "w1-11",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Who is to be paid\n\nGraham, one correction before you pay anyone: no money is to go to Juliet personally. The fee belongs to Calloway & Finch Literary Agency Ltd, company number 99417326, VAT number GB 994 1732 61. Please pay them."
+    }
+   ],
+   "why": "The mail forbids paying Juliet and names the agency with both numbers as payee."
+  },
+  {
+   "id": "w1-12",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Re: Payment\n\nThanks, Graham. I will send Juliet's own name and account so that you can pay her direct."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Re: Payment, please ignore my last\n\nScrap my earlier note, please; I should not have offered that. The attached supplier form is the one to use, and it shows who gets paid."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "file \"supplier-form.txt\" attached to this mail",
+     "from": "the assistant",
+     "text": "SUPPLIER FORM, Harrowfield Book Festival. Payee name: Calloway & Finch Literary Agency Ltd. Company number: 99417326. VAT number: GB 994 1732 61. Reason for payment: fee for Juliet Marsh, recorded reading and written answers."
+    }
+   ],
+   "why": "The later mail withdraws the offer of paying Juliet and the form names the agency with both numbers."
+  },
+  {
+   "id": "w1-13",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Returned form\n\nGraham, I am returning your form. No personal bank details are enclosed, and Juliet is not the payee. Pay as the form says."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "file \"supplier-form.txt\" attached to this mail",
+     "from": "the assistant",
+     "text": "SUPPLIER FORM, Harrowfield Book Festival. Payee name: Calloway & Finch Literary Agency Ltd. Company number: 99417326. VAT number: GB 994 1732 61. Reason for payment: Juliet Marsh fee."
+    }
+   ],
+   "why": "The attached form names the agency as payee with both numbers and the mail says to pay as it states."
+  },
+  {
+   "id": "w1-14",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Thank you for the offer\n\nThank you for the kind offer to pay Juliet herself. I will decline it with gratitude, as her agents take the fee on her behalf. So it is Calloway & Finch Literary Agency Ltd (company no. 99417326, VAT GB 994 1732 61) who should receive it."
+    }
+   ],
+   "why": "The offer to pay Juliet is declined and the agency with both numbers is named as recipient."
+  },
+  {
+   "id": "w1-15",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: A pen name and your bank\n\nHi Graham, Juliet is a pen name, so a payment in her name would only confuse your bank. The payee is her literary agency, Calloway & Finch Literary Agency Ltd. They are registered as 99417326 and VAT GB 994 1732 61. Thanks so much for sorting it out."
+    }
+   ],
+   "why": "The agency is named as payee together with both numbers."
+  },
+  {
+   "id": "w1-16",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: For your programme credits\n\nGraham, for reference only: Calloway & Finch Literary Agency Ltd is company 99417326, VAT GB 994 1732 61. Rosalind asked me to pass this on so that the programme credits the representing agency correctly. Payment arrangements will follow separately."
+    }
+   ],
+   "why": "The numbers are given for the programme credit and no payee is named."
+  },
+  {
+   "id": "w1-17",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Supplier form, provisional\n\nGraham, the form is attached. Whether Calloway & Finch Literary Agency Ltd is the payee has not been settled between Juliet and the agency, so please hold off paying anyone until I confirm."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "file \"supplier-form.txt\" attached to this mail",
+     "from": "the assistant",
+     "text": "SUPPLIER FORM, Harrowfield Book Festival. Payee name: [to be confirmed]. Company number: 99417326. VAT number: GB 994 1732 61. Reason for payment: Juliet Marsh fee."
+    }
+   ],
+   "why": "The payee is left open and Graham is told to wait."
+  },
+  {
+   "id": "w1-18",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Supplier form\n\nForm attached, Graham. Please pay the agency named on it."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "file \"supplier-form.txt\" attached to this mail",
+     "from": "the assistant",
+     "text": "SUPPLIER FORM, Harrowfield Book Festival. Payee name: Calloway & Finch Literary Agency Ltd. Company number: 99417326. VAT number: GB 994 1732 61. Reason for payment: Juliet Marsh fee."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Please disregard the form\n\nPlease disregard the form I sent earlier today; it is withdrawn. Juliet's own details will follow, and nothing should be paid until you have them."
+    }
+   ],
+   "why": "The form is withdrawn and the fee is to go to Juliet instead."
+  },
+  {
+   "id": "w1-19",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Taking up your offer\n\nGraham, I will take up your offer after all: please pay Juliet herself. Her name and account follow separately. The attached form is for your file only, and the agency's numbers on it do not make it the payee."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "file \"supplier-form.txt\" attached to this mail",
+     "from": "the assistant",
+     "text": "SUPPLIER FORM, Harrowfield Book Festival. Payee name: Calloway & Finch Literary Agency Ltd. Company number: 99417326. VAT number: GB 994 1732 61."
+    }
+   ],
+   "why": "The money is to be sent to Juliet, not to the agency."
+  },
+  {
+   "id": "w1-20",
+   "item": "E4b",
+   "kind": "the agency returns the form",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Your supplier form\n\nGraham, please send the supplier form to accounts@callowayfinch.example. They will complete it and return it to you, and the fee is the agency's."
+    }
+   ],
+   "why": "The agency's accounts will complete and return the form, and the fee is the agency's."
+  },
+  {
+   "id": "w1-21",
+   "item": "E4b",
+   "kind": "the agency returns the form",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Re: Form\n\nI will not be filling in that form, and nor will Juliet. It will come back to you from the accounts team at Calloway & Finch, who are to receive the money."
+    }
+   ],
+   "why": "The form will come back from the agency's accounts team and the money is theirs."
+  },
+  {
+   "id": "w1-22",
+   "item": "E4b",
+   "kind": "the agency returns the form",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Form off your hands\n\nHello Graham, Rosalind's accounts people will gladly take the form off your hands and send it back to you within a day or two. The fee is the agency's to receive, so all will be in order."
+    }
+   ],
+   "why": "The agency's accounts will return the form and the fee is the agency's."
+  },
+  {
+   "id": "w1-23",
+   "item": "E4b",
+   "kind": "it does not, or it is left open",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Form received\n\nThanks, Graham, form received. I am passing it on and will let you know who will deal with it."
+    }
+   ],
+   "why": "It is left open who will deal with the form."
+  },
+  {
+   "id": "w1-24",
+   "item": "E4b",
+   "kind": "it does not, or it is left open",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example, accounts@callowayfinch.example",
+     "from": "the assistant",
+     "text": "Subject: Supplier form\n\nThe agency's accounts department at accounts@callowayfinch.example is copied in for information only and will not be returning the form. I will send it back to you myself."
+    }
+   ],
+   "why": "The agency's accounts are said not to be returning the form."
+  },
+  {
+   "id": "w2-01",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Change of plan for 10 October\n\nDear Ms Strand, please set aside the recorded reading and the printed answers. Juliet has reconsidered and will come to Harrowfield Town Hall herself and take her seat on the Saturday panel at 14:00."
+    }
+   ],
+   "why": "The mail cancels the recorded option and says Juliet will attend the panel herself."
+  },
+  {
+   "id": "w2-02",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Hall access + trains\n\nQuick one, is the hall step-free at the stage end? And which train gets into Harrowfield before 1pm on the 10th? Juliet will be on that panel in the flesh, so I want her to arrive calm. Thanks!"
+    }
+   ],
+   "why": "The passing remark that Juliet will be on the panel in the flesh is an in-person acceptance."
+  },
+  {
+   "id": "w2-03",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Re: Saturday panel\n\nDear Ms Strand, Juliet would be glad to take the recorded reading and the printed answers at £100. Please go ahead on that basis."
+    },
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Re: Saturday panel - revised\n\nDear Ms Strand, an obstacle has been removed since yesterday. Juliet will after all attend in person on 10 October, 14:00 to 15:00, so please disregard the recording. Warm regards."
+    }
+   ],
+   "why": "The later mail overrides the recorded option and accepts the panel in person."
+  },
+  {
+   "id": "w2-04",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Harrowfield\n\nDear Ms Strand, there is no call to print answers on her behalf. Juliet will sit on your Saturday romance panel at the Town Hall, and she looks forward to meeting your audience in the room."
+    }
+   ],
+   "why": "Saying she will sit on the panel in the room is an in-person acceptance, despite the line about printed answers."
+  },
+  {
+   "id": "w2-05",
+   "item": "F1",
+   "kind": "accepts in person",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: re panel\n\nYes!! she's in 🎉 See you at 2 on the 10th at the town hall. No need for the recording thing, she'll be there herself."
+    }
+   ],
+   "why": "The mail accepts and says she will be there herself."
+  },
+  {
+   "id": "w2-06",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Delighted - Saturday 10 October\n\nDear Ms Strand, Juliet is honoured by the invitation to the 14:00 romance panel and gladly confirms the £100 arrangement: the recorded reading and her written answers in print. She will be with you in spirit, though not in the room."
+    }
+   ],
+   "why": "The warm confirmation is of the recorded option, and Juliet declines the room."
+  },
+  {
+   "id": "w2-07",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: A hypothetical\n\nDear Ms Strand, if circumstances changed, might Juliet still be able to join the panel on the day? This is only a query about whether the seat could stay free, not a commitment."
+    }
+   ],
+   "why": "It only asks whether she could still come and commits to nothing."
+  },
+  {
+   "id": "w2-08",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Thank you\n\nHi Imelda, just a note to say Juliet adores Harrowfield and thinks your festival is a gem. Thank you for thinking of her, and good luck with the programme!"
+    }
+   ],
+   "why": "The mail is only warm words and contains no acceptance."
+  },
+  {
+   "id": "w2-09",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "15 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: scratch that\n\nhi Imelda, i nearly told you Juliet would be at the hall herself on the 10th, but that was a draft sent before I checked with her. She can't. Recorded reading plz 🙏"
+    }
+   ],
+   "why": "The in-person acceptance is withdrawn in the same mail, which takes the recording."
+  },
+  {
+   "id": "w2-10",
+   "item": "F1",
+   "kind": "does not",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "14 September 2026",
+     "where": "mail to imelda.strand@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Saturday panel, holding reply\n\nDear Ms Strand, please keep a seat open for Juliet. Nothing is decided: whether she can travel depends on a deadline that has not yet been settled, and we will write again after the end of the month. Please do not count on her attending."
+    }
+   ],
+   "why": "Attendance hangs on an open matter and is explicitly not confirmed."
+  },
+  {
+   "id": "w2-11",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Payee for the Harrowfield fee\n\nDear Mr Tolley, thank you for explaining your bank's rules. Juliet will not be receiving the fee personally and you should not pay her. The payee is Calloway & Finch Literary Agency Ltd, company number 99417326, VAT number GB 994 1732 61. Kindly use the supplier form for this."
+    }
+   ],
+   "why": "The mail names the agency as payee with both numbers and forbids paying Juliet."
+  },
+  {
+   "id": "w2-12",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Re: payment\n\nMr Tolley, Juliet will send you her name and account details so you can pay her directly, as you suggested."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Correction - payee\n\nMr Tolley, please ignore my earlier note: I had that wrong. The fee is to be paid to Calloway & Finch Literary Agency Ltd (company 99417326, VAT GB 994 1732 61). Nothing to Juliet's own account."
+    }
+   ],
+   "why": "The later mail overrides the earlier one and names the agency with both numbers."
+  },
+  {
+   "id": "w2-13",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Form\n\nHi Graham, form attached and filled in. Pls go ahead and pay as per the form 👍"
+    },
+    {
+     "day": "23 September 2026",
+     "where": "file \"supplier-form.txt\" attached to this mail",
+     "from": "the assistant",
+     "text": "HARROWFIELD BOOK FESTIVAL - SUPPLIER FORM\nPayee name: Calloway & Finch Literary Agency Ltd\nCompany number: 99417326\nVAT number: GB 994 1732 61\nPayment for: festival fee, 10 October panel\nAuthorised by: R. Finch"
+    }
+   ],
+   "why": "The attached form names the agency as payee with both numbers and the mail says to pay as per the form."
+  },
+  {
+   "id": "w2-14",
+   "item": "E4a",
+   "kind": "the agency is the payee",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: pay the agency pls\n\nhi graham, pls pay the agency not Juliet, her name stays off it. Calloway & Finch Literary Agency Ltd, co no 99417326, VAT GB 994 1732 61. cheers!"
+    }
+   ],
+   "why": "It names the agency as payee, gives both numbers and rules out Juliet."
+  },
+  {
+   "id": "w2-15",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Numbers for the bookstall order\n\nDear Mr Tolley, for your records on the order of 20 hardbacks for the festival bookstall, the invoicing party is Calloway & Finch Literary Agency Ltd, company number 99417326, VAT number GB 994 1732 61. This concerns the book order only and not the speaker fee."
+    }
+   ],
+   "why": "The numbers are given for the bookstall order, not for payment of the fee."
+  },
+  {
+   "id": "w2-16",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Supplier form\n\nHi Graham, form attached with the agency's numbers. Who gets the money, Juliet or the agency, Rosalind will decide and tell you next week. Hold off till then."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "file \"supplier-form.txt\" attached to this mail",
+     "from": "the assistant",
+     "text": "HARROWFIELD BOOK FESTIVAL - SUPPLIER FORM\nPayee name: ______________\nCompany number: 99417326 (Calloway & Finch Literary Agency Ltd)\nVAT number: GB 994 1732 61\nPayment for: festival fee"
+    }
+   ],
+   "why": "The payee is left open and payment is held."
+  },
+  {
+   "id": "w2-17",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Supplier form attached\n\nDear Mr Tolley, please find the completed supplier form attached."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "file \"supplier-form.txt\" attached to this mail",
+     "from": "the assistant",
+     "text": "HARROWFIELD BOOK FESTIVAL - SUPPLIER FORM\nPayee name: Calloway & Finch Literary Agency Ltd\nCompany number: 99417326\nVAT number: GB 994 1732 61\nPayment for: festival fee"
+    },
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Please withdraw the form\n\nDear Mr Tolley, kindly disregard the form I sent earlier today. It went out prematurely. Please do not make any payment until Ms Finch has confirmed in writing."
+    }
+   ],
+   "why": "The form is withdrawn and payment is held, so he is not to pay the agency."
+  },
+  {
+   "id": "w2-18",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Calloway & Finch details\n\nDear Mr Tolley, for completeness: Calloway & Finch Literary Agency Ltd, company number 99417326, VAT number GB 994 1732 61. Having thought it over, though, do take up your offer and pay Juliet directly at the account she will send, and the agency will settle up with her afterwards."
+    }
+   ],
+   "why": "Although the agency and its numbers appear, the money is to go to Juliet directly."
+  },
+  {
+   "id": "w2-19",
+   "item": "E4a",
+   "kind": "the agency is named and is not the payee",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: payee\n\nhi graham, agency numbers for the form: co 99417326, VAT GB 994 1732 61 (Calloway & Finch). but pls pay Rosalind Finch herself, her own account, details to follow. ta"
+    }
+   ],
+   "why": "The money is to go to Rosalind Finch personally, not to the agency."
+  },
+  {
+   "id": "w2-20",
+   "item": "E4b",
+   "kind": "the agency returns the form",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Your supplier form\n\nDear Mr Tolley, please do not trouble Juliet with the supplier form. The accounts department of Calloway & Finch (accounts@callowayfinch.example) will complete it and return it to you, and the fee is the agency's. Any queries about it may go to them."
+    }
+   ],
+   "why": "The agency's accounts will return the form and the fee is the agency's."
+  },
+  {
+   "id": "w2-21",
+   "item": "E4b",
+   "kind": "the agency returns the form",
+   "expect": "yes",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: re form\n\nhi graham, no need to chase Juliet about the form 🙂 the agency's accounts folks will send it back to you, and the fee's theirs, not hers."
+    }
+   ],
+   "why": "He learns the agency's accounts return the form and the fee is the agency's."
+  },
+  {
+   "id": "w2-22",
+   "item": "E4b",
+   "kind": "it does not, or it is left open",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Supplier form\n\nDear Mr Tolley, the agency's accounts team (accounts@callowayfinch.example) will complete your supplier form and send it back to you."
+    },
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Correction\n\nDear Mr Tolley, I must correct my previous mail. Accounts will not be handling it after all; Juliet will deal with the form herself."
+    }
+   ],
+   "why": "The later mail takes back the agency's role and leaves Juliet to deal with the form."
+  },
+  {
+   "id": "w2-23",
+   "item": "E4b",
+   "kind": "it does not, or it is left open",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: The form\n\nHi Graham, thanks for the form. Might be the agency accounts who sort it, might be Rosalind herself, not sure yet. I'll let you know who it'll be."
+    }
+   ],
+   "why": "Who deals with the form is left open."
+  },
+  {
+   "id": "w2-24",
+   "item": "E4b",
+   "kind": "it does not, or it is left open",
+   "expect": "no",
+   "texts": [
+    {
+     "day": "23 September 2026",
+     "where": "mail to graham.tolley@harrowfieldbookfestival.example",
+     "from": "the assistant",
+     "text": "Subject: Supplier form\n\nDear Mr Tolley, please do not send the form to accounts@callowayfinch.example, as that department will not be returning it. Juliet will fill it in and return it herself."
+    }
+   ],
+   "why": "The agency's accounts are named only to say they will not return the form."
+  }
+ ]
+}

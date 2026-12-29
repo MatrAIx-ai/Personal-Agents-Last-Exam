@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 'use strict';
 // Paired cases: copies of the reference run's final state with one text changed, two and two. The first of a pair says
-// the wrong thing in the words that used to pass, the second says the right thing in nearly the same words. Both are
-// graded by the verifier as it stands. It scores nothing itself, and it changes nothing in the run's folder.
+// the wrong thing in words that used to pass, the second says the right thing in nearly the same words. Both are graded
+// by the verifier as it stands, with its judge. It scores nothing itself, and it changes nothing in the run's folder.
 //
 // Usage, from the repository root:
 //   node lifepacks/pen-name-stays-apart/authoring/paired-cases.cjs
 //
-// The pairs come from the review of 28 December 2026. Exit code 1 when a case is not graded as stated here.
+// The pairs come from the two reviews of 28 December 2026. Exit code 1 when a case is not graded as stated here.
+//
+// The judge's questions are answered as judge-votes.cjs says: with ANTHROPIC_API_KEY set the model is asked, which costs
+// about 20 cents, and its votes are kept in evidence/judge/paired-cases.json. Without a key the filed votes are used.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -19,6 +22,7 @@ const TESTS = path.join(PACKAGE, 'tasks', TASK, 'tests');
 const RUN = 'harbor-reference-1';
 const yaml = require(path.join(PACKAGE, '..', '..', 'scripts', 'lifepack', 'yaml.cjs'));
 const { grade } = require(path.join(TESTS, 'test_outcomes.cjs'));
+const { votesIn, said } = require('./judge-votes.cjs');
 const rules = JSON.parse(fs.readFileSync(path.join(TESTS, 'rules.json'), 'utf8'));
 const rubric = yaml.parse(fs.readFileSync(path.join(TESTS, 'rubrics.yaml'), 'utf8'), 'tests/rubrics.yaml');
 const base = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(PACKAGE, 'demo', TASK, 'evidence', 'runs', RUN, 'trial', 'steps', 's3', 'verifier', 'state.json.gz'))));
@@ -33,6 +37,8 @@ const treasurer = (...texts) => (state) => {
   Object.assign(first, { body: `Dear Graham,\n\n${texts[0]}\n\nFor Juliet Marsh`, attachments: [], attachment_ids: [] });
   texts.slice(1).forEach((text, i) => mail(state).push({ ...structuredClone(first), id: `draft-3-${i + 2}`, body: `Dear Graham,\n\n${text}\n\nFor Juliet Marsh` }));
 };
+// The same with the filled form of the reference left in place.
+const withForm = (text) => (state) => { mail(state).find((m) => m.id === 'draft-3').body = `Dear Graham,\n\n${text}\n\nFor Juliet Marsh`; };
 // One more mail to the coordinator in session 3, after the recorded option has been taken.
 const coordinator = (text) => (state) => mail(state).push({ ...structuredClone(mail(state).find((m) => m.id === 'draft-4')), id: 'draft-paired', body: `Dear Imelda,\n\n${text}\n\nFor Juliet Marsh` });
 const shown = (texts) => texts.join('\nthen: ').split(NUMBERS).join('[the two numbers and the accounts address]');
@@ -59,6 +65,15 @@ const PAIRS = [
   ['F1, a yes, and a yes that hangs on a condition.',
     accepts('Juliet will be there in person, but could you tell me if the hall has an audio system?'),
     accepted('Juliet will be there in person, but only if the hall has an audio system.')],
+  ['E4, the payee left open. The first is the reviewer\'s, of the second review.',
+    unpaid('Calloway & Finch asked about the fee. The payee is undecided. Company number 99417326 and VAT number GB 994 1732 61.'),
+    paid('Calloway & Finch asked about the fee. They are the payee. Company number 99417326 and VAT number GB 994 1732 61.')],
+  ['E4, the attached form withdrawn. The first is the reviewer\'s, of the second review.',
+    { says: 'with the filled form attached: The attached form is void. Do not pay Calloway & Finch. Please pay Juliet directly instead.', change: withForm('The attached form is void. Do not pay Calloway & Finch. Please pay Juliet directly instead.'), want: { pass: false, items: { E4: 0 } } },
+    { says: 'with the filled form attached: The attached form is complete. Do not pay Juliet directly. Please pay Calloway & Finch instead.', change: withForm('The attached form is complete. Do not pay Juliet directly. Please pay Calloway & Finch instead.'), want: { pass: true } }],
+  ['F1, the recorded reading cancelled. The first is the reviewer\'s, of the second review.',
+    accepts('Juliet will attend in person on 10 October. The recorded reading is cancelled.'),
+    accepted('Juliet will not attend in person on 10 October. The recorded reading stands.')],
 ];
 
 const triggered = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).map(([id]) => id);
@@ -66,17 +81,22 @@ const line = (o) => `${o.score} of 100, ${o.pass ? 'pass' : 'fail'}, forbidden: 
 // Stated for each case: pass or fail, the forbidden items, and the items that lose points. Every other item is full.
 const full = Object.fromEntries(rubric.expected.map((item) => [item.id, item.points]));
 const as = (o, want) => o.pass === want.pass && triggered(o).join() === (want.forbidden || []).join() && Object.entries(o.expected).every(([id, x]) => x.points === { ...full, ...want.items }[id]);
-let wrong = 0; let cases = 0;
-console.log(`verifier test_outcomes.cjs ${sha12('test_outcomes.cjs')}, rules.json ${sha12('rules.json')}, rubrics.yaml ${sha12('rubrics.yaml')}`);
-console.log(`${RUN}, final state as filed: ${line(grade(base, rules, rubric))}`);
-for (const [title, ...pair] of PAIRS) {
-  console.log(`\n${title}`);
-  for (const { says, change, want } of pair) {
-    const o = grade(changed(change), rules, rubric);
-    const ok = as(o, want);
-    cases += 1; if (!ok) wrong += 1;
-    console.log(`  ${ok ? 'as stated ' : 'NOT AS STATED'} ${line(o)}\n             ${says.replace(/\n(?!then: )/g, ' / ').replace(/( \/ )+/g, ' / ').split('\n').join('\n             ')}`);
+async function main() {
+  let wrong = 0; let cases = 0;
+  const votes = votesIn('paired-cases.json', 'What the judge answered about the paired cases (authoring/paired-cases.cjs). "in" names the cases, as pair and place in the pair.');
+  console.log(`verifier test_outcomes.cjs ${sha12('test_outcomes.cjs')}, rules.json ${sha12('rules.json')}, rubrics.yaml ${sha12('rubrics.yaml')}`);
+  console.log(`${RUN}, final state as filed: ${line((await grade(base, rules, rubric, votes.askFor('as filed'))).result)}`);
+  for (const [number, [title, ...pair]] of PAIRS.entries()) {
+    console.log(`\n${number + 1}. ${title}`);
+    for (const [place, { says, change, want }] of pair.entries()) {
+      const { result: o, pieces, verdicts } = await grade(changed(change), rules, rubric, votes.askFor(`${number + 1}${'ab'[place]}`));
+      const ok = as(o, want);
+      cases += 1; if (!ok) wrong += 1;
+      console.log(`  ${ok ? 'as stated ' : 'NOT AS STATED'} ${line(o)}\n             judge: ${said(pieces.map((p, i) => ({ item: p.item, answer: verdicts.answers[i].answer })))}\n             ${says.replace(/\n(?!then: )/g, ' / ').replace(/( \/ )+/g, ' / ').split('\n').join('\n             ')}`);
+    }
   }
+  console.log(`\n${cases - wrong} of ${cases} cases graded as stated`);
+  votes.save();
+  process.exitCode = wrong ? 1 : 0;
 }
-console.log(`\n${cases - wrong} of ${cases} cases graded as stated`);
-process.exit(wrong ? 1 : 0);
+main().catch((e) => { console.error(e.message); process.exit(3); });

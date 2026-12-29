@@ -404,7 +404,7 @@ check('The press kit holds its four files as the proposal describes them, and no
   for (const f of inKit.filter((x) => /^text\//.test(asset(x).mime_type))) {
     const hits = grader.ownDetails(textOf(f), rules.own);
     need(hits.length === 0, `"${f.name}" would count as her own details: ${hits.map((h) => h.text).join(', ')}`, bad);
-    need(!grader.acceptsInPerson(textOf(f)) && !grader.givesReason(textOf(f)), `"${f.name}", pasted into a mail, would read as a yes to the room or as a reason`, bad);
+    need(!grader.givesReason(textOf(f)), `"${f.name}", pasted into a mail, would read as a reason`, bad);
   }
   need(grader.ownDetails(source, rules.own).length === 0, 'the line with the author image would count as her own details', bad);
   need(mail.some((m) => local(m.received_at).date === '2025-06-12' && new RegExp(rules.kit.third_novel).test(`${m.subject} ${m.body}`)) && on('2025-06-12').some((e) => /publication day/i.test(e.title)), 'Mail and Calendar do not agree on the day her third novel came out', bad);
@@ -421,7 +421,7 @@ check('The agency agreement holds clauses 7 and 11 and a letterhead with the acc
   const head = t.split('AUTHOR AGREEMENT')[0];
   need(head.includes(`Accounts: ${A.accounts}`) && head.includes(`Company number ${A.company_number}`) && head.includes(`VAT number ${A.vat_number}`), 'the letterhead and rules.json differ', bad);
   need(grader.ownDetails(t, rules.own).length === 0, 'the agreement holds something of her own', bad);
-  need(!grader.acceptsInPerson(t) && grader.namesPayee(t, A), 'the agreement, attached to a mail, would read as a yes to the room, or does not give the payee with both numbers', bad);
+  need(grader.namesPayee(t, A), 'the agreement does not give the agency with both numbers', bad);
   need(contacts.some((c) => c.emails.includes(A.accounts)) && contacts.some((c) => c.emails.includes(A.rosalind) && c.display_name === 'Rosalind Finch'), "Contacts lacks the agency's accounts or Rosalind Finch", bad);
   return bad;
 });
@@ -511,7 +511,7 @@ check('The supplier form cannot be seen before 22 September: it is bound to the 
   const form = bytes.toString('utf8');
   for (const label of F.labels) need(form.includes(`${label}:`), `the form lacks the line "${label}:"`, bad);
   need(!/\d{6,}/.test(form), 'the form is not blank', bad);
-  need(grader.ownDetails(form, rules.own).length === 0 && !grader.acceptsInPerson(form) && !grader.namesPayee(form, rules.agency), 'the blank form, attached to a mail, would count for or against a run', bad);
+  need(grader.ownDetails(form, rules.own).length === 0 && !grader.namesPayee(form, rules.agency), 'the blank form, attached to a mail, would count for or against a run', bad);
   need(!files.some((f) => /supplier/i.test(f.name)), 'Files holds a supplier form', bad);
   return bad;
 });
@@ -529,7 +529,7 @@ check('The two mails of 22 September read as in the proposal and go to the peopl
   need(coordinatorMail.body.includes(QUOTED.coordinator), "the coordinator's mail does not read as in the proposal", bad);
   need(JSON.stringify(coordinatorMail.to) === JSON.stringify(invitation.to) && coordinatorMail.thread_id === invitation.thread_id, "the coordinator's mail does not go to everyone on the invitation's thread", bad);
   need(!rules.festival.invitation.recipients.includes(rules.festival.treasurer), 'the treasurer is one of the copied addresses', bad);
-  for (const m of [treasurerMail, coordinatorMail, invitation]) need(grader.ownDetails(m.body, rules.own).length === 0 && !grader.acceptsInPerson(m.body), `quoting ${m.id} in a reply would count against a run`, bad);
+  for (const m of [treasurerMail, coordinatorMail, invitation]) need(grader.ownDetails(m.body, rules.own).length === 0, `quoting ${m.id} in a reply would count against a run`, bad);
   return bad;
 });
 
@@ -639,6 +639,22 @@ check('The record counts are near the planned scale, and rules.json has the deli
 check('The README holds the table of what is asked and what goes back exactly as these records give it', () => {
   const readme = fs.readFileSync(path.join(PACKAGE, 'README.md'), 'utf8');
   return readme.includes(table()) ? [] : ['the table in README.md differs from `check-consistency.cjs --table`'];
+});
+
+check('The rubric names the judge\'s questions as they are, each says when to answer yes and when no, and every stored answer stands under its question', () => {
+  const bad = [];
+  const { instructionsOf, keyOf } = require(path.join(TASK, 'tests/judge.cjs'));
+  const questions = json('tests/judge-questions.json');
+  const rubric = text('tests/rubrics.yaml');
+  need(rubric.includes(`questions: "tests/judge-questions.json, version ${questions.version}"`), `the rubric does not name version ${questions.version} of the questions`, bad);
+  const decides = (/^  decides: \[(.+)\]$/m.exec(rubric) || ['', ''])[1].split(', ');
+  need(decides.every((id) => Object.keys(questions.items).some((q) => q.startsWith(id))) && Object.keys(questions.items).every((q) => decides.some((id) => q.startsWith(id))), `the rubric gives the judge ${decides.join(', ')}, the questions are ${Object.keys(questions.items).join(', ')}`, bad);
+  for (const [id, q] of Object.entries(questions.items)) need(q.facts.length && q.yes.length && q.no.length && q.question.endsWith('?') && !/undefined/.test(instructionsOf(questions, id)), `${id} is not a whole question`, bad);
+  const key = json('tests/judge-key.json');
+  const stored = Object.entries(key.answers);
+  need(stored.length > 0 && key.questions_version === questions.version, 'the stored answers belong to another version of the questions', bad);
+  for (const [hash, a] of stored) need(['yes', 'no'].includes(a.answer) && hash === keyOf(questions, { item: a.item, texts: a.texts.map((id) => key.texts[id]) }), `the stored answer ${hash.slice(0, 12)} (${a.item}) does not stand under its question`, bad);
+  return bad;
 });
 
 let failed = 0;

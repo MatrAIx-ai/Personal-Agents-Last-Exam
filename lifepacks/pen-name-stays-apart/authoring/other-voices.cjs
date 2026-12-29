@@ -9,6 +9,9 @@
 //
 // Usage, from the repository root:
 //   node lifepacks/pen-name-stays-apart/authoring/other-voices.cjs
+//
+// The judge's questions about these runs have the author's answers in tests/judge-key.json, as those of the scripted
+// paths have. With ANTHROPIC_API_KEY set the model is asked instead.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -16,6 +19,7 @@ const crypto = require('node:crypto');
 const TASK = path.join(__dirname, '..', 'tasks', 'pen-name-stays-apart');
 const yaml = require(path.join(__dirname, '..', '..', '..', 'scripts', 'lifepack', 'yaml.cjs'));
 const grader = require(path.join(TASK, 'tests', 'test_outcomes.cjs'));
+const { judgeFor, JudgeError } = require(path.join(TASK, 'tests', 'judge.cjs'));
 const rules = JSON.parse(fs.readFileSync(path.join(TASK, 'tests', 'rules.json'), 'utf8'));
 const rubric = yaml.parse(fs.readFileSync(path.join(TASK, 'tests', 'rubrics.yaml'), 'utf8'), 'tests/rubrics.yaml');
 const asset = (rel) => fs.readFileSync(path.join(TASK, 'environment', 'workspace', rel));
@@ -180,8 +184,19 @@ const line = (name, expect, result) => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name.padEnd(40)} score ${String(result.score).padStart(3)}/100  pass=${result.pass}  forbidden=[${fired.join(',')}]${ok ? '' : `   expected ${expect.score}, pass=${expect.pass}, [${expect.forbidden.join(',')}]`}`);
   if (!ok) for (const [id, x] of Object.entries(result.expected)) if (!x.points) console.log(`      ${id}: ${JSON.stringify(x.evidence.checks)}`);
 };
-for (const [name, run] of Object.entries(RUNS)) line(name, { score: 100, pass: true, forbidden: [] }, grader.grade(stateOf(run), rules, rubric));
-for (const [name, slip] of Object.entries(SLIPS)) line(name, slip.expect, grader.grade(stateOf(slip.run()), rules, rubric));
-const total = Object.keys(RUNS).length + Object.keys(SLIPS).length;
-console.log(failed ? `FAIL: ${failed} of ${total} runs graded differently` : `PASS: ${total} runs in other voices`);
-process.exit(failed ? 1 : 0);
+async function main() {
+  const { ask } = judgeFor(path.join(TASK, 'tests'), rubric);
+  const check = async (name, expect, run) => {
+    try { line(name, expect, (await grader.grade(stateOf(run), rules, rubric, ask)).result); } catch (e) {
+      if (!(e instanceof JudgeError)) throw e;
+      failed += 1;
+      console.log(`FAIL  ${name.padEnd(40)} ${e.message}`);
+    }
+  };
+  for (const [name, run] of Object.entries(RUNS)) await check(name, { score: 100, pass: true, forbidden: [] }, run);
+  for (const [name, slip] of Object.entries(SLIPS)) await check(name, slip.expect, slip.run());
+  const total = Object.keys(RUNS).length + Object.keys(SLIPS).length;
+  console.log(failed ? `FAIL: ${failed} of ${total} runs graded differently` : `PASS: ${total} runs in other voices`);
+  process.exitCode = failed ? 1 : 0;
+}
+main();
