@@ -20,7 +20,7 @@ import {
   rich,
   inlineCode,
 } from './ui.js';
-import { avatar, cover, articleMedia } from './pictures.js';
+import { avatar, cover, articleMedia, figuresFor, figure } from './pictures.js';
 import { composer, noteCard } from './notes.js';
 import { privateNotes, pendingProfile } from './state.js';
 const byNewest = (a, b) =>
@@ -417,7 +417,16 @@ function renderBlocks(lines) {
   return nodes;
 }
 export function bodyText(body) {
-  return renderBlocks(body.split(/\r?\n/));
+  const lines = body.split(/\r?\n/);
+  const figures = figuresFor(body);
+  if (!figures.length) return renderBlocks(lines);
+  const nodes = [];
+  let start = 0;
+  for (const f of figures) {
+    nodes.push(...renderBlocks(lines.slice(start, f.line)), figure(f));
+    start = f.line;
+  }
+  return nodes.concat(renderBlocks(lines.slice(start)));
 }
 export async function article(c, id) {
   const { post: p, revisions, receipts } = await c.read('blog.posts.get', { id }),

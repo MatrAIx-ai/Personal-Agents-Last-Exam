@@ -491,3 +491,42 @@ test('notes posted or scheduled with a picture report the source image and, on n
     prep.cleanup();
   }
 });
+
+test('Core replays every create once after the version has moved on', () => {
+  const {prepare} = require('../../../runtime/prepare.cjs');
+  const prep = prepare(root);
+  try {
+    const model = prep.model;
+    const dir = 'examples/task-data/rejected-pr/';
+    const seed = read(dir + 'seed.json');
+    let state = model.create('postyard', 'run-replay', 'sandbox');
+    state = model.execute(state, 'infra', 'env.load_seed', {expected_version: model.version(state), request_id: 'load',
+      data: seed, binding: read(dir + 'binding.json'), policies: read(dir + 'policies.json'), virtual_now: seed.seed_clock}).state;
+    const target = seed.notes.find(n => n.status === 'posted' && n.account_id !== 'ac-0001').id;
+    const cases = [
+      ['notes.post', {text: 'Replay'}],
+      ['notes.reply', {reply_to: target, text: 'Replay'}],
+      ['notes.repost', {object_id: target, text: 'Replay'}],
+      ['notes.schedule', {text: 'Replay', publish_at: '2026-12-05T10:00:00-08:00'}],
+      ['blog.drafts.create', {title: 'Replay', slug: 'replay-once', body: 'Body'}],
+    ];
+    for (const [name, args] of cases) {
+      const request = {...args, expected_version: model.version(state), request_id: 'rq-' + name};
+      const first = model.execute(state, 'agent', 'postyard.' + name, request);
+      assert.equal(first.result.status, 'committed', first.result.message);
+      const other = model.execute(first.state, 'agent', 'postyard.notes.post',
+        {text: 'Meanwhile', expected_version: model.version(first.state), request_id: 'other-' + name});
+      state = other.state;
+      const again = model.execute(state, 'agent', 'postyard.' + name, request);
+      assert.equal(again.result.duplicate, true, name);
+      assert.equal(again.result.id, first.result.id);
+      assert.deepEqual(model.version(again.state), model.version(state));
+      // The same key with another version is refused, never applied twice.
+      const moved = model.execute(state, 'agent', 'postyard.' + name, {...request, expected_version: model.version(state)});
+      assert.equal(moved.result.status, 'idempotency_conflict');
+      assert.equal(moved.result.applied, false);
+    }
+  } finally {
+    prep.cleanup();
+  }
+});

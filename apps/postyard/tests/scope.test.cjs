@@ -982,7 +982,7 @@ test('every GUI picture file is credited in CREDITS.json and CREDITS.md', () => 
   const credits = JSON.parse(fs.readFileSync(path.join(pub, 'CREDITS.json'), 'utf8'));
   const md = fs.readFileSync(path.join(pub, 'CREDITS.md'), 'utf8');
   const onDisk = [];
-  for (const dir of ['avatars', 'covers', 'notes']) {
+  for (const dir of ['avatars', 'covers', 'figures', 'notes']) {
     for (const file of fs.readdirSync(path.join(pub, dir))) {
       onDisk.push('gui/web/public/' + dir + '/' + file);
     }

@@ -1,12 +1,15 @@
 # Offline inputs are the pinned k8s-repo, go-repo and rust-repo checkouts.
 # From their parent directory run python3 /path/to/apps/postyard/scripts/collect-real-posts.py,
 # then copy real-posts.json to apps/postyard/data/real/posts.json and rebuild the partition seeds.
+# Pictures inside each excerpt are stored under apps/postyard/gui/web/public/figures/ and credited in
+# gui/web/public/CREDITS.json (see article_figures.py). Copies already stored there are reused.
 # To clean the existing archive in place, run with --renormalize apps/postyard/data/real/posts.json.
 import argparse
 import glob, re, json, hashlib, html, subprocess, datetime as dt
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
+import article_figures as figures
 LA = ZoneInfo('America/Los_Angeles')
 RETRIEVED = '2026-12-09'
 CUTOFF = dt.datetime(2026, 12, 9, 23, 59, tzinfo=LA)
@@ -166,7 +169,7 @@ def paragraphs(text):
         content = line[len(current):].rstrip().removesuffix('\\')
         if ASSET_LABELS.fullmatch(content):
             content = ''
-        separate = table or BLOCK_LINE.match(content) or content.endswith('|')
+        separate = table or BLOCK_LINE.match(content) or content.endswith('|') or figures.MARK_LINE.match(content)
         if not content.strip() or separate or ITEM.match(content) or quote != current:
             if pending:
                 out.append(pending)
@@ -345,6 +348,7 @@ def assigned_time(day, key):
 parser = argparse.ArgumentParser(description='Collect articles from pinned local source checkouts.')
 parser.add_argument('archive', type=Path, nargs='?', default=Path('real-posts.json'))
 parser.add_argument('--renormalize', action='store_true', help='clean only the bodies in an existing archive in place')
+parser.add_argument('--figure-cache', type=Path, default=Path('figure-cache'), help='where downloaded original pictures are kept')
 args = parser.parse_args()
 if args.renormalize:
     posts = json.loads(args.archive.read_text(encoding='utf8'))
@@ -434,6 +438,8 @@ for p in sorted(glob.glob('rust-repo/content/**/*.md', recursive=True)):
     records.append(dict(source_id='rust-blog', path=p[len('rust-repo/'):], commit=rc, title=title, authors=authors, date=when, assigned=True, url='https://blog.rust-lang.org/' + path.rstrip('/') + '/', tags=tags, body=body, base='https://blog.rust-lang.org'))
 
 out = []
+store = figures.Store(args.figure_cache)
+illustrated = []
 for r in sorted(records, key=lambda r: (r['date'], r['url'] or '')):
     if r['date'] > CUTOFF or not r['title'] or EXCLUDE_TITLE.search(r['title']): continue
     s = SRC[r['source_id']]
@@ -441,10 +447,28 @@ for r in sorted(records, key=lambda r: (r['date'], r['url'] or '')):
     if archive_length < 200: continue
     # Shortcut reference labels can be defined beyond the excerpt boundary.
     references = {m[1].casefold() for m in REFERENCE.finditer(r['body'])}
-    text = clean(selected, r['url'], references, rust_paths)
-    changes = ['Markdown converted to Postyard text', 'images, embedded HTML and site shortcodes removed', 'links written out as URLs']
-    if short: changes.append('shortened to the opening sections')
     by = clean(r['authors'], r['url'], set(), rust_paths) if r['authors'] else (s['name'] + ' (the source gives no byline)')
+    every = figures.find(r['body'], literal_blocks, figures.definitions_of(r['body']))
+    if short and r['body'].startswith(selected):
+        selected = r['body'][:figures.extend(r['body'], len(selected), every)]
+        shown = [x for x in every if x[1] <= len(selected)]
+    elif short:
+        shown = [x for x in every if x[1] <= len(selected) - len('\n```') and selected.startswith(r['body'][:x[1]])]
+    else:
+        shown = every
+    marked, videos = figures.mark(selected, shown)
+    text = clean(marked, r['url'], references, rust_paths)
+    byline = re.sub(r'\s*\(https?://[^)]*\)', '', by).strip(' ,')
+    credit = (byline + ', ' if r['authors'] else '') + s['copyright']
+    kept = [store.add(r, s, credit, f, n + 1) for n, (_, _, f) in enumerate(shown)]
+    changes = ['Markdown converted to Postyard text']
+    if every:
+        changes.append('pictures in the shown text kept as resized local copies' if any(k['placement'] == 'body' for k in kept)
+                       else 'picture shown as the article header' if kept else 'pictures outside the excerpt left out')
+        if any(f['kind'] == 'mermaid' for _, _, f in shown): changes.append('Mermaid diagram rendered as an image')
+    if videos: changes.append('embedded videos written out as links')
+    changes += ['embedded HTML and site shortcodes removed', 'links written out as URLs']
+    if short: changes.append('shortened to the opening sections')
     title = r['title'][:200]
     attribution = ('Originally published on %s by %s: %s. %s, licensed under %s (%s). Changes: %s.'
                    % (s['name'], by, r['url'], 'Copyright ' + s['copyright'], s['license'], s['license_url'], '; '.join(changes)))
@@ -454,8 +478,18 @@ for r in sorted(records, key=lambda r: (r['date'], r['url'] or '')):
         published_at=r['date'].astimezone(LA).isoformat(), time_of_day='assigned' if r['assigned'] else 'source',
         source_url=r['url'], source_repository=s['repo'], source_commit=r['commit'], source_path=r['path'],
         license=s['license'], license_url=s['license_url'], license_page=s['license_page'],
-        retrieved_at=RETRIEVED, changes=changes, tags=sorted(set(t[:40] for t in r['tags']))[:20], body=finish_body(body),
+        retrieved_at=RETRIEVED, changes=changes, tags=sorted(set(t[:40] for t in r['tags']))[:20], body=None,
         sha256_source=hashlib.sha256(r['body'].encode()).hexdigest()))
+    body, places = figures.unmark(finish_body(body))
+    assert [i for i, _ in places] == list(range(len(kept))), r['path']
+    for i, line in places:
+        if kept[i]['placement'] == 'body': kept[i]['line'] = line
+    out[-1]['body'] = body
+    if every:
+        out[-1]['source_figures'] = len(every)
+        out[-1]['figures'] = kept
+        illustrated.append((r['url'], body, kept))
+store.save(illustrated)
 with args.archive.open('w', encoding='utf8') as output:
     json.dump(out, output, indent=1, ensure_ascii=False)
 import collections

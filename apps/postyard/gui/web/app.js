@@ -1,4 +1,4 @@
-import { connect } from './api.js';
+import { connect, takeSettled, holdSettled, releaseHeld, forgetIntents } from './api.js';
 import { state } from './state.js';
 import { route } from './router.js';
 import { avatar } from './pictures.js';
@@ -202,6 +202,8 @@ async function render({
     const retained = focus || preserve ? changes(excludeForm) : [];
     const activeBeforeSwap = savedFocus || (focus || preserve ? captureFocus() : null);
     shell(c);
+    if (currentPage && key !== currentPage && !retained.length) forgetIntents();
+    releaseHeld();
     main.replaceChildren(page);
     inputError = null;
     restore(retained);
@@ -231,7 +233,8 @@ async function render({
     if (generation !== ticket) return;
     if (afterWrite && currentPage) {
       toast(afterWrite + ' Could not refresh the page. ' + error.message, true);
-      if (key !== currentPage) {
+      if (key === currentPage) holdSettled(takeSettled());
+      else {
         document.title = afterWrite + ' · Postyard';
         main.replaceChildren(
           box(
@@ -332,6 +335,7 @@ async function act(err, operation, form = err?.closest('form')) {
   try {
     if (err) err.textContent = '';
     const submittedForm = form?.dataset?.form || null;
+    takeSettled();
     const { url, message } = await operation();
     document.querySelector('dialog[open]')?.close();
     const dest = url || pageKey() + location.hash;

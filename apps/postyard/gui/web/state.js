@@ -1,4 +1,4 @@
-import { call, pages, has, write } from './api.js';
+import { call, pages, has, write, pendingIntent } from './api.js';
 import { setKnownHandles } from './ui.js';
 let cache = new Map(),
   key;
@@ -116,13 +116,15 @@ export async function state() {
       if (res.account?.handle) handles.add(res.account.handle.toLowerCase());
       return res.account;
     },
-    async write(name, args) {
-      if (NEW_RECORD_WRITES.has(name)) {
-        const latest = await call('blog.posts.list', { limit: 1 });
-        c.version = latest.version;
-      }
+    pending: (name, intent) => pendingIntent(name, intent),
+    // `intent` names what the user entered when `args` also holds a value the page derived.
+    async write(name, args, { intent = args } = {}) {
+      // A fresh version is read only for a new intent. Retrying an unresolved one resends it as is.
+      const version = NEW_RECORD_WRITES.has(name)
+        ? async () => (c.version = (await call('blog.posts.list', { limit: 1 })).version)
+        : c.version;
       try {
-        const result = await write(name, args, c.version);
+        const result = await write(name, args, version, { intent });
         c.version = result.version;
         return result;
       } catch (error) {
@@ -130,7 +132,7 @@ export async function state() {
           const freshVersion = await freshVersionIfUnchanged(name, args).catch(() => null);
           if (freshVersion) {
             c.version = freshVersion;
-            const retry = await write(name, args, c.version);
+            const retry = await write(name, args, c.version, { intent });
             c.version = retry.version;
             return retry;
           }

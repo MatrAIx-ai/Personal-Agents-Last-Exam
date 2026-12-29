@@ -1,4 +1,5 @@
 import { h } from './ui.js';
+import { articleFigures } from './figures.js';
 
 const publicationAvatars = {
   'ac-2001': ['kubernetesblog.svg', 'Kubernetes Blog logo'],
@@ -291,4 +292,33 @@ export async function notePhoto(c, note) {
   }
   if (!bytes) return null;
   return photoImg(blobUrl(image.asset_id, bytes, mime), 'Photo attached to this note');
+}
+
+// FNV-1a over UTF-16 code units, as written by scripts/article_figures.py.
+function fingerprint(text) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return hash.toString(16).padStart(8, '0');
+}
+
+// Pictures that belong inside an imported article. They are found through the source address in
+// the article's closing credit and placed only in the exact text they were collected for.
+export function figuresFor(body) {
+  const credit = body.slice(body.lastIndexOf('\n\n') + 2);
+  if (!credit.startsWith('Originally published on ')) return [];
+  for (const [address] of credit.matchAll(/https:\/\/[^\s]+?(?=\. Copyright )/g)) {
+    const entry = Object.hasOwn(articleFigures, address) ? articleFigures[address] : null;
+    if (entry && entry.body === fingerprint(body)) return entry.figures;
+  }
+  return [];
+}
+
+export function figure(f) {
+  const width = Math.min(f.display, 1200);
+  return h(
+    'figure',
+    { class: 'article-figure' },
+    h('img', { src: f.src, alt: f.alt, width, height: Math.round((width * f.height) / f.width), decoding: 'async' }),
+    f.caption && h('figcaption', {}, f.caption),
+  );
 }

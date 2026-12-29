@@ -104,7 +104,26 @@ function partitionCoverage(file, monthNames) {
     bucket.total = bucket.real + bucket.synthetic;
     bucket.real_share = bucket.total ? bucket.real / bucket.total : null;
   }
-  return {months, totals};
+  return {months, totals, article_figures: figureCoverage(manifest.records)};
+}
+
+// Pictures in the bodies of imported originals, and how many of them the shown text includes.
+function figureCoverage(records) {
+  const empty = () => ({originals_with_figures: 0, figures_in_originals: 0, articles_showing_figures: 0,
+    figures_in_body: 0, figures_as_header: 0});
+  const totals = empty();
+  const sources = {};
+  for (const row of records) {
+    if (!row.source_figures) continue;
+    const source = sources[row.source_id] || (sources[row.source_id] = empty());
+    for (const bucket of [totals, source]) {
+      bucket.originals_with_figures++;
+      bucket.figures_in_originals += row.source_figures;
+      if (row.figures.length) bucket.articles_showing_figures++;
+      for (const figure of row.figures) bucket[figure.placement === 'header' ? 'figures_as_header' : 'figures_in_body']++;
+    }
+  }
+  return {totals, sources: Object.fromEntries(Object.entries(sources).sort(([a], [b]) => a.localeCompare(b)))};
 }
 
 function reportFor(files) {
@@ -144,7 +163,7 @@ function evaluationSource() {
       parameters: {
         input_sha256: Object.fromEntries(['scripts/demo-stories.cjs', 'scripts/demo-field-notes.cjs', 'src/common.cjs',
           'src/store.cjs', 'src/images.cjs', 'scripts/publication-feeds.cjs', 'scripts/generate-gui-demo.cjs',
-          'scripts/collect-real-posts.py', 'data/real/posts.json'].map(file => [file, sourceHash(file)])),
+          'scripts/collect-real-posts.py', 'scripts/article_figures.py', 'data/real/posts.json'].map(file => [file, sourceHash(file)])),
         partitions: FILES.filter(item => item.name !== 'smoke').map(({file}) => {
           const data = read(file);
           return {name: path.basename(path.dirname(file)), file, sha256: sourceHash(file),

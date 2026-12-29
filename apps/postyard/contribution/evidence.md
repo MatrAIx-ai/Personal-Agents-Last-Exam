@@ -2,7 +2,7 @@
 
 Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads.
 
-All seeds show 37 licensed pictures from Wikimedia Commons, The Go Blog, and the Kubernetes Blog under CC0, CC BY, CC BY-SA, or Apache-2.0 (20 account avatars including official logos for The Go Blog, Rust Blog, and Kubernetes Blog, 13 article covers including 5 original CC BY 4.0 header pictures kept from imported Go and Kubernetes blog posts, and 4 note photos). Their authors, licences, and original file pages are in [`gui/web/public/CREDITS.md`](../gui/web/public/CREDITS.md). No picture is drawn or generated, and no avatar shows a real person's face.
+The interface ships 125 licensed pictures from Wikimedia Commons, The Go Blog, the Kubernetes Blog and the Rust Blog under CC0, CC BY, CC BY-SA, Apache-2.0 or MIT OR Apache-2.0 (20 account avatars including official logos for The Go Blog, Rust Blog, and Kubernetes Blog, 13 article covers including 5 original CC BY 4.0 header pictures kept from imported Go and Kubernetes blog posts, 4 note photos, and 88 pictures inside the text of imported articles). Avatars, covers and note photos are shared by all seeds; each seed shows the article pictures of the imports it contains. Their authors, licences, and original file pages are in [`gui/web/public/CREDITS.md`](../gui/web/public/CREDITS.md). No picture is invented: the one diagram an author wrote as Mermaid source is rendered from that source. No avatar shows a real person's face.
 
 Postyard serves its web interface through the public Host. The commands below run from a checkout that contains `runtime/`.
 
@@ -33,7 +33,7 @@ node --test runtime/tests/clock.test.cjs
 npm test
 ```
 
-`npm test --prefix apps/postyard` runs the business, scope and article-text tests. `tests/runtime.test.cjs` is the host suite and runs from a checkout that contains `runtime/prepare.cjs`. The isolated verifier runs `tests/business.test.cjs` and `examples/run.cjs` with a stripped environment. The copied package used by `app:verify` contains the App only.
+`npm test --prefix apps/postyard` runs the business, scope, article-text, article-picture and write-retry tests. `tests/runtime.test.cjs` is the host suite and runs from a checkout that contains `runtime/prepare.cjs`. The isolated verifier runs `tests/business.test.cjs` and `examples/run.cjs` with a stripped environment. The copied package used by `app:verify` contains the App only.
 
 On Node v24.22.3 the package suite passed 59 tests, the Host suite passed 4, and `app:verify` passed 43 checks. The runtime clock and resource registration are exercised against the public Host. The PR description records the current submission head and package digest.
 
@@ -102,6 +102,38 @@ node apps/postyard/scripts/coverage.cjs --update-dataset
 node apps/postyard/scripts/coverage.cjs
 npm test --prefix apps/postyard
 ```
+
+## Pictures inside imported articles
+
+`scripts/collect-real-posts.py` and `scripts/article_figures.py` find every picture in all 416 originals: inline and reference-style Markdown images, HTML `img` and `figure` elements, Hugo `figure` and Go `image` shortcodes, the static fallback images of the Rust survey charts, and Mermaid diagrams in shortcodes or fenced blocks. 96 originals contain 460 pictures in total. That is 93 with inline Markdown, HTML or `figure` images, 2 with Mermaid diagrams and 1 with only reference-style badges.
+
+A picture is kept when it falls inside the excerpt, including a picture that directly follows the excerpt's last paragraph. Pictures later in the original are not collected. 93 pictures in 53 articles qualify. Five of them are the header pictures already shown at the top of their articles, so they are not repeated. The other 88 are stored in `gui/web/public/figures/`.
+
+| Partition | Originals with pictures | Pictures in those originals | Articles showing pictures | Pictures in the text | Shown as header |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `rejected-pr` | 51 | 313 | 26 | 41 | 2 |
+| `embargo` | 63 | 360 | 35 | 58 | 3 |
+| `later-2026` | 96 | 460 | 53 | 88 | 5 |
+| `gui-demo` | 36 | 116 | 22 | 37 | 2 |
+
+By source, in `later-2026`:
+
+| Source | Originals with pictures | Pictures in those originals | Articles showing pictures | Pictures in the text | Shown as header |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `go-blog` | 12 | 144 | 5 | 6 | 1 |
+| `kubernetes-blog` | 45 | 123 | 26 | 41 | 4 |
+| `rust-blog` | 39 | 193 | 22 | 41 | 0 |
+
+`contribution/coverage.json` reports these counts per partition and source under `article_figures`.
+
+- **Origin.** 81 files come from the recorded commit of the article's source repository. The 2 gopls screenshots in `ac-2002:p25` come from `golang/tools` at `66a63a6d8`, which go.dev serves under `/gopls/`. 4 pictures are embedded by the pinned Rust Blog source from outside its repository (3 GitHub attachments and 1 crates.io preview image) and were downloaded from that address. 1 Mermaid sequence diagram (`ac-2001:p118`) was rendered to an image at build time; its source no longer appears as text.
+- **Credit and licence.** Each file has an entry in `gui/web/public/CREDITS.json`, beside the header pictures, with the byline and publisher as credit, the article's licence, the source URL, repository, commit and path, the download URL, retrieval date, checksums and the change made. `CREDITS.md` lists the same files. Diagram entries record `rendered_from: "mermaid"` and the original source.
+- **Format.** Files are WebP, at most 1280 pixels wide, on a plain background. SVG originals are rasterized. The page loads nothing from outside the App.
+- **Alt text and captions.** 63 pictures use the source's alt text. 18 survey charts are described from their chart identifier, 1 picture from its caption and 1 diagram from its source. For 5 Go pictures without alt text, a description of what the picture shows was written. `alt_source` records which applies. 10 pictures show the original caption.
+- **Placement.** The stored body stays plain text, which also keeps `later-2026` under the 2 MiB load limit. `data/real/posts.json` and each `provenance.json` record `source_figures` and `figures`. `gui/web/figures.js` gives the page each picture's position, and `bodyText` inserts it there only for the exact collected text.
+- **Videos.** Six embedded YouTube videos in the shown text are written out as links, so sentences that introduce them no longer point at nothing.
+
+`tests/article-figures.test.cjs` checks every excerpt for a reference to a picture that is missing on the side it names, for leftover image markup and for raw diagram source. It also checks that each file exists with its checksum, credit, licence and source, and that the article view renders it in place.
 
 ## Note photos follow stored note images
 
@@ -177,3 +209,12 @@ All 17 items from the Dec 27 implementation re-review are addressed and covered 
 - **Navigation, dates, slugs, search, schedules & polish (#11, #13–#17):** History-keyed scroll restoration on Back; strict Pacific date/year validation before DST gap checks; deterministic non-ASCII/Japanese slug hashing, automatic free-slug suffixes, and auto-opening the Slug section on collision; `#hashtag` and full body-text search for articles; `Requested publication:` shown on held scheduled articles; keyboard focus restoration after Follow, Mark read, and outside-event refreshes while typing; Edit pre-fills withdrawn corrections; tag page singular/plural writer and post counts fixed; `gui/README.md` and `tools.json` (`people.posts` `account_id: "*"`) updated.
 
 Verified with `node runtime/cli.cjs verify --app apps/postyard` (43/43 passed), `npm test` (65/65 passed), `node --test tests/runtime.test.cjs` (6/6 passed), `node scripts/coverage.cjs --check` (749 rows, 0 excluded), and real-Chrome `npm run test:gui` (11/11 existing suites + 3/3 re-review fix suites passed).
+
+## Implementation re-review fixes (Dec 29, 2026)
+
+- **Pictures inside imported articles:** See [Pictures inside imported articles](#pictures-inside-imported-articles).
+- **One record per retry after a lost connection:** `gui/web/api.js` identifies a write by the operation and the submitted content, without the version. While the outcome is unknown it keeps the exact request first sent, and `c.write` in `gui/web/state.js` resends that request instead of reading a new version. Core looks up the request ID before it checks the version, so the retry returns the original result. This covers every write in the interface: notes, replies, reposts, scheduled notes, drafts, publication, scheduling, edits, deletion, relationships, notifications and profile changes. The editor keeps the automatic slug of an unconfirmed draft. If a confirmed write could not refresh the page, pressing the same control again replays it. A request Core refused was never applied, so the next attempt is a new one.
+
+Covered by `tests/article-figures.test.cjs`, `tests/write-retry.test.cjs`, `tests/runtime.test.cjs` and `tests/gui-r4-fixes.cjs`. The browser suite loses two answers and retries by hand for each kind of write, and opens all 53 illustrated articles at 1280 and 390 px.
+
+Verified with `node runtime/cli.cjs verify --app apps/postyard` (43/43 passed), `npm test` (77/77 passed), `node --test tests/runtime.test.cjs` (7/7 passed), `node scripts/coverage.cjs --check` (749 rows, 0 excluded), and real-Chrome `npm run test:gui` (16/16 suites passed).

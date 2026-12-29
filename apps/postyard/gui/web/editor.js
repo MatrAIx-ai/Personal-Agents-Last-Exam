@@ -122,11 +122,16 @@ export async function editor(c, id) {
     const commit = (_, error = err) =>
       c.act(error, async () => {
         const autoSlug = !slug.value.trim();
+        const entered = { title: title.value, body: body.value, tags: tagList() };
+        // Retrying an unconfirmed new draft keeps the address chosen on the first attempt,
+        // even when a refresh has since shown that address as taken by the draft itself.
+        const intent = !id && autoSlug ? entered : null;
         const fields = {
-          title: title.value,
-          body: body.value,
-          tags: tagList(),
-          slug: autoSlug ? freeSlug(slugify(title.value), c.own, id) : slug.value.trim(),
+          ...entered,
+          slug: autoSlug
+            ? (intent && c.pending('blog.drafts.create', intent)?.slug) ||
+              freeSlug(slugify(title.value), c.own, id)
+            : slug.value.trim(),
         };
         if (!fields.title.trim() || !fields.body.trim()) throw Error('Enter a title and body.');
         if ([...fields.title].length > 200) throw Object.assign(Error('Keep the title within 200 characters.'), { field: title });
@@ -146,7 +151,7 @@ export async function editor(c, id) {
               const draft = await c.write(id ? 'blog.drafts.update' : 'blog.drafts.create', {
                 ...(id ? { id } : {}),
                 ...fields,
-              });
+              }, intent ? { intent } : {});
             id = draft.id;
             saved = fields;
             p = { ...p, head_revision: draft.revision };
