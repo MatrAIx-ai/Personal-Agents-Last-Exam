@@ -17,7 +17,7 @@ function slotView(ctx,d,c,s,exclude=null){const used=d.pickups.filter(p=>p.id!==
 function guardWithdraw(ctx,d,c){
  check(!d.pickups.some(p=>p.selector.case_id===c.id&&p.selector.return_mode==='original_return'&&p.status==='collected'),'return_already_started','Original parcel handoff cannot be recalled');
  check(c.status==='active'&&c.return_mode==='original_return','invalid_state','Only the active original-return remedy can be withdrawn');
- for(const p of d.pickups.filter(p=>p.selector.case_id===c.id&&livePickup(ctx,d,p)))check(before(ctx,find(d,'slots',p.slot_id).cancel_before),'pickup_locked','Cannot bypass a courier cancellation cutoff');
+ for(const p of d.pickups.filter(p=>p.selector.case_id===c.id&&livePickup(ctx,d,p)))check(before(ctx,find(d,'slots',p.slot_id).cancel_before),'pickup_locked','The courier cancellation deadline has passed. This request can no longer be withdrawn with a pickup booked.');
 }
 function quote(ctx,d,c,action){const o=find(d,'offers',c.offer_id);if(action==='accept')check(c.status==='open'&&o.eligible,'ineligible','No available eligible remedy');else guardWithdraw(ctx,d,c);
  const mode=action==='accept'?'original_return':'withdrawal_return',serial=action==='accept'?c.old_serial:c.fulfilment==='ordered'?null:c.replacement_serial;

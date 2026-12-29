@@ -1,9 +1,9 @@
 import {photos} from '/photos.js';
 import {el, metadata, tag} from '/shared/client.js';
 
-const date = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short'});
+const date = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'});
 const dollars = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
-const when = value => value ? date.format(new Date(value)) : 'Not recorded';
+const when = value => value ? date.format(new Date(value)) + ' UTC' : 'Not recorded';
 const money = cents => dollars.format(cents / 100);
 const sections = new Map([['devices','My Devices'],['cases','Service requests'],['billing','Coverage & billing']]);
 const labels = {
@@ -18,6 +18,7 @@ const labels = {
 };
 const messages = {
   slot_unavailable:'That pickup window is full or its booking deadline has passed.',
+  pickup_locked:'The courier cancellation deadline has passed. This request can no longer be withdrawn with a pickup booked.',
   cancellation_closed:'The courier cancellation deadline has passed.',
   stale_version:'The account changed. Refresh before trying again.',
   quote_changed:'The authorisation terms changed. Request a fresh quote.',
@@ -60,9 +61,16 @@ async function run(action) {
   } finally { setBusy(false); }
 }
 async function request(url,body) {
-  const res=await fetch(url,body===undefined?{}:{method:'POST',
-    headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf||''},body:JSON.stringify(body)});
-  const result=await res.json();
+  let res, result;
+  try {
+    res=await fetch(url,body===undefined?{}:{method:'POST',
+      headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf||''},body:JSON.stringify(body)});
+    result=await res.json();
+  } catch {
+    throw Error(body?.arguments?.request_id
+      ? 'Connection lost. Your action may have gone through. Refresh to check the request and payment hold before trying again.'
+      : 'Could not load this page. Check your connection and refresh.');
+  }
   if (!res.ok) throw Error(result.error || 'The request did not complete.');
   return result;
 }
@@ -76,7 +84,34 @@ async function call(name,args={}) {
   return result;
 }
 const sameVersion=(a,b)=>a.epoch===b.epoch&&a.revision===b.revision;
+let renderedAddress, listPosition = 0;
 async function refresh() {
+  const samePage = location.href === renderedAddress;
+  const serial = panel.querySelector('input[name=serial]')?.value;
+  const choice = panel.querySelector('select')?.value;
+  const owner = current?.account.account_id;
+  if (!samePage) {
+    heading.textContent = 'Loading…';
+    panel.replaceChildren();
+    nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  }
+  try {
+    await readPage();
+  } catch (error) {
+    if (!samePage) heading.textContent = 'Page unavailable';
+    throw error;
+  }
+  if (samePage && owner === current.account.account_id) {
+    const field = panel.querySelector('input[name=serial]');
+    if (field && serial) field.value = serial;
+    const menu = panel.querySelector('select');
+    if (menu && choice && current.slots?.some(s => s.id===choice && s.available) &&
+        Array.from(menu.options).some(o=>o.value===choice)) menu.value = choice;
+  }
+  if (!samePage && page==='cases' && !selected) window.scrollTo(0,listPosition);
+  renderedAddress=location.href;
+}
+async function readPage() {
   for(let attempt=0;attempt<3;attempt++) {
     const account=await call('workspace.get');
     const address = new URL(location.href);
@@ -119,9 +154,12 @@ const card=(title,...content)=>el('section',{class:'query-result'},el('h2',{},ti
 const empty=text=>el('p',{class:'empty'},text);
 const links=(...items)=>el('div',{class:'actions'},...items);
 const label=value=>labels[value]??'Recorded';
+const caseStatus=c=>c.eligible ? label(c.status) : 'Not eligible';
 const device=serial=>current.account.devices.find(item=>item.id===serial)?.label??'Device';
 const requestNumber=c=>'WD-'+String(current.account.cases.findIndex(entry=>entry.id===c.id)+1).padStart(3,'0');
 function go(target,id) {
+  if (page==='cases' && !selected && target==='cases' && id) listPosition=window.scrollY;
+  if (target==='cases' && !id && page!=='cases') listPosition=0;
   history.pushState(null,'','/'+target+(id?'?id='+encodeURIComponent(id):''));
   window.scrollTo(0,0);
   return refresh();
@@ -150,7 +188,7 @@ function devices() {
   return [el('p',{class:'intro'},'Select your device for coverage and repair options.'),...deviceGrid(),
     el('section',{class:'activity'},el('h2',{},'Recent activity'),
       ...latest.map(c=>el('div',{},button(
-        [requestNumber(c),device(c.old_serial),label(c.status)].join(' · '),()=>run(()=>openCase(c.id))))),
+        [requestNumber(c),device(c.old_serial),caseStatus(c)].join(' · '),()=>run(()=>openCase(c.id))))),
       latest.length?null:empty('No recent service requests.')),
     el('form',{class:'lookup',onsubmit:e=>{
       e.preventDefault();
@@ -167,7 +205,7 @@ function coverage() {
   const intro=el('header',{class:'device'},photo(item),el('h2',{},item.label),el('p',{},'Serial number · '+item.id));
   if(page==='device')return [intro,card('Device Coverage',
     el('h3',{},last?(last.eligible?'Eligible at last inspection':'Advance replacement excluded at last inspection'):'No inspection recorded'),
-    last?el('p',{},when(last.created_at)+' · '+label(last.status)):null,
+    last?el('p',{},when(last.created_at)+' · '+caseStatus(last)):null,
     button('Coverage & billing documents',()=>run(()=>go('billing')))),
     card('Need help for this device?',button('Request a Repair',()=>run(()=>go('service',selected)),true))];
   if(page==='service')return [intro,el('h2',{},'Select a service'),
@@ -258,7 +296,9 @@ function preparation(c,checks) {
   return card('Prepare your return',el('ul',{},el('li',{},'Back up important information.'),
     el('li',{},'Turn off device tracking and remove the device from your account if required.'),
     el('li',{},performed?'Erasure confirmation recorded.':'Erase the device and record confirmation before handing it over.')),
-    pending?action('Cancel erasure confirmation','verification.cancel',{id:pending.id},'Erasure request cancelled.'):null,
+    pending?el('details',{},el('summary',{},'Erasure confirmation pending'),
+      el('p',{},'Only cancel if you no longer need this check.'),
+      action('Cancel erasure confirmation','verification.cancel',{id:pending.id},'Erasure request cancelled.')):null,
     !pending&&!performed?action('Request erasure confirmation','verification.request',
       {case_id:c.id,device_serial:target,kind:'erasure'},'Erasure confirmation requested. No erasure has been recorded.'):null);
 }
@@ -311,8 +351,14 @@ function billing() {
     ['billing-declined','Payment declined'],['coverage-renewal','Renewal'],['coverage-term','Term'],
     ['coverage-transfer','Transfer'],['plan-notice','Plan notice'],['plan-review','Plan review'],['plan-change','Plan change']
   ]);
+  const notes=current.records.filter(r=>!r.case_id && !categories.has(r.record_type))
+    .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
   const docs=current.records.filter(r=>categories.has(r.record_type)).reverse();
   return [card('Registered equipment',...deviceGrid()),
+    card('Account messages',...notes.map(r=>el('article',{},
+      el('strong',{},r.source_actor_id===current.account.owner_person_id?'You':'Service team'),
+      el('time',{},when(r.created_at)),el('p',{},r.body))),
+      notes.length?null:empty('No account messages.')),
     ...docs.map(r=>card(categories.get(r.record_type),el('time',{},when(r.created_at)),el('p',{},r.body))),
     docs.length?null:empty('No billing or coverage documents are recorded.')];
 }

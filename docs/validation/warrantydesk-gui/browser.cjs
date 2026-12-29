@@ -26,12 +26,24 @@ async function main() {
   const initial = require(path.join(app, 'fixtures/clock.json')).initial_time;
   const binding = require(path.join(app, 'fixtures/binding.json'));
   try {
-    browser = await chromium.launch(process.env.WARRANTYDESK_CHROMIUM ?
-      {executablePath:process.env.WARRANTYDESK_CHROMIUM} : {});
+    browser = await chromium.launch({
+      executablePath: process.env.WARRANTYDESK_CHROMIUM || undefined,
+      args: ['--disable-background-networking', '--disable-component-update', '--disable-sync',
+        '--disable-breakpad', '--no-pings', '--metrics-recording-only',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']
+    });
     host = await start({app:'warrantydesk',registry:registry.registry,stateDir,run});
     infra = new Client('warrantydesk','infra',run,stateDir,'warrantydesk-browser-checks',{registry:registry.registry});
     await infra.initialize();
-    const page = await browser.newPage({viewport,timezoneId:'America/Chicago',reducedMotion:'reduce'});
+    const page = await browser.newPage({serviceWorkers:"block",viewport,timezoneId:'America/Chicago',reducedMotion:'reduce'});
+    const local = new URL(host.url);
+    assert.ok(['127.0.0.1','localhost','[::1]'].includes(local.hostname));
+    await page.route('**/*', route => {
+      if (new URL(route.request().url()).origin === local.origin) return route.continue();
+      pageErrors.push('Unexpected non-Host request');
+      return route.abort();
+    });
+    await page.routeWebSocket('**/*', socket => socket.close());
     page.on('pageerror', error => pageErrors.push(error.message));
     const snap = () => infra.call('env.snapshot');
     const read = async () => (await snap()).snapshot.data;
@@ -48,7 +60,10 @@ async function main() {
       await expect(page.locator('#page-title')).toHaveText(text,{timeout:15000});
     };
     const visible = text => expect(page.getByText(text,{exact:false}).first()).toBeVisible();
-    const status = text => expect(page.getByRole('status')).toContainText(text);
+    const status = async text => {
+      await expect(page.getByRole('status')).toContainText(text);
+      await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+    };
     const slot = value => page.getByRole('combobox',{name:'Pickup window'}).selectOption(value);
     async function load(seed,time=initial,selectedBinding=binding) {
       const result=await infra.call('env.load_seed',{expected_version:(await snap()).version,
@@ -67,6 +82,8 @@ async function main() {
     }
 
     await page.goto(host.accessUrl);
+    await visible('Harbor Quay SE');
+    await load(data());
     await nav('Service requests');
     await button('View request').click();
     await visible('Offer available');
@@ -75,8 +92,17 @@ async function main() {
     await expect(page.getByRole('dialog')).toContainText('$300.00');
     assert.equal((await read()).postings.length,0);
     await capture('02-accept-preview','Displayed authorisation and due date before acceptance.');
+    // Core commits, but the browser never receives the reply. Retry the same request.
+    await page.route('**/api/call', async route => {
+      const response = await route.fetch();
+      assert.equal((await response.json()).status, 'committed');
+      await route.abort();
+    }, {times: 1});
+    await button('Accept offer').click();
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('may have gone through');
     await button('Accept offer').click();
     await status('Replacement ordered');
+    assert.equal((await read()).postings.length, 1);
     assert.equal((await read()).postings.at(-1).kind,'authorization');
     await capture('03-accepted','Accepted order and actual authorisation read back from Core.');
     await page.reload();
@@ -145,6 +171,12 @@ async function main() {
     await capture('09-slot-full','Native booking fails atomically when capacity is exhausted.');
 
     await slot('slot-26');
+    await page.setViewportSize({width:390,height:844});
+    await button('Refresh').click();
+    await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+    await expect(page.getByRole('combobox',{name:'Pickup window'})).toHaveValue('slot-26');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize(viewport);
     await button('Book pickup').click();
     await status('Pickup booked');
     await capture('10-pickup','The booked collection window appears on the return page.');
@@ -163,6 +195,8 @@ async function main() {
     await status('Pickup booked');
     await button('Request erasure confirmation').click();
     await status('No erasure has been recorded');
+    await expect(button('Cancel erasure confirmation')).toBeHidden();
+    await expect(page.getByRole('status')).toBeInViewport({ratio:1});
     const check=(await read()).requests.at(-1);
     assert.equal((await read()).devices[0].erased,false);
     await capture('11-preparation','A requested erasure is pending and does not count as completed.');

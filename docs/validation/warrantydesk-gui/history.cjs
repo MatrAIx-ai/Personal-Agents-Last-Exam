@@ -66,7 +66,10 @@ async function main() {
       await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
     }
     await page.goto(host.accessUrl);
-    await visible('Original work/banking handset');
+    await visible('Harbor Quay SE');
+    assert.equal((await snap()).snapshot.data.records.length,62);
+    await nav('Coverage & billing');
+    await visible('Where can I check the next renewal date?');
     const dataset=require(path.join(root,'datasets/warrantydesk/2025-2026/data.json'));
     await load(dataset.seeds[0].data,dataset.seeds[0].load_at,dataset.binding);
     await page.goto(host.url+'/cases?id=eli-case-1');
@@ -81,6 +84,9 @@ async function main() {
     await visible('Harbor Paper 8');
     await capture('devices','Maya · registered devices.');
     await page.getByLabel('Device serial number').fill('not-a-device');
+    await button('Refresh').click();
+    await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+    await expect(page.getByLabel('Device serial number')).toHaveValue('not-a-device');
     await button('Look up coverage').click();
     await visible('No device matches');
     await page.getByLabel('Device serial number').fill('hd8km42vnz4');
@@ -107,10 +113,10 @@ async function main() {
     await visible('Has my work phone left');
     await capture('shipment','Maya · diagnosis and support correspondence.');
     await nav('Coverage & billing');
-    await expect(page.locator('main')).not.toContainText('Where can I check');
+    await expect(page.locator('section').filter({hasText:'Account messages'})).toContainText('Where can I check');
     await capture('billing','Maya · classified coverage documents.');
     await load(dataset.seeds[2].data,dataset.seeds[2].load_at,dataset.binding);
-    await expect(page.locator('main')).not.toContainText('Could I get another copy');
+    await expect(page.locator('section').filter({hasText:'Account messages'})).toContainText('Could I get another copy');
     await page.goto(host.url+'/cases?id=ren-year-end-tablet');
     await button('Review offer').click();
     await capture('quote','Ren · preview only.');
