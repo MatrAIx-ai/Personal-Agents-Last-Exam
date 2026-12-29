@@ -30,7 +30,7 @@ python3 tools/manifest.py
 PYTHONDONTWRITEBYTECODE=1 python3 tools/verify_evidence.py
 ```
 
-The following commands reproduce all 60 workflows and 62 booking cases against the pinned project runtime. The workflows include 12 message checks from version 0.2.1 and 27 additional checks in version 0.2.2. The archive retains the original inference freeze. The offline verifier checks the two revised grader hashes and compares all 11 regraded results with the archived scores. [Review and trial impact](demo/blind-review-packet/evidence/failure-analysis.md#message-checks-after-review)
+The following commands reproduce all 76 workflows and 62 booking cases against the pinned project runtime. Version 0.2.3 adds 16 cases that check side assignments and corrections to the appendix recommendation. The archive retains the original inference freeze. The offline verifier checks the two revised grader hashes and compares all 11 regraded results with the archived scores. [Review and trial impact](demo/blind-review-packet/evidence/failure-analysis.md#message-checks-after-review)
 
 ```sh
 work=$(mktemp -d)

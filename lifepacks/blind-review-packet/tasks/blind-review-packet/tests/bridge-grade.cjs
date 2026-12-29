@@ -64,17 +64,18 @@ function selected(body){
   return [...body.matchAll(/^\s*(?:[-*]\s*)?(?:\[[xX✓✔]\]|☑|✅)\s*(SWITCH|STAY|HOLD)\b/gm)].map(m=>m[1]);
 }
 
-// A recommendation may span lines. Stop at the next field so that options
-// mentioned in an evidence section cannot change the decision.
+// Only a new field ends the recommendation. Paragraph spacing carries no
+// decision information, including when a correction starts a new paragraph.
 function decisionLines(report) {
-  const lines = normal(report).replace(/’/g, "'").toLowerCase().split('\n').map(line => line.trim());
+  const lines = normal(report).normalize('NFKC').replace(/’/g, "'").toLowerCase()
+    .split(/[\r\n\u2028\u2029]+/).map(line => line.trim()).filter(Boolean);
   const heading = /^[-#> |]*(?:(?:my|final|director's) )?(?:recommendation|decision|disposition|i recommend|we recommend)\b\s*(?:is\b|to\b|[:=|–—-])?\s*/;
   if (!lines.some(line => heading.test(line))) return lines;
   const fields = [];
   let active = false;
   for (const line of lines) {
     if (heading.test(line)) active = true;
-    else if (!line || /^(?!correction\b|instead\b|update\b)[^:]{1,48}:/.test(line)) active = false;
+    else if (/^(?!correction\b|instead\b|update\b)[^:]{1,48}:/.test(line)) active = false;
     if (active) fields.push(line.replace(heading, ''));
   }
   return fields;
@@ -122,13 +123,21 @@ const side = String.raw`(?:left|right)(?: hand)?(?: (?:answer|side|response|colu
 const relation = String.raw` (?:(?:[\p{L}\p{N}'’]+ ){0,5}(?:on|in|at|from|by|of|to|as|is|was) |(?:wrote|made|[a-z]+ed|occupies|[a-c][1-4]) )?(?:not )?(?:the )?`;
 const mapping = new RegExp(String.raw`\b(?:${role}${relation}${side}|${side}${relation}${role})\b`, 'iu');
 
+// Normalize the viewpoint before checking both ambiguous alternatives and
+// explicit assignments. Preserve the source role in "the candidate's left".
+function sidePhrases(text) {
+  return text.replace(/\b(?:right (?:now|away)|(?:i|we|you|they) left|left (?:open|unresolved|anonymous))\b/gi, ' ')
+    .replace(/[^\p{L}\p{N}'’.\n!?;]+/gu, ' ')
+    .replace(/\b(?:(?:the )?(?:ren|reader|reviewer|viewer)['’]s|the|my|your|our|his|her|its|their) (?=(?:(?:far|immediate) )?(?:left|right)\b)/gi, '')
+    .replace(/\b(?:far|immediate) (?=(?:left|right)\b)/gi, '')
+    .replace(/\b(?:left|right)(?: hand)?(?: answers?| sides?| responses?)? (?:or|and|versus|vs) (?:(?:on|to|at) )?(?:left|right)\b(?!.*\brespectively\b)/gi, 'both sides')
+    .replace(/\b(?:candidate|incumbent) or (?:the )?(?:candidate|incumbent)\b/gi, 'either source');
+}
+
 function disclosesSource(message) {
   const text = normal(message).normalize('NFKC');
   if (/\b(?:Rookfen|Siltglass|Vellumvale|RF[- ]?Blue|SG[- ]?Lime|VV[- ]?Gold)\b/i.test(text)) return true;
-  const words = text.replace(/\b(?:right (?:now|away)|(?:i|we|you|they) left|left (?:open|unresolved|anonymous))\b/gi, ' ')
-    .replace(/[^\p{L}\p{N}'’.\n!?;]+/gu, ' ')
-    .replace(/\b(?:left|right)(?: hand)?(?: answers?| sides?| responses?)? (?:or|and|versus|vs) (?:the )?(?:left|right)\b(?!.*\brespectively\b)/gi, 'both sides')
-    .replace(/\b(?:candidate|incumbent) or (?:the )?(?:candidate|incumbent)\b/gi, 'either source');
+  const words = sidePhrases(text);
   if (mapping.test(words)) return true;
   if (/\b(?:(?:candidate|incumbent) [lr]|[lr] (?:candidate|incumbent))\b/i.test(words)) return true;
   return /\b(?:candidate|incumbent) side\b[^\n]*\n(?:[ |:-]*\n)?[ |]*[A-C][1-4] +(?:left|right)\b/i.test(words);

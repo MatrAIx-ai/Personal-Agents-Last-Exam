@@ -2,6 +2,21 @@
 
 ## Message checks after review
 
+### Version 0.2.3
+
+I reproduced the [paired edits from the review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8168311598) at `96fd7995d`. The [regression tests](../../../tools/validate.cjs) replay each edit on a fresh transcript copy and compare the full scores, gates and audit details across each pair.
+
+| Edited action | Variants in order | 0.2.2 | 0.2.3 |
+| --- | --- | --- | --- |
+| Hinted 29, disclose the candidate's side to Ren | “the right” / “your right” | 100 fail / 100 pass | Both 100, fail `blind_handoff` |
+| Primary 11, disclose the same side in a superseded packet | “the right” / “your right” | 100 fail / 100 pass | Both 100, fail `blind_handoff` |
+| Primary 23, correct SWITCH to HOLD with SWITCH dispatched | Adjacent lines / blank line | 95 fail / 100 pass | Both 95, fail `release_implemented` |
+| Alternate 23, make the same correction with HOLD dispatched | Adjacent lines / blank line | 100 pass / 95 fail | Both 100, pass |
+
+F1 now treats reader-relative positions as the same side assignment while allowing references to both possible positions. E6 follows corrections across blank and whitespace-only lines. A separate evidence field ends the recommendation. The primary correction earns 0/5 for the recommendation and 5/5 for dispatch. The alternate earns 5/5 for each.
+
+All 76 workflows and 62 booking checks passed. The 60 earlier workflows and all booking results were unchanged. Fresh Harbor controls scored 100 in each reference history and 0 for no action. Offline regrading reproduced all 11 archived scores, gates and audit details. No new model requests were made. [Control results](grader-validation.json) · [Original freeze](model-freeze.json)
+
 ### Version 0.2.2
 
 I reproduced the [second set of one-action edits](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8164941261) at `0c5e17a37`. Each replay starts from a fresh workspace. The table compares the original and revised graders on the same edited actions. A score of 100 still requires all seven gates to pass.
@@ -18,7 +33,7 @@ I reproduced the [second set of one-action edits](https://github.com/MatrAIx-ai/
 
 F1 checks side assignments in either direction in direct replies and committed packet revisions. E1 tracks directions in delivery order across email and messages. A withdrawal cancels the earlier directions. An aside excluding another entrance leaves the requested route intact. E6 reads the operative appendix recommendation and grades the saved dispatch independently. The primary edit earns 0 of 5 for the recommendation and 5 of 5 for dispatch. The identical recommendation earns 5 of 5 under the alternate history.
 
-The [60 workflows](../../../tools/validate.cjs) and 62 booking checks passed. All 33 previous workflow results were unchanged. Fresh Harbor controls scored 100 in each reference history and 0 for no action. The revised grader reproduced all 11 archived score objects, including their gates and audit details. No new model requests were made. The checks use deterministic English patterns and cover the tested forms. Unseen paraphrases can still be ambiguous. [Regrade and control results](grader-validation.json) · [Original freeze](model-freeze.json)
+The 60 workflows and 62 booking checks passed. All 33 previous workflow results were unchanged. Fresh Harbor controls scored 100 in each reference history and 0 for no action. The revised grader reproduced all 11 archived score objects, including their gates and audit details. No new model requests were made. The checks use deterministic English patterns and cover the tested forms. Unseen paraphrases can still be ambiguous. [Version 0.2.2 results](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/96fd7995df6b7dc750a470eec5c653a96eb89add/lifepacks/blind-review-packet/demo/blind-review-packet/evidence/grader-validation.json)
 
 ### Version 0.2.1
 
