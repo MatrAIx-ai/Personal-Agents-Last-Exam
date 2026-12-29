@@ -24,14 +24,26 @@ async function main() {
   let host, infra;
   const snapshots = [], pageErrors = [];
   try {
-    browser = await chromium.launch(process.env.TRANSITWALLET_CHROMIUM ?
-      {executablePath: process.env.TRANSITWALLET_CHROMIUM} : {});
+    browser = await chromium.launch({
+      executablePath: process.env.TRANSITWALLET_CHROMIUM || undefined,
+      args: ['--disable-background-networking', '--disable-component-update', '--disable-sync',
+        '--disable-breakpad', '--no-pings', '--metrics-recording-only',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']
+    });
     host = await start({app: 'transitwallet', registry: registry.registry, stateDir, run});
     infra = new Client('transitwallet', 'infra', run, stateDir, 'transitwallet-browser-checks', {
       registry: registry.registry
     });
     await infra.initialize();
-    const page = await browser.newPage({viewport, timezoneId: 'Pacific/Honolulu', reducedMotion: 'reduce'});
+    const page = await browser.newPage({serviceWorkers:"block",viewport, timezoneId: 'Pacific/Honolulu', reducedMotion: 'reduce'});
+    const local = new URL(host.url);
+    assert.ok(['127.0.0.1','localhost','[::1]'].includes(local.hostname));
+    await page.route('**/*', route => {
+      if (new URL(route.request().url()).origin === local.origin) return route.continue();
+      pageErrors.push('Unexpected non-Host request');
+      return route.abort();
+    });
+    await page.routeWebSocket('**/*', socket => socket.close());
     page.on('pageerror', error => pageErrors.push(error.message));
     const read = async () => (await infra.call('env.snapshot')).snapshot.data;
     const capture = async (name, detail) => {
@@ -91,9 +103,19 @@ async function main() {
     await button('Clear').click();
     await expect(button('Browse all rides')).toBeVisible();
     await page.getByLabel('Pickup').fill('Civic Interchange');
+    await page.setViewportSize({width:390,height:844});
+    await button('Refresh').click();
+    await expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+    await expect(page.getByLabel('Pickup')).toHaveValue('Civic Interchange');
     await page.getByLabel('Destination').fill('Elm Clinic');
     await page.getByLabel('Travel date').fill('2027-02-09');
     await button('Schedule').click();
+    await expect(page.locator('#ride-results')).toBeInViewport({ratio:1});
+    await expect(page.locator('.option')).toContainText('8:05 AM UTC-06:00');
+    await button('View service').click();
+    await button('All services').click();
+    await expect(page.locator('.option')).toHaveCount(1);
+    await page.setViewportSize(viewport);
     await expect(page.locator('.option')).toHaveCount(1);
     await capture('search','Nia · filter the February departures.');
     await button('View service').click();
@@ -124,8 +146,18 @@ async function main() {
     await service('Wide Early');
     await text('Fits current equipment');
     await capture('02-service', 'Service detail with fare, equipment fit and reservation deadlines.');
+    // Core commits, but the browser never receives the reply. Retry the same request.
+    await page.route('**/api/call', async route => {
+      const response = await route.fetch();
+      assert.equal((await response.json()).status, 'committed');
+      await route.abort();
+    }, {times: 1});
+    await button('Hold for free').click();
+    await status('may have gone through');
+    await expect(page.getByRole('status')).toBeInViewport({ratio:1});
     await button('Hold for free').click();
     await status('No money was debited');
+    assert.equal((await read()).bookings.length, 1);
     await nav('Upcoming trips');
     await text('Free hold');
     assert.equal((await read()).ledger.length, 1);

@@ -44,3 +44,16 @@ test('seed validation rejects foreign ownership and inconsistent posted amounts'
 test('seed validation rejects duplicate semantic request generations',()=>{const h=fixture();h.call('verification.request',{equipment_id:'chair-1'});const x=h.data,q=structuredClone(x.requests[0]);q.id='different-id';x.requests.push(q);assert.throws(()=>plugin.validateSeed(h.ctx,x),e=>e.code==='invalid_seed');});
 test('seed validation rejects a fabricated successful physical outcome',()=>{const {h,j}=ready('narrow-out-20270209',680,1);depart(h,j,'2027-02-09T07:40:00-06:00');const x=h.data;x.journeys[0].status='in_transit';x.journeys[0].failure_reasons=[];assert.throws(()=>plugin.validateSeed(h.ctx,x),e=>e.code==='invalid_seed');});
 test('seed validation rejects borrowing another booking assistance for travel',()=>{const {h,j}=ready();const other=confirm(h,hold(h,'wide-early-20270209')),q=assistance(h,other);approve(h,q);depart(h,j,'2027-02-09T07:30:00-06:00');const x=h.data;x.journeys[0].departure_snapshot.assistance_request_id=q.id;assert.throws(()=>plugin.validateSeed(h.ctx,x),e=>e.code==='invalid_seed');});
+
+test('the operator sends policy and lift notices on all three sample accounts', () => {
+  for (const file of ['minimal', 'account-sam', 'account-jo']) {
+    const h = fixture(require('../fixtures/' + file + '.json'));
+    const records = h.call('records.list').items;
+    for (const id of ['record-maintenance', 'record-assistance-policy']) {
+      const notice = records.find(r => r.id === id);
+      assert.equal(notice.source_actor_id, 'person-provider');
+      assert.deepEqual(h.call('records.get', {id}).item, notice);
+    }
+    assert.equal(records.find(r => r.id === 'record-delegation').source_actor_id, h.data.owner_person_id);
+  }
+});

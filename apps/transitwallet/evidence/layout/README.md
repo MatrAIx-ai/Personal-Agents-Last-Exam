@@ -24,9 +24,9 @@ The following views were measured on the App and retained in [additional.json](a
 
 ## Reproduction
 
-- Captured 2026-12-28 at 1280 × 900 CSS pixels. The reference images cover the full page and omit the 15 px scrollbar. The App pictures follow the measurement script's 2400 px vertical limit.
+- References captured 2026-12-28 and App views measured 2026-12-29 at 1280 × 900 CSS pixels. The reference images cover the full page and omit the 15 px scrollbar. The App pictures follow the measurement script's 2400 px vertical limit.
 - The live originals used the version 9 layout calculations in a read-only Chromium session at scroll position zero after the content settled. The reader iterated direct text children of visible boxes with Range instead of a TreeWalker, used a Map for opacity, an array for picture coverage and tag names for SVG. No page content was injected. Reference URLs are public entry points without session data. Private originals and session files are excluded.
-- The App was measured with Chrome 159.0.8154.110 on the shared Web Host 1.6.0 after network idle and 1200 ms. Account: Nia, the default full history with 12 additional departures. The source is the GUI in the commit containing this report, based on 74ed9d080476874ff922cd3d9a4d6844469ace92. The browser readback identifies the exact App package by digest.
+- The App was measured with Chrome 159.0.8154.110 on the shared Web Host 1.6.0 after network idle and 1200 ms. Account: Nia, the default full history with 12 additional departures. The source is the GUI in the commit containing this report, based on 989ad1ef8443a3bf982d5506d257740dd48c5945. The browser readback identifies the exact App package by digest.
 - From the repository root run `node docs/validation/transitwallet-gui/layout.cjs` to measure the App again. The script starts an isolated Host, calls layout_facts.py and compares against the recorded facts.
 - To rescore without a live session, run the following from this directory. The comparison uses the unmodified repository scoring script.
 

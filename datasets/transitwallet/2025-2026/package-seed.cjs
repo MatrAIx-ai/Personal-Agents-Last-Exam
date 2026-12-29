@@ -9,8 +9,16 @@ const account=seeds.find(s=>s.account_id==='wallet-nia');
 const d=structuredClone(account.data);
 for(const op of operators) for(const line of op.lines){
  for(const reverse of [false,true]){
-  const depart=Date.UTC(2027,1,reverse?10:9,reverse?20:14,line.departures[0]);
-  d.services.push(service({id:line.code+(reverse?'-in':'-out')+'-feb',operator:op,line,depart,reverse,published:Date.parse(account.load_at)}));
+  // The February timetable and its cutoffs use Chicago standard time.
+  const minute=String(line.departures[0]).padStart(2,'0');
+  const depart=Date.parse(`2027-02-${reverse?'10T14':'09T08'}:${minute}:00-06:00`);
+  const trip=service({id:line.code+(reverse?'-in':'-out')+'-feb',operator:op,line,depart,reverse,published:Date.parse(account.load_at)});
+  for(const field of ['depart_at','scheduled_arrival_at','hold_expires_at','reserve_before','confirm_before','cancel_before']){
+   const instant=Date.parse(trip[field]);
+   trip[field]=new Date(instant-6*3600000).toISOString().replace('Z','-06:00');
+   assert.equal(Date.parse(trip[field]),instant);
+  }
+  d.services.push(trip);
  }
 }
 binding.objects.transitwallet=Object.entries(d).filter(([k,v])=>k!=='history'&&Array.isArray(v)).flatMap(([,rows])=>rows.map(row=>row.id));

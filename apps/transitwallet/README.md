@@ -28,7 +28,7 @@ The public verifier copies this exact package without a runtime sibling for the 
 
 ## Browser interface
 
-The App uses the shared business Web Host. Its five pages cover upcoming bookings, published services, assistance and measurements, wallet transactions and trip history. Holds are free. The fare and refund dialogs commit the exact displayed quote to the Agent interface. A boarding request remains pending until a provider reply is recorded.
+The App uses the shared business Web Host. Its six pages cover upcoming bookings, published services, assistance and measurements, wallet transactions, trip history and notifications. Holds are free. The fare and refund dialogs commit the exact displayed quote to the Agent interface. A boarding request remains pending until a provider reply is recorded.
 
 See [GUI verification and workflow evidence](../../docs/validation/transitwallet-gui/README.md) for launcher and browser commands. History shows the scheduled and recorded times separately. When the scheduled departure passes without a provider event, the status remains awaiting departure. A recorded late arrival is marked separately.
 
@@ -83,7 +83,7 @@ All business checks use `ctx.virtual_now`. Reads and Agent writes do not advance
 
 ## Seeds, ownership and reset
 
-There are three original fictional account seeds: `minimal.json` (Nia), `account-sam.json` and `account-jo.json`. They include 2026 funding history and 2027 dated services/context. Each instance exposes one bound account. Every referenced equipment, booking, service, request, journey and ledger object is checked; wrong ownership, duplicate IDs/selectors, inconsistent prices/postings and future actual facts reject. Business JSON is limited to 512 KiB, separate from the runtime's decoded-asset limit. There are no assets.
+There are three original fictional account seeds: `minimal.json` (Nia), `account-sam.json` and `account-jo.json`. They include 2026 funding history and 2027 dated services/context. Each instance exposes one bound account. Every referenced equipment, booking, service, request, journey and ledger object is checked; wrong ownership, duplicate IDs/selectors, inconsistent prices/postings and future actual facts reject. Business JSON is limited to 512 KiB, separate from the runtime's decoded-asset limit. Two local Chicago street maps are Share image exports from OpenStreetMap, © OpenStreetMap contributors. See [sources and export bounds](contribution/dataset.json) and [licence](https://www.openstreetmap.org/copyright).
 
 `env.load_seed` accepts different task history/binding/time after validation. Changing accounts requires an explicit trusted binding. Sessions preserve holds, requests/replies, bookings, ledger and outcomes. `env.reset` restores this instance's latest loaded business/time baseline and advances the epoch; it does not reset other Apps. Export evidence before reset/seed replacement clears lifecycle receipts.
 

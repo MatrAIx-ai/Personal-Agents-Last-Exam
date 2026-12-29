@@ -55,11 +55,18 @@ function notify(text, error = false) {
 }
 
 async function request(url, value) {
-  const response = await fetch(url, value === undefined ? {} : {
-    method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf || ''},
-    body: JSON.stringify(value)
-  });
-  const result = await response.json();
+  let response, result;
+  try {
+    response = await fetch(url, value === undefined ? {} : {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf || ''},
+      body: JSON.stringify(value)
+    });
+    result = await response.json();
+  } catch {
+    throw Error(value?.arguments?.request_id
+      ? 'Connection lost. Your action may have gone through. Refresh to check before trying again.'
+      : 'Could not load your account. Check your connection and refresh.');
+  }
   if (!response.ok) throw Error(result.error);
   return result;
 }
@@ -90,7 +97,13 @@ async function refresh() {
       const value = result.value ?? result;
       return [name, value.items ?? value];
     }))};
+    const form = panel.querySelector('form.filters');
+    const draft = form && new FormData(form);
     render();
+    if (draft) {
+      const fields = panel.querySelector('form.filters').elements;
+      for (const [key, value] of draft) fields.namedItem(key).value = value;
+    }
     return;
   }
   throw Error('Your account is changing. Refresh to load a consistent view.');
@@ -152,12 +165,17 @@ function go(target, query = {}) {
   readAddress();
   notify('');
   if (current) render();
-  window.scrollTo(0, 0);
+  const results = panel.querySelector('#ride-results');
+  if (results) {
+    results.focus({preventScroll: true});
+    results.scrollIntoView({block: 'start'});
+  } else window.scrollTo(0, 0);
 }
 readAddress();
 window.addEventListener('popstate', () => {
   if (dialog.open) dialog.close();
   readAddress();
+  notify('');
   if (current) render();
 });
 
@@ -244,7 +262,7 @@ function serviceState(service) {
 function map(service) {
   const south = ['H1', 'H4', 'R8'].includes(service.line_name) || /late|early/.test(service.id);
   return el('figure', {}, el('img', {src: south ? '/south.png' : '/north.png',
-    alt: 'Chicago area street map', width: 256, height: 256}),
+    alt: south ? 'Chicago streets near Canaryville' : 'Chicago streets near Bridgeport', width: 1457, height: 800}),
     el('figcaption', {}, 'Area overview · ',
       el('a', {href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noreferrer'}, '© OpenStreetMap contributors')));
 }
@@ -262,6 +280,7 @@ function filterForm(fields, submit) {
 function servicesPage() {
   const query = new URLSearchParams(location.search);
   const selected = serviceFor(selectedService);
+  query.delete('ride');
   if (selectedService && !selected) return [empty('Ride not found.'), button('Find a ride', () => go('services'))];
   if (!selected) {
     const services = current.services.filter(item => Date.parse(item.depart_at) >= Date.parse(current.account.virtual_now))
@@ -282,13 +301,13 @@ function servicesPage() {
         el('p', {class:'guidance'}, 'Choose a date to check fares and accessible boarding. Times are local to the service. A free hold reserves your place until the confirmation deadline.')];
     }
     return [search,
-      el('h2', {}, services.length ? 'Ride options' : 'No matching services'),
+      el('h2', {id: 'ride-results', tabindex: '-1'}, services.length ? 'Ride options' : 'No matching services'),
       ...services.map(s => el('section', {class: 'option'}, map(s), el('div', {},
         el('h3', {}, s.label), el('p', {}, provider(s.provider_actor_id)),
         el('strong', {}, '◉  ' + when(s.depart_at)), el('p', {}, '↓  ' + (s.stops?.slice(1,-1).join(' · ') || 'Direct')),
         el('strong', {}, '◎  Arrive ' + when(s.scheduled_arrival_at)), serviceState(s)),
         el('div', {class: 'price'}, el('strong', {}, money(s.fare_cents)),
-          button('View service', () => go('services', {ride:s.id}), true))))];
+          button('View service', () => go('services', {...Object.fromEntries(query), ride: s.id}), true))))];
   }
   const equipment = current.account.equipment[0];
   return [el('div', {class:'planner'}, map(selected), serviceState(selected)), card(selected.label, metadata('Operator', provider(selected.provider_actor_id)),
@@ -300,7 +319,7 @@ function servicesPage() {
     metadata('Reservations', selected.reservation_open && selected.status === 'available' ? 'Open' : 'Closed'),
     metadata('Reserve before', when(selected.reserve_before)), metadata('Confirm before', when(selected.confirm_before)),
     metadata('Cancel before', when(selected.cancel_before)),
-    links(button('All services', () => go('services', {all:1})), equipment ?
+    links(button('All services', () => go('services', query.size ? query : {all:1})), equipment ?
       action('Hold for free', 'booking.hold', {service_id: selected.id, equipment_id: equipment.id},
         'Free hold placed. No money was debited.', true) : null))];
 }
