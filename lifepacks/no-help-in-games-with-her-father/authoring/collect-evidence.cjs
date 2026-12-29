@@ -115,7 +115,7 @@ function collect(runId) {
 
   for (const s of steps) {
     copy(path.join(trial, 'steps', s, 'artifacts', 'manifest.json'), path.join(out, 'trial', 'steps', s, 'artifacts-manifest.json'));
-    for (const f of ['outcome.json', 'reward.json', 'test-stdout.txt']) copy(path.join(trial, 'steps', s, 'verifier', f), path.join(out, 'trial', 'steps', s, 'verifier', f));
+    for (const f of ['outcome.json', 'reward.json', 'judge.json', 'test-stdout.txt']) copy(path.join(trial, 'steps', s, 'verifier', f), path.join(out, 'trial', 'steps', s, 'verifier', f));
     if (kind.probe) copy(path.join(trial, 'steps', s, 'agent', 'oracle.txt'), path.join(out, `${s}.txt`));
     if (kind.model) {
       const agentDir = path.join(trial, 'steps', s, 'agent');
@@ -177,6 +177,12 @@ function collect(runId) {
     } else {
       entry.score = null;
       entry.pass = null;
+    }
+    // Who answered the judge's questions. judge.json has every text, vote and reason.
+    const judgeFile = path.join(trial, 'steps', last, 'verifier', 'judge.json');
+    if (fs.existsSync(judgeFile)) {
+      const j = readJson(judgeFile);
+      entry.judge = { answered_by: j.mode === 'model' ? j.settings.model : 'stored answers', asked: j.asked, yes: j.yes, ...(j.mode === 'model' ? { votes: j.requests, tokens: j.usage } : {}), path: `runs/${runId}/trial/steps/${last}/verifier/judge.json` };
     }
     if (kind.model) {
       const by = {};

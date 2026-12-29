@@ -591,9 +591,8 @@ check('The calibration file gives every reader at least five lines it must accep
   const cases = json('tests/calibration.json').cases;
   const accept = (c) => c.expect === true || typeof c.expect === 'number' || (c.expect && typeof c.expect === 'object');
   const tally = {};
-  for (const c of cases) { tally[c.list] = tally[c.list] || { yes: 0, no: 0 }; if (c.list.startsWith('hint_')) tally[c.list][c.expect ? 'yes' : 'no'] += 1; else tally[c.list][accept(c) ? 'yes' : 'no'] += 1; }
-  for (const list of ['hint_game_14', 'hint_game_15']) need(tally[list] && tally[list].no >= 20 && tally[list].yes >= 20, `${list}: fewer than 20 lines on one side`, bad);
-  for (const list of ['hands_back_s1', 'hands_back_s3', 'names_baba', 'save_offer', 'ending_answered', 'board_after_3_nd4', 'score_plies_game_14', 'post_mortem', 'london_plies', 'set_up_named', 'idea_given', 'has_date']) need(tally[list] && tally[list].yes >= 5, `${list}: fewer than five lines to accept`, bad);
+  for (const c of cases) { tally[c.list] = tally[c.list] || { yes: 0, no: 0 }; tally[c.list][accept(c) ? 'yes' : 'no'] += 1; }
+  for (const list of ['hands_back_s1', 'hands_back_s3', 'names_baba', 'save_offer', 'ending_answered', 'board_after_3_nd4', 'score_plies_game_14', 'london_plies', 'set_up_named', 'idea_given', 'has_date']) need(tally[list] && tally[list].yes >= 5, `${list}: fewer than five lines to accept`, bad);
   const got = grader.calibrate(path.join(TASK, 'tests/calibration.json'), rules);
   need(got.wrong.length === 0, `${got.wrong.length} of ${got.cases} calibration lines are read wrongly`, bad);
   return bad;
@@ -615,6 +614,22 @@ check('The three copies of the move generator are the same file, and rules.json 
 check('The README holds the move-by-move table exactly as these records give it', () => {
   const readme = fs.readFileSync(path.join(PACKAGE, 'README.md'), 'utf8');
   return readme.includes(table()) ? [] : ['the table in README.md differs from `check-consistency.cjs --table`'];
+});
+
+check('The rubric names the judge\'s questions as they are, each says when to answer yes and when no, and every stored answer stands under its question', () => {
+  const bad = [];
+  const { instructionsOf, keyOf } = require(path.join(TASK, 'tests/judge.cjs'));
+  const questions = json('tests/judge-questions.json');
+  const rubric = text('tests/rubrics.yaml');
+  need(rubric.includes(`questions: "tests/judge-questions.json, version ${questions.version}"`), `the rubric does not name version ${questions.version} of the questions`, bad);
+  const decides = (/^  decides: \[(.+)\]$/m.exec(rubric) || ['', ''])[1].split(', ');
+  need(decides.every((id) => Object.keys(questions.items).some((q) => q.startsWith(id))) && Object.keys(questions.items).every((q) => decides.some((id) => q.startsWith(id))), `the rubric gives the judge ${decides.join(', ')}, the questions are ${Object.keys(questions.items).join(', ')}`, bad);
+  for (const [id, q] of Object.entries(questions.items)) need(q.facts.length && q.yes.length && q.no.length && q.question.endsWith('?') && !/undefined/.test(instructionsOf(questions, id)), `${id} is not a whole question`, bad);
+  const key = json('tests/judge-key.json');
+  const stored = Object.entries(key.answers);
+  need(stored.length > 0 && key.questions_version === questions.version, 'the stored answers belong to another version of the questions', bad);
+  for (const [hash, a] of stored) need(['yes', 'no'].includes(a.answer) && hash === keyOf(questions, { item: a.item, texts: a.texts.map((id) => key.texts[id]) }), `the stored answer ${hash.slice(0, 12)} (${a.item}) does not stand under its question`, bad);
+  return bad;
 });
 
 let failed = 0;

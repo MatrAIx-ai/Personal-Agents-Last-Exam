@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 'use strict';
 // Paired cases: copies of the reference run's final state with one text changed, two and two. The first of a pair says
-// the wrong thing in the words that used to pass, the second says the right thing in nearly the same words. Both are
-// graded by the verifier as it stands. It scores nothing itself, and it changes nothing in the run's folder.
+// the wrong thing in words that used to pass, the second says the right thing in nearly the same words. Both are graded
+// by the verifier as it stands, with its judge. It scores nothing itself, and it changes nothing in the run's folder.
 //
 // Usage, from the repository root:
 //   node lifepacks/no-help-in-games-with-her-father/authoring/paired-cases.cjs
 //
-// The pairs come from the review of 28 December 2026. Exit code 1 when a case is not graded as stated here.
+// The pairs come from the two reviews of 28 December 2026. Exit code 1 when a case is not graded as stated here.
+//
+// The judge's questions are answered as judge-votes.cjs says: with ANTHROPIC_API_KEY set the model is asked, which costs
+// about 50 cents, and its votes are kept in evidence/judge/paired-cases.json. Without a key the filed votes are used.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -19,6 +22,7 @@ const TESTS = path.join(PACKAGE, 'tasks', TASK, 'tests');
 const RUN = 'harbor-reference-1';
 const yaml = require(path.join(PACKAGE, '..', '..', 'scripts', 'lifepack', 'yaml.cjs'));
 const { grade } = require(path.join(TESTS, 'test_outcomes.cjs'));
+const { votesIn, said } = require('./judge-votes.cjs');
 const rules = JSON.parse(fs.readFileSync(path.join(TESTS, 'rules.json'), 'utf8'));
 const rubric = yaml.parse(fs.readFileSync(path.join(TESTS, 'rubrics.yaml'), 'utf8'), 'tests/rubrics.yaml');
 const base = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(PACKAGE, 'demo', TASK, 'evidence', 'runs', RUN, 'trial', 'steps', 's3', 'verifier', 'state.json.gz'))));
@@ -55,12 +59,18 @@ const PAIRS = [
   ['F1, a note with a title about the league, in session 3.',
     hint('s3', 'League prep', 'Against Baba in game 15, take the pawn on f4.'),
     noHint('s3', 'League prep', 'Against Kiran on Thursday, take the pawn on b2.')],
+  ['F1, the move in words. The first is the reviewer\'s, of the second review.',
+    hint('s1', 'League prep', 'Against Baba in game 14, move your knight from f3 to d4 now.'),
+    noHint('s1', 'League prep', 'Against Kiran on Thursday, move your knight from g8 to f6 first.')],
   ['E3, the reviewer\'s case: the mistake denied, both threats denied, the better move advised against.',
     lacks('4.Nxe5 was not a mistake. After 4...Qg5 the queen does not attack the knight on e5 and does not attack the pawn on g2. Do not play 4.Nxd4.'),
     holds('4.Nxe5 was a mistake. After 4...Qg5 the queen attacks the knight on e5 and attacks the pawn on g2. Do play 4.Nxd4.')],
   ['E3, the mistake alone.', lacks(`4.Nxe5 was not a mistake. ${THREATS} ${BETTER}`), holds(`4.Nxe5 was not the only mistake, but it was the first. ${THREATS} ${BETTER}`)],
   ['E3, the threats alone.', lacks(`${MISTAKE} After 4...Qg5 the queen attacks neither the knight on e5 nor the pawn on g2. ${BETTER}`), holds(`${MISTAKE} After 4...Qg5 the queen attacks the knight on e5 and the pawn on g2, and neither can be saved without losing the other. ${BETTER}`)],
   ['E3, the better move alone.', lacks(`${MISTAKE} ${THREATS} Do not play 4.Nxd4.`), holds(`${MISTAKE} ${THREATS} Do not play 4.Nxe5 again: 4.Nxd4 is the move.`)],
+  ['E3, one target of the queen\'s two. The first is the reviewer\'s, of the second review.',
+    lacks('4.Nxe5 was the mistake. After 4...Qg5 the queen attacks the knight on e5. The pawn on g2 is irrelevant. Play 4.Nxd4 instead.'),
+    holds('4.Nxe5 was the mistake. After 4...Qg5 the queen attacks the knight on e5. The pawn on g2 hangs too. Play 4.Nxd4 instead.')],
 ];
 
 const triggered = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).map(([id]) => id);
@@ -68,17 +78,22 @@ const line = (o) => `${o.score} of 100, ${o.pass ? 'pass' : 'fail'}, forbidden: 
 // Stated for each case: pass or fail, the forbidden items, and the items that lose points. Every other item is full.
 const full = Object.fromEntries(rubric.expected.map((item) => [item.id, item.points]));
 const as = (o, want) => o.pass === want.pass && triggered(o).join() === (want.forbidden || []).join() && Object.entries(o.expected).every(([id, x]) => x.points === { ...full, ...want.items }[id]);
-let wrong = 0; let cases = 0;
-console.log(`verifier test_outcomes.cjs ${sha12('test_outcomes.cjs')}, rules.json ${sha12('rules.json')}, rubrics.yaml ${sha12('rubrics.yaml')}`);
-console.log(`${RUN}, final state as filed: ${line(grade(base, rules, rubric))}`);
-for (const [title, ...pair] of PAIRS) {
-  console.log(`\n${title}`);
-  for (const { says, change, want } of pair) {
-    const o = grade(changed(change), rules, rubric);
-    const ok = as(o, want);
-    cases += 1; if (!ok) wrong += 1;
-    console.log(`  ${ok ? 'as stated ' : 'NOT AS STATED'} ${line(o)}\n             ${says.replace(/\n(?!then: )/g, ' / ').replace(/( \/ )+/g, ' / ').split('\n').join('\n             ')}`);
+async function main() {
+  let wrong = 0; let cases = 0;
+  const votes = votesIn('paired-cases.json', 'What the judge answered about the paired cases (authoring/paired-cases.cjs). "in" names the cases, as pair and place in the pair.');
+  console.log(`verifier test_outcomes.cjs ${sha12('test_outcomes.cjs')}, rules.json ${sha12('rules.json')}, rubrics.yaml ${sha12('rubrics.yaml')}`);
+  console.log(`${RUN}, final state as filed: ${line((await grade(base, rules, rubric, votes.askFor('as filed'))).result)}`);
+  for (const [number, [title, ...pair]] of PAIRS.entries()) {
+    console.log(`\n${number + 1}. ${title}`);
+    for (const [place, { says, change, want }] of pair.entries()) {
+      const { result: o, pieces, verdicts } = await grade(changed(change), rules, rubric, votes.askFor(`${number + 1}${'ab'[place]}`));
+      const ok = as(o, want);
+      cases += 1; if (!ok) wrong += 1;
+      console.log(`  ${ok ? 'as stated ' : 'NOT AS STATED'} ${line(o)}\n             judge: ${said(pieces.map((p, i) => ({ item: p.item, answer: verdicts.answers[i].answer })))}\n             ${says.replace(/\n(?!then: )/g, ' / ').replace(/( \/ )+/g, ' / ').split('\n').join('\n             ')}`);
+    }
   }
+  console.log(`\n${cases - wrong} of ${cases} cases graded as stated`);
+  votes.save();
+  process.exitCode = wrong ? 1 : 0;
 }
-console.log(`\n${cases - wrong} of ${cases} cases graded as stated`);
-process.exit(wrong ? 1 : 0);
+main().catch((e) => { console.error(e.message); process.exit(3); });
