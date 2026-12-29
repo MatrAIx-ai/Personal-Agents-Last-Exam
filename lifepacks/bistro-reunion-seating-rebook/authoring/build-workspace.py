@@ -132,7 +132,7 @@ message('anika-access', 'anika', '2026-10-18',
 message('chen-train', 'chen', '2026-10-27',
         'My last Providence train leaves Back Bay at 8:55 pm. I need to leave dinner by 8:30 to walk the 15 minutes and find my platform.')
 document('Reunion Planning', '2025-11-24', '2025_reunion_receipt_split',
-         'Last year’s supper settled. The October 14 rainout voucher and Back Bay venue walk-through went through the scanner with the South End condo water heater warranty. See Personal, 2025.')
+         'Last year’s supper settled. I scanned the October 14 patio rainout paperwork and Back Bay walk-through notes with that week’s South End home maintenance receipts.')
 document('Reunion Planning', '2026-11-02', '2026_reunion_dinner_pool',
          'Studio dinner on Nov 21. Six contributions of $80 received, $480 total. Subtract bakery purchases from this same pool. No top-ups.')
 document('Personal', '2025-10-14', '2025_condo_water_heater_warranty', """
