@@ -1,0 +1,51 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "cutroom",
+  "timezone": "America/Los_Angeles",
+  "product": "YouTube Studio & Frame.io",
+  "seed_files": [
+    "datasets/history/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "projects",
+      "path": "projects",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "reason": "Released episodes are public on the channel, but the approved scope keeps every record synthetic; drafts, review notes, guest releases and A/B results are private to the studio account.",
+      "picture_fields": []
+    },
+    {
+      "kind": "library",
+      "path": "library",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "reason": "Production-music catalogues are public, but the approved scope keeps the library synthetic: track titles, tempos, moods and licence terms are invented, and B-roll and transcripts are the studio's own.",
+      "people_fields": [],
+      "people": "invented"
+    }
+  ],
+  "local_collection": [],
+  "selection": "No record is collected or derived from a collected page: all 51 projects and 39 library items are authored synthetic records (approved synthetic scope: proposals/environment/cutroom.md says \"All records and media are synthetic\" and \"No external collection\"). Only the pictures are real: 48 Wikimedia Commons photographs as MCP assets (evidence/photos-manifest.json) and 33 Content-page frames as local GUI files (evidence/frames-manifest.json).",
+  "leak_scan": {
+    "run_at": "2026-12-16",
+    "terms": 0,
+    "hits": 0,
+    "note": "No record was collected, so there are no raw names, IDs or URLs to scan for. check_real_data.py still runs its own scan of the seed for URLs, phone numbers and product domains."
+  },
+  "clocks": {
+    "datasets/history/seed.json": "2026-11-19T18:00:00Z"
+  },
+  "product_domains": [
+    "youtube.com",
+    "studio.youtube.com",
+    "frame.io"
+  ],
+  "pictures": {
+    "policy": "48 Wikimedia Commons photographs (thumbnails and review keyframes) and 33 Content-page frames, CC0 / Public Domain / CC BY / CC BY-SA, each checked by eye against its episode; URLs, credits, licences and SHA-256 hashes in evidence/photos-manifest.json and evidence/frames-manifest.json.",
+    "licence": "CC0 / Public Domain / CC BY / CC BY-SA"
+  }
+}

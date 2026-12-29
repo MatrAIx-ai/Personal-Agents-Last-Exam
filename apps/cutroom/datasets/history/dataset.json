@@ -1,0 +1,78 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "cutroom-history",
+  "version": "4.0.0",
+  "description": "CutRoom delivery evaluation dataset covering 2025-01-01 through 2026-12-31. Every project and library record is synthetic, within the approved synthetic scope; the pictures are real Wikimedia Commons photographs (48 MCP assets plus 33 local GUI frames). See evidence/coverage.md and evidence/data/record-kinds.md.",
+  "record_source_ids": [
+    "synthetic"
+  ],
+  "sources": [
+    {
+      "source_id": "synthetic",
+      "kind": "synthetic",
+      "description": "All 51 projects (titles, descriptions, cuts, timecoded review notes, guest release logs, A/B telemetry, schedules) and all 39 library items (music tracks, B-roll and transcripts) are authored synthetic records, 2025-01..2026-12, within the approved synthetic scope (proposals/environment/cutroom.md: \"All records and media are synthetic\"; \"No external collection\").",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "authored synthetic studio records within the approved synthetic scope; no field is copied from a collected page",
+        "tool": "apps/cutroom/scripts/build-history.cjs",
+        "tool_version": "4.0.0",
+        "seed": 239,
+        "parameters": {
+          "window_start": "2025-01-01",
+          "window_end": "2026-12-31",
+          "timezone": "America/Los_Angeles",
+          "clock": "2026-11-19T18:00:00Z",
+          "plan": "apps/cutroom/scripts/history-episodes.json",
+          "images": "apps/cutroom/evidence/photos-manifest.json",
+          "notes": "hand-written per episode in the plan (4-8 each, with timecodes); dated between 09:00 and 21:59 local time",
+          "cadence": "up to two planned episodes a month on varying days; release 6-11 days after kickoff at varying times, plus authored delays",
+          "exceptions": {
+            "planned_slots": 48,
+            "skipped": 3,
+            "delayed": 5,
+            "unlisted": 2,
+            "pulled": 1,
+            "ab_tested": 12
+          },
+          "load_clock": {
+            "default_virtual_now": "2026-11-19T18:00:00Z",
+            "minimum_virtual_now": "2026-11-19T03:20:00Z",
+            "any_clock": "apps/cutroom/scripts/history-at.cjs seedAt(virtual_now) (or history-bundle.cjs loadSeedArgs({virtual_now})) gives the dataset as known at any clock from 2025-01-01T00:00:00Z: later projects, notes, results, signings and releases are left out, using datasets/history/timeline.json.",
+            "rule": "env.load_seed rejects (invalid_seed) a virtual_now earlier than any stored past fact (published_at, note at/resolved_at, A/B result at, guest and license history, override at). Schedules and license expiries are plans and may point forward."
+          }
+        }
+      }
+    },
+    {
+      "source_id": "wikimedia-commons-photos",
+      "kind": "collected",
+      "description": "48 permissively licensed Wikimedia Commons photographs used as thumbnails and keyframes (24 core + 24 history A/B thumbnails), with exact URLs, licences, and SHA-256 hashes in evidence/photos-manifest.json. The 33 Content-page frames for episodes without a thumbnail are local GUI files, recorded in evidence/frames-manifest.json (collected 2026-12-16).",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC0 / Public Domain / CC BY / CC BY-SA",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons API, licence filter, 16:9 crop, and visual inspection of every photo against its episode and review note",
+        "collected_at": "2026-12-14T21:30:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [],
+  "expected_counts": {
+    "records": 51,
+    "assets": 48
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Awaiting a visual and provenance sign-off by a reader other than the commit author. Contributor self-checks (not a sign-off): contact sheets of all 48 assets and 33 frames, keyframe notes checked against their photos, licences and SHA-256 hashes in evidence/photos-manifest.json and evidence/frames-manifest.json."
+  }
+}

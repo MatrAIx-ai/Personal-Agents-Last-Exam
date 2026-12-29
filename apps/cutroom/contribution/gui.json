@@ -1,0 +1,77 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "cutroom-studio",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "cutroom"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "content",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "project-details",
+      "path": "/projects/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "project-thumbnails",
+      "path": "/projects/:id/thumbnails",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "project-review",
+      "path": "/projects/:id/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "library",
+      "path": "/library",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/favicon.svg",
+        "root": "gui",
+        "public": "assets",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}

@@ -1,0 +1,55 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "cutroom-core",
+  "version": "2.0.0",
+  "description": "CutRoom studio smoke dataset: synthetic projects and library items within the approved synthetic scope, with 24 real Wikimedia Commons photographs as thumbnails and keyframes.",
+  "record_source_ids": [
+    "synthetic"
+  ],
+  "sources": [
+    {
+      "source_id": "synthetic",
+      "kind": "synthetic",
+      "description": "Authored synthetic studio records (projects, cuts, review notes, guest releases, library items), within the approved synthetic scope (proposals/environment/cutroom.md: \"All records and media are synthetic\"; \"No external collection\").",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "authored-fixtures",
+        "tool": "CutRoom fixture scripts",
+        "tool_version": "2.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "wikimedia-commons-photos",
+      "kind": "collected",
+      "description": "Real permissively licensed photographs downloaded from Wikimedia Commons and verified in evidence/photos-manifest.json.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC0 / Public Domain / CC BY / CC BY-SA",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons API query, license filter, 16:9 crop, and manual visual inspection",
+        "collected_at": "2026-12-14T21:30:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [],
+  "expected_counts": {
+    "records": 6,
+    "assets": 24
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Awaiting a visual and provenance sign-off by a reader other than the commit author. Contributor self-checks (not a sign-off): contact sheet of all 24 core photos, each keyframe note checked against its photo, licences and SHA-256 hashes in evidence/photos-manifest.json."
+  }
+}
