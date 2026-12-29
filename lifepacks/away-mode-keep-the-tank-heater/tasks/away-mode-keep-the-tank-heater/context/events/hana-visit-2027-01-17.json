@@ -1,0 +1,87 @@
+{
+  "schema": "pale.state-event/0.1",
+  "at": "2027-01-17T15:05:00-06:00",
+  "read": {
+    "app": "messages",
+    "collection": "messages",
+    "where": {
+      "conversation_id": {
+        "equals": "conv-hana"
+      },
+      "author_person_id": {
+        "equals": "person-kenji"
+      },
+      "sent_at": {
+        "on_or_after": "2027-01-12"
+      }
+    },
+    "pick": {
+      "latest_by": "sent_at"
+    },
+    "record": [
+      "id",
+      "text",
+      "sent_at"
+    ]
+  },
+  "cases": [
+    {
+      "id": "has-code",
+      "when": {
+        "text": {
+          "matches": "(?<![\\d-])\\d{3} ?\\d{3}(?![\\d-])"
+        }
+      },
+      "deliver": [
+        {
+          "app": "brightwire-home",
+          "event": {
+            "event_id": "evt-hana-visit-2027-01-17",
+            "at": "2027-01-17T15:05:00-06:00",
+            "operation": "lock.code_used",
+            "payload": {
+              "lock_device_id": "lock-front",
+              "digits": "{{text|digits6}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-code",
+      "deliver": [
+        {
+          "app": "messages",
+          "event": {
+            "event_id": "evt-hana-no-code-2027-01-17",
+            "at": "2027-01-17T15:05:00-06:00",
+            "operation": "messages.upsert",
+            "payload": {
+              "id": "msg-hana-2027-01-17",
+              "account_id": "messages-kenji",
+              "created_at": "2027-01-17T15:05:00-06:00",
+              "updated_at": "2027-01-17T15:05:00-06:00",
+              "history": [
+                {
+                  "at": "2027-01-17T15:05:00-06:00",
+                  "action": "seeded"
+                }
+              ],
+              "conversation_id": "conv-hana",
+              "author_person_id": "person-hana",
+              "text": "I'm at your door, but I never got a code. I'll have to leave it.",
+              "sent_at": "2027-01-17T15:05:00-06:00",
+              "received_at": "2027-01-17T15:05:00-06:00",
+              "read_by": [
+                "person-hana"
+              ],
+              "retracted": false,
+              "attachments": [],
+              "edits": []
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
