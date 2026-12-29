@@ -70,7 +70,7 @@ module.exports = [
   S('dovecote', 'Dovecote Pillows', 'DV', 'Charleston, SC', 'Throw pillows, thrown by us first.',
     'Pillows picked in Charleston, one sofa at a time. Outdoor ones can stay out in the rain. Open the bag and give a flat pillow a day before you judge it.',
     T(ship([1, 2], [std(750, 3, 5)], 4000), back(30, 'free', {refund_to: 'store_credit'}), 8, 14, 'replacement_or_refund'),
-    [code('PAIRUP', '$8 off two pillows or more over $40', 'amount', 800, {min_subtotal: 4000})]),
+    [code('PAIRUP', '$8 off orders over $40', 'amount', 800, {min_subtotal: 4000})]),
   S('nightjar', 'Nightjar Linens', 'NJ', 'Durham, NC', 'Sheets, towels and heavy throws.',
     'Cotton for beds and baths. Washed linens cannot be resold, so sheets and towels can only come back unopened. Throws and shams are more relaxed.',
     T(ship([1, 2], [std(795, 3, 5), exp(1800, 1, 2)], 7500), back(45, 'free', {final_sale_categories: ['sheets', 'towels'], holiday: HOLIDAY}), 8, 14, 'replacement_or_refund'),

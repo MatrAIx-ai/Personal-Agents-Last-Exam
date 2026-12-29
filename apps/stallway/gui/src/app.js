@@ -1,4 +1,4 @@
-import {el, grown, session, request, read, known, link, icon, go, alertBox, act, path, refresh, mark, pic, stars, allStores, departments, dayOf, typed, retype, focused} from '/ui/kit.js';
+import {el, grown, unread, session, request, read, known, link, icon, go, alertBox, act, path, refresh, mark, pic, stars, allStores, departments, dayOf, typed, retype, focused} from '/ui/kit.js';
 import * as shop from '/ui/shop.js';
 import * as bag from '/ui/bag.js';
 import * as orders from '/ui/orders.js';
@@ -52,7 +52,8 @@ addEventListener('pointerdown', e => { if (e.button || e.target.closest?.('selec
 main.addEventListener('click', e => { wipe = /^(Clear|Reset)\b/.test(e.target.closest('a, button')?.textContent.trim() || ''); }, true);
 // What a form has sent is in the new address: the new page shows it from there.
 main.addEventListener('submit', e => { sent = typed(main).filter(v => v.form === e.target); }, true);
-history.scrollRestoration = 'manual'; // Back and reload return to the place in the page, which each entry of the history remembers.
+// Back and reload return to the place in the page, which each entry of the history remembers. Safari asks for it anew on every entry.
+const manual = () => { if (history.scrollRestoration !== 'manual') history.scrollRestoration = 'manual'; }; manual(); addEventListener('drawn', manual);
 addEventListener('scroll', ({target: x}) => { if (x !== document && !main.contains(x)) return; if (x !== document) slid(x); clearTimeout(settling); settling = setTimeout(() => { if (main.getAttribute('aria-busy') === 'false') history.replaceState({...history.state, ...place()}, ''); }, 120); }, {passive: true, capture: true});
 // The rows of the page that were moved sideways, each known by its kind and what it stands under. One that is drawn again, or read later than the rest, is put back.
 let rows = new Map(); const about = x => [x.classList[0], x.closest('section')?.querySelector('h2')?.textContent, x.closest('[data-store-id]')?.dataset.storeId, x.closest('[data-later]')?.dataset.later].join('|'), alike = x => x.classList[0] ? [...main.getElementsByClassName(x.classList[0])].filter(o => about(o) === about(x)) : [x];
@@ -89,7 +90,7 @@ async function show() {
   // While the old page is gone the window has nothing to stand on: the place is put back at once. A menu opened in the meantime stays open.
   const height = scrollY, menu = !moved && main.querySelector('[popover]:popover-open')?.id;
   if (moved) keep(); if (moved || travelled) rows = new Map(Object.entries(to.rows || {}).map(([key, x]) => [key, {left: x}])); else if (show.search !== search) for (const key of [...rows.keys()]) if (key.startsWith('thumbs|')) rows.delete(key);
-  main.replaceChildren(...after); if (!moved) scrollTo(0, height); for (const a of main.querySelectorAll('.crumb')) { const up = upTo(a); if (up) a.hash = up.hash; } if (menu && menu !== opened) document.getElementById(menu)?.showPopover(); for (const x of main.querySelectorAll('[data-later]')) x.replaceChildren(...(before.get(x.dataset.later) || []));
+  const said = !moved && !travelled && unread(main); main.replaceChildren(...after); for (const x of main.querySelectorAll('[data-later]')) { const was = before.get(x.dataset.later); x.replaceChildren(...(was || [])); if (was && !was.length) x.classList.add('bare'); } if (said) said(); if (!moved) scrollTo(0, height); for (const a of main.querySelectorAll('.crumb')) { const up = upTo(a); if (up) a.hash = up.hash; } if (menu && menu !== opened) document.getElementById(menu)?.showPopover();
   session.shown = session.page; main.dataset.route = name || 'home'; main.dataset.shown = show.shown = here; main.setAttribute('aria-busy', 'false'); scoped(page.scope);
   const h = main.querySelector('h1')?.textContent; document.title = (h || TITLES[name] || 'Stallway') + ' · Stallway'; retype(main, moved ? [...main.querySelectorAll('form[data-draft]')].flatMap(f => session.drafts.get(f.dataset.draft)?.values || []) : values); slide(); if (moved) for (const row of main.querySelectorAll('.chips, .mine-menu')) { const on = row.querySelector('[aria-current]:not([aria-current=false]), [aria-pressed=true], .on'); if (on && !row.scrollLeft && on.getBoundingClientRect().right > row.getBoundingClientRect().right - 16) row.scrollLeft = on.getBoundingClientRect().left - row.getBoundingClientRect().left - 16; } drawn = {stamp: now, key}; if (chip && menu === opened) document.getElementById(chip)?.focus({preventScroll: true}); else focus?.();
   if (moved || show.search !== search) { if (moved || travelled || !['checkout', 'product'].includes(name)) scrollTo(0, y || 0); show.key = key; show.search = search; }
@@ -100,7 +101,7 @@ async function show() {
 async function afterwards(mine, page, y) {
   // The page can grow after its last part is in, as pictures arrive: the place is kept until the reader moves.
   if (y) { const grow = new ResizeObserver(() => { if (mine !== ticket || byHand) return grow.disconnect(); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); }); grow.observe(main); setTimeout(() => grow.disconnect(), 6000); }
-  for (const part of [bagCount, ...page.late, account]) { let put; try { put = await part(); } catch { put = null; } if (mine !== ticket) return; put?.(); if (y && !byHand && y !== scrollY) scrollTo(0, y); }
+  for (const part of [bagCount, ...page.late, account]) { let put; try { put = await part(); } catch { put = null; } if (press) await press; if (mine !== ticket) return; put?.(); if (y && !byHand && y !== scrollY) scrollTo(0, y); }
   top.setAttribute('aria-busy', 'false');
 }
 const bagCount = async () => { const b = await known('bag.get'); return () => { badge.textContent = b.item_count || ''; badge.hidden = !b.item_count; }; };

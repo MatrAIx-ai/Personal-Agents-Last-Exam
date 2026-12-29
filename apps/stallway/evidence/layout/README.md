@@ -4,9 +4,9 @@ Four public pages of [Shop](https://shop.com/) were opened signed out in a new b
 
 | Page | Shop | Stallway | Score |
 | --- | --- | --- | --- |
-| Home | [picture](shots-ref/home.jpg) | [picture](shots-app/home.jpg) | 0.50 |
-| Search | [picture](shots-ref/search.jpg) | [picture](shots-app/search.jpg) | 0.84 |
-| Product | [picture](shots-ref/product.jpg) | [picture](shots-app/product.jpg) | 0.72 |
+| Home | [picture](shots-ref/home.jpg) | [picture](shots-app/home.jpg) | 0.51 |
+| Search | [picture](shots-ref/search.jpg) | [picture](shots-app/search.jpg) | 0.87 |
+| Product | [picture](shots-ref/product.jpg) | [picture](shots-app/product.jpg) | 0.71 |
 | Store | [picture](shots-ref/store.jpg) | [picture](shots-app/store.jpg) | 1.00 |
 | **Average** | | | **0.77, pass, pass mark 0.50** |
 
@@ -40,7 +40,7 @@ No page shows a toast, a dialog or an error; the script refuses to measure a pag
 
 ## Reading the scores
 
-- **Home is only just at 0.50.** The page follows Shop's signed-in home, but the attached picture and the measurement are of the signed-out one, which has a two-row top bar and other cards. The tool finds it slightly more like Shop's store page. Read the pictures, not only the number.
+- **Home is only just above 0.50, at 0.51.** The page follows Shop's signed-in home, but the attached picture and the measurement are of the signed-out one, which has a two-row top bar and other cards. The tool finds it slightly more like Shop's store page. Read the pictures, not only the number.
 - Product: choices, description, delivery and reviews are in the right column as at Shop. The tool takes the row "You might also like" across the page for the cards of the page, so the start and width of the text differ in the numbers.
 - Search: Shop's results are six columns that the tool reads as one card across.
 

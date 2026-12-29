@@ -88,7 +88,7 @@ The source listings carry no date and the prices and ratings are of 2023, so no 
 | `fixtures/minimal.json` | `7bca61988c71cd1908e64a3e7834d8f6a47c5dd7549596aec1875361a7953db9` |
 | `fixtures/schedules/late-2026.json` | `985209d54888ffbf6c9bf6f6dfcda30c9d586edd7b53db1f3dfd1932049398d3` |
 | `data/catalog/products.json` | `cb1d24db7d7602d54654e95c3674d618f6d88b13aa364e8a865eda60c8ca3621` |
-| `data/catalog/stores.json` | `35d8912c8438d2b2d53bc00384245f75583be4831c6812194e225af5a123d06f` |
+| `data/catalog/stores.json` | `16e592556a632fe28bac7a3328cb048933ef94ac2e68d9083d50e2e54715c77a` |
 | `data/catalog/reviews.json` | `057261ca74836b55a0585a6640ede22653457908e437ea92e534eb1d0ef208e8` |
 | `data/sources/abo/products.json` | `699e04f969d72d504b0a9516bf5b6c699c606d2db2d1df0619f3d24c52c2b52a` |
 | `data/sources/abo/pictures.json` | `adbcc79c59d4a38600aced1b8590e1690eb244b3c40994350a0f26466e0983d6` |

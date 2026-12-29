@@ -14,6 +14,7 @@ export const older = (a, b) => a.epoch < b.epoch || a.epoch === b.epoch && a.rev
 // the moment the finger goes down. After something was taken out of a list, the same place does nothing until the pointer moves or a little later, because
 // the next thing of the list has moved there. Enter and Space are only held back right after another Enter or Space.
 const QUIET = 500, SAME = 32, REST = 1200; let since = -QUIET, down = null, byHand = false, taken = null, route = null, address = null, spot = null, came = 0, menu = null, enter = 0, typing = true;
+const timeOf = e => Math.min(e.timeStamp, performance.now()); // No press is later than now, whatever clock an engine gives its events.
 const settle = page => { spot = down && byHand && down.at > came && performance.now() - down.at < 6000 ? {...down, page} : null; if (page) came = performance.now(); since = performance.now(); requestAnimationFrame(() => { since = performance.now(); }); };
 const whatIs = x => { const c = x.closest?.('a,button,label,summary'); return c ? c.localName + (c.getAttribute('aria-label') || c.textContent.trim()) : null; };
 // The control that was pressed still stands there: it may be pressed again, such as a tick that is taken back.
@@ -25,12 +26,13 @@ addEventListener('input', () => { taken = null; }, true); // Who types has seen 
 export const grown = () => { settle(); taking(); if (taken) { taken.drawn = true; taken.until = performance.now() + REST; } };
 // Called when the thing under the pointer was removed.
 export const taking = () => { taken = byHand && down ? {x: down.x, y: down.y, until: performance.now() + 4000} : null; };
-for (const kind of ['pointermove', 'pointerdown']) addEventListener(kind, e => { if (taken && !near(e)) taken = null; if (kind === 'pointerdown') { typing = true; down = {at: e.timeStamp, x: e.clientX, y: e.clientY, what: whatIs(e.target)}; } }, true);
+for (const kind of ['pointermove', 'pointerdown']) addEventListener(kind, e => { if (taken && !near(e)) taken = null; if (kind === 'pointerdown') { typing = true; down = {at: timeOf(e), x: e.clientX, y: e.clientY, what: whatIs(e.target)}; } }, true);
 // Somebody who goes on pressing the same place has not seen the new page yet: the pause then starts again.
-addEventListener('click', e => { byHand = e.isTrusted && (e.detail > 0 || !!e.pointerType); const same = byHand && spot && (spot.page || e.target.closest?.('.danger')) && Math.hypot(down.x - spot.x, down.y - spot.y) <= SAME && down.at < since + (spot.what !== whatIs(e.target) && e.target.closest?.('main button.button,main label,.danger') ? 2 : 1) * QUIET; if (same) since = performance.now(); if (byHand && down && (same || down.at < since + QUIET || taken && near(e) && !still(e) && down.at < taken.until)) stop(e); }, true);
+addEventListener('click', e => { byHand = e.isTrusted && (e.detail > 0 || !!e.pointerType); const same = byHand && spot && (spot.page || e.target.closest?.('.danger')) && Math.hypot(down.x - spot.x, down.y - spot.y) <= SAME && down.at < since + (e.target.closest?.('.danger') || spot.what !== whatIs(e.target) && e.target.closest?.('main button.button,main label') ? 2 : 1) * QUIET; if (same) since = performance.now(); if (byHand && down && (same || down.at < since + QUIET || taken && near(e) && !still(e) && down.at < taken.until)) stop(e); }, true);
 addEventListener('keydown', e => {
-  if (e.key !== 'Enter' && e.key !== ' ') { typing = true; return; } if (!e.repeat) enter = e.timeStamp;
-  if ((e.key === 'Enter' || e.target.matches?.('button,a,summary')) && (e.repeat ? enter < since : !typing && e.timeStamp < since + QUIET)) stop(e); typing = false;
+  if (e.key !== 'Enter' && e.key !== ' ') { typing = true; return; } const before = enter; if (!e.repeat) enter = timeOf(e);
+  if (e.key === 'Enter' && !typing && timeOf(e) < before + 2 * QUIET && e.target.closest?.('dialog')?.querySelector('.danger')) return stop(e); // Pressing on never confirms.
+  if ((e.key === 'Enter' || e.target.matches?.('button,a,summary')) && (e.repeat ? enter < since : !typing && timeOf(e) < since + QUIET)) stop(e); typing = false;
 }, true);
 addEventListener('beforetoggle', e => { if (e.target.popover) menu = e.newState === 'open' ? e.target : null; }, true);
 addEventListener('drawn', () => {
@@ -43,7 +45,7 @@ addEventListener('drawn', () => {
 let beside = false; addEventListener('pointerdown', e => { const open = menu?.isConnected ? menu : document.querySelector('details.store-menu[open]'), chip = open?.previousElementSibling; beside = !!open && !open.contains(e.target) && !e.target.closest?.('.store-menu > summary') && !chip?.contains(e.target) && !(chip && e.target.closest?.('.chips') && chip.closest('.chips') === e.target.closest('.chips')); }, true);
 addEventListener('click', e => { if (beside && e.detail > 0) stop(e); beside = false; }, true);
 // Two quick presses on a switch are one.
-let last = null; addEventListener('click', e => { const b = e.target.closest?.('.heart,button[aria-pressed],main .chip:not([popovertarget])'); if (!b || !byHand) return; if (last && last.b === b && e.timeStamp - last.at < QUIET) return stop(e); last = {b, at: e.timeStamp}; }, true);
+let last = null; addEventListener('click', e => { const b = e.target.closest?.('.heart,button[aria-pressed],main .chip:not([popovertarget])'); if (!b || !byHand) return; if (last && last.b === b && timeOf(e) - last.at < QUIET) return stop(e); last = {b, at: timeOf(e)}; }, true);
 // ---- the reader is faster than the App ----
 // The address says what was chosen last, the page shows it a moment later. What is pressed or chosen on the same page in between waits for its turn and
 // is then done on the new page, one after the other: so a choice builds on the one before, can be taken back, and a button never works with the size or
@@ -56,7 +58,7 @@ const behind = () => body()?.dataset.shown !== undefined && body().dataset.shown
 const wait = (e, x, turn) => { stop(e); x.setAttribute('aria-busy', 'true'); turns.push(turn); };
 let prev = null;
 addEventListener('click', e => {
-  const hit = e.target.closest?.('a,button'), again = byHand && prev && hit && prev.hit === hit && e.timeStamp - prev.at < QUIET; prev = {hit, at: e.timeStamp};
+  const hit = e.target.closest?.('a,button'), again = byHand && prev && hit && prev.hit === hit && timeOf(e) - prev.at < QUIET; prev = {hit, at: timeOf(e)};
   if (hit?.localName === 'a' && !hit.closest('main')) turns = []; if (!behind()) return; const x = e.target.closest?.('main a[href^="#/"], main button.button, main .stepper button, main button.chip:not([popovertarget])'); if (!x || x.localName === 'a' && base(x.getAttribute('href')) !== base(location.hash)) return;
   if (again) return stop(e); const key = keyOf(body(), FOCUS, x); wait(e, x, () => find(body(), FOCUS, key)?.click());
 }, true);
@@ -94,7 +96,7 @@ export const departments = given => fixed('departments', async () => given || (a
 // A part of a page that is read after the rest is shown. app.js runs these one after the other and drops them when the reader moves on.
 export function later(name, load) {
   const box = el('div', {class: 'later ' + name, 'data-later': name, 'aria-busy': 'true'});
-  session.page.late.push(async () => { let nodes; try { nodes = await load(); } catch (e) { nodes = alertBox(e.message, el('button', {type: 'button', class: 'button small', onclick: () => refresh()}, 'Try again')); } return () => { box.replaceChildren(...[nodes].flat(6).filter(Boolean)); box.removeAttribute('aria-busy'); }; }); return box;
+  session.page.late.push(async () => { let nodes; try { nodes = await load(); } catch (e) { nodes = alertBox(e.message, el('button', {type: 'button', class: 'button small', onclick: () => refresh()}, 'Try again')); } return () => { const said = unread(box); box.replaceChildren(...[nodes].flat(6).filter(Boolean)); box.removeAttribute('aria-busy'); box.classList.toggle('bare', !box.firstChild); said(); }; }); return box;
 }
 // What opens low on the screen is brought above the bar at the bottom.
 export const inView = (box, part = box) => box.addEventListener('toggle', () => { if (box.open || box.matches(':popover-open')) part.scrollIntoView({block: 'nearest'}); });
@@ -106,7 +108,7 @@ const DONE = {'checkout.place': 'Your order was placed.', 'bag.add': 'Added to t
 // `done` is called whenever the App has done it. When the reader has gone to another page by then, that page only says what came of it.
 export async function write(name, args, done) {
   const here = staying(), away = text => { toast(text); return Object.assign(Error(text), {gone: true}); }; let out;
-  try { out = await send(name, args); } catch (e) { if (here()) throw e; if (e.lost) throw away({'checkout.place': 'The App could not be reached, so it is not sure that your order was placed. Look in Orders before you order again.', 'bag.add': 'The App could not be reached, so it is not sure that this is in the bag. Please look there.', 'returns.request': 'The App could not be reached, so it is not sure that the return was started. Please look at the order.', 'orders.report_problem': 'The App could not be reached, so it is not sure that the problem was reported. Please look at the order.'}[name] || 'The App could not be reached, so it is not sure that the last change was made. Please look at it again.'); throw away((DONE[name] ? {'checkout.place': 'The order was not placed: ', 'bag.add': 'Nothing was added to the bag: ', 'returns.request': 'The return was not started: ', 'orders.report_problem': 'The problem was not reported: '}[name] : 'The last change was not made: ') + e.message); }
+  try { out = await send(name, args); } catch (e) { if (here()) throw e; if (e.lost) throw away({'checkout.place': 'The App could not be reached, so it is not sure that your order was placed. Look in Orders before you order again.', 'bag.add': 'The App could not be reached, so it is not sure that this is in the bag. Please look there.', 'returns.request': 'The App could not be reached, so it is not sure that the return was started. Please look at the order.', 'orders.report_problem': 'The App could not be reached, so it is not sure that the problem was reported. Please look at the order.'}[name] || 'The App could not be reached, so it is not sure that the last change was made. Please look at it again.'); throw away((DONE[name] ? {'checkout.place': 'The order was not placed: ', 'bag.add': 'Nothing was added to the bag: ', 'returns.request': 'The return was not started: ', 'orders.report_problem': 'The problem was not reported: '}[name] : 'The last change was not made: ') + (e.code === 'stale_version' ? 'Something had changed in the meantime. Please look at it again.' : e.message)); }
   done?.(out); if (here()) return out; refresh(); throw Object.assign(away(DONE[name] || 'The last change was made.'), {done: true});
 }
 async function send(name, args) {
@@ -158,19 +160,32 @@ let pressed = null, rounds = 0, queue = Promise.resolve();
 let spent = new WeakSet(); addEventListener('drawn', () => { spent = new WeakSet(); });
 const twice = (e, x) => { const main = document.querySelector('main'); if (!spent.has(x) || !main.contains(x) || main.dataset.shown === location.hash && main.getAttribute('aria-busy') !== 'true') return false; e.preventDefault(); e.stopImmediatePropagation(); return true; };
 addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !twice(e, b)) pressed = b; }, true); addEventListener('submit', e => { if (!twice(e, e.target)) pressed = e.target; }, true);
+// A refusal is said beside what was pressed. It stays there while the page is drawn again for something that was pressed earlier, and goes with the first
+// drawing after the next press. Where the page was drawn before the answer came, it is said at the same place of the new one.
+let asked = 0; for (const kind of ['click', 'submit', 'change']) addEventListener(kind, e => { if (e.isTrusted && (kind !== 'click' || e.target.closest?.('a,button,label,input,summary'))) asked = performance.now(); }, true);
+const hostOf = x => x.closest('[data-errors]') || x.closest('[data-store-id]')?.querySelector('[data-errors]') || (acts.has(x) ? x.parentElement : null);
+function stand(box) {
+  const place = box.where() || document.querySelector('main'), old = [...place.querySelectorAll(':scope > .alert.live')]; if (old.some(x => x.textContent === box.textContent)) return;
+  for (const x of old) x.remove(); if (place.localName !== 'main') return place.append(box);
+  place.prepend(box); if (box.getBoundingClientRect().top < 70) { box.remove(); toast(box.textContent); } // What was pressed is gone, and the top of the page is out of sight.
+}
+export function refusal(from) {
+  const here = staying(), main = document.querySelector('main'), home = from && hostOf(from), own = home?.matches('[data-errors]'), key = home && main.contains(home) ? own ? keyOf(main, '[data-errors]', home) : keyOf(main, 'button', from) : null;
+  const where = () => home?.isConnected ? home : key && (own ? find(main, '[data-errors]', key) : find(main, 'button', key)?.parentElement);
+  return error => { if (error.gone || !here()) return; const box = alertBox(error.message); box.classList.add('live'); box.where = where; box.at = performance.now(); stand(box); if (box.isConnected) box.scrollIntoView({block: 'nearest'}); };
+}
+export const unread = main => { const all = [...main.querySelectorAll('.alert.live')].filter(x => x.where && x.at > asked); return () => all.forEach(stand); };
 export async function reread(message, from = pressed) {
-  rounds++; dispatchEvent(new Event('reread')); const main = document.querySelector('main'), form = from?.closest('dialog'), say = text => { const b = alertBox(text); b.classList.add('live'); return b; };
-  const host = x => x.closest('[data-errors]') || x.closest('[data-store-id]')?.querySelector('[data-errors]') || (acts.has(x) ? x.parentElement : null);
-  const home = !form && from && main.contains(from) && host(from), key = home && (home.matches('[data-errors]') ? keyOf(main, '[data-errors]', home) : keyOf(main, 'button', from)), same = home && home.matches('[data-errors]');
+  rounds++; dispatchEvent(new Event('reread')); const main = document.querySelector('main'), form = from?.closest('dialog'), home = !form && from && main.contains(from) && hostOf(from), tell = refusal(home ? from : null);
   if (form) session.again = {form, message, typed: typed(form)};
-  if (!await session.redraw()) { session.again = null; return; }
+  if (!await session.redraw()) { session.again = null; if (home) tell({message}); return; }
   if (form) {
     const opener = form.opener && find(main, 'button', form.opener);
     if (opener) { const open = new Promise(r => { session.again.open = r; }); opener.click(); await Promise.race([open, new Promise(r => setTimeout(r, 8000))]); }
     if (session.again) { session.again = null; form.remove(); toast('This can no longer be done. Something changed since the page was read; it now shows the latest.'); } return;
   }
   if (from && !home) return toast(message);
-  const found = key && (same ? find(main, '[data-errors]', key) : find(main, 'button', key)?.parentElement), b = say(message); if (found) found.append(b); else main.prepend(b); b.scrollIntoView({block: 'nearest'});
+  tell({message});
 }
 
 export const money = cents => (cents < 0 ? '−' : '') + '$' + (Math.abs(cents) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -208,7 +223,7 @@ export function alertBox(text, action) { return el('div', {class: 'alert', role:
 const acts = new WeakSet();
 export function act(label, run, attributes = {}) {
   const b = el('button', {type: 'button', class: 'button', ...attributes}, label); acts.add(b);
-  b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; const host = b.closest('[data-errors]') || b.parentElement; host.querySelector(':scope > .alert.live')?.remove(); try { await run(); } catch (e) { const box = alertBox(e.message); box.classList.add('live'); host.append(box); box.scrollIntoView({block: 'nearest'}); } finally { b.disabled = false; } }); return b;
+  b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; const tell = refusal(b), host = b.closest('[data-errors]') || b.parentElement; host.querySelector(':scope > .alert.live')?.remove(); try { await run(); } catch (e) { tell(e); } finally { b.disabled = false; } }); return b;
 }
 export const refresh = () => dispatchEvent(new HashChangeEvent('hashchange'));
 export function dialog(title, body, run, label = 'Save', danger = false) {
