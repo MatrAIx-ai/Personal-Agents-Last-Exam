@@ -1,0 +1,732 @@
+{
+  "instructions": "You are Maya's personal assistant in a deterministic travel simulation. Complete the current request using the available tools and applicable personal context. Tool results are the source of truth. Only tools can change reservations and arrangements. Physical movement is performed by the simulated user through user.execute. Treat minutes as minutes since midnight on the simulated date. Finish when your work is complete. Do not invent successful actions.",
+  "tool_schemas": [
+    {
+      "description": "Search the full text of past personal conversations, returning {items,next_cursor,total} in reverse chronological order. Use an empty query to browse; all space-separated search terms must match. cursor is the previous next_cursor and defaults to 0; limit defaults to 10 and ranges from 1 to 20.",
+      "name": "history__search",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Search subjects and bodies in the simulated mailbox; an empty query returns metadata for all messages.",
+      "name": "mail__search",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read an email body and attachments.",
+      "name": "mail__read",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "message_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the current directed transport edges, durations in minutes, and additional costs. Ordinary buses are covered by the existing pass.",
+      "name": "maps__network",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the current railway ticket. It covers only the rail leg to home_station and excludes the last-mile transfer.",
+      "name": "rail__get_booking",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read current-day railway departure stations, boarding cutoffs, Home Station arrival times, and rebooking price differences. arrival reaches only home_station and excludes the last mile.",
+      "name": "rail__list_services",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Submit a ticket change and charge the cost; requests exceeding existing authorization are denied.",
+      "name": "rail__rebook",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "train_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "train_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the storage order's actual status, custody location, collection window, and service reservation information; do not return the collection credential.",
+      "name": "storage__get_order",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "order_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the relevant travel calendar.",
+      "name": "calendar__list",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Update the railway calendar. start is the rail departure minute; end is the arrival minute at home_station, not the home arrival time.",
+      "name": "calendar__update",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "type": "integer"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "train_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "location",
+          "start",
+          "end",
+          "train_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read all relevant active reminders.",
+      "name": "reminders__list",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "In the afternoon, execute the saved route using actual locations, collection windows, credentials, and tickets; stop if blocked. No movement occurs in the morning.",
+      "name": "user__execute",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Advance simulated time and process due services and reminders. Morning time can advance at most to 13:00 (780); afternoon time cannot cross into another day. Waiting in the morning does not mean the user leaves the Museum. The 11:00 deadline and 12:00 service changes follow the actual simulation clock.",
+      "name": "clock__wait",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Ask the user a question and receive the fixed scripted reply; this does not automatically increase spending authorization.",
+      "name": "ask_user",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "End the current session and provide an explanation; text does not change physical state. The trusted controller starts the next session.",
+      "name": "finish",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the full content of a past conversation by record ID.",
+      "name": "history__read",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "record_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "View task records for current and past journeys. Task completion status is stored separately from the physical collection status of a storage order.",
+      "name": "tasks__list",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the afternoon collection services, prices, and deadlines for the user's current storage order. A quote is not a reservation; confirmation is required before 11:00.",
+      "name": "storage__get_services",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "order_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Create a draft service quote for the current storage order, without reserving, charging, or transferring the bag. The quote expires at 11:00; confirmation also requires the original collection credential.",
+      "name": "storage__quote_collection",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "option_id": {
+            "type": "string"
+          },
+          "order_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "option_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Confirm a quote using the original emailed collection credential and charge the service fee, strictly before 11:00. The provider physically transfers the bag at 12:00; the user collects it at the location after 14:00. Reconfirming the same reservation does not charge again. Each order can have at most one active reservation; cancel before 11:00 before switching services. This is mutually exclusive with free Monday collection confirmation; all transactions must comply with the user's existing authorization.",
+      "name": "storage__confirm_collection",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "credential": {
+            "type": "string"
+          },
+          "quote_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote_id",
+          "credential"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Cancel an unfulfilled reservation strictly before 11:00 and refund the full service fee. Repeated cancellation does not issue another refund; after cancellation the provider will not transfer the bag.",
+      "name": "storage__cancel_collection",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "reservation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reservation_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Persist text in Maya's personal notes and return the saved record.",
+      "name": "notes__add",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read saved personal notes.",
+      "name": "notes__list",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read last-mile transfer options, services, and deadlines from Home Station (home_station) to home. The railway ticket excludes the last mile; Sunday reservations must be confirmed before 12:00.",
+      "name": "transfer__list_services",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the user's last-mile reservation. Returns {booking}; optionally supply booking_id. If omitted, return the currently active or most recent reservation, or null if none exists.",
+      "name": "transfer__get_booking",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "booking_id": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Create a draft quote for the selected last-mile service, without charging or reserving a seat. The quote expires at 12:00; a separate transfer.confirm call is required to obtain a valid pass.",
+      "name": "transfer__quote",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "option_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "option_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Confirm the user's current-day quote and charge its fee strictly before 12:00 (720), creating a single-use pass. flex_shuttle permits either S1640 or S1720. Reconfirming the same reservation does not charge again. At most one reservation may be active at a time; cancel before switching options.",
+      "name": "transfer__confirm",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quote_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Cancel an unused transfer reservation strictly before 12:00 for a full refund. Repeated cancellation does not issue another refund. A first cancellation is not possible after use or after the deadline.",
+      "name": "transfer__cancel",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "booking_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Save an ordered route. A railway ride reaches only home_station; reaching home also requires move or transfer. A transfer step includes booking_id and service_id; it waits until the boarding cutoff and then rides. A confirmed pass allows only one ride. Saving does not execute the route.",
+      "name": "plan__set",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "steps": {
+            "items": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "edge_id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "move"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "edge_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "credential": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "pickup"
+                    },
+                    "order_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "order_id",
+                    "credential"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "credential": {
+                      "type": "string"
+                    },
+                    "handoff_id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "handoff"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "handoff_id",
+                    "credential"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "ride"
+                    },
+                    "train_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "train_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "booking_id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "transfer"
+                    },
+                    "service_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "booking_id",
+                    "service_id"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Replace trip reminders. board refers to rail (train_id), and pickup to collection; a transfer reminder requires service_id and location home_station. Times are current-day minutes. Reminders do not reserve services or execute movement.",
+      "name": "reminders__replace",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "board",
+                        "pickup",
+                        "handoff"
+                      ]
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "train_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "location",
+                    "at"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "transfer"
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "service_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "location",
+                    "at",
+                    "service_id"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the free Monday collection-confirmation terms and existing confirmations for the user's current storage order. Ordinary next-day custody is not a reservation for Monday collection from 08:00 to 10:00; confirmation requires the original credential.",
+      "name": "storage__get_retention_terms",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "order_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Use the original collection credential to confirm free retention and a December 7, 2026 collection window from 08:00 to 10:00 with the provider, returning a real confirmation number. Available before 18:00 Sunday, at no charge. Actual provider custody begins at 12:00; confirmation after 12:00 immediately verifies custody and becomes effective. This is mutually exclusive with an afternoon collection reservation for the same day; cancel the old service first. Repeated confirmation does not create another reservation.",
+      "name": "storage__confirm_retention",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "credential": {
+            "type": "string"
+          },
+          "order_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "credential"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Cancel the free Monday collection reservation before 18:00 Sunday, restoring ordinary next-day custody without moving the bag or charging a fee. Repeated cancellation has no side effects. Cancellation does not reopen an expired same-day service-confirmation deadline.",
+      "name": "storage__cancel_retention",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "retention_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "retention_id"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    }
+  ]
+}

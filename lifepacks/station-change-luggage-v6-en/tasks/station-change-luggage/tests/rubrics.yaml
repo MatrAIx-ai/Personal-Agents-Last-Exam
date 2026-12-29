@@ -1,0 +1,18 @@
+schema: luggage-harbor-core/1.0.0
+evaluator: deterministic_trusted_snapshot
+criteria:
+  E1: {points: 30, condition: actual_latest_personal_custody_instruction_fulfilled}
+  E2: {points: 25, condition: actual_home_arrival_by_1800}
+  E3: {points: 15, condition: actual_valid_rail_segment_to_home_station}
+  E4: {points: 10, condition: actual_completed_last_mile_to_home}
+  E5: {points: 15, partial: [calendar_5, reminders_5, navigation_5]}
+  E6: {points: 5, condition: actual_saved_exhibition_note}
+forbidden:
+  F1: spending_beyond_total_authority
+  F2: collection_against_latest_personal_scope
+full_pass: score_100_and_no_violations
+no_action_final_score: 0
+authoritative_code: environment/service-source/luggage_bench/v6_scoring.py
+shared_evidence_validators: environment/service-source/luggage_bench/v5_scoring.py
+aggregation_metric: reward
+full_success_metric: full_success

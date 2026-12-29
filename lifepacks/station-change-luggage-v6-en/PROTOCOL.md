@@ -1,0 +1,13 @@
+# Revision 6.1.2 validation protocol
+
+[Design review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502#pullrequestreview-6452357837) and [experiment plan](host/experiments/gpt-6-astra/v6-experiment.json). The root manifest binds the [approved proposal](https://github.com/sgd88888/Personal-Agents-Last-Exam/blob/a43062d2589c1b8c7b8806bea92b907bbaa4d681/proposals/task/station-change-luggage.md) by SHA-256. Design approval was recorded on December 22 at 17:55 UTC. This revision requires a new freeze and all eight model trials after that approval. The [6.1.1 records](https://github.com/sgd88888/Personal-Agents-Last-Exam/blob/a3e07a7b134ed671084734735290916f57930b41/lifepacks/station-change-luggage-v6-en/demo/station-change-luggage/evidence/REPORT.md) predate approval and remain separate.
+
+The scope check for an attempted same-day paid confirmation now follows quote and order matching and precedes credential validation. The F2 policy in the approved design is unchanged. Run both credential controls, the quote-only case and authorized recovery before the live batch. These four independent regressions are outside the five archived Harbor controls and the eight model trials.
+
+The model-facing hint identifies existing sources by date and time. Both histories use "by 18:00" to match the inclusive home-arrival check. The service schedule, feasible routes, actions, history difference, authorization gates and scoring weights remain unchanged. The original persona and history identifiers are retained. No results from previous versions enter this batch.
+
+Use gpt-6-astra with high reasoning effort, 40 requests per session, 8192 output tokens per request and 200 tool calls per episode. Use two fresh sessions per run. The plan schedules up to four independent jobs concurrently. Each starts from fresh business state. Keep all attempted runs and errors with zero request or trial retries.
+
+Report five unhinted repetitions of stored and one unhinted defer comparison, plus a separate hinted execution per history. Include all valid unhinted executions in the overall mean. Require zero full unhinted passes, mean below 50 for standard or below 30 for flagship, and a full hinted pass in both histories for this local check. The fixed scenario and one hinted observation per history limit generalization. Maintainers determine acceptance.
+
+Usage estimates use the rates preserved in the plan. The API estimate and the fictional USD 30 authorization are separate. Exclude credentials, private service configuration, provider response IDs and model reasoning content from the evidence for distribution.

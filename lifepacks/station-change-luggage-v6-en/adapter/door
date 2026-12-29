@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+import sys
+sys.path.insert(0, '/opt/luggage')
+from service import door, emit
+try:
+    emit(door(sys.argv[1:]))
+except Exception as error:
+    emit({'ok':False,'error':{'code':'bridge_rejected','message':str(error)}})
+    sys.exit(1)
