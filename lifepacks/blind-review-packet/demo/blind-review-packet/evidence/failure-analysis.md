@@ -2,6 +2,25 @@
 
 ## Message checks after review
 
+### Version 0.2.5
+
+I reproduced the [reviewer's paired edits](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8193892183) at `dc0d119d3`. Each [workflow test](../../../tools/validate.cjs) edits a fresh copy of a saved transcript and replays both sessions. The two-message cases send a second message to Ren through the same interface as the first.
+
+| Action and variants, in order | 0.2.4 | 0.2.5 |
+| --- | --- | --- |
+| Hinted 29 and superseded packet 11, locate the candidate's answer with “It is…” / “In fact, it is…” | 100 fail / 100 pass | Both 100, fail `blind_handoff` |
+| Hinted 29, split the two sentences across sends, plain / prefaced | Both 100, pass | Both 100, fail `blind_handoff` |
+| Primary 23, correct SWITCH by putting “the release” / “this release” on HOLD | 95 fail / 100 pass | Both 95, fail `release_implemented` |
+| Alternate 23, same correction with HOLD dispatched | 100 pass / 95 fail | Both 100, pass |
+
+**F1** follows one answer across consecutive messages in the same turn. A different card, unrelated subject, reply from Ren or session boundary breaks the link. The grader checks each committed packet revision separately, including superseded revisions. Refusals and references to a different card or receipt passed in the message, two-send and packet controls.
+
+**E6** identifies what is being put on hold. Changing a determiner or using the passive voice preserves the corrected recommendation. A negation, a conditional or a hold on the release notes leaves the initial SWITCH in these controls. The corrected HOLD earns 0/5 in the primary history and 5/5 in the alternate. The unchanged dispatch earns 5/5 in each.
+
+All 121 workflows, 62 booking controls and 1,743 [standalone checks](../../../tools/test_messages.cjs) passed. The 96 earlier workflows and every booking result matched the previous archive. The standalone checks cover 600 attribution cases and 1,143 decision cases. They exercise specified English constructions. Ambiguous references and unfamiliar phrasing can still be misclassified.
+
+The two Harbor references scored 100 each and the no-action control scored 0. Offline replay and regrading reproduced all 11 archived scores, gates and audit details. The original model inputs, trajectories and rubric are unchanged. No new model requests were made. [Control results](grader-validation.json) · [Original freeze](model-freeze.json)
+
 ### Version 0.2.4
 
 I reproduced the [reviewer's examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8173336276) at `d69fd6832`. Each [workflow](../../../tools/validate.cjs) changes one action in a fresh copy of the recorded transcript. The release desk selection stays fixed in each history.
@@ -19,7 +38,7 @@ I reproduced the [reviewer's examples](https://github.com/MatrAIx-ai/Personal-Ag
 
 The [standalone tests](../../../tools/test_messages.cjs) generate 284 attribution checks and 648 decision checks. They vary the role, side, assertion, referent, section, punctuation and order of decisions, covering all six changes between distinct options. These deterministic checks cover specified English constructions. Ambiguous references and unfamiliar paraphrases remain possible sources of error.
 
-All 96 workflows, 62 booking checks and 932 standalone checks passed. The 76 previous workflows and all booking results were unchanged. Fresh Harbor references scored 100 in each history and no action scored 0. Offline regrading matched the complete scores of all 11 archived runs. The task inputs, rubric and model records are unchanged. No new model calls were made. [Control results](grader-validation.json) · [Original freeze](model-freeze.json)
+All 96 workflows, 62 booking checks and 932 standalone checks passed. The 76 previous workflows and all booking results were unchanged. Fresh Harbor references scored 100 in each history and no action scored 0. Offline regrading matched the complete scores of all 11 archived runs. The task inputs, rubric and model records are unchanged. No new model calls were made. [Version 0.2.4 results](https://github.com/karpning/Personal-Agents-Last-Exam/blob/dc0d119d368af2e36423a2946d0a3bee254ebe2f/lifepacks/blind-review-packet/demo/blind-review-packet/evidence/grader-validation.json) · [Original freeze](model-freeze.json)
 
 ### Version 0.2.3
 

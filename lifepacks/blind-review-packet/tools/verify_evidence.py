@@ -197,11 +197,11 @@ def main(controls):
         cases = json.load(stream)
     if controls:
         assert cases == read(controls), "Freshly executed offline controls differ"
-    assert len(cases["replays"]) == validation["workflow_count"] == 96
+    assert len(cases["replays"]) == validation["workflow_count"] == 121
     assert len(cases["booking_controls"]) == validation["booking_checks"] == 62
     messages = json.loads(subprocess.check_output(["node", str(HERE / "test_messages.cjs")], text=True))
     assert messages == cases["message_checks"] == validation["message_checks"]
-    assert sum(messages.values()) == 932
+    assert sum(messages.values()) == 1743
     assert validation["workflows"] == {
         name: {"points": row["points"], "full_pass": row["full_pass"],
                "failed_gates": [key for key, passed in row["gates"].items() if not passed]}
@@ -210,7 +210,7 @@ def main(controls):
     print(f"Verified {len(runs)} Harbor trials, both GPT conditions, both reference histories, "
           f"{coverage['distinct_local_dates']} local history dates and the offline control record.")
     if "unhinted_batch" in index:
-        print(f"The {index['selected_unhinted_count']} fresh unhinted trials averaged "
+        print(f"The {index['selected_unhinted_count']} selected unhinted trials averaged "
               f"{index['unhinted_mean']:g}/100 with {index['unhinted_full_passes']} full passes.")
 
 

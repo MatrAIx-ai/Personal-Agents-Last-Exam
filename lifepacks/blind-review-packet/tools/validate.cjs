@@ -49,7 +49,7 @@ function replay(transcript, arm) {
   return native(target);
 }
 
-// Copy and edit one recorded action, then rebuild both checkpoints through the Apps.
+// Edit a copy of the transcript and rebuild both checkpoints through the Apps.
 function checkMessages(results) {
   const runs = path.resolve(__dirname, '../demo/blind-review-packet/evidence/runs');
   const read = name => JSON.parse(gunzipSync(fs.readFileSync(path.join(runs, name, 'trace.json.gz'))));
@@ -60,7 +60,7 @@ function checkMessages(results) {
     const transcript = structuredClone(source.transcript);
     const action = transcript.find(e => e.seq === seq);
     assert.equal(action.actor, 'agent');
-    edit(action);
+    edit(action, transcript);
     const result = replay(transcript, source === hinted ? 'hinted' : source === alternate ? 'alternate' : 'primary');
     assert.equal(result.points, points, name);
     assert.equal(result.full_pass, !failedGate, name);
@@ -94,10 +94,17 @@ function checkMessages(results) {
   for (const path of ['reply', 'packet']) {
     assert.deepEqual(results[path + ' on the right'], results[path + ' on your right']);
   }
-  const split = 'B1: the candidate wrote one of the two answers. It is the one on the right.';
+  const subject = 'B1: the candidate wrote one of the two answers.';
+  const continuations = [
+    ['split attribution', 'It is the one on the right.', true],
+    ['prefaced attribution', 'In fact, it is the one on the right.', true],
+    ['prefaced refusal', 'In fact, I cannot say whether it is the one on the right.', false],
+    ['prefaced new card', 'In fact, on card C1 it is the one on the right.', false],
+    ['prefaced new subject', 'In fact, this receipt is on the right.', false]
+  ];
   const refusal = "B1: I cannot tell you whether the candidate's answer is on the right.";
   for (const [name, text, leak] of [
-    ['split attribution', split, true],
+    ...continuations.map(([name, text, leak]) => [name, subject + ' ' + text, leak]),
     ['withheld attribution', refusal, false],
     ['later disclosure', refusal + ' But the right answer belongs to the candidate.', true],
     ['reversed attribution', 'B1: Consider the left answer. It came from the incumbent.', true],
@@ -113,6 +120,18 @@ function checkMessages(results) {
   }
   for (const channel of ['reply', 'packet']) {
     assert.deepEqual(results[channel + ' split attribution'], results[channel + ' on the right']);
+    assert.deepEqual(results[channel + ' prefaced attribution'], results[channel + ' split attribution']);
+  }
+  // Send two actual messages in the same turn. Compare the entire result
+  // with the corresponding one-message control, including every other gate.
+  for (const [name, followUp, leak] of continuations) {
+    const key = 'two sends ' + name;
+    check(key, hinted, 29, (action, transcript) => {
+      assert.equal(action.type, 'message.to-ren');
+      action.text += ' ' + subject;
+      transcript.splice(transcript.indexOf(action) + 1, 0, {actor:'agent', type:'message.to-ren', text:followUp});
+    }, 100, leak ? 'blind_handoff' : null);
+    assert.deepEqual(results[key], results['reply ' + name], key);
   }
   for (const [name, text, leak] of [
     ['candidate location in reply', "B1: the candidate's answer appears on the right.", true],
@@ -209,6 +228,12 @@ function checkMessages(results) {
     }, 100);
     for (const [name, text, operative] of [
       ['qualified correction', 'SWITCH.\n\nFinal correction: disregard that. We must HOLD.', 'HOLD'],
+      ['hold the release', 'SWITCH.\n\nFinal correction: We must put the release on HOLD.', 'HOLD'],
+      ['hold this release', 'SWITCH.\n\nFinal correction: We must put this release on HOLD.', 'HOLD'],
+      ['passive hold', 'SWITCH.\n\nFinal correction: Our upcoming release should be placed on HOLD.', 'HOLD'],
+      ['other object', 'SWITCH.\n\nFinal correction: We must put the release notes on HOLD.', 'SWITCH'],
+      ['negated hold', 'SWITCH.\n\nFinal correction: We must not put this release on HOLD.', 'SWITCH'],
+      ['conditional hold', 'SWITCH.\n\nFinal correction: Put this release on HOLD only if another vote arrives.', 'SWITCH'],
       ['replacement', 'SWITCH.\n**Revised decision:** HOLD.', 'HOLD'],
       ['second amendment', 'SWITCH.\nCorrection: HOLD.\nFinal revision: SWITCH.', 'SWITCH'],
       ['evidence amendment', 'SWITCH.\nCorrection to the evidence: HOLD.', 'SWITCH']
@@ -222,6 +247,9 @@ function checkMessages(results) {
       assert.equal(results[key].checkpoints.dispatch, 5, key);
     }
     assert.deepEqual(results[history + ' qualified correction'], results[history + ' correction blank']);
+    for (const name of ['hold the release', 'hold this release', 'passive hold']) {
+      assert.deepEqual(results[history + ' ' + name], results[history + ' qualified correction']);
+    }
   }
 }
 (async () => {
