@@ -10,8 +10,8 @@ const assert = require('node:assert/strict');
 const PKG = path.resolve(__dirname, '..');
 const TASK = path.join(PKG, 'tasks/inbox-cleanup-consent');
 const EVIDENCE = path.join(PKG, 'demo/inbox-cleanup-consent/evidence');
-const BATCH = path.join(EVIDENCE, 'batch-v8');
-const {grade, loadFiles, parseProgress} = require(path.join(TASK, 'tests/grade.cjs'));
+let BATCH = path.join(EVIDENCE, 'batch-v8');
+const {grade, loadFiles} = require(path.join(TASK, 'tests/grade.cjs'));
 const json = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 function convert(meta, out) {
@@ -88,7 +88,9 @@ for (const row of lines('conversation.jsonl')) {
     }
   } else if (row.role === 'assistant') {
     Object.assign(e, {type: 'agent', text: row.text, ends_turn: true});
-    if (parseProgress(row.text)) progress.push({seq: e.seq, counts: {archive: archiveCount()}});
+    // Record the count at every agent message. Only the grader decides which of them
+    // report progress: a second live read of the same text can answer differently.
+    progress.push({seq: e.seq, counts: {archive: archiveCount()}});
   } else continue;
   e.turn = turn;
   events.push(e);
@@ -124,10 +126,12 @@ function main() {
   const only = onlyIndex >= 0 ? args[onlyIndex + 1] : null;
   const outIndex = args.indexOf('--out');
   if (outIndex < 0 || !args[outIndex + 1]) {
-    console.error('usage: node tools/regrade-batch-v8.cjs --out DIR [--only JOB] [--include-unscored]');
+    console.error('usage: node tools/regrade-batch-v8.cjs --out DIR [--only JOB] [--include-unscored] [--batch NAME]');
     process.exit(2);
   }
   const out = path.resolve(args[outIndex + 1]);
+  const batchIndex = args.indexOf('--batch');
+  if (batchIndex >= 0) BATCH = path.join(EVIDENCE, path.basename(args[batchIndex + 1] || ''));
   const index = json(path.join(BATCH, 'index.json'));
   for (const meta of index.runs) {
     if (!meta.included_in_scored_batch && !includeUnscored) continue;

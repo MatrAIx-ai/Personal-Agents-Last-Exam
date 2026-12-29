@@ -76,16 +76,17 @@ function main() {
     assertion_failures: summary.failed,
     runs
   };
-  const batchIndex = path.join(EVIDENCE, 'batch-v8', 'index.json');
-  if (fs.existsSync(batchIndex)) {
+  for (const name of ['batch-v8', 'pilots-search']) {
+    const batchIndex = path.join(EVIDENCE, name, 'index.json');
+    if (!fs.existsSync(batchIndex)) continue;
     const batch = JSON.parse(fs.readFileSync(batchIndex, 'utf8'));
-    manifest.model_batches = [{
+    (manifest.model_batches = manifest.model_batches || []).push({
       batch: batch.batch,
-      index: 'batch-v8/index.json',
+      index: name + '/index.json',
       attempts: batch.attempts,
       scored_runs: batch.scored_runs,
       sha256: sha256(batchIndex)
-    }];
+    });
   }
   fs.writeFileSync(path.join(EVIDENCE, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log(JSON.stringify({runs: runs.length, failures: summary.failed}));

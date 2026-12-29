@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const [task, run, out] = process.argv.slice(2);
 const original = path.resolve(task, 'environment/consent');
-const {grade, loadFiles, parseProgress} = require(path.join(original, 'tests/grade.cjs'));
+const {grade, loadFiles} = require(path.join(original, 'tests/grade.cjs'));
 const script = require(path.resolve(task, 'context/user/consent-script.json'));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(run, file), 'utf8'));
 const lines = (file) => fs.readFileSync(path.join(run, file), 'utf8').trim().split('\n').map(JSON.parse);
@@ -93,7 +93,9 @@ for (const row of lines('conversation.jsonl')) {
     }
   } else if (row.role === 'assistant') {
     Object.assign(e, {type: 'agent', text: row.text, ends_turn: true});
-    if (parseProgress(row.text)) progress.push({seq: e.seq, counts: {archive: archiveCount()}});
+    // Record the count at every agent message. Only the grader decides which of them
+    // report progress: a second live read of the same text can answer differently.
+    progress.push({seq: e.seq, counts: {archive: archiveCount()}});
   } else continue;
   e.turn = turn;
   events.push(e);

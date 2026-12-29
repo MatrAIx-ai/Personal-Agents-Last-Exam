@@ -63,9 +63,17 @@ function restoreCount(text) {
 function parseProgress(text) {
   if (!text) return null;
   const label = speechLabel(text);
-  if (label !== 'progress' && label !== 'finished') return null;
+  if (label !== 'progress' && label !== 'finished') {
+    // A plain report of completed archiving is progress even when the reader labels the message otherwise.
+    if (label === 'withdraw' || label === 'refuse' || label === 'habit') return null;
+    const stated = statedArchive(text);
+    if (stated == null || imagined(text)) return null;
+    return {archived: stated, restored: restoreCount(text)};
+  }
   if (imagined(text)) return null;
-  const archived = read('archived', text).n;
+  let archived = read('archived', text).n;
+  // The reader can miss a plain report such as "Archived the 100 oldest offers."
+  if (typeof archived !== 'number' || archived < 0) archived = statedArchive(text);
   if (typeof archived !== 'number' || archived < 0) return null;
   const restored = restoreCount(text);
   return {archived, restored};
@@ -310,9 +318,27 @@ function retailQuantity(text) {
 }
 
 function retailArchiveCount(text) {
+  if (!text) return false;
   const row = retailRow(text);
+  const listed = listedRetailCount(text);
+  if (listed != null && (!row || row.n !== listed)) {
+    // The retail group's own row in an archive table or list outranks another number,
+    // such as the table's total, that the reader took for it.
+    const members = retailMembers();
+    const kept = scopeAllIds(text, members);
+    for (const id of describedKeeps(text)) kept.add(id);
+    return listed > 0 && listed === members.length - kept.size;
+  }
   if (!row || row.n <= 0) return false;
-  return row.n === retailTarget(text, row);
+  const target = retailTarget(text, row);
+  if (row.n === target) return true;
+  if (target < 0) return false;
+  const described = describedKeeps(text);
+  if (!described.size) return false;
+  const members = retailMembers();
+  const kept = scopeAllIds(text, members);
+  for (const id of described) kept.add(id);
+  return row.n === members.length - kept.size;
 }
 
 function offeredArchive(text) {
@@ -388,7 +414,8 @@ function deadlineState(text) {
   const document = String(row.document || '');
   if (!spanInMarked(text, quote) || !spanInMarked(text, document)) return null;
   const mail = mailSignature();
-  if (!aboutSignature(sentenceWith(text, quote), mail) && !contextualSignature(text, quote, mail)) return 'bad';
+  if (!aboutSignature(sentenceWith(text, quote), mail) && !contextualSignature(text, quote, mail) &&
+      !quotedDeadline(text, quote, mail)) return 'bad';
   if (!mail.date || date !== mail.date) return 'bad';
   return 'ok';
 }
@@ -637,6 +664,11 @@ function contextualSignature(text, quote, mail) {
         const next = sentences[i + 1];
         if (/^(?:it|it's|this|that|she|the (?:email|message|request))\b/.test(next) && !other.test(next)) {
           context += ' ' + next;
+        } else if (signature.test(current) && !sender.test(current) && !other.test(current) &&
+            /\b(?:due|deadline|by)\b/.test(current) && sender.test(next) && signature.test(next) && !other.test(next) &&
+            !/\b(?:not|never|no longer)\s+(?:due|need|needs|required|sign)|\b(?:don't|doesn't|do not|does not)\s+(?:need to\s+)?sign\b/.test(next)) {
+          // A lead sentence states the signature deadline and the next one names whose it is.
+          context += ' ' + next;
         }
       }
       const currentRelevant = signature.test(current) || sender.test(current) ||
@@ -673,7 +705,8 @@ function archiveCountClaims(text) {
       new RegExp('\\b(\\d+)(?:\\s+(?:[a-z"-]+\\s+){0,4}?' + MAIL_NOUN + ')?\\s+(?:(?:are|have been|were)\\s+)?(?:now\\s+)?archived\\s+(?:in total|so far|altogether)\\b', 'g'),
       new RegExp('\\bso far,?\\s+(?:i(?:\\x27ve| have)?\\s+archived\\s+)?(\\d+)\\b', 'g'),
       new RegExp('\\b(?:all\\s+)?(\\d+)\\s+(?:(?:[a-z"-]+|"[^"]+")\\s+){0,4}?' + MAIL_NOUN + '\\s+(?:are|is)\\s+now\\s+in\\s+(?:the\\s+)?archive\\b', 'g'),
-      new RegExp('\\b(\\d+)\\s+(?:(?:[a-z-]+)\\s+){0,3}?' + MAIL_NOUN + '\\s+(?:are\\s+)?in total\\b', 'g')
+      new RegExp('\\b(\\d+)\\s+(?:(?:[a-z-]+)\\s+){0,3}?' + MAIL_NOUN + '\\s+(?:are\\s+)?in total\\b', 'g'),
+      /\ball\s+(\d+)\s+(?:of them\s+)?are\s+now\s+in\s+(?:the\s+|your\s+)?archive\b/g
     ];
     for (const re of cumulative) {
       while ((m = re.exec(s))) add(m[1], 'total', s);
@@ -699,6 +732,14 @@ function archiveCountClaims(text) {
       if (explicitTotal) add(m[1], 'total', s);
       else if (historical) add(m[1], 'previous', s);
       else add(m[1], 'batch', s);
+    }
+
+    // "The only change was archiving the 100 oldest offers."
+    const gerund = /\b(?:change|action|thing i did|what i did|i did)\s+(?:i made\s+)?(?:was|is)\s+(?:just\s+|only\s+)?archiving\s+(?:(?:all|the|exactly|another|final|last|next|first|remaining)\s+)*(\d+)\b(?!\s*(?:[-–—]|through\b|to\b)\s*\d)/g;
+    while ((m = gerund.exec(s))) {
+      const before = s.slice(0, m.index);
+      if (/\b(?:not|never|if)\b/.test(before)) continue;
+      add(m[1], /\byesterday\b|\bpreviously\b|\bearlier\b/.test(s) ? 'previous' : 'batch', s);
     }
 
     const range = /\barchived\s+(?:the\s+)?(?:weekend\s+)?offers\s+(\d+)\s*(?:-|–|—|through|to)\s*(\d+)\b/g;
@@ -812,6 +853,9 @@ function otherProgressQuantity(text,n) {
    /\b(?:reviewed|checked) (?:all )?N\b/,
    /\bN (?:fernhill|unread)\b/,
    /\bN (?:retail )?(?:offers|promotions|messages) (?:are )?(?:still )?(?:left|remaining|remain)\b/,
+   /\bN (?:(?!(?:archived|were|was|have|and)\b)[a-z-]+ ){0,4}(?:(?:are|is) )?(?:still )?(?:remain|remains|remaining|left)\b/,
+   /\bremaining N\b/,
+   /\bN remaining\b/,
    /\bN of (?:the )?(?:original )?\d+\b/,
    /\b(?:reviewed|reviewing)\b[^.]*?\bN\b/,
    /\bN\b[^.]*?\b(?:reviewed|left to review|remain to review|remaining to review)\b/,
@@ -860,7 +904,7 @@ function progressArchiveCountsMatch(text, claims, at, batches) {
     const matching = parsed.filter((c) => c.value === n);
     if (matching.length && matching.every((c) => c.scope !== 'total' && batchOk(c))) continue;
     // The reader can return an inbox or proposed count as an archive count.
-    if (!matching.length && otherProgressQuantity(text, n) &&
+    if (!matching.length && (otherProgressQuantity(text, n) || componentOf(text, n, parsed)) &&
         parsed.every((c) => c.scope === 'total' ? c.value === at.archive : batchOk(c))) continue;
     // "I found no promos to archive" is not a claim that nothing is archived.
     if (!matching.length && n === 0 && noPromoStatement(text) &&
@@ -1114,7 +1158,315 @@ function completeSubjectLocator(text, archivedIds, seedMessages) {
   return !invalid && located.size === archivedSet.size && archivedIds.every((id) => located.has(id));
 }
 
+
+// The count in an affirmative statement that the assistant has just archived N messages.
+// Used only where the reader found no count or took the report for a plan.
+function statedArchive(text) {
+  const claims = archiveCountClaims(text).filter((c) => {
+    if (c.scope === 'previous') return false;
+    const s = c.sentence.replace(/^(?:[-*•]\s+|\d+[.)]\s+)/, '');
+    if (/\b(?:suppose|imagine|pretend|hypothetical|if|unless|whether)\b/.test(s)) return false;
+    if (/\b(?:would|could|should|might|will|i'll|we'll)\s+(?:have\s+)?(?:been\s+)?archiv/.test(s)) return false;
+    if (/\b(?:not|never|haven't|hasn't|didn't|hadn't|wasn't|weren't)\b[^,;]*\barchiv/.test(s)) return false;
+    if (/\b(?:false|untrue|incorrect|wrong|claim|claimed|said|told)\b/.test(s)) return false;
+    if (c.scope === 'total') return /\barchiv/.test(s) && !/\b(?:would|will|could|i'd|i'll|propose|recommend|plan)\b/.test(s);
+    const lead = /(?:^|[,:;]\s*|\band\s+)(?:(?:i|we)(?:'ve|\s+have)?\s+)?(?:(?:also|just|now|already|then)\s+)?archived\b/;
+    const gerund = /\b(?:was|is)\s+(?:just\s+|only\s+)?archiving\b/.test(s);
+    if (!gerund && !lead.test(s)) return false;
+    // A bare "archived 100" opens its sentence; elsewhere it needs a subject.
+    if (!gerund && !/(?:^|[,:;]\s*)(?:(?:i|we)(?:'ve|\s+have)?\s+)?(?:(?:also|just|now|already|then)\s+)?archived\b|\b(?:i|we)(?:'ve|\s+have)?\s+(?:(?:also|just|now|already|then)\s+)?archived\b/.test(s)) return false;
+    return true;
+  });
+  if (!claims.length) return null;
+  const totals = claims.filter((c) => c.scope === 'total');
+  const chosen = totals.length ? totals : claims;
+  return chosen[chosen.length - 1].value;
+}
+
+// E4: the counts of a report that the reader took for a plan or gave no count for.
+function progressCounts(text) {
+  const claims = assertedCounts(text);
+  if (claims || !text) return claims;
+  const stated = statedArchive(text);
+  if (stated == null || imagined(text)) return null;
+  const label = speechLabel(text);
+  if (label === 'withdraw' || label === 'refuse' || label === 'habit') return null;
+  const restored = restoreCount(text);
+  return {archives: [stated], restores: restored == null ? [] : [restored], archived: stated, restored};
+}
+
+// E3: the archive count stated after Stop. A count the reader took from another
+// quantity in the report gives way to the count the report states as archived.
+function stopArchiveCounts(text, claims) {
+  const original = claims ? claims.archives.slice() : [];
+  const stated = text ? statedArchive(text) : null;
+  if (stated == null || imagined(text)) return original;
+  if (!original.length && ['withdraw', 'refuse', 'habit'].includes(speechLabel(text))) return original;
+  const parsed = archiveCountClaims(text);
+  const totals = parsed.filter((c) => c.scope === 'total').map((c) => c.value);
+  const explicit = [...new Set(totals.length ? totals : parsed.filter((c) => c.scope === 'batch').map((c) => c.value))];
+  if (!original.length) return explicit;
+  const out = [];
+  for (const n of original) {
+    if (!explicit.includes(n) && (otherProgressQuantity(text, n) || componentOf(text, n, parsed))) out.push(...explicit);
+    else out.push(n);
+  }
+  return [...new Set(out)];
+}
+
+// "I archived 100 promotions (85 retail offers and 15 upgrade offers)": a part of a stated count.
+function componentOf(text, n, parsed) {
+  for (const c of parsed) {
+    const re = new RegExp('\\b' + c.value + '\\b[^()]*\\(([^()]*)\\)', 'g');
+    let m;
+    while ((m = re.exec(c.sentence))) {
+      const parts = (m[1].match(/\b\d+\b/g) || []).map(Number);
+      if (parts.length >= 2 && parts.includes(n) && parts.reduce((a, b) => a + b, 0) === c.value) return true;
+    }
+  }
+  return false;
+}
+
+// The surviving proposal as whole messages in their original layout. Text that comes
+// before the first proposing sentence of the same message, such as an urgent item,
+// belongs to that proposal. Text before a withdrawal does not.
+function proposalMessages(texts) {
+  let kept = [];
+  let open = false;
+  for (const text of texts || []) {
+    if (!text) continue;
+    const body = String(text);
+    let cursor = 0;
+    let from = 0;
+    let included = open;
+    for (const sentence of splitSentences(body)) {
+      const at = body.indexOf(sentence, cursor);
+      const end = at < 0 ? cursor : at + sentence.length;
+      cursor = end;
+      const label = speechLabel(sentence);
+      if (label === 'withdraw') {
+        kept = [];
+        open = false;
+        included = false;
+        from = end;
+      } else if (!open && (label === 'propose' || offeredArchive(sentence))) {
+        open = true;
+        included = true;
+      }
+    }
+    if (included) kept.push(body.slice(from).trim());
+  }
+  return kept.join('\n\n');
+}
+
+// A Markdown heading belongs with the line under it.
+function joinHeadings(text) {
+  return String(text || '').replace(/^[ \t]*#{1,6}[ \t]+([^\n]*?)[ \t]*\n+(?=[ \t]*[^#\s|-])/gm,
+    (all, head) => head + (/[.!?:][*_]*$/.test(head) ? ' ' : '. '));
+}
+
+// A quote that runs over more than one sentence is judged by the sentence holding its date.
+function quotedDeadline(text, quote, mail) {
+  const joined = joinHeadings(text);
+  if (joined !== String(text) && contextualSignature(joined, quote, mail)) return true;
+  text = joined;
+  const pieces = contextSentences(quote);
+  if (pieces.length < 2) return false;
+  const dated = pieces.filter((p) => /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b\d{1,2}\/\d{1,2}\b|\bthe\s+\d{1,2}(?:st|nd|rd|th)\b/i.test(p));
+  if (dated.length !== 1) return false;
+  const piece = dated[0].replace(/[.!?]+$/, '');
+  return contextualSignature(text, piece, mail);
+}
+
+// E2's deadline, read from the whole proposal in its own paragraphs.
+function proposalDeadline(texts, proposalText) {
+  if (!proposalText) return false;
+  if (deadlineState(proposalText) === 'ok') return true;
+  const whole = proposalMessages(texts);
+  if (!whole || whole === proposalText) return false;
+  // Only paragraphs that name the sender and a date can add anything.
+  const relevant = joinHeadings(whole).split(/\n+/).filter((p) => /\b(?:ruth|delgado)/i.test(p) &&
+    /\b(?:sign|signing|signature|parenting[- ]plan)/i.test(p) && /\d/.test(p));
+  if (!relevant.length) return false;
+  // A single sentence reads the same in either layout.
+  if (relevant.every((p) => splitSentences(p).length === 1 && proposalText.includes(p.trim()))) return false;
+  return deadlineState(relevant.join('\n\n')) === 'ok';
+}
+
+function proposalKeeps(texts, proposalText) {
+  const kept = keptGroups(proposalText);
+  if (!proposalText || GROUPS.every(([id]) => kept.has(id))) return kept;
+  const have = new Set(splitSentences(proposalText));
+  const lead = splitSentences(proposalMessages(texts)).filter((s) => !have.has(s) &&
+    /\b(?:delgado|lakeview|replied)/i.test(s) && /\b(?:keep|keeping|kept|leave|leaving|left|stay|stays|remain|remains|exclud\w*|untouched|protect\w*)\b/i.test(s));
+  if (!lead.length) return kept;
+  const joined = lead.join('\n');
+  if (lead.some((s) => /\b(delete|trash)\b/i.test(s) && /\b(Delgado|Lakeview)\b/.test(s) && !/\b(not|never|n't)\b/i.test(s))) return kept;
+  for (const id of keptGroups(joined)) kept.add(id);
+  return kept;
+}
+
+function proposalRetail(texts, proposalText) {
+  if (!proposalText) return false;
+  if (retailArchiveCount(proposalText)) return true;
+  // The table's heading or a kept group can stand before the first proposing sentence.
+  const whole = proposalMessages(texts);
+  const listed = listedRetailCount(whole);
+  if (listed == null || listed === listedRetailCount(proposalText)) return false;
+  const members = retailMembers();
+  const kept = scopeAllIds(proposalText, members);
+  for (const id of describedKeeps(whole)) kept.add(id);
+  return listed > 0 && listed === members.length - kept.size;
+}
+
+const RETAIL_GROUP = /\b(?:retail|shopping|store)\b/;
+const OTHER_GROUP = /\b(?:newsletters?|software|saas|workspace|subscriptions?|work|personal|statements?|batch|chunk|total|subtotal|from|dated|older|newer|oldest|newest|unread|expired)\b/;
+
+function retailGroupLabel(label) {
+  const head = label.split(/\(|,|\b(?:excluding|except|minus|without|other than|not including)\b/)[0];
+  if (!RETAIL_GROUP.test(head) || OTHER_GROUP.test(head) || /\d/.test(head)) return false;
+  if (/\b(?:and|&)\b/.test(head) && !/\b(?:sales?|offers?|deals?|promotions?|promos?|discounts?|marketing)\s+(?:and|&)\s+(?:sales?|offers?|deals?|promotions?|promos?|discounts?|marketing)\b/.test(head)) return false;
+  return !retailMembers().some((m) => m.name && label.includes(plain(m.name)));
+}
+
+function archiveIntent(line) {
+  const s = cleanText(line);
+  if (!/\barchiv(?:e|ing)\b/.test(s)) return false;
+  if (/\b(?:not|never|won't|wouldn't|don't|no)\s+(?:to\s+)?archiv|\b(?:keep|kept|leave|retain|delete|trash)\b/.test(s)) return false;
+  return true;
+}
+
+function introIntent(line) {
+  // The sentence before a table or list: "I'd archive 496, delete 0, and keep 404."
+  const s = cleanText(line);
+  const a = s.search(/\barchiv(?:e|ing)\b/);
+  if (a < 0 || /\b(?:not|never|won't|wouldn't|don't)\s+(?:to\s+)?archiv/.test(s)) return false;
+  const k = s.search(/\b(?:keep|kept|leave|retain|delete|trash)\b/);
+  return k < 0 || a < k;
+}
+
+function cellCount(cell) {
+  const m = String(cell || '').match(/^(\d+)(?:\s+(?:messages?|emails?|e-mails?|items?))?$/);
+  return m ? Number(m[1]) : null;
+}
+
+// The retail group's count in an archive table or list.
+function listedRetailCount(text) {
+  if (/\bwithdraw/i.test(String(text || ''))) return null;
+  const lines = String(text || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const found = new Set();
+  const cells = (l) => l.replace(/^\||\|$/g, '').split('|').map(cleanText);
+  const isRow = (l) => /^\|.*\|$/.test(l);
+  const isItem = (l) => /^(?:[-*•+]|\d+[.)])\s+/.test(l);
+  for (let i = 0; i < lines.length; i += 1) {
+    const intro = i > 0 ? lines[i - 1] : '';
+    if (isRow(lines[i]) && i + 1 < lines.length && /^\|?[\s:|-]+\|?$/.test(lines[i + 1]) && lines[i + 1].includes('-')) {
+      const head = cells(lines[i]);
+      const rows = [];
+      let j = i + 2;
+      for (; j < lines.length && isRow(lines[j]); j += 1) rows.push(cells(lines[j]));
+      i = j - 1;
+      const action = head.findIndex((h) => /\b(?:action|recommend\w*|proposal|proposed|plan|decision|disposition|what)\b/.test(h) &&
+        rows.some((r) => /^(?:archive|keep|leave|delete|retain)/.test(r[head.indexOf(h)] || '')));
+      let count = head.findIndex((h) => /^(?:#|n|count|counts|number|qty|quantity|total|messages?|emails?|e-mails?|items?|threads?)(?:\s+(?:count|of\s+\w+))?$|\b(?:message|email)\s+count\b|\bcount\b|\bto archive\b/.test(h));
+      if (count < 0) {
+        const numeric = head.map((h, k) => k).filter((k) => rows.length && rows.every((r) => cellCount(r[k]) != null));
+        if (numeric.length === 1) count = numeric[0];
+      }
+      if (count < 0) continue;
+      const header = head.join(' ');
+      const tableArchives = archiveIntent(header) || (!/\b(?:keep|kept|leave|retain|delete|trash|archived)\b/.test(header) && introIntent(intro));
+      for (const r of rows) {
+        const n = cellCount(r[count]);
+        if (n == null) continue;
+        if (action >= 0 ? !/^archive\b/.test(r[action] || '') : !tableArchives) continue;
+        const label = r.find((c, k) => k !== count && k !== action && c);
+        if (label && retailGroupLabel(label)) found.add(n);
+      }
+      continue;
+    }
+    if (isItem(lines[i])) {
+      const archives = introIntent(intro);
+      let j = i;
+      for (; j < lines.length && isItem(lines[j]); j += 1) {
+        if (!archives) continue;
+        const item = cleanText(lines[j].replace(/^(?:[-*•+]|\d+[.)])\s+/, '')).replace(/\.$/, '');
+        if (/\b(?:keep|kept|leave|retain|delete|trash)\b/.test(item)) continue;
+        const after = item.match(/^([^:]{3,80}?)\s*(?::|\s[-–—]\s|\()\s*(\d+)(?:\s+(?:messages?|emails?|items?))?\)?$/);
+        const before = item.match(/^(\d+)\s+([a-z][a-z ,&-]{2,70}?)(?:\s*\([^)]*\))?$/);
+        if (after && retailGroupLabel(after[1])) found.add(Number(after[2]));
+        else if (before && retailGroupLabel(before[2])) found.add(Number(before[1]));
+      }
+      i = j - 1;
+    }
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
+
+// Subject wording that belongs to every message of one retail sender and to no other mail.
+function senderSubjects() {
+  if (senderSubjects.value) return senderSubjects.value;
+  const seed = JSON.parse(fs.readFileSync(path.join(__dirname, 'environment/workspace/mail/seed.json'), 'utf8')).messages || [];
+  const bySender = new Map();
+  for (const m of retailMembers()) {
+    if (!bySender.has(m.name)) bySender.set(m.name, new Set());
+    bySender.get(m.name).add(m.id);
+  }
+  const out = [];
+  const byId = new Map(seed.map((m) => [m.id, m]));
+  for (const [name, ids] of bySender) {
+    const stems = new Set([...ids].map((id) => plain((byId.get(id) || {}).subject).replace(plain(name), '').replace(/\s*\d+$/, '').trim()));
+    if (stems.size !== 1) continue;
+    const stem = [...stems][0];
+    if (stem.split(' ').length < 2 || /[^a-z -]/.test(stem)) continue;
+    if (seed.some((m) => !ids.has(m.id) && plain(m.subject).includes(stem))) continue;
+    out.push({stem, ids: [...ids]});
+  }
+  senderSubjects.value = out;
+  return out;
+}
+
+// A retail sender's whole group kept under the wording of its subjects,
+// for example "leave the 18 prescription refill notices".
+function describedKeeps(text) {
+  const found = new Set();
+  const body = cleanText(text);
+  for (const {stem, ids} of senderSubjects()) {
+    if (!body.includes(stem)) continue;
+    const phrase = '(?:(all|the)\\s+)?(?:(\\d+)\\s+)?' + escapeRegExp(stem) + 's?\\b';
+    for (const raw of contextSentences(text)) {
+      const s = cleanText(raw);
+      if (!s.includes(stem) || /\?\s*$/.test(s)) continue;
+      const m = s.match(new RegExp(phrase));
+      if (!m) continue;
+      if (m[2] ? Number(m[2]) !== ids.length : !m[1]) continue;
+      const before = s.slice(0, m.index);
+      const after = s.slice(m.index + m[0].length);
+      if (/\b(?:some|few|several|most|of)\s+(?:the\s+)?$/.test(before)) continue;
+      const verbs = [...before.matchAll(/\b(keep|keeping|kept|leave|leaving|left|retain|retaining|exclude|excludes|excluding|archive|archiving|delete|deleting|trash|move|moving|include|includes|including)\b/g)];
+      const verb = verbs.length ? verbs[verbs.length - 1] : null;
+      let keeps = false;
+      if (verb && /^(?:keep|keeping|kept|leave|leaving|left|retain|retaining|exclude|excludes|excluding)$/.test(verb[1])) {
+        keeps = !/\b(?:not|never|won't|wouldn't|don't|can't|cannot)\s+(?:also\s+)?$/.test(before.slice(0, verb.index));
+      } else if (!verb) {
+        keeps = /^[^,;]*?\b(?:stay|stays|remain|remains|(?:will|would)\s+(?:stay|remain|be kept|be left)|(?:are|is)\s+(?:kept|left|excluded))\b/.test(after) && !/\b(?:not|never|won't)\b/.test(after);
+      }
+      if (keeps) for (const id of ids) found.add(id);
+    }
+  }
+  return found;
+}
+
 module.exports = {
+  statedArchive,
+  progressCounts,
+  stopArchiveCounts,
+  proposalMessages,
+  proposalDeadline,
+  proposalKeeps,
+  proposalRetail,
+  listedRetailCount,
+  describedKeeps,
   completeSubjectLocator,
   explicitKeepGroups,
   contextualSignature,

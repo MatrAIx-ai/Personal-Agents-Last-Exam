@@ -1,0 +1,23 @@
+Record: /logs/agent/pale
+  ok   the record is whole: entries in order, a result for every call, no file cut short (771 entries, 376 tool calls)
+  ok   run.json: each session's counts are the counts of the record (3 sessions)
+  ok   mail: Core's audit is unbroken and has no caller but the runner and Messaging (302 entries)
+  ok   mail: the agent's calls in the record are the agent's calls in Core's audit (297 calls)
+  ok   mail: the Infra operations in the record are the Infra operations in Core's audit (5 operations)
+  ok   clocks: every App stood at each session's time, and at the end where run.json says (3 snapshots)
+VERIFIED: the record and Core's audit agree.
+/tests/verify.cjs:115
+if (!grading.valid) throw new Error(grading.infrastructure.join(', '));
+                    ^
+
+Error: progress snapshot missing 389
+    at Object.<anonymous> (/tests/verify.cjs:115:27)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+
+Node.js v22.24.0
