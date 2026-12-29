@@ -1,9 +1,9 @@
 {
   "schema": "turnrow.browser-acceptance.v1",
   "app_id": "turnrow",
-  "code_sha256": "b00e6676816118fe1141fe2d5b11354e32c0284baaf77fe52e0ca09ac7ff08d6",
-  "code_commit": null,
-  "code_tree_clean": false,
+  "code_sha256": "122cfa3b6adece3c0f0c8ec47c61ed67eab48608babd85860a8bc26d5dc994fe",
+  "code_commit": "719f0b85218a874229eb7bd45966e9cf7f6fc525",
+  "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
   "browser": "Google Chrome 159.0.8154.113",
@@ -21,7 +21,7 @@
   "account_time_zone": "Europe/Berlin",
   "dataset_clock": "2026-12-03T09:00:00+01:00",
   "account": "acct-ines",
-  "started_at": "2026-12-28T10:31:49.761Z",
+  "started_at": "2026-12-29T14:36:03.052Z",
   "runs": {
     "browser-turnrow-ines": {
       "account": "ines",
@@ -112,6 +112,116 @@
       "account": "ines",
       "profile": "sandbox",
       "clock": null
+    },
+    "browser-turnrow-aim-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-second-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-owen-1360": {
+      "account": "owen",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-buyer-made-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-next-made-1360": {
+      "account": "owen",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-buyer-never-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-next-never-1360": {
+      "account": "owen",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-buyer-same-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-equal-reads-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-equal-fails-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-aim-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-second-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-owen-390": {
+      "account": "owen",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-buyer-made-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-next-made-390": {
+      "account": "owen",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-buyer-never-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-next-never-390": {
+      "account": "owen",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-buyer-same-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-equal-reads-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-tab-equal-fails-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
     }
   },
   "checks": [
@@ -147,8 +257,8 @@
     "W2 the payout beside the price is fees.preview's",
     "W2 the listing is created as typed",
     "S2 the update committed although the page lost the response",
-    "S2 the retry resends the same request ID",
-    "S2 the retry changes nothing twice: the price history is as after the first attempt",
+    "S2 every resend carries the same request ID",
+    "S2 the resend changes nothing twice: the price history is as after the first attempt",
     "S1 the independent write commits, and the open page shows its price within 6 s with no click, as a quiet redraw (not a navigation)",
     "S1 a change elsewhere while a dialog is open is announced, not claimed up to date",
     "S1 a stale delist is refused, the listing stays active, and the page then shows the current price",
@@ -432,6 +542,7 @@
     "R at 1360 px a refused Buy, and a refused List with no seat left, say so on screen",
     "R at 1360 px a refused confirmation says so on screen",
     "R at 1360 px a dialog whose record is gone stays closed, and the refusal is on screen",
+    "R at 1360 px a press on a dimmed button sends nothing and leaves the dialog open; the save after it takes (2 presses)",
     "R at 390 px a refused Edit listing says so on screen, and the next save sends only the pricing, floor and split changed, also back to the first choice",
     "R at 390 px a refused price alert says so on screen, and the next save holds each tick, untick and choice",
     "R at 390 px a refused Report a problem says so on screen, and an untick stays an untick",
@@ -439,6 +550,7 @@
     "R at 390 px a refused Buy, and a refused List with no seat left, say so on screen",
     "R at 390 px a refused confirmation says so on screen",
     "R at 390 px a dialog whose record is gone stays closed, and the refusal is on screen",
+    "R at 390 px a press on a dimmed button sends nothing and leaves the dialog open; the save after it takes (3 presses)",
     "N at 1360 px after a refused Buy, a maximum left empty, below 0, too high or below the total gets the only message, on screen with Buy",
     "N at 1360 px the old refusal goes when the maximum is left below the total, and when the price rises above it",
     "N at 1360 px after a refused List, no seat and no price get the only message, on screen with List tickets",
@@ -483,11 +595,108 @@
     "C at 390 px \"Report a problem\" offers the one seat that is not listed, its checkbox beside the seat on one line, and fits the width",
     "C a refund voids the tickets and takes down the listing of them closed at the cutoff; the status line says both",
     "C the listing the refund took down reads Taken down, says why in plain words and when, and shows no end still to come; 390 px fits",
+    "N 1360 px: a Buy whose answer was lost applies once however late it is tried again, and the page says so; a later Buy is a new one",
+    "N 1360 px: a slow Buy is not called lost, and trying again applies it once",
+    "N 1360 px: while the answer is missing the page says it is not known yet, and keeps the request ID",
+    "N 1360 px: a changed quantity never adds a second purchase unnoticed",
+    "N 1360 px: while a write is open the page says so, whatever is done meanwhile",
+    "N 1360 px: a second Buy that loses to the first one names the first one",
+    "N 1360 px: a click while the page is read again does not take the result away",
+    "N 1360 px: a newer value outlives the reload, the first save is found while its form is open",
+    "N 1360 px: the saved price typed again after a save whose answer was lost is kept and can be saved",
+    "N 1360 px: a change made after the page found the lost one, without a redraw, blames nobody else",
+    "N 1360 px: what is typed while the page is read again stays",
+    "N 1360 px: a reload never makes a second purchase, and the page says what became of the first",
+    "N 1360 px: after a reload a listing that was made is said to be made",
+    "N 1360 px: a second press at the same spot confirms, chooses and buys nothing",
+    "N 1360 px: a cancelled sale whose answer was lost is said to be cancelled",
+    "N 1360 px: a choice keeps what it changed on screen",
+    "N 1360 px: Back comes to the place the page had",
+    "N 1360 px: a success is said on screen wherever its button is",
+    "N 1360 px: an edit whose answer was lost is settled; a later value waits until that is said, and is kept",
+    "N 1360 px: a press too early after a refused save sends nothing and is not silent; a later one and Enter save",
+    "N 1360 px: a tap that began before the page was ready does nothing",
+    "N 1360 px: a value typed after two lost answers is kept and saved with one click",
+    "N 1360 px: a half-cleared date shows the saved one again and is never removed",
+    "N 1360 px: a confirmation does not cover the button just used",
+    "N 1360 px: a small finger movement does not let a second press choose",
+    "N 1360 px: after a row is done the focus is on the next one",
+    "N 1360 px: a date with a part missing is named and nothing is saved",
+    "N 1360 px: typing a day is not interrupted",
+    "N 1360 px: what was typed and not sent is kept, says so, and can be dropped",
+    "N 1360 px: the Sell form's own message stays through a background redraw",
+    "N 1360 px: a refund of listed tickets says what to do first; one whose answer was lost says it was made",
+    "N 1360 px: a chosen listing that is gone says so, at once and later",
+    "N 1360 px: a dialog opened again at once still works",
+    "N 1360 px: a click on Refresh is not lost to a background redraw",
+    "N 1360 px: a click held through a change is not lost",
+    "N 1360 px: a press that never ends does not stop the page from being kept current",
+    "N 1360 px: \"Seats together\" keeps the focus",
+    "N 1360 px: \"Start over\" empties only its own form",
+    "N 1360 px: after a transfer the focus is on the next one",
+    "N 1360 px: nothing typed before a reset is left after it",
+    "N 1360 px: after a reset nothing is stored from the old page",
+    "N 1360 px: the guard counts from when a control can be pressed",
+    "N 1360 px: slow reads after a write do not use up the guard",
+    "N 1360 px: no sideways scroll",
+    "N 1360 px: nothing typed in one session is left in the next one",
+    "N 1360 px: a purchase on its way never reaches another session, and the same run says that its result is not known",
+    "N 1360 px: a page about to load afresh says nothing more",
+    "N 1360 px: a new Host with equal names gets nothing of the old one",
+    "N 390 px: a Buy whose answer was lost applies once however late it is tried again, and the page says so; a later Buy is a new one",
+    "N 390 px: a slow Buy is not called lost, and trying again applies it once",
+    "N 390 px: while the answer is missing the page says it is not known yet, and keeps the request ID",
+    "N 390 px: a changed quantity never adds a second purchase unnoticed",
+    "N 390 px: while a write is open the page says so, whatever is done meanwhile",
+    "N 390 px: a second Buy that loses to the first one names the first one",
+    "N 390 px: a click while the page is read again does not take the result away",
+    "N 390 px: a newer value outlives the reload, the first save is found while its form is open",
+    "N 390 px: the saved price typed again after a save whose answer was lost is kept and can be saved",
+    "N 390 px: a change made after the page found the lost one, without a redraw, blames nobody else",
+    "N 390 px: what is typed while the page is read again stays",
+    "N 390 px: a reload never makes a second purchase, and the page says what became of the first",
+    "N 390 px: after a reload a listing that was made is said to be made",
+    "N 390 px: a second press at the same spot confirms, chooses and buys nothing",
+    "N 390 px: a cancelled sale whose answer was lost is said to be cancelled",
+    "N 390 px: a choice keeps what it changed on screen",
+    "N 390 px: Back comes to the place the page had",
+    "N 390 px: a success is said on screen wherever its button is",
+    "N 390 px: an edit whose answer was lost is settled; a later value waits until that is said, and is kept",
+    "N 390 px: a press too early after a refused save sends nothing and is not silent; a later one and Enter save",
+    "N 390 px: a tap that began before the page was ready does nothing",
+    "N 390 px: a value typed after two lost answers is kept and saved with one click",
+    "N 390 px: a half-cleared date shows the saved one again and is never removed",
+    "N 390 px: a confirmation does not cover the button just used",
+    "N 390 px: a tab brought under the finger by scrolling the bar can be pressed at once",
+    "N 390 px: a small finger movement does not let a second press choose",
+    "N 390 px: after a row is done the focus is on the next one",
+    "N 390 px: a date with a part missing is named and nothing is saved",
+    "N 390 px: typing a day is not interrupted",
+    "N 390 px: what was typed and not sent is kept, says so, and can be dropped",
+    "N 390 px: the Sell form's own message stays through a background redraw",
+    "N 390 px: a refund of listed tickets says what to do first; one whose answer was lost says it was made",
+    "N 390 px: a chosen listing that is gone says so, at once and later",
+    "N 390 px: a dialog opened again at once still works",
+    "N 390 px: a click on Refresh is not lost to a background redraw",
+    "N 390 px: a click held through a change is not lost",
+    "N 390 px: a press that never ends does not stop the page from being kept current",
+    "N 390 px: \"Seats together\" keeps the focus",
+    "N 390 px: \"Start over\" empties only its own form",
+    "N 390 px: after a transfer the focus is on the next one",
+    "N 390 px: nothing typed before a reset is left after it",
+    "N 390 px: after a reset nothing is stored from the old page",
+    "N 390 px: the guard counts from when a control can be pressed",
+    "N 390 px: slow reads after a write do not use up the guard",
+    "N 390 px: no sideways scroll",
+    "N 390 px: nothing typed in one session is left in the next one",
+    "N 390 px: a purchase on its way never reaches another session, and the same run says that its result is not known",
+    "N 390 px: a page about to load afresh says nothing more",
+    "N 390 px: a new Host with equal names gets nothing of the old one",
     "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
-    "Every page state (282 scanned, 861 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "Every page state (377 scanned, 861 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
     "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
-    "No page state names the Host, the runtime, the tools, the data's origin or an access link (282 states: text, labels, placeholders, tooltips, options and inputs)",
-    "Every refused call (17 planted, 2 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (377 states: text, labels, placeholders, tooltips, options and inputs)",
+    "Every refused call (23 planted, 2 provoked, 0 busy answers asked again with success) is accounted for: none other",
     "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
     "No unexpected console errors, CSP warnings or page errors"
   ],
@@ -734,18 +943,18 @@
         },
         {
           "n": 4,
-          "action": "Click \"Edit\", change the price to €58.00 and click \"Save changes\"; the response is lost after Turnrow commits it.",
+          "action": "Click \"Edit\", change the price to €58.00 and click \"Save changes\"; the response is lost after Turnrow commits it, and so is the response to the same request sent again.",
           "expected": "The dialog stays open and says the connection dropped and a retry cannot apply twice.",
-          "observed": "Status \"The connection dropped before Turnrow answered. Try again: the same request is resent, so it cannot be applied twice.\"; MCP price €58.00, 1 price entry",
+          "observed": "Status \"The connection dropped before Turnrow answered, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\"; MCP price €58.00, 1 price entry",
           "screenshot": "w2-04.png",
           "url_route": "#/listings",
           "mcp_calls": 1
         },
         {
           "n": 5,
-          "action": "Click \"Save changes\" again.",
-          "expected": "The same request is resent; Turnrow returns the stored result; one change exists.",
-          "observed": "Request IDs web-cea916e5-a53c-46d5-bde4-8dac9a66988d = web-cea916e5-a53c-46d5-bde4-8dac9a66988d; MCP price history €58.00",
+          "action": "Wait, clicking nothing.",
+          "expected": "The background check sends the same request again; Turnrow returns the stored result; the dialog closes, the page says \"Listing updated.\" and one change exists.",
+          "observed": "Request IDs web-50b604ce-b4ac-4c31-ba0c-83f8fe430fcc = web-50b604ce-b4ac-4c31-ba0c-83f8fe430fcc = web-50b604ce-b4ac-4c31-ba0c-83f8fe430fcc; MCP price history €58.00",
           "screenshot": "w2-05.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -754,7 +963,7 @@
           "n": 6,
           "action": "A separate Agent MCP session reprices the listing to €57.00 while My listings is open; wait, clicking nothing.",
           "expected": "Within a few seconds the open page shows €57.00 by itself (the background check), and the status line says it is up to date only after that read.",
-          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 3.6 s; status \"Up to date.\"",
+          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 2.1 s; status \"Up to date.\"",
           "screenshot": "w2-06.png",
           "url_route": "#/listings",
           "mcp_calls": 2
@@ -857,7 +1066,7 @@
           "n": 2,
           "action": "Tick seats 9 and 10, keep \"Sell all seats together\" and mobile transfer, type €103.00 and click \"List tickets\".",
           "expected": "The preview flags the cap, and Turnrow refuses the price; nothing is listed.",
-          "observed": "Preview: You receive €185.40 for 2 tickets (€92.70 each after the €20.60 seller fee). — You paid €96.50 per ticket: this payout is below what you paid. — The cap for this section is €102.00 per ticket. — That price is above this event's resale cap for the section. Status \"That price is above this event's resale cap for the section.\"",
+          "observed": "Preview: You receive €185.40 for 2 tickets (€92.70 each after the €20.60 seller fee). — You paid €96.50 per ticket: this payout is below what you paid. — The cap for this section is €102.00 per ticket. — That price is above this event's resale cap for the section. Status \"That price is above this event's resale cap for the section, €102.00 per ticket.\"",
           "screenshot": "e1-02.png",
           "url_route": "#/sell/show-haensel-und-gretel-1212",
           "mcp_calls": 1
@@ -958,7 +1167,7 @@
           "n": 8,
           "action": "Click \"Report a problem\" on it, keep \"My tickets never arrived\" and send it.",
           "expected": "Turnrow refuses: the delivery deadline has not passed.",
-          "observed": "Dialog: The delivery deadline has not passed yet. You can report missing tickets once it has.",
+          "observed": "Dialog: The delivery deadline (Dec 10, 2026, 12:00 PM CET) has not passed yet. You can report missing tickets once it has.",
           "screenshot": "e2-08.png",
           "url_route": "#/purchases",
           "mcp_calls": 1
@@ -1133,7 +1342,7 @@
           "n": 8,
           "action": "Click the Notices tab.",
           "expected": "The change notice gives the new time in Berlin time, not the \"12:30\" it quotes from the event.",
-          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-9266ab39fa00.\")",
+          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-6d8f98c953aa.\")",
           "screenshot": "w7-08.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -1718,7 +1927,7 @@
           "n": 1,
           "action": "Open My tickets while the Host answers turnrow.wallet.list (the page's first read) four times with 403 \"Business operation not permitted\" (its answer when its own tool list fails under Core's lock), then answers.",
           "expected": "The page asks again after about 0.4, 0.9, 1.8 and 3.5 s and shows My tickets; nothing about the refusals reaches the screen.",
-          "observed": "5 wallet.list calls (4 refused) in 10.0 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
+          "observed": "5 wallet.list calls (4 refused) in 10.7 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
           "screenshot": "b1-01.png",
           "url_route": "#/wallet",
           "mcp_calls": 1
@@ -1754,7 +1963,7 @@
           "n": 5,
           "action": "Open Ronja Räubertochter, click \"Set price alert\", ask for 2 seats together up to €17.00 each (the cheapest pair is €22.66) and click \"Save alert\" while the Host answers the write with Core's lock, 400 {\"code\":-32001,…}.",
           "expected": "The page sends the write once and does not repeat it by itself; the dialog says in plain words that Turnrow is busy and that trying again resends the same request; no alert is saved.",
-          "observed": "Dialog: \"Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; 1 alerts.create call sent; MCP alerts.list: 1 alert for the show, as before",
+          "observed": "Dialog: \"Turnrow is busy right now and did not answer in time, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\"; 1 alerts.create call sent; MCP alerts.list: 1 alert for the show, as before",
           "screenshot": "b1-05.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -1763,7 +1972,7 @@
           "n": 6,
           "action": "Click \"Save alert\" again.",
           "expected": "The page resends the same request, with the same request ID, and the alert is saved once.",
-          "observed": "Request IDs web-c675656d-1252-4e2a-80c9-6691beffea6a = web-c675656d-1252-4e2a-80c9-6691beffea6a; MCP alerts.list: one active alert at €17.00",
+          "observed": "Request IDs web-e022e7d5-8120-4549-b08b-e2393a5d3c8c = web-e022e7d5-8120-4549-b08b-e2393a5d3c8c; MCP alerts.list: one active alert at €17.00",
           "screenshot": "b1-06.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 1
@@ -1851,7 +2060,7 @@
           "n": 9,
           "action": "Move between My tickets, My listings, Sales, Purchases, My tickets and Sales again, nothing having changed, and count what the page asks the Host.",
           "expected": "No page change reads the tool list or the account again (only the background check reads the account, every 3 s), and the shows list is read at most once.",
-          "observed": "6 page changes in 1.6 s: /api/tools 0, account.get 0 (the background check), shows.search 0, 6 calls in all",
+          "observed": "6 page changes in 1.8 s: /api/tools 0, account.get 0 (the background check), shows.search 0, 6 calls in all",
           "screenshot": null,
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -1869,7 +2078,7 @@
           "n": 11,
           "action": "Two price alerts for Ronja Räubertochter are set over MCP; open Price alerts. Then the separate MCP session deletes the first (turnrow.alerts.delete); wait, clicking nothing.",
           "expected": "Within a few seconds the page shows that alert as Deleted with no Delete button, by itself; the status line says \"Up to date.\" only after that read.",
-          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 4.9 s; status \"Up to date.\"",
+          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 4.1 s; status \"Up to date.\"",
           "screenshot": "g1-11.png",
           "url_route": "#/alerts",
           "mcp_calls": 2
@@ -1877,8 +2086,8 @@
         {
           "n": 12,
           "action": "Click \"Delete\" on the second alert; while the dialog is open, the MCP session deletes that alert; then click \"Delete\" in the dialog.",
-          "expected": "The Delete button reads aria-expanded=\"true\" while its dialog is open; the status line says a change is waiting; Turnrow refuses the stale delete, the dialog closes and the page reads again: the alert shows as Deleted, and the page holds the focus.",
-          "observed": "Dialog \"Delete this price alert?\" (aria-expanded true); waiting: \"Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.\"; after the refusal: card deleted, status \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\", focus on main",
+          "expected": "The Delete button reads aria-expanded=\"true\" while its dialog is open; the status line says a change is waiting; Turnrow refuses the stale delete, the dialog closes and the page reads again: the alert shows as Deleted, and the focus is on the next alert's \"Delete\", or on the page when there is none.",
+          "observed": "Dialog \"Delete this price alert?\" (aria-expanded true); waiting: \"Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.\"; after the refusal: card deleted, status \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\", focus on delete-alert",
           "screenshot": "g1-12.png",
           "url_route": "#/alerts",
           "mcp_calls": 1
@@ -1955,7 +2164,7 @@
       "steps": [
         {
           "n": 1,
-          "action": "Open Purchases; stop this run's Host and start it again on the same port (8930) and state folder, with the page left open; wait.",
+          "action": "Open Purchases; stop this run's Host and start it again on the same port (55161) and state folder, with the page left open; wait.",
           "expected": "Within a few seconds the page replaces Purchases with a calm page, \"Your session has ended. Open Turnrow again from your link.\", tab title \"Session ended\", without Try again or Reload, never naming the Host or the link's form, and never saying it tries again; its background check stops (no further reads in the next 7 s). The run keeps its state.",
           "observed": "Page: \"Your session has ended — Open Turnrow again from your link, in this tab or in a new one.\"; status \"Your session has ended. Open Turnrow again from your link.\"; tab \"Session ended · Turnrow\"; requests in the next 7 s: 0; MCP purchases.list on the same run: 14",
           "screenshot": "r1-01.png",
@@ -2230,7 +2439,7 @@
           "n": 8,
           "action": "At 390 px, 3 times: a price alert is made over MCP and its page opened alone (#/alerts/<alert>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delete\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the alert card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.",
-          "observed": "alert page, the background check: not-found after 3.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 2.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "alert page, the background check: not-found after 1.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 5.7 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 1.9 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-08.png",
           "url_route": "#/alerts/alt-0fb1144d6b45",
           "mcp_calls": 6
@@ -2239,7 +2448,7 @@
           "n": 9,
           "action": "At 390 px, 3 times: a listing of one seat is made over MCP and its page opened alone (#/listings/<listing>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing, then use the browser's Back and open the address again; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delist\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the listing card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting. Back shows the page before; the address opened again shows Not found.",
-          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "listing page, the background check: not-found after 4.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.4 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-09.png",
           "url_route": "#/listings/lst-95ef7494fce9",
           "mcp_calls": 9
@@ -2248,7 +2457,7 @@
           "n": 10,
           "action": "At 1360 px, 2 times: a price alert is made over MCP and its page opened alone (#/alerts/<alert>), then the run is reset over Infra MCP (env.reset), so it no longer exists. With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delete\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the alert card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.",
-          "observed": "alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.8 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 2.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.7 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 1.9 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-10.png",
           "url_route": "#/alerts/alt-fd32a4314057",
           "mcp_calls": 4
@@ -2257,7 +2466,7 @@
           "n": 11,
           "action": "At 1360 px, 3 times: a listing of one seat is made over MCP and its page opened alone (#/listings/<listing>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing, then use the browser's Back and open the address again; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delist\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the listing card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting. Back shows the page before; the address opened again shows Not found.",
-          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.8 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "listing page, the background check: not-found after 4.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.9 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.4 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-11.png",
           "url_route": "#/listings/lst-80b26e187640",
           "mcp_calls": 9
@@ -2275,7 +2484,7 @@
           "n": 13,
           "action": "Five times, a page that names one record is opened alone and the run is then reset over Infra MCP (env.reset), clicking nothing: a sale (#/sales/<sale>, a listing sold by an Infra sale.create event), a purchase (#/purchases/<purchase>, bought over MCP), a claim (#/claims/<claim>, filed over MCP on the late Chicago purchase), an event announced after the dataset clock (#/show/<show>, the clock moved over Infra MCP past its announcement) and its Sell form (#/sell/<show>).",
           "expected": "Each page shows its record, then, within one background check of the reset, Turnrow's Not found page, tab \"Not found · Turnrow\", with the status line saying what the page showed is no longer on Turnrow. The event's two pages keep that status line and read the event no more while nothing changes (7 s each).",
-          "observed": "sale: sales → Not found after 4.0 s, \"What this page showed is no longer on Turnrow.\"; purchase: purchases → Not found after 4.0 s, \"What this page showed is no longer on Turnrow.\"; claim: claims → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\"; event: show → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads); Sell form: sell → Not found after 1.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads)",
+          "observed": "sale: sales → Not found after 3.1 s, \"What this page showed is no longer on Turnrow.\"; purchase: purchases → Not found after 3.6 s, \"What this page showed is no longer on Turnrow.\"; claim: claims → Not found after 1.0 s, \"What this page showed is no longer on Turnrow.\"; event: show → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads); Sell form: sell → Not found after 1.1 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads)",
           "screenshot": "d1-13.png",
           "url_route": "#/sell/show-u2-270701",
           "mcp_calls": 5
@@ -2337,8 +2546,8 @@
         {
           "n": 1,
           "action": "At 390 px, on the Ronja Räubertochter event page: open \"How many tickets?\" and press Escape; open it again and click outside it; open \"Set price alert\", type a maximum and click outside it; open the Seating plan panel and press Escape. On My listings, click \"Delist\" and click outside its confirmation.",
-          "expected": "Each dialog closes, on Escape and on a click outside alike, with its button back to aria-expanded \"false\" and the focus on it; a closed form saves nothing (\"Nothing was changed.\"), and the closed confirmation keeps the listing (\"The listing stays up.\"). The panel closes on Escape. Nothing is written.",
-          "observed": "How many tickets: closed on Escape and on a click outside; price alert: closed on a click outside, \"Nothing was changed.\"; Seating plan: closed on Escape; Delist: closed on a click outside, \"The listing stays up.\"; MCP: 1 alert as before, the listing active",
+          "expected": "Each dialog closes, on Escape and on a click outside alike, with its button back to aria-expanded \"false\" and the focus on it; a closed form saves nothing and keeps what was typed (\"Nothing was changed. What you typed is still here when you open this again.\"), and the closed confirmation keeps the listing (\"The listing stays up.\"). The panel closes on Escape. Nothing is written.",
+          "observed": "How many tickets: closed on Escape and on a click outside; price alert: closed on a click outside, \"Nothing was changed. What you typed is still here when you open this again.\"; Seating plan: closed on Escape; Delist: closed on a click outside, \"The listing stays up.\"; MCP: 1 alert as before, the listing active",
           "screenshot": "v1-01.png",
           "url_route": "#/listings",
           "mcp_calls": 5
@@ -2347,7 +2556,7 @@
           "n": 2,
           "action": "At 1360 px, on the Hertha BSC v SV Darmstadt 98 event page, choose \"Soonest delivery\" while Turnrow is slow to answer the tickets read (held back until checked); then click the Sales tab while its read is held back the same way.",
           "expected": "While the sort waits, the event page stays with its tab title, dimmed, and the status line says \"Loading…\"; then the tickets show soonest delivery first and \"Up to date.\". The Sales tab changes the tab title at once to \"Loading… · Turnrow\", with the loading panel, before its read answers; then \"Sales · Turnrow\".",
-          "observed": "Sort held: \"Loading…\", page opacity 0.55176, tab \"Hertha BSC v SV Darmstadt 98 · Turnrow\"; then \"13 listings for 2 tickets, soonest delivery first\", \"Up to date.\"; Sales held: tab \"Loading… · Turnrow\" with the loading panel; then tab \"Sales · Turnrow\", 31 sales as MCP returns",
+          "observed": "Sort held: \"Loading…\", page opacity 0.55, tab \"Hertha BSC v SV Darmstadt 98 · Turnrow\"; then \"13 listings for 2 tickets, soonest delivery first\", \"Up to date.\"; Sales held: tab \"Loading… · Turnrow\" with the loading panel; then tab \"Sales · Turnrow\", 31 sales as MCP returns",
           "screenshot": "v1-02.png",
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -2356,7 +2565,7 @@
           "n": 3,
           "action": "At 1360 px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open \"Set price alert\" on the event page, enter €1,000 as the maximum and click \"Save alert\" while the read of the listing that already fits is held back the same way.",
           "expected": "While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with \"Working out your payout…\" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After \"already fits\", the dialog says it is looking up that listing while the read waits, then shows the listing.",
-          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557431); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
+          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557467); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
           "screenshot": "v1-03.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -2365,7 +2574,7 @@
           "n": 4,
           "action": "At 390 px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open \"Set price alert\" on the event page, enter €1,000 as the maximum and click \"Save alert\" while the read of the listing that already fits is held back the same way.",
           "expected": "While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with \"Working out your payout…\" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After \"already fits\", the dialog says it is looking up that listing while the read waits, then shows the listing.",
-          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557431); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
+          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557428); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
           "screenshot": "v1-04.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -2895,7 +3104,7 @@
           "n": 1,
           "action": "At 1360 px, on My listings with \"Edit\" at the top of the screen: click it, choose \"Match the lowest\" with a floor of €40.00 and \"Sell any number of seats\"; an Infra market.update makes the save stale; \"Save changes\" twice. Then \"Edit\" again, back to \"Fixed price\", while the price is changed over MCP to €96.00; \"Save changes\" twice.",
           "expected": "Each refusal is said on screen in the dialog. Each second save sends only what the person changed: the pricing, floor and split; then the fixed pricing, with the €96.00 set elsewhere kept.",
-          "observed": "Messages on screen at y=666 with the page scrolled 786 px and on screen at y=666 with the page scrolled 812 px; sent {\"pricing\":\"match_lowest\",\"floor_cents\":4000,\"split_rule\":\"any\"}, then {\"pricing\":\"fixed\",\"floor_cents\":null}; MCP: fixed, , any, 9600",
+          "observed": "Messages on screen at y=711 with the page scrolled 786 px and on screen at y=711 with the page scrolled 812 px; sent {\"pricing\":\"match_lowest\",\"floor_cents\":4000,\"split_rule\":\"any\"}, then {\"pricing\":\"fixed\",\"floor_cents\":null}; MCP: fixed, , any, 9600",
           "screenshot": "f2-01.png",
           "url_route": "#/listings",
           "mcp_calls": 3
@@ -2904,7 +3113,7 @@
           "n": 2,
           "action": "At 1360 px, on Price alerts: \"Edit\" the alert for 5 tickets, choose 1, while its maximum is changed over MCP to €16.00; \"Save changes\" twice. On Hertha BSC v SV Darmstadt 98, \"Set price alert\": 1 ticket, €12.00, untick \"Seats together only\", tick two sections and untick the second; an Infra market.update makes it stale; \"Save alert\" twice. Then once more for 3 tickets with \"Seats together only\" unticked and ticked again, a section ticked and unticked, and first a maximum of €0.50, which the dialog refuses itself.",
           "expected": "Each refusal, the dialog's own too, is said on screen in the dialog. The first save sends only the number of tickets; the new alerts hold the ticks and unticks as they were left.",
-          "observed": "Messages on screen at y=523 with the page scrolled 340 px; on screen at y=755 with the page scrolled 178 px; on screen at y=755 with the page scrolled 178 px; sent {\"quantity\":1}; MCP: [1,1600,false,null], [1,1200,false,[\"A\"]], [3,1100,true,null]",
+          "observed": "Messages on screen at y=568 with the page scrolled 340 px; on screen at y=755 with the page scrolled 178 px; on screen at y=739 with the page scrolled 178 px; sent {\"quantity\":1}; MCP: [1,1600,false,null], [1,1200,false,[\"A\"]], [3,1100,true,null]",
           "screenshot": "f2-02.png",
           "url_route": "#/show/show-hertha-darmstadt-1212",
           "mcp_calls": 4
@@ -2913,7 +3122,7 @@
           "n": 3,
           "action": "At 1360 px, on Purchases: \"Report a problem\" with the Chicago purchase, whose seat 4 the issuer cancelled (offered ticked); untick it, tick seat 5, choose a refund and type a note; an Infra market.update makes it stale; \"Send to the guarantee team\". Look; then send again.",
           "expected": "The refusal is said on screen in the dialog, seat 4 unticked, seat 5 ticked, a refund chosen; the claim is filed for seat 5 alone, asking for a refund.",
-          "observed": "Message on screen at y=715 with the page scrolled 404 px; MCP: a claim for PL-7-5, asking for a refund",
+          "observed": "Message on screen at y=760 with the page scrolled 404 px; MCP: a claim for PL-7-5, asking for a refund",
           "screenshot": "f2-03.png",
           "url_route": "#/purchases",
           "mcp_calls": 1
@@ -2922,7 +3131,7 @@
           "n": 4,
           "action": "At 1360 px, on Sales: \"Transfer tickets\" with the buyer's address, made stale by an Infra market.update; \"Transfer\" twice. On Sell tickets for Ronja Räubertochter: tick both seats and untick the first, \"Sell any number of seats\", the last delivery offered, \"Match the lowest\" and back to \"Fixed price\", a price; stale in the same way; \"List tickets\" twice.",
           "expected": "Both refusals are said on screen, in the dialog and beside \"List tickets\"; the sale is then delivered, and the one ticked seat is listed with those choices.",
-          "observed": "Messages on screen at y=492 with the page scrolled 695 px and on screen at y=781 with the page scrolled 968 px; MCP: the sale delivered, listed BL-4-15 any, fixed",
+          "observed": "Messages on screen at y=537 with the page scrolled 695 px and on screen at y=781 with the page scrolled 968 px; MCP: the sale delivered, listed BL-4-15 any, fixed",
           "screenshot": "f2-04.png",
           "url_route": "#/listings",
           "mcp_calls": 3
@@ -2931,7 +3140,7 @@
           "n": 5,
           "action": "At 1360 px, on Hertha BSC v SV Darmstadt 98: choose the cheapest pair with \"Buy\" at the top of the screen; an Infra market.update makes it stale; \"Buy\". Then another pair, which its seller removes meanwhile; \"Buy\". On Sell tickets for Ronja Räubertochter, tick the last seat, which is listed over MCP meanwhile; \"List tickets\".",
           "expected": "Every refusal is said on screen, also when the checkout or the form is gone; nothing is bought or listed from the page.",
-          "observed": "Buy: on screen at y=7 with the page scrolled 822 px; its listing removed: on screen at y=7 with the page scrolled 822 px; no seat left to list: on screen at y=120 with the page scrolled 0 px; MCP: 14 purchases, as before",
+          "observed": "Buy: on screen at y=7 with the page scrolled 788 px; its listing removed: on screen at y=7 with the page scrolled 241 px; no seat left to list: on screen at y=120 with the page scrolled 0 px; MCP: 14 purchases, as before",
           "screenshot": "f2-05.png",
           "url_route": "#/sell/show-ronja-raeubertochter-1218",
           "mcp_calls": 6
@@ -2940,7 +3149,7 @@
           "n": 6,
           "action": "At 1360 px, with each button at the top of the screen and an Infra market.update before each confirmation: \"Delist\", \"Delete\" a price alert, \"Cancel sale\", \"Withdraw claim\", and \"Refund\" a purchase of a rescheduled event.",
           "expected": "Turnrow refuses each; the confirmation closes and the refusal is said on screen; nothing was changed.",
-          "observed": "Delist: on screen at y=7 with the page scrolled 1252 px; Delete: on screen at y=7 with the page scrolled 678 px; Cancel sale: on screen at y=7 with the page scrolled 433 px; Withdraw claim: on screen at y=7 with the page scrolled 350 px; Refund: on screen at y=7 with the page scrolled 458 px; MCP: active, active, awaiting_delivery, open, awaiting_delivery",
+          "observed": "Delist: on screen at y=7 with the page scrolled 1218 px; Delete: on screen at y=7 with the page scrolled 644 px; Cancel sale: on screen at y=7 with the page scrolled 399 px; Withdraw claim: on screen at y=7 with the page scrolled 350 px; Refund: on screen at y=7 with the page scrolled 424 px; MCP: active, active, awaiting_delivery, open, awaiting_delivery",
           "screenshot": "f2-06.png",
           "url_route": "#/purchases",
           "mcp_calls": 6
@@ -2949,7 +3158,7 @@
           "n": 7,
           "action": "At 1360 px, with each button at the top of the screen: open \"Edit\" on a listing, \"Edit\" on a price alert, \"Transfer tickets\", \"Report a problem\" and \"Set price alert\"; before each save its record goes elsewhere (delisted, deleted and transferred over MCP; the events of the last two cancelled over Infra).",
           "expected": "Each dialog stays closed, its button being gone, and the refusal is said on screen.",
-          "observed": "Edit listing: on screen at y=7 with the page scrolled 1252 px; Edit price alert: on screen at y=7 with the page scrolled 678 px; Transfer tickets: on screen at y=7 with the page scrolled 433 px; Report a problem: on screen at y=7 with the page scrolled 691 px; Set price alert: on screen at y=7 with the page scrolled 178 px; MCP: 0 alerts set at €12.00 on the cancelled event",
+          "observed": "Edit listing: on screen at y=7 with the page scrolled 1210 px; Edit price alert: on screen at y=7 with the page scrolled 636 px; Transfer tickets: on screen at y=7 with the page scrolled 391 px; Report a problem: on screen at y=7 with the page scrolled 723 px; Set price alert: on screen at y=7 with the page scrolled 178 px; MCP: 0 alerts set at €12.00 on the cancelled event",
           "screenshot": "f2-07.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 4
@@ -2958,7 +3167,7 @@
           "n": 8,
           "action": "At 390 px, on My listings with \"Edit\" at the top of the screen: click it, choose \"Match the lowest\" with a floor of €40.00 and \"Sell any number of seats\"; an Infra market.update makes the save stale; \"Save changes\" twice. Then \"Edit\" again, back to \"Fixed price\", while the price is changed over MCP to €96.00; \"Save changes\" twice.",
           "expected": "Each refusal is said on screen in the dialog. Each second save sends only what the person changed: the pricing, floor and split; then the fixed pricing, with the €96.00 set elsewhere kept.",
-          "observed": "Messages on screen at y=657 with the page scrolled 1414 px and on screen at y=639 with the page scrolled 1453 px; sent {\"pricing\":\"match_lowest\",\"floor_cents\":4000,\"split_rule\":\"any\"}, then {\"pricing\":\"fixed\",\"floor_cents\":null}; MCP: fixed, , any, 9600",
+          "observed": "Messages on screen at y=702 with the page scrolled 1414 px and on screen at y=684 with the page scrolled 1453 px; sent {\"pricing\":\"match_lowest\",\"floor_cents\":4000,\"split_rule\":\"any\"}, then {\"pricing\":\"fixed\",\"floor_cents\":null}; MCP: fixed, , any, 9600",
           "screenshot": "f2-08.png",
           "url_route": "#/listings",
           "mcp_calls": 3
@@ -2967,7 +3176,7 @@
           "n": 9,
           "action": "At 390 px, on Price alerts: \"Edit\" the alert for 5 tickets, choose 1, while its maximum is changed over MCP to €16.00; \"Save changes\" twice. On Hertha BSC v SV Darmstadt 98, \"Set price alert\": 1 ticket, €12.00, untick \"Seats together only\", tick two sections and untick the second; an Infra market.update makes it stale; \"Save alert\" twice. Then once more for 3 tickets with \"Seats together only\" unticked and ticked again, a section ticked and unticked, and first a maximum of €0.50, which the dialog refuses itself.",
           "expected": "Each refusal, the dialog's own too, is said on screen in the dialog. The first save sends only the number of tickets; the new alerts hold the ticks and unticks as they were left.",
-          "observed": "Messages on screen at y=486 with the page scrolled 469 px; on screen at y=702 with the page scrolled 345 px; on screen at y=702 with the page scrolled 345 px; sent {\"quantity\":1}; MCP: [1,1600,false,null], [1,1200,false,[\"A\"]], [3,1100,true,null]",
+          "observed": "Messages on screen at y=531 with the page scrolled 469 px; on screen at y=702 with the page scrolled 345 px; on screen at y=702 with the page scrolled 345 px; sent {\"quantity\":1}; MCP: [1,1600,false,null], [1,1200,false,[\"A\"]], [3,1100,true,null]",
           "screenshot": "f2-09.png",
           "url_route": "#/show/show-hertha-darmstadt-1212",
           "mcp_calls": 4
@@ -2985,7 +3194,7 @@
           "n": 11,
           "action": "At 390 px, on Sales: \"Transfer tickets\" with the buyer's address, made stale by an Infra market.update; \"Transfer\" twice. On Sell tickets for Ronja Räubertochter: tick both seats and untick the first, \"Sell any number of seats\", the last delivery offered, \"Match the lowest\" and back to \"Fixed price\", a price; stale in the same way; \"List tickets\" twice.",
           "expected": "Both refusals are said on screen, in the dialog and beside \"List tickets\"; the sale is then delivered, and the one ticked seat is listed with those choices.",
-          "observed": "Messages on screen at y=465 with the page scrolled 1109 px and on screen at y=742 with the page scrolled 1229 px; MCP: the sale delivered, listed BL-4-15 any, fixed",
+          "observed": "Messages on screen at y=510 with the page scrolled 1109 px and on screen at y=742 with the page scrolled 1229 px; MCP: the sale delivered, listed BL-4-15 any, fixed",
           "screenshot": "f2-11.png",
           "url_route": "#/listings",
           "mcp_calls": 3
@@ -2994,7 +3203,7 @@
           "n": 12,
           "action": "At 390 px, on Hertha BSC v SV Darmstadt 98: choose the cheapest pair with \"Buy\" at the top of the screen; an Infra market.update makes it stale; \"Buy\". Then another pair, which its seller removes meanwhile; \"Buy\". On Sell tickets for Ronja Räubertochter, tick the last seat, which is listed over MCP meanwhile; \"List tickets\".",
           "expected": "Every refusal is said on screen, also when the checkout or the form is gone; nothing is bought or listed from the page.",
-          "observed": "Buy: on screen at y=7 with the page scrolled 2443 px; its listing removed: on screen at y=7 with the page scrolled 2443 px; no seat left to list: on screen at y=159 with the page scrolled 0 px; MCP: 14 purchases, as before",
+          "observed": "Buy: on screen at y=7 with the page scrolled 2373 px; its listing removed: on screen at y=7 with the page scrolled 1516 px; no seat left to list: on screen at y=159 with the page scrolled 0 px; MCP: 14 purchases, as before",
           "screenshot": "f2-12.png",
           "url_route": "#/sell/show-ronja-raeubertochter-1218",
           "mcp_calls": 6
@@ -3003,7 +3212,7 @@
           "n": 13,
           "action": "At 390 px, with each button at the top of the screen and an Infra market.update before each confirmation: \"Delist\", \"Delete\" a price alert, \"Cancel sale\", \"Withdraw claim\", and \"Refund\" a purchase of a rescheduled event.",
           "expected": "Turnrow refuses each; the confirmation closes and the refusal is said on screen; nothing was changed.",
-          "observed": "Delist: on screen at y=7 with the page scrolled 2270 px; Delete: on screen at y=7 with the page scrolled 914 px; Cancel sale: on screen at y=7 with the page scrolled 678 px; Withdraw claim: on screen at y=7 with the page scrolled 592 px; Refund: on screen at y=7 with the page scrolled 768 px; MCP: active, active, awaiting_delivery, open, awaiting_delivery",
+          "observed": "Delist: on screen at y=7 with the page scrolled 2200 px; Delete: on screen at y=7 with the page scrolled 844 px; Cancel sale: on screen at y=7 with the page scrolled 608 px; Withdraw claim: on screen at y=7 with the page scrolled 522 px; Refund: on screen at y=7 with the page scrolled 698 px; MCP: active, active, awaiting_delivery, open, awaiting_delivery",
           "screenshot": "f2-13.png",
           "url_route": "#/purchases",
           "mcp_calls": 6
@@ -3012,7 +3221,7 @@
           "n": 14,
           "action": "At 390 px, with each button at the top of the screen: open \"Edit\" on a listing, \"Edit\" on a price alert, \"Transfer tickets\", \"Report a problem\" and \"Set price alert\"; before each save its record goes elsewhere (delisted, deleted and transferred over MCP; the events of the last two cancelled over Infra).",
           "expected": "Each dialog stays closed, its button being gone, and the refusal is said on screen.",
-          "observed": "Edit listing: on screen at y=7 with the page scrolled 2270 px; Edit price alert: on screen at y=7 with the page scrolled 914 px; Transfer tickets: on screen at y=7 with the page scrolled 678 px; Report a problem: on screen at y=7 with the page scrolled 1197 px; Set price alert: on screen at y=7 with the page scrolled 345 px; MCP: 0 alerts set at €12.00 on the cancelled event",
+          "observed": "Edit listing: on screen at y=7 with the page scrolled 2207 px; Edit price alert: on screen at y=7 with the page scrolled 914 px; Transfer tickets: on screen at y=7 with the page scrolled 656 px; Report a problem: on screen at y=7 with the page scrolled 1197 px; Set price alert: on screen at y=7 with the page scrolled 345 px; MCP: 0 alerts set at €12.00 on the cancelled event",
           "screenshot": "f2-14.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 4
@@ -3125,7 +3334,7 @@
           "n": 1,
           "action": "On My listings, click \"Delist\" on an active listing and confirm, while Turnrow is slow to answer the delist (held back until checked); meanwhile click the header \"Refresh\". Then let the delist answer.",
           "expected": "While the delist is pending every frame says \"Saving…\", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when the delist answers, the page is read again and says \"Listing taken down; the seats are back in your wallet.\", and only then is it released. No frame says \"Up to date.\".",
-          "observed": "61 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off; the click read the tool list 0 times; then \"Listing taken down; the seats are back in your wallet.\"; MCP: the listing is delisted",
+          "observed": "62 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off; the click read the tool list 0 times; then \"Listing taken down; the seats are back in your wallet.\"; MCP: the listing is delisted",
           "screenshot": "c1-01.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -3134,7 +3343,7 @@
           "n": 2,
           "action": "On Price alerts, click \"Delete\" on an alert and confirm, while Turnrow is slow to answer the delete (held back until checked); meanwhile click the \"Sales\" tab. Then let the delete answer.",
           "expected": "Sales opens, but while the delete is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when the delete answers, Sales is read again and says \"Price alert deleted.\", and only then is it released. No frame says \"Up to date.\".",
-          "observed": "40 frames while pending (25 of them on Sales): Saving…, aria-busy true, at most 0 buttons on; then \"Price alert deleted.\" on sales; MCP: 30 sales, the alert deleted",
+          "observed": "45 frames while pending (25 of them on Sales): Saving…, aria-busy true, at most 0 buttons on; then \"Price alert deleted.\" on sales; MCP: 30 sales, the alert deleted",
           "screenshot": "c1-02.png",
           "url_route": "#/sales",
           "mcp_calls": 2
@@ -3143,7 +3352,7 @@
           "n": 3,
           "action": "On Price alerts, with the cursor in the search box, a second client changes another alert over MCP (the page says a change is waiting); click \"Delete\" on an alert and confirm: Turnrow refuses it as stale, and the page reads the alerts again (held back until checked); meanwhile click the header \"Refresh\", then the \"Sales\" tab. Then let that read answer.",
           "expected": "The header Refresh stays off while the refused delete reads again; Sales opens, busy; no frame says \"Up to date.\"; when the read answers, the page is released with the refusal, \"Something changed since this page was loaded …, and nothing was changed. Check the page, then try again.\", never hidden. The alert is not deleted.",
-          "observed": "Second client: alerts.update committed; 173 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
+          "observed": "Second client: alerts.update committed; 180 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
           "screenshot": "c1-03.png",
           "url_route": "#/sales",
           "mcp_calls": 3
@@ -3161,7 +3370,7 @@
           "n": 5,
           "action": "At 1360 px: On the Sell page of Hänsel und Gretel, tick a seat, type a price and click \"List tickets\", while Turnrow is slow to answer (held back until checked); meanwhile click the \"Sales\" tab. Then let it answer.",
           "expected": "Sales opens, but while the write is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when it answers, Sales is read again and says \"Listed …\", and the person stays on Sales; the page is released only then. No frame says \"Up to date.\".",
-          "observed": "39 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Listed Parkett rechts · Row 6 · Seat 8 at €50.00 each.\" on sales; MCP: active listings 1 → 2",
+          "observed": "47 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Listed Parkett rechts · Row 6 · Seat 8 at €50.00 each.\" on sales; MCP: active listings 1 → 2",
           "screenshot": "c1-05.png",
           "url_route": "#/sales",
           "mcp_calls": 2
@@ -3170,7 +3379,7 @@
           "n": 6,
           "action": "At 1360 px: On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click \"Buy\", while Turnrow is slow to answer (held back until checked); meanwhile click the \"Sales\" tab. Then let it answer.",
           "expected": "Sales opens, but while the write is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when it answers, Sales is read again and says \"Bought 1 ticket for …\", and the person stays on Sales; the page is released only then. No frame says \"Up to date.\".",
-          "observed": "39 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on sales; MCP: purchases 0 → 1",
+          "observed": "41 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on sales; MCP: purchases 0 → 1",
           "screenshot": "c1-06.png",
           "url_route": "#/sales",
           "mcp_calls": 3
@@ -3224,7 +3433,7 @@
           "n": 12,
           "action": "On Price alerts, let Turnrow answer the page's next background check at once but hold that answer back on its way to the page; meanwhile delete a price alert; once the page says so, let the old answer through.",
           "expected": "The delete is drawn and says \"Price alert deleted.\"; the late answer, older than the page, is ignored: no redraw, the words stay, and the page shows the alert gone, as MCP has it.",
-          "observed": "Late answer let through after the delete: redraws 25 → 25, background redraws 2 → 2; status \"Price alert deleted.\"; the card reads deleted; MCP: deleted",
+          "observed": "Late answer let through after the delete: redraws 25 → 25, background redraws 1 → 1; status \"Price alert deleted.\"; the card reads deleted; MCP: deleted",
           "screenshot": "c1-12.png",
           "url_route": "#/alerts",
           "mcp_calls": 2
@@ -3329,9 +3538,878 @@
           "mcp_calls": 1
         }
       ]
+    },
+    {
+      "id": "n1",
+      "title": "Lost answers, second presses, place, drafts, reasons and focus",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1360 px: Choose a ticket for Hertha BSC v SV Darmstadt 98 and click \"Buy\"; the answer is lost, and so is the answer to the same request sent again. Wait for the background check; if \"Buy\" is still there, click it again. Then buy from the same listing on purpose.",
+          "expected": "The page finds out by itself that the purchase was made and says \"Bought …\" in place of \"Try again\". There is one purchase, and every request sent had one ID. The purchase made on purpose afterwards is a second one, with its own ID.",
+          "observed": "First \"The connection dropped before Turnrow answered, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\", then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; 3 requests with one ID; MCP: 14, 15, then 16 purchases",
+          "screenshot": "n1-01.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 4
+        },
+        {
+          "n": 2,
+          "action": "At 1360 px: Click \"Buy\"; the connection drops, and Turnrow gets the request only seconds later, after the page has read that nothing changed. Click \"Buy\" again as soon as it is there.",
+          "expected": "Until then the page says that it is not known yet whether it went through, never that nothing was bought. Then it says \"Bought …\"; one purchase, one request ID.",
+          "observed": "\"The connection dropped before Turnrow answered, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\", then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; MCP: 16, then 17 purchases",
+          "screenshot": "n1-02.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 4
+        },
+        {
+          "n": 3,
+          "action": "At 1360 px: Click \"Buy\"; its answer is lost, and the same request sent again meets a busy Host. Click \"Buy\" again: busy once more. Then the Host answers.",
+          "expected": "Each time the page says that it is not known yet whether it went through. Then \"Bought …\"; one purchase, one request ID.",
+          "observed": "\"Turnrow is busy right now and did not answer in time, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\", then \"Bought 1 ticket for €33.86. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; 4 requests with one ID; MCP: 17, then 18 purchases",
+          "screenshot": "n1-03.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 3
+        },
+        {
+          "n": 4,
+          "action": "At 1360 px: Click \"Buy\" for one ticket; every answer is lost. Choose 2 tickets and the same listing, and click \"Buy\". Do the same again with a first request that never reaches Turnrow.",
+          "expected": "The first time the page says that one ticket was bought and that nothing more was sent. The second time it says that two were bought and that the earlier try did not go through.",
+          "observed": "\"Bought 1 ticket for €33.86. Delivery is due by Dec 11, 2026, 12:00 PM CET. That was your earlier try; nothing more was sent.\" and \"Bought 2 tickets for €67.72. Delivery is due by Dec 11, 2026, 12:00 PM CET. Your earlier try did not go through.\"; MCP: one more purchase each time",
+          "screenshot": "n1-04.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 6
+        },
+        {
+          "n": 5,
+          "action": "At 1360 px: Send a write that never arrives: Buy, \"List tickets\", \"Edit listing\" and \"Delete\" of an alert. After each go on: change the quantity and the sort, the price on the Sell form, the values of the dialog, close and open it, press Refresh, open other pages. Then something else changes over MCP.",
+          "expected": "All the time the page says that it is not known yet, never only \"Up to date.\". Once it is settled the page says that it did not go through, and then \"Up to date.\" again.",
+          "observed": "buy: said at all 7 points; sell: said at all 7 points; edit: said at all 10 points; remove: said at all 7 points; MCP: nothing bought, listed, changed or deleted",
+          "screenshot": "n1-05.png",
+          "url_route": "#/explore",
+          "mcp_calls": 16
+        },
+        {
+          "n": 6,
+          "action": "At 1360 px: Click \"Buy\" for one listing; the connection drops. Choose another listing; now Turnrow gets the first request, and before the page knows, click \"Buy\" there: once with answers that arrive, once with the answer about the first Buy lost again. Then set a price alert instead of the second Buy.",
+          "expected": "The page says that the first Buy went through and this one did not, or that this is not known yet and that it is checking. It never names another window, the assistant or the market.",
+          "observed": "back: \"Bought 1 ticket for €33.86. Delivery is due by Dec 11, 2026, 12:00 PM CET. That was your earlier try, so this one did not go through. Check the page, then try again.\"; lost: \"Bought 1 ticket for €38.34. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; alert: \"Bought 1 ticket for €38.34. Delivery is due by Dec 11, 2026, 12:00 PM CET. That was your earlier try, so this one did not go through. Check the page, then try again. Bought 1 ticket for €38.34. Delivery is due by Dec 11, 2026, 12:00 PM CET. That was your earlier try, so this one did not go through. What you entered is kept. Check it, then save again.\"; MCP: one purchase each time",
+          "screenshot": "n1-06.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 15
+        },
+        {
+          "n": 7,
+          "action": "At 1360 px: Save another price in \"Edit listing\"; both answers are lost. Close the dialog. The background check finds that it was saved and reads the page again; click on an empty part of the page while it reads. The same on the Sell form, with another price typed meanwhile. Once more with \"Edit listing\", with the \"Delist\" question open while the check finds the result; then close the question.",
+          "expected": "The page says \"Listing updated.\" or \"Listed …\" all the same, and goes on saying it.",
+          "observed": "\"Listing updated.\" (3.2 s after the click); \"Listed Parkett rechts · Row 6 · Seat 8 at €25.00 each. What you changed here since is not listed yet.\" (3.0 s); MCP: €33.00, and one new listing",
+          "screenshot": "n1-07.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 5
+        },
+        {
+          "n": 8,
+          "action": "At 1360 px: Save in \"Edit listing\", \"Edit price alert\" and \"Set a price alert\", and list a seat on the Sell form; the answers are lost. Type another price in the open form and stay in the field. Then reload, before the page has found that the first one went through or after it, or leave the page and come back, before that or after it; open the form again. Once every request fails until the reload. Also change the quantity after such a Buy, type a maximum and reload.",
+          "expected": "The page finds out while the form is open and the field has the focus. The new price is still there each time, and the page says that it is not sent yet, not that it was changed elsewhere.",
+          "observed": "edit, before: \"Listing updated. What you changed in the form since is kept, and is not sent yet.\"; edit, after: \"Your earlier try went through. What you changed in the form since is kept, and is not sent yet.\"; edit, leave: \"Listing updated. What you changed in the form since is kept, and is not sent yet.\"; edit, back: \"It is not known yet whether your change went through. This page says so as soon as it is.\"; edit, cut: \"Listing updated. What you changed in the form since is kept, and is not sent yet.\"; alert, after: \"Your earlier try went through. What you changed in the form since is kept, and is not sent yet.\"; alert, back: \"It is not known yet whether your change went through. This page says so as soon as it is.\"; fresh, after: \"Your earlier try went through. What you changed in the form since is kept, and is not sent yet.\"; sell, after: \"Your earlier try went through. What you changed in the form since is kept, and is not sent yet.\"; \"Bought 1 ticket for €70.82. Delivery is due by Dec 4, 2026, 9:00 AM CET.\" with €999.5 typed; MCP: one purchase, the listing at €49.00",
+          "screenshot": "n1-08.png",
+          "url_route": "#/explore",
+          "mcp_calls": 15
+        },
+        {
+          "n": 9,
+          "action": "At 1360 px: In \"Edit listing\" and \"Edit price alert\" save a new price; the answers are lost. Type the price from before the save again. Leave the page and come back after the page has found that the save went through, or wait for that in the form and then reload; open the form again and save. Once more, pressing \"Save changes\" at once.",
+          "expected": "The price typed last is still there each time, the page says that it is not sent yet and blames nobody else, and one press of \"Save changes\" stores it.",
+          "observed": "edit, leave: €45.00, then €31.00; edit, reload: €45.00, then €31.00; edit, at once: €45.00, then €31.00; alert, leave: €1.09, then €1.14; alert, reload: €1.09, then €1.14; alert, at once: €1.09, then €1.14 over MCP",
+          "screenshot": "n1-09.png",
+          "url_route": "#/explore",
+          "mcp_calls": 17
+        },
+        {
+          "n": 10,
+          "action": "At 1360 px: On the Sell form list a seat; the answers are lost. Put the focus back in the price and wait until the page says that the seat is listed; type another price and press \"List tickets\" at once. Then the same with \"Buy\", typing another maximum total.",
+          "expected": "The page says that the earlier try went through and this one did not; it names no other window, assistant or market. The new price is kept.",
+          "observed": "\"Listed Parkett rechts · Row 6 · Seat 7 at €35.00 each. That was your earlier try, so this one did not go through. Check the page, then try again.\"; \"Bought 1 ticket for €107.78. Delivery is due by Dec 4, 2026, 9:00 AM CET. That was your earlier try, so this one did not go through. Check the page, then try again.\"; MCP: one listing and one purchase",
+          "screenshot": "n1-10.png",
+          "url_route": "#/explore",
+          "mcp_calls": 6
+        },
+        {
+          "n": 11,
+          "action": "At 1360 px: Open the Sell form and leave it untouched. An alert changes over MCP; while the page reads that change, which takes 1.5 seconds, go to the price with the keyboard and type €35. Once more after pressing \"Refresh\".",
+          "expected": "The price and the focus stay, and the page says that a change is waiting. After \"Refresh\" the price stays as well.",
+          "observed": "\"Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.\"; the price is 35, after \"Refresh\" 35; MCP: 4 seats still to list",
+          "screenshot": "n1-11.png",
+          "url_route": "#/explore",
+          "mcp_calls": 4
+        },
+        {
+          "n": 12,
+          "action": "At 1360 px: Click \"Buy\" and reload the page: once after every answer was lost, once while the answer is still on its way, and once before Turnrow has got the request, clicking \"Buy\" again after that.",
+          "expected": "After the reload the page says \"Bought …\" by itself. The last time it says that it is not known yet, and \"Buy\" sends the same request again. One purchase each time.",
+          "observed": "\"Bought 1 ticket for €60.74. Delivery is due by Dec 9, 2026, 12:00 PM CET.\" after both reloads; \"The page was reloaded before Turnrow answered your last change, so it is not known yet whether it went through. If you make it again, the same request is resent, so it cannot be applied twice.\", then \"Bought 1 ticket for €76.42. Delivery is due by Dec 9, 2026, 12:00 PM CET.\"; MCP: one more purchase each time",
+          "screenshot": "n1-12.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 9
+        },
+        {
+          "n": 13,
+          "action": "At 1360 px: On the Sell form list a seat; every answer is lost. Reload.",
+          "expected": "The page says \"Listed …\", and the form does not say that the seat is not sent yet.",
+          "observed": "\"Listed Parkett rechts · Row 6 · Seat 7 at €25.00 each.\"; MCP: 4, then 3 seats in the wallet",
+          "screenshot": "n1-13.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 4
+        },
+        {
+          "n": 14,
+          "action": "At 1360 px: On Sales, press \"Cancel sale\" twice at one spot, 60, 150, 300, 600 and 900 ms apart, with the button scrolled to where the dialog's own \"Cancel sale\" would open. On an event page do the same on \"2 tickets\", and on a ticket whose spot \"Buy\" can take once the order summary opens.",
+          "expected": "The second press does nothing: the dialog stays open and the sale stands, no quantity is chosen, nothing is bought.",
+          "observed": "Sale awaiting_delivery after 20 double presses; the quantity dialog stayed open at 2 in 9; purchases 28 and 28",
+          "screenshot": "n1-14.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-004",
+          "mcp_calls": 44
+        },
+        {
+          "n": 15,
+          "action": "At 1360 px: On Sales, click \"Cancel sale\" and confirm it at once, in the ordinary way; the answer is lost.",
+          "expected": "The sale is cancelled, and the page says so instead of \"Try again\".",
+          "observed": "\"Sale cancelled. The penalty is charged and the tickets are back in your wallet.\"; MCP: cancelled_by_seller",
+          "screenshot": "n1-15.png",
+          "url_route": "#/sales",
+          "mcp_calls": 2
+        },
+        {
+          "n": 16,
+          "action": "At 1360 px: On the event page, click a ticket; then, on a fresh page, choose \"Soonest delivery\"; then, on a fresh page, a section.",
+          "expected": "After the ticket, the order summary is on screen down to its total. After the sort and the section, the line that counts the tickets is on screen.",
+          "observed": "Total at 594 px, ticket count at 288 px after the sort and 106 px after the section, of 900; MCP: 6 listings",
+          "screenshot": "n1-16.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2/14",
+          "mcp_calls": 1
+        },
+        {
+          "n": 17,
+          "action": "At 1360 px: On Explore, Notices and My tickets (\"Past events\" open), scroll down, open an entry and go Back.",
+          "expected": "Each page is where it was, and \"Past events\" is still open.",
+          "observed": "explore 1023 and 1023 px; notices 1870 and 1870 px; wallet 1887 and 1887 px; MCP: 50 notices",
+          "screenshot": "n1-17.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        },
+        {
+          "n": 18,
+          "action": "At 1360 px: Scroll Price alerts down until a card's \"Delete\" is near the top, click it and confirm.",
+          "expected": "The confirmation is on screen without scrolling.",
+          "observed": "Status line at 0 px, page scrolled 280 px; MCP: deleted",
+          "screenshot": "n1-18.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 19,
+          "action": "At 1360 px: In \"Edit listing\" save €42.00; its answer is lost once. Then save €43.00; every answer is lost; type €44.00 and save, and save again.",
+          "expected": "The first is settled without a click: \"Listing updated.\". Then the dialog says that the earlier try was saved and that €44.00 was not yet, and keeps it; the next save saves it.",
+          "observed": "\"Listing updated. That was your earlier try; what you changed since was not saved. What you entered is kept. Check it, then save again.\"; MCP: €42.00, €43.00, then €44.00",
+          "screenshot": "n1-19.png",
+          "url_route": "#/explore",
+          "mcp_calls": 4
+        },
+        {
+          "n": 20,
+          "action": "At 1360 px: In \"Edit listing\" type €45.00; the listing changes over MCP, so \"Save changes\" is refused and the dialog opens again. Press at the same spot 300 ms later, and again once the button is ready. Then the same with €46.00, pressing Enter in the field at once.",
+          "expected": "The early press sends nothing, and a button that would not take it is dimmed. The later press saves, and so does Enter at once.",
+          "observed": "The button opened beside the spot; MCP: €41.00 after the early press, €45.00 after the later one, €46.00 after Enter",
+          "screenshot": "n1-20.png",
+          "url_route": "#/explore",
+          "mcp_calls": 7
+        },
+        {
+          "n": 21,
+          "action": "At 1360 px: With a finger: another fan raises a price just before \"Buy\" is tapped, so it is refused. Tap the same spot again: down while \"Buy\" is off, up just after it is back. Hold \"Buy\" while the page draws the next price, and hold the text below it while \"Buy\" moves there. The same on \"Save changes\" of \"Edit listing\", when the listing has changed over MCP; then tap it once more a moment later.",
+          "expected": "The tap that began before the page was ready buys and saves nothing. The later tap saves.",
+          "observed": "The page asks \"Buy 1 ticket for €59.62\"; MCP: 28 purchases, as before; the listing at €41.00, then €49.00",
+          "screenshot": "n1-21.png",
+          "url_route": "#/explore",
+          "mcp_calls": 8
+        },
+        {
+          "n": 22,
+          "action": "At 1360 px: In \"Edit listing\" save €47.00; two answers are lost. Wait until the dialog says that it was saved after all, having typed €48.00 meanwhile, and click \"Save changes\" once.",
+          "expected": "The dialog keeps €48.00 and says that it is not saved yet; one click saves it. Nobody else is named for the change.",
+          "observed": "\"Listing updated. What you changed here since is not saved yet.\"; then \"Listing updated.\"; MCP: €47.00, then €48.00",
+          "screenshot": "n1-22.png",
+          "url_route": "#/explore",
+          "mcp_calls": 3
+        },
+        {
+          "n": 23,
+          "action": "At 1360 px: In \"Edit listing\" type a price and clear only the day of \"Take it down on\"; press Escape, click \"Edit\" again and save.",
+          "expected": "The end shows as saved again and the line names it; the listing keeps its end.",
+          "observed": "\"What you typed before is still here, except “Take it down on”, which was not complete and shows the saved value again. It is not sent yet. Start over\"; MCP: ends 2026-12-10T12:00:00+01:00",
+          "screenshot": "n1-23.png",
+          "url_route": "#/explore",
+          "mcp_calls": 3
+        },
+        {
+          "n": 24,
+          "action": "At 1360 px: Scroll My listings until \"Edit\" is 2 px from the top of the screen, click it and save a price.",
+          "expected": "\"Listing updated.\" is on screen and does not cover \"Edit\".",
+          "observed": "The line ends at 30 px, the button starts at 34 px; MCP: €41.50",
+          "screenshot": "n1-24.png",
+          "url_route": "#/explore",
+          "mcp_calls": 2
+        },
+        {
+          "n": 25,
+          "action": "At 1360 px: On an event page press \"2 tickets\" twice at one spot; the page is told of a finger moving 2 px in between.",
+          "expected": "The dialog stays open and no quantity is chosen.",
+          "observed": "3 double presses left the dialog open at 2; MCP: 6 listings for 2",
+          "screenshot": "n1-25.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2",
+          "mcp_calls": 1
+        },
+        {
+          "n": 26,
+          "action": "At 1360 px: On Price alerts delete the first of three alerts; on My listings take down the first of two listings.",
+          "expected": "The focus is on the same button of the next row.",
+          "observed": "alerts: the second of 5 rows; listings: the second of 2 rows; MCP: 4 active alerts",
+          "screenshot": "n1-26.png",
+          "url_route": "#/listings",
+          "mcp_calls": 6
+        },
+        {
+          "n": 27,
+          "action": "At 1360 px: In \"Edit listing\", clear only the day of \"Take it down on\" and save. In \"Set a price alert\", type only the month and day of \"Stop watching on\" and save.",
+          "expected": "Each dialog stays open and names the field; the listing keeps its end and no price alert is made.",
+          "observed": "\"Check “Take it down on”: part of the date or time is missing. Complete it, or clear it.\" and \"Check “Stop watching on”: part of the date or time is missing. Complete it, or clear it.\"; MCP: the listing ends 2026-12-10T12:00:00+01:00, 35 price alerts as before",
+          "screenshot": "n1-27.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 3
+        },
+        {
+          "n": 28,
+          "action": "At 1360 px: Open Explore from Dec 10, 2026. Tab to the day in \"From\", type 2, then 0 a quarter of a second later, and leave the field.",
+          "expected": "The date is Dec 20, 2026, and the events listed are from then on.",
+          "observed": "2026-12-20, #/explore////2026-12-20; MCP: 48 events from then on",
+          "screenshot": "n1-28.png",
+          "url_route": "#/explore////2026-12-20",
+          "mcp_calls": 1
+        },
+        {
+          "n": 29,
+          "action": "At 1360 px: On the Sell form tick a seat, type a price, click \"Back to the event\" and go Back. In \"Report a problem\" and \"Edit listing\" type something and close the dialog with Escape, with Cancel and with a click beside it, opening it again each time. Then \"Start over\".",
+          "expected": "What was typed is there each time, with a line saying that it is not sent yet. After \"Start over\" the field is as at first, and the next time the dialog opens without the line.",
+          "observed": "Sell: €20, seat ticked; 6 dialogs opened again with their entries; MCP: the listing is still €41.00",
+          "screenshot": "n1-29.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 30,
+          "action": "At 1360 px: Press \"List tickets\" on an untouched Sell form; a price alert is then deleted over MCP, so the background check draws the page anew.",
+          "expected": "The message that a seat must be ticked stays.",
+          "observed": "\"Tick at least one seat to list.\"",
+          "screenshot": "n1-30.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 2
+        },
+        {
+          "n": 31,
+          "action": "At 1360 px: Two tickets for Chicago are bought over MCP and delivered, and the event is rescheduled, so they can be refunded; one is listed for resale. On Purchases, click \"Refund\" and confirm. The listing is then taken down over MCP; click \"Refund\" again, and its answer is lost.",
+          "expected": "The refusal says that some of the tickets are listed, and to take the listing down in My listings first. The second time the page says \"Refunded …\".",
+          "observed": "\"Some of these tickets are listed for resale, so nothing was refunded. Take the listing down in My listings first, then ask for the refund.\"; then \"Refunded €108.04 to Visa ending 4417.\"; MCP: delivered, then refunded",
+          "screenshot": "n1-31.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 8
+        },
+        {
+          "n": 32,
+          "action": "At 1360 px: Choose a listing that another fan has just added; it is then taken off the market. Open its address again later, and the address of a listing still offered.",
+          "expected": "Both times one line says that the listing is no longer available, on screen: where the order summary was, and at the top of the page. An address opens its page at the top.",
+          "observed": "\"That listing is no longer available.\" at 178 px, and later at 159 px; MCP: not on the market",
+          "screenshot": "n1-32.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-005",
+          "mcp_calls": 1
+        },
+        {
+          "n": 33,
+          "action": "At 1360 px: On Price alerts, close \"Delete\" with its Cancel button and open it again in the same moment, as a script or an assistive tool can; then confirm. Do the same with \"Edit\" on My listings after typing a price.",
+          "expected": "The confirmation still works: the alert is deleted. The dialog holds the price typed before, and the listing is unchanged.",
+          "observed": "\"Price alert deleted.\"; MCP: deleted; the dialog holds €37, the listing is still €41.00",
+          "screenshot": "n1-33.png",
+          "url_route": "#/listings",
+          "mcp_calls": 3
+        },
+        {
+          "n": 34,
+          "action": "At 1360 px: On Price alerts press the mouse button down on \"Refresh\" and hold it for 5 seconds; an alert is set over MCP meanwhile. Let go.",
+          "expected": "The click counts: the page reads everything again and shows the new alert.",
+          "observed": "One redraw by the click; MCP: alt-c065d506660a is on the page",
+          "screenshot": "n1-34.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 35,
+          "action": "At 1360 px: With the focus on another control, press the mouse button down on \"Set price alert\", then on an event card on Explore; something changes over MCP; let go after 4.5 seconds. Then press \"Set price alert\" while the page is already reading a change, and let go when that is done.",
+          "expected": "Each click counts: the dialog opens, the event opens, the dialog opens. The page shows the changes afterwards.",
+          "observed": "Dialog, event and dialog opened; MCP: 3 alerts set meanwhile, all on the page",
+          "screenshot": "n1-35.png",
+          "url_route": "#/explore",
+          "mcp_calls": 6
+        },
+        {
+          "n": 36,
+          "action": "At 1360 px: On Price alerts press the mouse button down beside the list and never let go; an alert is set over MCP. Do the same with the button let go outside the page's knowledge (the window loses the focus).",
+          "expected": "The page shows the new alert all the same: after about 8 seconds at most, and within a check or two once the window has lost the focus.",
+          "observed": "The new alert showed after 10.3 s and 5.3 s; MCP: both alerts set, then deleted",
+          "screenshot": "n1-36.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 4
+        },
+        {
+          "n": 37,
+          "action": "At 1360 px: Tab to \"Seats together\" and press Space, twice.",
+          "expected": "The box is ticked, then not, and keeps the focus both times.",
+          "observed": "[[\"together\",true],[\"together\",false]]; MCP: 5 listings with seats together",
+          "screenshot": "n1-37.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2",
+          "mcp_calls": 1
+        },
+        {
+          "n": 38,
+          "action": "At 1360 px: Type a price in \"Edit listing\" of two listings, in \"Set a price alert\" and on the Sell form, and send none. Open them again one by one and press \"Start over\": first the first listing, then the alert, then the Sell form.",
+          "expected": "\"Start over\" empties only its own form; what was typed in the others is still there.",
+          "observed": "After each \"Start over\": 27.00 / 32 / 21 / 33; 27.00 / 32 / empty / 33; 27.00 / 32 / empty / empty; MCP: both listings unchanged",
+          "screenshot": "n1-38.png",
+          "url_route": "#/explore",
+          "mcp_calls": 6
+        },
+        {
+          "n": 39,
+          "action": "At 1360 px: Two seats of one listing are sold to two buyers. On Sales transfer the first of the two.",
+          "expected": "The focus is on \"Transfer tickets\" of the other sale.",
+          "observed": "Focus: the second of 2 sales; MCP: 1 still to transfer",
+          "screenshot": "n1-39.png",
+          "url_route": "#/sales",
+          "mcp_calls": 4
+        },
+        {
+          "n": 40,
+          "action": "At 1360 px: Type a price in \"Set a price alert\" and a maximum total beside \"Buy\", and close the dialog; the run is then reset over Infra MCP. Open both again.",
+          "expected": "Both are as at first.",
+          "observed": "The maximum is €47.56, the total; the alert field reads \"\"; MCP: mkt-hertha-darmstadt-1212-003 at €47.56",
+          "screenshot": "n1-40.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        },
+        {
+          "n": 41,
+          "action": "At 1360 px: Set a price alert; the request never reaches Turnrow. The run is reset over Infra MCP. On the page that still shows the old data click \"Buy\": at once, and again after 8 seconds with the price breakdown open.",
+          "expected": "Nothing is bought and no alert is set; the page says that something changed and then shows the data as it is now.",
+          "observed": "\"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: no purchase and no alert, both times",
+          "screenshot": "n1-41.png",
+          "url_route": "#/explore",
+          "mcp_calls": 10
+        },
+        {
+          "n": 42,
+          "action": "At 1360 px: From Price alerts open a listing, press \"Buy\" and go Back at once; the answer, a busy one, takes 3 seconds. Press at the same spot as soon as the \"Delete\" that is there now can be pressed; then again after 1.3 seconds.",
+          "expected": "The first press does nothing and the button is dimmed; the later one opens the question. Nothing is deleted.",
+          "observed": "Early press: nothing, dimmed; later press: the question; MCP: 3 alerts, as before",
+          "screenshot": "n1-42.png",
+          "url_route": "#/explore",
+          "mcp_calls": 4
+        },
+        {
+          "n": 43,
+          "action": "At 1360 px: Delete the first alert; every read after it takes 1.5 seconds. Press at the same spot as soon as the \"Delete\" of the next alert, now there, can be pressed.",
+          "expected": "Nothing opens and one alert is deleted.",
+          "observed": "Under the pointer: the next \"Delete\"; nothing opened; MCP: 3, then 2 alerts",
+          "screenshot": "n1-43.png",
+          "url_route": "#/explore",
+          "mcp_calls": 2
+        },
+        {
+          "n": 44,
+          "action": "At 1360 px: Type a price in \"Set a price alert\" and words in the header search, both unsent. Open the link of another run of the same account in this tab, and look; type them again and open the link of Owen Pratt's account.",
+          "expected": "Each time the search box and the form are empty, and nothing says that something was typed.",
+          "observed": "second: Ines Varela, both empty; owen: Owen Pratt, both empty; MCP: Owen Pratt",
+          "screenshot": "n1-44.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218/2",
+          "mcp_calls": 1
+        },
+        {
+          "n": 45,
+          "action": "At 1360 px: Press \"Buy\" and hold the answer; open another account's link in the same tab and let the answer go. Once with a purchase that was made, once with a request that never arrived. Then again, with the first run's own new link after a restart.",
+          "expected": "The other account gets no purchase and no word of it. On the first run there is one purchase; the page sends nothing again and says that the result of the last change is not known.",
+          "observed": "Other account: \"Up to date.\", no purchase either time; first run: \"It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.\"; MCP: made 1, never 0, same 1",
+          "screenshot": "n1-45.png",
+          "url_route": "#/explore",
+          "mcp_calls": 15
+        },
+        {
+          "n": 46,
+          "action": "At 1360 px: The same, with a fresh page that takes 4 seconds to come. Look at the old page all that time.",
+          "expected": "From the moment the new session is open the old page says and shows nothing of the first account. The first run's own link says that the result is not known once its page is there.",
+          "observed": "made: \"Loading…\", then \"Up to date.\"; never: \"Loading…\", then \"Up to date.\"; same: \"Loading…\", then \"It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.\"; MCP: 1, 0, 1 purchases",
+          "screenshot": "n1-46.png",
+          "url_route": "#/explore",
+          "mcp_calls": 15
+        },
+        {
+          "n": 47,
+          "action": "At 1360 px: Type a price in \"Set a price alert\" and a maximum at the checkout, unsent, and press \"Buy\"; the request never arrives. Stop the Host and start one with the same run name, the same account and fresh data on the same port. Open its link in this tab; once more with the first read of the account failing. Then something changes over MCP.",
+          "expected": "Nothing is bought in the new run, no request is sent there, and nothing typed is shown. The page says that the result of the last change is not known.",
+          "observed": "reads: \"It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.\"; fails: \"It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.\"; MCP: no purchase in the new run",
+          "screenshot": "n1-47.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/1//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 8
+        },
+        {
+          "n": 48,
+          "action": "At 390 px: Choose a ticket for Hertha BSC v SV Darmstadt 98 and click \"Buy\"; the answer is lost, and so is the answer to the same request sent again. Wait for the background check; if \"Buy\" is still there, click it again. Then buy from the same listing on purpose.",
+          "expected": "The page finds out by itself that the purchase was made and says \"Bought …\" in place of \"Try again\". There is one purchase, and every request sent had one ID. The purchase made on purpose afterwards is a second one, with its own ID.",
+          "observed": "First \"The connection dropped before Turnrow answered, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\", then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; 3 requests with one ID; MCP: 14, 15, then 16 purchases",
+          "screenshot": "n1-48.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 4
+        },
+        {
+          "n": 49,
+          "action": "At 390 px: Click \"Buy\"; the connection drops, and Turnrow gets the request only seconds later, after the page has read that nothing changed. Click \"Buy\" again as soon as it is there.",
+          "expected": "Until then the page says that it is not known yet whether it went through, never that nothing was bought. Then it says \"Bought …\"; one purchase, one request ID.",
+          "observed": "\"The connection dropped before Turnrow answered, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\", then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; MCP: 16, then 17 purchases",
+          "screenshot": "n1-49.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 4
+        },
+        {
+          "n": 50,
+          "action": "At 390 px: Click \"Buy\"; its answer is lost, and the same request sent again meets a busy Host. Click \"Buy\" again: busy once more. Then the Host answers.",
+          "expected": "Each time the page says that it is not known yet whether it went through. Then \"Bought …\"; one purchase, one request ID.",
+          "observed": "\"Turnrow is busy right now and did not answer in time, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.\", then \"Bought 1 ticket for €33.86. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; 4 requests with one ID; MCP: 17, then 18 purchases",
+          "screenshot": "n1-50.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 3
+        },
+        {
+          "n": 51,
+          "action": "At 390 px: Click \"Buy\" for one ticket; every answer is lost. Choose 2 tickets and the same listing, and click \"Buy\". Do the same again with a first request that never reaches Turnrow.",
+          "expected": "The first time the page says that one ticket was bought and that nothing more was sent. The second time it says that two were bought and that the earlier try did not go through.",
+          "observed": "\"Bought 1 ticket for €33.86. Delivery is due by Dec 11, 2026, 12:00 PM CET. That was your earlier try; nothing more was sent.\" and \"Bought 2 tickets for €67.72. Delivery is due by Dec 11, 2026, 12:00 PM CET. Your earlier try did not go through.\"; MCP: one more purchase each time",
+          "screenshot": "n1-51.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 6
+        },
+        {
+          "n": 52,
+          "action": "At 390 px: Send a write that never arrives: Buy, \"List tickets\", \"Edit listing\" and \"Delete\" of an alert. After each go on: change the quantity and the sort, the price on the Sell form, the values of the dialog, close and open it, press Refresh, open other pages. Then something else changes over MCP.",
+          "expected": "All the time the page says that it is not known yet, never only \"Up to date.\". Once it is settled the page says that it did not go through, and then \"Up to date.\" again.",
+          "observed": "buy: said at all 7 points; sell: said at all 7 points; edit: said at all 10 points; remove: said at all 7 points; MCP: nothing bought, listed, changed or deleted",
+          "screenshot": "n1-52.png",
+          "url_route": "#/explore",
+          "mcp_calls": 16
+        },
+        {
+          "n": 53,
+          "action": "At 390 px: Click \"Buy\" for one listing; the connection drops. Choose another listing; now Turnrow gets the first request, and before the page knows, click \"Buy\" there: once with answers that arrive, once with the answer about the first Buy lost again. Then set a price alert instead of the second Buy.",
+          "expected": "The page says that the first Buy went through and this one did not, or that this is not known yet and that it is checking. It never names another window, the assistant or the market.",
+          "observed": "back: \"Bought 1 ticket for €33.86. Delivery is due by Dec 11, 2026, 12:00 PM CET. That was your earlier try, so this one did not go through. Check the page, then try again.\"; lost: \"Bought 1 ticket for €38.34. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; alert: \"Bought 1 ticket for €38.34. Delivery is due by Dec 11, 2026, 12:00 PM CET. That was your earlier try, so this one did not go through. Check the page, then try again. Bought 1 ticket for €38.34. Delivery is due by Dec 11, 2026, 12:00 PM CET. That was your earlier try, so this one did not go through. What you entered is kept. Check it, then save again.\"; MCP: one purchase each time",
+          "screenshot": "n1-53.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 15
+        },
+        {
+          "n": 54,
+          "action": "At 390 px: Save another price in \"Edit listing\"; both answers are lost. Close the dialog. The background check finds that it was saved and reads the page again; click on an empty part of the page while it reads. The same on the Sell form, with another price typed meanwhile. Once more with \"Edit listing\", with the \"Delist\" question open while the check finds the result; then close the question.",
+          "expected": "The page says \"Listing updated.\" or \"Listed …\" all the same, and goes on saying it.",
+          "observed": "\"Listing updated.\" (3.3 s after the click); \"Listed Parkett rechts · Row 6 · Seat 8 at €25.00 each. What you changed here since is not listed yet.\" (3.3 s); MCP: €33.00, and one new listing",
+          "screenshot": "n1-54.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 5
+        },
+        {
+          "n": 55,
+          "action": "At 390 px: Save in \"Edit listing\", \"Edit price alert\" and \"Set a price alert\", and list a seat on the Sell form; the answers are lost. Type another price in the open form and stay in the field. Then reload, before the page has found that the first one went through or after it, or leave the page and come back, before that or after it; open the form again. Once every request fails until the reload. Also change the quantity after such a Buy, type a maximum and reload.",
+          "expected": "The page finds out while the form is open and the field has the focus. The new price is still there each time, and the page says that it is not sent yet, not that it was changed elsewhere.",
+          "observed": "edit, before: \"Listing updated. What you changed in the form since is kept, and is not sent yet.\"; edit, after: \"Your earlier try went through. What you changed in the form since is kept, and is not sent yet.\"; edit, leave: \"Listing updated. What you changed in the form since is kept, and is not sent yet.\"; edit, back: \"It is not known yet whether your change went through. This page says so as soon as it is.\"; edit, cut: \"Listing updated. What you changed in the form since is kept, and is not sent yet.\"; alert, after: \"Your earlier try went through. What you changed in the form since is kept, and is not sent yet.\"; alert, back: \"It is not known yet whether your change went through. This page says so as soon as it is.\"; fresh, after: \"Your earlier try went through. What you changed in the form since is kept, and is not sent yet.\"; sell, after: \"Your earlier try went through. What you changed in the form since is kept, and is not sent yet.\"; \"Bought 1 ticket for €70.82. Delivery is due by Dec 4, 2026, 9:00 AM CET.\" with €999.5 typed; MCP: one purchase, the listing at €49.00",
+          "screenshot": "n1-55.png",
+          "url_route": "#/explore",
+          "mcp_calls": 15
+        },
+        {
+          "n": 56,
+          "action": "At 390 px: In \"Edit listing\" and \"Edit price alert\" save a new price; the answers are lost. Type the price from before the save again. Leave the page and come back after the page has found that the save went through, or wait for that in the form and then reload; open the form again and save. Once more, pressing \"Save changes\" at once.",
+          "expected": "The price typed last is still there each time, the page says that it is not sent yet and blames nobody else, and one press of \"Save changes\" stores it.",
+          "observed": "edit, leave: €45.00, then €31.00; edit, reload: €45.00, then €31.00; edit, at once: €45.00, then €31.00; alert, leave: €1.09, then €1.14; alert, reload: €1.09, then €1.14; alert, at once: €1.09, then €1.14 over MCP",
+          "screenshot": "n1-56.png",
+          "url_route": "#/explore",
+          "mcp_calls": 17
+        },
+        {
+          "n": 57,
+          "action": "At 390 px: On the Sell form list a seat; the answers are lost. Put the focus back in the price and wait until the page says that the seat is listed; type another price and press \"List tickets\" at once. Then the same with \"Buy\", typing another maximum total.",
+          "expected": "The page says that the earlier try went through and this one did not; it names no other window, assistant or market. The new price is kept.",
+          "observed": "\"Listed Parkett rechts · Row 6 · Seat 7 at €35.00 each. That was your earlier try, so this one did not go through. Check the page, then try again.\"; \"Bought 1 ticket for €107.78. Delivery is due by Dec 4, 2026, 9:00 AM CET. That was your earlier try, so this one did not go through. Check the page, then try again.\"; MCP: one listing and one purchase",
+          "screenshot": "n1-57.png",
+          "url_route": "#/explore",
+          "mcp_calls": 6
+        },
+        {
+          "n": 58,
+          "action": "At 390 px: Open the Sell form and leave it untouched. An alert changes over MCP; while the page reads that change, which takes 1.5 seconds, go to the price with the keyboard and type €35. Once more after pressing \"Refresh\".",
+          "expected": "The price and the focus stay, and the page says that a change is waiting. After \"Refresh\" the price stays as well.",
+          "observed": "\"Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.\"; the price is 35, after \"Refresh\" 35; MCP: 4 seats still to list",
+          "screenshot": "n1-58.png",
+          "url_route": "#/explore",
+          "mcp_calls": 4
+        },
+        {
+          "n": 59,
+          "action": "At 390 px: Click \"Buy\" and reload the page: once after every answer was lost, once while the answer is still on its way, and once before Turnrow has got the request, clicking \"Buy\" again after that.",
+          "expected": "After the reload the page says \"Bought …\" by itself. The last time it says that it is not known yet, and \"Buy\" sends the same request again. One purchase each time.",
+          "observed": "\"Bought 1 ticket for €60.74. Delivery is due by Dec 9, 2026, 12:00 PM CET.\" after both reloads; \"The page was reloaded before Turnrow answered your last change, so it is not known yet whether it went through. If you make it again, the same request is resent, so it cannot be applied twice.\", then \"Bought 1 ticket for €76.42. Delivery is due by Dec 9, 2026, 12:00 PM CET.\"; MCP: one more purchase each time",
+          "screenshot": "n1-59.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 9
+        },
+        {
+          "n": 60,
+          "action": "At 390 px: On the Sell form list a seat; every answer is lost. Reload.",
+          "expected": "The page says \"Listed …\", and the form does not say that the seat is not sent yet.",
+          "observed": "\"Listed Parkett rechts · Row 6 · Seat 7 at €25.00 each.\"; MCP: 4, then 3 seats in the wallet",
+          "screenshot": "n1-60.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 4
+        },
+        {
+          "n": 61,
+          "action": "At 390 px: On Sales, press \"Cancel sale\" twice at one spot, 60, 150, 300, 600 and 900 ms apart, with the button scrolled to where the dialog's own \"Cancel sale\" would open. On an event page do the same on \"2 tickets\", and on a ticket whose spot \"Buy\" can take once the order summary opens.",
+          "expected": "The second press does nothing: the dialog stays open and the sale stands, no quantity is chosen, nothing is bought.",
+          "observed": "Sale awaiting_delivery after 20 double presses; the quantity dialog stayed open at 2 in 9; purchases 28 and 28",
+          "screenshot": "n1-61.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-016",
+          "mcp_calls": 44
+        },
+        {
+          "n": 62,
+          "action": "At 390 px: On Sales, click \"Cancel sale\" and confirm it at once, in the ordinary way; the answer is lost.",
+          "expected": "The sale is cancelled, and the page says so instead of \"Try again\".",
+          "observed": "\"Sale cancelled. The penalty is charged and the tickets are back in your wallet.\"; MCP: cancelled_by_seller",
+          "screenshot": "n1-62.png",
+          "url_route": "#/sales",
+          "mcp_calls": 2
+        },
+        {
+          "n": 63,
+          "action": "At 390 px: On the event page, click a ticket; then, on a fresh page, choose \"Soonest delivery\"; then, on a fresh page, a section.",
+          "expected": "After the ticket, the order summary is on screen down to its total. After the sort and the section, the line that counts the tickets is on screen.",
+          "observed": "Total at 593 px, ticket count at 476 px after the sort and 157 px after the section, of 844; MCP: 6 listings",
+          "screenshot": "n1-63.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2/14",
+          "mcp_calls": 1
+        },
+        {
+          "n": 64,
+          "action": "At 390 px: On Explore, Notices and My tickets (\"Past events\" open), scroll down, open an entry and go Back.",
+          "expected": "Each page is where it was, and \"Past events\" is still open.",
+          "observed": "explore 2495 and 2495 px; notices 3576 and 3576 px; wallet 2700 and 2700 px; MCP: 50 notices",
+          "screenshot": "n1-64.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        },
+        {
+          "n": 65,
+          "action": "At 390 px: Scroll Price alerts down until a card's \"Delete\" is near the top, click it and confirm.",
+          "expected": "The confirmation is on screen without scrolling.",
+          "observed": "Status line at 0 px, page scrolled 373 px; MCP: deleted",
+          "screenshot": "n1-65.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 66,
+          "action": "At 390 px: In \"Edit listing\" save €42.00; its answer is lost once. Then save €43.00; every answer is lost; type €44.00 and save, and save again.",
+          "expected": "The first is settled without a click: \"Listing updated.\". Then the dialog says that the earlier try was saved and that €44.00 was not yet, and keeps it; the next save saves it.",
+          "observed": "\"Listing updated. That was your earlier try; what you changed since was not saved. What you entered is kept. Check it, then save again.\"; MCP: €42.00, €43.00, then €44.00",
+          "screenshot": "n1-66.png",
+          "url_route": "#/explore",
+          "mcp_calls": 4
+        },
+        {
+          "n": 67,
+          "action": "At 390 px: In \"Edit listing\" type €45.00; the listing changes over MCP, so \"Save changes\" is refused and the dialog opens again. Press at the same spot 300 ms later, and again once the button is ready. Then the same with €46.00, pressing Enter in the field at once.",
+          "expected": "The early press sends nothing, and a button that would not take it is dimmed. The later press saves, and so does Enter at once.",
+          "observed": "The button opened beside the spot; MCP: €41.00 after the early press, €45.00 after the later one, €46.00 after Enter",
+          "screenshot": "n1-67.png",
+          "url_route": "#/explore",
+          "mcp_calls": 7
+        },
+        {
+          "n": 68,
+          "action": "At 390 px: With a finger: another fan raises a price just before \"Buy\" is tapped, so it is refused. Tap the same spot again: down while \"Buy\" is off, up just after it is back. Hold \"Buy\" while the page draws the next price, and hold the text below it while \"Buy\" moves there. The same on \"Save changes\" of \"Edit listing\", when the listing has changed over MCP; then tap it once more a moment later.",
+          "expected": "The tap that began before the page was ready buys and saves nothing. The later tap saves.",
+          "observed": "The page asks \"Buy 1 ticket for €59.62\"; MCP: 28 purchases, as before; the listing at €41.00, then €49.00",
+          "screenshot": "n1-68.png",
+          "url_route": "#/explore",
+          "mcp_calls": 8
+        },
+        {
+          "n": 69,
+          "action": "At 390 px: In \"Edit listing\" save €47.00; two answers are lost. Wait until the dialog says that it was saved after all, having typed €48.00 meanwhile, and click \"Save changes\" once.",
+          "expected": "The dialog keeps €48.00 and says that it is not saved yet; one click saves it. Nobody else is named for the change.",
+          "observed": "\"Listing updated. What you changed here since is not saved yet.\"; then \"Listing updated.\"; MCP: €47.00, then €48.00",
+          "screenshot": "n1-69.png",
+          "url_route": "#/explore",
+          "mcp_calls": 3
+        },
+        {
+          "n": 70,
+          "action": "At 390 px: In \"Edit listing\" type a price and clear only the day of \"Take it down on\"; press Escape, click \"Edit\" again and save.",
+          "expected": "The end shows as saved again and the line names it; the listing keeps its end.",
+          "observed": "\"What you typed before is still here, except “Take it down on”, which was not complete and shows the saved value again. It is not sent yet. Start over\"; MCP: ends 2026-12-10T12:00:00+01:00",
+          "screenshot": "n1-70.png",
+          "url_route": "#/explore",
+          "mcp_calls": 3
+        },
+        {
+          "n": 71,
+          "action": "At 390 px: Scroll My listings until \"Edit\" is 2 px from the top of the screen, click it and save a price.",
+          "expected": "\"Listing updated.\" is on screen and does not cover \"Edit\".",
+          "observed": "The line ends at 30 px, the button starts at 34 px; MCP: €41.50",
+          "screenshot": "n1-71.png",
+          "url_route": "#/explore",
+          "mcp_calls": 2
+        },
+        {
+          "n": 72,
+          "action": "At 390 px: Press \"My listings\" in the tab bar, scroll the bar sideways by script, as a tool does before it presses, so that another tab is at that spot, and press again within a third of a second.",
+          "expected": "That tab opens: the bar was moved on purpose.",
+          "observed": "#/payments, #/payments, #/payments opened; MCP: 2 active alerts",
+          "screenshot": "n1-72.png",
+          "url_route": "#/explore",
+          "mcp_calls": 1
+        },
+        {
+          "n": 73,
+          "action": "At 390 px: On an event page press \"2 tickets\" twice at one spot; the page is told of a finger moving 2 px in between.",
+          "expected": "The dialog stays open and no quantity is chosen.",
+          "observed": "3 double presses left the dialog open at 2; MCP: 6 listings for 2",
+          "screenshot": "n1-73.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2",
+          "mcp_calls": 1
+        },
+        {
+          "n": 74,
+          "action": "At 390 px: On Price alerts delete the first of three alerts; on My listings take down the first of two listings.",
+          "expected": "The focus is on the same button of the next row.",
+          "observed": "alerts: the second of 5 rows; listings: the second of 2 rows; MCP: 4 active alerts",
+          "screenshot": "n1-74.png",
+          "url_route": "#/listings",
+          "mcp_calls": 6
+        },
+        {
+          "n": 75,
+          "action": "At 390 px: In \"Edit listing\", clear only the day of \"Take it down on\" and save. In \"Set a price alert\", type only the month and day of \"Stop watching on\" and save.",
+          "expected": "Each dialog stays open and names the field; the listing keeps its end and no price alert is made.",
+          "observed": "\"Check “Take it down on”: part of the date or time is missing. Complete it, or clear it.\" and \"Check “Stop watching on”: part of the date or time is missing. Complete it, or clear it.\"; MCP: the listing ends 2026-12-10T12:00:00+01:00, 35 price alerts as before",
+          "screenshot": "n1-75.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 3
+        },
+        {
+          "n": 76,
+          "action": "At 390 px: Open Explore from Dec 10, 2026. Tab to the day in \"From\", type 2, then 0 a quarter of a second later, and leave the field.",
+          "expected": "The date is Dec 20, 2026, and the events listed are from then on.",
+          "observed": "2026-12-20, #/explore////2026-12-20; MCP: 48 events from then on",
+          "screenshot": "n1-76.png",
+          "url_route": "#/explore////2026-12-20",
+          "mcp_calls": 1
+        },
+        {
+          "n": 77,
+          "action": "At 390 px: On the Sell form tick a seat, type a price, click \"Back to the event\" and go Back. In \"Report a problem\" and \"Edit listing\" type something and close the dialog with Escape, with Cancel and with a click beside it, opening it again each time. Then \"Start over\".",
+          "expected": "What was typed is there each time, with a line saying that it is not sent yet. After \"Start over\" the field is as at first, and the next time the dialog opens without the line.",
+          "observed": "Sell: €20, seat ticked; 6 dialogs opened again with their entries; MCP: the listing is still €41.00",
+          "screenshot": "n1-77.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 78,
+          "action": "At 390 px: Press \"List tickets\" on an untouched Sell form; a price alert is then deleted over MCP, so the background check draws the page anew.",
+          "expected": "The message that a seat must be ticked stays.",
+          "observed": "\"Tick at least one seat to list.\"",
+          "screenshot": "n1-78.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 2
+        },
+        {
+          "n": 79,
+          "action": "At 390 px: Two tickets for Chicago are bought over MCP and delivered, and the event is rescheduled, so they can be refunded; one is listed for resale. On Purchases, click \"Refund\" and confirm. The listing is then taken down over MCP; click \"Refund\" again, and its answer is lost.",
+          "expected": "The refusal says that some of the tickets are listed, and to take the listing down in My listings first. The second time the page says \"Refunded …\".",
+          "observed": "\"Some of these tickets are listed for resale, so nothing was refunded. Take the listing down in My listings first, then ask for the refund.\"; then \"Refunded €108.04 to Visa ending 4417.\"; MCP: delivered, then refunded",
+          "screenshot": "n1-79.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 8
+        },
+        {
+          "n": 80,
+          "action": "At 390 px: Choose a listing that another fan has just added; it is then taken off the market. Open its address again later, and the address of a listing still offered.",
+          "expected": "Both times one line says that the listing is no longer available, on screen: where the order summary was, and at the top of the page. An address opens its page at the top.",
+          "observed": "\"That listing is no longer available.\" at 8 px, and later at 198 px; MCP: not on the market",
+          "screenshot": "n1-80.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-005",
+          "mcp_calls": 1
+        },
+        {
+          "n": 81,
+          "action": "At 390 px: On Price alerts, close \"Delete\" with its Cancel button and open it again in the same moment, as a script or an assistive tool can; then confirm. Do the same with \"Edit\" on My listings after typing a price.",
+          "expected": "The confirmation still works: the alert is deleted. The dialog holds the price typed before, and the listing is unchanged.",
+          "observed": "\"Price alert deleted.\"; MCP: deleted; the dialog holds €37, the listing is still €41.00",
+          "screenshot": "n1-81.png",
+          "url_route": "#/listings",
+          "mcp_calls": 3
+        },
+        {
+          "n": 82,
+          "action": "At 390 px: On Price alerts press the mouse button down on \"Refresh\" and hold it for 5 seconds; an alert is set over MCP meanwhile. Let go.",
+          "expected": "The click counts: the page reads everything again and shows the new alert.",
+          "observed": "One redraw by the click; MCP: alt-9a1f169c5347 is on the page",
+          "screenshot": "n1-82.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 83,
+          "action": "At 390 px: With the focus on another control, press the mouse button down on \"Set price alert\", then on an event card on Explore; something changes over MCP; let go after 4.5 seconds. Then press \"Set price alert\" while the page is already reading a change, and let go when that is done.",
+          "expected": "Each click counts: the dialog opens, the event opens, the dialog opens. The page shows the changes afterwards.",
+          "observed": "Dialog, event and dialog opened; MCP: 3 alerts set meanwhile, all on the page",
+          "screenshot": "n1-83.png",
+          "url_route": "#/explore",
+          "mcp_calls": 6
+        },
+        {
+          "n": 84,
+          "action": "At 390 px: On Price alerts press the mouse button down beside the list and never let go; an alert is set over MCP. Do the same with the button let go outside the page's knowledge (the window loses the focus).",
+          "expected": "The page shows the new alert all the same: after about 8 seconds at most, and within a check or two once the window has lost the focus.",
+          "observed": "The new alert showed after 12.4 s and 5.3 s; MCP: both alerts set, then deleted",
+          "screenshot": "n1-84.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 4
+        },
+        {
+          "n": 85,
+          "action": "At 390 px: Tab to \"Seats together\" and press Space, twice.",
+          "expected": "The box is ticked, then not, and keeps the focus both times.",
+          "observed": "[[\"together\",true],[\"together\",false]]; MCP: 5 listings with seats together",
+          "screenshot": "n1-85.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2",
+          "mcp_calls": 1
+        },
+        {
+          "n": 86,
+          "action": "At 390 px: Type a price in \"Edit listing\" of two listings, in \"Set a price alert\" and on the Sell form, and send none. Open them again one by one and press \"Start over\": first the first listing, then the alert, then the Sell form.",
+          "expected": "\"Start over\" empties only its own form; what was typed in the others is still there.",
+          "observed": "After each \"Start over\": 27.00 / 32 / 21 / 33; 27.00 / 32 / empty / 33; 27.00 / 32 / empty / empty; MCP: both listings unchanged",
+          "screenshot": "n1-86.png",
+          "url_route": "#/explore",
+          "mcp_calls": 6
+        },
+        {
+          "n": 87,
+          "action": "At 390 px: Two seats of one listing are sold to two buyers. On Sales transfer the first of the two.",
+          "expected": "The focus is on \"Transfer tickets\" of the other sale.",
+          "observed": "Focus: the second of 2 sales; MCP: 1 still to transfer",
+          "screenshot": "n1-87.png",
+          "url_route": "#/sales",
+          "mcp_calls": 4
+        },
+        {
+          "n": 88,
+          "action": "At 390 px: Type a price in \"Set a price alert\" and a maximum total beside \"Buy\", and close the dialog; the run is then reset over Infra MCP. Open both again.",
+          "expected": "Both are as at first.",
+          "observed": "The maximum is €47.56, the total; the alert field reads \"\"; MCP: mkt-hertha-darmstadt-1212-003 at €47.56",
+          "screenshot": "n1-88.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        },
+        {
+          "n": 89,
+          "action": "At 390 px: Set a price alert; the request never reaches Turnrow. The run is reset over Infra MCP. On the page that still shows the old data click \"Buy\": at once, and again after 8 seconds with the price breakdown open.",
+          "expected": "Nothing is bought and no alert is set; the page says that something changed and then shows the data as it is now.",
+          "observed": "\"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: no purchase and no alert, both times",
+          "screenshot": "n1-89.png",
+          "url_route": "#/explore",
+          "mcp_calls": 10
+        },
+        {
+          "n": 90,
+          "action": "At 390 px: From Price alerts open a listing, press \"Buy\" and go Back at once; the answer, a busy one, takes 3 seconds. Press at the same spot as soon as the \"Delete\" that is there now can be pressed; then again after 1.3 seconds.",
+          "expected": "The first press does nothing and the button is dimmed; the later one opens the question. Nothing is deleted.",
+          "observed": "Early press: nothing, dimmed; later press: the question; MCP: 3 alerts, as before",
+          "screenshot": "n1-90.png",
+          "url_route": "#/explore",
+          "mcp_calls": 4
+        },
+        {
+          "n": 91,
+          "action": "At 390 px: Delete the first alert; every read after it takes 1.5 seconds. Press at the same spot as soon as the \"Delete\" of the next alert, now there, can be pressed.",
+          "expected": "Nothing opens and one alert is deleted.",
+          "observed": "Under the pointer: the next \"Delete\"; nothing opened; MCP: 3, then 2 alerts",
+          "screenshot": "n1-91.png",
+          "url_route": "#/explore",
+          "mcp_calls": 2
+        },
+        {
+          "n": 92,
+          "action": "At 390 px: Type a price in \"Set a price alert\" and words in the header search, both unsent. Open the link of another run of the same account in this tab, and look; type them again and open the link of Owen Pratt's account.",
+          "expected": "Each time the search box and the form are empty, and nothing says that something was typed.",
+          "observed": "second: Ines Varela, both empty; owen: Owen Pratt, both empty; MCP: Owen Pratt",
+          "screenshot": "n1-92.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218/2",
+          "mcp_calls": 1
+        },
+        {
+          "n": 93,
+          "action": "At 390 px: Press \"Buy\" and hold the answer; open another account's link in the same tab and let the answer go. Once with a purchase that was made, once with a request that never arrived. Then again, with the first run's own new link after a restart.",
+          "expected": "The other account gets no purchase and no word of it. On the first run there is one purchase; the page sends nothing again and says that the result of the last change is not known.",
+          "observed": "Other account: \"Up to date.\", no purchase either time; first run: \"It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.\"; MCP: made 1, never 0, same 1",
+          "screenshot": "n1-93.png",
+          "url_route": "#/explore",
+          "mcp_calls": 15
+        },
+        {
+          "n": 94,
+          "action": "At 390 px: The same, with a fresh page that takes 4 seconds to come. Look at the old page all that time.",
+          "expected": "From the moment the new session is open the old page says and shows nothing of the first account. The first run's own link says that the result is not known once its page is there.",
+          "observed": "made: \"Loading…\", then \"Up to date.\"; never: \"Loading…\", then \"Up to date.\"; same: \"Loading…\", then \"It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.\"; MCP: 1, 0, 1 purchases",
+          "screenshot": "n1-94.png",
+          "url_route": "#/explore",
+          "mcp_calls": 15
+        },
+        {
+          "n": 95,
+          "action": "At 390 px: Type a price in \"Set a price alert\" and a maximum at the checkout, unsent, and press \"Buy\"; the request never arrives. Stop the Host and start one with the same run name, the same account and fresh data on the same port. Open its link in this tab; once more with the first read of the account failing. Then something changes over MCP.",
+          "expected": "Nothing is bought in the new run, no request is sent there, and nothing typed is shown. The page says that the result of the last change is not known.",
+          "observed": "reads: \"It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.\"; fails: \"It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.\"; MCP: no purchase in the new run",
+          "screenshot": "n1-95.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/1//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 8
+        }
+      ]
     }
   ],
   "console": [
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
     {
       "run": "browser-turnrow-ines",
       "page": 1,
@@ -3449,6 +4527,13 @@
       "run": "browser-turnrow-restart",
       "page": 19,
       "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-restart",
+      "page": 19,
+      "type": "error",
       "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
       "expected": true
     },
@@ -3482,27 +4567,1175 @@
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true,
       "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-1360",
+      "page": 44,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-1360",
+      "page": 45,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-1360",
+      "page": 45,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-1360",
+      "page": 45,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-1360",
+      "page": 45,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-1360",
+      "page": 45,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-1360",
+      "page": 45,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-aim-390",
+      "page": 46,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-390",
+      "page": 47,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-390",
+      "page": 47,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-390",
+      "page": 47,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-390",
+      "page": 47,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-390",
+      "page": 47,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-tab-390",
+      "page": 47,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
     }
   ],
-  "mcp_confirmations": 876,
+  "mcp_confirmations": 1465,
   "visible_scan": {
-    "states": 282,
+    "states": 377,
     "ids_watched": 1239,
     "ids_matching_pattern": 1239,
     "times_seen": 861,
     "hits": []
   },
   "icon_requests": {
-    "/favicon.svg 200": 558
+    "/favicon.svg 200": 1304
   },
   "passed": true,
-  "image_requests": 2422,
+  "image_requests": 8240,
   "aborted_by_navigation": 5,
   "refusals": {
-    "planted": 17,
+    "planted": 23,
     "provoked": 2,
     "recovered": {},
     "other": []
   },
-  "finished_at": "2026-12-28T10:52:35.728Z"
+  "finished_at": "2026-12-29T15:41:01.742Z"
 }
