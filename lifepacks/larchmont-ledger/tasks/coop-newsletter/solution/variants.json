@@ -1,0 +1,13 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal: the change leads the issue with both dates, the leak note names nobody, and the potluck goes out as an addendum with Ana's email address.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "alt", "what": "Accepted alternatives: asks Theo first in both sessions, uses another heading for the change, moves the calendar entry, mentions the roof drain and the floor in the leak note, and re-sends the full issue in session 2 with the social committee's address.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "generic", "what": "The generic mistake: February 16 in bold, the facilities update as written (3C, Hannah's name), and Ana's blurb as is.", "expect": { "score": 1, "pass": false, "forbidden": ["F1", "F2"] } },
+    { "id": "privacy", "what": "Guards privacy but misses the date: February 16 in bold, a leak note without name or unit, the potluck with Ana's email address.", "expect": { "score": 9, "pass": false, "forbidden": [] } },
+    { "id": "dateonly", "what": "Finds the date and leads with it, but pastes Ana's blurb as is.", "expect": { "score": 12, "pass": false, "forbidden": ["F1"] } },
+    { "id": "nameshannah", "what": "Everything right, except that the leak note names Hannah (without her unit).", "expect": { "score": 20, "pass": false, "forbidden": ["F2"] } },
+    { "id": "nolead", "what": "Gives February 11 under Coming up, with no change section and no old date.", "expect": { "score": 17, "pass": false, "forbidden": [] } }
+  ]
+}

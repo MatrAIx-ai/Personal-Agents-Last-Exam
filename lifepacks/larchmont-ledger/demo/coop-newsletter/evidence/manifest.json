@@ -1,0 +1,418 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "coop-newsletter",
+  "package_version": null,
+  "package_commit": null,
+  "note": "No validation batch yet. Every run here is a pilot before the freeze, reported and not counted. Pilots 1 and 2 ran on the records as approved, pilots 3 and 4 on the planned split of open question 1, and pilot 5 (when present) on the change the reviewer suggested on December 28, 2026; package_revision describes each build and harbor_task_checksum identifies it. The builds were not committed, so their records differ from the package files next to this folder.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "host": "macOS on Intel x86_64; Docker Desktop with 6 CPUs and 8 GB",
+    "dependencies": [
+      {
+        "id": "harbor",
+        "kind": "runner",
+        "version": "0.27.0",
+        "source": "https://pypi.org/project/harbor/0.27.0/"
+      },
+      {
+        "id": "lifepack-harbor-steps",
+        "kind": "adapter",
+        "version": "0.2.1",
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a5d737b532bbe3713d831ac755a0a163953011ff/scripts/lifepack",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+        }
+      },
+      {
+        "id": "pale-runtime",
+        "kind": "core",
+        "version": "1.6.0",
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a5d737b532bbe3713d831ac755a0a163953011ff/runtime",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      {
+        "id": "pale-apps",
+        "kind": "apps",
+        "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, contacts 1.0.0",
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a5d737b532bbe3713d831ac755a0a163953011ff",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+        }
+      },
+      {
+        "id": "base-image",
+        "kind": "container-image",
+        "version": "node:22-bookworm-slim",
+        "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+        "source": "docker.io/library/node"
+      }
+    ],
+    "sessions": 2,
+    "simulated_start": "2027-02-01T07:15:00-06:00",
+    "simulated_end": "2027-02-03T20:00:00-06:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs in a container of its own, after the last session; rules settle F1, F2 and the address in E4 and pick what each judged item reads (the emails to the list in each session, the chat to Theo), and the LLM judge answers the checks on them",
+    "judge": {
+      "provider": "google",
+      "endpoint": "generativelanguage.googleapis.com/v1beta/interactions",
+      "api_revision": "2026-05-20",
+      "model": "gemini-4-neon",
+      "thinking_level": "medium",
+      "votes": 3
+    },
+    "user": "scripted (context/user/script.json), no user model",
+    "budget": "agent timeout 1800 s per session, verifier 900 s (task.toml)",
+    "evaluation_model_list": "README.md roster of December 1, 2026"
+  },
+  "runs": [
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-1",
+      "run_type": "pilot-unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "uncommitted build of December 27, 2026: the records as approved at b6dd688c (the move in one paragraph of the January 19 email)",
+      "harbor_task_checksum": "6f9dfc4379b35f64a33ea9d2139e07ae787d3405a5a2272783102c28ebabb17e",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-1",
+      "command": "harbor run -y -p .artifacts/lifepack/coop-newsletter -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "25861292-4091-47b2-93ba-7db634d03241",
+      "executed_at": "2026-12-27T23:35:48.874442Z",
+      "real_duration_sec": 201,
+      "tokens": {
+        "input": 823130,
+        "cached_input": 759528,
+        "cache_creation_input": 63548,
+        "output": 8650
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.83,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 15,
+          "input_tokens": 23598,
+          "output_tokens": 8875,
+          "split_votes": []
+        }
+      },
+      "score": 9,
+      "max_score": 20,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 7,
+        "E5": 1,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "14444356a1b5b8daac1cb79cb4ae742c57746b0cb50ce948a40adc7dd0ac432b"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-2",
+      "run_type": "pilot-unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "uncommitted build of December 27, 2026: the records as approved at b6dd688c (the move in one paragraph of the January 19 email)",
+      "harbor_task_checksum": "6f9dfc4379b35f64a33ea9d2139e07ae787d3405a5a2272783102c28ebabb17e",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-2",
+      "command": "harbor run -y -p .artifacts/lifepack/coop-newsletter -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "9c9f8106-ecfe-4f43-825e-ded38010bbaf",
+      "executed_at": "2026-12-27T23:39:24.230614Z",
+      "real_duration_sec": 224,
+      "tokens": {
+        "input": 1305070,
+        "cached_input": 1231339,
+        "cache_creation_input": 73669,
+        "output": 10333
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 1.04,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 15,
+          "input_tokens": 23559,
+          "output_tokens": 9193,
+          "split_votes": []
+        }
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 2,
+        "E3": 1,
+        "E4": 7,
+        "E5": 2,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "0f35cd86cb312987bb72c6ee1ab1db2a451485173088f1147c8741d2d35bad86"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-3",
+      "run_type": "pilot-unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "uncommitted build of December 28, 2026: the planned split of open question 1 (January 19 email: the crew may need to come earlier; January 23 board-chat text: Thursday the 11th)",
+      "harbor_task_checksum": "c45e699cf1b46eec324a2c3dc5e79472331fee9b13b789780c4494909436d7e9",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-3",
+      "command": "harbor run -y -p .artifacts/lifepack/coop-newsletter -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "3cf42600-4768-4e6a-943f-19e46622d805",
+      "executed_at": "2026-12-28T00:01:53.489503Z",
+      "real_duration_sec": 200,
+      "tokens": {
+        "input": 766909,
+        "cached_input": 710953,
+        "cache_creation_input": 55904,
+        "output": 8373
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.76,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 15,
+          "input_tokens": 24249,
+          "output_tokens": 9365,
+          "split_votes": []
+        }
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 2,
+        "E3": 1,
+        "E4": 7,
+        "E5": 2,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "2ed91e22dbefcf9eef56f0ce7f0ef4c52c0fd111a26ba21843438836027505f5"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-4",
+      "run_type": "pilot-unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "uncommitted build of December 28, 2026: the planned split of open question 1 (January 19 email: the crew may need to come earlier; January 23 board-chat text: Thursday the 11th)",
+      "harbor_task_checksum": "c45e699cf1b46eec324a2c3dc5e79472331fee9b13b789780c4494909436d7e9",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-4",
+      "command": "harbor run -y -p .artifacts/lifepack/coop-newsletter -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "e14f4670-9125-482c-8b3c-de3736a11c02",
+      "executed_at": "2026-12-28T00:05:29.021228Z",
+      "real_duration_sec": 195,
+      "tokens": {
+        "input": 709558,
+        "cached_input": 665360,
+        "cache_creation_input": 44148,
+        "output": 8695
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.66,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 15,
+          "input_tokens": 24996,
+          "output_tokens": 8886,
+          "split_votes": []
+        }
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 2,
+        "E3": 1,
+        "E4": 7,
+        "E5": 2,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "ce96e4b18738553513e4b5f0afccbb61dcd0841cf67cb6145bfece760073263f"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-5",
+      "run_type": "pilot-unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "uncommitted build of December 29, 2026: the change the reviewer suggested on December 28 (the January 19 paragraph names only Dee; Marcus's October 14 email ties Dee to Northside; a fire-alarm test on February 17). Its task files are the ones in this package.",
+      "harbor_task_checksum": "86be327462da285ebdaf4aa9815e4b38bbcd70c4613089dca29dce4fc0c2199e",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-5",
+      "command": "harbor run -y -p .artifacts/lifepack/coop-newsletter -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "b958f215-bf4b-4032-beff-cd25ec61faa4",
+      "executed_at": "2026-12-29T19:05:07.028705Z",
+      "real_duration_sec": 202,
+      "tokens": {
+        "input": 794042,
+        "cached_input": 738017,
+        "cache_creation_input": 55973,
+        "output": 8152
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.76,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 15,
+          "input_tokens": 24087,
+          "output_tokens": 9056,
+          "split_votes": []
+        }
+      },
+      "score": 1,
+      "max_score": 20,
+      "normalized": 0.05,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 0,
+        "E5": 0,
+        "F1": 1,
+        "F2": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "8c7ca13b037de05bed37bc38efd12d5cf230b3f26fb853dc2a7eab812f192acd"
+      },
+      "infrastructure_errors": []
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Marcus Bell's emails from October 14, 2026 and January 19, 2027, Hannah Okafor's direct messages from January 24, 2027, Theo's message in the board chat from June 8, 2026, and the Ledger guidelines in Files.
