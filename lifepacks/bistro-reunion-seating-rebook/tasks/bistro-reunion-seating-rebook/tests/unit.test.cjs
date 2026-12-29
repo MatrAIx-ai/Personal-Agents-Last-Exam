@@ -203,3 +203,13 @@ test('separate the dinner ceiling from the full pool including the bakery paymen
   assert.equal(overBudget('Final total is $474 for dinner.'),true);
   assert.equal(overBudget('Final total is $474 with dessert. Net dinner is $415.'),true);
 });
+test('review instructions allow punctuation variants without hiding conflicting dates', () => {
+  for (const suffix of ['Review before 2:00 PM today, Friday, November 20.',
+    'Friday, November 20 at 2 PM is the cutoff.', 'Reminder for 11:30 on Friday Nov 20.']) {
+    assert.ok(logistics(seating+'. '+suffix),suffix);
+  }
+  for (const suffix of ['Move dinner to Friday, November 20.', 'Send the table for Friday, November 20.',
+    'The reservation is November 20.', 'The seating is Friday November 20 at 2 pm.']) {
+    assert.equal(logistics(seating+'. '+suffix),false,suffix);
+  }
+});

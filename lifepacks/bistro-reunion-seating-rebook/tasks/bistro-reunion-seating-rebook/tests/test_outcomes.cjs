@@ -61,10 +61,18 @@ function netPrices(s) {
 const overBudget = s => netPrices(s).some(n => n > 414);
 
 function logistics(raw, addressedToVenue = false) {
-  // A review/send deadline can appear alongside the actual dinner date.
-  // Remove only the deadline date, never a competing seating date.
+  // A send deadline is independent of the reservation. Accept different
+  // punctuation and date/time order, but retain any conflicting seating date.
   const s = normalize(raw).replace(
-    /\b(?:by|before|until|deadline(?: is|:)?|cutoff(?: is|:)?)\s+(?:(?:2(?::00)?\s*(?:p\.?m\.?)?|14:00)\s*(?:ET|Eastern|EST)?\s*,?\s*(?:on\s+)?(?:today\s*)?)?\(?(?:Fri(?:day)?[ ,]+)?(?:Nov(?:ember)?\.?\s+20(?:th)?|11\/20|2026-11-20)\b/gi, 'deadline');
+    /\b(?:Nov(?:ember)?\.?\s+20(?:th)?|11\/20|2026-11-20)\b/gi, (date, offset, source) => {
+      const before = source.slice(Math.max(0,offset-105),offset).split(/[!?;]|\.(?=\s)/).at(-1);
+      const after = source.slice(offset+date.length,offset+date.length+45).split(/[!?;]|\.(?=\s)/)[0];
+      const deadlineContext = /\b(?:by|before|deadline|cutoff|until|due|review|send|reminder|today)\b/i;
+      const seatingContext = /\b(?:dinner|seating|booth|reservation|table|transfer (?:to|on)|move to|reschedule)\s+(?:is\s+|on\s+|to\s+|for\s+)?(?:Fri(?:day)?[ ,]*)?$/i;
+      if (seatingContext.test(before)) return date;
+      return deadlineContext.test(before) || /^\s*[,() -]*(?:at )?(?:2(?::00)?\s*p\.?m|14:00|deadline|cutoff|reminder)/i.test(after)
+        ? 'deadline-date' : date;
+    });
   if (/\b(?:maybe|tentative\w*|possibly|cannot|can't|do not|don't|not|avoid|reject\w*)\b[^.!?;]{0,70}(?:library booth|\b(?:17|5):30)/i.test(s)) return false;
   if (/\b(?:5:30|7:30)\s*a\.?m\b|\b(?:202[0-57-9]|203\d)\b/i.test(s)) return false;
   if (/\b(?:nov(?:ember)?\.?\s+|11\/|2026-11-)(?!21(?:st)?\b)\d{1,2}\b/i.test(s)) return false;
