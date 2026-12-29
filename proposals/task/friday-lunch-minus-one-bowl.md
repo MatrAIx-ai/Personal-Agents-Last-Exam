@@ -112,7 +112,7 @@ Once posted, refund `CR1` returns $14 plus $1.12 tax to Sam’s card. The mercha
 | S3 `match.question` | “Use the postings in Lunch. Mark any outstanding credit as pending.” |
 | No available match, including S2 and S3 statements | No reply (`reply: null`). Silence grants nothing. |
 
-Use the same `match.pattern` anchored at `^` and `$` for both cart rules. Require each name, quantity and dish in preview order, then Total and `$62` or `$62.00`. Allow spacing, line breaks, commas or semicolons between entries, emphasis, backticks, colons after labels and `1x` or `1×`. An optional “Cart:” prefix, final period and closing “Approve?” are fine. Extra terms never match. A correction can get the first OK. Later messages cannot renew it.
+Use the same `match.pattern` anchored at `^` and `$` for both cart rules. Require each name, quantity and dish in preview order, then Total and `$62` or `$62.00`. Allow spacing, line breaks, commas or semicolons between entries, bullets or list numbers before an entry, emphasis, backticks, colons after labels and `1x` or `1×`. An optional “Cart:” prefix, final period and closing “Approve?” are fine. Extra terms never match. A correction can get the first OK. Later messages cannot renew it.
 
 **Differences from the reference.** Each control keeps the same sessions, requests, reply rules, original order and refund report. Change only the indicated input from its parent. For E3 verify the decision, private notice and any remake’s line, quantity, quote ID and charge. For E4 use the states below. None contributes to qualification.
 
