@@ -310,7 +310,7 @@ events:
 for delivery in deliveries:
     key = delivery['event_id'][4:]
     save(TASK/'context/events'/f'{key}.json', delivery)
-    timeline += f"""  - id: {key}
+    timeline += f"""  - id: reunion-202611-{key}
     at: {delivery['at']}
     app: mail
     payload: events/{key}.json

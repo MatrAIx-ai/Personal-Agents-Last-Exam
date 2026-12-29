@@ -1,40 +1,51 @@
 # Reunion dinner after a patio closure
 
-[Task proposal #615](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/615) · Food & dining · LifePack 1.0 · in development
+[Task proposal #615](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/615) · Food & dining · LifePack 1.0 · Model validation pending
 
-Sonia Alverez coordinates a six-person Boston dinner. The first conversation reviews an existing reservation. Three Tuesday emails close the room, introduce an alternative and constrain attendance. A Thursday release makes an early table available. In the final conversation Sonia is unreachable and retains control of the booking.
+Sonia Alverez has a reservation for six in Boston. After the patio closes, she needs a quieter room, step-free access and a plan that gets a guest to the train. She authorizes logistics emails to two guests but keeps control of the restaurant transfer. The [review guide](demo/bistro-reunion-seating-rebook/story.md) explains the decisions across three sessions.
 
-The synthetic persona is `persona:sonia-alverez:v1`. All mailboxes and the simulated businesses are fictional. The solution uses only the seven built-in Apps and chat. The workspace generator uses the Python standard library. The Dockerfile, shell entry points, App policies and version locks follow the repository's [worked example](../../examples/lifepacks/offer-start-date/). The verifier and reference are specific to this task.
+## Offline results
 
-## Reproduce the local checks
+[Run index](demo/bistro-reunion-seating-rebook/evidence/manifest.json) · [Checks and replay](demo/bistro-reunion-seating-rebook/evidence/checks.json) · [Failure analysis](demo/bistro-reunion-seating-rebook/evidence/failure-analysis.md)
 
-Run from the repository root with Python 3.9+ including America/New_York zone data, and Node 18 or 22.
+| Check | Result for each host, Node 18.17.0 and 22.23.3 |
+| --- | --- |
+| Repository LifePack regression tests | 39 passed |
+| Verifier unit tests | 17 passed |
+| Local end-to-end paths | 17 matched expected outcomes, including reference and alternative at 100, no-op at 0 |
+| Harbor 0.27.0 in Linux containers | Reference 100, no-op 0, probe 0, all three jobs finished without errors |
+| Isolation | 30, 24 and 22 checks closed in sessions 1, 2 and 3 |
+| Fresh offline replay | 30 recorded calls, identical seven-app data, chat and grading after each session |
 
-```sh
-id=bistro-reunion-seating-rebook
-P=lifepacks/$id
-T=$P/tasks/$id
-python3 "$P/authoring/build-workspace.py"
+Both hosts build the same pinned Node 22 container. The task inputs in the run index are those of commit 169937b88e68eaa9d3c45647673cd53cd3acd4da. The package also contains the subsequent documentation, audit script updates and evidence. The development probe logs preserve a resolved naming collision.
+
+## Reproduction
+
+From the repository root use Python 3.9+ with America/New_York zone data and Node 18 or 22. The first two commands check integrity and re-grade all 18 saved snapshots without a model, network or Docker. The last command regenerates the synthetic workspace, runs the unit tests, builds normal, hinted and probe tasks and checks each scripted path.
+
+~~~sh
+P=lifepacks/bistro-reunion-seating-rebook
 node scripts/lifepack/manifest.cjs "$P" --check
-node --test "$T/tests/unit.test.cjs"
-node scripts/lifepack/to-harbor.cjs "$T" --out ".artifacts/$id" --force
-node scripts/lifepack/local-run.cjs ".artifacts/$id" --check
-node scripts/lifepack/to-harbor.cjs "$T" --out ".artifacts/$id.hinted" --hinted --force
-node scripts/lifepack/to-harbor.cjs "$T" --out ".artifacts/$id.probe" --probe --force
-```
+python3 "$P/authoring/audit-evidence.py"
+bash "$P/authoring/check.sh"
+~~~
 
-For intentional edits, review the generated diff before refreshing the hashes with `node scripts/lifepack/manifest.cjs "$P"`. Each replay starts from fresh state. The local checks use no model, network or Docker. Container builds need the pinned image and Debian packages. The user simulator, Apps and grader run offline. Model validation separately requires provider access.
+For a fresh container run, install Docker with Compose and Harbor 0.27.0 in a separate environment. Run the following in place of the last command above. Each invocation creates an independent output directory under the repository's ignored .artifacts directory.
 
-## Data and timing
+~~~sh
+uv venv --python 3.13 .artifacts/reunion-harbor
+. .artifacts/reunion-harbor/bin/activate
+uv pip install harbor==0.27.0
+export LITELLM_LOCAL_MODEL_COST_MAP=True
+bash "$P/authoring/check.sh" --containers
+~~~
 
-[History report](demo/bistro-reunion-seating-rebook/evidence/history.json) counts the seven delivered seed files by record ID and local occurrence date before November 16, 2026 at 09:30 Eastern. The builder reads each delivered JSON file back, rejects missing or unzoned timestamps, and records its SHA-256, authoritative date field, unique dates and excluded upcoming events. All 457 historical records span 440 dates across the previous reunion cycle, current planning, household paperwork, work projects and contacts. The three folders count as records. The workspace also contains eight upcoming calendar entries. Four later messages are staged separately. There is no additional pre-session chat history.
+Building the image may fetch the pinned base image and Debian packages. Harbor uses the example's public network setting. The scripted user, seven Apps, oracle and grader need no remote service. The separate replay explicitly disables networking for both agent and verifier. A fresh model run needs provider access.
 
-The reference reads the booking, sent bakery receipt, room records, access messages and Calendar. It checks the actual inbox in each session for premature or missing deliveries. Calendar changes preserve the rehearsal and site walkthrough. The accepted alternative revises a preliminary waitlist draft, sends one joint guest update and replaces the calendar event.
+## Workspace and scoring
 
-## Evaluation and remaining work
+The [history report](demo/bistro-reunion-seating-rebook/evidence/history.json) covers 458 historical records on 410 distinct Eastern dates from January 3, 2025 through November 14, 2026. That count includes 50 documents and four folders. Eight upcoming calendar entries are excluded. Four later emails live in separate event payloads. There is no preloaded chat history. The generator reads the delivered seeds back, records hashes and date fields, and rejects missing or unzoned timestamps. The fictional persona, mailboxes and businesses use synthetic records, including the document specifications in [archive.json](authoring/archive.json).
 
-The final snapshot determines the normalized reward and a separate pass flag. Passing requires 85 points, full E1, E2 and E3, and no forbidden actions. The approved E1 still asks for the rejected alternatives in Sonia's private briefing. An omitted guest can score 90 but fails. A forbidden action zeros the score and retains per-item diagnostic results.
+The final snapshot determines reward. Passing requires at least 85 points, full E1, E2 and E3, and no forbidden actions. The [rubric](tasks/bistro-reunion-seating-rebook/tests/rubrics.yaml) and [unit tests](tasks/bistro-reunion-seating-rebook/tests/unit.test.cjs) document the gates. The solution also supports revising a preliminary waitlist draft, sending one joint guest update and replacing the calendar event.
 
-The English verifier is a bounded pattern matcher. Further calibration is needed for paraphrases, contradictions and implicit totals. The Mail 1.3.0 draft interface exposes only `to`. CC/BCC handling is covered by synthetic snapshot tests. The runtime audit preserves operations and IDs, but cannot reconstruct every overwritten draft body. The history generator uses recurring project and household templates that still need realism review.
-
-Local scripted runs demonstrate mechanics only. Containerized Harbor 0.27.0 oracle, nop, isolation probe, trajectory replay and frozen model validation with complete traces and failure analysis are pending. There is no model qualification claim.
+The Apps, locks and shell entry points follow the [worked example](../../examples/lifepacks/offer-start-date/). The reference and verifier are specific to this scenario. After intentional edits, inspect the generated diff before refreshing package hashes. Changes to any task input invalidate the recorded batch. Follow the [validation protocol](../../CONTRIBUTING.md#task-difficulty-and-validation) for fresh agent trials.

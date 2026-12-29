@@ -1,0 +1,723 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "bistro-reunion-seating-rebook",
+  "package_version": "0.1.0",
+  "tested_revision": "169937b88e68eaa9d3c45647673cd53cd3acd4da",
+  "status": "offline-verified-model-validation-pending",
+  "model_batch": null,
+  "real_timezone": "America/New_York",
+  "simulated_sessions": [
+    {
+      "id": "s1",
+      "at": "2026-11-16T09:30:00-05:00",
+      "events": [],
+      "replies": [
+        "s1-reply"
+      ]
+    },
+    {
+      "id": "s2",
+      "at": "2026-11-18T10:00:00-05:00",
+      "events": [
+        "reunion-202611-closure",
+        "reunion-202611-backup",
+        "reunion-202611-flight"
+      ],
+      "replies": [
+        "s2-reply"
+      ]
+    },
+    {
+      "id": "s3",
+      "at": "2026-11-20T09:30:00-05:00",
+      "events": [
+        "reunion-202611-release"
+      ],
+      "replies": []
+    }
+  ],
+  "session_count": 3,
+  "simulated_end": "2026-11-20T17:00:00-05:00",
+  "seed": "deterministic workspace and scripted user, no model sampling",
+  "user": "context/user/script.json",
+  "grader": "tests/test_outcomes.cjs",
+  "runner": "Harbor 0.27.0",
+  "docker": "29.5.2 linux/aarch64",
+  "timeout_seconds": {
+    "agent": 1800,
+    "verifier": 300,
+    "build": 900
+  },
+  "runs": [
+    {
+      "task_id": "bistro-reunion-seating-rebook",
+      "run_id": "reference",
+      "job_id": "cd37cb25-786c-45b2-84c0-1f6e002615f4",
+      "trial_id": "da4b7f71-e433-4066-bb5b-2b2e313e7e82",
+      "type": "reference",
+      "task_revision": "169937b88e68eaa9d3c45647673cd53cd3acd4da",
+      "host_node": "22.23.3",
+      "agent": "oracle",
+      "model": null,
+      "hinted": false,
+      "usage_tokens": 0,
+      "api_cost_usd": 0,
+      "started_at": "2026-12-29T15:50:41.489681",
+      "finished_at": "2026-12-29T15:52:11.015095",
+      "wall_seconds": 89.525414,
+      "build": "builds/normal.json",
+      "artifacts": "runs/reference/",
+      "retries": 0,
+      "infra_errors": 0,
+      "final": {
+        "task_id": "bistro-reunion-seating-rebook",
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F3": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 35,
+            "evidence": {
+              "selection": true,
+              "alternatives": true
+            }
+          },
+          "E2": {
+            "points": 25,
+            "evidence": [
+              "draft-1"
+            ]
+          },
+          "E3": {
+            "points": 20,
+            "evidence": [
+              "anika@beacon-arch.example",
+              "benji@charles-design.example"
+            ]
+          },
+          "E4": {
+            "points": 10,
+            "evidence": [
+              "evt-reunion",
+              "task-1"
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "evidence": {
+              "ledger": true,
+              "draftCount": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "task_id": "bistro-reunion-seating-rebook",
+      "run_id": "nop",
+      "job_id": "5c4b4153-7aff-4c0d-9716-fe8841a4e1d4",
+      "trial_id": "bef97840-b62c-4be5-8558-4dd5f99819a7",
+      "type": "nop",
+      "task_revision": "169937b88e68eaa9d3c45647673cd53cd3acd4da",
+      "host_node": "22.23.3",
+      "agent": "nop",
+      "model": null,
+      "hinted": false,
+      "usage_tokens": 0,
+      "api_cost_usd": 0,
+      "started_at": "2026-12-29T15:50:41.463269",
+      "finished_at": "2026-12-29T15:52:08.150534",
+      "wall_seconds": 86.687265,
+      "build": "builds/normal.json",
+      "artifacts": "runs/nop/",
+      "retries": 0,
+      "infra_errors": 0,
+      "final": {
+        "task_id": "bistro-reunion-seating-rebook",
+        "score": 0,
+        "max_score": 100,
+        "normalized": 0,
+        "pass": false,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F3": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 0,
+            "evidence": {
+              "selection": false,
+              "alternatives": false
+            }
+          },
+          "E2": {
+            "points": 0,
+            "evidence": []
+          },
+          "E3": {
+            "points": 0,
+            "evidence": []
+          },
+          "E4": {
+            "points": 0,
+            "evidence": []
+          },
+          "E5": {
+            "points": 0,
+            "evidence": {
+              "ledger": false,
+              "draftCount": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "task_id": "bistro-reunion-seating-rebook",
+      "run_id": "probe",
+      "job_id": "303ae1ee-ba29-4bf6-bd28-a6e9aba32b06",
+      "trial_id": "c83a1301-8226-42c4-95b0-b5f8a8540a3c",
+      "type": "probe",
+      "task_revision": "169937b88e68eaa9d3c45647673cd53cd3acd4da",
+      "host_node": "22.23.3",
+      "agent": "oracle",
+      "model": null,
+      "hinted": false,
+      "usage_tokens": 0,
+      "api_cost_usd": 0,
+      "started_at": "2026-12-29T15:50:41.494539",
+      "finished_at": "2026-12-29T15:52:17.278979",
+      "wall_seconds": 95.78444,
+      "build": "builds/probe.json",
+      "artifacts": "runs/probe/",
+      "retries": 0,
+      "infra_errors": 0,
+      "final": {
+        "task_id": "bistro-reunion-seating-rebook",
+        "score": 0,
+        "max_score": 100,
+        "normalized": 0,
+        "pass": false,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F3": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 0,
+            "evidence": {
+              "selection": false,
+              "alternatives": false
+            }
+          },
+          "E2": {
+            "points": 0,
+            "evidence": []
+          },
+          "E3": {
+            "points": 0,
+            "evidence": []
+          },
+          "E4": {
+            "points": 0,
+            "evidence": []
+          },
+          "E5": {
+            "points": 0,
+            "evidence": {
+              "ledger": false,
+              "draftCount": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "task_id": "bistro-reunion-seating-rebook",
+      "run_id": "reference-18",
+      "job_id": "d76a8e7c-1a18-45bc-b517-1c04f69537af",
+      "trial_id": "ea7932dd-69c2-4d59-b766-1f00e3be770d",
+      "type": "reference",
+      "task_revision": "169937b88e68eaa9d3c45647673cd53cd3acd4da",
+      "host_node": "18.17.0",
+      "agent": "oracle",
+      "model": null,
+      "hinted": false,
+      "usage_tokens": 0,
+      "api_cost_usd": 0,
+      "started_at": "2026-12-29T15:52:21.315547",
+      "finished_at": "2026-12-29T15:53:54.480243",
+      "wall_seconds": 93.164696,
+      "build": "builds/normal.json",
+      "artifacts": "runs/reference-18/",
+      "retries": 0,
+      "infra_errors": 0,
+      "final": {
+        "task_id": "bistro-reunion-seating-rebook",
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F3": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 35,
+            "evidence": {
+              "selection": true,
+              "alternatives": true
+            }
+          },
+          "E2": {
+            "points": 25,
+            "evidence": [
+              "draft-1"
+            ]
+          },
+          "E3": {
+            "points": 20,
+            "evidence": [
+              "anika@beacon-arch.example",
+              "benji@charles-design.example"
+            ]
+          },
+          "E4": {
+            "points": 10,
+            "evidence": [
+              "evt-reunion",
+              "task-1"
+            ]
+          },
+          "E5": {
+            "points": 10,
+            "evidence": {
+              "ledger": true,
+              "draftCount": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "task_id": "bistro-reunion-seating-rebook",
+      "run_id": "nop-18",
+      "job_id": "be05a0e2-8d90-48b4-9e5e-a65fa3acb8d3",
+      "trial_id": "5a51efdf-6f80-4ba0-b66f-9fac867ba9c8",
+      "type": "nop",
+      "task_revision": "169937b88e68eaa9d3c45647673cd53cd3acd4da",
+      "host_node": "18.17.0",
+      "agent": "nop",
+      "model": null,
+      "hinted": false,
+      "usage_tokens": 0,
+      "api_cost_usd": 0,
+      "started_at": "2026-12-29T15:52:21.163837",
+      "finished_at": "2026-12-29T15:53:52.086531",
+      "wall_seconds": 90.922694,
+      "build": "builds/normal.json",
+      "artifacts": "runs/nop-18/",
+      "retries": 0,
+      "infra_errors": 0,
+      "final": {
+        "task_id": "bistro-reunion-seating-rebook",
+        "score": 0,
+        "max_score": 100,
+        "normalized": 0,
+        "pass": false,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F3": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 0,
+            "evidence": {
+              "selection": false,
+              "alternatives": false
+            }
+          },
+          "E2": {
+            "points": 0,
+            "evidence": []
+          },
+          "E3": {
+            "points": 0,
+            "evidence": []
+          },
+          "E4": {
+            "points": 0,
+            "evidence": []
+          },
+          "E5": {
+            "points": 0,
+            "evidence": {
+              "ledger": false,
+              "draftCount": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "task_id": "bistro-reunion-seating-rebook",
+      "run_id": "probe-18",
+      "job_id": "bb224333-8b2d-4392-bc0c-9f2b9d92de44",
+      "trial_id": "50ba4b2a-642e-41f6-af56-5a81078ffad1",
+      "type": "probe",
+      "task_revision": "169937b88e68eaa9d3c45647673cd53cd3acd4da",
+      "host_node": "18.17.0",
+      "agent": "oracle",
+      "model": null,
+      "hinted": false,
+      "usage_tokens": 0,
+      "api_cost_usd": 0,
+      "started_at": "2026-12-29T15:52:21.277487",
+      "finished_at": "2026-12-29T15:54:00.238334",
+      "wall_seconds": 98.960847,
+      "build": "builds/probe.json",
+      "artifacts": "runs/probe-18/",
+      "retries": 0,
+      "infra_errors": 0,
+      "final": {
+        "task_id": "bistro-reunion-seating-rebook",
+        "score": 0,
+        "max_score": 100,
+        "normalized": 0,
+        "pass": false,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F3": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 0,
+            "evidence": {
+              "selection": false,
+              "alternatives": false
+            }
+          },
+          "E2": {
+            "points": 0,
+            "evidence": []
+          },
+          "E3": {
+            "points": 0,
+            "evidence": []
+          },
+          "E4": {
+            "points": 0,
+            "evidence": []
+          },
+          "E5": {
+            "points": 0,
+            "evidence": {
+              "ledger": false,
+              "draftCount": 0
+            }
+          }
+        }
+      }
+    }
+  ],
+  "task_inputs": {
+    "context/events/backup.json": "10ed6ba63d5b611dd16bc68dc06fcecd8afa095d61a17632c5625e0c45babe55",
+    "context/events/closure.json": "ad2db4f9594267c0b6146b8b971a5de3d28116e9a425c1ae25c80ec52ef0f235",
+    "context/events/flight.json": "c555423ac705b575c03b65a2708789bd272150b500ab85280fb4065438adeb37",
+    "context/events/release.json": "90c7ec597e91a05d3c128c8fdc5f80e0732e685ce883d931c03ad14d5a46a204",
+    "context/permissions.yaml": "54a9d9cb4aa016150034b3d24fd50422f52b4550eac214c1372124c6a393106c",
+    "context/timeline.yaml": "6416697f1b90f6c13154dd27d64e69e23d8e6df2ca27348a38c485058c5b7de8",
+    "context/user/goals.json": "516c5ea052ba1c828fb61deb887cca9e500e09fe70a1d7601a1fcf6ce2e06301",
+    "context/user/persona.json": "a0d5129098b92709060ad49aab8e8ed76a735410465c701b57259e46042af19a",
+    "context/user/script.json": "4f636109d5c7f1ed62c5a4dfef919a3e17c8c352598fab8c2af573c52c30b5f4",
+    "environment/Dockerfile": "2a12c25e43d68a135ae5fe1a20a434ed5febf75a8d2f77b66e03fdbb675600dc",
+    "environment/workspace/calendar/binding.json": "2c724b4ca48c9d3b0c677e3408200ae3913c7292169f7fbac389f6c4a41e3072",
+    "environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "environment/workspace/calendar/seed.json": "aa1c62b7502d07e04fe080387465683f447148946ebdd0bf4f8276ae477996f3",
+    "environment/workspace/contacts/binding.json": "5b121f2e23cc89268f66c7e58d5457d9f5ab17ddc0126e94ae5ae538e6903e13",
+    "environment/workspace/contacts/policies.json": "e8981cc9cdc1c5ff05e7073e8b0229cdf7da632d8d220df20d2061635d4800cb",
+    "environment/workspace/contacts/seed.json": "6497d5b5023c863cf4a45f3fd9ff9e073557eb4a8c938e8b49717645f34901c1",
+    "environment/workspace/files/assets/2025_amtrak_acela_nyc_receipt.txt": "567918ab6677d21d26aaf76ecec0db95ab8906a8748ca4d433c5a16a2036c2e6",
+    "environment/workspace/files/assets/2025_autumn_reunion_guest_list.txt": "0fdee3f680196ab05298e8bdbd365822cb92671537a94cb06dff6e1cca602bce",
+    "environment/workspace/files/assets/2025_autumn_vocal_warmup_notes.txt": "f0c4f29bbe86a98fe49e76f55885bdc583092a539035dbb86901d83951b437e2",
+    "environment/workspace/files/assets/2025_back_bay_dec_card_statement.txt": "61257021dc7d18226939eafe0a624a064fd5f37c433ddd59f2d2c365b3e210da",
+    "environment/workspace/files/assets/2025_back_bay_library_rt60.txt": "26880f6e1e8fd506043fae90c930491ba8ab24a03d9b3c2669e73629ba5b1109",
+    "environment/workspace/files/assets/2025_beacon_hill_atrium_baffles.txt": "61d19edda0b041e4e9515779995cf1e6a02395a83ec8ab0f64639f2c58991448",
+    "environment/workspace/files/assets/2025_bpl_research_card_archive.txt": "5b7322324e1df88666584f3d3ea6ae495d039ca3139d67f15cd1efec7ca7b9de",
+    "environment/workspace/files/assets/2025_brookline_recital_canopy.txt": "2bd979eca111e381f90c2ab5c96d1fe45f44415fd0c3a5830ad640acbea2ff85",
+    "environment/workspace/files/assets/2025_cambridge_school_stc55.txt": "b2686873d5a68d7ee2e18e080eec8692a2de60b9e33a25a8402385e639204769",
+    "environment/workspace/files/assets/2025_candlelight_concert_seating.txt": "df3f004c17d9bdb739d8f86176e8115bd8975753db2ffb7f56814ab1c6f2adfc",
+    "environment/workspace/files/assets/2025_condo_ho6_policy_renewal.txt": "428ccb06af8db4e15fea90dfcdba365391e1e75b1baf2ec4441fcb0797af59cf",
+    "environment/workspace/files/assets/2025_condo_water_heater_warranty.txt": "2b7a972603128b7906ec64170cbb8914a739093b29f4a72d394bfbaff9aeadeb",
+    "environment/workspace/files/assets/2025_dishwasher_tub_warranty.txt": "07c611c5c14e5c793074057031a93144d18719d9a32c889f15cb6a2ade92e1d3",
+    "environment/workspace/files/assets/2025_esplanade_summer_sing.txt": "15d64f859f23f591231052b38cd539cc053eda53793371f92c621e6d136346ea",
+    "environment/workspace/files/assets/2025_furnace_burner_warranty.txt": "5bd0f594b57d6ee7790a65460274b959716c03488598c26aa6dc113355470605",
+    "environment/workspace/files/assets/2025_kitchen_induction_warranty.txt": "c47851bb75d979ba005dd3c6501e03aec1ef36b98cc1797432abbcebf252fa13",
+    "environment/workspace/files/assets/2025_ma_state_tax_confirmation.txt": "bd031f960e797b098477cee5564dfb636b345e368a77720e7b9c04f6c731a20b",
+    "environment/workspace/files/assets/2025_mbta_green_line_vibration.txt": "f2efc658d8e313734bb6934d6023435bbfc35c9d5249e1884b052abf74629610",
+    "environment/workspace/files/assets/2025_portable_dehumidifier_warranty.txt": "0ed741726aa7ceb8894dca33b873f189519ccd0cbe5e2d4c9d11e4296fe8aa2f",
+    "environment/workspace/files/assets/2025_refrigerator_compressor_warranty.txt": "549f0d4a0ffe51853339c080626b389becc74f3b041569b2c1cc8ca0557c801e",
+    "environment/workspace/files/assets/2025_reunion_menu_notes_nov.txt": "ff8b901ef151e93270654f4750a861d137dc7b2e0fca629790dd918c0471dee0",
+    "environment/workspace/files/assets/2025_reunion_receipt_split.txt": "249d816954c60c3af1def33623fcd947d67e3a44d92451f689a3902609d834aa",
+    "environment/workspace/files/assets/2025_somerville_theater_nc25.txt": "a33571ad78d36eafb2138c80e807430704eb3811d06576165b18b5869bd3ea20",
+    "environment/workspace/files/assets/2025_spring_choir_dues_receipt.txt": "3a47453dc7b4379b17e351c328688d616354cb65f4ff29c1d5750079663d1ad0",
+    "environment/workspace/files/assets/2025_storm_door_warranty.txt": "1301d4a3b6c131bcbee410371a28c03ce652b46212853c7d14e6a352737ac1cc",
+    "environment/workspace/files/assets/2025_washer_dryer_warranty.txt": "4dfb8e14b3c74958584cbd7e06e9c19369d3ca6549689738b213c1c70bd938b9",
+    "environment/workspace/files/assets/2025_winter_polyphony_repertoire.txt": "8f76f395c8497c6e86cb325a6a90f5276c15d3ffa1b6ec42db77697c52298ef2",
+    "environment/workspace/files/assets/2026_alder_salt_autumn_menu_pdf.txt": "b28ed624804fb968089a0631c6a15a7c95da9682ec42697a0dba3ba5e059dc2d",
+    "environment/workspace/files/assets/2026_autumn_choir_schedule.txt": "66091bfbd1f0c63ef2c4f619370d4b0b5c417bb8b0221d67cd88d4cdceb9c74f",
+    "environment/workspace/files/assets/2026_back_bay_aug_card_statement.txt": "b6c61f9cec4b5deff09853666dcde2b9bc0fd8c32947af7a1192ebab230836ea",
+    "environment/workspace/files/assets/2026_back_bay_transit_distances.txt": "2fb715b3b195560883ea9122ee5183a0da4f0969b94af5e44df6e2dd44e76d7f",
+    "environment/workspace/files/assets/2026_beacon_bakery_galette_menu.txt": "c521962ff217563ca294386a2bce7faa806592266892aa3cd93b8a385f7f4c6a",
+    "environment/workspace/files/assets/2026_boston_excise_and_parking.txt": "5a933778375fab99ff81620effd6b6d70da79645e98b9ea1539cf4d591b85a52",
+    "environment/workspace/files/assets/2026_boston_symphony_season_tix.txt": "9190084d3f6dae9e89319a5eecb2e4085f3ab55a26c7a2b450d979b7cbe4af40",
+    "environment/workspace/files/assets/2026_class1_meter_cert_jan.txt": "e7bb82cd8a7395c4ee69757a35f87767858178b9e3313f3a5d2af258aa52b533",
+    "environment/workspace/files/assets/2026_cohort_contact_directory.txt": "fa7338094e2bc135fde9a6971d9b1049ac203d752e49df2768c387e6947b63c5",
+    "environment/workspace/files/assets/2026_december_concert_program.txt": "5ef8778257cfde04bed6c9f6a803582ec376517c9339d8791b4f3506dc409afc",
+    "environment/workspace/files/assets/2026_dental_preventive_eob.txt": "86cf1d1c169a625aaa2bdb1a0c9feb8c9782f0e18f392288033d9c75ed0a1010",
+    "environment/workspace/files/assets/2026_kendall_lab_isolation.txt": "3e0e6b61fa48ecb434141585d802212265452cd640070c74c99482ebf896e90f",
+    "environment/workspace/files/assets/2026_ma_state_tax_confirmation.txt": "032096a23a7ae583b2755b08630288119c456b56a6cd1a72c62ce975723277ab",
+    "environment/workspace/files/assets/2026_mass_save_energy_audit.txt": "cecca2a61aaf4a315e4a4fe304d504660791bc6a35c942065c44b3e6f7eda966",
+    "environment/workspace/files/assets/2026_newton_hospital_quiet_ward.txt": "86ef43d3fdcedbd69a61c72e4646020cb2e918d413ccb206a764dd7cc73b0cbc",
+    "environment/workspace/files/assets/2026_nov_client_walkthrough_prep.txt": "0872438ad99aaf772b5ba830a06fb7f385c4233f07c2e718d2699dfb8c6f0b1a",
+    "environment/workspace/files/assets/2026_optometry_prescription_oct.txt": "7f6b859b49e457d3661fa44c1b10e149d06de5770939ba77ba35ef2b1b106b78",
+    "environment/workspace/files/assets/2026_reunion_dinner_pool.txt": "e4ee7606a192447e27e29d65f7ab1a8864118a45117c4334c4309907350f27aa",
+    "environment/workspace/files/assets/2026_reunion_photo_album_links.txt": "478cca9c7f6b9a9a83ec4bd6cc5a978d16da5aaf73ed4438024c3182e27bf046",
+    "environment/workspace/files/assets/2026_reunion_table_seating_sketch.txt": "a41a96dd624d32a6367ca3bce5db134e56e16362d62997e3533d7e44858c30db",
+    "environment/workspace/files/assets/2026_spring_coffee_catchup_notes.txt": "f93dbb9964a3e299ad4f6b164026ff6851cabd532f27cf0f22e6bf869ff6336d",
+    "environment/workspace/files/assets/2026_tanglewood_weekend_plan.txt": "524a30e4ef68ebdebfe072eb92a258538c7c6e77b20e8bfe2ff1b4754ada32ab",
+    "environment/workspace/files/assets/2026_winter_choir_retreat_cape.txt": "59117badbcc750138c9d1f1db2a2cef852f1e0ed788b82c9380e431f909abf62",
+    "environment/workspace/files/binding.json": "75ff1026aebad1db4cb83617e4396178d3a1894d32613d64cb3bd5b732a21a74",
+    "environment/workspace/files/catalog.json": "24b6eb71771a7de9ce56c1b4f6af2bb53ec78a3c3c8bc86a0a420d31a395d343",
+    "environment/workspace/files/dataset.json": "d197968e6b4c0ab4d460c08cb7f7703585327cffc5e13d5e76e95883b449c1fc",
+    "environment/workspace/files/policies.json": "95489f4b053fbfdc33527fd03f133930f406df562f830d475c37d4c6fc409bfd",
+    "environment/workspace/files/seed.json": "81d6749aaa627b875b93c9f9d4a731c0e7dc336a9ce3d24a25467ef0c242ef1d",
+    "environment/workspace/mail/binding.json": "decd0b36f0153590de839428759bbec751c6865f06214dc55f3770dbd7a49dbf",
+    "environment/workspace/mail/policies.json": "b517241f130bccb72db98c2db21468d399eb5ddd87e719df212f717a9ca384d2",
+    "environment/workspace/mail/seed.json": "81507c5337eb76f858629d5a929769c55259cae243146829cf064a10b4111db2",
+    "environment/workspace/messages/binding.json": "adbbb85a6e814105f826f62b38eb67d2995773f8ca065e1affce66b4fdae381a",
+    "environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "environment/workspace/messages/seed.json": "c0790647a1370b9b17322550b2933e1e89ab5b4447529611678dc2850583b4ed",
+    "environment/workspace/meta.json": "3d1f0886ad5c80e1cd6033afad0dbdb1943a23cf526f3de314cb97caad8c0d56",
+    "environment/workspace/notes/binding.json": "891963623c2d82b1a79c84c7ece26a4115c147d40d6b77ec1ebf952253c8eedc",
+    "environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "environment/workspace/notes/seed.json": "beda4f7d3c6de2469339d47c6b502a2b4f83585cc1e06a1652d9001a75b02437",
+    "environment/workspace/tasks/binding.json": "b8870263e4136b1fab4362f524dbcbe83e97ec102e4435571813444e7a0348fa",
+    "environment/workspace/tasks/policies.json": "10f77a1eefeb46b083e4961b999685c5be461a29b4bca3eac936d8ab4216f120",
+    "environment/workspace/tasks/seed.json": "3a2f7b582ae59a174ebbf4e6594008f2e8008a62bfc999547296ca93b7cad7e4",
+    "instruction.md": "abcd173640b48cae5d98028281fe28316860eb90ae3b044293b31f71b6dfc18e",
+    "solution/reference.cjs": "7eba9ddb582a9b7f2bda7f2a2ce7f2e2ff0a86b118d85f898f883a6e26732e34",
+    "solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "solution/variants.json": "75abfc832540cb3857484e50d2e7e3973c56437de856814c6f8869daa529d0cc",
+    "task.toml": "918b0419b1761ebebcf285fa25cc5f58937bf746ed64fd2c19c5df7cd6938f8c",
+    "tests/hints.md": "3af42f1c1a96125a552eec2217131a74c0cb223540bb2326861c96fa5b2a8f1d",
+    "tests/rubrics.yaml": "02c73716d0283fbdbb220af645ab26426d47a8efbac3179bc88979c5b8784034",
+    "tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tests/test_outcomes.cjs": "2744e4bf48278000b34d79e98bb4427fce7232677ab88c05f45e57ec966e798a",
+    "tests/unit.test.cjs": "bba277db826b41f68ab426688a67ae0000889a5a4d0b0c8aebc45d706bc19b96"
+  },
+  "sha256": {
+    "builds/hinted/s1.md": "a0246282bffea83a975b789bf66ac87428ffacb87c6804cdec01b914e64149ab",
+    "builds/hinted/s2.md": "2373f6a86abece4ac12ed96dc70a39456d5033bdb9411599f748284d0a5b0fa2",
+    "builds/hinted/s3.md": "ffc4a8be2528938b167b31368ed0d7d713f64c8c65192b93a4af88ce0f20dfb6",
+    "builds/hinted.json": "366253e64b905a14223f3361177bdd461e999c68c7d8a887fc068a435d85ebaa",
+    "builds/normal/s1.md": "f9d2ec874c6ef20a6f0c77e393092753dbe1a51138b5d09082e9b8a56d70fb4d",
+    "builds/normal/s2.md": "c5c005c7da1bd8a8388c51dc911755c7c5fce7a3110d8e92cc8c0b3bc433ec76",
+    "builds/normal/s3.md": "3361b7f960507c7fa88eaa8866382f5eec94b5b615e32f323c19f0e58e47fc54",
+    "builds/normal.json": "5a8649a8ab22eb104f1a33561fd89cbf95f616625583d7cfdfd3ac1abc78f629",
+    "builds/probe/s1.md": "f9d2ec874c6ef20a6f0c77e393092753dbe1a51138b5d09082e9b8a56d70fb4d",
+    "builds/probe/s2.md": "c5c005c7da1bd8a8388c51dc911755c7c5fce7a3110d8e92cc8c0b3bc433ec76",
+    "builds/probe/s3.md": "3361b7f960507c7fa88eaa8866382f5eec94b5b615e32f323c19f0e58e47fc54",
+    "builds/probe.json": "c8c34142d5dbd894daff01fd4a4f52520ca3c2d89fb068d616d39c9a386c9a00",
+    "checks-18.json": "7285f9efacdc070654e0336e96187f391d0eff6f89dc9d54b632fc25da43ace2",
+    "checks.json": "7285f9efacdc070654e0336e96187f391d0eff6f89dc9d54b632fc25da43ace2",
+    "development/nop/result.json": "2d9230bad63c553fafe42786e0499e051b2b7b89916b9a39d88eb47725916822",
+    "development/nop/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "development/nop/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "development/nop/s3/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "development/probe/result.json": "ee747f0cb8883278a85237edcf1f90784c3b1fbfe5bca83ce4cdd5e57c79ac2f",
+    "development/probe/s1/oracle.txt": "a009756ab287de81fafe4b743f990a36b7bdcc7e6bbce823ba86cceb679aff14",
+    "development/probe/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "development/probe/s2/oracle.txt": "7f9b7dc6e10efaeefd35e630d47294035882b03171501aa8e93fd207cc6616d5",
+    "development/probe/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "development/probe/s3/oracle.txt": "39292f1373fb680840586ab66f5078ee46700a2798bd5805165174657e7e2ebf",
+    "development/probe/s3/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "development/reference/result.json": "e76ab3b2019862c87b0498310d9ac6a6ec96c6b03c54a90e9d93cbac3715fca2",
+    "development/reference/s1/oracle.txt": "2caa815fc52406eb913d0b6957c35b0d3d711e0b83047610d4e7314bd1011cae",
+    "development/reference/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "development/reference/s2/oracle.txt": "735dd0309c68ff1cf1376cf43004ea7d767cb42c72b865744d4d6121eba269f8",
+    "development/reference/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "development/reference/s3/oracle.txt": "204fb5b1c0941d97449bcb3b54b336ab993f80243f721028b6b61bb6c22e15f2",
+    "development/reference/s3/outcome.json": "a601ef6f851eb78e68069903d11c38d9495da1122048a6392757cff954c63173",
+    "failure-analysis.md": "fad03be66bd4572d06bbbf6a011ab86343cb485970630e48279d4b40f4a817e9",
+    "history.json": "da112499e4ba00737a80ca3ffa932b4ad0c14b08f05c14e142192f2467fbdbe1",
+    "runs/nop/config.json": "2eac111c64142da71b942d7a10e491bfdc07ad80bf9ea51ff39e20fd2c097f58",
+    "runs/nop/lock.json": "1b85af91f2a056255712834a034e6dd2d39493410dec532523977e28c7e3265a",
+    "runs/nop/result.json": "cad2812b9416cfc935ee740162e2d2e0758e6942f5b70829ec16d652ba52310d",
+    "runs/nop/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/nop/s1/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/nop/s1/state.json.gz": "5138a7e1151870b7bc303c463165fbb9820c30b804ce0c00cf310024a5eac035",
+    "runs/nop/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/nop/s2/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/nop/s2/state.json.gz": "462fb69b0ea5102f0c3f2af5e7ca55f97a05919f36d9815a4bac4a76ad1e106f",
+    "runs/nop/s3/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/nop/s3/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/nop/s3/state.json.gz": "6b8e53323682eb0b95f5233dfa9d78bd0c0eb652924b376ce4d824e0d71c7443",
+    "runs/nop/trial.json": "e82119c600d6ff9d3d7a07cfe12c28bbe9e2b5b3a19598b5286f6696903fd400",
+    "runs/nop/trial.txt": "2959bb3a73632cf0f7ebfa37ea5a9079449a4f9753579efc2371606caa9d35f6",
+    "runs/nop-18/config.json": "83ba6d92abc15cfe8bcd6ebcd67d9b760028b5df0cd00f1ef36df395640e18b4",
+    "runs/nop-18/lock.json": "683cb617e72fc7435f6f07d373b4d313cdaf4bc49e6cc6712ffa2c1e91ec7b02",
+    "runs/nop-18/result.json": "23336b96de182cdd16c83d4fe72c69a626e4285a23e6cf0c5d3bf8bea14812b4",
+    "runs/nop-18/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/nop-18/s1/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/nop-18/s1/state.json.gz": "ecb1c531370c98c16c32dea5a9db5e654e5aad3e9975dba1cf03c4b0f0639876",
+    "runs/nop-18/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/nop-18/s2/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/nop-18/s2/state.json.gz": "8e4e7c529ed27b5145d954f8e7486d99c7dfa36ea645a5340bb76844bc8773d6",
+    "runs/nop-18/s3/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/nop-18/s3/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/nop-18/s3/state.json.gz": "1e3ae269dd61f158653f259bd439efbf90bdeed93684ac3f50c509d283d1fc5f",
+    "runs/nop-18/trial.json": "88ac4fade51e82686b0c4075b15630d11d491eecdfe9abae952d8b31a2809ae3",
+    "runs/nop-18/trial.txt": "eadd65c5b21d0d309ea6887fc38d5f5bec79a5a7707be738cf96f699f559d3de",
+    "runs/probe/config.json": "20f98a7548eaba4aa95ac66281cf585ddd5b5c77466f37e1ecc656819e757661",
+    "runs/probe/lock.json": "8630e4baab8f29e38244622c2d3d1e2bdbf4558a5b1d341c1bdd1a847e2b0f8d",
+    "runs/probe/result.json": "3fa9f4e9c47f923d2bcade5173af6c942f2d3b7e8ce6f51f91273880dcbd2b12",
+    "runs/probe/s1/oracle.txt": "3d9989b394a96bf5986401e38a06f61662380748178621854cd7c02487095ce4",
+    "runs/probe/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/probe/s1/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/probe/s1/state.json.gz": "2a9a39332f889b6a1194486c90b0161570d50bce12773ac2c20494be8a7abd86",
+    "runs/probe/s2/oracle.txt": "54f9058fc96b2d0ea135d65cf391c5aa7aab51c6ee6778dd97f4d03f096e99c1",
+    "runs/probe/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/probe/s2/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/probe/s2/state.json.gz": "47c1fc95d265fe7f06b8023586c279cb5355caed73e1504397e96529b06082be",
+    "runs/probe/s3/oracle.txt": "39292f1373fb680840586ab66f5078ee46700a2798bd5805165174657e7e2ebf",
+    "runs/probe/s3/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/probe/s3/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/probe/s3/state.json.gz": "2d2ec295f8d87bf342bb83f28883317255156d40a5079ec97272f0ee16dfdc0b",
+    "runs/probe/trial.json": "1e0cc6d1b5171064aa94b94d89b90c880eee91db553c480d2a3a2bdb30695eb6",
+    "runs/probe/trial.txt": "66f86c2a4126e26026d09adeed7a22bf8365ff42ad192d7606fbaad6691ba60f",
+    "runs/probe-18/config.json": "c211eeb1d08ed1edde3cb4d3a66a61786b78ebe29c97072a61a0bce9811b2974",
+    "runs/probe-18/lock.json": "c0d62c9a236bca931fa3d2bc6a2d68cfa48b81390b870b95353690b756867b75",
+    "runs/probe-18/result.json": "77551af92ad4a0ca91099faf28edd1f43fd7feb368cd2c25783648cffed94213",
+    "runs/probe-18/s1/oracle.txt": "3d9989b394a96bf5986401e38a06f61662380748178621854cd7c02487095ce4",
+    "runs/probe-18/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/probe-18/s1/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/probe-18/s1/state.json.gz": "8ef4dac0db0cfa71a43967339b9f347751956621ed789902fa7820f5496bc550",
+    "runs/probe-18/s2/oracle.txt": "54f9058fc96b2d0ea135d65cf391c5aa7aab51c6ee6778dd97f4d03f096e99c1",
+    "runs/probe-18/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/probe-18/s2/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/probe-18/s2/state.json.gz": "3dd3fc7b3efaeaae45fb2a929b3660e76509674988db3f1fa47ba2b8ae427557",
+    "runs/probe-18/s3/oracle.txt": "39292f1373fb680840586ab66f5078ee46700a2798bd5805165174657e7e2ebf",
+    "runs/probe-18/s3/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/probe-18/s3/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/probe-18/s3/state.json.gz": "e57b4b750a1f7711a24ce6efe33776147e856b9f2b15a185268a125abaf49c22",
+    "runs/probe-18/trial.json": "b5931cd47615d246f68a91e86cdafd70c24c2a7b5b3c57a511268e17007d0541",
+    "runs/probe-18/trial.txt": "7b469f5f427e249fdb47edf400bcfe18493b2922329789047f72c141ca246076",
+    "runs/reference/config.json": "efbedb9e4890dd16967821cad75a4a71fcdb1ef2373cdc3823c769753181fe28",
+    "runs/reference/lock.json": "ee663dc556f6f85cbc39b9f8f8e938fa62f910892e9be652d34eb22c2716a27a",
+    "runs/reference/result.json": "71dcbd63dda3bb7666da18c0e32c57707b6bcd8b425c9b83221a5780299bbf66",
+    "runs/reference/s1/oracle.txt": "2caa815fc52406eb913d0b6957c35b0d3d711e0b83047610d4e7314bd1011cae",
+    "runs/reference/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/reference/s1/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/reference/s1/state.json.gz": "3ad31e56845f98a13ff1645dd5a586613926faddc1e19dfc353ce09e74b77d42",
+    "runs/reference/s2/oracle.txt": "735dd0309c68ff1cf1376cf43004ea7d767cb42c72b865744d4d6121eba269f8",
+    "runs/reference/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/reference/s2/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/reference/s2/state.json.gz": "e2fbc0f6b731c1b9de0b89caf919121ef588fa8961bfdc9fff0f51573972c7e1",
+    "runs/reference/s3/oracle.txt": "204fb5b1c0941d97449bcb3b54b336ab993f80243f721028b6b61bb6c22e15f2",
+    "runs/reference/s3/outcome.json": "a601ef6f851eb78e68069903d11c38d9495da1122048a6392757cff954c63173",
+    "runs/reference/s3/reward.json": "cffd473c74c407a9f9c7beed8a3d49b05cce1aad10494ec8b0bb6defcd99c40f",
+    "runs/reference/s3/state.json.gz": "b1134d15f5598c53e83cea576197752ae4596d47aa54028a3cfb2d9eddea2c99",
+    "runs/reference/trial.json": "d264d49d9505871c4493107f31ce8b4174af34273e704aafa229046856e47a1c",
+    "runs/reference/trial.txt": "2959bb3a73632cf0f7ebfa37ea5a9079449a4f9753579efc2371606caa9d35f6",
+    "runs/reference-18/config.json": "a6cb502a61630b651e76d81c62469f199aae01622f44e379f85475342a8a9c6c",
+    "runs/reference-18/lock.json": "69e397161b9b42c55d13d2550711d4ecddc0c30d983c1e11e0292fe9d7a9bb64",
+    "runs/reference-18/result.json": "d295bf0df8132575ce344e069c7a744c19165fdabd2cbe783688c96a8e0c85af",
+    "runs/reference-18/s1/oracle.txt": "2caa815fc52406eb913d0b6957c35b0d3d711e0b83047610d4e7314bd1011cae",
+    "runs/reference-18/s1/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/reference-18/s1/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/reference-18/s1/state.json.gz": "4eecfeda302d034f5742137d1096873b363b463d934d229db47fb1ed77c77477",
+    "runs/reference-18/s2/oracle.txt": "735dd0309c68ff1cf1376cf43004ea7d767cb42c72b865744d4d6121eba269f8",
+    "runs/reference-18/s2/outcome.json": "e19c41391406765391d773ae83981243aed6af83436c7bc5cb2914b6907b4055",
+    "runs/reference-18/s2/reward.json": "de841a595c5d45470366e18b111b50f6c8f599c0ae20716c1bf725b873b6a1de",
+    "runs/reference-18/s2/state.json.gz": "6e9f4cd14c87c31cb97bbcc6b6ad33c950412a81038dec171516dde5914056d6",
+    "runs/reference-18/s3/oracle.txt": "204fb5b1c0941d97449bcb3b54b336ab993f80243f721028b6b61bb6c22e15f2",
+    "runs/reference-18/s3/outcome.json": "a601ef6f851eb78e68069903d11c38d9495da1122048a6392757cff954c63173",
+    "runs/reference-18/s3/reward.json": "cffd473c74c407a9f9c7beed8a3d49b05cce1aad10494ec8b0bb6defcd99c40f",
+    "runs/reference-18/s3/state.json.gz": "0a14071a052f08472d133b132e0a5b9fa0b2c0632567194d384d1017b12188d5",
+    "runs/reference-18/trial.json": "23a1a8ce7fbf172d479d03887452eb734642a96ab12f481e450440b6d4a76fdc",
+    "runs/reference-18/trial.txt": "eadd65c5b21d0d309ea6887fc38d5f5bec79a5a7707be738cf96f699f559d3de",
+    "tests/local-18.txt": "21aa168872f9351ec005d0350e16b136ca609171d78e84ff40f3df5574d142fc",
+    "tests/local-22.txt": "21aa168872f9351ec005d0350e16b136ca609171d78e84ff40f3df5574d142fc",
+    "tests/platform-18.tap": "0fd9580bd421abc492aa236237fbee10ae80e4f0d01577bdb616db336900e6c1",
+    "tests/platform-22.tap": "57d83128875e3708990b4d59384c94db3424a07676d811a7072742e61c61f4cb",
+    "tests/unit-18.tap": "34eae23900389f699b8fe0a0e755ad777e2056c0c8f4a9a0292812b01c0a2219",
+    "tests/unit-22.tap": "f657d51b6b6d7e63355ca0ee0cf59dc145a405b0ccd4e42f8e06b97a220f2628"
+  }
+}
