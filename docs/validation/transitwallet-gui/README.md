@@ -1,6 +1,6 @@
 # TransitWallet browser evidence
 
-Haixiang Tang · Environment PR #149 · App revision `3ec0ddc8e4088de607f00509a25355e6435b853b`.
+Haixiang Tang · Environment PR #149.
 
 The proposed GUI uses the shared Web Host with a fixed Agent MCP connection. It adds browser controls to the approved reservation workflow. The approved proposal and shared runtime are unchanged. The UI uses original TransitWallet styling, synthetic routes and USD wallet terms. TfL is the workflow reference.
 
@@ -38,9 +38,25 @@ start({app: 'transitwallet', registry: isolated.registry, stateDir: isolated.roo
 NODE
 ```
 
+## Account history and navigation
+
+The default package opens Nia's delivered history with 12 additional February departures. The independent workflow fixture starts after the first four captures. The browser runs in Pacific/Honolulu. ISO offsets are retained when displaying local service times, including UTC for the historical timetable.
+
+| Reference | Web Host capture | Check |
+| --- | --- | --- |
+| [Booking form](reference/dial-a-ride-plan.png) | [Where to?](screenshots/search.png) | Pickup, destination and day narrow twelve scheduled services to one. Passenger count filters capacity. Each booking is for one rider. |
+| [Route choice](reference/dial-a-ride-choice.png) | [Ride details](screenshots/ride.png) | Back restores the filter. Forward and reload preserve the ride. The Chicago street images are area context for the fictional network. [Map credit and licence](https://www.openstreetmap.org/copyright) |
+| [Oyster statement](reference/oyster-52.png) | [Wallet](screenshots/wallet.png) | Direct link and date range with the balance carried from earlier entries. |
+| [Oyster account](reference/oyster-50.png) | [Notifications](screenshots/notices.png) | An incoming operator notice joins the existing 42 records. |
+| Private operational states | [Lift update](screenshots/lift.png), [boarding failure](screenshots/failure.png), [expired hold](screenshots/expired.png) | The current timetable and the departure snapshot have separate roles. No journey is required for a booking to appear in history. |
+
+The [layout measurements](../../../apps/transitwallet/evidence/layout/README.md) cover eight candidate pages. No valid original DOM was available. No score is claimed. See [the local image catalogue](../../../apps/transitwallet/contribution/assets.catalog.json) for sources and checksums. Rebuild the default with `node datasets/transitwallet/2025-2026/package-seed.cjs` after generating the history, then regenerate its package digest.
+
+The replacement-run audit checks all nine alternatives, including the seven in the review. Each uses the same operator, stops and fare as the displaced departure. Regenerating the payment history changes the closing balances to $255.00 for Nia, $349.50 for Sam and $300.50 for Jo. Jo's request on 5 November precedes the booking and describes a contingency for the outbound service on 9 November.
+
 ## Ordered implementation screenshots
 
-The [browser report](screenshots/browser-checks.json) records Chromium, viewport, the package hash, the synthetic clock and the persisted revision at each step. Desktop viewport is 1280 × 900. The last image uses 390 × 844. Measurements, source replies and outcomes are observations from the isolated App; browser actions use real business calls. Five direct `env.*` requests were rejected by the business Host.
+The [browser report](screenshots/browser-checks.json) records Chromium, viewport, the package hash, the synthetic clock and the persisted revision at each step. Desktop viewport is 1280 × 900. The mobile history image uses 390 × 844. Measurements, source replies and outcomes are observations from the isolated App; browser actions use real business calls. Five direct `env.*` requests were rejected by the business Host.
 
 | Flow | Before → action → outcome |
 | --- | --- |
@@ -52,7 +68,7 @@ The [browser report](screenshots/browser-checks.json) records Chromium, viewport
 
 ## TfL reference comparison
 
-Haixiang Tang · references captured or checked on 2026-11-30. The implementation captures use Chromium 141.0.7390.37, the shared Web Host, and synthetic account `wallet-nia`. The [browser report](screenshots/browser-checks.json) pins the App revision and per-state versions. Click the images to view them at full size.
+Haixiang Tang · references captured or checked on 2026-11-30. The implementation captures use Chromium 159.0.8154.110, the shared Web Host, and synthetic account `wallet-nia`. The [browser report](screenshots/browser-checks.json) records the starting revision, tested package hash and per-state versions. Click the images to view them at full size.
 
 - **Level 1** is a live reference screenshot captured for this review.
 - **Level 2** is a published screenshot or form. The row gives the reason the live state could not be captured.
@@ -73,3 +89,6 @@ The [reviewer’s evidence guidance](https://github.com/MatrAIx-ai/Personal-Agen
 | Reject a paid confirmation for insufficient funds | **Level 3 — no reference image.** [TfL Conditions of Carriage, PDF page 9](https://tfl.gov.uk/cdn/static/cms/documents/tfl-conditions-of-carriage.pdf#page=9), checked 2026-11-30. TfL describes sufficient credit as a condition of travel; the live account/reader state and a matching online rejection screen were unavailable. | [<img src="screenshots/12-funds.png" width="390" alt="Confirmation refused because the wallet cannot cover the fare">](screenshots/12-funds.png) The fare and wallet amount are placed together, modelled on TfL's wallet balance and journey charge presentation. The reason is displayed in the same confirmation dialog. |
 | Show an unsuccessful boarding outcome | **Level 3 — no reference image.** [London Overground accessible travel guidance, PDF page 12](https://content.tfl.gov.uk/making-rail-accessible-helping-older-and-disabled-customers.pdf#page=12), checked 2026-11-30. The guide documents boarding limits; a private journey and a corresponding published failure screen were unavailable. | [<img src="screenshots/15-failed-board.png" width="390" alt="Journey history shows a boarding failure and its reason">](screenshots/15-failed-board.png) The history row is modelled on the date and name placement in TfL's journey history publication, with the recorded boarding outcome and reason on that trip. |
 | Read completed trip history on desktop or mobile | **Level 2.** [<img src="reference/oyster-52.png" width="390" alt="TfL Oyster journey history list with dated rows">](reference/oyster-52.png) [TfL redacted Oyster journey history, PDF page 52](https://foi.tfl.gov.uk/FOI-3904-2425/Book%202%20Ways%20to%20Pay%20-%20March%202025_Redacted.pdf#page=52), captured 2026-11-30. The live journey history is account-specific. | [<img src="screenshots/16-completed-late-arrival.png" width="390" alt="Completed trip with scheduled and actual travel times">](screenshots/16-completed-late-arrival.png) The trip and dates sit together. TransitWallet records scheduled and actual times, including a late arrival. [Mobile history](screenshots/17-mobile.png) retains the same information. |
+
+
+Run `node docs/validation/transitwallet-gui/check-evidence.cjs` after rebuilding the readback reports. It checks account consistency, screenshot files and package hashes across the App verifier, business workflow, repository runtime, independent runtime and standalone replay. Layout acceptance is reported separately.

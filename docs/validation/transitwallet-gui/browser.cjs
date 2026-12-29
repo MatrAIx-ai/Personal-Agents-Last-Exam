@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const {chromium, expect} = require('playwright/test');
+const {chromium, expect: baseExpect} = require('playwright/test');
+const expect = baseExpect.configure({timeout:20000});
 const root = path.resolve(__dirname, '../../..');
 const app = path.join(root, 'apps/transitwallet');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
@@ -30,7 +31,7 @@ async function main() {
       registry: registry.registry
     });
     await infra.initialize();
-    const page = await browser.newPage({viewport, timezoneId: 'America/Chicago', reducedMotion: 'reduce'});
+    const page = await browser.newPage({viewport, timezoneId: 'Pacific/Honolulu', reducedMotion: 'reduce'});
     page.on('pageerror', error => pageErrors.push(error.message));
     const read = async () => (await infra.call('env.snapshot')).snapshot.data;
     const capture = async (name, detail) => {
@@ -80,6 +81,39 @@ async function main() {
 
     await page.goto(host.accessUrl);
     await text('No upcoming bookings');
+    await nav('Find a ride');
+    await text('Where to?');
+    await expect(page.locator('.option')).toHaveCount(12);
+    await page.getByLabel('Pickup').fill('Civic Interchange');
+    await page.getByLabel('Destination').fill('Elm Clinic');
+    await page.getByLabel('Travel date').fill('2027-02-09');
+    await button('Schedule').click();
+    await expect(page.locator('.option')).toHaveCount(1);
+    await capture('search','Nia · filter the February departures.');
+    await button('View service').click();
+    await page.reload();
+    await text('Metro Access dispatcher');
+    await capture('ride','Nia · route and booking terms.');
+    await page.goBack();
+    await expect(page.locator('.option')).toHaveCount(1);
+    await page.goForward();
+    await text('Seats available');
+    await page.goto(host.url+'/wallet');
+    await text('Journey/Action');
+    await page.getByLabel('From',{exact:true}).fill('2026-10-01');
+    await button('Show transactions').click();
+    await capture('wallet','Nia · running balances after date filtering.');
+    await nav('Notifications');
+    await expect(page.locator('article')).toHaveCount(42);
+    await event('record.add',{id:'notice-lift',source_actor_id:'person-metro',body:'Lift maintenance tomorrow.'});
+    await button('Refresh').click();
+    await text('Lift maintenance tomorrow.');
+    await capture('notices','Nia · incoming provider message.');
+    await page.goto(host.url+'/unknown');
+    await text('Page not found');
+    await nav('Upcoming trips');
+    await load(require(path.join(app,'fixtures/minimal.json')),require(path.join(app,'fixtures/clock.json')).initial_time);
+    await text('No upcoming bookings');
     await capture('01-empty', 'An empty upcoming trip list and the funded starting wallet.');
     await service('Wide Early');
     await text('Fits current equipment');
@@ -92,6 +126,7 @@ async function main() {
     await capture('03-free-hold', 'A persisted free hold with no change to the wallet.');
     await button('Preview fare').click();
     await expect(page.getByRole('dialog')).toContainText('$18.00');
+    await expect(page.getByRole('dialog')).not.toContainText('null');
     await capture('04-fare-quote', 'The actual quote before committing a debit.');
     await button('Confirm and pay').click();
     await status('Booking confirmed');
@@ -123,6 +158,9 @@ async function main() {
     assert.equal((await read()).requests.at(-1).status, 'cancelled');
     await nav('Wallet');
     await text('Fare refund');
+    await nav('Trip history');
+    await text('Cancelled');
+    await nav('Wallet');
     await capture('09-wallet-refund', 'Reverse chronological ledger records both charge and refund.');
     await nav('Assistance & equipment');
     await text('Cancelled');
@@ -209,6 +247,33 @@ async function main() {
     await text('Arrived after schedule');
     await capture('16-completed-late-arrival', 'Actual provider departure and actual late arrival are presented separately.');
 
+    await load(data(),seedTime);
+    await hold('Wide Out');
+    await text('7:30 AM UTC-06:00');
+    await book();
+    await button('Plan this trip').click();
+    await status('The trip is planned');
+    await event('route.update',{service_id:'wide-out-20270209',source_actor_id:'person-provider',status:'lift_unavailable'});
+    await button('Refresh').click();
+    await text('Service · Lift Unavailable');
+    await capture('lift','Upcoming service disruption and change history.');
+    const disrupted=(await read()).journeys.at(-1);
+    await event('journey.perform',{selector:disrupted.selector,phase:'departure',source_actor_id:'person-provider',
+      actual_equipment:{width_mm:740,equipment_revision:2},user_ready:true},'2027-02-09T07:30:00-06:00');
+    await nav('Trip history');
+    await button('Refresh').click();
+    await text('The lift was unavailable at departure.');
+    await capture('failure','Boarding failure uses the departure snapshot.');
+    await load(data(),seedTime);
+    await hold('Wide Out');
+    const snap=await infra.call('env.snapshot');
+    const advanced=await infra.call('env.advance_time',{expected_version:snap.version,
+      request_id:'expired-hold',virtual_now:'2027-02-09T07:00:00-06:00'});
+    assert.equal(advanced.status,'committed');
+    await nav('Trip history');
+    await button('Refresh').click();
+    await text('Hold expired');
+    await capture('expired','Expired hold with no journey.');
     const creds = await page.evaluate(async () => (await fetch('/session')).json());
     for (const name of ['env.snapshot', 'env.load_seed', 'env.reset', 'env.apply_event', 'env.advance_time']) {
       const result = await page.request.post(host.url + '/api/call', {

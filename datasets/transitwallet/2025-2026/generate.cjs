@@ -38,12 +38,13 @@ const seeds=profiles.map(p=>{
   });
  }
  for(const x of plans[p.key].trips){
-  const rand=random(x.id), operator=operators[x.operator], other=operators[(x.operator+1)%3];
-  const line=operator.lines[rand(0,operator.lines.length-1)], otherLine=other.lines[rand(0,other.lines.length-1)];
+  const rand=random(x.id), operator=operators[x.operator];
+  const line=operator.lines[rand(0,operator.lines.length-1)];
+  rand(0,1); // Preserve the existing timing sequence after dropping the alternate line draw.
   const travel=scheduledAt(Date.parse(x.outbound),line),mode=x.mode,alt=['refusal','outage'].includes(mode);
   const pub=Math.max(Date.parse('2025-01-02T07:19:13Z'),travel-x.lead_days*day+rand(-240,190)*M);
-  const outDepart=alt?scheduledAt(travel+rand(23,54)*M,otherLine):travel;
-  const duration=(alt?otherLine:line).minutes*M;
+  const outDepart=alt?scheduledAt(travel+rand(23,54)*M,line):travel;
+  const duration=line.minutes*M;
   let backTime=null;
   if(x.return!=='-'){
    const [which,hm]=x.return.split(' '),date=new Date(travel);
@@ -67,7 +68,7 @@ const seeds=profiles.map(p=>{
   t.at(pub,h=>h.import(data=>{
    data.services.push(published(outId,travel));
    if(backTime)data.services.push(published(backId,backTime,true));
-   if(alt)data.services.push(published(extraId,outDepart,false,other,otherLine));
+   if(alt)data.services.push(published(extraId,outDepart));
    if(['paid-change','free-hold'].includes(mode))data.services.push(published(extraId,scheduledAt(travel+3*H,line),true));
    data.services.push(published(x.id+'-offered-later',scheduledAt(travel+47*M,line)));
    if(x.lead_days>6)data.services.push(published(x.id+'-offered-reverse',scheduledAt(travel+2*H,line),true));
@@ -76,7 +77,7 @@ const seeds=profiles.map(p=>{
   t.at(holdAt,h=>{out=hold(h,outId);});t.at(confirmAt,h=>{out=confirm(h,out);});
   if(backTime){t.at(backHold,h=>{back=hold(h,backId);});t.at(backConfirm,h=>{back=confirm(h,back);});t.at(backQ,h=>{qBack=request(h,back);});t.at(backReply,h=>reply(h,qBack,'confirmed'));}
   t.at(qAt,h=>{qOut=request(h,out);});if(mode!=='no-show')t.at(replyAt,h=>reply(h,qOut,mode==='refusal'?'refused':'confirmed'));
-  if(alt){t.at(travel-218*M,h=>{if(mode==='outage')h.event('route.update',{service_id:outId,source_actor_id:operator.actor,status:'unavailable'});cancel(h,out);out=hold(h,extraId);h.note(x.id+'-operator-decision',operator.actor,mode==='refusal'?'assistance_refusal':'service_disruption',mode==='refusal'?'Our crew cannot provide boarding help on that run. Please use the later service.':'This run is off the board. '+other.provider+' has a later departure.');});t.at(travel-177*M,h=>{out=confirm(h,out);});t.at(travel-153*M,h=>{qOut=request(h,out);});t.at(travel-119*M,h=>reply(h,qOut,'confirmed'));}
+  if(alt){t.at(travel-218*M,h=>{if(mode==='outage')h.event('route.update',{service_id:outId,source_actor_id:operator.actor,status:'unavailable'});cancel(h,out);out=hold(h,extraId);h.note(x.id+'-operator-decision',operator.actor,mode==='refusal'?'assistance_refusal':'service_disruption',mode==='refusal'?'Our crew cannot provide boarding help on that run. Please use the later service.':'This run is off the board. '+operator.provider+' has a later departure.');});t.at(travel-177*M,h=>{out=confirm(h,out);});t.at(travel-153*M,h=>{qOut=request(h,out);});t.at(travel-119*M,h=>reply(h,qOut,'confirmed'));}
   if(mode==='equipment'){t.at(travel-201*M,h=>{qMeasure=h.call('verification.request',{equipment_id:equipment}).item;});t.at(travel-172*M,h=>{const eq=h.data.equipment[0];h.event('verification.reply',{selector:qMeasure.selector,source_actor_id:owner,status:'performed',observation:{width_mm:eq.width_mm+10,equipment_revision:eq.revision+1}});h.note(x.id+'-loan-chair',owner,'equipment_change_after_confirmation','The loan chair is wider. I measured '+h.data.equipment[0].width_mm+' mm this morning.');});}
   if(['paid-change','free-hold'].includes(mode)){const eh=Math.min(holdAt+rand(21,88)*M,travel-6*H);t.at(eh,h=>{early=hold(h,extraId);});if(mode==='paid-change')t.at(eh+rand(12,57)*M,h=>{early=confirm(h,early);});}
   t.at(jAt,h=>{jOut=h.call('journey.plan',{booking_id:out.id}).item;});if(backTime)t.at(Math.max(backConfirm+19*M,Math.min(backTime-2*H,travel+2*H)),h=>{if(h.data.bookings.find(b=>b.id===back.id).status==='confirmed')jBack=h.call('journey.plan',{booking_id:back.id}).item;});

@@ -3,17 +3,14 @@ import {el, human, metadata, tag} from '/shared/client.js';
 const prefix = 'transitwallet.';
 const sections = new Map([
   ['upcoming', 'Upcoming trips'], ['services', 'Find a ride'], ['assistance', 'Assistance & equipment'],
-  ['wallet', 'Wallet'], ['history', 'Trip history']
+  ['wallet', 'Wallet'], ['history', 'Trip history'], ['notifications', 'Notifications']
 ]);
-const date = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short'});
+const date = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'});
 const dollars = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
-const when = value => value ? date.format(new Date(value)) : 'Not recorded';
+const when = value => value ? date.format(new Date(value.replace(/([+-]\d\d:\d\d)$/, 'Z'))) +
+  (value.endsWith('Z') ? ' UTC' : ' UTC' + value.slice(-6)) : 'Not recorded';
 const money = cents => dollars.format(cents / 100);
-const provider = {
-  'person-metro': 'Metro Access dispatcher',
-  'person-harbor': 'Harbor Shuttle dispatcher',
-  'person-regional': 'Regional Link dispatcher'
-};
+const provider = id => current.account.operators.find(item => item.id === id)?.name ?? human(id);
 const states = {
   held: 'Free hold', expired: 'Hold expired', confirmed: 'Confirmed', cancelled: 'Cancelled',
   consumed: 'Ticket used', pending: 'Awaiting a reply', refused: 'Declined',
@@ -35,27 +32,6 @@ const errors = {
   stale_version: 'Your account changed. Refresh before trying again.',
   quote_changed: 'The quote changed. Close it and request a new quote.'
 };
-const palette = new CSSStyleSheet();
-palette.replaceSync(`
-  :root {--accent:#11675d;--soft:#e3f2ec;--muted:#4e655e;background:#edf4f1;color:#193932}
-  .sidebar {background:#e3efea}
-  .brand h1 {font-size:19px;white-space:nowrap}
-  .brand-mark {flex:0 0 29px;font-size:18px}
-  .sidebar nav button[aria-current=page] {background:#cce5dc;color:#164d43}
-  .app-main,.detail {background:#f5faf7}
-  .toolbar {background:#163f36;color:#fff}
-  .toolbar button {color:#163f36}
-  .query-result {background:white;border-color:#d3e4db}
-  .query-result h2 {margin:0 0 12px}
-  .query-result h3 {font-size:17px}
-  .query-result .actions {margin-top:14px}
-  .detail > button {margin:0 24px 24px}
-  @media (max-width:640px) {
-    .query-result {margin:14px}
-    .metadata-line {grid-template-columns:95px minmax(0,1fr);gap:10px}
-  }
-`);
-document.adoptedStyleSheets = [...document.adoptedStyleSheets, palette];
 const app = document.querySelector('#app');
 const message = el('p', {id: 'status', role: 'status', 'aria-live': 'polite'}, 'Connecting…');
 const nav = el('nav', {'aria-label': 'TransitWallet'});
@@ -101,7 +77,7 @@ async function call(name, args = {}) {
 async function refresh() {
   const operations = {
     account: 'workspace.get', services: 'routes.list', bookings: 'bookings.list',
-    requests: 'requests.list', journeys: 'journeys.list', wallet: 'wallet.get'
+    requests: 'requests.list', journeys: 'journeys.list', wallet: 'wallet.get', records: 'records.list'
   };
   // Reads are separate operations. Show a coherent account revision, or ask for a refresh.
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -166,12 +142,24 @@ function action(label, operation, args, result, primary = false) {
     onclick: () => run(() => write(operation, args, version, result))}, label);
 }
 
-function go(target) {
-  section = target;
-  selectedService = null;
+function readAddress() {
+  section = location.pathname.slice(1) || 'upcoming';
+  selectedService = new URLSearchParams(location.search).get('ride');
+}
+function go(target, query = {}) {
+  const params = new URLSearchParams(query);
+  history.pushState(null, '', '/' + target + (params.size ? '?' + params : ''));
+  readAddress();
   notify('');
   if (current) render();
+  window.scrollTo(0, 0);
 }
+readAddress();
+window.addEventListener('popstate', () => {
+  if (dialog.open) dialog.close();
+  readAddress();
+  if (current) render();
+});
 
 const serviceFor = id => current.services.find(service => service.id === id);
 const bookingFor = id => current.bookings.find(booking => booking.id === id);
@@ -221,7 +209,7 @@ async function showQuote(booking, operation) {
   dialog.replaceChildren(el('h2', {id: 'quote-title'}, paying ? 'Review fare' : 'Review cancellation'),
     el('p', {}, titleFor(booking.service_id)),
     paying ? metadata('Charge', money(quote.fare_cents)) : metadata('Refund', money(quote.refund_cents)),
-    paying ? null : metadata('Fee retained', money(quote.retained_fee_cents)),
+    ...(paying ? [] : [metadata('Fee retained', money(quote.retained_fee_cents))]),
     metadata('Wallet after', money(quote.balance_after_cents)),
     metadata('Respond before', when(quote.cutoff)),
     el('p', {class: 'form-error', role: 'alert'}),
@@ -239,24 +227,64 @@ function upcomingPage() {
       button('View wallet', () => go('wallet'))),
     ...bookings.map((booking, index) => card(index ? titleFor(booking.service_id) : 'Next trip',
       index ? null : el('h3', {}, titleFor(booking.service_id)),
-      statusTag(booking.effective_status), metadata('Departure', when(booking.depart_at)),
+      statusTag(booking.effective_status), serviceState(serviceFor(booking.service_id)), metadata('Departure', when(booking.depart_at)),
       ...bookingActions(booking))),
     bookings.length ? null : empty('No upcoming bookings. Find a ride to start a free hold.'),
     button('Find a ride', () => go('services'), true)
   ];
 }
 
+function serviceState(service) {
+  if (!service) return null;
+  return el('div', {class: 'notice ' + service.status},
+    el('strong', {}, 'Service · ' + human(service.status)),
+    service.changes.length ? el('ol', {}, service.changes.map(change =>
+      el('li', {}, when(change.at) + ' · ' + human(change.status) + ' · ' + change.width_mm + ' mm'))) : null);
+}
+function map(service) {
+  const south = ['H1', 'H4', 'R8'].includes(service.line_name) || /late|early/.test(service.id);
+  return el('figure', {}, el('img', {src: south ? '/south.png' : '/north.png',
+    alt: 'Chicago area street map', width: 256, height: 256}),
+    el('figcaption', {}, 'Area overview · ',
+      el('a', {href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noreferrer'}, '© OpenStreetMap contributors')));
+}
+const endpoints = s => s.stops?.length ? [s.stops[0], s.stops.at(-1)] :
+  [s.origin || '', s.destination || ''];
+function filterForm(fields, submit) {
+  const params = new URLSearchParams(location.search);
+  return el('form', {class: 'filters', onsubmit: e => {
+    e.preventDefault();
+    go(section, new FormData(e.target));
+  }}, fields.map(([name, caption, type, settings]) => el('label', {}, caption,
+    el('input', {type, name, value: params.get(name) || '', ...settings}))),
+    el('button', {class: 'primary', type: 'submit'}, submit), button('Clear', () => go(section)));
+}
 function servicesPage() {
-  const services = current.services.filter(item => Date.parse(item.depart_at) >= Date.parse(current.account.virtual_now))
-    .sort((first, second) => Date.parse(first.depart_at) - Date.parse(second.depart_at));
-  const selected = services.find(item => item.id === selectedService);
-  if (!selected) return services.length ? services.map(service => card(service.label,
-    metadata('Departure', when(service.depart_at)), metadata('Fare', money(service.fare_cents)),
-    button('View service', () => { selectedService = service.id; render(); }))) :
-    [empty('No services are scheduled from this point in the account history.')];
-
+  const query = new URLSearchParams(location.search);
+  const selected = serviceFor(selectedService);
+  if (selectedService && !selected) return [empty('Ride not found.'), button('Find a ride', () => go('services'))];
+  if (!selected) {
+    const services = current.services.filter(item => Date.parse(item.depart_at) >= Date.parse(current.account.virtual_now))
+      .filter(s => !query.get('date') || s.depart_at.startsWith(query.get('date')))
+      .filter(s => ['from','to'].every((key,i) => endpoints(s)[i].toLowerCase().includes((query.get(key)||'').trim().toLowerCase())))
+      .filter(s => !query.get('seats') || s.free_capacity >= Number(query.get('seats')))
+      .sort((a,b) => Date.parse(a.depart_at) - Date.parse(b.depart_at));
+    return [el('section', {class: 'planner'},
+      el('div', {}, el('h2', {}, 'Where to?'), filterForm([
+        ['from','Pickup','search'], ['to','Destination','search'], ['date','Travel date','date'],
+        ['seats','Passengers','number',{min: 1, placeholder: '1'}]
+      ], 'Schedule'), el('small', {}, 'Search by available seats. Each reservation is for one passenger.')),
+      services.length ? map(services[0]) : null),
+      el('h2', {}, services.length ? 'Ride options' : 'No matching services'),
+      ...services.map(s => el('section', {class: 'option'}, map(s), el('div', {},
+        el('h3', {}, s.label), el('p', {}, provider(s.provider_actor_id)),
+        el('strong', {}, '◉  ' + when(s.depart_at)), el('p', {}, '↓  ' + (s.stops?.slice(1,-1).join(' · ') || 'Direct')),
+        el('strong', {}, '◎  Arrive ' + when(s.scheduled_arrival_at)), serviceState(s)),
+        el('div', {class: 'price'}, el('strong', {}, money(s.fare_cents)),
+          button('View service', () => go('services', {ride:s.id}), true))))];
+  }
   const equipment = current.account.equipment[0];
-  return [card(selected.label, metadata('Operator', provider[selected.provider_actor_id] ?? human(selected.provider_actor_id)),
+  return [el('div', {class:'planner'}, map(selected), serviceState(selected)), card(selected.label, metadata('Operator', provider(selected.provider_actor_id)),
     selected.stops ? metadata('Stops', selected.stops.join(' → ')) : null,
     metadata('Departure', when(selected.depart_at)), metadata('Scheduled arrival', when(selected.scheduled_arrival_at)),
     metadata('Fare', money(selected.fare_cents)), metadata('Boarding width', selected.width_mm + ' mm'),
@@ -265,7 +293,7 @@ function servicesPage() {
     metadata('Reservations', selected.reservation_open && selected.status === 'available' ? 'Open' : 'Closed'),
     metadata('Reserve before', when(selected.reserve_before)), metadata('Confirm before', when(selected.confirm_before)),
     metadata('Cancel before', when(selected.cancel_before)),
-    links(button('All services', () => { selectedService = null; render(); }), equipment ?
+    links(button('All services', () => go('services')), equipment ?
       action('Hold for free', 'booking.hold', {service_id: selected.id, equipment_id: equipment.id},
         'Free hold placed. No money was debited.', true) : null))];
 }
@@ -282,7 +310,7 @@ function assistancePage() {
       const cancellable = item.kind === 'measurement' ? item.status === 'pending' :
         ['pending', 'confirmed'].includes(item.status) && Date.parse(service?.depart_at) > Date.parse(current.account.virtual_now);
       return card(service?.label ?? 'Equipment measurement', statusTag(item.status),
-        metadata('Requested from', provider[item.source_actor_id] ?? human(item.source_actor_id)),
+        metadata('Requested from', provider(item.source_actor_id)),
         metadata('Requested snapshot', item.equipment_snapshot.width_mm + ' mm · revision ' + item.equipment_snapshot.equipment_revision),
         el('ol', {}, el('li', {}, 'Submitted · ' + when(item.created_at)),
           item.reply ? el('li', {}, state(item.reply.status) + ' · ' + when(item.reply.at)) : null,
@@ -296,16 +324,33 @@ function assistancePage() {
 
 function walletPage() {
   const labels = {opening_credit: 'Opening credit', top_up: 'Wallet top-up', debit: 'Fare charged', refund: 'Fare refund'};
+  const params = new URLSearchParams(location.search);
+  let balance = 0;
+  const rows = current.wallet.ledger.map(item => {
+    const debit = item.kind === 'debit';
+    balance += debit ? -item.amount_cents : item.amount_cents;
+    const day = item.created_at.slice(0,10);
+    if (day < params.get('start') || day > (params.get('end') || '9999')) return null;
+    return el('tr', {}, el('td', {}, when(item.created_at)),
+      el('td', {}, labels[item.kind], item.booking_id ? el('div', {}, titleFor(bookingFor(item.booking_id)?.service_id)) : null),
+      el('td', {}, (debit ? '−' : '+') + money(item.amount_cents)), el('td', {}, money(balance)));
+  }).filter(Boolean).reverse();
   return [card('Available balance', el('h2', {}, money(current.wallet.balance_cents))),
-    card('Transactions', current.wallet.ledger.slice().reverse().map(item => metadata(
-      (item.kind === 'debit' ? '−' : '+') + money(item.amount_cents),
-      labels[item.kind] + ' · ' + (item.booking_id ? titleFor(bookingFor(item.booking_id)?.service_id) + ' · ' : '') +
-      when(item.created_at))))];
+    filterForm([['start','From','date'], ['end','To','date']], 'Show transactions'),
+    rows.length ? el('table', {}, el('thead', {}, el('tr', {}, ['Date/Time','Journey/Action','Charge','Balance'].map(text =>
+      el('th', {scope:'col'}, text)))), el('tbody', {}, rows)) : empty('No transactions in this date range.')];
 }
-
+function notificationsPage() {
+  return current.records.slice().sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at)).map(r =>
+    el('article', {}, el('strong', {}, provider(r.source_actor_id)), el('time', {}, when(r.created_at)), el('p', {}, r.body)));
+}
 function historyPage() {
+  const active = new Set(upcoming().map(b => b.id));
+  const past = current.bookings.filter(b => !active.has(b.id)).reverse().map(b =>
+    el('article', {}, statusTag(b.effective_status), el('strong', {}, titleFor(b.service_id)),
+      el('time', {}, when(b.depart_at)), serviceState(serviceFor(b.service_id))));
   const items = current.journeys.slice().reverse();
-  return items.length ? items.map(journey => {
+  return [el('h2', {}, 'Past bookings'), ...past, el('h2', {}, 'Journeys'), ...items.map(journey => {
     const service = serviceFor(journey.selector.service_id);
     const late = journey.arrived_at && Date.parse(journey.arrived_at) > Date.parse(service?.scheduled_arrival_at);
     const overdue = journey.status === 'planned' && Date.parse(service?.depart_at) < Date.parse(current.account.virtual_now);
@@ -314,17 +359,18 @@ function historyPage() {
       metadata('Recorded departure', when(journey.departed_at)),
       metadata('Arrival', when(journey.arrived_at) + (late ? ' · Arrived after schedule' : '')),
       overdue ? el('p', {}, 'Scheduled departure passed. The operator has not recorded a departure.') : null,
-      ...journey.failure_reasons.map(reason => el('p', {}, failures[reason] ?? human(reason))));
-  }) : [empty('No recorded trips yet.')];
+      ...journey.failure_reasons.map(reason => el('p', {}, reason === 'service_unavailable' && journey.departure_snapshot?.service_status === 'lift_unavailable' ?
+        'The lift was unavailable at departure.' : failures[reason] ?? human(reason))));
+  }), !items.length && !past.length ? empty('No recorded trips yet.') : null];
 }
 
 function render() {
   const pages = {upcoming: upcomingPage, services: servicesPage, assistance: assistancePage,
-    wallet: walletPage, history: historyPage};
-  heading.textContent = sections.get(section);
+    wallet: walletPage, history: historyPage, notifications: notificationsPage};
+  heading.textContent = sections.get(section) ?? 'Page not found';
   nav.replaceChildren(...Array.from(sections, ([key, title]) =>
     el('button', {type: 'button', 'aria-current': key === section ? 'page' : null, onclick: () => go(key)}, title)));
-  panel.replaceChildren(...pages[section]().filter(item => item !== null));
+  panel.replaceChildren(...(sections.has(section) ? pages[section]() : [button('Upcoming trips', () => go('upcoming'))]).filter(item => item !== null));
   if (busy) setBusy(true);
 }
 
@@ -332,6 +378,6 @@ await run(async () => {
   const token = new URLSearchParams(location.hash.slice(1)).get('access');
   const session = await request('/session', token ? {token} : undefined);
   csrf = session.csrf;
-  if (token) history.replaceState(null, '', location.pathname);
+  if (token) history.replaceState(null, '', location.pathname + location.search);
   await refresh();
 });

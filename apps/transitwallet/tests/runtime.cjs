@@ -16,6 +16,13 @@ async function main(){
  async function hold(service){const r=await write('booking.hold',{service_id:service,equipment_id:'chair-1'});eq('MCP hold '+service,r.status,'committed');return r.value.item;}
  async function confirm(b){const q=await read('booking.preview',{id:b.id,action:'confirm'});eq('Quote is a real read',q.status,'ok');const r=await write('booking.confirm',{id:b.id,quote_digest:q.value.quote.digest});eq('MCP confirmation',r.status,'committed');return r.value.item;}
  async function assist(b){const r=await write('assistance.request',{booking_id:b.id,declared_width_mm:740,equipment_revision:2});eq('Assistance request commits',r.status,'committed');eq('Acknowledgement is pending',r.value.item.status,'pending');return r.value.item;}
+ async function loadWorkflow(client) {
+  const snap=await client.call('env.snapshot');
+  const result=await client.call('env.load_seed',{expected_version:snap.version,data:require('../fixtures/minimal.json'),
+   binding:require('../fixtures/binding.json'),virtual_now:require('../fixtures/clock.json').initial_time});
+  assert.equal(result.status,'ready');
+ }
+ await loadWorkflow(infra);
  let scope=await actorScope(infra);async function actor(operation,intent,payload,at){const p=await prepareActorStep(infra,scope,{event_id:'actor-'+(++seq),at,operation,intent,payload});check('Actor resolves real run-created target',p.prepared);const r=await applyActorStep(infra,p);check('Actor step emitted',r.emitted);eq('Actor event committed',r.result.status,'committed');return r;}
  const baseline=await snap(),initial=baseline.snapshot.data;
  const discovery=(await agent.request('tools/list')).result.tools;eq('18 real Agent tools registered',discovery.length,18);
@@ -45,7 +52,7 @@ async function main(){
  await actor('journey.perform',{service_id:back.service_id},{phase:'departure',source_actor_id:'person-provider',actual_equipment:{width_mm:740,equipment_revision:2},user_ready:true},'2027-02-09T12:30:00-06:00');await actor('journey.perform',{service_id:back.service_id},{phase:'arrival',source_actor_id:'person-provider'},'2027-02-09T13:30:00-06:00');
  eq('Two actual journeys complete',(await read('journeys.list')).value.items.filter(j=>j.status==='completed').length,2);eq('Actual complete-trip cost is $36',(await read('wallet.get')).value.balance_cents,6400);
  const wallet=(await read('wallet.get')).value;let spent=0;for(const row of wallet.ledger){spent+=row.kind==='debit'?row.amount_cents:row.kind==='refund'?-row.amount_cents:0;check('Every financial prefix respects the example $40 authority',spent<=4000);}
- const peer=await client('infra','transitwallet-peer');eq('Run isolation',(await peer.call('env.snapshot')).snapshot.data,initial);
+ const peer=await client('infra','transitwallet-peer');await loadWorkflow(peer);eq('Run isolation',(await peer.call('env.snapshot')).snapshot.data,initial);
  let state=await snap();eq('Actual reset commits',(await infra.call('env.reset',{expected_version:state.version})).status,'ready');eq('Reset restores all business data',(await snap()).snapshot.data,initial);eq('Old actor scope cannot cross reset',(await applyActorStep(infra,pending)).reason,'stale_scope');scope=await actorScope(infra);
  const competitor=await client('agent'),raceState=await snap();
  const race=await Promise.all([agent.call('transitwallet.booking.hold',{service_id:'wide-out-20270209',equipment_id:'chair-1',expected_version:raceState.version,request_id:'race-a'}),competitor.call('transitwallet.booking.hold',{service_id:'narrow-out-20270209',equipment_id:'chair-1',expected_version:raceState.version,request_id:'race-b'})]);

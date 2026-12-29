@@ -17,6 +17,47 @@
       "route_id": "main",
       "path": "/",
       "asset_bindings": []
+    },
+    {
+      "route_id": "upcoming",
+      "path": "/upcoming",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "services",
+      "path": "/services",
+      "asset_bindings": [
+        {
+          "slot": "north",
+          "asset_id": "north",
+          "required": true
+        },
+        {
+          "slot": "south",
+          "asset_id": "south",
+          "required": true
+        }
+      ]
+    },
+    {
+      "route_id": "assistance",
+      "path": "/assistance",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "wallet",
+      "path": "/wallet",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "history",
+      "path": "/history",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notifications",
+      "path": "/notifications",
+      "asset_bindings": []
     }
   ],
   "content_policy": {
@@ -36,7 +77,7 @@
       "version": "1",
       "required": false,
       "data": {
-        "page": "gui/index.html",
+        "page": "gui/public/index.html",
         "controller": "gui/src/app.js",
         "audience": [
           "agent",
@@ -44,7 +85,11 @@
         ],
         "host": "runtime/web/server.cjs",
         "transport": "agent-mcp-bridge",
-        "status": "implemented"
+        "status": "implemented",
+        "root": "gui/public",
+        "spa": true,
+        "icon": "gui/public/favicon.svg",
+        "style": "gui/public/style.css"
       }
     }
   ],

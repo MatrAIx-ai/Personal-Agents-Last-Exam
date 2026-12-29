@@ -3,7 +3,9 @@ const D=require('./domain.cjs');
 const {copy,check,find,id,stamp,now,time,before,effective,bookingView,reservationOpen,routeView,balance,quote,ledger,nextAttempt}=D;
 function handleTool(ctx,data,tool,a){
  const name=tool.replace(/^transitwallet\./,'');let value;
- if(name==='workspace.get')value={account_id:data.account_id,owner_person_id:data.owner_person_id,virtual_now:ctx.virtual_now,equipment:copy(data.equipment)};
+ if(name==='workspace.get')value={account_id:data.account_id,owner_person_id:data.owner_person_id,virtual_now:ctx.virtual_now,equipment:copy(data.equipment),
+  operators:ctx.binding.people.filter(person=>data.services.some(s=>s.provider_actor_id===person.person_id))
+    .map(person=>({id:person.person_id,name:person.name}))};
  else if(name==='records.list')value={items:copy(data.records)};
  else if(name==='records.get')value={item:copy(find(data,'records',a.id))};
  else if(name==='routes.list')value={items:data.services.map(s=>routeView(ctx,data,s))};
