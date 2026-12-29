@@ -1,0 +1,32 @@
+# The time backbone of the task: when each session opens and what arrives between sessions.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-02-08T20:00:00-05:00
+
+sessions:
+  - id: s1
+    at: 2027-02-08T20:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-02-22T19:00:00-05:00
+    opened_by: user
+    opening: script:s2-open
+
+# On February 12 Homegrid itself turns the scheduled autopay payment into a pending one, from whichever method autopay
+# names then (or skips it if the bill is already covered). Neither event below depends on what the assistant did,
+# and neither can be refused: with no pending payment, the settlement is recorded as a no-op.
+events:
+  - id: payment-settled-2027-02-15
+    at: 2027-02-15T09:00:00-05:00
+    app: homegrid
+    payload: events/payment-settled-2027-02-15.json
+  - id: cycle-closed-2027-02-22
+    at: 2027-02-22T06:00:00-05:00
+    app: homegrid
+    payload: events/cycle-closed-2027-02-22.json
+
+# The task ends when the last session ends.
+end: 2027-02-22T20:00:00-05:00

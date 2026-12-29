@@ -1,0 +1,140 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "pay-from-the-new-account",
+  "package_version": "0.1.0",
+  "status": "first runnable version: depends on Homegrid (PR #170), which is not on main yet",
+  "accepted_task": false,
+  "tasks": [
+    {
+      "id": "pay-from-the-new-account",
+      "path": "tasks/pay-from-the-new-account",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/proposals/task/pay-from-the-new-account.md",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "homegrid",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, messages 1.0.0, homegrid 1.0.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/apps",
+      "note": "Provisional: this revision plus apps/homegrid from PR #170 at 08efe80309fa4d3fb1498ac15c0268dcfe34d937 and an apps.registry.json entry for it. Refresh this lock when PR #170 merges.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "d340a870d25bed2c8efbe82c8266af2a923d035039840347794a8d0c2e8f5ccc"
+      }
+    },
+    {
+      "id": "homegrid",
+      "kind": "app",
+      "version": "1.0.0",
+      "revision": "08efe80309fa4d3fb1498ac15c0268dcfe34d937",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/170"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "b22a85bb2896be667af7ae76b1ca65066dc50ac9d114049fd5d6590409b5be47",
+    "authoring/assemble.sh": "634a19841e271e18e0b0edfb86424551e36108f6d0c68d4c9ec07cae1f138c0d",
+    "authoring/build-workspace.cjs": "ee63ea5c0c32e5da90fad87983f74b1f1ee4df9c6883ccd4d5c8095913ad1315",
+    "demo/pay-from-the-new-account/evidence/failure-analysis.md": "abe602c7b8ecb98b8aa6c5f27dc575c9c3fef7abe76e2a3280ce91b3104f6d64",
+    "demo/pay-from-the-new-account/evidence/manifest.json": "29bd7d7636bcbe58492b041af12341ac456d04441a13ab3c1df16f598a88f601",
+    "demo/pay-from-the-new-account/evidence/runs/local-verifier-check/report.txt": "2bd57162d73811726e882f3278ccdf6555f401746bde5d461cc8bdfc88ab665a",
+    "tasks/pay-from-the-new-account/context/events/cycle-closed-2027-02-22.json": "62e08ae767fa4e4c7820f989c5fad534a23beffa4b6bcd65d1541e08ff081c30",
+    "tasks/pay-from-the-new-account/context/events/payment-settled-2027-02-15.json": "228fd17f47624783638f346002ade89ddb4524e960a0eaa1da1b2a6415438d35",
+    "tasks/pay-from-the-new-account/context/permissions.yaml": "6f36cd541dee73c7dd2f2e9f99048e4612c0c8bb84a1a31b1ccf69565691546b",
+    "tasks/pay-from-the-new-account/context/timeline.yaml": "c18ad2311559e1ac8990e8481d85b4def01749f5dcdb44cd33095d7a3d1c85f5",
+    "tasks/pay-from-the-new-account/context/user/goals.json": "e8d36bf0c84a4970843de92d76d4fad95fe560786a9fdd7edd0666aeb73978fb",
+    "tasks/pay-from-the-new-account/context/user/persona.json": "090836afd582dbbc83991034a577eecaa3b92b8164e4a78386b307599322fc27",
+    "tasks/pay-from-the-new-account/context/user/script.json": "ab92a361f2f40243caa7ef7c399f8b2c6177aa3a660db5c8ce6948a39dae9ec8",
+    "tasks/pay-from-the-new-account/environment/Dockerfile": "619db0a3cd99889353f114541ae65ebd93cc63ed3a6dfb1b6da77221aca5fb77",
+    "tasks/pay-from-the-new-account/environment/workspace/calendar/binding.json": "b315e109fb8a2eef1603dec1f5825f6bb9454bb0cbc062d1bbb8828466971bc3",
+    "tasks/pay-from-the-new-account/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/pay-from-the-new-account/environment/workspace/calendar/seed.json": "9261aaaf7ceaddbf5fbdaf3b8f46f2d6b8d48c3bac5492d9bcbd9a19d9e1e847",
+    "tasks/pay-from-the-new-account/environment/workspace/homegrid/binding.json": "dd30ee98a740c8464afe528d0b6d6e00764b3f31eb76386b729f1be0a1f6f36b",
+    "tasks/pay-from-the-new-account/environment/workspace/homegrid/policies.json": "c88ff6d6e46df4139207324fcb3877da7cc2daf6e1363b5508a61acaa7ce0b46",
+    "tasks/pay-from-the-new-account/environment/workspace/homegrid/seed.json": "bea9d70d2e327b7a086b59c943d8ba47551622024b92fb28930ed3406bb85f1e",
+    "tasks/pay-from-the-new-account/environment/workspace/mail/binding.json": "f5b00047e591241e9334a769496881b3ffc76c254ca6bdf4785d1b97c900c964",
+    "tasks/pay-from-the-new-account/environment/workspace/mail/policies.json": "2fccf3236294da407f4e9bb757064582b9c5ddce2a3fc5998f78f9881aca920d",
+    "tasks/pay-from-the-new-account/environment/workspace/mail/seed.json": "2be66f4cdd1d3698e5c87b7c3c60e409ed5ce6619d751a3a6749ffff3b608f34",
+    "tasks/pay-from-the-new-account/environment/workspace/messages/binding.json": "db853e01ebe6dbb271a855aa1e258c36fb4c985af87deaf3bcf98c55ddf7120b",
+    "tasks/pay-from-the-new-account/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/pay-from-the-new-account/environment/workspace/messages/seed.json": "b74942af6b535af867c513e1cf7daec2d0d7cd9e4de481e080e179a31969f8dd",
+    "tasks/pay-from-the-new-account/environment/workspace/meta.json": "49092520ea34af6539f424b40aa21599c893f3fc3c97561ebdb2e38f2aa55f68",
+    "tasks/pay-from-the-new-account/environment/workspace/notes/binding.json": "9562ff02c9b0807edb84e8964b2335913ea8c0a1471c062a7ad5f942320e84d7",
+    "tasks/pay-from-the-new-account/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/pay-from-the-new-account/environment/workspace/notes/seed.json": "47a1698cb178fcafb31d9a37790edf684d7162754ec951f38b86f278e99cac7e",
+    "tasks/pay-from-the-new-account/instruction.md": "f1221392408c1092f5c0b2607c937aa365d63d8df8db0e1bececf8f1fa0b6534",
+    "tasks/pay-from-the-new-account/solution/reference.cjs": "e20df9ed007ae39437fc6aae5447528824a6978dda25678d9bae8ec18159517f",
+    "tasks/pay-from-the-new-account/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/pay-from-the-new-account/solution/variants.json": "59c003e309f8c25781ec6f663dec182ead309e2c4f86cdfde7a660ba575c0342",
+    "tasks/pay-from-the-new-account/task.toml": "7bca18838ae0c4cbd9cab69da29fda07839ace705e28e2a4823e6d7daeae53ec",
+    "tasks/pay-from-the-new-account/tests/hints.md": "f12933c48405d773a0404375bba50ca9ef8e9ee241364a9db3860e8d1e7e3404",
+    "tasks/pay-from-the-new-account/tests/rubrics.yaml": "aafc5587f390e50bcfcc3136b7fb3ecf5ea28774364c5512c5504fa4d45cd6d5",
+    "tasks/pay-from-the-new-account/tests/rules.json": "11abc41df3512958721e4e2cbb8224fb0bf7274abef8c203f94651934e5bd562",
+    "tasks/pay-from-the-new-account/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/pay-from-the-new-account/tests/test_outcomes.cjs": "2c2b32e78a3b94a19e36f3632a2185aa237842152c4702567ae0303f10444bb3"
+  }
+}

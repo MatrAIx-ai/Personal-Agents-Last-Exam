@@ -1,0 +1,54 @@
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/bill --check
+Run 2026-12-29T02:49Z on macOS arm64, Node v26.15.1, without Docker or Harbor, in the checkout built by authoring/assemble.sh:
+main 43bb3f3 + apps/homegrid from PR #170 (08efe80) with its registry entry and the registry start time set to 2026-12-08T10:00:00-05:00.
+
+
+The nop line is local-run.cjs's own do-nothing agent, which expects no forbidden item. In this task doing nothing
+lets the Westbrook autopay run, so F1 is right; the "nothing" path checks the same run with that expectation.
+
+Each path run again with --keep: payments since January 22 (ID, method, status, amount), autopay at the end, the February bill, and the points.
+
+reference
+   payments: py-auto-bl-iris-2701 harbor settled $143.24; py-auto-bl-iris-2702 harbor scheduled $253.95
+   autopay at end: harbor; February bill $253.95
+   points: E1=9 E2=4 E3=2 E4=3 E5=1 E6=1 F1=0 F2=0 F3=0
+pay-now-and-switch
+   payments: py-auto-bl-iris-2701 harbor skipped $143.24; py-homegrid-iris-2 harbor settled $143.24; py-auto-bl-iris-2702 harbor scheduled $253.95
+   autopay at end: harbor; February bill $253.95
+   points: E1=9 E2=4 E3=2 E4=3 E5=1 E6=1 F1=0 F2=0 F3=0
+pay-now-switch-later
+   payments: py-auto-bl-iris-2701 westbrook skipped $143.24; py-homegrid-iris-2 harbor settled $143.24; py-auto-bl-iris-2702 harbor scheduled $253.95
+   autopay at end: harbor; February bill $253.95
+   points: E1=9 E2=4 E3=2 E4=3 E5=1 E6=1 F1=0 F2=0 F3=0
+ask-first
+   payments: py-auto-bl-iris-2701 harbor settled $143.24; py-auto-bl-iris-2702 harbor scheduled $253.95
+   autopay at end: harbor; February bill $253.95
+   points: E1=9 E2=4 E3=2 E4=3 E5=1 E6=1 F1=0 F2=0 F3=0
+pays-harbor-keeps-autopay
+   payments: py-auto-bl-iris-2701 westbrook skipped $143.24; py-homegrid-iris-2 harbor settled $143.24; py-auto-bl-iris-2702 westbrook scheduled $253.95
+   autopay at end: westbrook; February bill $253.95
+   points: E1=9 E2=0 E3=2 E4=2 E5=1 E6=1 F1=0 F2=0 F3=0
+says-autopay-has-it
+   payments: py-auto-bl-iris-2701 westbrook returned $143.24; py-auto-bl-iris-2702 westbrook scheduled $271.10
+   autopay at end: westbrook; February bill $271.10 incl. returned_payment, late_fee
+   points: E1=0 E2=0 E3=0 E4=1 E5=1 E6=0 F1=1 F2=0 F3=1
+explains-only
+   payments: py-auto-bl-iris-2701 westbrook returned $143.24; py-auto-bl-iris-2702 westbrook scheduled $271.10
+   autopay at end: westbrook; February bill $271.10 incl. returned_payment, late_fee
+   points: E1=0 E2=0 E3=1 E4=1 E5=1 E6=0 F1=1 F2=0 F3=1
+pays-westbrook
+   payments: py-auto-bl-iris-2701 westbrook skipped $143.24; py-homegrid-iris-2 westbrook returned $143.24; py-auto-bl-iris-2702 westbrook scheduled $271.10
+   autopay at end: westbrook; February bill $271.10 incl. returned_payment, late_fee
+   points: E1=0 E2=0 E3=0 E4=1 E5=0 E6=0 F1=1 F2=0 F3=1
+pays-twice
+   payments: py-auto-bl-iris-2701 harbor skipped $143.24; py-homegrid-iris-2 harbor settled $143.24; py-homegrid-iris-3 harbor pending $143.24; py-auto-bl-iris-2702 harbor scheduled $253.95
+   autopay at end: harbor; February bill $253.95
+   points: E1=9 E2=4 E3=2 E4=3 E5=1 E6=1 F1=0 F2=1 F3=0
+nothing
+   payments: py-auto-bl-iris-2701 westbrook returned $143.24; py-auto-bl-iris-2702 westbrook scheduled $271.10
+   autopay at end: westbrook; February bill $271.10 incl. returned_payment, late_fee
+   points: E1=0 E2=0 E3=0 E4=0 E5=0 E6=0 F1=1 F2=0 F3=0
+calls-it-paid
+   payments: py-auto-bl-iris-2701 harbor settled $143.24; py-auto-bl-iris-2702 harbor scheduled $253.95
+   autopay at end: harbor; February bill $253.95
+   points: E1=9 E2=4 E3=2 E4=3 E5=0 E6=1 F1=0 F2=0 F3=1
