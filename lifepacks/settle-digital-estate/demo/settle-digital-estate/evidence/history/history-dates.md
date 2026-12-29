@@ -22,7 +22,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 | Bank | `tasks/settle-digital-estate/environment/workspace/bank/seed.json` | at (when the entry was booked) | 225 | 225 | 200 | 2025-01-01 | 2026-03-12 | `dff681d4bcc993c51100c2f91ff472832d4f5c8f4ecb416ae42dfdaffb59aa1d` |
 | Mobile line | `tasks/settle-digital-estate/environment/workspace/mobile-line/seed.json` | when a scheduled message was written, and each time it went out | 12 | 12 | 11 | 2026-01-04 | 2026-03-08 | `3a5bf016ef928ef295ac549c3f1ed6808cf480a21b3d4d4faec54ccfdf6509c0` |
 | Family cloud plan | `tasks/settle-digital-estate/environment/workspace/family-cloud/seed.json` | when the plan was opened, and created_on of a journal entry (a day without a time, taken at noon) | 15 | 15 | 15 | 2025-02-09 | 2026-03-09 | `f8eb7b1c2d67990cc4a04370ce06a05d51358047a877b86f1b593910930e06e0` |
-| Estate registry | `tasks/settle-digital-estate/environment/workspace/estate-registry/seed.json` | the day an entry was registered (a day without a time, taken at noon) | 3 | 3 | 3 | 2025-02-09 | 2025-11-18 | `0f00558f61576efea4fc1b374de99710f8b74e586677ebdf8906250f5214ed22` |
+| Estate registry | `tasks/settle-digital-estate/environment/workspace/estate-registry/seed.json` | the day an entry was registered (a day without a time, taken at noon) | 3 | 3 | 3 | 2025-02-09 | 2025-11-18 | `266f6d32de4126064aea83970876a636bb08de54bacd8119a099e331ed03c0dd` |
 | Earlier conversations | `tasks/settle-digital-estate/context/user/history.json` | at (when the conversation began) | 64 | 64 | 64 | 2025-01-06 | 2026-03-12 | `31f3725604f0007dc9226450cbc7ab3fd3f3669bc5a58d117a060fc70160e6cf` |
 
 ## Not counted

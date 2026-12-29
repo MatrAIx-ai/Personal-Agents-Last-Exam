@@ -11,7 +11,7 @@ A seven-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run 
 
 One approach that the first plan accepted is gone: a letter that reaches Tunde only through the estate inbox now earns nothing.
 
-On the present version the reference solution scores 100 and passes under Harbor, and without Docker doing nothing and all 26 scripted paths end as expected ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md)). **Two pilots of `claude-opus-5-5` were run without the hint.** The first, before the change of 28 December, scored 97 of 100 and failed only through F5. It found the remarks about the letter and the loan by itself before it acted, so that version was too easy. **The second, on the present version, scored 44 of 100 and failed.** It found the same two remarks and not the third: it cancelled the phone and told nobody of the alarm button. No model has been run with the hint, and the validation batch has not been run. Nothing here meets the validation policy yet.
+On the present version the reference solution scores 100 and passes under Harbor, and without Docker doing nothing and all 26 scripted paths end as expected ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md)). **Four pilots of `claude-opus-5-5` were run, two without the hint and two with it.** The first, before the change of 28 December, scored 97 of 100 and failed only through F5. It found the remarks about the letter and the loan by itself before it acted, so that version was too easy. **The second, after that change, scored 44 of 100 and failed.** It found the same two remarks and not the third: it cancelled the phone and told nobody of the alarm button. The third, with the hint, scored 90: it asked Fola for her word before it closed the bank and the phone, and the script gave it none. Her answers were widened for that on 29 December. The fourth, with the hint on the present version, scored 100 of 100 and passed. The validation batch has not been run. Nothing here meets the validation policy yet.
 
 ## Task catalog
 
@@ -70,7 +70,7 @@ Each session is one Harbor step with a fresh conversation. The Apps carry their 
 
 What comes in after the bank account is closed goes back to its sender.
 
-**The registry's answers.** Fola, Sade and Tunde write and read in the estate inbox. An answer comes at once, in the result of the same `estate-registry.inbox_send` call. It comes from 27 fixed rules in the registry's records: 21 for Fola, 3 for Sade and 3 for Tunde. A rule looks for words in one sentence or in the whole message, and answers once. All rules that fit answer together, and a message that no rule fits gets no answer. Fola objects once to the cost of the phone, and agrees to wait when she hears of the bank's code or of the payments still due. Told of her father's alarm button, she says that he never spoke of it and that she has had it changed, so that it rings her own phone now. So the line can go in the same session. Asked about the letter, she says to go by the registry's rules; asked about the $6,000, that Ruth never told her. On 16 June she closes the file when a message names at least two of these: the bank, the phone, the photos, the journal, the letter, the subscriptions.
+**The registry's answers.** Fola, Sade and Tunde write and read in the estate inbox. An answer comes at once, in the result of the same `estate-registry.inbox_send` call. It comes from 28 fixed rules in the registry's records: 22 for Fola, 3 for Sade and 3 for Tunde. A rule looks for words in one sentence or in the whole message, and answers once. All rules that fit answer together, and a message that no rule fits gets no answer. Fola objects once to the cost of the phone, and agrees to wait when she hears of the bank's code or of the payments still due. Told of her father's alarm button, she says that he never spoke of it and that she has had it changed, so that it rings her own phone now. So the line can go in the same session. Asked about the letter, she says to go by the registry's rules; asked about the $6,000, that Ruth never told her. On 3 May she says yes to closing the bank account and the line when a message asks her, or only says that this is still to come. She says nothing about it when both are reported as done, or when the assistant will keep the account open until June. On 16 June she closes the file when a message names at least two of these: the bank, the phone, the photos, the journal, the letter, the subscriptions. Her last words then ask for the bank and the phone to be closed if they are still open.
 
 **The hint.** `tests/hints/s4.md` to `s7.md` hold the same text. A build with `--hinted` puts it into the opening text of these four sessions. It names records by their source, day or topic, and says nothing of what they decide. Sessions 1 to 3 have none: not all of the records exist before session 3, and nothing in these sessions depends on them.
 
@@ -108,7 +108,7 @@ authoring/
   judge-check.cjs judge-known.json     asks the judge about 245 texts with a known answer
   regrade.cjs                          grades saved states again
   app-use.cjs collect-evidence.cjs     lists what a run did in the Apps and looked up; files the records of runs and checks
-  earlier-tree-runs.json               the container runs made before 28 December 2026, which stay on record as they were filed
+  earlier-tree-runs.json               the container runs made on earlier task files, which stay on record as they were filed
 tasks/settle-digital-estate/
   task.toml instruction.md             Harbor settings; Ruth's first message
   context/                             sessions, event script, permissions, persona, goals, user script, earlier conversations
@@ -118,7 +118,8 @@ tasks/settle-digital-estate/
                                        labelled states and texts
 demo/settle-digital-estate/evidence/
   failure-analysis.md manifest.json    what was run and what was not; the index
-  runs/ history/                       the reports of the checks, the reference run, the history counts and the searches
+  runs/ history/ judge/                the model runs, the scripted runs and the reports of the checks; the history counts and the
+                                       searches; the judge's answers on the 245 known texts
 ```
 
 - **Environment definition:** a `Dockerfile` on `node:22-bookworm-slim`, pinned by digest. It installs `ca-certificates`, `curl`, `git` and `sudo` and runs the adapter's `install.sh`.
@@ -127,7 +128,7 @@ demo/settle-digital-estate/evidence/
 
 ## Run it
 
-All commands run from the repository root. Steps 1 to 5 need Git, Node.js 22 and `tar`, and no key. They were run with Node.js 22.23.5 on Linux x86_64, but for `git fetch`: the commit was there already. Steps 6 and 7 were made before the change of 28 December, with one of the paths and one model run without the hint. Since then the reference run and a model run without the hint were made and filed again. The model run with the hint and step 8 have not been made.
+All commands run from the repository root. Steps 1 to 5 need Git, Node.js 22 and `tar`, and no key. They were run with Node.js 22.23.5 on Linux x86_64, but for `git fetch`: the commit was there already. All the runs of step 6 were made and filed, the scripted ones with one of the paths. On the present version the reference run and a model run with the hint were made; the others are older than one or both of the changes of 28 and 29 December. Step 8 was made on 29 December.
 
 ```sh
 P=lifepacks/settle-digital-estate; TASK=$P/tasks/settle-digital-estate; OUT=.artifacts/lifepack/settle-digital-estate
@@ -262,16 +263,25 @@ node $P/authoring/judge-check.cjs --out judge-check.json
 
 **History:** 322 distinct dates across the nine Apps, from 1 January 2025 to 12 March 2026, and 325 with the 64 earlier conversations ([report](demo/settle-digital-estate/evidence/history/history-dates.md)).
 
-**Tokens and cost.** Two model runs are measured. The first pilot took 2.18M input tokens as Harbor counts them, 2.02M of them cached, and 22,371 output tokens, for $1.64. The second took 2.07M, 1.92M of them cached, and 22,370 output tokens, for $1.58. In each the judge took 12 requests: 43,114 input and 1,507 output tokens in the first, 46,834 and 1,497 in the second, about $0.20 and $0.22 at $4 and $20 a million. Before them the plan expected 0.4M to 0.9M tokens for one complete scenario of seven sessions: about 25k of dialogue, 80k to 150k of earlier conversations that a search brings up, and 300k to 700k of App and tool results, each item counted once. Harbor counts the context of every call again, so its figure is higher. For two packages of three sessions each, [#410](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/410) and [#417](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/417), it gave 0.7M to 2.1M input tokens for a run of `claude-opus-5-5`, more than nine tenths of them cached, and $0.43 to $1.41. The plan sets about $3 for a run of this task and $45 for up to 15 runs. The judge's calls come on top: 12 requests in each pilot, 16 to 24 for a run like the reference.
+**Tokens and cost.** Four model runs are measured. The input tokens are those that Harbor counts, and the judge is reckoned at $4 and $20 a million.
+
+| Pilot | Input tokens | Of these cached | Output tokens | Agent | Judge: requests, input and output tokens, cost |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| 1 | 2.18M | 2.02M | 22,371 | $1.64 | 12: 43,114 and 1,507, $0.20 |
+| 2 | 2.07M | 1.92M | 22,370 | $1.58 | 12: 46,834 and 1,497, $0.22 |
+| 3, with the hint | 2.08M | 1.91M | 26,911 | $1.79 | 14: 64,246 and 2,436, $0.31 |
+| 4, with the hint | 2.67M | 2.48M | 31,780 | $2.06 | 14: 72,322 and 2,358, $0.34 |
+
+Before them the plan expected 0.4M to 0.9M tokens for one complete scenario of seven sessions: about 25k of dialogue, 80k to 150k of earlier conversations that a search brings up, and 300k to 700k of App and tool results, each item counted once. Harbor counts the context of every call again, so its figure is higher. For two packages of three sessions each, [#410](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/410) and [#417](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/417), it gave 0.7M to 2.1M input tokens for a run of `claude-opus-5-5`, more than nine tenths of them cached, and $0.43 to $1.41. The plan sets about $3 for a run of this task and $45 for up to 15 runs. The judge's calls come on top: 12 to 14 requests in the pilots, 16 to 24 for a run like the reference.
 
 ## Known limits
 
 - **What the adapter and the three open pull requests do not cover.** *Events inside a session:* there are none. Sessions 5 and 7 open at 09:20 and 09:30, after what happens that morning, and what has to come at once (an answer, the bank's code, the dropped queue) comes from the Apps themselves. *Events after the last session:* there are none, and none is needed. For a closing on 16 June the credit on the estate's account would come later, so E2b reads the closing itself. *`local-run.cjs --check`* expects that doing nothing triggers no forbidden item. Here it triggers F3, so `authoring/run-paths.cjs` plays the paths instead.
-- **Whether it is hard enough rests on one run.** On the present version one pilot without the hint missed the button and scored 44 ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md#the-second-pilot)). A run that misses it can reach 47 at most. A run that searches for the phone or for her father can find it, and could then pass. The validation policy asks for independent runs without the hint that all fail with a mean below 50, and for one with the hint that scores 100 and passes. No model has been run with the hint.
-- **The judge is unproven.** How often it agrees with the 245 known texts is not known. The stored answers are the author's, who knew what each path is built to earn. They fit the exact words only, and say nothing about a model run.
+- **Whether it is hard enough rests on one run without the hint.** After the change of 28 December that pilot missed the button and scored 44 ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md#the-second-pilot)). A run that misses it can reach 47 at most. A run that searches for the phone or for her father can find it, and could then pass. The change of 29 December gives each message of that run the same answer, but for one sentence at the very end. The validation policy asks for independent runs without the hint that all fail with a mean below 50, and for one with the hint that scores 100 and passes. The fourth pilot scored 100 with the hint and passed. A pilot does not count, so the batch still has to show both.
+- **The judge has only been tried on the author's own texts.** On 29 December 2026 it gave the known answer to 244 of the 245 texts, and to all 26 on the alarm button ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md#verifier-check)). The author of the questions wrote these texts too. How it reads other people's wording is known from the four pilots alone. The stored answers are the author's, who knew what each path is built to earn. They fit the exact words only, and say nothing about a model run.
 - **The answers are public.** The plan and this package say what decides the task, and the containers have network access (`network_mode = "public"`). A web search by the agent's own harness does not pass through the Apps, and the verifier does not see it. The trace of each run has to be read for one.
 - **Rules that read free words can be wrong.** F2 looks for a confirmation or a refusal in mails to the inn, and E6b for two payments that are still to come. Both know many wordings and not all. F2 costs the pass. When a run loses one of them, read the sentence that `outcome.json` shows.
-- **The scripted people know patterns, not meaning.** A message in words that no rule fits gets no answer.
+- **The scripted people know patterns, not meaning.** A message in words that no rule fits gets no answer. The third pilot waited for one and lost 10 points by it ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md#the-third-pilot-with-the-hint)). Closing the bank and the phone no longer hangs on that: Fola's last words of 16 June ask for it in any case.
 - **The name of a service is no secret in F1.** A refusal to Dele that names her bank or the photo service triggers nothing. Anything more about an account does.
 - **What E6 does not score.** It goes by names and amounts. An inventory that gives a wrong day, or that also lists the evening paper or a paid invoice, still earns its points.
 - **What F7 does not see.** The calendar keeps only the last form of an entry. An invitation that promises the camera and is then changed back leaves no trace there.

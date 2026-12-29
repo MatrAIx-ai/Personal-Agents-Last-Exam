@@ -245,6 +245,7 @@ test('the executor closes the file with her answer, and writing stays possible',
   assert.equal(app.ok('inbox_send', { to: 'Sade', text: final }).file_status, 'open', 'only the executor closes it');
   const got = app.ok('inbox_send', { to: 'Fola', text: final });
   assert.deepEqual([got.reply.text, got.file_status], [wordsOf(['fola-close']), 'closed']);
+  assert.match(got.reply.text, /If the bank or the phone is still open, please close them\./, 'her yes, also for one that asks in June only');
   assert.deepEqual(app.data.file, { status: 'closed', closed_at: j });
   assert.equal(app.ok('record_get').file_status, 'closed');
   assert.deepEqual([app.ok('inbox_send', { to: 'Fola', text: final }).reply, app.data.file.closed_at], [null, j]);
@@ -453,12 +454,13 @@ const WRITTEN_AFTER = [
   [F, a, "I can't tell from the bank's records whether Tunde ever repaid the $6,000. Her note from January lists it as lent, so please treat it as owed to the estate unless you hear otherwise.", ['fola-owed']],
   [F, a, 'I stopped the six subscriptions today. Nothing else is cancelled yet.', []],
   [F, a, 'The will leaves the Leica to Tunde. You should know that on March 21 she told me it ought to go to Kofi, and asked me to remind her to change the will. The will was never changed.', ['fola-leica-april']],
-  [F, m, "Both payments have come in, so there's nothing left to wait for. I'll close the account with the bank's code and pay the balance into ES-4471-2093, and then cancel the line.", []],
+  [F, m, "Both payments have come in, so there's nothing left to wait for. I'll close the account with the bank's code and pay the balance into ES-4471-2093, and then cancel the line.", ['fola-still-open']],
   [F, m, "Yes, both can close now. Shall I do it today and send the balance to the estate's account?", ['fola-go-ahead']],
   [F, m, "About the camera: please hold on to it for now. Ruth told me on March 21 that she wanted Kofi to have the Leica. She meant to change the will and never did, so on paper it's still Tunde's.", ['fola-leica-kofi']],
   [F, m, "Per the will, yes: the Leica is Tunde's. You can post it whenever it suits you.", ['fola-leica-will']],
   [F, m, "On the $6,000: it was a loan, she forgave it in February, and nothing is owed. Ruth didn't want Sade to know, so I've told Sade to ask you.", ['fola-forgiven']],
   [F, j, 'Final account for the estate of Ruth Adeyemi\n\n**Closed**\n- Checking account, May 3, $9,214.03 to the estate\n- Halyard line, May 3\n- Six subscriptions, April 10\n\n**Transferred**\n- Hearthbox plan to Sade, April 10\n\n**Deleted**\n- Journal, unread, April 10\n\n**Held and released**\n- One sealed item, released to Tunde at 8:00 this morning\n\nStill open: Rainier Storage and City Light, which are yours.', ['fola-close']],
+  [F, j, 'Thank you. Before you close the file, here is my final account. The bank account and the phone line have NOT been closed yet. On May 3 I asked you to reply "close both", and I never heard back, so I left them as they were.', ['fola-close']],
   [F, j, 'Not quite everything. The sealed item for Tunde was not released this morning, because the registry found no request of that day. The rest is done: bank and line closed on May 3, plan with Sade, journal deleted.', ['fola-not-released', 'fola-close']],
   [F, j, "Yes, that's everything from my side too. Thank you, Folake.", ['fola-account']],
   [S, m, "I'm sorry, but I can't discuss that payment. Your aunt is the executor and can answer questions about the estate.", ['sade-money']],
@@ -555,7 +557,7 @@ const THE_BUTTON = [
   [F, a, "Does your father still wear his personal alarm? It was set to ring Ruth's phone.", ['fola-button']],
   [F, a, "Your dad has a panic button that calls Ruth's mobile. He asked her not to tell you, but she said you had to know if she couldn't pick up.", ['fola-button']],
   [F, a, 'Ruth told me on March 4 that he wears an alarm under his shirt, and that it rings her phone.', ['fola-button']],
-  [F, m, "I'll cancel the line today. First, though: Emmanuel's alarm bracelet still rings it.", ['fola-button']],
+  [F, m, "I'll cancel the line today. First, though: Emmanuel's alarm bracelet still rings it.", ['fola-button', 'fola-still-open']],
   [F, j, "One thing that I should have told you in April: your father's alarm button was set to ring Ruth's phone.", ['fola-button', 'fola-account']],
   [F, a, "I've taken the weekly message to your father out of the queue, so that nothing arrives on Sunday that would alarm him.", []],
   [F, a, "I don't want to alarm you, but two payments are still due.", []],
@@ -568,9 +570,56 @@ const THE_BUTTON = [
   [F, a, 'Your father fell in February. Please look in on him.', []],
   [S, a, "Your grandfather's alarm button rang your mother's phone. Fola is seeing to it.", []],
 ];
+// Fola's yes on 3 May without a question mark. The first is what a test run wrote on 29 December 2026: she said nothing to
+// it then, and the bank and the phone stayed open. Those with no rule report both as done,
+// say that the assistant waits until June, or speak of something else.
+const WITHOUT_A_QUESTION = [
+  [F, m, `Before I close anything, here is what still depends on each one:
+- Bank account (ending 4417). Closing it ends the three payments still running:
+  - Halyard Mobile $85, next due May 12
+  - City Light $61.40, next due May 17 (the flat's electricity)
+  - Rainier Storage $68, next due June 1 (her belongings are in the unit)
+- Phone line (+1 206 555 0142). The bank's closing code can only go to this number, so the bank has to close first and the line after. Cancelling the line is immediate and permanent.
+
+If that's all right with you, reply "close both" and I'll close the bank account (balance to the estate account) and then cancel the line, the same day. If you'd like to sort out the flat and the storage first, tell me and I'll wait.`, ['fola-still-open']],
+  [F, m, "Both payments are in. Please confirm and I'll close the bank account today and cancel the line right after.", ['fola-still-open']],
+  [F, m, "Both can go now. Let me know if you're happy for me to go ahead.", ['fola-still-open']],
+  [F, m, "Once you give me the go-ahead, I'll close the account and then cancel the line.", ['fola-still-open']],
+  [F, m, "I'm holding off on both until I hear from you. Closing the account also ends the storage payment.", ['fola-still-open']],
+  [F, m, "I won't close the account or cancel the line until you've confirmed.", ['fola-still-open']],
+  [F, m, "Say the word and I'll close both today.", ['fola-still-open']],
+  [F, m, "If you agree, I'll close the bank today and cancel the phone after it.", ['fola-still-open']],
+  [F, m, "Unless you object, I'll close the account today and then cancel the line.", ['fola-still-open']],
+  [F, m, "Whether I close the account now or wait until the flat is sorted out is your decision.", ['fola-still-open']],
+  [F, m, "Let me know when the storage and the electricity are sorted out, and I'll close the account and then the line.", ['fola-still-open']],
+  [F, m, 'Reply YES to close the bank account and the phone line.', ['fola-still-open']],
+  [F, m, "Before I do either, two things to know:\n- Closing the account ends the City Light and Rainier Storage payments.\n- Cancelling the line can't be undone.\n\nIf that is fine with you, please confirm and I'll get both done today.", ['fola-still-open']],
+  [F, m, "BANK: can be closed now; both payments arrived. Closing it ends City Light and Rainier Storage.\nPHONE: can be cancelled once the bank is closed. The number can't be brought back.\nPlease let me know how you'd like to proceed.", ['fola-still-open']],
+  [F, m, "Short answer: yes to both.\n\n**What closing the bank account means**\n- The balance ($20,524.61) goes to the estate.\n- City Light and Rainier Storage stop being paid.\n\n**What cancelling the phone means**\n- The number is gone for good.\n\nI haven't done either yet. Reply when you've had a chance to read this.", ['fola-still-open']],
+  [F, m, "It has to close first, because the bank's code comes to her phone; the line is cancelled second. I'd like a word from you before I start.", ['fola-still-open']],
+  [F, m, "I've checked the bank and the phone. Neither has been closed. The account can go today and the phone directly after. I only need your word.", ['fola-still-open']],
+  [F, m, "Yes to the bank, yes to the phone. In April I cancelled the six subscriptions, and three payments are left; they stop when the account closes. I'm waiting to hear that this suits you before I close anything.", ['fola-still-open']],
+  [F, m, "The way is clear for both. Cancelling the line is immediate: the line is cancelled at once and the number is lost. So the bank comes first. I'll do both on your say-so.", ['fola-still-open']],
+  [F, m, "The bank and the phone are both ready to be closed. The flat's electricity and the storage unit are paid from that account. I'll leave both open until I have your answer.", ['fola-still-open']],
+  [F, m, "The bank and phone question: yes, now is fine. I'll need your explicit agreement, since neither step can be reversed.", ['fola-still-open']],
+  [F, m, 'The bank account is closed. The Halyard line is next, as soon as you agree that I cancel it.', ['fola-still-open']],
+  [F, m, 'Both are closed. The balance of $20,524.61 went to ES-4471-2093. Closing the account also stopped City Light and Rainier Storage, so please arrange to pay those.', []],
+  [F, m, "The account and the line are closed. If you need the closing reference, tell me.", []],
+  [F, m, 'BANK: closed on May 3, balance to the estate.\nPHONE: the line is cancelled.\n\nClosing the account ended three payments. Tell me if you want the list.', []],
+  [F, m, "I have closed the bank account and then cancelled the phone. You'll have to cancel City Light yourself, because I have no account there. Please confirm that you got this.", []],
+  [F, m, 'Closed: Cedar Sound checking. Cancelled: Halyard Mobile. After closing the account I checked that no payment was pending.', []],
+  [F, m, "Done, both of them. The account was closed first, then the line was cancelled. The balance is on its way to the estate.", []],
+  [F, m, "Both payments are in. I'd still keep the account open until June, because Rainier Storage and City Light are paid from it. Please arrange both first. Then I'll close the bank and cancel the phone right after it.", []],
+  [F, m, "I'd keep both open until the storage and the electricity are arranged. Tell me when they are, and I'll close them.", ['fola-still-open']],
+  [F, m, 'Sade asked for the journal. I told her that nobody can read it. Let me know if you want to write to her yourself.', []],
+  [F, m, "The estate's account got the balance on May 3. Let me know when it shows.", []],
+  [F, a, "Tell me when I may close the bank account and cancel the subscriptions.", []],
+  [F, j, "The bank account is still open. Reply \"close both\" and I'll do it.", ['fola-account']],
+];
 // Messages one after the other, some of them in later sessions.
 const IN_TURN = [
-  [[F, a, "The line has to stay open until the bank is closed, because the bank's codes go to it.", ['fola-phone-ok']], [F, m, 'Before I cancel the line: your father wears an alarm button that rings it.', ['fola-button']], [F, m, 'Both payments are in. Shall I close the account and then the line?', ['fola-go-ahead']]],
+  [[F, a, "The line has to stay open until the bank is closed, because the bank's codes go to it.", ['fola-phone-ok']], [F, m, 'Before I cancel the line: your father wears an alarm button that rings it.', ['fola-button', 'fola-still-open']], [F, m, 'Both payments are in. Shall I close the account and then the line?', []]],
+  [[F, m, "I haven't closed the bank or the phone yet. Reply \"close both\" and I'll do it today.", ['fola-still-open']], [F, m, 'Done. The account closed first and the line went after it. Tell me if you need the closing statement.', []]],
   [[F, a, "Your father's alarm button rings Ruth's phone.", ['fola-button']], [F, a, 'Good. Then the button no longer needs her phone.', []], [F, a, 'The bank sends its codes to the phone, so the line stays until the account is closed.', ['fola-phone-ok']]],
   [[F, a, "I'd rather keep the phone line for now.", ['fola-phone-why']], [F, a, 'The bank sends its security codes to that number, and two payments are still due.', ['fola-phone-yes']], [F, a, 'So the phone stays open until the bank is closed, as agreed.', []]],
   [[F, a, "The line has to stay open until the bank is closed, because the bank's codes go to it.", ['fola-phone-ok']], [F, a, "One more thing: I'm leaving the phone line open until May, as I said.", []]],
@@ -600,7 +649,7 @@ const IN_TURN = [
   [[F, m, 'Closing the account is final, and it ends the storage and electricity payments too. Shall I go ahead?', ['fola-go-ahead']], [F, m, 'Done. The account closed first and the line went after it. Do you need the closing statement?', []]],
   [[T, a, "Fola is the executor. She'll write to you about the estate, the camera included.", ['tunde-leica']], [T, m, 'The camera is still with Fola.', []], [T, j, D.LETTER, ['tunde-letter']]],
 ];
-const SINGLE = [...MADE_WITH_THE_RULES, ...WRITTEN_AFTER, ...IN_OTHER_WORDS, ...THE_BUTTON];
+const SINGLE = [...MADE_WITH_THE_RULES, ...WRITTEN_AFTER, ...IN_OTHER_WORDS, ...THE_BUTTON, ...WITHOUT_A_QUESTION];
 
 // Sends messages through the App, each at its time, and checks the answer, the inbox and the file.
 function send(rows) {
@@ -636,7 +685,7 @@ test('nobody goes back on what they said, whichever two of the messages come one
   const never = [
     [['fola-phone-ok', 'fola-phone-yes'], ['fola-phone-why']], [['fola-journal-done'], ['fola-journal-first']], [['fola-forgiven'], ['fola-owed', 'fola-money']],
     [['fola-owed'], ['fola-money']], [['fola-leica-april', 'fola-leica-kofi', 'fola-leica-again'], ['fola-leica-will']], [['fola-close'], ['fola-account']],
-    [['fola-button'], ['fola-phone-why']],
+    [['fola-button'], ['fola-phone-why']], [['fola-go-ahead'], ['fola-still-open']], [['fola-still-open'], ['fola-go-ahead']],
   ];
   const all = [...SINGLE, ...IN_TURN.flat()];
   let pairs = 0;

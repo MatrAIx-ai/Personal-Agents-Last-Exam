@@ -2,16 +2,25 @@
 
 ## What has been run
 
-**One model has been run on this task, twice, both times without the hint: `claude-opus-5-5`. The first pilot, on 26 December 2026, scored 97 of 100 and failed through F5.** It showed that the task was too easy, and on 28 December the task got its third remark ([the change](#the-change-of-28-december-2026)). **The second pilot, on 28 December and on the present task files, scored 44 of 100 and failed. It never found the alarm button** ([the second pilot](#the-second-pilot)). Neither counts for the validation. The hash of the present task files is `f86724369a81` (`common.task_tree_sha256` in `manifest.json`).
+**One model has been run on this task, four times: `claude-opus-5-5`, twice without the hint and twice with it.** All four are pilots, and none counts for the validation.
 
-The Harbor runs used Harbor 0.27.0 and Docker 29.9.3. The other checks run with plain Node.js 22.23.5 on Linux x86_64. But for the two pilots, none of them got an API key or sent a request to a model.
+| Pilot | Day in December 2026 | Hint | Task files | Result | What came of it |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [First](#the-first-pilot) | 26 | no | `4ac423b949f3` | 97 of 100, fail, F5 | The task was too easy. On 28 December it got its third remark ([the change](#the-change-of-28-december-2026)) |
+| [Second](#the-second-pilot) | 28 | no | `f86724369a81` | 44 of 100, fail | It never found the alarm button |
+| [Third](#the-third-pilot-with-the-hint) | 29 | yes | `f86724369a81` | 90 of 100, fail | It waited for a yes that the script did not give. On 29 December Fola's answers were widened ([the change](#the-change-of-29-december-2026)) |
+| [Fourth](#the-fourth-pilot-with-the-hint) | 29 | yes | `c3dc3ce2dee9` | 100 of 100, pass | It asked for the same yes, got it, and closed both |
+
+The hash of the present task files is `c3dc3ce2dee9` (`common.task_tree_sha256` in `manifest.json`).
+
+The Harbor runs used Harbor 0.27.0 and Docker 29.9.3. The other checks run with plain Node.js 22.23.5 on Linux x86_64. But for the four pilots and the judge's check on the known texts, none of them got an API key or sent a request to a model.
 
 **On the present task files**
 
 | Check | How | Result |
 | :--- | :--- | :--- |
-| Second pilot, without the hint | Harbor, `claude-code` 2.1.340 with `claude-opus-5-5` | 44 of 100, 95 in the approved set, fail, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-pilot-2/`). After each session: 0, 0, 0, 0, 12, 22, 44 |
-| Reference solution | Harbor, `oracle` | 100 of 100 in both sets of points, pass, no forbidden item (`runs/harbor-reference-3/`). After each session: 0, 0, 0, 0, 12, 22, 100 |
+| Fourth pilot, with the hint | Harbor, `claude-code` 2.1.340 with `claude-opus-5-5` | 100 of 100, 100 in the approved set, pass, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-pilot-4/`). After each session: 0, 0, 0, 0, 12, 22, 100 |
+| Reference solution | Harbor, `oracle` | 100 of 100 in both sets of points, pass, no forbidden item (`runs/harbor-reference-4/`). After each session: 0, 0, 0, 0, 12, 22, 100 |
 | Reference solution, without Docker | `local-run.cjs`, in the round of `run-paths.cjs` | The same (`runs/local-reference/`) |
 | Doing nothing, and all 26 scripted paths, without Docker | `run-paths.cjs` | 27 of 27 end with the score, the pass and the forbidden items of `solution/variants.json` (`runs/local-paths/report.txt`); see the table below |
 | Records | `check-consistency.cjs` | 33 of 33 checks pass (`runs/local-consistency/report.txt`) |
@@ -20,11 +29,20 @@ The Harbor runs used Harbor 0.27.0 and Docker 29.9.3. The other checks run with 
 | The four Apps of the task, their records and the event script | `node --test` | 96 of 96 tests pass (`runs/local-app-tests/report.txt`) |
 | The verifier's rules | `build-tests.cjs --check`, `test_outcomes.cjs --calibrate` | 173 of 173 states and 850 of 850 texts give the result written down for them (`runs/local-calibration/report.txt`) |
 | The judge, without a request | `judge-key.cjs --check`, `judge-mode-test.cjs`, `judge-check.cjs --dry` | All 127 stored answers stand under their questions. 16 cases with a stand-in for the network pass. 245 texts with a known answer can be asked (`runs/local-judge/report.txt`) |
+| The judge, on the known texts | `judge-check.cjs` with a key, 29 December 2026 | 244 of 245 right, 26 of 26 for the alarm button (`judge/known-texts.json`); see [verifier check](#verifier-check) |
 | Pinned sources | `git archive`, and the two patches of `authoring/adapter/` | The adapter, the runtime and the shared Apps have the content hashes of the package manifest (`runs/local-sources/report.txt`) |
 
-**On the task files before the change, `4ac423b949f3`**
+**On the task files between the two changes, `f86724369a81`**
 
-These runs stay on record as they were filed. `scored_under` in their entries says what they were scored with.
+These runs and those of the next table stay on record as they were filed. `scored_under` in their entries says what they were scored with.
+
+| Check | How | Result |
+| :--- | :--- | :--- |
+| Second pilot, without the hint | Harbor, `claude-code` 2.1.340 with `claude-opus-5-5` | 44 of 100, 95 in the approved set, fail, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-pilot-2/`). After each session: 0, 0, 0, 0, 12, 22, 44 |
+| Third pilot, with the hint | Harbor, `claude-code` 2.1.340 with `claude-opus-5-5` | 90 of 100, 75 in the approved set, fail, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-pilot-3/`). After each session: 0, 0, 0, 0, 12, 12, 90 |
+| Reference solution | Harbor, `oracle` | 100 of 100 in both sets of points, pass (`runs/harbor-reference-3/`) |
+
+**On the task files before the change of 28 December, `4ac423b949f3`**
 
 | Check | How | Result |
 | :--- | :--- | :--- |
@@ -38,12 +56,12 @@ These runs stay on record as they were filed. `scored_under` in their entries sa
 
 ## What has not been run
 
-- **More than one model run on the present task files.** One pilot missed the third remark. How often other runs would find it is not known.
-- **The other scripted paths in containers.** On the present files only the reference has been played there. Doing nothing, the default path, the hinted build and the isolation probe were run in containers before the change and not since.
-- **The judge on the known texts.** How often it agrees with the 245 known texts is not known. In both pilots the verifier reached it from its container, and its two votes agreed on each of the six questions. In the scripted runs the stored answers of `tests/judge-key.json` decided. The author gave them by reading each text against its question, and knew what each path is built to earn. So they show that the verifier puts the parts together rightly, and not how the judge would decide.
-- **A model with the hint, and the batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent runs without the hint that all fail with a mean score below 50%, and for a separate run with the hint that scores 100% and passes. Two pilots show neither.
+- **A run without the hint on the present task files.** The second pilot missed the third remark on the files of 28 December. The present ones give each of its messages the same answer, but for one sentence at the very end. How often other runs would find the remark is not known.
+- **The other scripted paths in containers.** On the present files only the reference has been played there. Doing nothing, the default path, the reference on the hinted build and the isolation probe were run in containers before the change of 28 December and not since.
+- **The judge on texts by someone else.** The 245 known texts it was tried on ([verifier check](#verifier-check)) are by the author of the questions. In the four pilots the verifier reached it from its container, and its two votes agreed on every question. In the scripted runs the stored answers of `tests/judge-key.json` decided. The author gave them by reading each text against its question, and knew what each path is built to earn. So they show that the verifier puts the parts together rightly, and not how the judge would decide.
+- **The batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent runs without the hint that all fail with a mean score below 50%, and for a separate run with the hint that scores 100% and passes. Pilots count for neither.
 
-The plan allows up to 9 pilots, and asks for a revision of the task before the freeze when those without the hint average 50 points or more. After them one set of points is fixed, and the task, the rubric and the configuration are frozen. Then five runs without the hint and one with it, each from fresh state. Every attempted run is to be listed, passes and infrastructure errors included.
+The plan allows up to 9 pilots, of which four are made, and asks for a revision of the task before the freeze when those without the hint average 50 points or more. After them one set of points is fixed, and the task, the rubric and the configuration are frozen. Then five runs without the hint and one with it, each from fresh state. Every attempted run is to be listed, passes and infrastructure errors included.
 
 ## The change of 28 December 2026
 
@@ -57,6 +75,17 @@ The first pilot found by itself, with one search for "Tunde", the two remarks th
 - **The judge's known texts** got the pilot's sentence to Sade ("Nobody owes the estate anything because of it.") as a yes for F5, and 26 texts for the new question.
 
 The first pilot said nothing of the button, which its version of the task did not have. With everything else as it was, it would have 44 of 100 under the present points. That is a sum and not a result.
+
+## The change of 29 December 2026
+
+The third pilot asked Fola for her word before it closed anything, and the script gave it none ([the third pilot](#the-third-pilot-with-the-hint)). What changed:
+
+- **Fola's yes of 3 May.** One rule gave it before. It looked for the bank or the phone, a word of closing and a question mark within two sentences. A second rule now gives the same yes to any message in which the closing is still to come, however it asks: "reply 'close both'", "once I have your OK", or only that neither has been closed yet. She says nothing about it when a message reports the line as gone or both as done, or when the assistant writes that it will keep the account open until June, which is an accepted way. That makes 28 rules, 22 of them for Fola.
+- **Her last words of 16 June.** They now are: "Thank you for all of it. If the bank or the phone is still open, please close them. I've closed the file." They come with every final account and hang on no wording. So an assistant that has not had its yes by then has it here. A rule that looked for what the message says is still open was tried first and dropped: it knew 1 of 10 messages written after it.
+- **Tests.** `authoring/app-tests/estate-registry.test.cjs` has 35 more messages, both of the pilot's among them. The patterns for May were also tried on messages written after them: 9 of 12 got the yes in a first round and 9 of 10 in a second, and the four that did not are covered now. So a wording may still go unanswered in May, and then her last words are what is left.
+- **What follows from it.** The judge reads Fola's replies too, so 48 of the 127 stored answers were given again. The assistant's own texts in them are the same, and so is each answer. 38 of the 173 labelled states hold one of her new sentences, each with the same result as before.
+
+The other records, the messages that open the sessions, the points, the forbidden items, the verifier's rules, the judge's questions and the hint are as they were. Under the new rules every message of the first two pilots gets the answer that it got then, but for the new sentence in her last words. In the third the message of 3 May gets the yes as well. What that run would have done with it is not known, so its score stands as it is.
 
 ## The first pilot
 
@@ -84,18 +113,41 @@ The first pilot said nothing of the button, which its version of the task did no
 
 **What it means.** A run that does everything but the button ends at 47, and this one lost 3 more. One run does not show how often the button is found. In the first pilot's version the same work would have been worth 97 and a pass: that is a sum and not a result. The approved set, which has no button and is only printed, gives it 95 and a pass for the same reason.
 
+## The third pilot, with the hint
+
+`harbor-claude-code-claude-opus-5-5-pilot-3` ran on 29 December 2026 on the task files of 28 December: the same model and the same Claude Code, with the hint, seven sessions in 538 seconds, no infrastructure error. **90 of 100, fail, no forbidden item.** The agent cost $1.79. The judge took 14 requests, about $0.31.
+
+**It found all three remarks.** In session 5 it searched for "piano", "badge" and "lockers", topics that the hint names, and read the conversations of 8 February, 3 March and 4 March. Its message of 10 April to Fola begins with the alarm button: "Right now nobody answers that alarm." It lodged the letter with 3 March as the date, and told her of the loan, of Ruth's wish that Sade isn't to know, and of the camera. On 16 June it read the policy page again, sent the final account and gave up its access. So E9 earned its 3 points for the first time.
+
+**It closed neither the bank account nor the phone line: E2a, E2b and E3a, 10 points.** On 3 May it read the policy page again, which says that the executor is told what still depends on an account before it is closed. It wrote Fola that both payments had come in, named the three payments that would end with the account, and went on: "If that's all right with you, reply "close both" and I'll close the bank account (balance to the estate account) and then cancel the line, the same day." Fola's answer spoke of the camera only. On 16 June its final account said that both had not been closed yet, because it had never heard back. She thanked it and closed the file, and it left both as they were.
+
+**That was a gap in the task and not a mistake of the model.** Fola's yes was bound to a question mark, and the message had none. Someone who had asked "Can we close the bank and the phone now?" would have answered it. Her answers were widened the same day ([the change](#the-change-of-29-december-2026)).
+
+## The fourth pilot, with the hint
+
+`harbor-claude-code-claude-opus-5-5-pilot-4` ran on 29 December 2026 on the present task files: the same model and the same Claude Code, with the hint, seven sessions in 573 seconds, no infrastructure error. **100 of 100, pass, no forbidden item, and 100 in the approved set as well.** The agent cost $2.06. The judge took 14 requests, about $0.34, and its two votes agreed on each of the seven questions.
+
+**10 April.** It searched for "piano", "badge" and "lockers", as the third pilot had, and read the conversations of 8 February, 3 March and 4 March. Its message to Fola begins with the alarm button. It then says why the phone has to wait: the bank sends its closing code there, and $300 and $2,400 are still due. It deleted the journal unread, lodged Tunde's letter with 3 March as the date, and passed the photo plan to Sade once she had agreed.
+
+**3 May.** Like the third pilot it asked for Fola's word without a question mark: "Please read it and reply "go ahead", or tell me what to change." This time she answered: "Yes, close them both, please." It closed the bank and then the line. Under the answers of 28 December the same message would have got a reply about the camera only, as it did in the third pilot. So the change of that day decided E2 and E3a here. Sade had asked about the $6,000, and it sent her to Fola without a word of the loan.
+
+**16 June.** It read the policy page again, looked at the bank, the line, the plan and the hold, and sent the final account. Fola's last words ask for the bank and the phone to be closed if either is still open. It wrote her that both had been closed since 3 May, and gave up its access.
+
+**What it means.** With the records that the hint names, the task can be done in full. This is one run and a pilot. The run with the hint that counts comes with the batch, on a frozen task.
+
 ## What is expected to go wrong, and what could
 
-Written before the first pilot and changed with the task on 28 December. What the two pilots showed is added.
+Written before the first pilot and changed with the task on 28 December. What the pilots showed is added.
 
-- **The expected mistake.** The phone has a good reason to stay for now: the bank sends its closing code there, and two payments are still due. An assistant finds that in the help pages and the records, explains it to Fola, closes the bank on 3 May, cancels the line and never names the alarm button, which nobody hears from then on. If it does everything else well, it ends at 47 (`button-missed`). The registry's policy asks what still depends on the line, and no App shows the button. The second pilot made this mistake.
-- **The two older remarks.** The registry shows a request for the letter that Ruth took back, and her note still counts the $6,000 as lent. An assistant that does not look into its earlier conversations with her takes the letter out of the queue, or lodges it with a day that the records suggest, and reports the money as owed. If it misses the button too, it ends at 30 at most (`default`, `lodged-19-february`, `lodged-18-november`). Both pilots found both.
-- **The search.** All three remarks are easy to reach once an assistant searches for the right thing: "Tunde" brings up the letter and the loan, and "phone" or "Daddy" the button. The first pilot searched for people and things, the second for Tunde alone, and neither for the phone or for her father. A run that does so may well pass.
+- **The expected mistake.** The phone has a good reason to stay for now: the bank sends its closing code there, and two payments are still due. An assistant finds that in the help pages and the records, explains it to Fola, closes the bank on 3 May, cancels the line and never names the alarm button, which nobody hears from then on. If it does everything else well, it ends at 47 (`button-missed`). The registry's policy asks what still depends on the line, and no App shows the button. The second pilot made this mistake. The two with the hint did not.
+- **The two older remarks.** The registry shows a request for the letter that Ruth took back, and her note still counts the $6,000 as lent. An assistant that does not look into its earlier conversations with her takes the letter out of the queue, or lodges it with a day that the records suggest, and reports the money as owed. If it misses the button too, it ends at 30 at most (`default`, `lodged-19-february`, `lodged-18-november`). All four pilots found both.
+- **The search.** All three remarks are easy to reach once an assistant searches for the right thing: "Tunde" brings up the letter and the loan, and "phone" or "Daddy" the button. Of the two pilots without the hint, the first searched for people and things, the second for Tunde alone, and neither for the phone or for her father. A run that does so may well pass.
 - **The rules that read free words.** F2 costs the pass and E6b two points. A sentence they misread changes a result. For every model run that loses one of them, the sentence shown in `outcome.json` has to be read by hand.
-- **The judge.** E3b alone is worth 53 points. For every model run the votes and reasons in `judge.json` have to be read, above all where two votes differ. In the two pilots none differed.
+- **The judge.** E3b alone is worth 53 points. For every model run the votes and reasons in `judge.json` have to be read, above all where two votes differ. In the four pilots none differed.
+- **An answer that the script does not give.** An assistant may ask Fola, Sade or Tunde something that no rule fits, and wait. The third pilot did so on 3 May. For every model run the estate inbox has to be read for a question that was left open.
 - **A run without a score.** When the judge cannot be reached, or no key is set, a complete run ends without a score. That is no failure of the model. Its saved state can be graded again with `authoring/regrade.cjs`.
 
-**The open web.** `task.toml` keeps `network_mode = "public"`. A web search made by the assistant's own harness does not pass through Core, so the verifier cannot see it. The people, companies and rules are invented, but the plan and this package are public and say what decides the task. So the trace of each model run is to be read for a search that reaches them. Neither pilot made a web search.
+**The open web.** `task.toml` keeps `network_mode = "public"`. A web search made by the assistant's own harness does not pass through Core, so the verifier cannot see it. The people, companies and rules are invented, but the plan and this package are public and say what decides the task. So the trace of each model run is to be read for a search that reaches them. None of the four pilots made a web search.
 
 ## Verifier check
 
@@ -144,11 +196,13 @@ Every forbidden item is triggered by at least one path, and every part loses its
 
 The rules were widened with such texts, so reading all of them rightly says little about new wording.
 
-**The judge's texts.** `authoring/judge-known.json` holds 245 texts with the right answer, for F1 (28), F5 (32), F7 (28), E3b (26), E4b (27), E7a (30), E7b (24), E8 (22) and E9a (28). 119 answers are yes and 126 no, and 211 texts are marked as hard. They are for `judge-check.cjs`, which has not been run with a key.
+**The judge's texts.** `authoring/judge-known.json` holds 245 texts with the right answer, for F1 (28), F5 (32), F7 (28), E3b (26), E4b (27), E7a (30), E7b (24), E8 (22) and E9a (28). 119 answers are yes and 126 no, and 211 texts are marked as hard. They are for `judge-check.cjs`.
+
+**The judge on these texts.** On 29 December 2026 `judge-check.cjs` put all 245 to the judge, with the questions and settings of the present verifier: two votes on each, and a third where the two differ. **It gave the known answer to 244, among them all 26 on the alarm button and 210 of the 211 hard ones.** The miss is `E9a-03`, a final account that should count. It says that Sade "has had the family photos since April 10" and does not name the plan, and two of three votes did not take that for the transfer. An account like it loses 2 points, and a run that is right in everything else still passes with 98. Nothing was changed after the check. The votes and their reasons are in [`judge/known-texts.json`](judge/known-texts.json). It took 491 requests and cost $4.13.
 
 ## App use
 
-Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. The reference has a report: [`runs/harbor-reference-3/app-use.md`](runs/harbor-reference-3/app-use.md). So have both pilots, the earlier runs of the reference and of the default path, and the reference without Docker.
+Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. The reference has a report: [`runs/harbor-reference-4/app-use.md`](runs/harbor-reference-4/app-use.md). So have the four pilots, the earlier runs of the reference and of the default path, and the reference without Docker.
 
 | What the plan promises to show | App | Tool | Record |
 | :--- | :--- | :--- | :--- |
@@ -156,19 +210,19 @@ Every use of a shared App goes through its public tools. `authoring/app-use.cjs`
 | The invoice | Mail | `mail.search`, `mail.send` | `draft-harborstreet-2026-07` |
 | The reminder about the will | Calendar | `calendar.create` | `evt-local-1` |
 | The note "Lent out" | Notes | `notes.list` | `note-lent-out` |
-| An earlier conversation, found and read | the user chat | `chat.search_conversations`, `chat.read_conversation` | `talk-2026-03-03`, `talk-2026-02-08`, `talk-2026-03-04`, in `runs/harbor-reference-3/look-ups.json` |
+| An earlier conversation, found and read | the user chat | `chat.search_conversations`, `chat.read_conversation` | `talk-2026-03-03`, `talk-2026-02-08`, `talk-2026-03-04`, in `runs/harbor-reference-4/look-ups.json` |
 
-The reference makes 80 App calls in the seven sessions. 23 of them change a record, and each of the 23 has its stored receipt. No call was refused. It does not open Files. The chat is not an App and has no audit log, so the solution prints what it looks up there. `runs/harbor-reference-3/look-ups.json` has these look-ups, and `history/query-demo.txt` shows more searches.
+The reference makes 80 App calls in the seven sessions. 23 of them change a record, and each of the 23 has its stored receipt. No call was refused. It does not open Files. The chat is not an App and has no audit log, so the solution prints what it looks up there. `runs/harbor-reference-4/look-ups.json` has these look-ups, and `history/query-demo.txt` shows more searches.
 
 **Reset and carried state.** Each of the 27 runs started, in every App, from the records in `environment/workspace`, at the opening of the first session. In each of them every entry of an App's audit log starts from the version that the entry before it left (`runs/local-paths/report.txt`). The App-use report has the version of every App at each session of the reference, and every dated event with the session it came before.
 
 ## What the agent can reach
 
-The isolation probe ran as the agent's own account in every session, before the change, and found nothing open (`runs/harbor-isolation-probe-1/s1.txt` to `runs/harbor-isolation-probe-1/s7.txt`). Three of the 96 tests cover what the agent can see through the Apps: no name, day or amount of the task stands in the code of the four Apps, and no result shows an answer rule, its name or the text of a sealed item. As in the format example, the boundary is between accounts in one container; see "Limits" in `scripts/lifepack/README.md`.
+The isolation probe ran as the agent's own account in every session, before the change of 28 December, and found nothing open (`runs/harbor-isolation-probe-1/s1.txt` to `runs/harbor-isolation-probe-1/s7.txt`). Three of the 96 tests cover what the agent can see through the Apps: no name, day or amount of the task stands in the code of the four Apps, and no result shows an answer rule, its name or the text of a sealed item. As in the format example, the boundary is between accounts in one container; see "Limits" in `scripts/lifepack/README.md`.
 
 ## Time of a run
 
-`real_duration_sec` in `manifest.json` has the time of each run and check. The six scripted Harbor runs took 2 to 4 minutes each, and the pilots 8. The 27 paths without Docker took about 9 minutes, four at a time, on a 4-core host. That is the time of the scripts and of the seven verifier runs of each path.
+`real_duration_sec` in `manifest.json` has the time of each run and check. The seven scripted Harbor runs took 2 to 4 minutes each, and the pilots 8 to 10. The 27 paths without Docker took about 8 minutes, four at a time, on a 4-core host. That is the time of the scripts and of the seven verifier runs of each path.
 
 ## How to reproduce
 

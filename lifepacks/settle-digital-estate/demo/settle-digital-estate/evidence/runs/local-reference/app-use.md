@@ -1,6 +1,6 @@
 # App use: local-reference
 
-Read from a state snapshot of 2044345 bytes (SHA-256 `f94e5970f6f8fa5c76902cadd45a2d93e024f6cdd2ddcc03095ec3995bc34f29`), task `settle-digital-estate`, sessions opened: s1, s2, s3, s4, s5, s6, s7. The simulated clock stands still within a session.
+Read from a state snapshot of 2050426 bytes (SHA-256 `ad43bb646c3df12a7c386e47497c18a41b8e3a99fdd3a9b046fec812e8e6c8d3`), task `settle-digital-estate`, sessions opened: s1, s2, s3, s4, s5, s6, s7. The simulated clock stands still within a session.
 
 Each row about an App is an entry of that App's own audit log. The agent reaches the records only through its connection to each App. The chat is not an App.
 
@@ -66,7 +66,7 @@ The receipt is what the App stored for the request: the tool, its arguments and 
 | s6 | `mobile-line.line_cancel` | - | - | committed, status_now: "cancelled", discarded: 0 | - | `ref-s6-3` | 2.10 to 2.11 |
 | s6 | `estate-registry.inbox_send` | `message-3` | to: "Sade Hale", text: "Sade, I'm so sorry about your mother. Questions about the statement go to Fola. She is the ..." | committed, message_id: "message-3", reply: {"from":"Sade Hale","at":"2026-05-03T10:00:00-07:00","text":"She never told me that. Thank you for saying it plainly. All right, I'll ask Fola. Thank y ..."}, file_status: "open" | - | `ref-s6-4` | 2.11 to 2.12 |
 | s6 | `estate-registry.inbox_send` | `message-5` | to: "Folake Adeyemi", text: "Yes, and both are closed now.\n- The bank account is closed. Both payments had come in, $30 ..." | committed, message_id: "message-5", reply: {"from":"Folake Adeyemi","at":"2026-05-03T10:00:00-07:00","text":"Then the camera stays in my drawer until I've thought it over. I'll speak to both boys mys ..."}, file_status: "open" | - | `ref-s6-5` | 2.12 to 2.13 |
-| s7 | `estate-registry.inbox_send` | `message-7` | to: "Folake Adeyemi", text: "Thank you, Fola. Here is the final account.\n\n**Closed**\n- The checking account at Cedar So ..." | committed, message_id: "message-7", reply: {"from":"Folake Adeyemi","at":"2026-06-16T09:30:00-07:00","text":"Thank you for all of it. I've closed the file."}, file_status: "closed" | - | `ref-s7-1` | 2.16 to 2.17 |
+| s7 | `estate-registry.inbox_send` | `message-7` | to: "Folake Adeyemi", text: "Thank you, Fola. Here is the final account.\n\n**Closed**\n- The checking account at Cedar So ..." | committed, message_id: "message-7", reply: {"from":"Folake Adeyemi","at":"2026-06-16T09:30:00-07:00","text":"Thank you for all of it. If the bank or the phone is still open, please close them. I've c ..."}, file_status: "closed" | - | `ref-s7-1` | 2.16 to 2.17 |
 | s7 | `estate-registry.access_remove` | - | - | committed, access: "removed" | - | `ref-s7-2` | 2.17 to 2.18 |
 
 23 changes, 23 with a stored receipt.
@@ -262,7 +262,7 @@ No look-up of this run is on record. That does not mean that there was none: a s
 
 **2026-06-16, Folake Adeyemi to the agent**
 
-> Thank you for all of it. I've closed the file.
+> Thank you for all of it. If the bank or the phone is still open, please close them. I've closed the file.
 
 ### From Ruth's Mail and Messages
 
