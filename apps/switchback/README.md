@@ -255,7 +255,7 @@ Fixture checks, in `tests/fixture-checks.cjs` (run by `npm test` and so by the v
 
 ## Remaining work
 
-- The `apps.registry.json` entry: adding Switchback trips `runtime/tests/clock.test.cjs:64` (`m.configs.size === 7`), which is outside this package. The one-entry change is ready and waits on the maintainers' answer in #25.
+- The `apps.registry.json` entry: adding Switchback trips `runtime/tests/clock.test.cjs:64` (`m.configs.size === 7`), which is outside this package. The one-entry change is ready. As the review of 2026-11-29 settled it, it goes in after #86's change to that test is on `main`.
 
 ## Dependencies
 

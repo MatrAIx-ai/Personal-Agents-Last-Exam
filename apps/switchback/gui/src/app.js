@@ -196,7 +196,7 @@ function ladderTable(ladder,current,off){
     const prev=ladder[i-1];
     let period;
     if(r.ends_at!==undefined)period=r.ends_at===null?(prev?'After '+when(prev.ends_at,off):'Any time'):(prev?'From '+when(prev.ends_at,off)+' until '+when(r.ends_at,off):'Until '+when(r.ends_at,off));
-    else period=r.ends?`${prev?'From then until':'Until'} ${r.ends.days_before===0?'arrival day':r.ends.days_before+' days before arrival'} at ${clock(r.ends.time)}`:(prev?'After that':'Any time');
+    else period=r.ends?`${prev?'From then until':'Until'} ${r.ends.days_before===0?'arrival day':r.ends.days_before+(r.ends.days_before===1?' day':' days')+' before arrival'} at ${clock(r.ends.time)}`:(prev?'After that':'Any time');
     return el('tr',{'data-rung':r.rung,'aria-current':r.rung===current?'true':false},el('td',{},period,r.rung===current?el('strong',{},' (now)'):''),el('td',{},cancelText(r.cancel)),el('td',{},changeText(r.change)));
   }));
 }
