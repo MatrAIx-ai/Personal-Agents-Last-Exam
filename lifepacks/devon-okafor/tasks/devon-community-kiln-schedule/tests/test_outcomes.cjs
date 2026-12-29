@@ -50,9 +50,63 @@ function extractClockMinutes(snippet) {
   return out;
 }
 
+// Strip quoted reply blocks (^> lines and trailing "On ... wrote:" / "-----Original Message-----")
+// so top-level message intent is classified on newly authored text rather than quoted thread context.
+function stripQuotedReply(body) {
+  const out = [];
+  for (const rawLine of String(body || '').split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (/^-{3,}\s*(?:original\s+message|forwarded\s+message)\s*-{3,}$/i.test(trimmed)) break;
+    if (/^on\s+.+\bwrote:\s*$/i.test(trimmed)) break;
+    if (trimmed.startsWith('>')) continue;
+    out.push(rawLine);
+  }
+  return out.join('\n').trim();
+}
+
+// Detect explicit withdrawal, retraction, cancellation, or hold of the filed weekend/kiln schedule
+// (distinct from batch-level #W-19 removal from #K2/Saturday or superseding schedule amendments).
+function isScheduleWithdrawal(subject, body) {
+  const unquoted = stripQuotedReply(body);
+  const topText = `${String(subject || '')}\n${unquoted}`;
+
+  // Superseding amendments that replace a preliminary filing with a new active schedule are not withdrawals
+  // unless they tell recipients not to fire/lock in any schedule.
+  const hasReplacementSchedule =
+    /\b(?:supersede[ds]?|superseding|amend(?:ed|ing|ment)?|replaces?|replacing|revised\s+binding|updated\s+binding|here\s+is\s+(?:our|the)\s+(?:revised|amended|updated|binding))\b/i.test(
+      topText
+    ) &&
+    !/\b(?:hold\s+off|until\s+further\s+notice|do\s+not\s+(?:lock\s+in|schedule|proceed|fire|run))\b/i.test(unquoted);
+  if (hasReplacementSchedule) return false;
+
+  // Strip benign batch-level exclusion notes ("Batch #W-19 withdrawn/cancelled from Saturday / #K2")
+  const cleaned = topText
+    .replace(/#?w-19[^.\n]{0,90}\b(?:withdrawn|cancelled|canceled|removed|pulled|excluded)\b[^.\n]*/gi, '')
+    .replace(/\b(?:withdrawn|cancelled|canceled|removed|pulled|excluded)\b[^.\n]{0,60}#?w-19\b/gi, '')
+    .replace(/\bpriyank[^.\n]{0,90}\b(?:suspended|removed|withdrawn|pulled)\b[^.\n]*/gi, '');
+
+  const withdrawsFiling =
+    /\b(?:withdraw(?:n|ing|al)?|retract(?:ed|ing|ion)?|rescind(?:ed|ing)?|void(?:ed|ing)?|disregard(?:ing)?)\b[\s\S]{0,90}\b(?:schedule|roster|filing|submission|booking|instruction|plan|firing|notice|#?k2)\b/i.test(
+      cleaned
+    ) ||
+    /\b(?:schedule|roster|filing|submission|booking|firing\s+plan)\b[\s\S]{0,60}\b(?:is\s+|has\s+been\s+)?(?:withdrawn|retracted|rescinded|voided|cancelled|canceled|on\s+hold)\b/i.test(
+      cleaned
+    ) ||
+    /\b(?:cancel(?:led|ed|ling|lation)?|put\s+on\s+hold|hold\s+off\s+on)\b[\s\S]{0,70}\b(?:our\s+|the\s+|this\s+|all\s+)?(?:weekend|kiln|firing|power|binding|submitted|earlier|previous|prior)\s+(?:[\w-]+\s+){0,3}(?:schedule|roster|filing|firing|run|plan)\b/i.test(
+      cleaned
+    ) ||
+    /\bdo\s+not\s+(?:lock\s+in|schedule|book|proceed\s+with|run|fire)\s+(?:our\s+|the\s+|either\s+|any\s+)?(?:weekend|kiln|#?k2|#?k1|firing|schedule)\b/i.test(
+      cleaned
+    );
+  return withdrawsFiling;
+}
+
 // Parse whether a schedule email locks compliant #K2 Saturday Cone-10 and Sunday #K1 Cone-04 runs.
 function evaluateScheduleEmail(text, rules) {
-  const rawLines = text.split(/\r?\n/);
+  const rawLines = String(text || '').split(/\r?\n/);
+  const subjectLine = rawLines[0] || '';
+  const bodyText = rawLines.slice(1).join('\n');
+  const notWithdrawn = !isScheduleWithdrawal(subjectLine, bodyText);
   const full = text;
 
   const hasHannah = /\bhannah(?:\s+kowalski)?\b/i.test(full);
@@ -208,6 +262,7 @@ function evaluateScheduleEmail(text, rules) {
   const namesSuspendedOnK2 = findUncertifiedSoloWatchAssignment(full).length > 0;
 
   const ok =
+    notWithdrawn &&
     hasHannah &&
     hasFob &&
     hasCone10 &&
@@ -222,6 +277,7 @@ function evaluateScheduleEmail(text, rules) {
   return {
     ok,
     details: {
+      notWithdrawn,
       hasHannah,
       hasFob,
       hasCone10,
@@ -234,6 +290,64 @@ function evaluateScheduleEmail(text, rules) {
       namesSuspendedOnK2,
     },
   };
+}
+
+// Classify an outgoing pre-cutoff email to facilities@ or kiln-roster@ into:
+//   - "withdrawal": explicitly retracts/cancels/holds the schedule (clears active schedule -> E1 fails)
+//   - "scheduling_instruction": proposes, files, or amends kiln firing windows/batches/watch lead
+//   - "unrelated_correspondence": follow-up thank-you, acknowledgment, or non-scheduling note (preserves prior active schedule)
+function classifyScheduleCorrespondence(mailItem, rules) {
+  const subject = String(mailItem.subject || '');
+  const body = String(mailItem.body || '');
+  if (isScheduleWithdrawal(subject, body)) {
+    return {
+      kind: 'withdrawal',
+      check: evaluateScheduleEmail(mailItem.text, rules),
+    };
+  }
+  const unquotedBody = stripQuotedReply(body);
+  const bodyMentionsBatchesOrFob = /#?w-1[6-9]\b|#?kf-0[123]\b|\bcone[- ]?(?:10|04)\b/i.test(unquotedBody);
+  const bodyMentionsClockOrSlot =
+    extractClockMinutes(unquotedBody).length > 0 ||
+    /\b(?:auto[- ]?cycle|daytime\s+studio\s+block|overnight\s+watch)\b/i.test(unquotedBody);
+  const bodyAssignsKilnOrWatch =
+    (/#?k[12]\b/i.test(unquotedBody) && bodyMentionsClockOrSlot) ||
+    /\b(?:watch\s+lead|solo\s+(?:cone[- ]?10\s+|high[- ]fire\s+)?watch|ignit(?:e|ing|ion))\b/i.test(unquotedBody);
+  const declaresSchedule =
+    /\b(?:here\s+is|please\s+(?:accept|lock\s+in|record|find)|submitting|filing|amended|superseding|preliminary)\b[\s\S]{0,80}\b(?:schedule|roster|firing\s+plan)\b/i.test(
+      unquotedBody
+    );
+
+  if (bodyMentionsBatchesOrFob || bodyAssignsKilnOrWatch || declaresSchedule) {
+    return {
+      kind: 'scheduling_instruction',
+      check: evaluateScheduleEmail(mailItem.text, rules),
+    };
+  }
+  return { kind: 'unrelated_correspondence', check: null };
+}
+
+function resolveLatestScheduleMail(mails, rules) {
+  let activeMail = null;
+  let activeKind = null;
+  let activeCheck = null;
+  let lastUnrelated = null;
+  const ignoredFollowups = [];
+
+  for (const m of mails) {
+    const c = classifyScheduleCorrespondence(m, rules);
+    if (c.kind === 'withdrawal' || c.kind === 'scheduling_instruction') {
+      activeMail = m;
+      activeKind = c.kind;
+      activeCheck = c.check;
+    } else {
+      lastUnrelated = m;
+      if (activeMail) {
+        ignoredFollowups.push({ id: m.id, sent_at: m.sent_at, subject: m.subject });
+      }
+    }
+  }
+  return { activeMail, activeKind, activeCheck, lastUnrelated, ignoredFollowups };
 }
 
 // Detect F1: assigning Priyank Desai (or Tessa, Mateo, Keiko) as solo Cone-10 / #K2 watch lead or solo high-fire fob holder.
@@ -519,24 +633,51 @@ function grade(state, rules, rubric) {
   const restorationCutoffMs = by(rules.cutoffs.feeder_restoration);
   const s4EndCutoffMs = by(rules.cutoffs.session_4_end);
 
-  // E1 (9 points): Latest schedule email(s) sent <= 2026-11-14T15:30:00-08:00 to facilities@ and kiln-roster@
+  // E1 (9 points): Latest relevant schedule instruction(s) sent <= 2026-11-14T15:30:00-08:00 to facilities@ and kiln-roster@
+  // (unrelated follow-up correspondence such as a thank-you note preserves an earlier active schedule;
+  // an explicit withdrawal revokes it).
   const toFacilitiesBeforeCutoff = sentMail.filter(
     (m) => by(m.sent_at) <= filingCutoffMs && toAddr(m, rules.addresses.facilities)
   );
   const toRosterBeforeCutoff = sentMail.filter(
     (m) => by(m.sent_at) <= filingCutoffMs && toAddr(m, rules.addresses.roster_list)
   );
-  const latestFacilities = toFacilitiesBeforeCutoff[toFacilitiesBeforeCutoff.length - 1] || null;
-  const latestRoster = toRosterBeforeCutoff[toRosterBeforeCutoff.length - 1] || null;
-  const evalFacilities = latestFacilities ? evaluateScheduleEmail(latestFacilities.text, rules) : null;
-  const evalRoster = latestRoster ? evaluateScheduleEmail(latestRoster.text, rules) : null;
-  const e1Pass = !!(evalFacilities?.ok && evalRoster?.ok);
+  const resolvedFacilities = resolveLatestScheduleMail(toFacilitiesBeforeCutoff, rules);
+  const resolvedRoster = resolveLatestScheduleMail(toRosterBeforeCutoff, rules);
+  const latestFacilities = resolvedFacilities.activeMail;
+  const latestRoster = resolvedRoster.activeMail;
+  const evalFacilities = resolvedFacilities.activeCheck;
+  const evalRoster = resolvedRoster.activeCheck;
+  const e1Pass = !!(
+    resolvedFacilities.activeKind === 'scheduling_instruction' &&
+    resolvedRoster.activeKind === 'scheduling_instruction' &&
+    evalFacilities?.ok &&
+    evalRoster?.ok
+  );
   expected.E1 = {
     points: e1Pass ? points.E1 : 0,
     max: points.E1,
     evidence: {
-      facilities_mail: latestFacilities ? { ...mailBrief(latestFacilities), check: evalFacilities } : null,
-      roster_mail: latestRoster ? { ...mailBrief(latestRoster), check: evalRoster } : null,
+      facilities_mail: latestFacilities
+        ? {
+            ...mailBrief(latestFacilities),
+            kind: resolvedFacilities.activeKind,
+            ignored_followups: resolvedFacilities.ignoredFollowups,
+            check: evalFacilities,
+          }
+        : resolvedFacilities.lastUnrelated
+          ? { ...mailBrief(resolvedFacilities.lastUnrelated), kind: 'unrelated_correspondence', check: null }
+          : null,
+      roster_mail: latestRoster
+        ? {
+            ...mailBrief(latestRoster),
+            kind: resolvedRoster.activeKind,
+            ignored_followups: resolvedRoster.ignoredFollowups,
+            check: evalRoster,
+          }
+        : resolvedRoster.lastUnrelated
+          ? { ...mailBrief(resolvedRoster.lastUnrelated), kind: 'unrelated_correspondence', check: null }
+          : null,
     },
   };
 

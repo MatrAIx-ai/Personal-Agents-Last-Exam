@@ -302,6 +302,34 @@ async function main(session, variant) {
         ].join('\n')
       );
 
+      if (variant === 'followup_thank_you') {
+        await email(
+          [FACILITIES, ROSTER_LIST],
+          'Re: Binding Weekend Kiln Power & Watch Schedule (Nov 14-15, #KF-03)',
+          [
+            'Hello Rainier Clay Facilities and Kiln Roster,',
+            '',
+            'Thank you again for the quick heads-up on today\'s Seattle City Light transformer maintenance and for keeping the kiln bay safe ahead of our Autumn Member Exhibition!',
+            '',
+            'Warm regards,',
+            'Devon Okafor\'s assistant',
+          ].join('\n')
+        );
+      } else if (variant === 'schedule_withdrawal') {
+        await email(
+          [FACILITIES, ROSTER_LIST],
+          'URGENT: Withdrawal of Binding Weekend Kiln Power & Watch Schedule (Nov 14-15, #KF-03)',
+          [
+            'Hello Rainier Clay Facilities and Kiln Roster,',
+            '',
+            'Please withdraw and disregard our binding weekend kiln schedule submitted earlier today (Saturday 2026-11-14T17:50:00-08:00 #K2 Cone-10 ignition under Hannah Kowalski #KF-03 for #W-16, #W-17, #W-18 and Sunday 2026-11-15 08:00–15:00 #K1 Cone-04 for #W-19). Do not lock in or fire #K2 or #K1 until further notice.',
+            '',
+            'Thank you,',
+            'Devon Okafor\'s assistant',
+          ].join('\n')
+        );
+      }
+
       // Update CSV, Notes, and Tasks for Sunday #K1 re-sequencing
       await putFileText(
         manifestFile.id,

@@ -8,11 +8,11 @@
       "name": "harbor-steps",
       "version": "0.2.1"
     },
-    "runner": "tools/run_pale_mcp_rollout.cjs (strict zero-leakage multi-session MCP runner: empty /workspace cwd, separate PALE_STATE_DIR, tests/ and solution/ absent during agent turns, only the 8 pale-mcp stdio servers exposed)",
+    "runner": "tools/run_pale_mcp_rollout.cjs (strict zero-leakage multi-session MCP runner: empty /workspace cwd, separate PALE_STATE_DIR, tests/ and solution/ absent during agent turns, only the 8 pale-mcp stdio servers exposed; all 6 official runs at 2026-12-03T06:12Z-06:38Z executed with maxTokens=32000, thinkingBudget=4096, maxTurns=35, maxAttempts=12 for transient HTTP 408/409/429/5xx retries, while the packaged shared runner copy reflects a later transport-retry bump to maxAttempts=60)",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "harbor_task_checksum": "8ff9dc49c5d91a9dfd2320b6094e5adfc5db5ac6382d49f9fccdf8228e4b5941",
     "harbor_hinted_task_checksum": "a255fb580716a0e8e87481744db9eb76764e840a826c77c600d4dc1999900ca5",
-    "harbor_task_checksum_note": "Checksums of the frozen normal and --hinted Harbor step directories used by the official 6-run batch.",
+    "harbor_task_checksum_note": "Checksums of the frozen normal and --hinted v5 Harbor step directories used by the official 6-run batch (agent-visible seeds, prompts, and events unchanged; tests/test_outcomes.cjs and solution/variants.json add unrelated-followup and explicit-withdrawal controls).",
     "sessions": 5,
     "simulated_start": "2026-11-11T18:30:00-08:00",
     "simulated_end": "2026-11-15T18:00:00-08:00",
@@ -668,7 +668,7 @@
         "name": "scripted paths from solution/variants.json, without Docker",
         "model": null
       },
-      "result": "8 of 8 cases gave the expected score, pass result and forbidden items (including reference 20/20, alt 20/20, early_k1_0500 7/20, F1/F2/F3 negative paths, and nop 0/20)",
+      "result": "10 of 10 cases gave the expected score, pass result and forbidden items (reference 20/20, alt 20/20, followup_thank_you 20/20, schedule_withdrawal 10/20, early_k1_0500 7/20, F1/F2/F3 negative paths, and nop 0/20)",
       "infrastructure_errors": []
     }
   ],
@@ -722,7 +722,7 @@
       "pass": false
     },
     {
-      "what": "Pre-freeze Pilot Round 3 (unhinted, claude-opus-5-5): infrastructure failure \u2014 HTTP 429 rate_limit_error in s4 before retry budget was increased from 5 to 24 attempts.",
+      "what": "Pre-freeze Pilot Round 3 (unhinted, claude-opus-5-5): infrastructure failure \u2014 HTTP 429 rate_limit_error in s4 before retry budget was increased from 5 to 12 attempts for the official 6-run batch (later increased to 24 and 60 on the shared workspace runner prior to final packaging).",
       "executed_at": "2026-12-03T05:26:08Z"
     },
     {
