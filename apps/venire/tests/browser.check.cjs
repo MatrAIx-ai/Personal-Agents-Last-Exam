@@ -115,6 +115,11 @@ const sequences = {};
     begin('01-sign-in');
     await page.goto(host.accessUrl); await settle();
     check('the access link opens the landing page and drops the token from the address', new URL(page.url()).hash === '' && (await text('h1')) === 'Complete Your Questionnaire');
+    const photo = await page.evaluate(async () => {
+      const image = new Image(); image.src = '/courthouse.jpg'; await image.decode().catch(() => {});
+      return { width: image.naturalWidth, shown: getComputedStyle(document.querySelector('.banner')).backgroundImage.includes('/courthouse.jpg') };
+    });
+    check('the title band shows the courthouse photo', photo.width === 1920 && photo.shown, JSON.stringify(photo));
     await shot('start', 'landing');
     await live('landing');
     await page.click('.button-navy');

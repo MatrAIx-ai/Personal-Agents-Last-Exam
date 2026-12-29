@@ -31,7 +31,7 @@ python3 $K/layout_compare.py reference.json candidate.json --title "Venire and M
 - **`reporting` pictures.** 13% against 5%: both pages' only picture is the title band, but Venire's message page is about 1,100 px long against the original's 2,400 px or more, so the same band covers a larger share.
 - Style is not scored: Venire's text is a little darker (#1f2933 against #444444) and one pixel larger.
 
-After the references were measured, three changes brought the pages closer to the original: the title band takes a solid navy colour under its picture, so it reads as part of the masthead as the original's does, and is 105 px tall like the original's; the band carries an invented courthouse-and-stripes picture where the original has a photograph; and the sample summons postcard on `landing` is now two pictures, front and back, as on the original, with fictional Calder County details. The average went from 0.67 to 0.79.
+After the references were measured, three changes brought the pages closer to the original: the title band takes a solid navy colour under its picture, so it reads as part of the masthead as the original's does, and is 105 px tall like the original's; the band carries a photograph of a courthouse (CC0, credited in `contribution/dataset.json`) as the original's does; and the sample summons postcard on `landing` is now two pictures, front and back, as on the original, with fictional Calder County details. The average went from 0.67 to 0.79.
 
 ## How the Venire side was measured
 
@@ -42,7 +42,7 @@ python3 $K/layout_facts.py candidate.json --width 1280 --height 900 --browser ch
   landing=http://127.0.0.1:4317/ reporting=http://127.0.0.1:4317/jurors/reporting excusal=http://127.0.0.1:4317/jurors/excusal-requests
 ```
 
-- App: Venire 0.5.0 on this branch, public runtime 1.6.0 Web Host (`runtime/web/server.cjs`), sandbox profile, the fixture state (virtual time 2026-11-02 09:00 America/New_York). These three pages are public pages and show no juror data.
+- App: Venire 0.6.0 on this branch, public runtime 1.6.0 Web Host (`runtime/web/server.cjs`), sandbox profile, the fixture state (virtual time 2026-11-02 09:00 America/New_York). These three pages are public pages and show no juror data.
 - Browser: Google Chrome 159.0.8154.59 through Playwright 1.56.0 (Python). Viewport 1280 x 900, settle 1500 ms. This is the viewport of the browser evidence.
 - The access token appears only in the `--first` URL, and the facts do not record it.
 

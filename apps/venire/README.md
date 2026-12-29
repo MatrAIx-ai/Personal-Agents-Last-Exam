@@ -169,3 +169,5 @@ Venire sends Calendar nothing itself; the runtime check imports its exports into
 ## License and provenance
 
 MIT (see `LICENSE`). Every record is synthetic, written by `scripts/build-fixture.cjs`. The court rules (deadlines, one deferral, excuse reasons and their documents, pay rates, payroll day) were read from the public help pages of the New Jersey Courts' juror portal. No record, text or image is copied from them.
+
+The photograph in the title band is a crop of [Hot Spring County Courthouse 003.jpg](https://commons.wikimedia.org/wiki/File:Hot_Spring_County_Courthouse_003.jpg) by Brandonrush on Wikimedia Commons, dedicated to the public domain under CC0 1.0. It is stored in `assets/courthouse.jpg` and listed in `contribution/assets.catalog.json`.
