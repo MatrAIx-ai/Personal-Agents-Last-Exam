@@ -631,7 +631,13 @@ function controlKey(form, input) {
   return (label ? label.textContent : input.type) + ':' + input.type;
 }
 function keepAnswers(form, key) {
-  const saved = drafts.get(key) || {};
+  let saved = drafts.get(key) || {};
+  // A choice named in the page address wins. A draft that chose something else there is dropped
+  // whole, so its other answers are never sent with the choice the address names.
+  for (const input of form.querySelectorAll('fieldset[data-from-address] input:checked')) {
+    const k = controlKey(form, input);
+    if (k in saved && saved[k] !== input.value) { drafts.delete(key); saved = {}; }
+  }
   for (const input of form.querySelectorAll('input, select, textarea')) {
     const k = controlKey(form, input);
     if (!(k in saved)) continue;
@@ -656,7 +662,8 @@ function keepAnswers(form, key) {
 function wire(form, tool, run, {keep = true} = {}) {
   const error = el('div', {class:'form-error'});
   (form.querySelector(':scope > .actions') || form.lastChild)?.before(error);
-  const n = formCount.get(tool) || 0, key = parseHash().path + '|' + tool + '#' + n;
+  // The address's query is part of the key, so a report opened for one passport keeps its own draft.
+  const {path, params} = parseHash(), n = formCount.get(tool) || 0, key = path + '?' + params + '|' + tool + '#' + n;
   formCount.set(tool, n + 1);
   if (keep) keepAnswers(form, key);
   form.addEventListener('submit', async event => {
@@ -1634,6 +1641,7 @@ async function reportPage(params, m, rd) {
   const preset = reportable.some(d => d.id === params.get('document')) ? params.get('document') : null;
   const which = choices(reportable.map(d => [d.id, docLabel(d), validityText(d) + '. Issued ' + fmtDate(d.issued_on) + ', expires ' + fmtDate(d.expires_on) + '.']), preset,
     {legend:'Which passport is lost or stolen?'});
+  if (preset) which.node.dataset.fromAddress = '';
   const kind = choices([['lost', 'It is lost'], ['stolen', 'It was stolen']], null, {legend:'What happened?'});
   const date = el('input', {type:'date', max:todayLocal()});
   const place = textInput('', {maxlength:200});

@@ -15,7 +15,8 @@ body{margin:0}
 h1,h2,h3,p,ul,ol,dl,figure{margin:0}
 a{color:var(--link);text-underline-offset:2px}
 a:hover{color:var(--brand-dark)}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* A date field's calendar button takes the focus inside the field without matching :focus-visible. */
+a:focus-visible,button:focus-visible,input:focus-visible,input[type=date]:focus-within,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 button,input,select,textarea{font:inherit;color:inherit}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .boot{padding:48px;color:var(--muted)}

@@ -257,10 +257,28 @@ async function openRun(browser, run, errors) {
     await a.redraw(() => a.button('Save email').click());
     record('After a reload the email saves and reads back through MCP', (await a.get('merrowby.account.get')).account.contact_email === 'ada.linden@page.example');
 
+    // A report cannot be undone, so a passport chosen on an earlier visit and left unsent must
+    // never replace the one a link names, and that visit's other answers stay with it.
+    const reportOldBook = async () => {
+      await a.go('#/documents');
+      await a.redraw(() => page.locator('.doc-card', {hasText:'ending in 0942'}).getByRole('link', {name:/lost or stolen/}).click());
+    };
+    await a.go('#/report');
+    await page.getByLabel('Passport book ending in 5310').check();
+    await page.getByLabel('Where it went missing').fill('Brindle Quay');
+    await reportOldBook();
+    record('The documents page opens the report with its passport chosen, not the one left on an earlier visit', page.url().endsWith('#/report?document=doc-2') &&
+      await page.getByLabel('Passport book ending in 0942').isChecked() && await page.getByLabel('Where it went missing').inputValue() === '');
+    await page.getByLabel('Passport book ending in 5310').check();
+    await reportOldBook();
+    record('The link still chooses its passport after another was chosen on the same address', await page.getByLabel('Passport book ending in 0942').isChecked() &&
+      await page.getByLabel('Where it went missing').inputValue() === '');
+    await a.go('#/report');
+    record('The report opened from the menu keeps its own unsent answers', await page.getByLabel('Passport book ending in 5310').isChecked() &&
+      await page.getByLabel('Where it went missing').inputValue() === 'Brindle Quay');
+
     // Report the old book lost: first without the confirmation, then with it.
-    await a.go('#/documents');
-    await a.redraw(() => page.locator('.doc-card', {hasText:'ending in 0942'}).getByRole('link', {name:/lost or stolen/}).click());
-    record('The documents page opens the report with the passport chosen', page.url().endsWith('#/report?document=doc-2') && await page.getByLabel('Passport book ending in 0942').isChecked());
+    await reportOldBook();
     await page.getByLabel('It is lost').check();
     await page.getByLabel('Date it went missing').fill('2027-03-01');
     await page.getByLabel('Where it went missing').fill('Corvane');
