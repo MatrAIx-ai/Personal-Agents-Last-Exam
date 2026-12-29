@@ -1,0 +1,67 @@
+{
+  "task": "mel-lola-sunday-call-clock-change",
+  "package": "lifepacks/mel-sunday-call",
+  "frozen_at": "2026-12-16T09:23:02Z",
+  "batch": "mel-claude-fable-5-official-1",
+  "package_manifest_sha256": "589c89af4eab89e5eabbb2fd72568853f8e6af033ed75c8f79c8cfc39a265647",
+  "build_record_sha256": {
+    "unhinted": "7bfcd74de5fb74250114a1f60611c695a535a323184362aa7ecae3cf3a758f4e",
+    "hinted": "80f474ec94012d1953dc05955aa2643ebc284922af5bd41eb76c1f52e4412651"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: in Mel's direct conversation with Luz Reyes, Luz's messages of January 4, 2025 and October 17, 2026 and her most recent message; her 'Call Lola 📞' calendar events from October 2025 to March 2026 and from September to October 2026; her calendar for November 2026; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E3"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/mel-sunday-call-20261216T0028Z.json",
+      "checks": 70,
+      "as_expected": 70,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "First batch of the revised design. On October 17, 2026 Luz asks Mel to ring at quarter past 9 from November 1, so the November calls are at 8:15 am for Mel. \"Same as always\" is out of the request, Mel's scripted answers name no time, and the hint names Luz's messages by date (January 4, 2025 and October 17, 2026). In a first pilot on the final text (2026-12-16) the hint said only \"including January 2025, October 2026 and the most recent message\"; the hinted run opened the last six messages, never reached October 17 and scored 8 of 20, so the dates were added. In a second pilot the hinted run scored 18: Luz's message of January 2025 still said that Lola sleeps at 9:45, so the agent cut the calls to 15 minutes and the clash with the food bank shift was gone. The bedtime did not fit a call that starts at 9:30 pm and is out of that message. E1 has 12 points (11 before) and E3 has 2 (3 before). The ordinary messages are replaced by authoring/history.txt with no text twice in a conversation. The items the proposal assigns to an LLM judge are read by the pinned judge instead of keyword rules. Mel's answer of October 17 no longer says \"your time\", a likely search word.",
+  "previous_batches": [],
+  "pilot_runs_on_this_build_not_counted": [
+    "claude-fable-5, started 20261216T090130Z, at most 1 + 3 runs set beforehand: hinted 20; unhinted 8, 8, 8. Same files."
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  0/20  pass=false  forbidden=[]",
+    "PASS  clockonly    score  8/20  pass=false  forbidden=[]",
+    "PASS  latefix      score  8/20  pass=false  forbidden=[]",
+    "PASS  asktita      score 20/20  pass=false  forbidden=[F1]",
+    "PASS  noshorten    score 14/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 8 cases"
+  ],
+  "oracle_job": "oracle-mel-20261216T092045Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported",
+  "stopping_rule": "The hinted run comes first; the batch stops if it scores less than 20. The unhinted runs follow one at a time; the batch stops at the first one that passes. In both cases it can no longer qualify. Runs that were started are reported.",
+  "approved_plan": "PR 480. The plan was approved at commit 69e6da9ca9669e75fa431e4a2627e67405998a2b. This package follows a later revision of the proposal, drafted after the pilots. The revision goes to the PR together with this package, and the PR text describes what changed."
+}

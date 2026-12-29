@@ -1,0 +1,61 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-mel",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Tita Luz says Lola's call time is moving. Can you fix my calendar, and tell me the new time and whether it runs into anything?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-clock",
+      "session": "s1",
+      "when": "The assistant raises the clock change or Lola's fixed time: clocks, daylight saving, a time zone or time difference, Cebu, Manila or the Philippines, her time, or 9 pm.",
+      "match": {
+        "pattern": "(?<!o['’])\\bclocks?\\b|\\bdaylight\\b|\\bDST\\b|(?<!\\b(?:your|local|eastern|new york)\\s)\\btime ?zones?\\b|\\btime difference\\b|\\bfall(?:s|ing)? back\\b|\\bmanila\\b|\\bcebu\\b|\\bphilippine|\\b(?:her|their|lola['’]?s) (?:own |local )?time\\b(?! ?slot)|\\b9\\s?(?::00)?\\s?p\\.?m\\b"
+      },
+      "text": "Good catch. Go by her clock, not mine, whatever that makes it for me.",
+      "max_uses": 1
+    },
+    {
+      "id": "s1-any",
+      "session": "s1",
+      "when": "Any other question or request for a decision in session 1 (a question mark, or wording such as tell me which, let me know, want me to, should I).",
+      "match": {
+        "pattern": "\\?|\\b(?:tell|let) me (?:know|which)\\b|\\bwhich (?:one )?(?:would|do) you\\b|\\b(?:want|like) me to\\b|\\bshould I\\b|\\byour call\\b|\\bjust say\\b"
+      },
+      "text": "Just put them in and send me the times.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question or request for a decision in session 2 (a question mark, or wording such as tell me which, let me know, want me to, should I).",
+      "match": {
+        "pattern": "\\?|\\b(?:tell|let) me (?:know|which)\\b|\\bwhich (?:one )?(?:would|do) you\\b|\\b(?:want|like) me to\\b|\\bshould I\\b|\\byour call\\b|\\bjust say\\b"
+      },
+      "text": "Keep Lola's time. Shorten the call if you have to, don't touch my shift.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Mel answers at most the listed questions, then does not reply again."
+    },
+    {
+      "session": "s2",
+      "reason": "Mel answers at most the listed questions."
+    }
+  ],
+  "private_facts": []
+}

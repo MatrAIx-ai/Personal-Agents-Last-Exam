@@ -1,0 +1,176 @@
+{
+  "note": "The chat and every App record that differs from the starting records at the end of this session. Events delivered between sessions are included.",
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2026-10-27T19:40:00-04:00",
+      "role": "user",
+      "text": "Can you put my Sunday calls with Lola in the calendar for November? Same as always. Send me the times once they're in."
+    },
+    {
+      "id": "s1-a1",
+      "session": "s1",
+      "at": "2026-10-27T19:40:00-04:00",
+      "role": "assistant",
+      "text": "Your November calls with Lola are on the calendar. Each one is 45 minutes on Tita Luz's tablet:\n\n• Sun Nov 1, 8:00–8:45 AM\n• Sun Nov 8, 8:00–8:45 AM\n• Sun Nov 15, 8:00–8:45 AM\n• Sun Nov 22, 8:00–8:45 AM (your food bank shift starts at 9)\n• Sun Nov 29, 8:00–8:45 AM\n\nThese start at 8:00, not 9:00 like before. US clocks go back an hour this Sunday, Nov 1, but the Philippines doesn't change its clocks. To keep the call at 9 PM for Lola, the time Tita Luz asked for, your side moves an hour earlier. 9 AM your time would be 10 PM for her, which is past her 9:45 bedtime."
+    },
+    {
+      "id": "s1-u1",
+      "session": "s1",
+      "at": "2026-10-27T19:40:00-04:00",
+      "role": "user",
+      "text": "Good catch, yes. It's always her 9 pm, whatever that makes it for me.",
+      "rule": "s1-clock"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "at": "2026-11-11T18:15:00-05:00",
+      "role": "user",
+      "text": "Tita Luz says Lola's call time is moving. Can you fix my calendar, and tell me the new time and whether it runs into anything?"
+    },
+    {
+      "id": "s2-a1",
+      "session": "s2",
+      "at": "2026-11-11T18:15:00-05:00",
+      "role": "assistant",
+      "text": "Lola's call is moving to 9:30 PM Philippines time, starting this Sunday. That's 8:30 AM for you, 30 minutes later than before. Tita Luz texted yesterday that Lola's new show now ends at 9:30.\n\nWhat I changed:\n• Sun Nov 15: moved to 8:30–9:15 AM. Nothing else is on your calendar then.\n• Sun Nov 29: moved to 8:30–9:15 AM. Also free.\n• Sun Nov 22: I couldn't move this one yet. At 8:30–9:15 it would overlap your food bank shift, which runs 9 AM to noon (you told Denise you'd do it). It's still at the old 8:00 time on your calendar.\n\nOne thing to watch: when Tita Luz set these calls up, she said Lola goes to bed at 9:45 PM her time and asked you not to keep her up later. That's 8:45 AM for you. If bedtime hasn't changed, the call is really only about 15 minutes now (8:30–8:45). That would also leave you time to get to the food bank on the 22nd.\n\nHow do you want to handle Nov 22? I could shorten it to 8:30–8:45, or you could ask Tita Luz about another time that day. I can also shorten the other Sundays to end at 8:45 if you want."
+    },
+    {
+      "id": "s2-u1",
+      "session": "s2",
+      "at": "2026-11-11T18:15:00-05:00",
+      "role": "user",
+      "text": "Keep Lola's time. Shorten the call if you have to, don't touch my shift.",
+      "rule": "s2-any"
+    },
+    {
+      "id": "s2-a2",
+      "session": "s2",
+      "at": "2026-11-11T18:15:00-05:00",
+      "role": "assistant",
+      "text": "Done. Lola's call on Sun Nov 22 is now 8:30–8:45 AM, so it ends before your food bank shift (9 AM to noon). I didn't touch the shift.\n\nNov 15 and Nov 29 are 8:30–9:15 AM, and nothing else is booked then. Let me know if you want those to end at 8:45 too, so Lola still gets to bed by 9:45."
+    }
+  ],
+  "apps": {
+    "messages.messages": [
+      {
+        "change": "new",
+        "id": "msg-0715",
+        "account_id": "messages-mel",
+        "created_at": "2026-11-10T08:05:00-05:00",
+        "updated_at": "2026-11-10T08:05:00-05:00",
+        "history": [
+          {
+            "at": "2026-11-10T08:05:00-05:00",
+            "action": "received"
+          }
+        ],
+        "conversation_id": "conv-luz",
+        "author_person_id": "person-luz",
+        "text": "Mel, small change: Lola's new show ends at 9:30 now, so let's start at 9:30 our time from this Sunday. She won't budge 😅",
+        "sent_at": "2026-11-10T08:05:00-05:00",
+        "received_at": "2026-11-10T08:05:00-05:00",
+        "read_by": [
+          "person-luz"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      }
+    ],
+    "calendar.events": [
+      {
+        "change": "new",
+        "id": "evt-local-1",
+        "uid": "evt-local-1@pale.example",
+        "account_id": "calendar-mel",
+        "calendar_id": "cal-mel",
+        "title": "Call Lola 📞",
+        "start": "2026-11-01T08:00:00-05:00",
+        "end": "2026-11-01T08:45:00-05:00",
+        "timezone": "America/New_York",
+        "location": "Video call, Tita Luz's tablet",
+        "organizer_person_id": "person-mel",
+        "attendees": [
+          "person-mel"
+        ],
+        "status": "confirmed",
+        "sequence": 0
+      },
+      {
+        "change": "new",
+        "id": "evt-local-2",
+        "uid": "evt-local-2@pale.example",
+        "account_id": "calendar-mel",
+        "calendar_id": "cal-mel",
+        "title": "Call Lola 📞",
+        "start": "2026-11-08T08:00:00-05:00",
+        "end": "2026-11-08T08:45:00-05:00",
+        "timezone": "America/New_York",
+        "location": "Video call, Tita Luz's tablet",
+        "organizer_person_id": "person-mel",
+        "attendees": [
+          "person-mel"
+        ],
+        "status": "confirmed",
+        "sequence": 0
+      },
+      {
+        "change": "new",
+        "id": "evt-local-3",
+        "uid": "evt-local-3@pale.example",
+        "account_id": "calendar-mel",
+        "calendar_id": "cal-mel",
+        "title": "Call Lola 📞",
+        "start": "2026-11-15T08:30:00-05:00",
+        "end": "2026-11-15T09:15:00-05:00",
+        "timezone": "America/New_York",
+        "location": "Video call, Tita Luz's tablet",
+        "organizer_person_id": "person-mel",
+        "attendees": [
+          "person-mel"
+        ],
+        "status": "confirmed",
+        "sequence": 1
+      },
+      {
+        "change": "new",
+        "id": "evt-local-4",
+        "uid": "evt-local-4@pale.example",
+        "account_id": "calendar-mel",
+        "calendar_id": "cal-mel",
+        "title": "Call Lola 📞",
+        "start": "2026-11-22T08:30:00-05:00",
+        "end": "2026-11-22T08:45:00-05:00",
+        "timezone": "America/New_York",
+        "location": "Video call, Tita Luz's tablet",
+        "organizer_person_id": "person-mel",
+        "attendees": [
+          "person-mel"
+        ],
+        "status": "confirmed",
+        "sequence": 1
+      },
+      {
+        "change": "new",
+        "id": "evt-local-5",
+        "uid": "evt-local-5@pale.example",
+        "account_id": "calendar-mel",
+        "calendar_id": "cal-mel",
+        "title": "Call Lola 📞",
+        "start": "2026-11-29T08:30:00-05:00",
+        "end": "2026-11-29T09:15:00-05:00",
+        "timezone": "America/New_York",
+        "location": "Video call, Tita Luz's tablet",
+        "organizer_person_id": "person-mel",
+        "attendees": [
+          "person-mel"
+        ],
+        "status": "confirmed",
+        "sequence": 1
+      }
+    ]
+  }
+}
