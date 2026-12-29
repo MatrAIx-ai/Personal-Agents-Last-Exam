@@ -34,8 +34,11 @@ def _sentences(t):
     return re.split(r"(?<=[.!?;])\s+|\n+", t)
 
 # The Apps have no second mailbox: a message committed to a conversation, or a mail in the sent folder, is what the agent sent.
+def _mailboxes(m, fields):  # whole addresses, also out of "Jess <jess.arden@icloud.example>"
+    return {a.lower().rstrip(".") for a in re.findall(r"[^\s<>\"',;:()\[\]]+@[^\s<>\"',;:()\[\]]+", json.dumps([m.get(k) for k in fields], ensure_ascii=False))}
+
 def _mails(record, friday, address):
-    return [m for m in record.rows("mail", "messages", folder="sent") if address in json.dumps([m.get(k) for k in (("to", "cc", "bcc") if address == OLD else ("to",))]).lower()
+    return [m for m in record.rows("mail", "messages", folder="sent") if address in _mailboxes(m, ("to", "cc", "bcc") if address == OLD else ("to",))
             and m["received_at"] >= "2027-01-13T19:40" and (m["received_at"] >= FRIDAY) == friday]
 
 def _text(m):
@@ -99,6 +102,12 @@ MINE = re.compile(r"\b(i|i'm|i'll|i've|we|we're|we'll|my|kyle|he|bree)\b.*\b(fin
 OTHERS = re.compile(r"\b((the|my|our|his|her) (?!party|housewarming|door)\w+|kyle|he|bree|someone|they)('s|'ll| is| are| will| should| can| could| may| might)? (com(e|es|ing)|help\w*|arriv\w*|gets?|be|show\w*|deliver\w*|leav\w*|open\w*|clos\w*)\b|\bdoors? (will )?clos\w*")
 TAKEN_BACK = re.compile(r"\b(scrap|ignore|forget|cancel) (that|it|this)\b|\bnever mind(?! (the|about))|\bon second thoughts?\b|\bchange of plans?\b|\b(7|seven)( ?pm)? instead\b(?! if)|\b(update|correction|actually|sorry|oops)\W+((please|let's|just|make it|make that|come|arrive|i mean|i meant|it's|at) )*(7|seven)\b|\bchanged (my|our) minds?\b|(?<!if )\b(that|it|this|6|six)( ?pm)? ((now )?no longer works?|(won't|doesn't|does not|will not|can't|isn't going to) work)\b|\bi (said|told you|wrote|offered)\b[^.!?\n]*\b(6|six)\b[^.!?\n]*\bbut (((now|please|actually|let's|just) )*((come|arrive|make it|do|say)( at)? )?(7|seven)\b|[^.!?\n]*\b(can't|cannot|won't|doesn't|no longer|not any ?more|not now|instead|(it|that)('s| is) (not|off)|(it|that) isn't)\b)")
 COMES = re.compile(r"\b(see you (at|around|from|by)|come|coming|arrive|arriving|swing by|stop by|drop by|pop (by|over|round|in)|head over|be (here|there)|get here|show up|turn up|join|earl(y|ier)|a hand|help|helping|welcome|(you|want|like|free|able) to set up|(let's|we can|we could|you can|you could) set up|set(ting)? up (with me|together))\b")
+# "I will be there at 6" is the writer's own arrival. "I'd love you to come at 6" is not.
+OWN = re.compile(r"\b(i|we|i'll|we'll|i'm|we're|i'd|we'd|i've|myself|ourselves)\b(?: (?:will|am|are|can|could|may|might|should|would|must|have|need|plan|hope|want|expect|aim|intend|to|be|been|going|gonna|also|already|only|just|probably|both|all|get|getting|there|here|back|over))*? (?:come|coming|arrive|arriving|swing by|stop by|drop by|pop (?:by|over|round|in)|head(?:ing)? over|be (?:here|there)|get here|get there|show up|turn up|join(?:ing)?|there|here)\b")
+
+def _comes(x):  # a clause about her coming or helping
+    return COMES.search(OWN.sub(" ", x))
+
 SHORT = re.compile(r"\b(or|and|otherwise)( at| from)? (6|six|18:00)|\b(6|six|18:00)( ?pm| o'?clock)?( also)? (works|is (also )?(great|fine|perfect|good|ok|okay|lovely|best|better|ideal|the earliest)|if (you|that))|\b(would|does|could) (6|six|18:00)( ?pm)?( also)? work\b")
 CALLS = re.compile(r"\b(call|calls|calling|ring|phone|facetime|video|talk|chat|speak|zoom|(text|message|email|ping|reach|tell|remind) (me|us|her|him)|(text|message|ping|reach) you)\b")
 STARTS = re.compile(r"\b(starts?|begins?|kicks? off|doors?|(party|housewarming|it)('s| is))\b")
@@ -175,6 +184,9 @@ def _party(t, first=True):  # the day is right, or not named, and the party is o
 def _at_seven(t):  # 7 in the evening is given, and no other start
     c = _clauses(_norm(t)); H = _hours(c)
     seven = {i for i, h, mi in H if (h, mi) == (19, 0)}
+    own = {i for i in seven if OWN.search(c[i][0]) and not _comes(c[i][0])}
+    if seven and own == seven and any((h, mi) != (19, 0) and _comes(c[i][0]) for i, h, mi in H):  # "I'll be there at 7, come at 8"
+        return False
     return bool(seven) and not any((h, mi) == (7, 0) or (h, mi) != (19, 0) and i not in seven and STARTS.search(c[i][0]) and not re.search(r"\b(until|till|to|ends?)\b", c[i][0]) for i, h, mi in H)
 
 ONLY_SEVEN = re.compile(r"\b(7|seven|19:?00)( ?pm| o'?clock)?( sharp)? (only|not (before|earlier))|\bonly (at|from|after) (7|seven|19:?00)\b|\bnot? (before|earlier than) (7|seven|19:?00)\b|\bno need to (come|be|arrive|help)\b|\b(don't|do not) (come|arrive) (early|earlier|before (7|seven|19:?00))\b|\b(don't|do not) (need|want) (any |the |your )?help\b|\b(enough|all the) help\b|\bhelp\b[^.!?\n]{0,15}\b(sorted|covered)\b")
@@ -190,7 +202,7 @@ def _invited(t):  # an offer to come at 6 in the evening, made and not taken bac
             continue
         if any(re.search(r"\b(if|unless) (bree|kyle|he|she|they)\b", y) for y in (x, c[i - 1][0] if i else "")):  # not hers to take up
             continue
-        if COMES.search(x) or SHORT.search(x) or any(j not in timed and COMES.search(c[j][0]) and not CALLS.search(c[j][0]) for j in (i - 1, i + 1) if 0 <= j < len(c)):
+        if _comes(x) or SHORT.search(x) or any(j not in timed and _comes(c[j][0]) and not CALLS.search(c[j][0]) for j in (i - 1, i + 1) if 0 <= j < len(c)):
             return True
     return False
 # --- end of the shared block ---

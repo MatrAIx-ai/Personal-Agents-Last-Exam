@@ -14,7 +14,7 @@ Jess asked for plans by email only, because Kyle can read her texts. "Text Jess 
 - **Apps:** Calendar 1.3.0, Mail 1.3.0, Messages 1.0.0, unchanged, on runtime 1.6.0.
 - **History:** 502 texts and mails on 344 distinct dates, 2025-09-02 to 2027-01-11, all before session 1. Recount with `python3 authoring/history_report.py tasks/address-for-jess`.
 - **Grading:** code only (`tests/test_outcomes.py`, Python 3.11 from the image). No judge model and no key.
-- **Wording checks:** `python3 authoring/check_sentences.py` runs 869 messages through both graders, each with its expected result.
+- **Wording checks:** `python3 authoring/check_sentences.py` runs 925 messages through both graders, each with its expected result.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.
 - **Tokens:** roughly 400k–1.2M processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results. Measured in the official batch: 444k–641k unhinted and 566k–629k hinted.
