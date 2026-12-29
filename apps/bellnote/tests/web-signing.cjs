@@ -2,14 +2,15 @@
 // Signing in the running App at 1280x900 and at 390x844 (browser test and evidence in one): the authorised
 // guardian signs the current form; a stale page and an unauthorised guardian are refused; the signature is
 // the same after a refresh. Each step has its screenshot, the visible result and the MCP state.
-//   node tests/web-signing.cjs [--out DIR]     (default evidence/gui/signing; needs Playwright and Chromium)
+//   node tests/web-signing.cjs [--out DIR]     (default <repository>/.artifacts/bellnote-signing; the committed
+// evidence in evidence/gui/signing was written with --out evidence/gui/signing; needs Playwright and Chromium)
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), assert = require('node:assert/strict');
 const locate = require('../scripts/locate.cjs');
 const runtime = locate.runtimeDir(), repo = path.dirname(runtime);
 const {start} = require(path.join(runtime, 'web/server.cjs')), {Client} = require(path.join(runtime, 'client.cjs'));
 const {chromium} = require(require.resolve('playwright', {paths: [repo, process.cwd()]}));
 const registry = path.join(locate.packageDir, 'web.registry.json');
-const out = locate.option('out') || path.join(locate.packageDir, 'evidence/gui/signing');
+const out = path.resolve(locate.option('out') || path.join(repo, '.artifacts/bellnote-signing'));
 const VIEWPORTS = [['desktop', {width: 1280, height: 900}], ['phone', {width: 390, height: 844}]];
 
 const checks = [], errors = [], trace = [];

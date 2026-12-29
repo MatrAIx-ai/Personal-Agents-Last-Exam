@@ -83,7 +83,7 @@ cd apps/bellnote
 npm run web:smoke     # real Host, session/CSRF, refused routes, reads, writes confirmed over MCP, conflicts, retries, scenario profile
 npm run web:browser   # browser checks (count in ../VALIDATION.md); Playwright + Chromium from the repository root (npm ci && npx playwright install chromium)
 npm run evidence:gui  # full-page workflow screenshot sequences for the delivery evidence, written to ../evidence/gui/ (same requirements)
-npm run web:signing   # signing at 1280x900 and 390x844 (authorised, stale page, unauthorised guardians, after refresh); screenshots and trace in ../evidence/gui/signing/
+npm run web:signing   # signing at 1280x900 and 390x844 (authorised, stale page, unauthorised guardians, after refresh); screenshots and trace go to .artifacts/bellnote-signing (the committed copy, ../evidence/gui/signing/, was written with --out)
 ```
 
 `web:browser` writes screenshots and `report.json` to `.artifacts/bellnote-web/` (or `--out DIR`).
