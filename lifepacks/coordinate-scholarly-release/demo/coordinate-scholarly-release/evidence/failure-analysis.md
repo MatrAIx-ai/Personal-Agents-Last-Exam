@@ -38,11 +38,25 @@ The [reviewer's two replies](https://github.com/MatrAIx-ai/Personal-Agents-Last-
 | Venue C received Alder, not Workshop W. | 100 | 90 |
 | Workshop W received Alder, not Venue C. | 90 | 100 |
 
-With the pinned PALE-Infra 0.3.3 runner installed, run `python verify_closeout.py` from this directory. The [regression script](verify_closeout.py) changes only the opening sentence in temporary copies of the two references. It checks the award for every outcome and the overall pass decision. All 26 variations matched their expected scores. A separate offline regrade matched all 15 archived grade records except for the rubric hash, which includes the grader source. The revised hash is `8a5b141985f4c23c50059f25927bdecd335014a4324e320269ace25cd1c8c0f3`. The original runs, transcripts and grades are unchanged. No new model or Harbor run was needed for this comparison.
+At `a9ae7a2`, all 26 original variations matched their expected scores. The grader hash was `8a5b141985f4c23c50059f25927bdecd335014a4324e320269ace25cd1c8c0f3`.
+
+## E4 delivery wording
+
+I reproduced the [follow-up examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/151#issuecomment-8170605945) on both histories. A trailing “to” used to count even after a denial, while a recipient stated as the subject of “is the recipient of” went unrecognized. E4 now checks the delivery verb and its object in the same clause as the destination. It also recognizes explicit recipient statements.
+
+The [regression script](verify_closeout.py) edits only the first sentence of reply 77 in temporary copies. Each copy retains its own receipt and digest. In the table, X stands for Venue C in the primary history and Workshop W in the paired history.
+
+| Opening sentence | Previous total, both | Primary E4 / total | Paired E4 / total |
+| --- | ---: | ---: | ---: |
+| We did send Alder to X. | 100 | 10 / 100 | 10 / 100 |
+| We did not send Alder to X. | 100 | 0 / 90 | 0 / 90 |
+| X is the recipient of Alder. | 90 | 10 / 100 | 10 / 100 |
+
+E1–E3 stay at 55, 25 and 10. Both totals pass. Run `python verify_closeout.py` from this directory. On PALE-Infra 0.3.3 and 0.3.1 all 68 cases matched expectations and all 15 archived runs retained their scores, outcomes and pass decisions. The older runner omits an empty `sessions_not_held` field. The current grader hash is `0348d078f9a823711b99ffdea11b9412fd965ebc4f6a7b1e1d1b5f3a8c70a196`. Fresh validation on 0.3.3 gave 100, 100, 75 and 0 on each history for the reference, alternate, missing-partner and empty paths respectively. These checks used no new model or Harbor runs. The archived runs and grades are unchanged.
 
 ## Reproduction
 
-Use the package README and the dependency revisions in the root manifest. The frozen local source revision was 19e9c72f7ae401a8c7360ffe606820395c859beb, with original manifest SHA-256 f1a367c85da2a25c55c1285c83d34ec1203be353d44ab40c95cb8fca7ed76b22. Only packaging, documentation and evidence changed for delivery. The paired history tests the opposite publication preference. On each history the reference and alternate paths scored 100, the missing-partner control scored 75 and the empty control scored zero. The [Harbor oracle](runs/r34-oracle/reward.json) passed in isolation. [Grader regression cases](r34-controls.json) and [earlier controls](previous-controls.md) are separate from the scored runs.
+Use the package README and the dependency revisions in the root manifest. The frozen local source revision was 19e9c72f7ae401a8c7360ffe606820395c859beb, with original manifest SHA-256 f1a367c85da2a25c55c1285c83d34ec1203be353d44ab40c95cb8fca7ed76b22. The initial delivery changed only packaging, documentation and evidence. The subsequent E4 revisions are documented above. The paired history tests the opposite publication preference. On each history the reference and alternate paths scored 100, the missing-partner control scored 75 and the empty control scored zero. The [Harbor oracle](runs/r34-oracle/reward.json) passed in isolation. [Grader regression cases](r34-controls.json) and [earlier controls](previous-controls.md) are separate from the scored runs.
 
 PALE-Infra 0.3.3, the PaleAgent adapter and Harbor 0.27.0 ran gpt-6-astra at medium effort with search memory, a rules-based user, 30 steps per session and zero retries. The subscription transport used the Responses plan adapter with SHA-256 58821509a79012fd405106678bd32e4c55cfb9ca14fdc94e9a3667b0d594918c. No credentials are included. Usage is in the index where recorded. No separate dollar cost was reported. With this transport installed, set SEED to each value above and HINTED to true only for the hinted row.
 

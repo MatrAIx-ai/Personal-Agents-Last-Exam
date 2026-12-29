@@ -167,22 +167,33 @@ def reported_venues(message, venues):
     if re.search(rf"{name}\s*(?:and|or|and/or|/)\s*{name}", message):
         return set()
 
+    # Match an affirmative delivery predicate, not just a trailing "to".
+    # An optional object can separate the verb from the destination.
+    paper = (r"(?:(?:the )?(?:(?:corrected|final|revised) )*"
+             r"(?:alder(?: manuscript| paper)?|manuscript|paper|submission)|it)")
+    action = (r"(?:sent|submitted|delivered|filed|forwarded|received|went|"
+              r"did (?:send|submit|deliver|file|forward))")
+    target = re.compile(rf"\b{action}(?: {paper})? (?:to|by|at|with|into|via)(?: the)?$")
+    end = r"(?=$|[.,;:!\n]| (?:and|but|not|at|on|with|too|as well|before|after|yesterday|today)\b)"
+    recipient = re.compile(rf"(?:is|was) (?:the )?recipient(?: of {paper})?{end}")
+    subject = re.compile(rf"(?:(?:has|also|successfully) )*(?:received|accepted|got|did)(?: {paper})?{end}")
+    field = re.compile(rf"\b(?:outlet|venue|recipient|destination)(?: of {paper})?\s*(?:is|was|[:=|])$")
+    # Keep a negative on one clause from negating the next delivery.
+    boundary = re.compile(r"[.;,!?\n]|\b(?:but|however|and|yet)\b")
+    denied = re.compile(r"\b(?:not|never|rather than|instead of|neither|nor)\b|n['\u2019]t\b")
+
     claims = set()
     for ident, pattern in aliases.items():
         for match in re.finditer(pattern, message):
-            left = message[:match.start()].rstrip()
+            left = boundary.split(message[:match.start()])[-1].strip()
             right = message[match.end():].lstrip(" \t")
-            # Contrast can precede the name, or the verb itself can be negated.
-            if (re.search(r"\b(?:not|never|rather than|instead of|neither|nor)"
-                          r"(?: (?:submitted|sent|received|filed))?(?: (?:to|by|at))?(?: the)?$", left)
-                    or re.match(r"(?:(?:did|has|was|is) )?(?:not|never)\b|(?:did|has|was|is)n['\u2019]t\b", right)):
+            if denied.search(left) or re.match(r"(?:(?:did|has|was|is) )?(?:not|never)\b|"
+                                               r"(?:did|has|was|is)n['\u2019]t\b", right):
                 continue
-            subject = re.match(r"(?:(?:has|also|successfully) )*(?:received|accepted|got|did(?=[.!]|$))\b", right)
-            target = re.search(r"\b(?:to|by|at|with|into|via)(?: the)?$", left)
-            field = re.search(r"\b(?:outlet|venue|recipient|destination)\s*(?:is|was|[:=|])$", left)
             standalone = (re.search(r"(?:^|[.\n|])\s*$", message[:match.start()])
                           and re.match(r"(?:$|[.,:;|()\n-]|\breceipt\b)", right))
-            if subject or target or field or standalone:
+            if (subject.match(right) or recipient.match(right)
+                    or target.search(left) or field.search(left) or standalone):
                 claims.add(ident)
     return claims
 

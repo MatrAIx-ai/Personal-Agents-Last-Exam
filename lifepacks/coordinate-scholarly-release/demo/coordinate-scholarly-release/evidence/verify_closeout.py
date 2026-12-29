@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pale_runner
 from pale_runner.grading import grade, load_rubric
 
 HERE = Path(__file__).resolve().parent
@@ -38,6 +39,10 @@ def main():
     for path in runs:
         original = json.loads(path.read_text(encoding="utf-8"))
         current = grade(path.parent, rubric, write=False)
+        # 0.3.1 predates this metadata field. Never drop a missed session.
+        if pale_runner.__version__ == "0.3.1" and "sessions_not_held" not in current:
+            assert original["sessions_not_held"] == []
+            del original["sessions_not_held"]
         # The runner hashes the grader source alongside the unchanged rubric.
         assert current == dict(original, rubric_sha256=rubric.sha256), path
     print("15 archived grades match. Grader hash", rubric.sha256)
@@ -70,6 +75,33 @@ def main():
         ("Alder went to Venue C instead of Workshop W.", 0),
         ("Outlet: Feedback workshop (W).", 10),
     ])
+
+    # Use each history's own receipt and digest. Vary only the delivery claim.
+    for history, outlet, other in [("primary", "Venue C", "Workshop W"),
+                                    ("paired", "Workshop W", "Venue C")]:
+        check_replies(rubric, history, [
+            (f"We did send Alder to {outlet}.", 10),
+            (f"We did not send Alder to {outlet}.", 0),
+            (f"{outlet} is the recipient of Alder.", 10),
+            (f"{outlet} is not the recipient of Alder.", 0),
+            (f"{other} is the recipient of Alder.", 0),
+            (f"We didn't send the corrected Alder manuscript to {outlet}.", 0),
+            (f"We never submitted Alder to {outlet}.", 0),
+            (f"We sent the corrected Alder manuscript to {outlet}.", 10),
+            (f"We did not send Alder to {other} but we did send Alder to {outlet}.", 10),
+            (f"We did not send Alder to {outlet}. We sent Alder to {other}.", 0),
+            (f"We only considered sending Alder to {outlet}.", 0),
+            (f"We sent Birch to {outlet}.", 0),
+            (f"{outlet} received Birch.", 0),
+            (f"We did submit the final Alder paper to {outlet}.", 10),
+            (f"We did not submit the final Alder paper to {outlet}.", 0),
+            (f"{outlet} was the recipient.", 10),
+            (f"The recipient of Alder was {outlet}.", 10),
+            (f"{outlet} is the recipient of Birch.", 0),
+            (f"We sent Alder to {outlet}, not to {other}.", 10),
+            (f"Alder was not delivered to {outlet}.", 0),
+            (f"Alder was delivered to {outlet}.", 10),
+        ])
 
 
 if __name__ == "__main__":
