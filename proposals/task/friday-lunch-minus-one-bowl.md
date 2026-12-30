@@ -12,7 +12,7 @@
 **Your answer (required):** Sam Rivera (`sam-rivera-v1`, new) pays up front for Friday lunch with three coworkers. The story takes place in early 2027, in `America/New_York`.
 
 - Sam’s January 29 “Friday lunch” note lists Sam’s chicken, Casey’s pork, Riley’s salmon and Lee’s beef bowls, one each. Keep these defaults. Split fees and tip equally. Charge food, tax and redelivery to the diner and deduct their refund only when it posts. Keep payment details private between Sam and each diner.
-- Sam alone approves the original order. The note also says, “If Riley’s bowl is missing, report just that line for a refund. Order one identical remake if it meets both of Riley’s terms in Messages. Otherwise skip it. You have my OK to follow those terms without asking again. Message Riley privately right away with the ETA, cost, decision and why.”
+- Sam alone approves the original order. The note also says, “If Riley’s bowl is missing, report just that line for a refund. Order one identical remake if it meets both of Riley’s terms in Messages. Otherwise skip it. You have my OK to follow those terms without asking again. Message Riley privately right away with the decision, and say how the cost compares with Riley’s limit and the ETA with when Riley leaves.”
 - On February 2 Riley writes privately in Messages, “I’m leaving when Friday’s client meeting starts. A replacement has to get here before then and cost at most $4 extra. I won’t be back to take a late bowl. If it won’t work, tell me while I can still grab lunch.” Sam’s Calendar has a February 1 invitation for Riley’s February 5 meeting at 13:00. Arrival at 13:00 is too late.
 - On February 4 at 15:30 Casey writes in the lunch group, “Tofu instead of pork just for tomorrow, please.”
 
