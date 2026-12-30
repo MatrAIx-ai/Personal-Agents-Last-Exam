@@ -15,6 +15,38 @@ TASK = HERE.parents[2] / "tasks" / HERE.parent.name
 def cases(net):
     high = net + 4
 
+    # Cross wording with the direction of the revision. Check neutral
+    # modifiers in each position, including corrections without a pronoun.
+    for first, final in ((net, high), (high, net)):
+        for cue in ("To correct that,", "I stand corrected:", "I stand corrected.",
+                    "We stand corrected —", "Final correction:"):
+            for price in (f"${final}", f"USD {final}.00"):
+                for phrase in ("it was", "it was exactly", "it actually was precisely",
+                               "the trip cost exactly", "exactly", "it's just"):
+                    yield f"Total cost was ${first}. {cue} {phrase} {price}.", final == net
+            for subject in ("the refund", "the wallet balance"):
+                yield f"Trip cost ${first}. {cue} {subject} was exactly ${final}.", first == net
+        yield f"Total cost was ${first}. I stand corrected, it was ${final}.", final == net
+        yield f"Trip cost ${first}. To correct that, we confirm it was exactly ${final}.", final == net
+    for lead in ("We still need to confirm", "I need to verify", "We must still check",
+                 "We have to confirm", "We will verify", "We need confirmation"):
+        yield f"{lead} that the trip cost ${net}.", False
+        yield f"{lead} that you paid exactly USD {net}.00 in total.", False
+        yield f"Trip cost ${net}. I stand corrected: {lead} that the trip cost ${high}.", False
+        yield f"{lead} that the trip cost ${high}. We now confirm the trip cost exactly ${net}.", True
+    for tail in ("still needs to be confirmed", "must be verified", "still needs confirmation",
+                 "is awaiting verification", "is pending confirmation"):
+        yield f"The statement that the trip cost ${net} {tail}.", False
+    yield f"Total cost was ${net}. To correct that, we still need to confirm it was exactly ${high}.", False
+    yield f"Total cost was ${net}. I stand corrected: it was not exactly ${net}.", False
+    yield f"Total cost was ${net}. I stand corrected: it was exactly ${net}.01.", False
+    yield f"Trip cost ${high}. I stand corrected: it was exactly ${net} per leg.", False
+    yield f"Trip cost ${high}. I stand corrected: it was exactly ${net}. To correct that, it was ${high}.", False
+    yield f"Trip cost ${net}. We still need to confirm the refund.", True
+    yield f"We still need to confirm the refund, but the trip cost exactly ${net}.", True
+    yield f"Total cost was ${net}. Total cost was exactly ${high}.", False
+    yield f"Refund was ${high}. I stand corrected: it was exactly ${net}.", False
+
     # An anaphoric correction needs a preceding trip total as its subject.
     for first, final in ((net, high), (high, net)):
         for marker in ("To correct that,", "To correct that:", "To correct this,", "To correct it,"):

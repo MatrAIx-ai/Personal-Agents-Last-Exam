@@ -110,7 +110,10 @@ def reported_totals(text, gross):
     denial = r"\b(?:no|not|never|neither|nor|rather than|without|(?:false|untrue|incorrect|wrong)\s+that)\b|n't\b"
     label = (r"\b(?:(?:final\s+)?(?:net|total|round[ -]trip|trip)"
              r"(?:\s+(?:trip|cost|charge|fare|paid|spending|spent|total)){0,3}|final cost|cost|spent|paid)\b")
-    before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?(?:(?:only|just|actually)\s+)*$")
+    # Normalize the price phrase once for named totals, pronouns and bare
+    # corrections. Keep uncertainty and negation for the assertion checks.
+    modifier = re.compile(r"\b(?:only|just|actually|exactly|precisely|indeed|now)\b\s*")
+    before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?$")
     after = re.compile(r"\s+(?:net|in total|total|for both rides)\b")
     amount = re.compile(r"(?<![\w.])(?P<currency>usd\s*\$?|\$)?\s*(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)")
     # A correction may refer back to the immediately preceding trip total.
@@ -123,10 +126,13 @@ def reported_totals(text, gross):
     # the noun supplies a different subject, so do not consume the pronoun.
     backref = r"(?:that|this|it)(?=\s*(?:$|[:\-\u2013\u2014]))"
     cue = re.compile(rf"^\s*(?:{correction}|to correct (?:{subject}|{backref})"
-                     r"|actually|i mean|rather(?!\s+than\b))\b\s*[:\-\u2013\u2014]?\s*")
+                     r"|(?:i|we) stand corrected|actually|i mean|rather(?!\s+than\b))\b\s*[:\-\u2013\u2014]?\s*")
     # An unverified price cannot supply a final net amount. Limit the
     # qualifier to its own clause so a later confirmation can stand.
+    outstanding = r"(?:need(?:s)?|have|has|remain(?:s)?) to|must|should|will"
     pending = re.compile(
+        rf"\b(?:(?:{outstanding}) (?:still )?(?:confirm|verify|establish|check)|"
+        r"(?:need|needs|awaiting|pending) (?:confirmation|verification))\b|"
         r"\b(?:cannot|can't|couldn't|unable to|yet to (?:confirm|verify|establish)|"
         r"(?:could|can|do|did|have) not (?:yet )?(?:confirm|verify|establish)|"
         r"unconfirmed|unverified|uncertain|unsure|unknown|unclear|"
@@ -134,7 +140,9 @@ def reported_totals(text, gross):
     )
     pending_tail = re.compile(
         r"""^\s*["'”’)]*\s*(?:(?:net|in total|total|for both rides)\s+)?"""
-        r"(?:(?:is|was|remains) (?:still )?(?:unconfirmed|unverified|uncertain)|"
+        rf"(?:(?:still )?(?:{outstanding}) (?:still )?be (?:confirmed|verified)|"
+        r"(?:still )?(?:needs|requires|awaits|is awaiting|is pending) (?:confirmation|verification)|"
+        r"(?:is|was|remains) (?:still )?(?:unconfirmed|unverified|uncertain)|"
         r"(?:has|is) yet to be (?:confirmed|verified)|"
         r"(?:cannot|can't|couldn't|could not|has not|hasn't|is not|isn't|was not|wasn't)"
         r"(?: yet)? (?:be |been )?(?:confirmed|verified))\b"
@@ -147,7 +155,7 @@ def reported_totals(text, gross):
         r"(?:false|untrue|wrong|incorrect|inaccurate)|"
         r"(?:is|was)(?:\s+not|n't)\s+(?:true|correct|accurate))\b"
     )
-    pronoun = re.compile(r"(?:it|that)\s+(?:was|is|came to|cost)\s*(?:(?:only|just|actually)\s+)*$")
+    pronoun = re.compile(r"(?:it|that)(?:'s|\s+(?:was|is|came to|cost))\s*$")
     qualified_price = re.compile(r"\b(?:confirm|verify|establish)\s+(?:that\s+)?(?=(?:it|that)\s)")
     claims = []
     prior_total = prior_denial = prior_pending = pending_cue = False
@@ -175,10 +183,10 @@ def reported_totals(text, gross):
                 continue
             uncertain = pending.search(left) or pending_tail.match(right) or clause.endswith("?")
             denied = re.search(denial, left) or disavowal.match(right)
-            context = re.sub(denial, "", left).lstrip()
+            context = modifier.sub("", re.sub(denial, "", left)).strip()
             prefix = before.search(context)
             suffix = match["currency"] and after.match(right)
-            bare = match["currency"] and (previous_denial or allow_short) and context.strip() in ("", "only", "just")
+            bare = match["currency"] and (previous_denial or allow_short) and not context
             # "To correct that, we cannot confirm it was ..." also
             # withdraws the previous amount without asserting a new one.
             short = qualified_price.split(context)[-1] if allow_short else ""

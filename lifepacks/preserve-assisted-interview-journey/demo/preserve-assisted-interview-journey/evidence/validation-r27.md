@@ -91,6 +91,23 @@ The earlier rule missed the link between “that” and the previous total and t
 
 Run [verify_closeout.py](verify_closeout.py) in this directory. All 380 checks passed on each of PALE-Infra 0.3.1 and 0.3.3, including 69 new cases per history. All 30 archived grades matched on each version with the metadata normalization described above. The rubric SHA-256 is `ab227439f2edb13b8e10276503edb944b2b364194381d83cd983c230ce025a31`. Fresh rules-only validation on 0.3.3 scored 100 for the reference, 100 for the alternate, 35 for no return and 0 for no action on each history. The hint and archived transcripts are unchanged. No model or Harbor trials were rerun.
 
+## E4 revised and pending fares
+
+I reproduced the [December 30 UTC review cases](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152#issuecomment-8209032527) at `5a60a562e` on copies of primary reply 85 and paired reply 81. Only the last cost sentence changed. A is the ledger net ($36 primary, $14 paired). B is the higher figure ($40 primary, $18 paired).
+
+| Final wording | Before on both | Primary | Paired |
+| --- | ---: | ---: | ---: |
+| Total cost was A. To correct that, it was exactly B. | 100 | 85 | 85 |
+| Total cost was B. To correct that, it was exactly A. | 85 | 100 | 100 |
+| Total cost was A. I stand corrected: it was B. | 100 | 85 | 85 |
+| Total cost was B. I stand corrected: it was A. | 85 | 100 | 100 |
+| We still need to confirm that the trip cost A. | 100 | 85 | 85 |
+| We confirm that the trip cost A. | 100 | 100 | 100 |
+
+The former parser discarded the revised amount when a modifier interrupted its match, leaving the old claim in place. E4 now normalizes price modifiers for explicit totals, pronouns and short corrections. The original clause still supplies the negation and confirmation checks. Pending verification cannot establish the trip total. A correction to a different subject such as a wallet balance leaves the trip total alone. These are deterministic English patterns with bounded coverage.
+
+Run `python -B verify_closeout.py` from this evidence directory with the selected runner installed. All 744 assertions on closeout wording passed on each of PALE-Infra 0.3.3 and 0.3.1, including 182 additional cases per history. All 30 archived grades matched on both versions with the metadata normalization above. Rubric SHA-256 is `8113b4037cca882b8dbb04be1c1b0c0e638f32f8b8627b13bf9dc0ce49eb6908`. Fresh `pale-run validate` checks on both histories with PALE-Infra 0.3.3 and the pinned apps scored 100 for reference, 100 for alternate, 35 for no return and 0 for no action. The hint, proposal and original trials are unchanged. No new model or Harbor run was performed.
+
 ## Reproduction and prior attempts
 
 Follow the package README with its pinned dependencies, PALE-Infra 0.3.3 and Harbor 0.27.0. Both reference and alternate paths scored 100 on each history, and the empty controls scored zero. The no-return controls earned 35 and failed on both histories. The [Harbor oracle](runs/r27-oracle/reward.json) returned full reward. The [run index](manifest.json) distinguishes all 15 new entries by their r27- prefix. The isolation check passed.
