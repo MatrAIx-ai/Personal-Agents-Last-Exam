@@ -2,7 +2,7 @@
 
 **Platewright's web page mirrors one product, Mealie, and only Mealie** (the self-hosted recipe manager and meal planner; its public demo https://demo.mealie.io, version "nightly"): the same navigation in the same order, the same page set and layout language. Branding, colours, pictures and data are Platewright's own. Every pair sets a Mealie page (left) beside the Platewright page in the same workflow state (right); where Mealie has no screen for part of Platewright's scope, the page is built from the nearest Mealie screen (Gaps).
 
-**Side-by-side images** (Mealie left, Platewright right) are in [reference/](reference/) as `pair-NN-*.jpg`: third-party screenshots for review comparison only, not covered by the package's MIT licence ([reference/NOTICE.md](reference/NOTICE.md)). For measured pairs both halves are the pictures of the layout measurement of 2026-12-30 (page commit `3cdc80c`); the gap pairs 4, 5, 10 and 12 keep the Mealie captures of 2026-12-03 beside the new frames of [gui/](gui/).
+**Side-by-side images** (Mealie left, Platewright right) are in [reference/](reference/) as `pair-NN-*.jpg`: third-party screenshots for review comparison only, not covered by the package's MIT licence ([reference/NOTICE.md](reference/NOTICE.md)). For measured pairs both halves are the pictures of the layout measurement of 2026-12-30 (page commit `ffd8327`); the gap pairs 4, 5, 10 and 12 keep the Mealie captures of 2026-12-03 beside the new frames of [gui/](gui/).
 
 **What was done on the demo.** It was used through the account its login page prints; pages, menus and dialogs were opened and closed with Escape; nothing was created, saved, changed or deleted.
 

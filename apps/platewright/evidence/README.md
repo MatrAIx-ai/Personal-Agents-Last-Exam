@@ -4,7 +4,7 @@ This directory is the delivery evidence index for the repository's [submission e
 
 | Item | Value |
 | --- | --- |
-| App | `platewright` 1.0.0 at App code commit `3cdc80c` (the page of the reviewer's revision of 2026-12-30; `gui/sequences.md` names it; later commits change only scripts, documents and evidence) |
+| App | `platewright` 1.0.0 at App code commit `ffd8327` (the page of the reviewer's revision of 2026-12-30; `gui/sequences.md` names it; later commits change only scripts, documents and evidence) |
 | Runtime and Host | public Core/Messaging runtime at repository commit `43bb3f3` (upstream `main`, merged into this branch); the shared Web Host `runtime/web/server.cjs` started with `--registry apps/platewright/web.registry.json` |
 | Browser | Chromium 141.0.7390.37 headless (the repository's pinned Playwright 1.56.1) for the frames and browser test; the layout measurement used the Chromium headless shell of Python Playwright 1.59.0, see [layout/README.md](layout/README.md) |
 | Node.js | 22.23.1 for the captures; every script below also passes on 18.20.8 |

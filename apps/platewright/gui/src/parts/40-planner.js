@@ -16,6 +16,9 @@ function slotSummary(s){
  return s.dishes.map(d=>d.kind==='leftovers'?'Leftovers: '+d.title:d.title).join(' + ');
 }
 const people=s=>s.attendees.map(memberName).concat(s.guests.map(g=>g.name+' (guest)'));
+// The same names as nodes: each name its own inline block, so a name is never split across two lines (a run of
+// emoji or ideographs may otherwise break anywhere); the line breaks between names.
+const peopleNodes=s=>people(s).flatMap((n,i)=>[...(i?[', ']:[]),el('span',{class:'pw-name'},n)]);
 function flagText(f){
  if(f.type==='person')return f.name+': '+VERDICT[f.verdict];
  return {archived_recipe:'Archived recipe',stale_base:'Base recipe changed since this variant',leftover_short:'Not enough leftovers ('+f.available+' left)',leftover_expired:'Leftovers older than '+plural(f.leftover_max_days,'day'),limit_unchecked:f.name+': limit cannot be checked'}[f.type]||cap(f.type);
@@ -74,7 +77,7 @@ function weekView(shown,ui){
     el('div',{class:'pw-plan-cardrow'},dragHandle(s,today),
      el('button',{type:'button',class:'pw-slot '+s.state+(isNote?' pw-plan-note':''),'data-slot-id':s.id,'aria-pressed':String(focus.week===s.id),onclick:()=>show('week','week',s.id).catch(ui.error)},
       isNote?noteTile('m'):first?thumb(first.recipe_id,first.title,'m'):thumb('','','m'),
-      el('span',{class:'txt'},el('strong',{},slotSummary(s)),isNote?(s.note?el('small',{class:'pw-plan-notetext'},s.note):null):el('small',{},people(s).join(', ')),
+      el('span',{class:'txt'},el('strong',{},slotSummary(s)),isNote?(s.note?el('small',{class:'pw-plan-notetext'},s.note):null):el('small',{},...peopleNodes(s)),
        el('span',{},isNote?null:warn.map(flagChip),el('span',{class:'pw-state '+s.state},cap(s.state)))))),
     s.dishes.length?el('div',{class:'pw-servrow'},s.dishes.map((d,i)=>servingsChip(s,i,d,today))):null));
   }
@@ -148,7 +151,7 @@ function thisWeekPanel(ui){
    tile('◔','Today',plural(todays.filter(hasMeal).length,'meal'));
    parts.push(el('section',{'data-panel':'today'},el('h3',{},'Today',el('small',{},plural(todays.filter(hasMeal).length,'meal'))),
     todays.length?todays.map(s=>el('button',{type:'button',class:'pw-prow-mini',onclick:()=>go(s.id).catch(ui.error)},s.dishes[0]?thumb(s.dishes[0].recipe_id,s.dishes[0].title,'s'):noteOnly(s)?noteTile('s'):null,
-     el('span',{class:'grow'},cap(s.meal)+' · '+slotSummary(s),el('small',{},people(s).join(', '))),el('span',{class:'pw-state '+s.state},cap(s.state)))):el('p',{class:'muted'},'Nothing planned today.')));
+     el('span',{class:'grow'},cap(s.meal)+' · '+slotSummary(s),el('small',{},...peopleNodes(s))),el('span',{class:'pw-state '+s.state},cap(s.state)))):el('p',{class:'muted'},'Nothing planned today.')));
    const next=slots.filter(s=>s.date>today&&s.state==='planned').sort((a,b)=>a.id<b.id?-1:1).slice(0,3);
    tile('➜','Coming up',next.length?dayLabel(next[0].date)+' '+next[0].meal:'Nothing planned');
    if(next.length)parts.push(el('section',{'data-panel':'next'},el('h3',{},'Coming up'),next.map(s=>el('button',{type:'button',class:'pw-prow-mini',onclick:()=>go(s.id).catch(ui.error)},s.dishes[0]?thumb(s.dishes[0].recipe_id,s.dishes[0].title,'s'):noteTile('s'),
@@ -206,7 +209,7 @@ function slotDetail(ui){
   why?el('p',{class:'muted pw-plan-why',id:'pw-plan-why'},why):null,
   s.flags.length?el('section',{},el('h3',{},'What the check found'),s.flags.map(f=>el('div',{class:'metadata-line'},el('span',{},flagText(f)),el('strong',{},f.type==='person'?f.dishes.flatMap(d=>d.findings.map(x=>findingText(x,l=>ingredientName(l.ingredient_id)+(l.optional?' (optional)':'')))).join('; '):'')))):s.dishes.length?el('p',{class:'muted'},'Right for everyone at the table on this day.'):null,
   s.dishes.length?el('h3',{},'Dishes'):null,s.dishes.map(d=>metadata(d.kind==='leftovers'?'Leftovers':'Recipe',d.title+(d.kind==='leftovers'?' · '+plural(d.portions,'portion')+' from '+slotLabel(d.leftovers_of):' · '+plural(d.servings,'serving')+(d.servings_source==='explicit'?' (set for this meal)':' (for who is eating)')))),
-  noteOnly(s)?null:metadata('At the table',people(s).join(', ')),s.guests.map(g=>metadata(g.name,g.constraints.length?g.constraints.map(constraintText).join('; '):'No needs given')),
+  noteOnly(s)?null:metadata('At the table',el('span',{},...peopleNodes(s))),s.guests.map(g=>metadata(el('span',{class:'pw-name'},g.name),g.constraints.length?g.constraints.map(constraintText).join('; '):'No needs given')),
   s.note?metadata('Note',s.note):null,
   s.cooked?metadata(noteOnly(s)?'Eaten':'Cooked',time(s.cooked.at)+(s.cooked.portions.length?' · '+s.cooked.portions.map(p=>p.made+' made, '+p.eaten+' eaten').join('; '):'')+(s.cooked.deducted?' · taken from the pantry':'')):null,
   s.leftovers?.length?metadata('Leftovers',s.leftovers.map(l=>l.portions_left?plural(l.portions_left,'portion')+' left, good until '+fullDate(l.usable_until):'None left').join('; ')):null,
@@ -346,7 +349,7 @@ function markDialog(s,status,ui,fromSheet){
  const isNote=noteOnly(s);
  const overview=el('aside',{class:'pw-overview','aria-label':'The meal'},first?thumb(first.recipe_id,first.title,'m'):isNote?noteTile('m'):thumb('','','m'),el('div',{},
   el('span',{class:'kicker'},dayLabel(s.date,{weekday:'long',day:'numeric',month:'long'})),mealChip(s.meal),el('h3',{},slotSummary(s)),
-  isNote?null:metadata('Planned',servingsText(s)),isNote?null:metadata('At the table',people(s).join(', ')),
+  isNote?null:metadata('Planned',servingsText(s)),isNote?null:metadata('At the table',el('span',{},...peopleNodes(s))),
   s.guests.length?metadata('Guests',s.guests.map(g=>g.name+(g.constraints.length?' ('+g.constraints.map(constraintText).join('; ')+')':'')).join(', ')):null,
   isNote?null:metadata('The check',flagged.length?flagged.map(flagText).join('; '):'Right for everyone at the table'),
   s.note?metadata('Note',s.note):null));

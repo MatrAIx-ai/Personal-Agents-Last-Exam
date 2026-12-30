@@ -12,6 +12,7 @@ body[data-app=platewright]{--accent:#2e7d57;--soft:#e7f2ec;--chip:#00707f;--serv
 /* keep-all: a run of emoji or ideographs (a guest called "Zoë 🎉🍰" or 韩梅梅) is not split across two lines; Latin text breaks at spaces as before. */
 body[data-app=platewright] :is(button,span,p,strong,div,small,td,th,label,h2,h3,h4,a,li,summary){overflow-wrap:normal;word-break:keep-all}
 body[data-app=platewright] .pw-free{overflow-wrap:break-word}
+body[data-app=platewright] .pw-name{display:inline-block;max-width:100%}
 body[data-pw-view] .collection-head{display:none}
 body[data-app=platewright] .detail-actions{display:none}
 body[data-app=platewright] #status{display:none}

@@ -1,6 +1,6 @@
 # Layout comparison: Platewright and Mealie
 
-Platewright's web page mirrors one product, [Mealie](https://demo.mealie.io), and every pair below compares a Platewright page with the Mealie page for the same workflow state. Measured with the repository skill `gui-layout-compare` (`skills/env/skills/gui-layout-compare`, facts version 9, run unchanged), on 2026-12-30 at page commit `3cdc80c` (the final page commit: later commits change only evidence, scripts and documents).
+Platewright's web page mirrors one product, [Mealie](https://demo.mealie.io), and every pair below compares a Platewright page with the Mealie page for the same workflow state. Measured with the repository skill `gui-layout-compare` (`skills/env/skills/gui-layout-compare`, facts version 9, run unchanged), on 2026-12-30 at page commit `ffd8327` (the final page commit: later commits change only evidence, scripts and documents).
 
 | Run | Pairs | Average | Result |
 | --- | --- | --- | --- |
@@ -28,12 +28,12 @@ Before (2026-12-29, page commit `a0426b8`, the page before the reviewer's revisi
 
 | Item | Value |
 | --- | --- |
-| App | `platewright` 1.0.0 at page commit `3cdc80c` |
+| App | `platewright` 1.0.0 at page commit `ffd8327` |
 | Host | the shared Web Host `runtime/web/server.cjs` on Node 22.23.1, `--registry apps/platewright/web.registry.json --run layout --profile sandbox`, a fresh state directory (the reference household, loaded time Sun 8 Nov 2026 08:00 America/New_York; account `platewright-nora`, synthetic) |
 | Browser | Chromium headless shell (Python Playwright 1.59.0, Python 3.12) |
 | Viewport | 1280 × 900 and 390 × 844, device scale 1, the same on both sides |
 | Reference capture | the live Mealie demo (version "nightly") on 2026-12-30 between 10:28:49 and 10:34:38 PST; the retry of the five unscored pairs 10:42:26–10:42:54 PST |
-| Candidate capture | 2026-12-30 10:35:06–10:40:43 PST |
+| Candidate capture | 2026-12-30 11:16:50–11:21:44 PST |
 
 ## Commands
 
