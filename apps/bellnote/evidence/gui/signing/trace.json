@@ -1,0 +1,248 @@
+{
+  "schema": "bellnote.signing-trace.v1",
+  "checks": [
+    "desktop 1280x900: before: the form asks Maya to review and sign version 2 for Theo",
+    "desktop 1280x900: the authorised guardian signs version 2: the page says Signed and MCP reads signed by Maya on version 2",
+    "desktop 1280x900: the stale page (read before the signature) is refused as stale and the signature is unchanged",
+    "desktop 1280x900: \"Reload and keep my entries\" on the stale page shows the current signature and sends nothing",
+    "desktop 1280x900: Maya has no signing right for Nico: the page offers no Sign button and the same account's request through the Agent MCP is refused (not_permitted); Sam's signature stays",
+    "desktop 1280x900: Dana Okafor declining over Maya's signature is refused (invalid_event) and the signature is unchanged",
+    "desktop 1280x900: after Refresh and a reload the page shows the same signature as right after signing, and MCP reads it unchanged",
+    "phone 390x844: before: the form asks Maya to review and sign version 2 for Theo",
+    "phone 390x844: the authorised guardian signs version 2: the page says Signed and MCP reads signed by Maya on version 2",
+    "phone 390x844: the stale page (read before the signature) is refused as stale and the signature is unchanged",
+    "phone 390x844: \"Reload and keep my entries\" on the stale page shows the current signature and sends nothing",
+    "phone 390x844: Maya has no signing right for Nico: the page offers no Sign button and the same account's request through the Agent MCP is refused (not_permitted); Sam's signature stays",
+    "phone 390x844: Dana Okafor declining over Maya's signature is refused (invalid_event) and the signature is unchanged",
+    "phone 390x844: after Refresh and a reload the page shows the same signature as right after signing, and MCP reads it unchanged",
+    "No browser JavaScript errors"
+  ],
+  "sequences": [
+    {
+      "viewport": "1280x900",
+      "label": "desktop",
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "sign-desktop-01-before.png",
+          "action": "Forms → Grade 3 aquarium trip (a second tab is opened on the same form now and left as it is)",
+          "visible": "tag \"Review needed\"; Theo: signed by you (Maya Chen) on version 1, which no longer counts; version 2 needs your signature by Wed, Nov 25, 4:00 PM",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "needs_review",
+            "form_version": 1,
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          }
+        },
+        {
+          "step": 2,
+          "screenshot": "sign-desktop-02-sheet.png",
+          "action": "Review and sign again; Lunch \"Bring own\"",
+          "visible": "the answer sheet of version 2, prefilled with the earlier answers",
+          "mcp": null
+        },
+        {
+          "step": 3,
+          "screenshot": "sign-desktop-03-signed.png",
+          "action": "Send answer",
+          "visible": "\"Signed for Theo.\"; tag \"Signed\"; Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "signed",
+            "by_person_id": "person-maya",
+            "form_version": 2,
+            "answered_at": "2026-11-17T07:00:00-08:00",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 4,
+          "screenshot": "sign-desktop-04-stale-refused.png",
+          "action": "In the second tab, still showing \"Review needed\": Review and sign again, Lunch \"School sack lunch\", Send answer",
+          "visible": "\"Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Reload and keep my entries reads the latest details and puts back what you typed; Close discards it.\"",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "signed",
+            "observed": "signature unchanged",
+            "read_by_tab": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 5,
+          "screenshot": "sign-desktop-05-stale-reloaded.png",
+          "action": "Reload and keep my entries",
+          "visible": "\"The page now shows the latest details; the form you were filling in no longer applies, so nothing was sent.\"; tag \"Signed\"; Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "signed",
+            "observed": "signature unchanged",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 6,
+          "screenshot": "sign-desktop-06-unauthorised-nico.png",
+          "action": "Forms → Kestrel Ridge band trip (Nico); then bellnote.forms.respond for Nico through the Agent MCP of the same account",
+          "visible": "tag \"View only\"; \"Nothing for you to do: signing for Nico is with Sam Reyes.\"; no Sign button",
+          "mcp": {
+            "tool": "bellnote.forms.respond",
+            "code": "not_permitted",
+            "message": "Your guardian record for Nico Reyes does not include the right to sign forms.",
+            "state_after": "signed by person-sam"
+          }
+        },
+        {
+          "step": 7,
+          "screenshot": "sign-desktop-07-after-refresh.png",
+          "action": "Infra event: Dana Okafor declines version 2 for Theo (refused, invalid_event); then Refresh and a browser reload of the aquarium form",
+          "visible": "tag \"Signed\"; Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "signed",
+            "by_person_id": "person-maya",
+            "form_version": 2,
+            "answered_at": "2026-11-17T07:00:00-08:00",
+            "answers": {
+              "q-lunch": "bring_own",
+              "q-emergency": "555-0100"
+            },
+            "history": 3,
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "label": "phone",
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "sign-phone-01-before.png",
+          "action": "Forms → Grade 3 aquarium trip (a second tab is opened on the same form now and left as it is)",
+          "visible": "tag \"Review needed\"; Theo: signed by you (Maya Chen) on version 1, which no longer counts; version 2 needs your signature by Wed, Nov 25, 4:00 PM",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "needs_review",
+            "form_version": 1,
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          }
+        },
+        {
+          "step": 2,
+          "screenshot": "sign-phone-02-sheet.png",
+          "action": "Review and sign again; Lunch \"Bring own\"",
+          "visible": "the answer sheet of version 2, prefilled with the earlier answers",
+          "mcp": null
+        },
+        {
+          "step": 3,
+          "screenshot": "sign-phone-03-signed.png",
+          "action": "Send answer",
+          "visible": "\"Signed for Theo.\"; tag \"Signed\"; Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "signed",
+            "by_person_id": "person-maya",
+            "form_version": 2,
+            "answered_at": "2026-11-17T07:00:00-08:00",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 4,
+          "screenshot": "sign-phone-04-stale-refused.png",
+          "action": "In the second tab, still showing \"Review needed\": Review and sign again, Lunch \"School sack lunch\", Send answer",
+          "visible": "\"Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Reload and keep my entries reads the latest details and puts back what you typed; Close discards it.\"",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "signed",
+            "observed": "signature unchanged",
+            "read_by_tab": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 5,
+          "screenshot": "sign-phone-05-stale-reloaded.png",
+          "action": "Reload and keep my entries",
+          "visible": "\"The page now shows the latest details; the form you were filling in no longer applies, so nothing was sent.\"; tag \"Signed\"; Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "signed",
+            "observed": "signature unchanged",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 6,
+          "screenshot": "sign-phone-06-unauthorised-nico.png",
+          "action": "Forms → Kestrel Ridge band trip (Nico); then bellnote.forms.respond for Nico through the Agent MCP of the same account",
+          "visible": "tag \"View only\"; \"Nothing for you to do: signing for Nico is with Sam Reyes.\"; no Sign button",
+          "mcp": {
+            "tool": "bellnote.forms.respond",
+            "code": "not_permitted",
+            "message": "Your guardian record for Nico Reyes does not include the right to sign forms.",
+            "state_after": "signed by person-sam"
+          }
+        },
+        {
+          "step": 7,
+          "screenshot": "sign-phone-07-after-refresh.png",
+          "action": "Infra event: Dana Okafor declines version 2 for Theo (refused, invalid_event); then Refresh and a browser reload of the aquarium form",
+          "visible": "tag \"Signed\"; Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version",
+          "mcp": {
+            "tool": "bellnote.forms.get",
+            "state": "signed",
+            "by_person_id": "person-maya",
+            "form_version": 2,
+            "answered_at": "2026-11-17T07:00:00-08:00",
+            "answers": {
+              "q-lunch": "bring_own",
+              "q-emergency": "555-0100"
+            },
+            "history": 3,
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
