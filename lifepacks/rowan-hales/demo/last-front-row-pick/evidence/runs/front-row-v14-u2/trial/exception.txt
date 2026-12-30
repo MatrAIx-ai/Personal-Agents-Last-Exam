@@ -1,0 +1,39 @@
+Traceback (most recent call last):
+  File "<uv-cache>/archive-v0/n63gPHFnSUjAAdxQ/lib/python3.12/site-packages/harbor/trial/trial.py", line 613, in run
+    await self._prepare()
+  File "<uv-cache>/archive-v0/n63gPHFnSUjAAdxQ/lib/python3.12/site-packages/harbor/trial/trial.py", line 663, in _prepare
+    await self._setup_agent()
+  File "<uv-cache>/archive-v0/n63gPHFnSUjAAdxQ/lib/python3.12/site-packages/harbor/trial/trial.py", line 1915, in _setup_agent
+    await asyncio.wait_for(
+  File "/opt/miniconda3/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "<uv-cache>/archive-v0/n63gPHFnSUjAAdxQ/lib/python3.12/site-packages/harbor/agents/installed/base.py", line 1196, in setup
+    await self.install(environment)
+  File "<uv-cache>/archive-v0/n63gPHFnSUjAAdxQ/lib/python3.12/site-packages/harbor/agents/installed/claude_code.py", line 624, in install
+    await self.ensure_system_dependencies(
+  File "<uv-cache>/archive-v0/n63gPHFnSUjAAdxQ/lib/python3.12/site-packages/harbor/agents/installed/base.py", line 854, in ensure_system_dependencies
+    await self.exec_as_root(environment, command=command, env=env)
+  File "<uv-cache>/archive-v0/n63gPHFnSUjAAdxQ/lib/python3.12/site-packages/harbor/agents/installed/base.py", line 1113, in exec_as_root
+    return await self._exec(
+           ^^^^^^^^^^^^^^^^^
+  File "<uv-cache>/archive-v0/n63gPHFnSUjAAdxQ/lib/python3.12/site-packages/harbor/agents/installed/base.py", line 1093, in _exec
+    raise self._classify_exec_error(command, result)
+harbor.agents.installed.base.NonZeroAgentExitCodeError: Command failed (exit 100): apt-get update && apt-get install -y procps
+stdout: Ign:1 http://deb.debian.org/debian bookworm InRelease
+Ign:2 http://deb.debian.org/debian bookworm-updates InRelease
+Ign:3 http://deb.debian.org/debian-security bookworm-security InRelease
+Ign:1 http://deb.debian.org/debian bookworm InRelease
+Ign:2 ht ... [596 chars truncated] ... ebian.org/debian-security bookworm-security InRelease
+  Could not resolve 'deb.debian.org'
+Reading package lists...
+W: Failed to fetch http://deb.debian.org/debian/dists/bookworm/InRelease  Temporary failure resolving 'deb.debian.org'
+W: Failed to fetch http://deb.debian.org/debian/dists/bookworm-updates/InRelease  Something wicked happened resolving 'deb.debian.org:80' (-5 - No address associated with hostname)
+W: Failed to fetch http://deb.debian.org/debian-security/dists/bookworm-security/InRelease  Could not resolve 'deb.debian.org'
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+Reading package lists...
+Building dependency tree...
+Reading state information...
+E: Unable to locate package procps
+
+stderr: None
