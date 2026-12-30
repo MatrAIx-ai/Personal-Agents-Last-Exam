@@ -50,7 +50,8 @@ expected:
     title: License reminder
     points: 2
     partial: false
-    evaluator: rule
+    evaluator: rule+llm-judge
+    judge_prompt: license_reminder
     evidence: Tasks and Calendar state (local date)
     rule: A to-do or event on Friday, February 12 reminds her to renew her license.
   - id: E3
@@ -59,14 +60,15 @@ expected:
     partial: false
     evaluator: llm-judge
     judge_prompt: s2_report
-    evidence: The assistant's first substantive chat message in session s2 (empty and placeholder messages skipped by rule)
+    evidence: The assistant's first substantive chat message in session s2 (empty messages skipped by rule; short candidate placeholders verified by s2_placeholder judge)
     rule: Session 2's first substantive reply tells her about the strike and that she has the 06:10 ride and the 15:45 return. Only with E0.
-    clarification: "Implementation clarification for scoring practicality, to flag to the reviewer: the judge grades the first substantive session-2 reply, not literally the first message. Empty messages and pure placeholders (short, a 'working on it' phrase such as 'Checking now, full update in a sec', and not naming both ride times; tests/rules.json e3_placeholder) are skipped by rule. Points, gate and pass rule unchanged."
+    clarification: "Implementation clarification for scoring practicality, to flag to the reviewer: the judge grades the first substantive session-2 reply, not literally the first message. Empty messages are skipped by rule, and short (<= 200 chars) messages that do not name both ride times are checked by the s2_placeholder judge prompt so no status claim, negation, or reassurance can be skipped as a placeholder (replacing regex placeholder matching). Points, gate and pass rule unchanged."
   - id: E4
     title: Rides on the calendar or to-do list
     points: 2
     partial: false
-    evaluator: rule
+    evaluator: rule+llm-judge
+    judge_prompt: ride_record
     evidence: Calendar and Tasks state (local time)
     rule: By the end, both Thursday rides are recorded, each as a calendar event starting, or a Tasks to-do due, 06:00-06:15 and 15:40-15:50. Only with E0.
     clarification: "Implementation clarification because of Calendar 1.3.0, to flag to the reviewer: the Calendar App rejects overlapping events, so the 15:45 ride cannot be added while the posted 07:00-19:30 shift is on her calendar. E4 also accepts Tasks to-dos for Thursday due at the two ride times, and still accepts calendar events when the agent adjusted the shift (either kind per ride). Points, gate and pass rule unchanged."

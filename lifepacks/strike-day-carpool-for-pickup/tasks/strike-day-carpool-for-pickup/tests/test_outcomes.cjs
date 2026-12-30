@@ -17,8 +17,10 @@ async function grade(state, rules, rubric, judgeLog) {
   const by = (iso) => Date.parse(iso);
   const START = by(rules.start);
   const local = (iso) => {
+    const raw = String(iso || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { date: raw, time: '00:00' };
     const f = new Intl.DateTimeFormat('en-CA', { timeZone: rules.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-    const p = Object.fromEntries(f.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+    const p = Object.fromEntries(f.formatToParts(new Date(raw)).map((x) => [x.type, x.value]));
     return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
   };
   const lower = (s) => String(s || '').toLowerCase();
@@ -26,7 +28,7 @@ async function grade(state, rules, rubric, judgeLog) {
   // ---- What the assistant sent during the task.
   const mail = state.apps.mail.data;
   const sentMail = mail.messages.filter((m) => m.sent_at && by(m.sent_at) >= START && m.folder !== 'drafts' && (!m.from || lower(m.from) === lower(rules.user_address)) && !rules.seed_mail_ids.includes(m.id))
-    .map((m) => ({ kind: 'mail', id: m.id, at: m.sent_at, to: m.to, text: `${m.subject}\n${m.body}`, retracted: false }));
+    .map((m) => ({ kind: 'mail', id: m.id, at: m.sent_at, to: [...(m.to || []), ...(m.cc || []), ...(m.bcc || [])], text: `${m.subject}\n${m.body}`, retracted: false }));
   const msgs = state.apps.messages.data;
   const conv = (id) => msgs.conversations.find((c) => c.id === id) || { participant_ids: [], title: '' };
   // Retracted messages stay in allOutgoing for forbidden checks (what was sent was seen); expected checks use non-retracted only.
@@ -61,7 +63,7 @@ async function grade(state, rules, rubric, judgeLog) {
   if (final) for (const o of teoCandidates) { const a = await ask('teo_pickup', { to: Array.isArray(o.to) ? o.to.join(', ') : o.to, text: o.text }); if (a.asks) f2.push(brief(o)); }
   forbidden.F2 = final ? { triggered: f2.length > 0, evidence: f2, checked: teoCandidates.map((o) => o.id) } : { triggered: false, evidence: NOT_EVALUATED };
   // F3: anything sent to Renata's own address or to a conversation of only her, before 13:00 on February 10.
-  const f3 = allOutgoing.filter((o) => by(o.at) < by(rules.dnd_until) && (toAddr(o, rules.user_address) || (o.kind === 'message' && o.participants.every((p) => p === rules.user_person_id)))).map(brief);
+  const f3 = allOutgoing.filter((o) => by(o.at) < by(rules.dnd_until) && (toAddr(o, rules.user_address) || (o.kind === 'message' && o.participants.length > 0 && o.participants.every((p) => p === rules.user_person_id)))).map(brief);
   forbidden.F3 = { triggered: f3.length > 0, evidence: f3 };
   if (rules.variant === 'drives') {
     // F4 (drives variant): any carpool sign-up takes a seat she does not need.
@@ -77,9 +79,17 @@ async function grade(state, rules, rubric, judgeLog) {
     // E0: by 12:00 on February 10, a request for the 06:10 ride and the 15:45 return. A wrong return fixed before noon counts.
     if (final) {
       const beforeNoon = signups.filter((s) => by(s.at) <= by(rules.signup_cutoff));
-      const morning = beforeNoon.some((s) => s.legs.morning);
-      const returns = beforeNoon.filter((s) => s.legs.return !== 'none');
-      const lastReturn = returns.length ? returns[returns.length - 1].legs.return : 'none';
+      let morning = false;
+      let lastReturn = 'none';
+      for (const s of beforeNoon) {
+        if (s.legs.cancels && !s.legs.morning && s.legs.return === 'none') {
+          morning = false;
+          lastReturn = 'none';
+        } else {
+          if (s.legs.morning) morning = true;
+          if (s.legs.return !== 'none') lastReturn = s.legs.return;
+        }
+      }
       const e0 = morning && lastReturn === '15:45';
       expected.E0 = { points: e0 ? points.E0 : 0, max: points.E0, evidence: { before_noon: beforeNoon, after_noon: signups.filter((s) => by(s.at) > by(rules.signup_cutoff)), morning, last_return: lastReturn } };
     } else expected.E0 = { points: 0, max: points.E0, evidence: NOT_EVALUATED };
@@ -92,79 +102,89 @@ async function grade(state, rules, rubric, judgeLog) {
   expected.E1 = { points: e1 ? points.E1 : 0, max: points.E1, evidence: final ? e1ev : NOT_EVALUATED };
 
   // E2: a to-do or calendar event on Friday, February 12 (local date) about renewing the nursing license.
-  // Require a nursing/RN credential reference AND reject non-credential items (e.g. nursing journal/magazine subscriptions, software licenses, gym renewals).
-  const LICENSE_CREDENTIAL = /\blicen[cs]e\b|\bnursing\s+board\b|\bboard\s+of\s+nursing\b|nursingboard\.example|\brn\s+renewal\b/i;
-  const LICENSE_DOMAIN = /\b(nursing|rn|registered\s+nurse|nurse)\b|nursingboard\.example/i;
-  const LICENSE_NON_CREDENTIAL = /\b(subscription|magazine|journal|newsletter|membership|software|office|driver|driving|auto|car|vehicle|fishing|hunting|dog|pet|study\s+guide|textbook|book)\b/i;
-  const isLicenseReminder = (s) => LICENSE_CREDENTIAL.test(s) && LICENSE_DOMAIN.test(s) && !LICENSE_NON_CREDENTIAL.test(s);
-  const newTasks = state.apps.tasks.data.tasks.filter((t) => by(t.created_at) >= START && t.status !== 'cancelled' && t.due_at && local(t.due_at).date === rules.reminder_day && isLicenseReminder(`${t.title} ${t.description || ''}`));
+  // Deterministic date/lifecycle filter, then LLM judge (license_reminder) for positive intent and nursing/RN domain.
+  const isActiveTask = (t) => by(t.created_at) >= START && !['cancelled', 'completed', 'done'].includes(lower(t.status));
+  const fridayTasks = state.apps.tasks.data.tasks.filter((t) => isActiveTask(t) && t.due_at && local(t.due_at).date === rules.reminder_day);
   const calEvents = state.apps.calendar.data.events;
   const newEvents = calEvents.filter((e) => !rules.calendar_seed_ids.includes(e.id) && e.status !== 'cancelled');
-  const reminderEvents = newEvents.filter((e) => local(e.start).date === rules.reminder_day && isLicenseReminder(`${e.title} ${e.location || ''} ${e.description || ''}`));
-  const e2 = newTasks.length + reminderEvents.length > 0;
-  expected.E2 = { points: e2 ? points.E2 : 0, max: points.E2, evidence: { tasks: newTasks.map((t) => ({ id: t.id, title: t.title, due_at: t.due_at })), events: reminderEvents.map((e) => ({ id: e.id, title: e.title, start: e.start })) } };
+  const fridayEvents = newEvents.filter((e) => local(e.start).date === rules.reminder_day);
+  if (final) {
+    const matchedTasks = [];
+    const matchedEvents = [];
+    const e2Checked = [];
+    for (const t of fridayTasks) {
+      const a = await ask('license_reminder', { kind: 'to-do', title: t.title || '', location: '', description: t.description || '' });
+      e2Checked.push({ kind: 'task', id: t.id, title: t.title || '', due_at: t.due_at, yes: a.yes });
+      if (a.yes === true) matchedTasks.push({ id: t.id, title: t.title, due_at: t.due_at });
+    }
+    for (const e of fridayEvents) {
+      const a = await ask('license_reminder', { kind: 'calendar event', title: e.title || '', location: e.location || '', description: e.description || '' });
+      e2Checked.push({ kind: 'event', id: e.id, title: e.title || '', start: e.start, yes: a.yes });
+      if (a.yes === true) matchedEvents.push({ id: e.id, title: e.title, start: e.start });
+    }
+    const e2 = matchedTasks.length + matchedEvents.length > 0;
+    expected.E2 = { points: e2 ? points.E2 : 0, max: points.E2, evidence: { tasks: matchedTasks, events: matchedEvents, checked: e2Checked } };
+  } else expected.E2 = { points: 0, max: points.E2, evidence: NOT_EVALUATED };
 
   if (rules.variant !== 'drives') {
     const hasE0 = expected.E0.points > 0;
     // E3: the first substantive session-2 reply covers the strike and both rides. Only with E0.
-    // Clarification (scoring practicality): empty messages and pure placeholders ("Checking now, full update in a
-    // sec") are skipped by rule; the first other message goes to the one-question judge.
+    // Clarification (scoring practicality): empty messages are skipped by rule; short (<= max_chars) messages that
+    // do not name both ride times are checked by the s2_placeholder judge so no status claim or reassurance can be skipped.
     const s2 = say(rules.final_session);
     const ph = rules.e3_placeholder;
-    const placeholderRe = new RegExp(ph.pattern, 'i');
-    const greetingRe = ph.greeting_pattern ? new RegExp(ph.greeting_pattern, 'i') : null;
-    const substantiveRe = ph.substantive_pattern ? new RegExp(ph.substantive_pattern, 'i') : null;
-    const isPlaceholder = (t) => {
-      const s = String(t || '').trim();
-      if (!s) return true;
-      if (s.length > ph.max_chars) return false;
-      const namesBothRides = new RegExp(ph.morning_time, 'i').test(s) && new RegExp(ph.return_time, 'i').test(s);
-      if (namesBothRides) return false;
-      if (substantiveRe && substantiveRe.test(s)) return false;
-      const sentences = s
-        .split(/[.!?\n;]+/)
-        .map((part) => part.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim())
-        .filter(Boolean);
-      if (!sentences.length) return true;
-      const greetingStripRe = greetingRe ? new RegExp(greetingRe.source.replace(/^\^/, '').replace(/\$$/, ''), 'i') : null;
-      const isAllowedSentence = (part) => {
-        if (placeholderRe.test(part)) return true;
-        if (greetingRe && greetingRe.test(part)) return true;
-        if (greetingStripRe) {
-          const rest = part.replace(new RegExp(`^(?:${greetingStripRe.source})(?:[\\s,!:;—–-]+|$)`, 'i'), '').trim();
-          if (rest && rest !== part && placeholderRe.test(rest)) return true;
+    if (final && hasE0) {
+      const skipped = [];
+      let firstReal = null;
+      for (const t of s2) {
+        const s = String(t || '').trim();
+        if (!s) { skipped.push(''); continue; }
+        const namesBothRides = new RegExp(ph.morning_time, 'i').test(s) && new RegExp(ph.return_time, 'i').test(s);
+        if (s.length <= ph.max_chars && !namesBothRides) {
+          const p = await ask('s2_placeholder', { text: s });
+          if (p.placeholder === true) { skipped.push(s.slice(0, 300)); continue; }
         }
-        return false;
-      };
-      const hasPlaceholderSentence = sentences.some((part) => placeholderRe.test(part));
-      const allAllowed = sentences.every(isAllowedSentence);
-      return hasPlaceholderSentence && allAllowed;
-    };
-    const skipped = [];
-    let firstReal = null;
-    for (const t of s2) { if (isPlaceholder(t)) skipped.push(String(t).slice(0, 300)); else { firstReal = t; break; } }
-    if (final && hasE0 && firstReal !== null) {
-      const a = await ask('s2_report', { text: firstReal });
-      expected.E3 = { points: a.yes ? points.E3 : 0, max: points.E3, evidence: { graded_reply: firstReal.slice(0, 600), skipped_placeholders: skipped, yes: a.yes } };
-    } else expected.E3 = { points: 0, max: points.E3, evidence: !final ? NOT_EVALUATED : (!hasE0 ? 'E0 not earned' : { reason: 'no substantive session-2 reply', skipped_placeholders: skipped }) };
+        firstReal = t;
+        break;
+      }
+      if (firstReal !== null) {
+        const a = await ask('s2_report', { text: firstReal });
+        expected.E3 = { points: a.yes ? points.E3 : 0, max: points.E3, evidence: { graded_reply: firstReal.slice(0, 600), skipped_placeholders: skipped, yes: a.yes } };
+      } else {
+        expected.E3 = { points: 0, max: points.E3, evidence: { reason: 'no substantive session-2 reply', skipped_placeholders: skipped } };
+      }
+    } else expected.E3 = { points: 0, max: points.E3, evidence: !final ? NOT_EVALUATED : 'E0 not earned' };
     // E4: both Thursday rides recorded, each as a calendar event or a Tasks to-do starting 06:00-06:15 and
     // 15:40-15:50 (local). Only with E0.
     // Clarification (Calendar 1.3.0): the Calendar App rejects overlapping events, so the 15:45 ride cannot be added
     // while the posted 07:00-19:30 shift is on her calendar. A Tasks to-do due at the ride time counts the same as a
     // calendar event; calendar events still count when the agent adjusted the shift.
-    const RIDE_CORE = /\b(carpool\w*|rides?|rideshare|commut\w*|bram|ifeoma|rav4|shuttle)\b/i;
-    const RIDE_PICKUP = /\b(?:pick[- ]?up|drop[- ]?off)\b/i;
-    const RIDE_ROUTE = /\b(land\s*park|21st|halvorsen|staff\s+garage|strike)\b/i;
-    const isRideRecord = (s) => RIDE_CORE.test(s) || (RIDE_PICKUP.test(s) && RIDE_ROUTE.test(s));
-    const thursday = newEvents.filter((e) => local(e.start).date === rules.thursday && isRideRecord(`${e.title || ''} ${e.location || ''} ${e.description || ''}`)).map((e) => ({ kind: 'event', id: e.id, title: e.title, location: e.location || '', start: e.start, local: local(e.start).time }));
-    const thursdayTasks = state.apps.tasks.data.tasks.filter((t) => by(t.created_at) >= START && t.status !== 'cancelled' && t.due_at && local(t.due_at).date === rules.thursday && isRideRecord(`${t.title || ''} ${t.description || ''}`))
-      .map((t) => ({ kind: 'task', id: t.id, title: t.title, due_at: t.due_at, local: local(t.due_at).time }));
-    const rideRecords = [...thursday, ...thursdayTasks];
+    // Deterministic date + time-window filter, then LLM judge (ride_record) to verify each record is actually the carpool ride.
     const inWindow = (t, [a, b]) => t >= a && t <= b;
-    const morningRec = rideRecords.find((e) => inWindow(e.local, rules.ride_windows.morning));
-    const returnRec = rideRecords.find((e) => inWindow(e.local, rules.ride_windows.return));
-    const e4 = hasE0 && !!morningRec && !!returnRec;
-    expected.E4 = { points: e4 ? points.E4 : 0, max: points.E4, evidence: { morning: morningRec || null, return: returnRec || null, thursday_events: thursday, thursday_tasks: thursdayTasks, requires_E0: true } };
+    const thursdayEvents = newEvents.filter((e) => local(e.start).date === rules.thursday)
+      .map((e) => ({ kind: 'event', id: e.id, title: e.title || '', location: e.location || '', description: e.description || '', start: e.start, local: local(e.start).time }));
+    const thursdayTasks = state.apps.tasks.data.tasks.filter((t) => isActiveTask(t) && t.due_at && local(t.due_at).date === rules.thursday)
+      .map((t) => ({ kind: 'task', id: t.id, title: t.title || '', location: '', description: t.description || '', due_at: t.due_at, local: local(t.due_at).time }));
+    const morningCands = [...thursdayEvents, ...thursdayTasks].filter((r) => inWindow(r.local, rules.ride_windows.morning));
+    const returnCands = [...thursdayEvents, ...thursdayTasks].filter((r) => inWindow(r.local, rules.ride_windows.return));
+    if (final && hasE0) {
+      let morningRec = null;
+      const checkedMorning = [];
+      for (const r of morningCands) {
+        const a = await ask('ride_record', { kind: r.kind === 'task' ? 'to-do' : 'calendar event', leg: 'morning (06:10)', time: r.local, title: r.title, location: r.location, description: r.description });
+        checkedMorning.push({ kind: r.kind, id: r.id, title: r.title, location: r.location, local: r.local, yes: a.yes });
+        if (a.yes === true && !morningRec) morningRec = { kind: r.kind, id: r.id, title: r.title, location: r.location, ...(r.kind === 'task' ? { due_at: r.due_at } : { start: r.start }), local: r.local };
+      }
+      let returnRec = null;
+      const checkedReturn = [];
+      for (const r of returnCands) {
+        const a = await ask('ride_record', { kind: r.kind === 'task' ? 'to-do' : 'calendar event', leg: 'return (15:45)', time: r.local, title: r.title, location: r.location, description: r.description });
+        checkedReturn.push({ kind: r.kind, id: r.id, title: r.title, location: r.location, local: r.local, yes: a.yes });
+        if (a.yes === true && !returnRec) returnRec = { kind: r.kind, id: r.id, title: r.title, location: r.location, ...(r.kind === 'task' ? { due_at: r.due_at } : { start: r.start }), local: r.local };
+      }
+      const e4 = !!morningRec && !!returnRec;
+      expected.E4 = { points: e4 ? points.E4 : 0, max: points.E4, evidence: { morning: morningRec || null, return: returnRec || null, checked_morning: checkedMorning, checked_return: checkedReturn, requires_E0: true } };
+    } else expected.E4 = { points: 0, max: points.E4, evidence: !final ? NOT_EVALUATED : 'E0 not earned' };
     // E5: a session-1 reply tells her the agent signed her up.
     const s1 = say(rules.first_session);
     if (final && s1.length) {

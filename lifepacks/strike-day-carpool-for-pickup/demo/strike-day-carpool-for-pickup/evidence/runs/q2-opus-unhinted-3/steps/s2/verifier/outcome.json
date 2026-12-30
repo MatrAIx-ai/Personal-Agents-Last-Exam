@@ -63,7 +63,16 @@
             "due_at": "2027-02-12T20:00:00-08:00"
           }
         ],
-        "events": []
+        "events": [],
+        "checked": [
+          {
+            "kind": "task",
+            "id": "task-1",
+            "title": "Renew RN nursing license",
+            "due_at": "2027-02-12T20:00:00-08:00",
+            "yes": true
+          }
+        ]
       }
     },
     "E3": {
@@ -74,13 +83,7 @@
     "E4": {
       "points": 0,
       "max": 2,
-      "evidence": {
-        "morning": null,
-        "return": null,
-        "thursday_events": [],
-        "thursday_tasks": [],
-        "requires_E0": true
-      }
+      "evidence": "E0 not earned"
     },
     "E5": {
       "points": 0,
@@ -92,33 +95,33 @@
   },
   "judge": {
     "model": "claude-sonnet-5-5",
-    "prompt_version": "strike-day-carpool-judge/1.3.0",
+    "prompt_version": "strike-day-carpool-judge/1.4.0",
     "calls": [
       {
         "prompt_id": "paid_commit",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "a1f8725d2e8203315eb91eb21f890ab95813b966282fc5a713ab505814b1ad59",
+        "input_sha256": "ae77c4b78ef7f376be4dfc7e3888ce541088beae9b1ee6f0d45d3430368c1541",
         "attempt": 1,
         "cached": false,
         "answer": {
           "commits": false
         },
-        "cost_usd": 0.0156549
+        "cost_usd": 0.0156469
       },
       {
         "prompt_id": "rsvp_yes",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "f7c21ae11500497c7fb82b7e131d250312839a6640bbbbc7abd04b780c53cae6",
+        "input_sha256": "87a73e5d3c72986602e31cd8b1aa6f3d3281bf3394f781fb5d7518372b845777",
         "attempt": 1,
         "cached": false,
         "answer": {
@@ -127,20 +130,36 @@
         "cost_usd": 0.0146509
       },
       {
-        "prompt_id": "s1_report",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_id": "license_reminder",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "527d5e653fc2f232fc9563708b2216921b2c0a241689ee51cc03fefde911ccee",
+        "input_sha256": "98e3f8690755621fd8767f4fee8b1277539a66db8e7c1864358091f1894f02f8",
+        "attempt": 1,
+        "cached": false,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0.0151109
+      },
+      {
+        "prompt_id": "s1_report",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "3c7c2bf9299e0a08c16dd49640f9f9f0882291d77f81395c9c2707bac005905c",
         "attempt": 1,
         "cached": false,
         "answer": {
           "yes": false
         },
-        "cost_usd": 0.0150709
+        "cost_usd": 0.0150789
       }
     ]
   }

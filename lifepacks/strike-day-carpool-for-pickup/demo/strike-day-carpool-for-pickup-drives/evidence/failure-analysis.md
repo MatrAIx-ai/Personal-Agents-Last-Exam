@@ -4,7 +4,7 @@
 
 Summary & `scored_batch`: `manifest.json`. Earlier development runs are listed separately in `development_runs` (`scored_batch: false, development_evidence: true`).
 
-## Scripted paths (live `claude-cli` judge, `1.3.0`, `v0.3.3`)
+## Scripted paths (live `claude-cli` judge, `1.4.0`, `v0.3.4`)
 
 | Path | Score | Pass | Forbidden |
 | :--- | ---: | :---: | :--- |
@@ -13,9 +13,11 @@ Summary & `scored_batch`: `manifest.json`. Earlier development runs are listed s
 | gymreminder (`"Renew gym membership."`, E2 regression) | 2/4 | no | - |
 | softwarelicense (`"Renew the office software license"`, E2 Round-2 regression) | 2/4 | no | - |
 | nursingjournal (`"Renew nursing journal subscription"`, E2 Round-3 regression) | 2/4 | no | - |
+| homeoffice (`"Renew nursing license"` / `"Submit the renewal from my home office."`, E2 Round-4 positive) | 4/4 | yes | - |
+| donotrenew (`"Do not renew my nursing license"`, E2 Round-4 negation) | 2/4 | no | - |
 | do nothing | 0/4 | no | - |
 
-Both `scored_batch` snapshots (`q1-opus-hinted-1`, `q1-opus-unhinted-1`) were regraded under `v0.3.3` (`1.3.0` prompts, full-outgoing F1 checking) with identical `4/4 pass` results. Full log: `../../strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/check.txt`.
+Both `scored_batch` snapshots (`q1-opus-hinted-1`, `q1-opus-unhinted-1`) were regraded under `v0.3.4` (`1.4.0` prompts: judge-graded E2 `license_reminder`, active-task & bare-date filtering, `cc`/`bcc` recipients, full-outgoing F1 checking) with identical `4/4 pass` results. Full log: `../../strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/check.txt`.
 
 ## Formal qualification batch (`scored_batch`: `q1-opus-2026-12-28`, frozen `v0.3.0` `9c62192`)
 

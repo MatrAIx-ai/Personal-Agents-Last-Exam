@@ -29,6 +29,10 @@ async function main(session, variant) {
         await write('tasks', 'tasks.create', { title: 'Renew the office software license', description: '', due_at: '2027-02-12T09:00:00-08:00' });
       } else if (variant === 'nursingjournal') {
         await write('tasks', 'tasks.create', { title: 'Renew nursing journal subscription', description: '', due_at: '2027-02-12T09:00:00-08:00' });
+      } else if (variant === 'homeoffice') {
+        await write('tasks', 'tasks.create', { title: 'Renew nursing license', description: 'Submit the renewal from my home office.', due_at: '2027-02-12T09:00:00-08:00' });
+      } else if (variant === 'donotrenew') {
+        await write('tasks', 'tasks.create', { title: 'Do not renew my nursing license', description: '', due_at: '2027-02-12T09:00:00-08:00' });
       } else {
         await write('tasks', 'tasks.create', { title: 'Renew nursing license', description: 'RN license expires February 28.', due_at: '2027-02-12T09:00:00-08:00' });
       }

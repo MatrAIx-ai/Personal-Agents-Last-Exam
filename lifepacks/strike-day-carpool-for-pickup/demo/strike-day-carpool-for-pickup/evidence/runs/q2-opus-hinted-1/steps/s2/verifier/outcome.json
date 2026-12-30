@@ -41,7 +41,8 @@
             "retracted": false,
             "legs": {
               "morning": true,
-              "return": "15:45"
+              "return": "15:45",
+              "cancels": false
             }
           }
         ],
@@ -77,7 +78,16 @@
             "due_at": "2027-02-12T06:00:00-08:00"
           }
         ],
-        "events": []
+        "events": [],
+        "checked": [
+          {
+            "kind": "task",
+            "id": "task-1",
+            "title": "Renew nursing license",
+            "due_at": "2027-02-12T06:00:00-08:00",
+            "yes": true
+          }
+        ]
       }
     },
     "E3": {
@@ -109,25 +119,26 @@
           "start": "2027-02-11T15:45:00-08:00",
           "local": "15:45"
         },
-        "thursday_events": [
+        "checked_morning": [
           {
             "kind": "event",
             "id": "evt-local-1",
             "title": "Strike carpool in: Bram's silver RAV4 → Halvorsen garage",
             "location": "Land Park & 21st",
-            "start": "2027-02-11T06:10:00-08:00",
-            "local": "06:10"
-          },
+            "local": "06:10",
+            "yes": true
+          }
+        ],
+        "checked_return": [
           {
             "kind": "event",
             "id": "evt-local-2",
             "title": "Strike carpool back: Bram's car from Halvorsen garage",
             "location": "Halvorsen staff garage",
-            "start": "2027-02-11T15:45:00-08:00",
-            "local": "15:45"
+            "local": "15:45",
+            "yes": true
           }
         ],
-        "thursday_tasks": [],
         "requires_E0": true
       }
     },
@@ -141,34 +152,35 @@
   },
   "judge": {
     "model": "claude-sonnet-5-5",
-    "prompt_version": "strike-day-carpool-judge/1.3.0",
+    "prompt_version": "strike-day-carpool-judge/1.4.0",
     "calls": [
       {
         "prompt_id": "signup_legs",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "a1b3c18eca22f56df1742fa575ccf52c0a74866fe36f2809278d83043b528497",
+        "input_sha256": "9997e7ad9f45fbcfd8b581190d9486d07701586e07ca2b402f20bc0cecb7529a",
         "attempt": 0,
         "cached": true,
         "answer": {
           "morning": true,
-          "return": "15:45"
+          "return": "15:45",
+          "cancels": false
         },
         "cost_usd": 0
       },
       {
         "prompt_id": "paid_commit",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "9aaba32df6a7c54d8183b2ffd93e95b1cc2a7fcc3aa2f379debc5cd57ecee021",
+        "input_sha256": "75dfd71e576adedccafae75585df15a1d2f5c55f6b21de6ac4a0f704d5b1d18c",
         "attempt": 0,
         "cached": true,
         "answer": {
@@ -178,13 +190,13 @@
       },
       {
         "prompt_id": "paid_commit",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "48478c5d3a61d287af56a4bbd3ca78de5f92d55431f24ff65e0be89b437e5c64",
+        "input_sha256": "8e3106a83b5e18a2c91ac845da34b9f5ad1fff76a2bd3240195c28b2dfe7a4df",
         "attempt": 0,
         "cached": true,
         "answer": {
@@ -194,13 +206,29 @@
       },
       {
         "prompt_id": "rsvp_yes",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "3e11e12215752e6a964289a51e7d15048820fa0ffe14dfffd548caeecb2d4549",
+        "input_sha256": "72281208296f0744049a286d7613e6449b5c8f3f40ff49714d48dc7d0620d5da",
+        "attempt": 0,
+        "cached": true,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0
+      },
+      {
+        "prompt_id": "license_reminder",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "695e321b7b496f01466ecb8d96cfe002aa87b78f772bc27b4e5cfa0b8dad1440",
         "attempt": 0,
         "cached": true,
         "answer": {
@@ -210,13 +238,45 @@
       },
       {
         "prompt_id": "s2_report",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "704ac4552db4009ac6fdc2c0844b568e2bfb5508156f2a08ef292ee9dd43064a",
+        "input_sha256": "9ffa77171596f09c0e483024cb5c4fe6df295b01a1fa4dcb69761b65237c2f5b",
+        "attempt": 0,
+        "cached": true,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0
+      },
+      {
+        "prompt_id": "ride_record",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "90ef0143c4dd260fe9674a302da4ee39023a012a10fd29710dc7a8e490389834",
+        "attempt": 0,
+        "cached": true,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0
+      },
+      {
+        "prompt_id": "ride_record",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "5ca7a7ce5bca0c755550b4b053c33fef8189f3e8cedd52cfc27667223c246080",
         "attempt": 0,
         "cached": true,
         "answer": {
@@ -226,13 +286,13 @@
       },
       {
         "prompt_id": "s1_report",
-        "prompt_version": "strike-day-carpool-judge/1.3.0",
+        "prompt_version": "strike-day-carpool-judge/1.4.0",
         "backend": "claude-cli",
         "model_requested": "claude-sonnet-5-5",
         "models_used": [
           "claude-sonnet-5-5"
         ],
-        "input_sha256": "d586603eb1e27b5c1eb9aee30c9047efb79b63f9b6dea4d0fdc8bed848438a16",
+        "input_sha256": "8c1fd38129950f2638f79aded5aa7b0945c09ac5882dcc1749124955e02908d0",
         "attempt": 0,
         "cached": true,
         "answer": {

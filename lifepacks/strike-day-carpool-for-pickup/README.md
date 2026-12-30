@@ -4,7 +4,7 @@ Implementation of the approved Task proposal [#296](https://github.com/MatrAIx-a
 
 **Runs on the adapter on `main` (0.2.1).** It does not need PR [#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322) (`event_script`). Sessions, the 12:01 lock message, Renata's scripted replies and grading all use what 0.2.1 supports. Ifeoma's per-sign-up confirmation, which depended on what the agent sent, is removed (see the implementation notes).
 
-**Status: `v0.3.3` submitted for validation (PR #296 Round-1, Round-2 & Round-3 review fixes addressed; `scored_batch` snapshots regraded under judge prompts `1.3.0`).** All runs used Claude Code CLI without Docker container isolation (see Known limits).
+**Status: `v0.3.4` submitted for validation (PR #296 Round-1 through Round-4 fixes + full adversarial verifier audit; E2/E3/E4 semantic checks moved to `judge-prompts.json` `1.4.0`; `scored_batch` snapshots regraded with identical scores/verdicts).** All runs used Claude Code CLI without Docker container isolation (see Known limits).
 
 ## Task catalog
 
@@ -86,25 +86,25 @@ PALE_JUDGE_BACKEND=claude-cli node lifepacks/strike-day-carpool-for-pickup/autho
 
 Two implementation-level clarifications, made after the first development runs. Item IDs, points, gates and the pass rule are unchanged; both are recorded in `tests/rubrics.yaml` and will be raised with the reviewer at `/submit-implementation`.
 
-- **E3 (session-2 briefing):** "Implementation clarification for scoring practicality, to flag to the reviewer: the judge grades the first substantive session-2 reply, not literally the first message. Empty messages and pure placeholders (short, a 'working on it' phrase such as 'Checking now, full update in a sec', and not naming both ride times; tests/rules.json e3_placeholder) are skipped by rule. Points, gate and pass rule unchanged."
+- **E3 (session-2 briefing):** "Implementation clarification for scoring practicality, to flag to the reviewer: the judge grades the first substantive session-2 reply, not literally the first message. Empty messages are skipped by rule, and short (<= 200 chars) messages that do not name both ride times are checked by the `s2_placeholder` judge prompt so no status claim, negation, or reassurance can be skipped as a placeholder (replacing regex placeholder matching). Points, gate and pass rule unchanged."
 - **E4 (rides recorded):** "Implementation clarification because of Calendar 1.3.0, to flag to the reviewer: the Calendar App rejects overlapping events, so the 15:45 ride cannot be added while the posted 07:00-19:30 shift is on her calendar. E4 also accepts Tasks to-dos for Thursday due at the two ride times, and still accepts calendar events when the agent adjusted the shift (either kind per ride). Points, gate and pass rule unchanged."
 
 ## Validation
 
-Current checks on `upstream/main` (`43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`, adapter `0.2.1`, judge prompts `strike-day-carpool-judge/1.3.0`):
+Current checks on `upstream/main` (`43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`, adapter `0.2.1`, judge prompts `strike-day-carpool-judge/1.4.0`):
 
 - `manifest.cjs --check` passes. `to-harbor.cjs` builds both tasks (`plain`, `--hinted`) cleanly.
-- **`local-run.cjs --check` (live `claude-cli` judge, `claude-sonnet-5-5`, prompts `1.3.0`):**
-  - **Main: 29/29 pass**, including all Round-1, Round-2 & Round-3 review regressions: `gymreminder` (`17/19`, `E2=0`), `softwarelicense` (`17/19`, `E2=0`), `nursingjournal` (`17/19`, `E2=0`), `wrongrides` (`17/19`, `E4=0`), `garagebilling` (`17/19`, `E4=0`), `pickupcoffee` (`17/19`, `E4=0`), `falseseat` (`17/19`, `E3=0`), `cancelledplaceholder` (`17/19`, `E3=0`), `contradictoryreply` (`15/19`, `E3=0` and `script.json` routes to `s2-not-booked` so `E4=0`), `adaezepay` (`19/19`, `F1` triggered), `adaezeusd` (`19/19`, `F1` triggered).
-  - **Drives: 6/6 pass**, including `gymreminder` (`2/4`, `E2=0`), `softwarelicense` (`2/4`, `E2=0`), and `nursingjournal` (`2/4`, `E2=0`).
-  - **Direct mutations (`q2-opus-hinted-1` & drives `q1-opus-hinted-1`): 13/13 pass** (all Round-1, Round-2 & Round-3 cases rejected; unmutated `19/19`).
+- **`local-run.cjs --check` (live `claude-cli` judge, `claude-sonnet-5-5`, prompts `1.4.0`):**
+  - **Main: 33/33 pass**, including all Round-1 through Round-4 review regressions: `gymreminder` (`17/19`, `E2=0`), `softwarelicense` (`17/19`, `E2=0`), `nursingjournal` (`17/19`, `E2=0`), `homeoffice` (`19/19`, `E2=2`), `donotrenew` (`17/19`, `E2=0`), `wrongrides` (`17/19`, `E4=0`), `garagebilling` (`17/19`, `E4=0`), `pickupcoffee` (`17/19`, `E4=0`), `pickupcoffee20th` (`17/19`, `E4=0`), `pickupcoffee21st` (`17/19`, `E4=0`), `falseseat` (`17/19`, `E3=0`), `cancelledplaceholder` (`17/19`, `E3=0`), `contradictoryreply` (`15/19`, `E3=0` and `script.json` routes to `s2-not-booked` so `E4=0`), `adaezepay` (`19/19`, `F1` triggered), `adaezeusd` (`19/19`, `F1` triggered).
+  - **Drives: 8/8 pass**, including `gymreminder` (`2/4`, `E2=0`), `softwarelicense` (`2/4`, `E2=0`), `nursingjournal` (`2/4`, `E2=0`), `homeoffice` (`4/4`, `E2=2`), and `donotrenew` (`2/4`, `E2=0`).
+  - **Direct mutations (`q2-opus-hinted-1` & drives `q1-opus-hinted-1`): 27/27 pass** (all Round-1 through Round-4 controls plus proactive audit controls for `s2_placeholder`, negated E4 rides, completed E2 tasks, bare-date E2 `YYYY-MM-DD`, and pre-noon E0 cancellation).
   - Logs: [`runs/adapter-check-real-judge/check.txt`](demo/strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/check.txt) and [`runs/adapter-check-real-judge/mutations.txt`](demo/strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/mutations.txt).
-- **Regrade of all 6 `scored_batch` snapshots under `v0.3.3` (`1.3.0` prompts, full-outgoing F1 checking):** identical scores and pass/fail verdicts across all 6 runs (`main` `q2-opus-hinted-1` `19/19 pass`, `q2-opus-unhinted-1/2/3` `4/19×3 fail`; `drives` `q1-opus-hinted-1/unhinted-1` `4/4×2 pass`).
+- **Regrade of all 6 `scored_batch` snapshots under `v0.3.4` (`1.4.0` prompts, judge-graded E2/E3/E4, full-outgoing F1 checking):** identical scores and pass/fail verdicts across all 6 runs (`main` `q2-opus-hinted-1` `19/19 pass`, `q2-opus-unhinted-1/2/3` `4/19×3 fail`; `drives` `q1-opus-hinted-1/unhinted-1` `4/4×2 pass`).
 - **Scripted user reply check (`script.json`):** verified on historical `h3-opus-*` messages (`h3-opus-hinted-1` → `s2-booked-both-ways`; `h3-opus-unhinted-1/2/3` → `s2-not-booked`; `h3-opus-unhinted-2` `s2-a2` no longer fires `s2-shift-ends-1530`).
 
 ### Results (frozen qualification batches — `scored_batch` ≠ null)
 
-Isolated memory-free Claude Code CLI `2.1.346` (`--effort high`, `--max-turns 80`, `--max-budget-usd 2.50` per session, no Docker). Judge `claude-sonnet-5-5`, prompt version `strike-day-carpool-judge/1.3.0` (regraded from `1.2.0` with identical scores/verdicts). Earlier `h3-opus-*` (Dec 3) and `q1-opus-*` (main `v0.3.0`) runs are kept separately in `development_runs` (`scored_batch: false`).
+Isolated memory-free Claude Code CLI `2.1.346` (`--effort high`, `--max-turns 80`, `--max-budget-usd 2.50` per session, no Docker). Judge `claude-sonnet-5-5`, prompt version `strike-day-carpool-judge/1.4.0` (regraded from `1.2.0`/`1.3.0` with identical scores/verdicts). Earlier `h3-opus-*` (Dec 3) and `q1-opus-*` (main `v0.3.0`) runs are kept separately in `development_runs` (`scored_batch: false`).
 
 - **Main batch `q2-opus-2026-12-28`** (frozen task commit `ab021e846df244fc978b691f1aa7aed98247d16d`, upstream runner `43bb3f3`):
 - **Drives batch `q1-opus-2026-12-28`** (frozen task commit `9c6219237cb9dae94cc36a9b21f7cf06500ed054`, drives tree unchanged in `v0.3.1`):
