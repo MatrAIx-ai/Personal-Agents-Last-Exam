@@ -4,38 +4,35 @@ Approved scope: [`proposals/environment/platewright.md`](../../proposals/environ
 
 ## Commands and results
 
-Every command below was run on 2026-12-29 (America/Los_Angeles) on Node.js 22.23.1 and 18.20.8 on the package at commit `6e56456` (upstream `main` `43bb3f3` merged into this branch), in the working tree on a 20-thread desktop and in a fresh clone on a 32-core development machine (the browser suites need an unloaded machine); after it only this file and the layout evidence changed (pair p14 measured later the same day; the page is unchanged). On the final commit `npm test`, `npm run app:verify -- --app apps/platewright` and `verify-submissions` against `43bb3f3` were run again on both Node versions and pass.
-
-**Run again after the functions added on review** (2026-12-30, package at commit `5d81df1`, Node.js 22.23.1 and 18.20.8, in the working tree and in a fresh clone): every command of the table below passes on both versions in both places with these figures: `npm test` 129 of 129 tests; `npm run test:deep` 4 of 4; `real-mcp.cjs` 214 of 214 checks; the Notes/Calendar walkthrough 38 of 38; `tests/web-browser.cjs` 142 of 142 and `tests/web-quality.cjs` 22 of 22 against the page of the first version (the page does not use the 31 new tools yet); `app:verify` passed; `select-apps` `{"full":false,"ids":["platewright"]}`; `verify-submissions` `platewright: PASS`; root `npm test` 22 of 22 stages; root `npm run test:web` 5 of 5; the LifePack example steps pass. Generated files are byte-identical on both versions. `dataset-query.cjs`, `capture-gui-evidence.cjs` and the Host's own browser suite were not run again; the figures in the table are those of 2026-12-29.
+Every command below was run on 2026-12-30 (America/Los_Angeles) on Node.js 22.23.1 and 18.20.8 on the package at commit `f6dfdc0` (the final page; upstream `main` `43bb3f3` merged into this branch): the non-browser commands in the working tree on a 20-thread desktop and all of them, browser suites and the capture included, in a fresh clone on a 32-core development machine (the browser suites need an unloaded machine). Later commits change only the capture script (`cae9518`: it waits for Archived recipes after archiving and opens a menu again when a read closed it; the capture of the table ran at that commit), the evidence frames and this file; on the final commit `npm test`, `npm run app:verify -- --app apps/platewright` and `verify-submissions` against `43bb3f3` were run again on both Node versions and pass. Tracked files changed by any command: 0; the generated files (`tools.json`, the schemas, `contribution.json`, the fixtures, the coverage report, `gui/src/app.js`) are byte-identical on both versions.
 
 | Command (repository root unless noted) | Node 22 | Node 18 |
 | --- | --- | --- |
-| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 47 of 47 tests pass | 47 of 47 |
-| `npm run test:deep` in `apps/platewright` (`tests/deep.test.cjs`, not run by the verifier) | 4 of 4 tests pass (full input tables, every reference record written back, fixtures rebuilt from their builder), about 30 s idle | 4 of 4, about 34 s |
-| `npm run test:all` in `apps/platewright` | both entries pass, 51 tests | 51 |
-| `npm run example` in `apps/platewright` | passes; prints the walkthrough state | passes |
-| `npm run contracts:check` in `apps/platewright` | generated contracts match | match |
-| `npm run fixtures:check` in `apps/platewright` | both fixtures pass; reference: 1649 records, 1,553,046 bytes on disk, 1,543,906 compact (the whole `env.load_seed` request about 1.55 MB of the 2 MiB less 64 KiB budget), history from 2025-01-01 | both pass, 1649 records |
-| `node apps/platewright/scripts/real-mcp.cjs` | 65 of 65 checks pass | 65 of 65 |
-| `node apps/platewright/scripts/notes-calendar-walkthrough.cjs` | 37 of 37 checks pass (Notes 1.0.0, Calendar 1.3.0); transcript identical to `evidence/notes-calendar-walkthrough.json` | 37 of 37; identical |
-| `npm run coverage:check` in `apps/platewright` | the committed coverage report matches the fixture | matches |
-| `npm run patterns:check` in `apps/platewright` | no generated regularity over the limits (21 problems on the reference seed before times and notes were varied) | same |
-| `npm run controller:check` in `apps/platewright` | `gui/src/app.js` matches `gui/src/controller.js` and the picture files in `gui/public/pictures/` | matches |
-| `node apps/platewright/scripts/dataset-query.cjs` | every counted record family read back over MCP; identical to `evidence/dataset-query.json` | identical |
-| `node apps/platewright/scripts/capture-gui-evidence.cjs` | 64 full-page frames in 8 sequences, every step confirmed; `sequences.md` identical to the committed one apart from the Node version | 64 frames; identical apart from the Node version |
-| `npm run test:web` in `apps/platewright` (`tests/web-smoke.cjs`, shared Web Host) | passes | passes |
-| `npm run test:web:browser` in `apps/platewright` (`tests/web-browser.cjs`, Chromium 141.0.7390.37 headless) | `tests/web-browser.cjs`: 142 of 142 checks pass (including 16 addresses at 1280 and 390 px, the broken-word check, and no console error or failed request on any of them); then `tests/web-quality.cjs`: 22 of 22 (the 11 findings of the click-through audit of 29 Dec 2026, each at 1280 px and at 390 px with touch; all 22 fail on `30db70b`) | 142 of 142; 22 of 22 |
-| `npm run app:verify -- --app apps/platewright` | passed, 45 checks (declarations, including `contribution/gui.json`, load) | passed, 45 checks |
+| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs) | 131 of 131 tests pass | 131 of 131 |
+| `npm run test:deep` in `apps/platewright` | 4 of 4 | 4 of 4 |
+| `npm run example` in `apps/platewright` | passes | passes |
+| `npm run contracts:check` in `apps/platewright` | generated contracts match (53 tools) | match |
+| `npm run fixtures:check` in `apps/platewright` | both fixtures pass; reference: 1649 records, 1,553,046 bytes on disk, 1,543,906 compact | pass |
+| `npm run mcp` (`scripts/real-mcp.cjs`) | 214 of 214 checks | 214 of 214 |
+| `npm run walkthrough` (Notes/Calendar) | 38 of 38 checks (Notes 1.0.0, Calendar 1.3.0) | 38 of 38 |
+| `npm run coverage:check`, `npm run patterns:check`, `npm run controller:check` | match; no regularity over the limits; `gui/src/app.js` matches `gui/src/parts/*.js` and the picture files | same |
+| `npm run test:web` in `apps/platewright` (`tests/web-smoke.cjs`; asserts all 53 tools are used by the page) | passes | passes |
+| `node tests/web-browser.cjs` | 144 of 144 checks | 144 of 144 |
+| `node tests/web-quality.cjs` (11 checks at 1280 and 390 px) | 22 of 22 | 22 of 22 |
+| `node tests/web-f2.cjs` (groups p1–p5, x, e at 1280 and 390 px) | 170 of 170 | 170 of 170 |
+| `node scripts/capture-gui-evidence.cjs` | 96 frames in 17 sequences, every write confirmed over MCP and after a reload (the committed frames) | 96 frames in 17 sequences; `sequences.md` the same as on Node 22 apart from the Node version and the recipe the home's Random opened (a fresh seed per press, as Mealie's) |
+| `python3 skills/env/skills/env-real-data/scripts/check_real_data.py --app apps/platewright` | PASS | PASS |
+| `npm run app:verify -- --app apps/platewright` | passed, 54 checks | passed, 54 checks |
 | `node runtime/ci/select-apps.cjs . 43bb3f3` | `{"full":false,"ids":["platewright"]}` | same |
 | `node runtime/ci/verify-submissions.cjs . <out> 43bb3f3` | `platewright: PASS` | `platewright: PASS` |
-| `npm run contracts:check` | shared schemas and derived contribution fields match | match |
-| `npm test` | 22 of 22 stages pass | 22 of 22 |
-| `npm run test:web` (repository Host tests) | 5 of 5 pass | 5 of 5 |
-| `npm run test:web:browser` (the Host's own browser suite, which the App workflow runs; it covers the seven reference Apps) | 7 of 7 Apps pass (106 GUI checks) | 7 of 7 |
+| `npm run contracts:check` | match | match |
+| `npm test` | 22 of 22 stages | 22 of 22 |
+| `npm run test:web` | 5 of 5 | 5 of 5 |
+| LifePack example (`offer-start-date`: pinned sources, manifest check, 44 tests, Harbor build, local run of 7 cases) | every step passes as before | same |
 
-The browser test uses the repository's pinned Playwright 1.56.1 (`npm ci` at the repository root; `node_modules` is not committed) with its Chromium build. Every evidence frame (full page, 1280 px and 390 px, every view, with records selected and forms open), every side-by-side composite and every picture of the layout measurement, on both sides, was inspected by eye. The layout measurement used Python Playwright 1.59.0 with Chromium 147.0.7727.15 ([evidence/layout/README.md](evidence/layout/README.md)).
+The `resources` capability that image upload added to `app.json` changes no step of the LifePack example or of `verify-submissions`: both report as before. The browser suites and the capture use the repository's pinned Playwright 1.56.1 with its Chromium; the layout measurement Python Playwright 1.59.0 ([evidence/layout/README.md](evidence/layout/README.md)). Every evidence frame, side-by-side image and layout picture was looked at.
 
-Not run: the verifier against a newer `main` than `43bb3f3` (maintainers should re-run `npm run app:verify` on the current base before merging); messaging checks (no messaging is in scope); a model-agent or user-simulator session against the web interface; a timing run on a 2-vCPU machine.
+Not run: the verifier against a newer `main` than `43bb3f3`; the repository's own Host browser suite (`npm run test:web:browser` at the root, which covers the seven reference Apps and is unchanged by this package); messaging checks (none in scope); a model-agent session against the web interface.
 
 ## Workflow-to-test mapping
 

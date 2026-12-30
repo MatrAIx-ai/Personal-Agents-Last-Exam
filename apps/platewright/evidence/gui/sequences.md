@@ -1,6 +1,6 @@
 # Platewright GUI workflow sequences
 
-Captured by `node scripts/capture-gui-evidence.cjs` (Chromium 141.0.7390.37, shared Web Host `runtime/web/server.cjs` on Node v22.23.1, Platewright 1.0.0 at App code commit `3cdc80c3cb89 (with uncommitted changes)`; viewports 1280x800 and 390x844; run: evidence (sandbox) and evidence-restricted (scenario), fresh state from fixtures/reference.json; account platewright-nora (person-nora, Nora Arden, synthetic)). Every frame is a full-page screenshot of the real page after the action (the viewport is made as tall as the page or the open form; the Frame column gives the viewport and the captured size), checked for record IDs, ISO dates, vocabulary keys and missing values before it was taken. “MCP” is an independent Agent connection to the same run. The index is [../README.md](../README.md).
+Captured by `node scripts/capture-gui-evidence.cjs` (Chromium 141.0.7390.37, shared Web Host `runtime/web/server.cjs` on Node v22.23.1, Platewright 1.0.0 at App code commit `f6dfdc062b27`; viewports 1280x800 and 390x844; run: evidence (sandbox) and evidence-restricted (scenario), fresh state from fixtures/reference.json; account platewright-nora (person-nora, Nora Arden, synthetic)). Every frame is a full-page screenshot of the real page after the action (the viewport is made as tall as the page or the open form; the Frame column gives the viewport and the captured size), checked for record IDs, ISO dates, vocabulary keys and missing values before it was taken. “MCP” is an independent Agent connection to the same run. The index is [../README.md](../README.md).
 
 ## w4: Weekly meal plan: plan, change, invalid, stale, clear, cook
 
@@ -142,7 +142,7 @@ Workflow Review 12-30 (B: ratings, favourites, Random, sort). Same steps asserte
 | 1 | [r1-01-sort-menu.jpg](r1-01-sort-menu.jpg) (viewport 1280x800, captured 1280x6000) | Recipes, the sort button (“Created”). | Mealie's sort menu: the direction (Sort Ascending), then Alphabetical, Created, Last Made, Rating, Total Time, Updated, Random. | Sort Ascending, Alphabetical, Created, Last Made, Rating, Total Time, Updated, Random |
 | 2 | [r1-02-rated.jpg](r1-02-rated.jpg) (viewport 1280x800, captured 1280x6000) | Sort: Alphabetical; on 20-Minute Chicken Creole's card the heart, then the fourth star. | The cards in name order (the address keeps it); the heart filled and four stars, saved at once with recipes.rate. | MCP: favourite true, your rating 4; address /recipes?order=name&dir=asc |
 | 3 | [r1-03-favourites.jpg](r1-03-favourites.jpg) (viewport 1280x800, captured 1280x1003) | Favorite Recipes under the account holder in the drawer (#/recipes?favourites=1). | Mealie's favourites page: the home's grid holding only Nora's favourites, the new one among them. | 4 cards; MCP 4 favourites |
-| 4 | [r1-04-random.jpg](r1-04-random.jpg) (viewport 1280x800, captured 1280x2488) | Recipes, “Random” beside the title. | One recipe picked by recipes.random among those the search and filters allow, opened on its page. | Opened Greek Salad |
+| 4 | [r1-04-random.jpg](r1-04-random.jpg) (viewport 1280x800, captured 1280x2424) | Recipes, “Random” beside the title. | One recipe picked by recipes.random among those the search and filters allow, opened on its page. | Opened Asian-Style Steamed Salmon |
 
 Persisted state and versions:
 
@@ -150,7 +150,7 @@ Persisted state and versions:
 - Heart and four stars on 20-Minute Chicken Creole: `platewright.recipes.get` `{"id":"rec-20-minute-chicken-creole"}` → `{"id":"rec-20-minute-chicken-creole","favourite":true,"my_rating":4,"rating":4}` at App version `{"epoch":1,"revision":26}`
 - After a page reload: the name order and the rating: `browser reload` → `true`
 - Favorite Recipes: `platewright.recipes.search` `{"favourites_of":"person-nora","limit":100}` → `["rec-20-minute-chicken-creole","rec-banana-bread","rec-curried-squash-stew","rec-masoor-dal-red-lentils-onion"]` at App version `{"epoch":1,"revision":26}`
-- The recipe Random opened: `platewright.recipes.get` `{"id":"rec-greek-salad"}` → `{"id":"rec-greek-salad","title":"Greek Salad","state":"active"}` at App version `{"epoch":1,"revision":26}`
+- The recipe Random opened: `platewright.recipes.get` `{"id":"rec-asian-style-steamed-salmon"}` → `{"id":"rec-asian-style-steamed-salmon","title":"Asian-Style Steamed Salmon","state":"active"}` at App version `{"epoch":1,"revision":26}`
 
 ## r2: Recipe page: rating, comments, I Made This and the recipe timeline
 
