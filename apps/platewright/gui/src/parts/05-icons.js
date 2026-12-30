@@ -77,6 +77,8 @@ const ICONS={
  'arrow-right':'M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z',
  'arrow-up':'M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z',
  'minus':'M19,13H5V11H19V13Z',
+ 'note-text-outline':'M15 3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V9L15 3M19 19H5V5H14V10H19M17 14H7V12H17M14 17H7V15H14',
+ 'pencil':'M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z',
 };
 // An icon as an inline SVG drawn with the DOM (no markup parsed): decorative (aria-hidden) unless it is given a
 // label, then an image with that name. Unknown names throw, so a misspelt icon fails the first time it is drawn.

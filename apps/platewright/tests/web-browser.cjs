@@ -549,16 +549,16 @@ async function main() {
     const cols = await page.locator('.pw-rcols > section').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.left), Math.round(r.width)]; }));
     check('A recipe opens on the full width, ingredients beside the numbered steps, with its time and servings row',
       await page.locator('#records').evaluate(e => getComputedStyle(e.closest('.collection')).display === 'none') && cols.length === 2 && cols[0][0] === cols[1][0] && cols[1][1] > cols[0][1] && (await box(page.locator('.pw-recipe .pw-thumb.hero'))).w >= 380 &&
-      await page.locator('.pw-stepcards li').first().innerText().then(t => t.startsWith('Step: 1')) && (await page.locator('.pw-rfacts').innerText()).includes('Total time') && (await page.locator('.pw-rfacts').innerText()).includes('Revision'), cols);
+      await page.locator('.pw-stepcards li').first().innerText().then(t => t.startsWith('Step: 1')) && (await page.locator('.pw-rp-facts').innerText()).includes('Total time') && (await page.locator('.pw-rp-facts').innerText()).includes('Yield') &&
+      (await page.locator('.pw-recipe').innerText()).includes('Revision 2'), cols);
     // Mealie's recipe page: no back control and no eyebrow; round icon buttons under the picture, names as tooltips.
     const icons = await page.locator('.pw-recipe .pw-iconbar button').evaluateAll(bs => bs.map(b => [b.getAttribute('aria-label'), b.title, Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height), Math.round(b.getBoundingClientRect().top)]));
     check('The recipe page has round icon buttons in one row under the picture, each named by its tooltip, and no back pill or eyebrow',
       icons.length === 4 && icons.every(([l, t, w, h]) => l && l === t && w === h && w === 40) && new Set(icons.map(x => x[4])).size === 1 && await page.locator('.pw-recipe .pw-back, .pw-recipe .kicker').count() === 0, icons);
-    await page.waitForFunction(() => !/…/.test(document.querySelector('.pw-lastmade')?.innerText || '…'), null, WAIT);
     const lm = page.locator('.pw-lastmade');
-    check('Last Made comes from the history, its + disabled with the reason when the recipe is not on today\'s plan',
-      /Last Made/.test(await lm.innerText()) && await lm.locator('button').isDisabled() && /today’s plan/.test(await lm.locator('button').getAttribute('title')), await lm.innerText());
-    await page.click('.pw-iconbar button[aria-label="Archive"]');
+    check('Last Made is the recipe\'s last_made (MCP), its + is I Made This',
+      /Last Made\s*19 Mar 2026/.test(await lm.innerText()) && (await mcp.call(P + 'recipes.get', {id: 'rec-green-curry'})).recipe.last_made.startsWith('2026-03-19') && !(await lm.locator('button').isDisabled()) && await lm.locator('button').getAttribute('aria-label') === 'I made this', await lm.innerText());
+    await page.click('.pw-rp-menu > button'); await page.click('.pw-rp-menu [role=menuitem]:has-text("Archive")');
     const arch = dialog(P + 'recipes.update'); await arch.waitFor(WAIT);
     check('The archive confirmation names the recipe', (await arch.locator('h2').innerText()) === 'Archive Sweet potato green curry?');
     await arch.locator('button:has-text("Cancel")').click(); await closed(P + 'recipes.update');
@@ -567,7 +567,7 @@ async function main() {
     const edit = dialog(P + 'recipes.update'); await edit.waitFor(WAIT);
     check('The editor opens in place under the recipe\'s header, Close and Save in a row under it, at the address ?edit=true', await edit.evaluate(e => e.tagName === 'SECTION') &&
       await edit.locator('.pw-rhead h2').innerText() === 'Sweet potato green curry' && await edit.locator('.pw-rhead .pw-editbar .form-actions button[type=submit]').count() === 1 &&
-      JSON.stringify(await edit.locator('.pw-editbar button').allInnerTexts()) === JSON.stringify(['Close', 'Save changes']) && page.url().endsWith('#/recipes/rec-green-curry?edit=true'), page.url());
+      JSON.stringify(await edit.locator('.pw-editbar button').allInnerTexts()) === JSON.stringify(['Archive', 'JSON', 'Close', 'Save changes']) && page.url().endsWith('#/recipes/rec-green-curry?edit=true'), page.url());
     // Each step is its own card with a handle, a delete button and a menu; the method and the tags are pickers.
     const stepTexts = () => edit.locator('.pw-stepedit textarea').evaluateAll(t => t.map(x => x.value));
     const steps0 = await stepTexts();
@@ -594,7 +594,7 @@ async function main() {
     const verdicts = await page.textContent('.pw-recipe .pw-verdicts');
     check('The check for the table names the ingredient a finding is about', verdicts.includes('Green curry paste') && !verdicts.includes('green-curry-paste'), verdicts);
     await readable('Recipe with the check for the table');
-    await page.click('.pw-iconbar button[aria-label="Swap ingredients"]');
+    await page.click('.pw-rp-menu > button'); await page.click('.pw-rp-menu [role=menuitem]:has-text("Swap ingredients")');
     const swap = dialog(P + 'recipes.variant.create'); await swap.waitFor(WAIT);
     await swap.locator('fieldset[aria-label="Swap for Fish sauce"] input[value="rule-fish-sauce-tamari"]').check();
     await swap.locator('button:has-text("Preview")').click();
@@ -648,14 +648,15 @@ async function main() {
     // Mark today's dinner cooked, taking from the pantry: what was short is a note, not an error.
     await page.click('button:has-text("This week")'); await idle();
     // ---- area: recipe-page ----
-    // Last Made on a recipe that is on today's plan: its + opens the cook dialog for that meal (cancelled here).
+    // Last Made on a recipe that is on today's plan: its + opens I Made This, which offers the cook dialog for that meal (cancelled here).
     await nav('Recipes'); await page.goto(host.url + '/#/recipes/rec-chicken-noodle-soup'); await page.waitForSelector('.pw-recipe .pw-lastmade', WAIT); await idle();
-    await page.waitForFunction(() => !/…/.test(document.querySelector('.pw-lastmade')?.innerText || '…'), null, WAIT);
     const lmPlus = page.locator('.pw-lastmade button');
-    check('Last Made shows when the recipe was last cooked; its + is enabled when the recipe is on today\'s plan', !(await lmPlus.isDisabled()) && /\d{4}|Today/.test(await page.locator('.pw-lastmade').innerText()), await page.locator('.pw-lastmade').innerText());
+    check('Last Made shows when the recipe was last made; its + is enabled', !(await lmPlus.isDisabled()) && /\d{4}|Today|Never/.test(await page.locator('.pw-lastmade').innerText()), await page.locator('.pw-lastmade').innerText());
     await lmPlus.click();
+    const madeFromRecipe = dialog(P + 'recipes.made'); await madeFromRecipe.waitFor(WAIT);
+    await madeFromRecipe.locator('button:has-text("Mark today’s dinner cooked instead")').click();
     const markFromRecipe = dialog(P + 'plan.slot.mark'); await markFromRecipe.waitFor(WAIT);
-    check('Last Made\'s + opens the cook dialog for today\'s meal', (await markFromRecipe.locator('aside.pw-overview').innerText()).includes('Chicken noodle soup') && await page.locator('dialog[open]').count() === 1);
+    check('Last Made\'s + offers the cook dialog for today\'s meal in place of I Made This', (await markFromRecipe.locator('aside.pw-overview').innerText()).includes('Chicken noodle soup') && await page.locator('dialog[open]').count() === 1);
     await markFromRecipe.locator('button:has-text("Cancel")').click(); await closed(P + 'plan.slot.mark');
     await nav('Meal Planner');
     await page.click('[data-slot-id="2026-11-08:dinner"]'); await idle();

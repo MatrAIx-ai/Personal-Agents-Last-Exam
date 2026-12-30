@@ -81,10 +81,11 @@ const CHECKS = {
   },
   async 'F4 a double click or double tap on an opener opens one dialog'(s) {
     const res = {};
-    for (const [name, where, sel] of [['Plan this', '#/recipes/rec-shakshuka', 'button[aria-label="Plan this"]'], ['Swap ingredients', '#/recipes/rec-shakshuka', 'button[aria-label="Swap ingredients"]'],
+    // Plan this and Swap ingredients are items of the recipe's menu (Mealie's kebab): the menu is opened first.
+    for (const [name, where, sel, menu] of [['Plan this', '#/recipes/rec-shakshuka', '.pw-rp-menu [role=menuitem]:has-text("Plan this")', '.pw-rp-menu > button'], ['Swap ingredients', '#/recipes/rec-shakshuka', '.pw-rp-menu [role=menuitem]:has-text("Swap ingredients")', '.pw-rp-menu > button'],
       ['Add Filter', '#/recipes', 'button:has-text("Add Filter")'], ['Day +', '#/mealplan', '.pw-day.today .pw-add'],
       ['Change meal', '#/mealplan?week=2026-11-09&meal=2026-11-14%3Adinner', 'dialog.pw-sheet button:has-text("Change meal")']]) {
-      await s.go(where); const loc = s.page.locator(sel).first(); await loc.scrollIntoViewIfNeeded();
+      await s.go(where); if (menu) await s.press(s.page.locator(menu)); const loc = s.page.locator(sel).first(); await loc.scrollIntoViewIfNeeded();
       await s.twice(loc); await sleep(3500);
       res[name] = await s.page.evaluate(() => document.querySelectorAll('dialog[open]:not(.pw-sheet)').length);
       await s.page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
