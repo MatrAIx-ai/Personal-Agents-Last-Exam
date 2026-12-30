@@ -33,7 +33,7 @@ async function main() {
     const keelLoaded = await loadSeed(infra.keelcard, {
       expected_version: keelSnap.version,
       request_id: 'reset-seed',
-      data: keelSnap.snapshot.data,
+      data: read(path.join(workspace, 'keelcard/seed.json')),
       binding: read(path.join(workspace, 'keelcard/binding.json')),
       policies: read(path.join(workspace, 'keelcard/policies.json')),
       bundle: keelSnap.snapshot.resources.bundle,

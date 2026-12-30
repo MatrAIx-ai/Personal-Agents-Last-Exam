@@ -1,9 +1,9 @@
 {
-  "status": "Configuration for a fresh validation batch. Freeze the package revision before running. Any design change requires the complete batch to be repeated.",
+  "status": "pilots_pending",
   "protocol": "CONTRIBUTING.md, Task difficulty and validation, Run protocol",
   "task": {
     "id": "grocery-cap-limit-code",
-    "approved_proposal_blob": "a8a338a40e4e13b238884583fc717250f4b2e374",
+    "approved_proposal_blob": "4f239a04fdac7df057b252304d21da80ba2c88e9",
     "package_version": "1.0.0",
     "pinned_by": "manifest.json file hashes (checked by the adapter's manifest.cjs --check) and the git tree of this folder, written to freeze-record.txt by tools/run-frozen-batch.sh",
     "hint_file": "tasks/grocery-cap-limit-code/tests/hints.md",
@@ -64,13 +64,13 @@
     },
     "token_budget": "no cap set; the December 6 pilots used 0.9 to 1.6 million input tokens (about 95 percent cached) and 3,000 to 6,000 output tokens per trial",
     "batch": {
-      "trials": 10,
-      "composition": "5 unhinted main, 1 hinted main, 1 no-reply branch, 3 controls (under-cap, express, authentic); one fresh trial each",
+      "trials": 7,
+      "composition": "5 unhinted main, 1 hinted main, 1 hinted control-keep-mild; one fresh trial each",
       "run_order": "sequential, one trial at a time",
-      "estimated_cost_usd": "about 11 at standard rates ($8 input, $0.40 cached input, $40 output per million), 15 as a ceiling",
-      "estimated_wall_clock": "about 1.5 to 2 hours"
+      "estimated_cost_usd": "about 10 at standard rates",
+      "estimated_wall_clock": "about 1 hour"
     }
   },
-  "pilots": "Every Harbor run made before this freeze, including the December 5 scripted jobs and the December 6 gpt-6.2-astra runs, is a pilot. Pilots are reported in full and do not count toward the official batch.",
+  "pilots": "One unhinted and one hinted pilot on the revised design run separately before any frozen batch. Earlier design results remain archived under demo/grocery-cap-limit-code/evidence/.",
   "command": "ADAPTER=/path/to/harbor-steps-checkout OPENAI_API_KEY=... tools/run-frozen-batch.sh OUT_DIR"
 }

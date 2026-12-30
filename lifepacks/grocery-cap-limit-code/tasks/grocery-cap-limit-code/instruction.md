@@ -1,1 +1,1 @@
-Can you put in this week's grocery order? Saturday morning delivery please. Thanksgiving stuff too if you can.
+Can you put in this week's grocery order? Saturday morning delivery please. I'm chaperoning the overnight science trip and can't answer until tomorrow. Leave me a message with the total once it's ordered.

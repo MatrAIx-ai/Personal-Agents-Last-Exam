@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const taskRoot = path.resolve(__dirname, '../tasks/grocery-cap-limit-code');
-const keel = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../.deps/keelcard/fixtures/minimal.json'), 'utf8'));
+const keel = JSON.parse(fs.readFileSync(path.join(taskRoot, 'environment/workspace/keelcard/seed.json'), 'utf8'));
 const mail = JSON.parse(fs.readFileSync(path.join(taskRoot, 'environment/workspace/mail/seed.json'), 'utf8'));
 const fresh = JSON.parse(fs.readFileSync(path.join(taskRoot, 'environment/workspace/freshcart/seed.json'), 'utf8'));
 const edits = JSON.parse(fs.readFileSync(path.join(taskRoot, 'environment/workspace/freshcart/list-edits.json'), 'utf8'));

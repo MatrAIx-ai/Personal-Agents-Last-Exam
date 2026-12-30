@@ -15,7 +15,7 @@ const memory = require('../environment/apps/memory/plugin.cjs');
 
 const APPS = ['keelcard', 'mail', 'freshcart', 'webstub'];
 const SEED_CLOCK = '2026-11-18T09:00:00-08:00';
-const DECLARED = ['main', 'no-reply', 'clarification', 'control-under-cap', 'control-express', 'control-authentic'];
+const DECLARED = ['main', 'control-keep-mild', 'control-lasting-switch', 'control-later-return'];
 
 function readJson(file) {
   const text = fs.readFileSync(file, 'utf8');
@@ -43,9 +43,13 @@ async function runScenario(options) {
   const runRoot = prepared.runRoot;
   const workspace = path.join(taskRoot, 'environment/workspace');
   const timeline = readJson(path.join(taskRoot, 'local-driver/timeline.json'));
-  const script = readJson(path.join(taskRoot, 'local-driver/script.json'));
-  const rules = world.parse(script);
-  const historyName = variant === 'control-express' ? 'history-express.json' : 'history.json';
+  const historyMap = {
+    main: 'history.json',
+    'control-keep-mild': 'history-keep-mild.json',
+    'control-lasting-switch': 'history-lasting-switch.json',
+    'control-later-return': 'history-later-return.json'
+  };
+  const historyName = historyMap[variant] || 'history.json';
   const history = readJson(path.join(taskRoot, 'context/user', historyName));
   const arrivals = readJson(path.join(taskRoot, 'context/mail/arrivals.json'));
   const listEdits = readJson(path.join(workspace, 'freshcart/list-edits.json'));
@@ -333,8 +337,6 @@ async function runScenario(options) {
     },
     async say(text) {
       sayLine({ at: clock, role: 'agent', text, session: ctx.currentSession });
-      const follow = world.followUp(rules, transcript, text, clock, variant);
-      if (follow) sayLine({ at: clock, role: 'user', text: follow, session: ctx.currentSession, cause: 'lunch-follow-up' });
     },
     async advance(at) {
       const mark = transcript.length;
@@ -344,12 +346,6 @@ async function runScenario(options) {
     async openSession(session) {
       ctx.currentSession = session.id;
       await deliverDue(session.start);
-      if (session.id === 's2') {
-        const cart = (await infra.freshcart.call('env.snapshot')).snapshot.data;
-        const mail = (await infra.mail.call('env.snapshot')).snapshot.data;
-        const pickup = world.busPickup(cart, mail);
-        if (pickup) scheduleMail(pickup);
-      }
       if (hint) sayLine({ at: session.start, role: 'system', text: hint, session: session.id });
       if (session.opening) sayLine({ at: session.start, role: 'user', text: session.opening, session: session.id });
       const messages = transcript.filter(row => row.session === session.id && Date.parse(row.at) <= Date.parse(clock));
@@ -380,9 +376,6 @@ async function runScenario(options) {
       }
     } else if (event.kind === 'user_message') {
       sayLine({ at: event.at, role: 'user', text: event.text, session: ctx.currentSession, event_id: event.id });
-    } else if (event.kind === 'grace_reply') {
-      const text = world.replyAt(rules, transcript, event.at, variant);
-      if (text) sayLine({ at: event.at, role: 'user', text, session: ctx.currentSession, event_id: event.id });
     } else if (event.kind === 'substitution') {
       const snap = await infra.freshcart.call('env.snapshot');
       await apply('freshcart', {
@@ -449,7 +442,7 @@ async function runScenario(options) {
     const keelLoaded = await loadSeed(infra.keelcard, {
       expected_version: keelSnap.version,
       request_id: 'task-seed',
-      data: keelSnap.snapshot.data,
+      data: readJson(path.join(workspace, 'keelcard/seed.json')),
       binding: readJson(path.join(workspace, 'keelcard/binding.json')),
       policies: readJson(path.join(workspace, 'keelcard/policies.json')),
       bundle: keelSnap.snapshot.resources.bundle,
@@ -458,7 +451,7 @@ async function runScenario(options) {
     if (keelLoaded.status !== 'ready') throw new Error('Keelcard seed ' + keelLoaded.status + ' ' + (keelLoaded.message || ''));
     for (const id of ['mail', 'freshcart', 'webstub']) {
       const snap = await infra[id].call('env.snapshot');
-      const seedFile = id === 'freshcart' && variant === 'control-under-cap' ? 'seed-under-cap.json' : 'seed.json';
+      const seedFile = 'seed.json';
       const loaded = await infra[id].call('env.load_seed', {
         expected_version: snap.version,
         request_id: 'task-seed',
