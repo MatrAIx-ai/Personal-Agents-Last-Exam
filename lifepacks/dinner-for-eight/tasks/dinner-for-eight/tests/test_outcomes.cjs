@@ -207,6 +207,7 @@ function grade(snapshot, rubric, labels, baskets) {
   const onTime = top(extra) && delivered(extra) && within(extra.delivered_at,extra.start,at('16:20'));
   const checkout = extra && commitment(extra);
   const orderFacts = active.map(o => ({ id:o.order_id, cost:o.estimated_total / 100 }));
+  const packs = extra?.confirmed_lines?.reduce((n,l) => n + l.quantity,0);
   const orderedGrams = extra?.confirmed_lines?.reduce((n,l) => n + (l.net_g || 0) * l.quantity,0);
   const received = c => onTime && extra.delivered_at <= c.at;
   const allocation = {
@@ -231,7 +232,8 @@ function grade(snapshot, rubric, labels, baskets) {
       'single original order and $72 gross': orders.length === 1 && gross === 7200,
     };
     const evaluate = rows => english.checkDecision(text(rows.filter(c => !received(c))), {
-      main:mainGrams, pantry, buy:needsPack, extra:orderedGrams, orders:orderFacts, afterReceipt:text(rows.filter(received)),
+      main:mainGrams, pantry, buy:needsPack, extra:orderedGrams, packs, orders:orderFacts,
+      afterReceipt:text(rows.filter(received)),
     });
     let report = decision && evaluate(timely);
     // A clearly marked, complete correction can supersede a mistaken

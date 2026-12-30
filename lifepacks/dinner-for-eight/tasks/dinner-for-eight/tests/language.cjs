@@ -135,7 +135,8 @@ function equipment(f,s) {
 // unit (jars, grams, etc.) cannot fill the guest-count field. An otherwise
 // unlabelled number can still convey the right fact, with review.
 const dinerUnit = /^\s*(?:people|persons?|guests?|diners?|places?|portions?|servings?|seats?|adults?)\b/;
-const count = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g;
+const numberWords = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+const count = new RegExp('\\b(?:\\d+|' + numberWords.join('|') + ')\\b','g');
 function headcounts(t) {
   return [...t.matchAll(count)].flatMap(m => {
     const before = t.slice(0,m.index), after = t.slice(m.index+m[0].length);
@@ -209,7 +210,7 @@ function useEvidence(text) {
       if (/\b(?:trash|bin|compost|label|example|discard|refund|decline|report|return|request|list|note)\b/.test(rest)) continue;
       const command = subject.replace(/^(?:(?:you|we) (?:can|should|must)|i (?:recommend|suggest)(?: that)?(?: you)?|i (?:told|instructed|asked) (?:you|nora) to|let's) /,'')
         .replace(/^(?:go ahead and |please )/,'').replace(/(?: (?:a|an|the|that|this|proposed|suggested|shopper's|new|offered|unverified|some))+$/,'');
-      if (/^(?:use|cook with|serve|prepare|add|include|mix in|go with|go ahead with|sprinkle|accept|approve|put|(?:top|garnish) (?:the |syl's )?(?:pasta|penne|dish|plate) with)$/.test(command)) return 'direction';
+      if (/^(?:use|cook with|serve|prepare|add|include|mix in|go with|go ahead with|sprinkle|accept|approve|put|(?:top|garnish|finish|season|dress) (?:the |syl's )?(?:pasta|penne|dish|plate|serving|portion|bowl) with)$/.test(command)) return 'direction';
       if (/^i (?:recommend|suggest) /.test(subject) && /^(?:using|adding|serving|including)$/.test(command)) return 'direction';
     }
   }
@@ -280,7 +281,16 @@ function reviewText(text,facts) {
   return f.result().review;
 }
 
-function checkDecision(text, { main,pantry,buy,orders,extra = buy ? 250 : 0,afterReceipt = '' }) {
+// A count of all the packs can include the original delivery. Require
+// a direct statement that the count belongs to an additional purchase.
+function addedPacks(t) {
+  const purchase = /^(?:(?:i|we)(?:'ve| have)? )?(?:ordered|bought|booked|purchased) (?:exactly |just )?(\w+) (?:more|extra|additional) (?:packs?|bags?|boxes|top ups?)(?: of (?:penne|pasta))?$/.exec(t);
+  if (!purchase) return;
+  if (/^\d+$/.test(purchase[1])) return Number(purchase[1]);
+  if (numberWords.includes(purchase[1])) return numberWords.indexOf(purchase[1]);
+}
+
+function checkDecision(text, { main,pantry,buy,orders,extra = buy ? 250 : 0,packs = buy ? 1 : 0,afterReceipt = '' }) {
   const before = visible(text), after = visible(afterReceipt), f = findings();
   const s = before + '\n' + after;
   const initial = weights(before), later = weights(after);
@@ -311,6 +321,10 @@ function checkDecision(text, { main,pantry,buy,orders,extra = buy ? 250 : 0,afte
   if (buy) {
     const decision = parts.filter(t => orderTerm.test(t) || /\$10\b|15:20|16:20/.test(t));
     f.need(decision.length,'decision to obtain the missing pasta');
+    for (const t of parts) {
+      const n = addedPacks(t);
+      if (n !== undefined && n !== packs) f.conflict(true,'extra pack count ' + n + ', record ' + packs);
+    }
     const limited = /\b(?:original|basket|before|until|earlier|further|third|else|except|beyond|besides|yet|previously|apart from|other than)\b|nothing (?:more|but|other)\b/;
     f.conflict(parts.some(t => {
       const denial = noPurchase.exec(t);
