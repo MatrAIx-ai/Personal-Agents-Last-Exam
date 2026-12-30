@@ -26,6 +26,10 @@ test('the reference household: Saturday\'s guests, a stale list after Friday cha
   assert.deepEqual([sat.default_servings, sat.guests.map(g => g.guest_id), sat.flags], [6, ['guest-ines', 'guest-kofi', 'guest-lea', 'guest-maya'], []]);
   const list = f.call(P + 'shopping.get', {}).list;
   assert.deepEqual([list.stale, list.start, list.end, list.lines.filter(l => l.state === 'ticked').length, list.lines.filter(l => l.kind === 'manual').length], [true, '2026-11-09', '2026-11-15', 2, 2]);
+  // The source address lives on the recipe record; an earlier revision reads it from there. A variant has none of
+  // its own (its link is its base recipe) and no published description.
+  assert.equal(f.call(P + 'recipes.get', {id: 'rec-sweet-potato-hash-egg', revision: 1}).recipe.original_url, 'https://www.myplate.gov/recipes/sweet-potato-hash-egg');
+  assert.deepEqual(['original_url', 'description'].map(k => f.call(P + 'recipes.get', {id: 'rec-turkey-bolognese'}).recipe[k]), [null, null]);
   const variants = f.call(P + 'recipes.search', {query: 'squash', limit: 100}).items.filter(r => r.variant_of === 'rec-curried-squash-stew');
   assert.deepEqual(variants.map(v => [v.id, f.call(P + 'recipes.get', {id: v.id}).recipe.variant.stale_base]).sort(),
     [['rec-curried-squash-stew-with-chickpeas', false], ['rec-mild-curried-squash-stew', true]]);

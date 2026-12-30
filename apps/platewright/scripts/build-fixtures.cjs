@@ -401,6 +401,16 @@ function reference() {
     if (x.actor === 'agent') { x.actor = 'seed'; x.request_id = null; }
     Object.values(x).forEach(mark);
   })(data);
+  // A recipe's source address belongs to the recipe record (as Mealie's original URL does), not to each saved
+  // revision: the revisions keep the content the household edits, and the address is read from the record.
+  for (const r of data.recipes) for (const row of r.revisions) delete row.content.original_url;
+  // A variant is the household's own recipe: its link to the published one is variant.base_recipe_id, so it keeps
+  // neither the source address nor the published description (which would describe the dish before the swaps).
+  for (const r of data.recipes) if (r.variant) {
+    r.original_url = null;
+    r.description = null;
+    for (const row of r.revisions) row.content.description = null;
+  }
   plugin.validateSeed(ctx(LOADED), data);
   return data;
 }

@@ -108,9 +108,9 @@ The recipes (title, servings, ingredient lines, steps, description, yield, sourc
 | `fixtures/minimal.json` | 56,047 | `818efa760067aecf4c554b900273c33a4a2d087e2bb277cd544b238f6ead097e` |
 | `fixtures/policies-fence.json` | 3,078 | `d3c7231db974eaed2d014a168932c40d91124223ba6f282d3c6ec4ffe0961d6c` |
 | `fixtures/policies.json` | 2,859 | `6c5064febfa7f986777b81e5870a461f81869d265c7ea28b46cc3e88be7ec951` |
-| `fixtures/reference.json` | 1,567,012 | `1a0c0f0d5c2ef2fd64afc8726b8fa9e7826fd8a024d9f09551f521219a5a2881` |
+| `fixtures/reference.json` | 1,552,977 | `60deaf6caa346f509bc843bd7823c953acab92c0ba47804f54b7cb5c4dfd7c82` |
 | `scripts/history.cjs` | 28,344 | `571e767c91b153c2f286d71d60d9d867beb16ec4038bb6901892df7ffe8a1c66` |
-| `scripts/build-fixtures.cjs` | 39,706 | `f2cd20c2a1b6a95648b0668fc607c28284638456924f65fb2c327e85dc7ac57f` |
+| `scripts/build-fixtures.cjs` | 40,421 | `5cfab90aa402c92b1f370676d7fdedcb3d632a4e32014e3f8cca44d7911179fb` |
 | `scripts/fixture-data.cjs` | 41,762 | `d5b62b7bc73257b133abfdb02a273398215ca6c7c0a62c7d87d3b734e1b781a0` |
 | `scripts/real-data/recipes.json` | 417,454 | `f5f335ac1020dd493f22d530ec494bf2bb04e0ec589b74e6dd46716893cf8f34` |
 | `scripts/real-data/ingredients.json` | 369,510 | `8afff523dfb67fcf291350f426203f34b642362a464a7303bc81f58295c26d5b` |
