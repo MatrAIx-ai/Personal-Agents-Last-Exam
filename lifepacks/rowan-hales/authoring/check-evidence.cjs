@@ -14,10 +14,7 @@ const json = (name) => JSON.parse(read(name));
 const sha = (name) => createHash('sha256').update(fs.readFileSync(name)).digest('hex');
 const index = json(path.join(evidence, 'manifest.json'));
 const plan = json(path.join(evidence, 'freeze.json'));
-const retry = json(path.join(evidence, index.setup_failure));
-const names = plan.runs.map((run) => run.name === retry.planned ? retry.replacement : run.name);
-assert.equal(plan.runs.find((run) => run.name === retry.planned).hinted, false);
-assert.equal(new Set(names).size, plan.runs.length);
+const names = plan.runs.map((run) => run.name);
 const previous = json(path.join(evidence, 'previous/manifest.json'));
 const frozen = path.join(evidence, 'package-states/implementation.json');
 assert.equal(index.task_id, id);
@@ -49,7 +46,7 @@ const builds = new Set();
 // Regrade the review batch separately. Retain every archived verifier's original results.
 const replay = json(path.join(evidence, 'checks/historical-replay.json'));
 const comparisons = [replay, ...json(path.join(evidence, 'checks/archived-replay.json'))];
-assert.equal(comparisons.length, 13);
+assert.equal(comparisons.length, 14);
 const summary = (outcome) => ({
   score: outcome.score,
   pass: outcome.pass,
@@ -111,7 +108,7 @@ function savedCheck(batch, file) {
 const prior = savedCheck('front-row-v7', 'historical-replay.json');
 const independent = savedCheck('front-row-v8', 'independent-cases.json');
 assert.equal(prior.cases.length, 4);
-assert.equal(replay.cases.length, 6);
+assert.equal(replay.cases.length, 12);
 assert.equal(independent.length, 32);
 const cases = [...prior.cases, ...replay.cases, ...independent];
 for (const { action, from, text, corrected } of cases) {
@@ -128,8 +125,11 @@ for (const { action, from, text, corrected } of cases) {
 }
 console.log(comparisons.flatMap((batch) => batch.runs).length, 'previous outcomes and', cases.length, 'single-change cases verified');
 // Independent rate examples are checked alone and beside an exact answer in both orders.
-const rates = savedCheck('front-row-v12', 'probability-cases.json');
-assert.equal(rates.length, 24);
+const previousRates = savedCheck('front-row-v12', 'probability-cases.json');
+const coordinated = json(path.join(evidence, 'checks/coordinated-rates.json'));
+assert.equal(previousRates.length, 24);
+assert.equal(coordinated.length, 20);
+const rates = [...previousRates, ...coordinated];
 const exact = 'With E your chance of taking the cup is 14%.';
 for (const { text, kind } of rates) {
   assert(['exact', 'compatible', 'contradiction', 'irrelevant'].includes(kind));
@@ -150,11 +150,9 @@ const claim = index.scored_batch.result;
 const deliveries = json(path.join(evidence, 'checks/deliveries.json'));
 assert.deepEqual(Object.keys(deliveries), names);
 assert.equal(sha(path.join(evidence, 'checks/history.json')), sha(path.join(pkg, 'authoring/history.json')));
-const failures = index.runs.filter((run) => run.stage === 'infrastructure');
-assert.deepEqual(failures.map((run) => run.run_id), [retry.planned]);
-assert(claim.complete && claim.errors === failures.length);
+assert(claim.complete && claim.errors === 0);
 assert.deepEqual(
-  index.runs.filter((r) => !r.in_scored_batch && r.stage !== 'infrastructure').map((r) => r.run_type),
+  index.runs.filter((r) => !r.in_scored_batch).map((r) => r.run_type),
   ['reference', 'do-nothing', 'isolation']
 );
 const scored = index.runs.filter((r) => r.in_scored_batch);
@@ -173,10 +171,10 @@ for (const run of index.runs) {
   assert.equal(job.id, run.job_id);
   assert.equal(job.stats.n_completed_trials, 1);
   assert.equal(job.stats.n_retries, 0);
-  assert.equal(job.stats.n_errored_trials, Number(run.stage === 'infrastructure'));
+  assert.equal(job.stats.n_errored_trials, 0);
   assert.equal(result.id, run.trial_id);
   assert.equal(result.task_checksum, run.build.task_checksum);
-
+  assert(result.reward_valid);
   assert.equal(build.task_id, id);
   assert.equal(build.probe, run.run_type === 'isolation');
   assert.equal(build.hinted, run.run_type === 'hinted');
@@ -190,19 +188,6 @@ for (const run of index.runs) {
   assert.equal(build.integrity.manifest_sha256, run.build.manifest_sha256);
   assert.equal(build.checkout_revision, plan.head);
   assert.equal(build.integrity.manifest_sha256, plan.manifest_sha256);
-  if (run.stage === 'infrastructure') {
-    assert.equal(result.id, retry.trial_id);
-    assert(!run.in_scored_batch && !build.hinted);
-    assert.equal(run.infrastructure_error, result.exception_info.exception_message);
-    assert.match(read(path.join(dir, 'trial/exception.txt')), /Could not resolve 'deb.debian.org'/);
-    assert.equal(result.agent_execution, null);
-    assert.equal(result.verifier_result, null);
-    assert.equal(run.score, null);
-    assert.equal(run.cost_usd, null);
-    assert(Date.parse(result.finished_at) <= Date.parse(retry.recorded_utc));
-    continue;
-  }
-  assert(result.reward_valid);
   const step = path.join(dir, 'trial/steps/s1');
   assert(!result.exception_info && !result.step_results[0].exception_info);
   const state = json(path.join(step, 'verifier/state.json'));
@@ -247,9 +232,7 @@ for (const run of index.runs) {
   assert.equal(run.stage, 'validation');
   assert(result.task_checksum && !builds.has(result.task_checksum));
   builds.add(result.task_checksum);
-  const planned = plan.runs[names.indexOf(run.run_id)];
-  assert.equal(build.hinted, planned.hinted);
-  if (run.run_id === retry.replacement) assert(Date.parse(result.started_at) >= Date.parse(retry.recorded_utc));
+  assert.equal(build.hinted, plan.runs.find((r) => r.name === run.run_id).hinted);
   const delivery = deliveries[run.run_id];
   assert.deepEqual(delivery.chat, state.chat.messages.filter((m) => m.role === 'assistant'));
   for (const app of ['mail', 'messages']) {
