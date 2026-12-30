@@ -129,8 +129,12 @@ let carry = null;
 async function openForm({heading, note, fields = [], submit = 'Save', back = 'Cancel', build, fresh = false}) {
   const version = state.account.version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map(), opener = document.activeElement;
   // When the dialog closes, focus goes back to the button that opened it, or to the same button after the page was redrawn.
-  const key = opener?.dataset?.action ? [opener.dataset.action, opener.textContent, [...document.querySelectorAll('[data-action="' + opener.dataset.action + '"]')].filter(b => b.textContent === opener.textContent).indexOf(opener)] : null;
-  const refocus = () => { const same = key && [...document.querySelectorAll('[data-action="' + key[0] + '"]')].filter(b => b.textContent === key[1])[key[2]]; (opener?.isConnected ? opener : same || (key && document.querySelector('[data-action="' + key[0] + '"]')))?.focus?.(); };
+  // A button that acts on one record carries that record's ID, so the same button is found again by the record, not by its place.
+  const key = opener?.dataset?.action ? {action: opener.dataset.action, text: opener.textContent, record: opener.dataset.recordKey ?? null,
+    n: [...document.querySelectorAll('[data-action="' + opener.dataset.action + '"]')].filter(b => b.textContent === opener.textContent).indexOf(opener)} : null;
+  const again_ = () => { if (!key) return null; const all = [...document.querySelectorAll('[data-action="' + key.action + '"]')].filter(b => b.textContent === key.text);
+    return key.record !== null ? all.find(b => b.dataset.recordKey === key.record) ?? null : all[key.n] ?? null; };
+  const refocus = () => { (opener?.isConnected ? opener : again_() || (key && (key.record !== null ? document.querySelector('[data-record-key="' + CSS.escape(key.record) + '"]') : document.querySelector('[data-action="' + key.action + '"]'))) || heading())?.focus?.(); };
   dialog.onclose = () => { moved(); setTimeout(refocus, 0); };
   const rows = fields.map(f => {
     const input = f.type === 'select' ? el('select', {name: f.name}, f.options.map(([value, label]) => el('option', {value, selected: value === f.value}, label)))
@@ -145,8 +149,10 @@ async function openForm({heading, note, fields = [], submit = 'Save', back = 'Ca
   const again = el('button', {type: 'button', id: 'read-again', hidden: true, onclick: async () => {
     const typed = Object.fromEntries([...inputs].filter(([name, input]) => input.value !== initial.get(name)).map(([name, input]) => [name, input.value]));
     dialog.close(); await refresh();
-    const same = key && [...document.querySelectorAll('[data-action="' + key[0] + '"]')].filter(b => b.textContent === key[1])[key[2]];
-    if (same && !same.disabled) { carry = typed; same.click(); } else refocus(); }}, 'Read again');
+    // The form opens again only for the same record, and only while what it does can still be done; otherwise the page says so.
+    const same = again_();
+    if (same && !same.disabled) { carry = typed; same.click(); }
+    else { report('That was already done, or it is no longer here, so no form was opened. Nothing was saved by this form.'); refocus(); } }}, 'Read again');
   let sent = null;
   const form = el('form', {novalidate: '', onsubmit: async event => {
     event.preventDefault(); error.textContent = ''; save.disabled = true;
@@ -169,6 +175,8 @@ async function openForm({heading, note, fields = [], submit = 'Save', back = 'Ca
 }
 // Every write needs an active account. A control whose write can only be refused is shown disabled, with the reason beside it.
 const locked = () => ['suspended', 'cancelled'].includes(state.account?.account?.status) ? 'Not possible now: the account is ' + label(state.account.account.status).toLowerCase() + ', so it can be read but not changed.' : null;
+// keyed: the ID of the record a button acts on (a viewing, a title on a list, a device, an episode for a profile).
+const keyed = (node, record) => { if (node) node.dataset.recordKey = record; return node; };
 const act = (label, tool, options, primary = false, why = null) => { if (!has(tool)) return null; const reason = why === false ? null : locked() || why;
   return el('button', {type: 'button', class: primary ? 'primary' : '', 'data-action': tool, ...(reason ? {disabled: '', 'data-why': reason} : {onclick: () => openForm(options()).catch(e => fail(e.message))})}, label); };
 const line = (label, value) => el('div', {class: 'metadata-line'}, el('span', {}, label), el('strong', {}, value));
@@ -186,15 +194,15 @@ const progressText = (p, runtime) => !p ? 'not started' : p.completed ? 'watched
 
 // Buttons for one playable (a film or an episode) as one profile.
 function playableButtons(profile, playable, name, p, runtime = null, why = null) {
-  const target = {id: profile.profile_id, playable_id: playable};
-  return buttons(
+  const target = {id: profile.profile_id, playable_id: playable}, record = profile.profile_id + '/' + playable;
+  return buttons(...[
     !(p && p.completed) && act('Mark watched', 'progress.set', () => ({heading: 'Mark “' + name + '” as watched for ' + profile.name + '?', note: 'This is recorded as marked by hand; it adds no viewing to the history.', submit: 'Mark watched',
       build: () => ({name: 'progress.set', args: {...target, patch: {completed: true}}})}), false, why),
     act('Set position', 'progress.set', () => ({heading: 'Position in “' + name + '” for ' + profile.name, note: 'Minutes and seconds from the start.', fields: [{name: 'position', label: 'Position (minutes:seconds)', value: clock(p ? p.position_seconds : 0), placeholder: '12:30', required: 'Enter a position, for example 12:30.'}],
       build: v => { const at = seconds(v.position); if (runtime && at > runtime) throw Error('The position must be between 0:00 and ' + clock(runtime) + ', the length of this ' + (playable.startsWith('ep-') ? 'episode' : 'film') + '.');
         return {name: 'progress.set', args: {...target, patch: {position_seconds: at}}}; }}), false, why),
     p && (p.completed || p.position_seconds > 0) && act('Back to start', 'progress.set', () => ({heading: 'Put “' + name + '” back to the start for ' + profile.name + '?', submit: 'Back to start',
-      build: () => ({name: 'progress.set', args: {...target, patch: {position_seconds: 0}}})}), false, why));
+      build: () => ({name: 'progress.set', args: {...target, patch: {position_seconds: 0}}})}), false, why)].map(b => keyed(b, record)));
 }
 
 // A poster card of the catalog: the picture, the name, and kind, rating and availability under it.
@@ -255,8 +263,8 @@ async function showTitle(profiles) {
     el('a', {href: '#more', onclick: e => { e.preventDefault(); document.getElementById('more').scrollIntoView({behavior: 'smooth'}); }}, 'More to Watch'));
   tabs.hidden = false;
   put(detail, billboard(t, el('p', {class: 'lb-kicker'}, 'Lanternbox ' + (t.kind === 'film' ? 'film' : 'series')), el('h2', {'data-title-id': t.title_id}, t.name, chip(label(t.kind)), chip(rated(t.maturity)), chip(label(t.availability))),
-      viewer ? buttons(!listed && act('Add to watchlist', 'watchlist.add', () => ({heading: 'Add “' + t.name + '” to ' + viewer.name + '’s watchlist?', submit: 'Add', build: () => ({name: 'watchlist.add', args: {id: viewer.profile_id, title_id: t.title_id}})}), true, t.availability === 'expired' ? away : null),
-        listed && act('Remove from watchlist', 'watchlist.remove', () => ({heading: 'Remove “' + t.name + '” from ' + viewer.name + '’s watchlist?', submit: 'Remove', build: () => ({name: 'watchlist.remove', args: {id: viewer.profile_id, title_id: t.title_id}})}))) : null,
+      viewer ? buttons(...[!listed && act('Add to watchlist', 'watchlist.add', () => ({heading: 'Add “' + t.name + '” to ' + viewer.name + '’s watchlist?', submit: 'Add', build: () => ({name: 'watchlist.add', args: {id: viewer.profile_id, title_id: t.title_id}})}), true, t.availability === 'expired' ? away : null),
+        listed && act('Remove from watchlist', 'watchlist.remove', () => ({heading: 'Remove “' + t.name + '” from ' + viewer.name + '’s watchlist?', submit: 'Remove', build: () => ({name: 'watchlist.remove', args: {id: viewer.profile_id, title_id: t.title_id}})}))].map(b => keyed(b, viewer.profile_id + '/' + t.title_id))) : null,
       viewer && t.kind === 'film' ? playableButtons(viewer, t.title_id, t.name, t.progress, t.runtime_seconds, away) : null),
     el('div', {class: 'lb-about', id: 'overview'}, el('div', {}, el('h3', {}, t.name), el('p', {class: 'lb-meta'}, [t.year ?? new Date(t.available_from).getFullYear(), t.kind === 'film' ? minutes(t.runtime_seconds) : t.season_count + (t.season_count === 1 ? ' Season' : ' Seasons'), rated(t.maturity), t.genres[0] ? GENRES[t.genres[0]] || label(t.genres[0]) : null].filter(Boolean).join(' • ')),
         t.synopsis ? el('p', {class: 'body-text'}, t.synopsis) : null,
@@ -314,11 +322,11 @@ async function showProfiles(profiles) {
   put(detail, el('div', {class: 'lb-sheet lb-profile'}, face(p), el('div', {}, el('h2', {'data-profile-id': p.profile_id}, p.name, chip(label(p.kind)), p.is_owner ? chip('Account holder') : null), line('Maturity ceiling', rated(p.maturity_ceiling)), line('Autoplay', p.autoplay ? 'on' : 'off'),
       line('New-episode notices', p.notify_new_episodes ? 'on' : 'off'), line('Leaving notices', p.notify_leaving ? 'on' : 'off'),
       line('Kept for this profile', counted(counts.history_rows, 'viewing') + ' · ' + playedCount(counts.progress_rows) + ' · ' + counted(counts.watchlist_entries, 'title') + ' in My List'),
-      buttons(act('Edit profile', 'profiles.update', () => ({heading: 'Edit ' + p.name, fields: settings(p), build: v => { const patch = Object.fromEntries(Object.entries(values(v)).filter(([k, value]) => value !== p[k])); return Object.keys(patch).length ? {name: 'profiles.update', args: {id, patch}} : null; }})),
+      buttons(...[act('Edit profile', 'profiles.update', () => ({heading: 'Edit ' + p.name, fields: settings(p), build: v => { const patch = Object.fromEntries(Object.entries(values(v)).filter(([k, value]) => value !== p[k])); return Object.keys(patch).length ? {name: 'profiles.update', args: {id, patch}} : null; }})),
         !p.is_owner && act('Delete profile', 'profiles.delete', () => ({heading: 'Delete ' + p.name + '?', submit: 'Delete profile',
-          note: 'This removes ' + counted(counts.history_rows, 'viewing') + ', ' + playedCount(counts.progress_rows) + ', and ' + counted(counts.watchlist_entries, 'title') + ' in My List. It cannot be undone.', build: () => ({name: 'profiles.delete', args: {id}})}))))),
+          note: 'This removes ' + counted(counts.history_rows, 'viewing') + ', ' + playedCount(counts.progress_rows) + ', and ' + counted(counts.watchlist_entries, 'title') + ' in My List. It cannot be undone.', build: () => ({name: 'profiles.delete', args: {id}})}))].map(b => keyed(b, id))))),
     el('h2', {class: 'lb-section'}, 'Watchlist'), watchlist.length ? el('div', {class: 'lb-listed'}, watchlist.map(w => el('div', {class: 'lb-card', 'data-list-title': w.title_id}, link('title/' + w.title_id, {class: 'lb-poster'}, art(w.title, 196, 258)), el('p', {}, w.title.name, chip(label(w.title.availability))),
-      buttons(act('Remove', 'watchlist.remove', () => ({heading: 'Remove “' + w.title.name + '” from ' + p.name + '’s watchlist?', submit: 'Remove', build: () => ({name: 'watchlist.remove', args: {id, title_id: w.title_id}})})))))) : el('p', {class: 'muted lb-pad'}, 'Nothing listed.'),
+      buttons(keyed(act('Remove', 'watchlist.remove', () => ({heading: 'Remove “' + w.title.name + '” from ' + p.name + '’s watchlist?', submit: 'Remove', build: () => ({name: 'watchlist.remove', args: {id, title_id: w.title_id}})})), id + '/' + w.title_id))))) : el('p', {class: 'muted lb-pad'}, 'Nothing listed.'),
     // As on the original, each title in Continue Watching shows its still with a bar for the time watched.
     el('h2', {class: 'lb-section'}, 'Continue Watching'), started.progress.length ? el('div', {class: 'lb-continue'}, started.progress.map(r => { const share = Math.max(0, Math.min(100, Math.round(100 * r.position_seconds / r.runtime_seconds)));
       return el('div', {class: 'lb-cw', 'data-continue': r.playable_id}, link('title/' + r.title_id, {class: 'lb-cw-still'}, art({title_id: r.title_id, name: r.title_name}, 300, 169, {label: false, id: r.playable_id}),
@@ -330,8 +338,9 @@ async function showProfiles(profiles) {
     el('h2', {class: 'lb-section'}, 'Viewing history'), el('p', {class: 'lb-pad'}, el('label', {for: 'show-hidden'}, toggle, ' Show hidden viewings'), el('span', {class: 'muted'}, ' · Showing ' + history.length + ' of ' + total + ', newest first.')),
     el('div', {class: 'lb-table'}, history.map(h => el('div', {class: 'lb-activity', 'data-history-id': h.history_id}, el('p', {class: 'muted'}, when(h.started_at)), el('p', {}, h.title_name + (h.season ? ' · S' + h.season + ' E' + h.number + ' ' + h.playable_name : ''), h.hidden ? chip('Hidden') : null),
       el('p', {class: 'muted'}, minutes(h.seconds_watched) + ' · ' + h.device_name),
-      buttons(act(h.hidden ? 'Unhide' : 'Hide', 'history.hide', () => ({heading: (h.hidden ? 'Show' : 'Hide') + ' this viewing of “' + h.title_name + '”?', note: 'Progress is not changed.', submit: h.hidden ? 'Unhide' : 'Hide',
-        build: () => ({name: 'history.hide', args: {id, history_id: h.history_id, hidden: !h.hidden}})})))))),
+      // The question names the episode and the time as well, since several viewings can have the same title.
+      buttons(keyed(act(h.hidden ? 'Unhide' : 'Hide', 'history.hide', () => ({heading: (h.hidden ? 'Show' : 'Hide') + ' the viewing of “' + h.title_name + (h.season ? ' · S' + h.season + ' E' + h.number + ' ' + h.playable_name : '') + '” on ' + when(h.started_at) + '?', note: 'Progress is not changed.', submit: h.hidden ? 'Unhide' : 'Hide',
+        build: () => ({name: 'history.hide', args: {id, history_id: h.history_id, hidden: !h.hidden}})})), h.history_id))))),
     history.length < total ? el('p', {class: 'lb-pad lb-more'}, el('button', {type: 'button', id: 'more-history', class: 'lb-button', onclick: () => { state.shown += 30; refresh(); }}, 'Show more')) : null);
 }
 
@@ -348,7 +357,7 @@ async function showAccount() {
         pending && a.status !== 'cancelled' && act('Undo pending change', 'plan.resume', () => ({heading: 'Keep your ' + current.name + ' plan?',
           note: (pending.kind === 'cancel' ? 'The cancellation on ' : 'The move to ' + plans.find(p => p.plan_id === pending.plan_id).name + ' on ') + when(pending.due_at) + ' will not happen.', submit: 'Keep ' + current.name, build: () => ({name: 'plan.resume', args: {}})})))),
     el('h2', {class: 'lb-section'}, 'Devices'), el('div', {class: 'lb-table'}, devices.map(d => el('div', {class: 'lb-activity', 'data-device-id': d.device_id}, el('p', {}, d.name, chip(label(d.status))), el('p', {class: 'muted'}, label(d.kind) + ' · last used ' + when(d.last_used_at)), el('p', {}),
-      buttons(d.status === 'signed_in' && act('Sign out', 'devices.sign_out', () => ({heading: 'Sign “' + d.name + '” out?', submit: 'Sign out', build: () => ({name: 'devices.sign_out', args: {id: d.device_id}})})))))),
+      buttons(d.status === 'signed_in' && keyed(act('Sign out', 'devices.sign_out', () => ({heading: 'Sign “' + d.name + '” out?', submit: 'Sign out', build: () => ({name: 'devices.sign_out', args: {id: d.device_id}})})), d.device_id))))),
     el('h2', {class: 'lb-section'}, 'Billing History'), el('div', {class: 'lb-table'}, [...charges].reverse().slice(0, state.bills).map(c => el('p', {class: 'muted', 'data-charge-id': c.charge_id}, when(c.at) + ' · ' + money(c.amount_cents) + ' · ' + (c.result === 'paid' ? 'Paid' : 'Failed') + (c.reason ? ' (' + label(c.reason) + ')' : '') + ' · ' + (plans.find(p => p.plan_id === c.plan_id)?.name || c.plan_id) + ' plan'))),
     el('p', {class: 'lb-pad muted', 'data-bills': 'true'}, 'Showing ' + Math.min(state.bills, charges.length) + ' of ' + charges.length + ', newest first.'),
     charges.length > state.bills ? el('p', {class: 'lb-pad lb-more'}, el('button', {type: 'button', id: 'more-bills', class: 'lb-button', onclick: () => { state.bills += 12; refresh(); }}, 'Show more')) : null);
