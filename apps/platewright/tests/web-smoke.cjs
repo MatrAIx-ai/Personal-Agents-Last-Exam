@@ -43,13 +43,12 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     const PAGE_PENDING = new Set([
       'recipes.random', 'recipes.json.get', 'recipes.rate', 'recipes.comment.add', 'recipes.comment.update',
       'recipes.comment.remove', 'recipes.made', 'recipes.json.set', 'recipes.image.set', 'recipes.image.remove',
-      'organizers.list', 'cookbooks.list', 'cookbooks.get', 'recipes.finder', 'organizers.set',
-      'organizers.remove', 'recipes.organize', 'cookbooks.set', 'cookbooks.remove', 'plan.rules.list',
-      'plan.slot.move', 'plan.rules.set', 'plan.rules.remove', 'plan.slot.random', 'shopping.lists.get',
+      'cookbooks.list', 'cookbooks.get', 'recipes.finder', 'organizers.set',
+      'organizers.remove', 'recipes.organize', 'cookbooks.set', 'cookbooks.remove', 'shopping.lists.get',
       'labels.list', 'shopping.lists.set', 'shopping.lists.remove', 'shopping.item.move', 'labels.set',
       'labels.remove'
     ].map(n => 'platewright.' + n));
-    assert.equal(PAGE_PENDING.size, 31);
+    assert.equal(PAGE_PENDING.size, 25);
     const toolTable = /\nconst TOOLS=\{\n([\s\S]*?)\n\};\n/.exec(controller);
     assert.ok(toolTable, 'the TOOLS table');
     const keyOf = new Map([...toolTable[1].matchAll(/([A-Za-z]+):'(platewright\.[a-z.]+)'/g)].map(m => [m[2], m[1]]));
