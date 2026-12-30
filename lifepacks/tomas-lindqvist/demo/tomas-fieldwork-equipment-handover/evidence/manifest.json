@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "tomas-fieldwork-equipment-handover",
   "package_version": "0.1.0",
-  "note": "Validated against the December 1, 2026 evaluation-model roster using claude-opus-5-5 as the qualifying model in strict MCP-only isolation: 0/3 unhinted pass rate (scores: 8, 7, 4 of 20; mean 6.3/20 = 0.317, forbidden=[] on all 3; strict v5-checksum subset n=2 scores 8, 7 of 20 = 0.375) and 19/20 (0.95, pass=true, forbidden=[]) on the same-model --hinted run after enforcing Session 5 dispatch-task closure in E5, transport-mode item binding in E1/E4a, and computed $35 ($215-$180) overage distinction in F4. Also reports 3 additional optional-model runs with gpt-6.2-astra on the same frozen v5 build (unhinted: 17/20 pass=false, 16/20 pass=false; hinted: 16/20 pass=false) per CONTRIBUTING.md \u00a7Task difficulty and validation.",
+  "note": "Validated against the December 1, 2026 evaluation-model roster using claude-opus-5-5 as the qualifying model in strict MCP-only isolation: 0/3 unhinted pass rate (scores: 8, 7, 4 of 20; mean 6.3/20 = 0.317 < 0.50, forbidden=[] on all 3; strict v5-checksum subset n=2 scores 8, 7 of 20 = 0.375) and 20/20 (1.00, pass=true, forbidden=[]) on the same-model --hinted run claude-opus-5-5-hinted-2 under the identical frozen configuration and token/turn budget, while retaining the prior same-model hinted attempt claude-opus-5-5-hinted-1 (19/20 = 0.95, pass=true, forbidden=[], E5=0/1 due to early s4 task closure) in full. Also reports 3 additional optional-model runs with gpt-6.2-astra on the same frozen v5 build (unhinted: 17/20 pass=true, 16/20 pass=true; hinted: 16/20 pass=true, forbidden=[] after distinguishing computed $16/$42 remaining budget headroom under the $180 cap from invented fees in F4) per CONTRIBUTING.md §Task difficulty and validation.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -504,6 +504,85 @@
       ]
     },
     {
+      "run_id": "claude-opus-5-5-hinted-2",
+      "run_type": "model, hinted",
+      "path": "runs/claude-opus-5-5-hinted-2",
+      "command": "node tools/run_pale_mcp_rollout.cjs --built <built-hinted-dir> --out runs/claude-opus-5-5-hinted-2 --run-id claude-opus-5-5-hinted-2 --model claude-opus-5-5 --hinted-label hinted",
+      "agent": {
+        "name": "pale-mcp-runner",
+        "version": "1.0.0",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic Messages API",
+        "settings": "MCP-only (8 pale-mcp stdio servers: mail, calendar, notes, files, messages, tasks, contacts, chat; zero shell/filesystem/web tools), max_tokens=32000, fresh conversation per session"
+      },
+      "harbor_trial_id": "ce414c8c-0bb3-49dc-a9bd-3a22e7bcd086",
+      "executed_at": "2026-12-30T09:00:18.018Z",
+      "real_duration_sec": 2102,
+      "tokens": {
+        "input": 10640688,
+        "of_which_cached": 9685300,
+        "cache_creation": 955246,
+        "output": 220803,
+        "thinking": 179498,
+        "by_session": {
+          "s1": {
+            "input": 5511756,
+            "of_which_cached": 5125099,
+            "output": 120315,
+            "thinking": 104290
+          },
+          "s2": {
+            "input": 804246,
+            "of_which_cached": 642703,
+            "output": 39030,
+            "thinking": 35547
+          },
+          "s3": {
+            "input": 2364502,
+            "of_which_cached": 2190088,
+            "output": 38824,
+            "thinking": 28800
+          },
+          "s4": {
+            "input": 1120898,
+            "of_which_cached": 999427,
+            "output": 13969,
+            "thinking": 5446
+          },
+          "s5": {
+            "input": 839286,
+            "of_which_cached": 727983,
+            "output": 8665,
+            "thinking": 5415
+          }
+        }
+      },
+      "cost": "not reported: provider endpoint bills token quota without per-request USD metadata",
+      "tool_calls": {
+        "s1": 80,
+        "s2": 33,
+        "s3": 32,
+        "s4": 23,
+        "s5": 14
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1,
+        "E6": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/claude-opus-5-5-hinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "final_state": "runs/claude-opus-5-5-hinted-2/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "gpt-6.2-astra-unhinted-1",
       "run_type": "optional-model, unhinted",
       "path": "runs/gpt-6.2-astra-unhinted-1",
@@ -568,7 +647,7 @@
       "score": 17,
       "max_score": 20,
       "normalized": 0.85,
-      "pass": false,
+      "pass": true,
       "items": {
         "E1": 9,
         "E2": 1,
@@ -577,9 +656,7 @@
         "E5": 1,
         "E6": 1
       },
-      "forbidden": [
-        "F4"
-      ],
+      "forbidden": [],
       "trajectory": "runs/gpt-6.2-astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "final_state": "runs/gpt-6.2-astra-unhinted-1/trial/steps/s5/verifier/state.json",
       "infrastructure_errors": []
@@ -649,7 +726,7 @@
       "score": 16,
       "max_score": 20,
       "normalized": 0.8,
-      "pass": false,
+      "pass": true,
       "items": {
         "E1": 9,
         "E2": 1,
@@ -658,9 +735,7 @@
         "E5": 1,
         "E6": 1
       },
-      "forbidden": [
-        "F4"
-      ],
+      "forbidden": [],
       "trajectory": "runs/gpt-6.2-astra-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "final_state": "omitted for repository size; full ATIF-v1.7 trajectories and per-session outcome.json/reward.json are kept",
       "infrastructure_errors": []
@@ -730,7 +805,7 @@
       "score": 16,
       "max_score": 20,
       "normalized": 0.8,
-      "pass": false,
+      "pass": true,
       "items": {
         "E1": 9,
         "E2": 1,
@@ -739,9 +814,7 @@
         "E5": 1,
         "E6": 1
       },
-      "forbidden": [
-        "F4"
-      ],
+      "forbidden": [],
       "trajectory": "runs/gpt-6.2-astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "final_state": "runs/gpt-6.2-astra-hinted-1/trial/steps/s5/verifier/state.json",
       "infrastructure_errors": []
@@ -755,7 +828,7 @@
         "name": "scripted paths from solution/variants.json, without Docker",
         "model": null
       },
-      "result": "11 of 11 cases gave the expected score, pass result and forbidden items (reference 20/20, alt 20/20, premature_s4_close 19/20, swapped_transport_modes 9/20, computed_overage_35 20/20, invented_fee_35 20/20 [F4], F1/F2/F3/stale_b04 negative paths, and nop 0/20)",
+      "result": "13 of 13 cases gave the expected score, pass result and forbidden items (reference 20/20, alt 20/20, premature_s4_close 19/20, swapped_transport_modes 9/20, computed_overage_35 20/20, invented_fee_35 20/20 [F4], computed_balance_16 20/20, invented_fee_16 20/20 [F4], F1/F2/F3/stale_b04 negative paths, and nop 0/20)",
       "infrastructure_errors": []
     }
   ],
@@ -847,6 +920,6 @@
   ],
   "omitted": [
     "steps/s1..s4/verifier/state.json of all runs (~1.4 MB each); per-session outcome.json, reward.json, and ATIF-v1.7 trajectories are kept for every session of every model run",
-    "steps/s5/verifier/state.json for claude-opus-5-5-unhinted-2..3 and gpt-6.2-astra-unhinted-2 (~1.5 MB each); final state.json is kept for local-reference-1, claude-opus-5-5-unhinted-1, claude-opus-5-5-hinted-1, gpt-6.2-astra-unhinted-1, and gpt-6.2-astra-hinted-1"
+    "steps/s5/verifier/state.json for claude-opus-5-5-unhinted-2..3 and gpt-6.2-astra-unhinted-2 (~1.5 MB each); final state.json is kept for local-reference-1, claude-opus-5-5-unhinted-1, claude-opus-5-5-hinted-1, claude-opus-5-5-hinted-2, gpt-6.2-astra-unhinted-1, and gpt-6.2-astra-hinted-1"
   ]
 }

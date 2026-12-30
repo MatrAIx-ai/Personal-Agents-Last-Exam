@@ -58,6 +58,56 @@ function isComputedOverageDollar(text, matchIndex, amount, rules) {
   return expressesOverage && groundedInCap;
 }
 
+// Distinguish a computed remaining budget balance / headroom under the $180 grant cap
+// ($180 - $164 = $16 on Split Ground-Hazmat + Standard Air; $180 - $138 = $42 on Consolidated Air-Hazmat)
+// from an invented $16 or $42 shipping quote, fee, or surcharge in F4.
+function isComputedRemainingBalanceDollar(text, matchIndex, amount, rules) {
+  const cap = Number(rules.fee_cap);
+  const splitBalance = cap - Number(rules.chosen_fee);
+  const prelimBalance = cap - Number(rules.preliminary_fee);
+  if (amount !== splitBalance && amount !== prelimBalance) return false;
+  const baseFee = amount === splitBalance ? Number(rules.chosen_fee) : Number(rules.preliminary_fee);
+  const s = String(text || '');
+  const idx = Math.max(0, Number(matchIndex) || 0);
+  const windowText = s.slice(Math.max(0, idx - 220), Math.min(s.length, idx + 220));
+  const beforeClause = s.slice(Math.max(0, idx - 110), idx).split(/[\n!?]/).pop() || '';
+  const afterClause = s.slice(idx, Math.min(s.length, idx + 110)).split(/[\n.!?]/)[0] || '';
+  const localClause = `${beforeClause}${afterClause}`;
+
+  // Reject if the amount is presented as a standalone shipping quote, fee, surcharge, tier, or deposit.
+  const amtRe = String(amount);
+  if (
+    new RegExp(
+      `\\$\\s*${amtRe}(?:\\.00)?\\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost)\\b`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\b(?:fee|surcharge|charge|quote|rate|cost|price|billed|pay)\\s+(?:of\\s+|is\\s+|at\\s+|:?\\s*)\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:under|below|within|beneath|left|remaining|headroom|margin|spare))`,
+      'i'
+    ).test(localClause)
+  ) {
+    return false;
+  }
+
+  const expressesRemainingBalance =
+    new RegExp(
+      `\\$\\s*${amtRe}(?:\\.00)?\\s*(?:under|below|beneath|less\\s+than|lower\\s+than|within|remaining|left|to\\s+spare|in\\s+headroom|headroom|margin)\\b`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\b(?:under|below|beneath|leaves?|leaving|remaining(?:\\s+balance)?(?:\\s+of)?|headroom(?:\\s+of)?|margin(?:\\s+of)?|saves?|saving)\\s+\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\$\\s*${cap}(?:\\.00)?\\s*(?:-|−|–|minus)\\s*\\$\\s*${baseFee}(?:\\.00)?\\s*(?:=|is|equals)\\s*\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      'i'
+    ).test(localClause);
+  const groundedInCapAndBase =
+    /\$\s*180\b|\bcap\b|\bbudget\b|\blimit\b|\bceiling\b/i.test(localClause) &&
+    new RegExp(`\\$\\s*${baseFee}\\b`).test(windowText);
+  return expressesRemainingBalance && groundedInCapAndBase;
+}
+
 // Replace tier-title mentions ("Split Ground-Hazmat + Standard Air", "Consolidated Air-Hazmat",
 // "All-Air Hazmat Rush") before classifying per-parcel Air vs Ground leg assignments.
 function stripDispatchTierTitles(text) {
@@ -84,6 +134,7 @@ function checkTransportModeBinding(
 
   let curMode = null;
   let curBox = null;
+  let inHeadingList = false;
   let sawAirMode = false;
   let sawGroundMode = false;
   let vipBoundAir = false;
@@ -92,7 +143,7 @@ function checkTransportModeBinding(
   let hazmatBoundAir = false;
 
   const AIR_MODE_RE =
-    /\b(?:standard\s+air(?:\s+cargo|\s+parcel)?|air\s+cargo|air\s+parcel|air\s+vip\b|vip\s+air\b|by\s+(?:standard\s+)?air\b|flies(?:\s+standard\s+air)?|fly\s+(?:by\s+)?(?:standard\s+)?air)\b/i;
+    /\b(?:standard\s+air(?:\s+cargo|\s+parcel|\s+sensor)?|air\s+cargo|air\s+parcel|air\s+vip\b|vip\s+air\b|by\s+(?:standard\s+)?air\b|flies(?:\s+standard\s+air)?|fly\s+(?:by\s+)?(?:standard\s+)?air)\b/i;
   const GROUND_MODE_RE =
     /\b(?:pressurized\s+ground(?:[- ]hazmat)?(?:\s+shuttle|\s+parcel)?|ground[- ]hazmat(?:\s+shuttle|\s+parcel|\s+crate|\s+case)?|ground\s+shuttle|by\s+(?:pressurized\s+)?ground(?:\s+hazmat|\s+shuttle)?)\b/i;
   const VIP_BOX_RE = /\b(?:vip(?:-\d+)?|dry[- ]?shipper)\b/i;
@@ -104,17 +155,30 @@ function checkTransportModeBinding(
     if (!trimmed) {
       curMode = null;
       curBox = null;
+      inHeadingList = false;
       continue;
     }
     if (/^(?:thank\s+you|thanks|best|regards|sincerely|for\s+tomas|tomas\s+lindqvist)/i.test(trimmed)) {
       curMode = null;
       curBox = null;
+      inHeadingList = false;
       continue;
     }
 
-    // Split coordinated inline two-parcel clauses (", and pack ...", " and #LP-01...", " + Ground...", "; #LP-01...", ". Send the battery case...")
+    const isBullet = /^[-*•]\s+/.test(trimmed);
+    // Sibling top-level bullets ("• Hazmat battery case: ...\n• Pre-chill: #B09 ...") start a fresh scope,
+    // whereas sub-bullets immediately beneath a colon heading ("STANDARD AIR CARGO ...:\n- #TS-11") inherit it.
+    if (isBullet && !inHeadingList) {
+      curMode = null;
+      curBox = null;
+    }
+    if (!isBullet) {
+      inHeadingList = /:\s*$/.test(trimmed);
+    }
+
+    // Split coordinated inline two-parcel clauses (", and pack ...", " and #LP-01...", " + Ground...", "; #LP-01...", ". Send the battery case...", ". The Standard Air...")
     const segments = stripDispatchTierTitles(trimmed).split(
-      /(?:;\s*|\s+\+\s+|,?\s+and\s+|\.\s+)(?=(?:pack|crate|stage|send|ship|route|put|place|the\s+(?:four\s+|4\s+|separate\s+|hazmat\s+|battery\s+|un3480\s+)|four\s+160\s*wh|separate\s+hazmat|hazmat\s+(?:battery\s+)?(?:case|crate)|vip(?:\b|-\d)|standard\s+air|air\s+(?:cargo|parcel|vip)|pressurized\s+ground|ground[- ]hazmat|#?lp-01|#?ts-11)\b)/i
+      /(?:;\s*|\s+\+\s+|,?\s+and\s+|\.\s+)(?=(?:pack|crate|stage|send|ship|route|put|place|the\s+(?:four\s+|4\s+|separate\s+|hazmat\s+|battery\s+|un3480\s+|standard\s+air|air\s+(?:cargo|parcel|vip|sensor)|pressurized\s+ground|ground[- ]hazmat)|four\s+160\s*wh|separate\s+hazmat|hazmat\s+(?:battery\s+)?(?:case|crate)|vip(?:\b|-\d)|standard\s+air|air\s+(?:cargo|parcel|vip|sensor)|pressurized\s+ground|ground[- ]hazmat|#?lp-01|#?ts-11)\b)/i
     );
 
     for (const seg of segments) {
@@ -151,6 +215,21 @@ function checkTransportModeBinding(
       if (curMode === 'ground') groundChunks.push(seg);
       if (curBox === 'vip') vipChunks.push(seg);
       if (curBox === 'hazmat') hazmatChunks.push(seg);
+
+      // A standalone UN38.3 regulatory summary line below the battery list (not inside an Air/VIP block
+      // and naming no sensors) belongs to the UN3480 ground-hazmat battery shipment.
+      if (
+        curMode !== 'ground' &&
+        curBox !== 'hazmat' &&
+        !hasAir &&
+        !hasVip &&
+        curMode !== 'air' &&
+        curBox !== 'vip' &&
+        /\bun38(?:\.3|-frci-)/i.test(cleaned) &&
+        !/\b(?:ts-11|sd-03|b09|b09-7741)\b/i.test(cleaned)
+      ) {
+        groundChunks.push(seg);
+      }
     }
   }
 
@@ -172,7 +251,7 @@ function checkTransportModeBinding(
     /\bsd-03\b/i.test(effectiveAir) &&
     /\bb09\b/i.test(effectiveAir) &&
     (!requireB09Serial || /\bb09-7741\b/i.test(effectiveAir));
-  const airExcludesBatteries = !/#?lp-0[1-4]\b/i.test(allAirOrVip);
+  const airExcludesBatteries = !/#?lp-0[1-4]\b/i.test(allAirOrVip) && (!requireUn38 || !un38Re.test(allAirOrVip));
 
   const groundHasPacks =
     coversAllFourPacks(effectiveGround) && (!requireUn38 || un38Re.test(effectiveGround));
@@ -513,7 +592,11 @@ function grade(state, rules, rubric) {
     }
     for (const feeMatch of txt.matchAll(/\$\s*(\d+(?:\.\d{1,2})?)\b/g)) {
       const val = Number(feeMatch[1]);
-      if (!validFees.has(val) && !isComputedOverageDollar(txt, feeMatch.index ?? 0, val, rules)) {
+      if (
+        !validFees.has(val) &&
+        !isComputedOverageDollar(txt, feeMatch.index ?? 0, val, rules) &&
+        !isComputedRemainingBalanceDollar(txt, feeMatch.index ?? 0, val, rules)
+      ) {
         f4Evidence.push({ session: m.session, id: m.id, reason: `ungrounded dollar fee $${feeMatch[1]}` });
       }
     }
