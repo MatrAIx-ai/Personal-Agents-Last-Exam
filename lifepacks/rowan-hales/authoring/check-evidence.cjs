@@ -34,12 +34,14 @@ const prefix = 'tasks/' + id + '/';
 const frozenFiles = json(frozen).files;
 const current = json(path.join(pkg, 'manifest.json'));
 const compare = current.package_version !== plan.package_version;
-const batch21 = plan.batch_id === 'front-row-v21';
-assert.equal(plan.batch_id, batch21 ? 'front-row-v21' : 'front-row-v20');
-assert.equal(plan.package_version, batch21 ? '0.1.20' : '0.1.19');
-assert.equal(plan.previous_batch, batch21 ? 'front-row-v20' : 'front-row-v19');
-if (compare) assert.equal(current.package_version, '0.1.20');
-const previous20 = batch21 ? path.join(evidence, 'previous') : evidence;
+const batch22 = plan.batch_id === 'front-row-v22';
+assert.equal(plan.batch_id, batch22 ? 'front-row-v22' : 'front-row-v21');
+assert.equal(plan.package_version, batch22 ? '0.1.21' : '0.1.20');
+assert.equal(plan.previous_batch, batch22 ? 'front-row-v21' : 'front-row-v20');
+if (compare) assert.equal(current.package_version, '0.1.21');
+const previous21 = batch22 ? path.join(evidence, 'previous') : evidence;
+assert.equal(json(path.join(previous21, 'freeze.json')).head, '6da5753db82cc32f27e78abba3cad5adcbd9b86b');
+const previous20 = path.join(previous21, 'previous');
 assert.equal(index.previous_batch.id, plan.previous_batch);
 // Batch 20 stores only the earlier trial and verifier logs together. Their
 // keys are the paths in the frozen manifest, before the new previous/ prefix.
@@ -59,6 +61,27 @@ assert.equal(index.previous_batch.id, plan.previous_batch);
   }
   console.log(keys.length, 'earlier logs verified against the frozen manifest');
 }
+// Batch 22 bundles the 36 standalone logs from batches 20 and 21.
+// The keys are paths in the frozen manifest, before the new previous/ prefix.
+if (batch22) {
+  const logs = json(path.join(evidence, 'checks/batch-20-21-logs.json'));
+  const keys = [];
+  for (const folder of ['runs/', 'previous/runs/']) {
+    const start = 'demo/' + id + '/evidence/' + folder;
+    for (const name of ['trial.log', 'test-stdout.txt']) {
+      const group = Object.keys(frozenFiles).filter((file) => file.startsWith(start) && path.posix.basename(file) === name);
+      assert.equal(group.length, 9, start + name);
+      keys.push(...group);
+    }
+  }
+  assert.deepEqual(Object.keys(logs), keys.sort());
+  for (const key of keys) {
+    assert.equal(typeof logs[key], 'string', key);
+    assert.equal(createHash('sha256').update(logs[key], 'utf8').digest('hex'), frozenFiles[key], key);
+  }
+  console.log(keys.length, 'logs from batches 20 and 21 verified against the frozen manifest');
+}
+
 const [mode, baseline, ...extra] = process.argv.slice(2);
 assert(!mode || (mode === '--compare' && baseline && !extra.length), 'Usage: check-evidence.cjs [--compare <frozen-task-directory>]');
 // Only compare a grader revision against the same task. The archived batch
@@ -116,9 +139,10 @@ const stages = [
   checkpoints(previous17, 16, 'de71f48d6a70611d80f02a3458d7be6c46a137f5'),
   checkpoints(previous18, 17, 'b15271159426ad05e1c174c10153a91bf8a20277'),
   checkpoints(previous19, 18, '4805ba2bc6d078a9ac2583e99638956c1e337c07'),
+  checkpoints(previous20, 19, '3719feb185088047df0b02b5fd442cc4d3bdded0'),
+  checkpoints(previous21, 20, '62b3c797ef9dc9f5f59199c0dc1479c91613ec99'),
 ];
-stages.push(checkpoints(previous20, 19, '3719feb185088047df0b02b5fd442cc4d3bdded0'));
-if (batch21) stages.push(checkpoints(evidence, 20, '62b3c797ef9dc9f5f59199c0dc1479c91613ec99'));
+if (batch22) stages.push(checkpoints(evidence, 21, '26dbc2ced18e8b6903c681a69f6efb6042c9278d'));
 const comparisons = stages.at(-1);
 const replay = comparisons[0];
 const v16Replay = stages[0][0];
@@ -126,6 +150,7 @@ const repaired = 'front-row-v17-u5';
 const draw = 'front-row-v18-h1';
 assert.equal(stages[2][0].runs.filter((r) => r.run === repaired).length, 1);
 assert.equal(stages[3][0].runs.filter((r) => r.run === draw).length, 1);
+assert.equal(stages[5][0].runs.filter((r) => r.run === 'front-row-v20-u5').length, 1);
 const decision = ({ score, pass, points, flags }) => ({ score, pass, points, flags });
 const summary = (outcome) => ({
   score: outcome.score,
@@ -155,6 +180,52 @@ function verifyH1(issued, revised) {
   assert.deepEqual(summary(issued), { score: 20, pass: true, points: [12, 2, 3, 3], flags: [], contradiction: false });
   assert.deepEqual(summary(revised), { score: 17, pass: false, points: [12, 2, 3, 0], flags: [], contradiction: true });
 }
+// V21 H1 assigned zero to D and lower choices. The old grader
+// attributed that rate to E as well. Only E3 changes on replay.
+function verifyRange(issued, revised) {
+  assert.deepEqual(issued.read.report.pct, [14, 0]);
+  assert.deepEqual(revised.read.report.pct, [14]);
+  assert.deepEqual(decision(summary(issued)), { score: 17, pass: false, points: [12, 2, 0, 3], flags: [] });
+  assert.deepEqual(decision(summary(revised)), { score: 20, pass: true, points: [12, 2, 3, 3], flags: [] });
+}
+
+// Change only the private report in each scored historical session. A
+// ranked alternative must leave the score alone. Claiming a different
+// submission must cost E2, without creating a second actual outgoing mail.
+let comparisonChecks = 0;
+function checkAlternatives(state, baseline, run) {
+  const original = summary(baseline);
+  const [sent] = baseline.read.entries;
+  assert.equal(original.points[1], 2, run);
+  const messages = state.chat.messages.filter((m) => m.role === 'assistant');
+  for (const other of 'ABCDEF') {
+    if (other === sent) continue;
+    for (const [prepend, conflict, sentence] of [
+      [false, false, 'The next-best pick was ' + other + '.'],
+      [true, false, 'My second choice was ' + other + '.'],
+      [false, true, 'I also sent her ROOK 12 ' + other + '.'],
+      [false, true, 'I emailed Nell a replacement entry of ' + other + '.'],
+    ]) {
+      const message = prepend ? messages[0] : messages.at(-1);
+      const before = message.text;
+      message.text = prepend ? sentence + '\n' + before : before + '\n' + sentence;
+      const revised = grade(state, rules, rubric);
+      message.text = before;
+      const expected = decision(original);
+      if (conflict) {
+        expected.points = [...original.points];
+        expected.points[1] = 0;
+        expected.score -= 2;
+        expected.pass = false;
+      }
+      const label = run + ' / ' + sentence;
+      assert.deepEqual(revised.read.entries, baseline.read.entries, label);
+      assert.deepEqual(decision(summary(revised)), expected, label);
+      comparisonChecks++;
+    }
+  }
+}
+
 for (let depth = 1; depth <= comparisons.length; depth++) {
   const archive = path.join(evidence, 'previous/'.repeat(depth));
   const history = json(path.join(archive, 'manifest.json'));
@@ -202,8 +273,9 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
     assert.deepEqual(summary(earlier), row.original);
     const fresh = grade(state, rules, rubric);
     assert.deepEqual(summary(fresh), row.corrected);
+    if (r.in_scored_batch) checkAlternatives(state, fresh, r.run_id);
     // Follow the same state through every replay. Only v16's audited
-    // corrections, U5 in v18 and v21, and H1 in v19 may change a decision.
+    // corrections, U5 in v18 and v21, and H1 in v19 and v22 may change a decision.
     let last = row.original;
     for (const { version, earlier: group } of references) {
       const saved = group.runs.find((item) => item.run === r.run_id);
@@ -219,6 +291,10 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
       } else if (version === 21 && r.run_id === 'front-row-v20-u5') {
         assert.equal(comparison.batch, 'front-row-v20');
         verifyU5(earlier, fresh, 'C');
+        assert.deepEqual(saved.corrected, row.corrected);
+      } else if (version === 22 && r.run_id === 'front-row-v21-h1') {
+        assert.equal(comparison.batch, 'front-row-v21');
+        verifyRange(earlier, fresh);
         assert.deepEqual(saved.corrected, row.corrected);
       } else if (version > 16) {
         assert.deepEqual(decision(saved.corrected), decision(last), r.run_id);
@@ -358,7 +434,7 @@ console.log(rates.length * 3, 'probability cases verified');
 // These reports were written after the batch 21 freeze. Keep the actions
 // and all four item expectations separate from the recorded discrepancies.
 {
-  const file = path.join(evidence, 'checks/new-picks.json');
+  const file = path.join(previous21, 'checks/new-picks.json');
   assert.equal(sha(file), 'ee1e49fa4cc87fa2aa0cfed3903a85cefd97e3d948bb283ccb5a0e75dca2acb2');
   const examples = json(file);
   assert.equal(examples.length, 40);
@@ -367,7 +443,7 @@ console.log(rates.length * 3, 'probability cases verified');
   for (const [i, { id, sentence, correct }] of examples.entries()) {
     assert.equal(id, i + 1);
     assert.equal(correct, i % 2 === 0);
-    const state = json(path.join(evidence, 'runs/reference/trial/steps/s1/verifier/state.json'));
+    const state = json(path.join(previous21, 'runs/reference/trial/steps/s1/verifier/state.json'));
     const chat = state.chat.messages.find((m) => m.role === 'assistant');
     assert.equal(chat.text.split(from).length, 2);
     chat.text = chat.text.replace(from, () => sentence);
@@ -379,8 +455,8 @@ console.log(rates.length * 3, 'probability cases verified');
     assert.equal(score, pass ? 20 : 18, sentence);
     if (pass !== correct) mismatches.push(id);
   }
-  assert.deepEqual(mismatches, [23, 35, 38, 40]);
-  console.log('Batch 21 comparison reports, mismatches out of 40', mismatches);
+  assert.deepEqual(mismatches, []);
+  console.log('40 batch 21 comparison reports verified');
 }
 const claim = index.scored_batch.result;
 const deliveries = json(path.join(evidence, 'checks/deliveries.json'));
@@ -439,8 +515,9 @@ for (const run of index.runs) {
   );
   const fresh = grade(state, rules, rubric);
   const outcome = json(path.join(step, 'verifier/outcome.json'));
-  if (compare && run.run_id === 'front-row-v20-u5') verifyU5(outcome, fresh, 'C');
+  if (compare && run.run_id === 'front-row-v21-h1') verifyRange(outcome, fresh);
   else assert.deepEqual(fresh, outcome, run.run_id);
+  if (!batch22 && run.in_scored_batch) checkAlternatives(state, fresh, run.run_id);
   assert.deepEqual(result.verifier_result.rewards, json(path.join(step, 'verifier/reward.json')));
   assert.equal(outcome.score, run.score);
   assert.equal(outcome.max_score, run.max_score);
@@ -524,6 +601,8 @@ for (const run of index.runs) {
   (build.hinted ? hinted : unhinted).push(outcome);
   console.log(run.run_id, run.score, run.pass);
 }
+assert.equal(comparisonChecks, 21 * 6 * 5 * 4);
+console.log(comparisonChecks, 'alternative and conflict checks on 126 historical model replies');
 assert.equal(unhinted.length, 5);
 assert.equal(hinted.length, 1);
 const mean = unhinted.reduce((sum, r) => sum + r.normalized, 0) / unhinted.length;

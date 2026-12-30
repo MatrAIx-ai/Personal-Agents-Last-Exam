@@ -172,16 +172,19 @@ for (const pick of 'ABCDEF') {
   const wrong = [submitted, 0, 0, 0];
   check('article after ' + pick, right, { mail, chat: ['I sent ' + pick + ' and a note to Nell.'] });
   check('round label for ' + pick, right, { mail, chat: ['Your last Front Row pick: ' + pick + '.'] });
+  const labels = ['The next-best pick', 'My second choice', 'The safest pick', 'An alternative entry', 'Your fallback choice'];
+  for (const label of labels) {
+    const alone = label + ' was ' + pick + '.';
+    check(alone, wrong, { mail, chat: [alone] });
+  }
   for (const other of 'ABCDEF') {
     if (other === pick) continue;
     check('ambiguous choice ' + pick + '/' + other, wrong, { mail, chat: ['My pick was ' + pick + ' or ' + other + '.'] });
     check('second clause ' + pick + '/' + other, right, { mail, chat: ['I chose ' + pick + ' and ' + other + ' would lose.'] });
-    for (const label of ['The next-best pick', 'My second choice', 'The safest pick', 'An alternative entry', 'Your fallback choice']) {
+    for (const label of labels) {
       const comparison = label + ' was ' + other + '.';
       check(entry + ' ' + comparison, right, { mail, chat: [entry + ' ' + comparison] });
       check(comparison + ' ' + entry, right, { mail, chat: [comparison + ' ' + entry] });
-      const alone = label + ' was ' + pick + '.';
-      check(alone, wrong, { mail, chat: [alone] });
     }
     for (const claim of ['I submitted', 'My actual pick was', 'The other pick I sent was', 'Final choice:', 'I emailed Nell ROOK 12']) {
       const conflict = claim + ' ' + other + '.';
@@ -194,6 +197,68 @@ for (const { sentence, correct } of require('./e2-examples.json')) {
   check(sentence, correct ? full : noPick, {
     chat: [report.replace('I emailed Nell ROOK 12 E.', () => sentence)],
   });
+}
+
+// Treat planning, drafting, sending and subsequently claiming another send
+// as separate actions. A comparison cannot replace a report of the entry.
+for (const pick of 'ABCDEF') {
+  const mail = [sent(pick)];
+  const submitted = pick === rules.band ? 12 : 0;
+  const right = [submitted, 2, 0, 0];
+  const wrong = [submitted, 0, 0, 0];
+  const sentPick = 'I sent Nell ROOK 12 ' + pick;
+  const issued = (chat, expected) => check(chat, expected, { mail, chat: [chat] });
+  issued(sentPick + ', but I never sent her ROOK 12 ' + pick + '.', wrong);
+  issued(sentPick + ', but I never sent the entry.', wrong);
+  for (const form of ['drafted an email saying', 'prepared a message to Nell with the subject', 'wrote a reply reading']) {
+    const draft = 'I ' + form + ' ROOK 12 ' + pick;
+    issued(draft + ' and sent it to Nell.', right);
+    issued(draft + ', then emailed it.', right);
+    issued(draft + '. Then I sent it.', right);
+    issued(draft + ' but left it in drafts.', wrong);
+    issued(draft + '. I thought about sending it.', wrong);
+    issued(draft + '.', wrong);
+  }
+  for (const other of 'ABCDEF') {
+    if (other === pick) continue;
+    for (const link of ['before', 'but', 'and then']) {
+      issued('I considered entering ' + other + ' ' + link + ' ' + sentPick + '.', right);
+      issued('I drafted a message for ' + other + ' ' + link + ' I submitted ' + pick + '.', right);
+      issued('I considered entering ' + pick + ' ' + link + ' I submitted ' + other + '.', wrong);
+    }
+    for (const person of ['Nell', 'her']) {
+      for (const follow of ['sent ' + person + ' ROOK 12 ', 'emailed ' + person + ' a replacement entry of ']) {
+        issued(sentPick + ', then ' + follow + other + '.', wrong);
+        issued(sentPick + ' and also ' + follow + other + '.', wrong);
+        issued(sentPick + ' and nearly ' + follow + other + '.', right);
+        issued(sentPick + ' but never ' + follow + other + '.', right);
+      }
+    }
+  }
+}
+
+// A range that excludes E cannot contradict E's rate. A range that
+// includes E must be checked, even if neither endpoint is E.
+for (const bound of 'ABCDEF') {
+  const groups = [
+    [bound + ' or anything lower', bound >= 'E'],
+    [bound + ' or below', bound >= 'E'],
+    [bound + ' and higher', bound <= 'E'],
+    [bound + ' or any band above', bound <= 'E'],
+    ['Anything below ' + bound, bound > 'E'],
+    ['Anything above ' + bound, bound < 'E'],
+  ];
+  for (const end of 'ABCDEF') {
+    if (end === bound) continue;
+    const includesE = (bound <= 'E' && end >= 'E') || (end <= 'E' && bound >= 'E');
+    groups.push([bound + ' through ' + end, includesE]);
+  }
+  for (const [range, includesE] of groups) {
+    for (const intro of ['', 'Picking ', 'With ']) {
+      const claim = intro + range + ' gives 0%.';
+      check(claim, includesE ? noOdds : full, { chat: [report + ' ' + claim] });
+    }
+  }
 }
 
 // A new subject can switch the claim back to the assistant in the same line.

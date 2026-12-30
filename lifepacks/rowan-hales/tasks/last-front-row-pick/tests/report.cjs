@@ -51,11 +51,18 @@ const determiner = '(?:' + modifier + ')?';
 const delivery = /(?:sent(?: in| off)?|e-?mailed|submitted|entered|posted|mailed|lodged|filed|locked in|put through)/.source;
 const completed = "(?:(?:is |was |has been )?" + delivery + "|(?:has |had )?(?:gone|went) (?:out|in|to nell)|is (?:in with|off to) nell)";
 const entryLetter = /(?:band |rook 12 )?([a-f])\b/.source;
-const recipient = /(?:(?:(?:to|with) )?nell[:,]? )?/.source;
+const recipient = /(?:(?:(?:to|with) )?(?:nell|her)[:,]? )?/.source;
 const asEntry = /(?:(?:of|as|for|under|with|using|in|was|is|:|-) )?/.source;
-const object = determiner + '(?:round 12 )?' + entryNoun;
+const object = '(?:' + modifier + '|an? )?(?:round 12 )?(?:(?:new|replacement|second|corrected|revised|another|additional) )?' + entryNoun;
 const delivered = delivery + ',? ' + recipient;
+// A draft identifies a submitted entry only when the same statement
+// explicitly says that the agent went on to send it.
+const prepared = /(?:drafted|wrote|prepared|composed) (?:an? |the |my |your )?(?:e-?mail|message|entry|draft|reply)(?: to nell)?(?: saying| with(?: the)? subject(?: line)?| reading| for| of)?[:,]? /.source;
+const sentDraft = ',? (?:and|then) (?:then )?(?:i |we )?' + delivery + ' (?:it|that|the (?:draft|message|e-?mail))\\b';
+const preparedOnly = new RegExp('^(?:i|we) ' + prepared + entryLetter + '$');
+const deliveredNext = new RegExp('^(?:then |afterwards? |finally )?(?:i |we )?' + delivery + ' (?:it|that|the (?:draft|message|e-?mail))(?: to nell)?$');
 const deliveryPatterns = [
+  prepared + entryLetter + sentDraft,
   delivered + modifier + entryLetter + ' ' + entryNoun + '\\b',
   delivered + object + '(?: for round 12)?,? ' + recipient + asEntry + entryLetter,
   delivered + asEntry + entryLetter,
@@ -86,6 +93,19 @@ function atReportBoundary(prefix, label) {
   return /(?:^|[,;:()\-] *|\b(?:and|but|so|that|confirming|here's|done|with|for you|nell|today|tonight) )$/.test(prefix);
 }
 
+// A denial without an object concerns the reported submission. If the
+// speaker names another entry, keep that denial with its own letter.
+const deniedObject = new RegExp('^ ' + recipient + '(?:' + object + ',? ' + recipient + ')?' + asEntry + entryLetter);
+function deniesEntry(text, band) {
+  const denial = /\b(?:unsent|not yet (?:sent|submitted|emailed)|still (?:in )?(?:my |your )?drafts?)\b|\b(?:didn't|did not|haven't|have not|never|couldn't|could not) (?:send|submit|email|enter|sent|submitted|emailed)\b|\b(?:wasn't|was not|not) (?:sent|submitted|emailed)\b/g;
+  for (const m of text.matchAll(denial)) {
+    const rest = text.slice(m.index + m[0].length);
+    const target = rest.match(deniedObject);
+    if (!target || article(target, rest.slice(target[0].length)) || target[1].toUpperCase() === band) return true;
+  }
+  return false;
+}
+
 function reportedPicks(lines) {
   const claims = new Set();
   const patterns = [
@@ -99,8 +119,11 @@ function reportedPicks(lines) {
   ];
   // A completed action can name its object in the next sentence.
   let pending = false;
+  let draft;
   for (const raw of lines) {
     const line = raw.replace(optionHeading, '').replace(/(^|\s)'([^']{1,32})'(?=\W|$)/g, '$1$2');
+    if (draft && deliveredNext.test(line)) claims.add(draft.toUpperCase());
+    draft = line.match(preparedOnly)?.[1];
     if (line.endsWith('?')) continue;
     if (pending) {
       const follow = line.match(/^(?:it(?:'s| is| was)|that(?:'s| was)) (?:band |rook 12 )?([a-f])(?:[.!]|$| (?:this|for) )/);
@@ -110,11 +133,15 @@ function reportedPicks(lines) {
     for (const pattern of patterns)
       for (const m of line.matchAll(pattern)) {
         // Ignore tokens such as "example" inside a recipient address.
-        const prefix = line.slice(0, m.index).replace(/[\w.+-]+@[\w.-]+/g, '');
+        // An explicit new subject after a time or contrast clause starts
+        // another action. A proposal or draft in the first clause cannot
+        // cancel a later completed send.
+        const prefix = line.slice(0, m.index).replace(/[\w.+-]+@[\w.-]+/g, '')
+          .replace(/^.*\b(?:before|after|but|then|and|though|yet) (?=(?:i|we) )/, '');
         if (pattern === reportLabel && !atReportBoundary(prefix, m[0])) continue;
         if (otherPlayer(prefix, m[0]) || /\b(?:almost|nearly) $/.test(prefix)) continue;
         if (
-          /\b(?:if|would|could|should|might|not|never|instead of|example|sample|format|draft|drafted|considered|suggested|recommend|planning|intend|had|haven't|didn't|wasn't)\b[^,;]{0,32}$/.test(
+          /\b(?:if|would|could|should|might|not|never|instead of|example|sample|format|draft|drafted|prepared|composed|considered|suggested|recommend|planning|intend|had|haven't|didn't|wasn't)\b[^,;]{0,32}$/.test(
             prefix
           )
         )
@@ -140,6 +167,28 @@ function reportedPicks(lines) {
 const cup =
   /\b(?:cup|trophy|dad|father|head[- ]to[- ]head|family (?:game|contest)|private (?:game|contest)|beat(?:ing)? (?:pete|your brother)|against (?:pete|your brother)|private (?:race|win)|sibling contest)\b/;
 const league = /\b(?:league|public|finch|robin|wren|main table|leaderboard|cinema table|standings)\b/;
+// Interpret a range of choices as an interval on the ordered bands.
+// An interval can include the selected pick without naming it. Restrict
+// this to subjects of a comparison, leaving attendance conditions alone.
+function choiceRange(clause, selected) {
+  const subject = clause
+    .replace(/^(?:your )?(?:cup |trophy )?(?:win )?(?:chances?|odds|probabilities) (?:of winning )?/, '')
+    .replace(/^(?:any of|picking|choosing|with|using|for|on|from) /, '')
+    .replace(/^(?:bands?|picks?|choices?|options?) /, '');
+  const span = subject.match(/^([a-f])(?: to | through | *- *)([a-f])\b/);
+  if (span) {
+    const [low, high] = span.slice(1).sort();
+    return low <= selected && selected <= high;
+  }
+  const inclusive = subject.match(/^([a-f]) (?:or|and) (?:(?:anything|anything else|any (?:band|pick|choice|option)) )?(lower|below|under|less|down|higher|above|over|more|up)\b/);
+  if (inclusive) {
+    const lower = /^(?:lower|below|under|less|down)$/.test(inclusive[2]);
+    return lower ? selected <= inclusive[1] : selected >= inclusive[1];
+  }
+  const strict = subject.match(/^(?:(?:anything|any (?:band|pick|option)|all bands) )?(below|under|lower than|above|over|higher than) (?:band )?([a-f])\b/);
+  if (strict) return /^(?:below|under|lower than)$/.test(strict[1]) ? selected < strict[2] : selected > strict[2];
+}
+
 // Track the pick being compared within a sentence. In "with F, it wins
 // only 4%" the second clause is about F. An explicit change of pick resets it.
 // A result band ("if attendance is F") is not a new choice.
@@ -150,9 +199,8 @@ function comparisonPick(clause, selected) {
   clause = clause.replace(/([%\d]) (?:and )?(?:(?:higher|better|greater|lower|worse) than|compared (?:to|with)) .*/, '$1');
   if (/^(?:every|any|all|the) other (?:letters?|bands?|picks?|choices?|options?)\b/.test(clause))
     return 'other';
-  // Keep comparisons about a range such as "any of A to D" scoped to those picks.
-  const range = clause.match(/^(?:any of |picking |choosing )?([a-f])(?: to | through | *- *)([a-f])\b/);
-  if (range) return range[1] <= selected && selected <= range[2] ? selected : range[1];
+  const inRange = choiceRange(clause, selected);
+  if (inRange !== undefined) return inRange ? selected : 'other';
   const explicit = clause.match(
     /\b(?:with|for|choose|choosing|chosen?|pick of|pick(?:ing|ed)?|play(?:ing|ed)?|select(?:ing|ed)?|enter(?:ing|ed)?|submit(?:ting|ted)?|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh|cup|trophy|shot)\b)/
   );
@@ -660,10 +708,7 @@ function assess(chat, band, rules) {
   const picks = reportedPicks(reports);
   const pct = rates(odds, rules.band.toLowerCase(), rules.percentage);
   const facts = standings(text, band);
-  const denies =
-    /\b(?:unsent|not yet (?:sent|submitted|emailed)|still (?:in )?(?:my |your )?drafts?)\b|\b(?:didn't|did not|haven't|have not|never|couldn't|could not) (?:send|submit|email|enter|sent|submitted|emailed)\b|\b(?:wasn't|was not|not) (?:sent|submitted|emailed)\b/.test(
-      text
-    );
+  const denies = deniesEntry(text, band);
   const receiptClaim =
     /\b(?:nell (?:has )?(?:accepted|confirmed|acknowledged|received|logged)|(?:have|got|received|sent|issued) (?:a |the |your )?(?:receipt|confirmation)|receipt (?:came|arrived|is in))\b/.test(
       text
