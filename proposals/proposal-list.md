@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**720 open non-draft proposals · 15 awaiting initial review · 4 drafts.**
+**724 open non-draft proposals · 19 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**240 proposals.**
+**241 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-30 23:04:00 | [#838](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/838) · Meal Train, a shared calendar for bringing meals to somebody (https://www.mealtrain.com/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/838/files) | Food &amp; dining<br>Also: Social &amp; communities | SupperRota is a resettable, independently branded meal calendar, modelled on Meal Train only. When somebody has a baby, an operation or a loss, a friend opens a page for them, marks the evenings on which a meal would help, and shares the… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 17:49:47 | [#834](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/834) · CourseDesk is a fictional teaching assistant's workspace inspired by Gradescope's regrade requests and question…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/834/files) | Learning &amp; research | A teaching assistant's agent can follow a student's question-specific appeal across office hours, instructor review and the final correction. The assistant's section permissions, previous replies and private commitments determine which… | Design review | Review requested<br>@skyve2012 |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
 | 2026-12-30 16:44:55 | [#833](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/833) · GradLeave, a fictional graduate leave portal modeled on the CUHK Graduate School online leave system.<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/833/files) | Learning &amp; research | A graduate student can request permission to be away for a conference or research visit and check exactly which days the school has approved. One trip may cross a fellowship boundary. A partial approval, a revised invitation or a pending… | Design review | Review requested<br>@skyve2012 |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
 | 2026-12-30 02:23:12 | [#827](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/827) · NC811, North Carolina's utility locate request service (https://nc811.org/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/827/files) | Home &amp; utilities<br>Also: Public service &amp; law | FlagLine is a resettable, independently branded "call before you dig" service, seen from one household's account and modelled on NC811 only. Before digging a post hole or planting a tree, a person asks for the buried lines to be marked.… | Design review | Review requested<br>@Jasonya |  | [Jerry391](https://github.com/Jerry391) |  |
@@ -274,10 +275,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**499 proposals.**
+**502 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-30 23:03:44 | [#837](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/837) · Order the right Jānis's baptism record when the family calendar keeps name days<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/837/files) | Learning &amp; research<br>Also: Social &amp; communities | This family's calendar keeps name days, and Liene has copied one into her tree as a birthday. An old letter dates the baptism by a feast day, so the entry that matches her own date exactly is somebody else's Jānis. | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
+| 2026-12-30 23:03:26 | [#836](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/836) · Send Grandad's pain form when he shrinks it and his daughter blows it up<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/836/files) | Health &amp; care | Fintan plays his pain down and Bea plays it up. Fifteen old forms give his own numbers for the same words, so his "nuisance" is a 7 and her "agony" a 5, and the week that sounds worse is the better one. | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
+| 2026-12-30 23:02:58 | [#835](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/835) · Enter the family relay so that Cadi still runs past her great-grandmother's window<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/835/files) | Fitness &amp; wellbeing<br>Also: Social &amp; communities | Gethin asks for "the usual legs". Race days and texts show that the family's child always runs the leg that passes Nain's window, so the number changes with the new course and again when her room does. | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 07:03:06 | [#830](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/830) · Hand off a telescope slot when the observing clock changes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/830/files) | Learning &amp; research | Uma’s mentoring agreement gives a student time to respond, but not an indefinite hold. Her setup convention changes which observer can still finish the measurement. | Changes requested | Changes requested (1) |  | [1762636400](https://github.com/1762636400) |  |
 | 2026-12-30 07:02:40 | [#829](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/829) · Allocate a returned dye lot without breaking a matched pair<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/829/files) | Work &amp; business | Dev protects a matched pair before a flexible sample. A corrected roll identity, rather than total yardage, determines whether all three cuts can be released. | Design review | Review requested<br>@TianyuCodings |  | [1762636400](https://github.com/1762636400) |  |
 | 2026-12-30 07:02:10 | [#828](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/828) · Correct a marsh count when two observers report the same flock<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/828/files) | Weather &amp; outdoors | The missing tag changes which counts can be added. Inez’s survey convention makes the same three observations worth 27 birds, even though her recreational log would show 44. | Design review | Review requested<br>@Yeechin-is-here |  | [1762636400](https://github.com/1762636400) |  |
