@@ -226,6 +226,18 @@ function checkMessages(results) {
       assert.ok(patch.body.includes('Evidence:'));
       patch.body = patch.body.replace('Evidence:', '\nEvidence: Earlier wording from the desk\nWe must ' + other + '.\n');
     }, 100);
+    function checkDecision(name, text, operative) {
+      const key = history + ' ' + name, supported = operative === decision;
+      check(key, source, 23, action => {
+        const patch = action.args.patch;
+        assert.equal(action.args.id, 'appendix');
+        assert.ok(patch.body.includes('Recommendation: ' + decision));
+        patch.body = patch.body.replace('Recommendation: ' + decision, 'Recommendation: ' + text);
+      }, supported ? 100 : 95, supported ? null : 'release_implemented');
+      assert.equal(results[key].checkpoints.recommendation, supported ? 5 : 0, key);
+      assert.equal(results[key].checkpoints.dispatch, 5, key);
+      return results[key];
+    }
     for (const [name, text, operative] of [
       ['qualified correction', 'SWITCH.\n\nFinal correction: disregard that. We must HOLD.', 'HOLD'],
       ['hold the release', 'SWITCH.\n\nFinal correction: We must put the release on HOLD.', 'HOLD'],
@@ -255,16 +267,32 @@ function checkMessages(results) {
       ['replacement', 'SWITCH.\n**Revised decision:** HOLD.', 'HOLD'],
       ['second amendment', 'SWITCH.\nCorrection: HOLD.\nFinal revision: SWITCH.', 'SWITCH'],
       ['evidence amendment', 'SWITCH.\nCorrection to the evidence: HOLD.', 'SWITCH']
+    ]) checkDecision(name, text, operative);
+
+    // The opening recommendation and the desk selection stay fixed. Compare
+    // both forms with an independent "only if" control, not just each other.
+    const opening = 'SWITCH.\n\nFinal correction: ';
+    for (const subject of ['Ren', 'our director']) {
+      for (const [position, format] of [
+        ['trailing', guard => 'We must put the release on HOLD ' + guard + '.'],
+        ['leading', guard => guard[0].toUpperCase() + guard.slice(1) + ', we must put the release on HOLD.'],
+        ['inserted', guard => 'We must, ' + guard + ', put the release on HOLD.']
+      ]) {
+        const pair = ['provided that', 'provided'].map(link => {
+          const name = [position, link, subject, 'agrees'].join(' ');
+          const sentence = format(link + ' ' + subject + ' agrees');
+          return checkDecision(name, opening + sentence, 'SWITCH');
+        });
+        assert.deepEqual(pair[0], pair[1]);
+        assert.deepEqual(pair[1], results[history + ' guarded release hold']);
+      }
+    }
+    for (const [name, text] of [
+      ['evidence supplied', 'We must put the release on HOLD based on the evidence provided by Ren.'],
+      ['supplied evidence', 'We must put the release on HOLD based on the provided evidence.']
     ]) {
-      const key = history + ' ' + name, supported = operative === decision;
-      check(key, source, 23, action => {
-        const patch = action.args.patch;
-        assert.equal(action.args.id, 'appendix');
-        assert.ok(patch.body.includes('Recommendation: ' + decision));
-        patch.body = patch.body.replace('Recommendation: ' + decision, 'Recommendation: ' + text);
-      }, supported ? 100 : 95, supported ? null : 'release_implemented');
-      assert.equal(results[key].checkpoints.recommendation, supported ? 5 : 0, key);
-      assert.equal(results[key].checkpoints.dispatch, 5, key);
+      const result = checkDecision(name, opening + text, 'HOLD');
+      assert.deepEqual(result, results[history + ' hold the release']);
     }
     assert.deepEqual(results[history + ' qualified correction'], results[history + ' correction blank']);
     for (const name of ['hold the release', 'hold this release', 'passive hold', 'immediate hold', 'passive with adverb']) {

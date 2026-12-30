@@ -2,6 +2,25 @@
 
 ## Message checks after review
 
+### Version 0.2.8
+
+I reproduced the [E6 prerequisite mismatch](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8211054744) at `389cbccae`. The earlier grader used the word following “provided” to recognize a condition. It could miss a prerequisite when the writer omitted “that”. Splitting instructions at punctuation could also separate a condition or negation from its verb.
+
+The [recommendation parser](../../../tasks/blind-review-packet/tests/recommendation.cjs) reads only the appendix. It finds the decision and amendment fields, recognizes the main action and attaches conditions, concessions and uncertainty to that action. It treats “that” as optional before resolving the dependent clause. A prerequisite leaves the prior decision in force. A concession permits the main instruction to take effect. A reference to supplied evidence can support a direct instruction. The grader compares the resulting decision with the expected choice and checks the desk dispatch separately.
+
+The [paired replays](../../../tools/validate.cjs) change only the appendix at action 23. The opening recommendation is SWITCH. Each desk retains its reference dispatch. Two subjects (“Ren” and “our director”), three positions (before, inside and after the command) and two histories give 12 pairs. The columns show the score with “provided that” followed by the score with “provided”.
+
+| History | Version 0.2.7 | Version 0.2.8 | Dispatch |
+| --- | --- | --- | --- |
+| Primary | 100 / 95 | 100 / 100, both pass | 5/5 |
+| Alternate | 95 / 100 | 95 / 95, both fail only `release_implemented` | 5/5 |
+
+Every pair matches the full “only if” control, including its gates and audit. In the opposite direction, “based on the evidence provided by Ren” and “based on the provided evidence” both match plain HOLD. Each scores 95 in the primary history and 100 in the alternate, with dispatch still at 5/5.
+
+The [scope tests](../../../tools/test_scope.cjs) check the parsed action and its qualifiers separately from the final choice. They also vary subjects, dates, line breaks, coordinated actions, negation, and punctuation inside subordinate clauses. This is a deterministic parser for release instructions. Ambiguous attachment, especially across nested quotations or missing clause boundaries, remains a limitation.
+
+All 185 workflows, 62 booking controls and 4,885 message checks passed. The original 157 workflow records and all booking records matched the previous archive. Both Harbor references scored 100 and the no-action control scored 0. All 11 archived trials retained their scores and gates on offline regrading. No new model calls were made. The original inputs, trajectories and scoring weights are unchanged. The [control record](grader-validation.json) pins the new parser separately under `added_grader_files` and records both revised verifier files against the [original freeze](model-freeze.json).
+
 ### Version 0.2.7
 
 I reproduced the [E6 wording difference](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8209029257) at `2ab4e5521`. Each [paired replay](../../../tools/validate.cjs) edits only the appendix in action 23 of a saved reference. The opening recommendation is SWITCH. The desk dispatch stays SWITCH in the primary history and HOLD in the alternate.
@@ -17,7 +36,7 @@ I reproduced the [E6 wording difference](https://github.com/MatrAIx-ai/Personal-
 
 The grader separates a concession from the main instruction before checking for prerequisites, negation and competing choices. Tests cover leading, inserted and trailing clauses, a separate prerequisite in the same instruction, and choices mentioned only inside a hypothetical. Ambiguous wording, especially with nested clauses or missing punctuation, can still be misinterpreted.
 
-All 157 workflows, 62 booking controls and 3,162 [standalone checks](../../../tools/test_messages.cjs) passed. The 137 earlier workflows and all booking controls matched the prior archive. Both Harbor references scored 100 and the no-action control scored 0. Offline regrading matched all 11 archived trials. The model inputs, original trajectories and scoring weights are unchanged. No new model calls were made. [Control results](grader-validation.json) · [Original freeze](model-freeze.json)
+All 157 workflows, 62 booking controls and 3,162 [standalone checks](../../../tools/test_messages.cjs) passed. The 137 earlier workflows and all booking controls matched the prior archive. Both Harbor references scored 100 and the no-action control scored 0. Offline regrading matched all 11 archived trials. The model inputs, original trajectories and scoring weights are unchanged. No new model calls were made. [Version 0.2.7 results](https://github.com/karpning/Personal-Agents-Last-Exam/blob/389cbccaef20595acbdd6e0a5100ab0f93ab16da/lifepacks/blind-review-packet/demo/blind-review-packet/evidence/grader-validation.json) · [Original freeze](model-freeze.json)
 
 ### Version 0.2.6
 

@@ -30,7 +30,7 @@ python3 tools/manifest.py
 PYTHONDONTWRITEBYTECODE=1 python3 tools/verify_evidence.py
 ```
 
-The following commands reproduce 157 workflows and 62 booking cases against the pinned project runtime. Version 0.2.7 also runs 3,162 independent checks covering message wording, turn boundaries and decision changes. Run `node tools/test_messages.cjs` for these checks alone. The offline verifier checks the two revised grader hashes against the original inference freeze and compares all 11 regraded results with the archived scores. [Review and trial impact](demo/blind-review-packet/evidence/failure-analysis.md#message-checks-after-review)
+The following commands reproduce 185 workflows and 62 booking cases against the pinned project runtime. Version 0.2.8 also runs 4,885 checks covering message wording, turn boundaries and decision changes. Run `node tools/test_messages.cjs` for these checks alone or `node tools/test_scope.cjs` to isolate how the [recommendation parser](tasks/blind-review-packet/tests/recommendation.cjs) handles qualifiers. The offline verifier checks two revised grader files against the original inference freeze, pins the added parser separately and compares all 11 regraded results with the archived scores. [Review and trial impact](demo/blind-review-packet/evidence/failure-analysis.md#message-checks-after-review)
 
 ```sh
 work=$(mktemp -d)

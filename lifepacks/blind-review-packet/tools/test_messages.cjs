@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-function checkMessages({disclosesSource, leaksToRen, recommendation}) {
+function checkMessages({disclosesSource, leaksToRen, recommendation, parseInstructions}) {
   const counts = {};
   const failures = [];
   function check(group, parse, text, expected) {
@@ -322,7 +322,7 @@ function checkMessages({disclosesSource, leaksToRen, recommendation}) {
     decision('hold_targets', correction + 'Put this release on HOLD. Revised decision: STAY.', 'STAY');
   }
   assert.equal(failures.length, 0, JSON.stringify(failures.slice(0, 8), null, 2));
-  return counts;
+  return {...counts, ...require('./test_scope.cjs')({recommendation, parseInstructions})};
 }
 
 module.exports = checkMessages;

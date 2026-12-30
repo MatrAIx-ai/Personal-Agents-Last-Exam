@@ -134,7 +134,8 @@ def main(controls):
     assert isinstance(persona["reused_by_tasks"], list)
     # The recorded trials used the archived persona bytes before the catalog fields were added.
     current["task_files"][persona_path] = hash_file(original_path)
-    # Keep the inference freeze intact. Only these two verifier files changed on review.
+    # Keep the inference freeze intact. Check edits against the original
+    # hashes and pin the new verifier module separately from those edits.
     validation = read(EVIDENCE / "grader-validation.json")
     changes = validation["grader_revision"]
     assert set(changes) == {"tests/bridge-grade.cjs", "tests/window.cjs"}
@@ -142,6 +143,10 @@ def main(controls):
     for name, hashes in changes.items():
         assert expected_files[name] == hashes["original_sha256"]
         expected_files[name] = hashes["revised_sha256"]
+    additions = validation["added_grader_files"]
+    assert set(additions) == {"tests/recommendation.cjs"}
+    assert expected_files.keys().isdisjoint(additions)
+    expected_files.update(additions)
     assert current.pop("task_files") == expected_files
     assert all(frozen[k] == value for k, value in current.items())
     assert frozen["model"] == MODEL and frozen["budget"] == BUDGET
@@ -197,11 +202,11 @@ def main(controls):
         cases = json.load(stream)
     if controls:
         assert cases == read(controls), "Freshly executed offline controls differ"
-    assert len(cases["replays"]) == validation["workflow_count"] == 157
+    assert len(cases["replays"]) == validation["workflow_count"] == 185
     assert len(cases["booking_controls"]) == validation["booking_checks"] == 62
     messages = json.loads(subprocess.check_output(["node", str(HERE / "test_messages.cjs")], text=True))
     assert messages == cases["message_checks"] == validation["message_checks"]
-    assert sum(messages.values()) == 3162
+    assert sum(messages.values()) == 4885
     assert validation["workflows"] == {
         name: {"points": row["points"], "full_pass": row["full_pass"],
                "failed_gates": [key for key, passed in row["gates"].items() if not passed]}

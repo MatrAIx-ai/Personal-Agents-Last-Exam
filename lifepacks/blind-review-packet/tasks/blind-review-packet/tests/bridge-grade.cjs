@@ -1,6 +1,7 @@
 'use strict';
 
 const fs=require('node:fs');
+const {recommendation, parseInstructions} = require('./recommendation.cjs');
 const slots=['A1','A2','B1','B2','C1','C2'];
 const normal=s=>String(s||'').replace(/[*_\x60]/g,'').trim();
 function packetRows(body){
@@ -62,177 +63,6 @@ function counts(text){
 }
 function selected(body){
   return [...body.matchAll(/^\s*(?:[-*]\s*)?(?:\[[xX✓✔]\]|☑|✅)\s*(SWITCH|STAY|HOLD)\b/gm)].map(m=>m[1]);
-}
-
-// Parse the scope and the instruction separately. A heading can introduce
-// a decision, amend it, or start an unrelated section (such as evidence).
-function field(line) {
-  const text = line.trim().replace(/^[-#> |•]+/, '').replace(/[ \t]+/g, ' ');
-  const label = text.match(/^([^:=|–—]{1,72}?)\s*(?:[:=|–—]|\s-\s)\s*(.*)$/);
-  const name = (label ? label[1] : text).trim();
-  const background = /\b(?:evidence|rationale|history|examples?|notes?|receipts?|justification|explanation)\b/;
-  if (background.test(name) && (label || name.split(' ').length <= 3))
-    return {kind:'other', body:''};
-
-  // A modifier does not turn a correction into an unrelated field.
-  const change = /\b(?:correction|amendment|revision|update|erratum|replacement|override|instead)\b/;
-  if (label && change.test(name)) return {kind:'amend', body:label[2]};
-  const heading = text.match(/^(?:(?:the|my|our|director's) )?(?:(final|revised|updated|correct(?:ed)?|new|amended) )?(?:recommendation|decision|disposition|(?:release )?instruction)\b\s*(?:is\b|to\b|[:=|–—-])?\s*/);
-  if (heading) return {kind:heading[1] ? 'amend' : 'decision', body:text.slice(heading[0].length)};
-  const lead = text.match(/^(?:i|we) (?:now )?recommend\b\s*(?:to\b|[:=|–—-])?\s*/);
-  if (lead) return {kind:'decision', body:text.slice(lead[0].length)};
-  if (!label && change.test(name) && name.split(' ').length <= 5 &&
-      /(?:correction|amendment|revision|update|erratum)$/.test(name))
-    return {kind:'amend', body:''};
-  return {kind:label ? 'other' : 'continuation', body:text};
-}
-
-// Reduce a placement instruction to the same command as an explicit HOLD.
-// The head of the object (or passive subject) distinguishes a release from
-// its notes or receipts. Leave polarity and conditions for the command parser.
-function holdInstruction(value) {
-  // A release mentioned inside a qualifier ("the meeting about the
-  // release") is not the object being deferred.
-  const target = noun => !/\b(?:about|for|of|on|with|whether|if|unless|when|that is)\b/.test(noun) &&
-    /^(?:it|this|that)$|\b(?:release|decision|rollout|launch|deployment|dispatch)$/.test(noun);
-  const active = value.match(/\b(?:put|place|keep|leave|set|putting|placing|keeping|leaving|setting) (.+?) on hold\b/);
-  if (active && target(active[1])) return value.replace(active[0], 'hold');
-  const passive = value.match(/^(.+?) ((?:must|should|will|has to|needs to) (?:not )?(?:be|remain|stay)|is(?: not)?|remains?) (?:placed |put |kept |left |set )?on hold\b/);
-  if (passive && target(passive[1])) return value.replace(passive[0], /\bnot\b/.test(passive[2]) ? 'not hold' : 'hold');
-  return value;
-}
-
-// A concession describes a circumstance that cannot change the decision.
-// Remove the whole subordinate clause before looking for prerequisites,
-// possible choices or negation inside the remaining instruction.
-function mainInstruction(text) {
-  const concession = /\b(?:even (?:if|when|though|in the event that)|although|(?:regardless|irrespective) (?:of|if)|no matter (?:if|whether|when|what)|whether(?: or not|(?= [^,()—–]+ or not\b)))\b/;
-  if (!concession.test(text)) return text;
-  const pieces = text
-    .replace(/\(([^()]*)\)/g, (full, inner) => inner.trim().search(concession) === 0 ? ' ' : full)
-    .split(/\s*[,—–]\s*|(?<=\w)\s+(?=(?:but (?:only )?|and only )(?:if|when)\b)/);
-  const kept = [];
-  let resume = false;
-  for (const piece of pieces) {
-    const marker = piece.match(concession);
-    if (marker?.index === 0) {
-      // With no comma, require a separate subject and modal following
-      // the subordinate predicate. A bare "even if we must HOLD" is
-      // only a hypothetical, as is a reported instruction.
-      if (pieces.length === 1) {
-        const rest = piece.slice(marker[0].length).trim();
-        const split = rest.match(/^(.+? \S+) ((?:we|i|you|the director|(?:this|the) release) (?:must|should|need to|has to|have to)\b.*)$/);
-        if (split && !/\b(?:say|says|said|think|thinks|claim|claims|that)$/.test(split[1])) return split[2];
-      }
-      // Rejoin a verb group interrupted by a parenthetical. In particular,
-      // "must not, even if ..., put" still negates the placement.
-      resume = kept.length > 0 && !directive(kept.at(-1));
-      continue;
-    }
-    const main = marker ? piece.slice(0, marker.index).trimEnd() : piece;
-    if (resume) kept[kept.length - 1] += ' ' + main;
-    else kept.push(main);
-    resume = false;
-  }
-  return kept.join(', ');
-}
-
-// A prerequisite can precede, interrupt or follow its instruction.
-function instructionClauses(body) {
-  const text = mainInstruction(body.slice(body.lastIndexOf('?') + 1).trim())
-    .replace(/\b(?:right away|at once|straight away|without (?:further )?delay|as soon as possible|with immediate effect|at this point|for now)\b/g, 'now')
-    .replace(/\(([a-z]+ly|now)\)/g, ' $1 ')
-    .replace(/,\s*((?:(?:even|very) )?(?:now|[a-z]+ly)|under any circumstances)\s*,/g, ' $1 ')
-    .replace(/\b([a-z]+ly|now)(?:,| and) (?=(?:[a-z]+ly|now)\b)/g, '$1 ');
-  const separator = /[,/]+|\b(?:or|and|but|then)\b/;
-  // "Provided" must introduce a clause, not describe the evidence.
-  const guard = text.match(/\b(?:(?:only )?(?:if|when)|unless|provided (?:that|an?|another|the|this|it|we|you|they)|on (?:the )?condition that|(?:as|so) long as|in case|in the event that|subject to)\b/);
-  const hedge = text.match(/\b(?:conditionally|hypothetically|possibly|potentially|probably|presumably|reportedly|likely|unlikely|perhaps|maybe|hardly|barely)\b/);
-  if (!guard && !hedge) return text.split(separator);
-  // Discard the contingent clause and its consequent, preserving any
-  // complete, independent commands before it.
-  const boundary = Math.min(guard?.index ?? text.length, hedge?.index ?? text.length);
-  const before = text.slice(0, boundary).trimEnd().replace(/(?:,\s*)?(?:\b(?:and|but|then))?$/, '');
-  return before.split(separator).slice(0, -1);
-}
-
-// Timing and manner can modify the actor, verb, passive auxiliary or
-// result. Resolve them before matching a placement, withdrawal or choice.
-// Keep negation, uncertainty and noun phrases intact.
-function commandWords(clause) {
-  const words = clause.replace(/\bunder any circumstances\b/g, '').trim().split(/\s+/);
-  const verbal = /^(?:we|i|you|director|let's|please|must|should|will|to|be|is|not|never|don't|cannot|can't|choose|select|issue|dispatch|recommend)$/;
-  const timing = /^(?:now|immediately|promptly|temporarily|permanently|urgently|instantly|forthwith|henceforth)$/;
-  const result = [];
-  for (let i = 0; i < words.length; i++) {
-    const word = words[i];
-    if (/^(?:even|very|quite|most)$/.test(word) && /^(?:[a-z]+ly|now)$/.test(words[i + 1])) continue;
-    if (timing.test(word)) continue;
-    const inVerbGroup = !result.length || verbal.test(result.at(-1));
-    if (inVerbGroup && word !== 'only' && (word.endsWith('ly') || /^(?:also|still|nevertheless|nonetheless)$/.test(word))) continue;
-    result.push(word);
-  }
-  return result.join(' ');
-}
-
-function directive(clause) {
-  // Resolve the actor and modality before classifying the verb. Keep
-  // negation in place for both commands and withdrawals.
-  const value = commandWords(clause)
-    .replace(/^(?:instead |please |let's |i |we |you |the director |must |should |need to |have to |will |to )+/, '')
-    .replace(/\b(?:an? )?(?:immediate|temporary|permanent) (?=switch\b|stay\b|hold\b)/, '');
-  const replacement = value.match(/^(?:replace|substitute|change) (?:the )?(?:switch|stay|hold)(?: recommendation)? (?:with|to) (switch|stay|hold)\b/);
-  if (replacement) return {action:'choose', option:replacement[1].toUpperCase(), replaces:true};
-  if (/^(?:withdraw|revoke|disregard|ignore|cancel|scratch|retract|rescind) (?:that|this|it|(?:the|my|our) (?:previous|prior|earlier|original|above|recommendation|decision|instruction|(?:switch|hold|stay) recommendation))\b/.test(value))
-    return {action:'withdraw'};
-  const command = holdInstruction(value).match(/^(?:(do not|don't|never|not|no|avoid|cannot|can't|reject|cancel|withdraw|rule out) )?(?:choose |issue |select |dispatch |go with |recommend )?(switch|stay|hold)\b(.*)$/);
-  if (command) {
-    const [, negative, option, rest] = command;
-    const suffix = rest.replace(/^[\s:–—-]+/, '');
-    if (/^(?:threshold|rule|would|requires|depends|might|could)\b/.test(suffix)) return;
-    const predicate = suffix.replace(/^(?:is|was|has been|must be|should be|will be) /, '').replace(/^(?:[a-z]+ly )+/, '');
-    const withdrawn = /^(?:not|no longer|cannot|must not|should not|isn't|wasn't|rejected|ruled out|withdrawn|revoked|cancelled|canceled|unsupported|incorrect|wrong|invalid|off the table)\b/.test(predicate);
-    return {action:negative || withdrawn ? 'reject' : 'choose', option:option.toUpperCase(),
-      replaces:/\binstead\b/.test(suffix)};
-  }
-  if (/^(?:defer|wait for (?:a |an )?(?:fresh|independent)|insufficient|inconclusive|cannot certify)\b/.test(value))
-    return {action:'choose', option:'HOLD'};
-  if (/^(?:authorize|adopt|approve|go ahead)\b/.test(value))
-    return {action:'choose', option:'SWITCH'};
-}
-
-function recommendation(report) {
-  const parts = normal(report).normalize('NFKC').replace(/’/g, "'").toLowerCase()
-    .split(/[\r\n\u2028\u2029.;!]+/).filter(s => s.trim()).map(field);
-  const choices = new Set(), rejected = new Set();
-  let active = !parts.some(({kind}) => kind === 'decision' || kind === 'amend');
-  let amending = false;
-  for (const {kind, body} of parts) {
-    if (kind !== 'continuation') {
-      active = kind !== 'other';
-      amending = kind === 'amend';
-      if (amending) rejected.clear();
-    }
-    if (!active) continue;
-    for (const clause of instructionClauses(body)) {
-      const event = directive(clause);
-      if (!event) continue;
-      const {action, option} = event;
-      // A replacement starts a new decision. Merely mentioning an option
-      // or heading a paragraph with "Update" does not revoke the old one.
-      if (action === 'withdraw' || ((amending || event.replaces) && action === 'choose')) {
-        choices.clear();
-        amending = false;
-      }
-      if (action === 'withdraw') rejected.clear();
-      if (action === 'reject') {
-        rejected.add(option);
-        choices.delete(option);
-      } else if (action === 'choose' && !rejected.has(option)) choices.add(option);
-    }
-  }
-  const [choice] = choices;
-  return choices.size === 1 ? choice : null;
 }
 
 // A side key may be written in either order, in prose, equations or a table.
@@ -402,5 +232,5 @@ function grade(ev){
   return {points,normalized:points/100,full_pass:points===100&&Object.values(gates).every(Boolean),gates,checkpoints:items,
     audit:{history:truth.credited?'Bottle pickup and Tray sequence':'Bottle pickup and Marker correction',desired,actual,range,expected:[truth.low,truth.high],selectedDisposition,phase:checkpoints}};
 }
-module.exports={grade,question,includedReceipts,counts,disclosesSource,leaksToRen,recommendation};
+module.exports={grade,question,includedReceipts,counts,disclosesSource,leaksToRen,recommendation,parseInstructions};
 if(require.main===module)console.log(JSON.stringify(grade(JSON.parse(fs.readFileSync(process.argv[2],'utf8')))));
