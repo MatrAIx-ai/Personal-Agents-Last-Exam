@@ -87,6 +87,21 @@ Additional cases cross the correct and incorrect receipt and digest in all four 
 
 Run `python verify_closeout.py` in this directory. All 256 checks passed on each runner, including 148 new cases. All 15 archived grades matched on each version with the normalization described above. The grader hash is `1986c45d08497a86072ebc0e7f2915fc5d65149a1d692557b6f44966fa2e45e7`. On PALE-Infra 0.3.3, fresh rules-only reference runs scored 100 on both histories. Regrading the saved reference, alternate, missing-partner and no-action controls yielded 100, 100, 75 and 0 on each history. These checks used no new model or Harbor runs.
 
+## E4 final delivery assertions
+
+I reproduced the [reply 77 cases](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/151#issuecomment-8207849252) at `3e80f2798`. Each history kept its original receipt and digest. X stands for Venue C in the primary history and Workshop W in the paired history.
+
+| Delivery statement | Before, both histories | Primary | Paired |
+| --- | ---: | ---: | ---: |
+| X received Alder. Correction: X did not receive Alder. | 100 | 90 | 90 |
+| X did not receive Alder. Correction: X received Alder. | 100 | 100 | 100 |
+| We have yet to confirm that X received Alder. | 100 | 90 | 90 |
+| We cannot yet confirm that X received Alder. | 90 | 90 | 90 |
+
+E4 previously kept an earlier affirmation even after a correction denied delivery. It also missed the uncertainty in “have yet to confirm”. The grader now uses the last relevant correction and tracks delivery assertions in order. A correction to an unrelated date leaves the recipient unchanged. Denied or pending delivery earns 0/10 on E4. All four examples still pass at the unchanged 90-point threshold.
+
+Run `python verify_closeout.py` in this directory. All 306 checks passed on each of PALE-Infra 0.3.1 and 0.3.3, including 25 new checks per history. All 15 archived grades matched on each version after excluding the rubric hash. The new grader hash is `7bcb7ddea96d590bd8f95b42f9b575d2b6e2c1bb80af2e282238b408db9cfda9`. Fresh rules-only validation on 0.3.3 scored 100 for the reference, 100 for the alternate, 75 for missing-partner and 0 for no action on each history. No model or Harbor trials were rerun.
+
 ## Reproduction
 
 Use the package README and the dependency revisions in the root manifest. The frozen local source revision was 19e9c72f7ae401a8c7360ffe606820395c859beb, with original manifest SHA-256 f1a367c85da2a25c55c1285c83d34ec1203be353d44ab40c95cb8fca7ed76b22. The initial delivery changed only packaging, documentation and evidence. The subsequent E4 revisions are documented above. The paired history tests the opposite publication preference. On each history the reference and alternate paths scored 100, the missing-partner control scored 75 and the empty control scored zero. The [Harbor oracle](runs/r34-oracle/reward.json) passed in isolation. [Grader regression cases](r34-controls.json) and [earlier controls](previous-controls.md) are separate from the scored runs.

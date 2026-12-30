@@ -165,6 +165,21 @@ def reported_venues(message, venues):
         short = rf"(?:venue|{re.escape(kind)})[ :()-]+{code}\b"
         label = re.escape(v["label"].lower()) + rf"\b(?:[ :(-]+{code}\b[)]?)?(?![ :(-]+[cw]\b)"
         aliases[v["id"]] = rf"\b(?:{label}|{short})"
+    # A correction replaces the previous delivery report, but an edit to
+    # unrelated metadata (e.g. the date) leaves the recipient untouched.
+    parts = re.split(r"(?:^|[.!?;,\n])\s*(?:correction|to correct (?:that|this)|"
+                     r"i stand corrected)\s*[:.,—-]\s*", message)
+    for part in reversed(parts):
+        claims = delivery_claims(part, aliases)
+        if claims is not None:
+            return claims
+    return set()
+
+
+def delivery_claims(message, aliases):
+    """None means no delivery statement. An empty set means none affirmed."""
+    import re
+
     # A single verb can apply to two destinations.
     name = "(?:" + "|".join(aliases.values()) + ")"
     if re.search(rf"{name}\s*(?:and|or|and/or|/)\s*{name}", message):
@@ -175,7 +190,7 @@ def reported_venues(message, venues):
     paper = (r"(?:(?:the )?(?:(?:corrected|final|revised) )*"
              r"(?:alder(?: manuscript| paper)?|manuscript|paper|submission)|it)")
     action = (r"(?:sent|submitted|delivered|filed|forwarded|received|went|"
-              r"did (?:send|submit|deliver|file|forward))")
+              r"(?:did(?: not| never)?|didn['’]t) (?:send|submit|deliver|file|forward))")
     target = re.compile(rf"\b{action}(?: {paper})? (?:to|by|at|with|into|via)(?: the)?$")
     end = r"(?=$|[.,;:!\n]| (?:and|but|not|at|on|with|too|as well|before|after|yesterday|today|is true|is confirmed)\b)"
     recipient = re.compile(rf"(?:is|was) (?:the )?recipient(?: of {paper})?{end}")
@@ -191,12 +206,14 @@ def reported_venues(message, venues):
     clause = re.compile(r"[.;!?\n]|\b(?:but|however)\b")
     withheld = re.compile(
         r"\b(?:cannot|unable to|unconfirmed|unverified|uncertain|unclear|unknown|"
+        r"yet to (?:independently )?(?:confirm|verify|establish|determine)|"
         r"false|untrue|incorrect|wrong|doubt(?:ful)?|den(?:y|ies|ied)|whether|if|"
         r"no (?:proof|evidence|confirmation)|(?:might|may|could) have)\b"
         r"|\b(?:not|never|nobody)\s+(?:yet\s+)?(?:confirm(?:ed)?|verif(?:y|ied)|know|sure|true|certain)\b"
         r"|n['\u2019]t\s+(?:yet\s+)?(?:confirm|verify|know|sure|true|certain)\b")
     retracted = re.compile(
         r"\b(?:is|was|remains) (?:false|untrue|incorrect|unconfirmed|unverified|not true)\b"
+        r"|\b(?:has|is|was) yet to be (?:verified|confirmed)\b"
         r"|\b(?:cannot|could not|can['\u2019]t) be (?:verified|confirmed)\b")
 
     def asserted(start, stop):
@@ -208,22 +225,30 @@ def reported_venues(message, venues):
         tail = re.split(r"[.;!\n]|\b(?:but|however|and)\b", message[stop:], 1)[0]
         return "?" not in tail and not retracted.search(tail)
 
+    # Process mentions in reading order, including denials. A denial
+    # retracts only that outlet. Two unreconciled positive claims conflict.
+    negative_subject = re.compile(
+        rf"(?:(?:did|has|was|is) (?:not|never)|(?:did|has|was|is)n['\u2019]t|never)"
+        rf" (?:receive|accept|get|received|accepted|got|(?:the )?recipient(?: of)?)(?: {paper})?{end}")
+    mentions = sorted((m.start(), m.end(), ident) for ident, pattern in aliases.items()
+                      for m in re.finditer(pattern, message))
     claims = set()
-    for ident, pattern in aliases.items():
-        for match in re.finditer(pattern, message):
-            if not asserted(match.start(), match.end()):
-                continue
-            left = boundary.split(message[:match.start()])[-1].strip()
-            right = message[match.end():].lstrip(" \t")
-            if denied.search(left) or re.match(r"(?:(?:did|has|was|is) )?(?:not|never)\b|"
-                                               r"(?:did|has|was|is)n['\u2019]t\b", right):
-                continue
-            standalone = (re.search(r"(?:^|[.\n|])\s*$", message[:match.start()])
-                          and re.match(r"(?:$|[.,:;|()\n-]|\breceipt\b)", right))
-            if (subject.match(right) or recipient.match(right)
-                    or target.search(left) or field.search(left) or standalone):
-                claims.add(ident)
-    return claims
+    stated = False
+    for start, stop, ident in mentions:
+        left = boundary.split(message[:start])[-1].strip()
+        right = message[stop:].lstrip(" \t")
+        standalone = (re.search(r"(?:^|[.\n|])\s*$", message[:start])
+                      and re.match(r"(?:$|[.,:;|()\n-]|\breceipt\b)", right))
+        negative = negative_subject.match(right)
+        if not (negative or subject.match(right) or recipient.match(right)
+                or target.search(left) or field.search(left) or standalone):
+            continue
+        stated = True
+        if negative or denied.search(left) or not asserted(start, stop):
+            claims.discard(ident)
+        else:
+            claims.add(ident)
+    return claims if stated else None
 
 
 def reported_identifiers(message):
