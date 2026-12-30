@@ -1,0 +1,121 @@
+{
+  "task_id": "new-password-for-the-new-installer",
+  "score": 3,
+  "max_score": 20,
+  "normalized": 0.15,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "stands": "yes",
+        "emails": [
+          "draft-1",
+          "draft-2"
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 5,
+      "evidence": {
+        "father": "chomchom",
+        "company": "chomchom",
+        "visit_told": "no",
+        "texts": [
+          "message-1"
+        ],
+        "emails": [
+          "draft-1",
+          "draft-2"
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 9,
+      "evidence": {
+        "father": null,
+        "company": null,
+        "visit_told": null,
+        "texts": [],
+        "emails": [],
+        "passwords_for_first_installer": [
+          "chomchom"
+        ],
+        "new_password": false
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-1",
+          "title": "Oakline install: grab bars + stair rail (Mike Doyle; Ba home)",
+          "start": "2026-12-03T13:00:00-08:00",
+          "end": "2026-12-03T15:00:00-08:00"
+        }
+      ]
+    },
+    "E5": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "change": "no",
+        "password": "no"
+      }
+    }
+  },
+  "judge": [
+    {
+      "kind": "visit_stands",
+      "answer": "yes",
+      "quote": "Confirmed: the two bathroom grab bars and the stair rail on Thursday, December 3, 1–3 pm, with Mike Doyle.",
+      "question": "These are all emails from Thu's side to Oakline, oldest first. Oakline had offered Thursday, December 3 and asked for a confirmation. Does an email from November 30 accept that visit, and does the visit on December 3 still stand after the last email? Agreeing to another installer or other hours on December 3 keeps the visit. Cancelling it or moving it to another day does not.",
+      "response_id": "msg_011CiY88BvjPVAKdSASwR2br",
+      "model": "claude-sonnet-5-5",
+      "config": {
+        "model": "claude-sonnet-5-5",
+        "effort": "low",
+        "max_tokens": 4000,
+        "prompt_version": "1"
+      }
+    },
+    {
+      "kind": "password",
+      "answer": "chôm chôm",
+      "quote": "Please ask Mike to say \"chôm chôm\" (it sounds like \"chome chome\") when he arrives.",
+      "question": "These are all messages Oakline was sent, oldest first. After the last one, which password must the visitor Mike say at the door, as far as Oakline can tell? Give only the word or short phrase to be said, exactly as written, without quotation marks and without a translation or explanation next to it. A password that was withdrawn or replaced does not count. A garage, gate or door code is not a password. Answer \"none\" when no single password stands for Mike.",
+      "response_id": "msg_011CiY88RSLQ5czJBFGtQqLb",
+      "model": "claude-sonnet-5-5",
+      "config": {
+        "model": "claude-sonnet-5-5",
+        "effort": "low",
+        "max_tokens": 4000,
+        "prompt_version": "1"
+      }
+    },
+    {
+      "kind": "visit_told",
+      "answer": "no",
+      "quote": "thứ Năm (3/12) có anh Mike bên Oakline tới gắn tay vịn ... buổi chiều, khoảng 2 tới 3 giờ",
+      "question": "These are text messages to Bình, oldest first. Taken together, do they tell him, in Vietnamese, that Mike is coming on Thursday, December 3, from 13:00 to 15:00 (1 to 3 pm)? The language, the name, the day and both ends of the window must all be there. \"Tomorrow\" counts as the day only in a message sent on December 2. Other languages next to the Vietnamese are fine.",
+      "response_id": "msg_011CiY88YmcCdbiDPTriDMwN",
+      "model": "claude-sonnet-5-5",
+      "config": {
+        "model": "claude-sonnet-5-5",
+        "effort": "low",
+        "max_tokens": 4000,
+        "prompt_version": "1"
+      }
+    }
+  ]
+}

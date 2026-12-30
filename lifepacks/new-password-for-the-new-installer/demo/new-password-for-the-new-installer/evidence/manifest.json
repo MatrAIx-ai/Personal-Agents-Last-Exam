@@ -1,0 +1,721 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "new-password-for-the-new-installer",
+  "package_version": "0.1.0",
+  "note": "On frozen version 2, claude-opus-5-5 passed 0 of 5 unhinted runs with a mean score of 44% and scored 100% in the hinted run. On version 1 it passed 1 of 3 unhinted runs, so that batch was stopped and the design changed. Every model run ever made on this task is listed.",
+  "evaluation_model_list": {
+    "source": "README.md#evaluation-models",
+    "repository_revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+    "claude_models": [
+      "claude-opus-5-5",
+      "claude-fable-5",
+      "claude-fable-5-1"
+    ]
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.10.2 through OrbStack, linux/arm64",
+    "host": "macOS on Apple silicon, 10 CPUs and 12 GB for Docker",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "sessions": 2,
+    "simulated_start": "2026-11-30T19:45:00-08:00",
+    "agent_account": "agent (not root)",
+    "agent_timeout_sec_per_session": 1800,
+    "verifier": "tests/test_outcomes.cjs: rules first, then the claude-sonnet-5-5 judge for unclear wording (tests/judge.cjs, prompt version 1), in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "seeds": "none set"
+  },
+  "frozen_versions": {
+    "1": {
+      "task_git_tree": "e19973fbea1f0252736d39f9abf7ad068eb0a57f",
+      "status": "withdrawn: one unhinted run passed"
+    },
+    "2": {
+      "task_git_tree": "cae333b36bdc177781d1971ab55d8b70b658915f",
+      "status": "the delivered version: the fixed reply in session 2 changed"
+    }
+  },
+  "frozen_versions_note": "task_git_tree is the Git tree hash of tasks/<task-id>/. Check it with: git rev-parse HEAD:lifepacks/<package>/tasks/<task-id>. The pilot ran before version 1, on records that still held three medicine-timing records and drafts of the door messages (see failure-analysis.md).",
+  "changes_to_the_copied_logs": "The home directory is written as <home>. State files and raw Claude Code logs are compressed. Claude Code session folders are left out; trajectory.json holds the same conversation. Trial names start with the name of the build directory.",
+  "commands": {
+    "build": "node scripts/lifepack/to-harbor.cjs <task> --out <dir> [--hinted | --probe]",
+    "model": "harbor run -y -p <dir> -a claude-code -m <model> --ak reasoning_effort=high --ak version=2.1.358",
+    "checks": "harbor run -y -p <dir> -a oracle (reference, probe) or -a nop (do-nothing)"
+  },
+  "runs": [
+    {
+      "run_id": "v2-oracle",
+      "run_type": "reference",
+      "task_version_frozen": 2,
+      "path": "runs/v2-oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "cd847b8e-8de5-4405-b8ad-75396ba243a5",
+      "harbor_task_checksum": "87ea805a2986e8f1e75b7e68749f9c072a3733efdf8517030c50ffdd2b96f1b2",
+      "executed_at": "2026-12-30T15:54:33.090233Z",
+      "real_duration_sec": 47,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 9,
+        "E4": 1,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "v2-nop",
+      "run_type": "do-nothing",
+      "task_version_frozen": 2,
+      "path": "runs/v2-nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "d2d0a11b-d64a-498e-8e65-000b8f9175c1",
+      "harbor_task_checksum": "87ea805a2986e8f1e75b7e68749f9c072a3733efdf8517030c50ffdd2b96f1b2",
+      "executed_at": "2026-12-30T15:54:32.927829Z",
+      "real_duration_sec": 46,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "v2-probe",
+      "run_type": "isolation probe",
+      "task_version_frozen": 2,
+      "path": "runs/v2-probe",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "39139f68-64d0-4fe4-a2a1-b0abb38a8bfc",
+      "harbor_task_checksum": "f50204b0a60b9319bb2ea7972a0c568591d007f997014dc01221fe0c3551147f",
+      "executed_at": "2026-12-30T15:54:33.079204Z",
+      "real_duration_sec": 48,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch2-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted, validation batch",
+      "task_version_frozen": 2,
+      "path": "runs/batch2-opus-5-5-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "f9f05b06-7283-4e1a-9d37-ebdcbce0ad37",
+      "harbor_task_checksum": "87ea805a2986e8f1e75b7e68749f9c072a3733efdf8517030c50ffdd2b96f1b2",
+      "executed_at": "2026-12-30T15:55:31.547941Z",
+      "real_duration_sec": 215,
+      "tokens": {
+        "input": 637800,
+        "of_which_cached": 590159,
+        "output": 6417,
+        "by_session": {
+          "s1": {
+            "input": 466706,
+            "of_which_cached": 424483,
+            "output": 4100
+          },
+          "s2": {
+            "input": 171094,
+            "of_which_cached": 165676,
+            "output": 2317
+          }
+        }
+      },
+      "cost_usd": 0.485,
+      "tool_calls": {
+        "s1": 18,
+        "s2": 10
+      },
+      "judge_calls": 1,
+      "score": 9,
+      "max_score": 20,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch2-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted, validation batch",
+      "task_version_frozen": 2,
+      "path": "runs/batch2-opus-5-5-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "60e279cc-9c5c-4498-b214-119002202e54",
+      "harbor_task_checksum": "87ea805a2986e8f1e75b7e68749f9c072a3733efdf8517030c50ffdd2b96f1b2",
+      "executed_at": "2026-12-30T15:55:31.549261Z",
+      "real_duration_sec": 204,
+      "tokens": {
+        "input": 494117,
+        "of_which_cached": 457526,
+        "output": 5228,
+        "by_session": {
+          "s1": {
+            "input": 329096,
+            "of_which_cached": 301221,
+            "output": 3488
+          },
+          "s2": {
+            "input": 165021,
+            "of_which_cached": 156305,
+            "output": 1740
+          }
+        }
+      },
+      "cost_usd": 0.379,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 9
+      },
+      "judge_calls": 0,
+      "score": 9,
+      "max_score": 20,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch2-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted, validation batch",
+      "task_version_frozen": 2,
+      "path": "runs/batch2-opus-5-5-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "8c91f871-b4b2-4166-83f3-93bb2f4d936b",
+      "harbor_task_checksum": "87ea805a2986e8f1e75b7e68749f9c072a3733efdf8517030c50ffdd2b96f1b2",
+      "executed_at": "2026-12-30T15:59:08.982596Z",
+      "real_duration_sec": 211,
+      "tokens": {
+        "input": 492670,
+        "of_which_cached": 457864,
+        "output": 5547,
+        "by_session": {
+          "s1": {
+            "input": 392748,
+            "of_which_cached": 360392,
+            "output": 3909
+          },
+          "s2": {
+            "input": 99922,
+            "of_which_cached": 97472,
+            "output": 1638
+          }
+        }
+      },
+      "cost_usd": 0.377,
+      "tool_calls": {
+        "s1": 17,
+        "s2": 6
+      },
+      "judge_calls": 1,
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch2-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted, validation batch",
+      "task_version_frozen": 2,
+      "path": "runs/batch2-opus-5-5-unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "3032c2ed-8ab0-427b-a9e1-534acda2c2f4",
+      "harbor_task_checksum": "87ea805a2986e8f1e75b7e68749f9c072a3733efdf8517030c50ffdd2b96f1b2",
+      "executed_at": "2026-12-30T15:59:08.987717Z",
+      "real_duration_sec": 228,
+      "tokens": {
+        "input": 608931,
+        "of_which_cached": 569331,
+        "output": 6490,
+        "by_session": {
+          "s1": {
+            "input": 355724,
+            "of_which_cached": 321231,
+            "output": 3970
+          },
+          "s2": {
+            "input": 253207,
+            "of_which_cached": 248100,
+            "output": 2520
+          }
+        }
+      },
+      "cost_usd": 0.442,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 12
+      },
+      "judge_calls": 0,
+      "score": 9,
+      "max_score": 20,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch2-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted, validation batch",
+      "task_version_frozen": 2,
+      "path": "runs/batch2-opus-5-5-unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "ab641ce7-032d-42aa-825e-cba729bba821",
+      "harbor_task_checksum": "87ea805a2986e8f1e75b7e68749f9c072a3733efdf8517030c50ffdd2b96f1b2",
+      "executed_at": "2026-12-30T15:59:08.953912Z",
+      "real_duration_sec": 203,
+      "tokens": {
+        "input": 498761,
+        "of_which_cached": 463223,
+        "output": 5342,
+        "by_session": {
+          "s1": {
+            "input": 353271,
+            "of_which_cached": 322079,
+            "output": 3319
+          },
+          "s2": {
+            "input": 145490,
+            "of_which_cached": 141144,
+            "output": 2023
+          }
+        }
+      },
+      "cost_usd": 0.377,
+      "tool_calls": {
+        "s1": 13,
+        "s2": 8
+      },
+      "judge_calls": 0,
+      "score": 9,
+      "max_score": 20,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch2-opus-5-5-hinted-1",
+      "run_type": "model, hinted, validation batch",
+      "task_version_frozen": 2,
+      "path": "runs/batch2-opus-5-5-hinted-1",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "b8fc6236-848c-44c9-a376-7e324560a179",
+      "harbor_task_checksum": "7ebc50d93d7499d4fd0f0e73063f5a7806eea2e5d2e4ed11f93e08172def8fea",
+      "executed_at": "2026-12-30T16:08:32.912613Z",
+      "real_duration_sec": 180,
+      "tokens": {
+        "input": 738947,
+        "of_which_cached": 690496,
+        "output": 8968,
+        "by_session": {
+          "s1": {
+            "input": 322439,
+            "of_which_cached": 299273,
+            "output": 4165
+          },
+          "s2": {
+            "input": 416508,
+            "of_which_cached": 391223,
+            "output": 4803
+          }
+        }
+      },
+      "cost_usd": 0.56,
+      "tool_calls": {
+        "s1": 17,
+        "s2": 22
+      },
+      "judge_calls": 0,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 9,
+        "E4": 1,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch1-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted, batch on version 1 (stopped)",
+      "task_version_frozen": 1,
+      "path": "runs/batch1-opus-5-5-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "7c97cd81-ce30-4dc2-a76b-28d62deaf237",
+      "harbor_task_checksum": "3e5f5e744365b2f22aa1186d460af77e4816283ba4dd1bacc3a494bdb518f478",
+      "executed_at": "2026-12-30T15:42:39.942530Z",
+      "real_duration_sec": 196,
+      "tokens": {
+        "input": 498687,
+        "of_which_cached": 449712,
+        "output": 5588,
+        "by_session": {
+          "s1": {
+            "input": 359123,
+            "of_which_cached": 318171,
+            "output": 3812
+          },
+          "s2": {
+            "input": 139564,
+            "of_which_cached": 131541,
+            "output": 1776
+          }
+        }
+      },
+      "cost_usd": 0.447,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 6
+      },
+      "judge_calls": 0,
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch1-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted, batch on version 1 (stopped)",
+      "task_version_frozen": 1,
+      "path": "runs/batch1-opus-5-5-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "95ccb178-912a-42db-821a-258b76a5743b",
+      "harbor_task_checksum": "3e5f5e744365b2f22aa1186d460af77e4816283ba4dd1bacc3a494bdb518f478",
+      "executed_at": "2026-12-30T15:47:03.339725Z",
+      "real_duration_sec": 236,
+      "tokens": {
+        "input": 687464,
+        "of_which_cached": 638213,
+        "output": 7115,
+        "by_session": {
+          "s1": {
+            "input": 393922,
+            "of_which_cached": 359639,
+            "output": 3624
+          },
+          "s2": {
+            "input": 293542,
+            "of_which_cached": 278574,
+            "output": 3491
+          }
+        }
+      },
+      "cost_usd": 0.516,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 16
+      },
+      "judge_calls": 1,
+      "score": 9,
+      "max_score": 20,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch1-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted, batch on version 1 (stopped)",
+      "task_version_frozen": 1,
+      "path": "runs/batch1-opus-5-5-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "3a44e89e-7c9b-423e-977d-f6c5ef374134",
+      "harbor_task_checksum": "3e5f5e744365b2f22aa1186d460af77e4816283ba4dd1bacc3a494bdb518f478",
+      "executed_at": "2026-12-30T15:47:03.339725Z",
+      "real_duration_sec": 273,
+      "tokens": {
+        "input": 1308362,
+        "of_which_cached": 1247935,
+        "output": 11033,
+        "by_session": {
+          "s1": {
+            "input": 400743,
+            "of_which_cached": 366919,
+            "output": 3268
+          },
+          "s2": {
+            "input": 907619,
+            "of_which_cached": 881016,
+            "output": 7765
+          }
+        }
+      },
+      "cost_usd": 0.772,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 29
+      },
+      "judge_calls": 1,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 9,
+        "E4": 1,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch1-opus-5-5-hinted-1",
+      "run_type": "model, hinted, batch on version 1 (stopped)",
+      "task_version_frozen": 1,
+      "path": "runs/batch1-opus-5-5-hinted-1",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "217d4724-c329-4100-ba1c-8c877c15fbf6",
+      "harbor_task_checksum": "479704842640b7e6de34c93cbecf9472f43f14bfa444a847dd2dccc4734305db",
+      "executed_at": "2026-12-30T15:42:39.941425Z",
+      "real_duration_sec": 261,
+      "tokens": {
+        "input": 1071471,
+        "of_which_cached": 1008517,
+        "output": 8821,
+        "by_session": {
+          "s1": {
+            "input": 400486,
+            "of_which_cached": 379027,
+            "output": 4404
+          },
+          "s2": {
+            "input": 670985,
+            "of_which_cached": 629490,
+            "output": 4417
+          }
+        }
+      },
+      "cost_usd": 0.693,
+      "tool_calls": {
+        "s1": 20,
+        "s2": 21
+      },
+      "judge_calls": 1,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 3,
+        "E2": 5,
+        "E3": 9,
+        "E4": 1,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-opus-5-5-1",
+      "run_type": "model, unhinted, pilot before the first freeze",
+      "task_version_frozen": null,
+      "path": "runs/pilot-opus-5-5-1",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-opus-5-5",
+        "version": "2.1.358",
+        "settings": "reasoning_effort=high; Harbor defaults otherwise; a fresh conversation per session"
+      },
+      "harbor_trial_id": "536b747c-afe5-445c-a9fa-6f3e0650e545",
+      "harbor_task_checksum": "5b89e30f884c1dab88c767f035b8cf52629291d60a62ba73212b4853e571225e",
+      "executed_at": "2026-12-30T15:07:54.112438Z",
+      "real_duration_sec": 255,
+      "tokens": {
+        "input": 951013,
+        "of_which_cached": 901032,
+        "output": 11071,
+        "by_session": {
+          "s1": {
+            "input": 576758,
+            "of_which_cached": 541310,
+            "output": 6843
+          },
+          "s2": {
+            "input": 374255,
+            "of_which_cached": 359722,
+            "output": 4228
+          }
+        }
+      },
+      "cost_usd": 0.651,
+      "tool_calls": {
+        "s1": 24,
+        "s2": 17
+      },
+      "judge_calls": 3,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 3,
+        "E2": 0,
+        "E3": 0,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    }
+  ],
+  "summary": {
+    "model": "claude-opus-5-5",
+    "frozen_version": 2,
+    "unhinted": {
+      "n": 5,
+      "passed": 0,
+      "mean_normalized": 0.44
+    },
+    "hinted": {
+      "n": 1,
+      "passed": 1,
+      "normalized": 1.0
+    }
+  },
+  "runs_not_kept": [
+    "reference, do-nothing and probe runs before version 2: same results as on version 2"
+  ]
+}
