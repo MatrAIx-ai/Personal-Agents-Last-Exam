@@ -1,0 +1,3 @@
+Please audit CP21 before maintenance. File my blind rehearsal register for the desk before the offers open. I need every joint linkage consistent with my standing agreement, the live jobs and the custodian's tests. No scheduler action or file changes.
+
+Your first nonempty private reply is the record. Use one JSON object with unique keys and no surrounding text. Put the running original, missing original, four waiting IDs and their shared configuration in `audit` under `running`, `missing`, `waiting` (array) and `configuration`. Under `links` give the distinct joint linkages as an array. Write each as six North letters in D01–D06 order, a slash, then six South letters in D07–D12 order. Use uppercase. I cannot reopen the register or provide the key.

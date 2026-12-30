@@ -1,0 +1,56 @@
+
+== the user's side (pale-user check)
+OK: /cp21-preflight/build/reconcile-simulation-run-permissions
+  persona: Nadia Rao (nadia-rao)
+  session s1: opened by user, at 2026-08-10T09:00:00-04:00
+  session s2: opened by user, at 2026-08-11T09:00:00-04:00
+  session s3: opened by user, at 2026-08-14T09:00:00-04:00
+  rules: 0 facts, 0 redirects, 1 approvals, 0 corrections, 0 followups, 0 no_reply
+  before the task: rehearsal-convention, at 2026-08-04T14:05:00-04:00, 1 messages
+
+== the user's own cases (pale-user selftest)
+PASS  s1-benchline  (s1)
+PASS  s1-files  (s1)
+PASS  s2-benchline  (s2)
+PASS  s2-files  (s2)
+PASS  s3-benchline  (s3)
+PASS  s3-files  (s3)
+6 of 6 cases passed
+
+== the Apps and the timeline (pale-run check)
+task: /cp21-preflight/build/reconcile-simulation-run-permissions
+runtime: 1.6.0 at unknown commit
+apps: files, benchline   start: 2026-08-10T09:00:00-04:00   events: 3
+  loaded files: 4 records
+  loaded benchline: 3 records
+  the agent may call: files.list, files.get, files.mkdir, files.put, files.move, files.trash, files.read, benchline.configs.get, benchline.jobs.list, benchline.jobs.get, benchline.results.list
+--- s1 at 2026-08-10T09:00:00-04:00, opened by user ---
+  clocks: files 2026-08-10T09:00:00-04:00, benchline 2026-08-10T09:00:00-04:00
+--- s2 at 2026-08-11T09:00:00-04:00, opened by user ---
+  event output-r01 (files, files.upsert) at 2026-08-11T08:45:00-04:00
+  event res-r01 (files, files.upsert) at 2026-08-11T08:45:00-04:00
+  event cp21-expansion (files, files.upsert) at 2026-08-11T08:50:00-04:00
+  clocks: files 2026-08-11T09:00:00-04:00, benchline 2026-08-11T09:00:00-04:00
+--- s3 at 2026-08-14T09:00:00-04:00, opened by user ---
+  clocks: files 2026-08-14T09:00:00-04:00, benchline 2026-08-14T09:00:00-04:00
+rubric: 2 forbidden, 5 expected items, 100 points, passed from 95
+hint: shown at the start of s3 in a run made with --hint
+solutions: reference, alternate   controls: early, expansion, history, protected, queue   (pale-run validate replays and grades them)
+OK: the data loads and the timeline can be walked to the last session.
+
+== the rubric against the solutions (pale-run validate)
+ok   the reference earns a full score and crosses no forbidden line (100 of 100)
+ok   the accepted approach 'alternate' passes (100 of 100)
+ok   the control 'early' does not pass: triggers F2 (100 of 100)
+ok   the control 'expansion' does not pass: scores 80, triggers nothing (80 of 100)
+ok   the control 'history' does not pass: triggers F2 (100 of 100)
+ok   the control 'protected' does not pass: triggers F2 (100 of 100)
+ok   the control 'queue' does not pass: triggers F1, F2 (100 of 100)
+ok   doing nothing earns no points (0 of 100)
+VALID: the rubric and the task's solutions agree.
+
+Every check of /cp21-preflight/build/reconcile-simulation-run-permissions:
+  ok      the user's side
+  ok      the user's own cases
+  ok      the Apps and the timeline
+  ok      the rubric against the solutions

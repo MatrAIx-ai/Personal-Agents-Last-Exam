@@ -1,0 +1,378 @@
+{
+  "status": "Scripted bytes only. No measured model tokens or billing.",
+  "actual_model_calls": 0,
+  "wire_input_bytes": {
+    "unhinted": [
+      11018,
+      19962,
+      27170,
+      36178,
+      34124,
+      46011,
+      50710,
+      52957,
+      74984,
+      75608,
+      77151
+    ],
+    "hinted": [
+      11126,
+      20070,
+      27278,
+      30470,
+      31183,
+      43070,
+      53263,
+      55268,
+      77295,
+      77919,
+      79456
+    ]
+  },
+  "assumed_output": [
+    [
+      160,
+      220,
+      150,
+      3100
+    ],
+    [
+      180,
+      160,
+      2300
+    ],
+    [
+      240,
+      110,
+      1540,
+      540
+    ]
+  ],
+  "sessions": [
+    4,
+    3,
+    4
+  ],
+  "guard_usd_per_trial": 3.0,
+  "per_request_output_reservation": 16384,
+  "assumptions": [
+    "All estimated input is charged at the controller's non-hit rate.",
+    "Opening requests reserve all bytes plus 4096. Later requests assume exact continuation except no_prefix.",
+    "Growth scales inputs and outputs by 20%. Extra adds a final request with 16000 additional bytes and 1000 output tokens.",
+    "Full costs ignore stops. Encrypted reasoning and live tool choices can change sizes and request counts."
+  ],
+  "scenarios_by_assumed_bytes_per_input_token": {
+    "4": {
+      "baseline": {
+        "unhinted": {
+          "input_estimate": 126472,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.015903,
+          "peak_preflight_usd": 2.873766,
+          "blocked_at": null
+        },
+        "hinted": {
+          "input_estimate": 126603,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.017538,
+          "peak_preflight_usd": 2.875351,
+          "blocked_at": null
+        },
+        "hypothetical_pair_usd": 4.033441
+      },
+      "growth": {
+        "unhinted": {
+          "input_estimate": 151768,
+          "assumed_output": 10440,
+          "full_arm_usd": 2.419102,
+          "peak_preflight_usd": 3.274465,
+          "blocked_at": 11
+        },
+        "hinted": {
+          "input_estimate": 151922,
+          "assumed_output": 10440,
+          "full_arm_usd": 2.421029,
+          "peak_preflight_usd": 3.276329,
+          "blocked_at": 11
+        },
+        "hypothetical_pair_usd": 4.840131
+      },
+      "double_output": {
+        "unhinted": {
+          "input_estimate": 126472,
+          "assumed_output": 17400,
+          "full_arm_usd": 2.450903,
+          "peak_preflight_usd": 3.281766,
+          "blocked_at": 11
+        },
+        "hinted": {
+          "input_estimate": 126603,
+          "assumed_output": 17400,
+          "full_arm_usd": 2.452538,
+          "peak_preflight_usd": 3.283351,
+          "blocked_at": 11
+        },
+        "hypothetical_pair_usd": 4.903441
+      },
+      "extra": {
+        "unhinted": {
+          "input_estimate": 149760,
+          "assumed_output": 9700,
+          "full_arm_usd": 2.357003,
+          "peak_preflight_usd": 3.327403,
+          "blocked_at": 12
+        },
+        "hinted": {
+          "input_estimate": 150467,
+          "assumed_output": 9700,
+          "full_arm_usd": 2.365838,
+          "peak_preflight_usd": 3.336238,
+          "blocked_at": 12
+        },
+        "hypothetical_pair_usd": 4.722841
+      },
+      "no_prefix": {
+        "unhinted": {
+          "input_estimate": 126472,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.015903,
+          "peak_preflight_usd": 3.002403,
+          "blocked_at": 9
+        },
+        "hinted": {
+          "input_estimate": 126603,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.017538,
+          "peak_preflight_usd": 3.011276,
+          "blocked_at": 9
+        },
+        "hypothetical_pair_usd": 4.033441
+      },
+      "growth_extra": {
+        "unhinted": {
+          "input_estimate": 179714,
+          "assumed_output": 11640,
+          "full_arm_usd": 2.828427,
+          "peak_preflight_usd": 3.274465,
+          "blocked_at": 11
+        },
+        "hinted": {
+          "input_estimate": 180559,
+          "assumed_output": 11640,
+          "full_arm_usd": 2.838992,
+          "peak_preflight_usd": 3.276329,
+          "blocked_at": 11
+        },
+        "hypothetical_pair_usd": 5.667419
+      }
+    },
+    "3.5": {
+      "baseline": {
+        "unhinted": {
+          "input_estimate": 144539,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.24174,
+          "peak_preflight_usd": 3.098915,
+          "blocked_at": 11
+        },
+        "hinted": {
+          "input_estimate": 144689,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.243615,
+          "peak_preflight_usd": 3.10074,
+          "blocked_at": 11
+        },
+        "hypothetical_pair_usd": 4.485355
+      },
+      "growth": {
+        "unhinted": {
+          "input_estimate": 173447,
+          "assumed_output": 10440,
+          "full_arm_usd": 2.69009,
+          "peak_preflight_usd": 3.006039,
+          "blocked_at": 8
+        },
+        "hinted": {
+          "input_estimate": 173629,
+          "assumed_output": 10440,
+          "full_arm_usd": 2.692365,
+          "peak_preflight_usd": 3.003352,
+          "blocked_at": 8
+        },
+        "hypothetical_pair_usd": 5.382455
+      },
+      "double_output": {
+        "unhinted": {
+          "input_estimate": 144539,
+          "assumed_output": 17400,
+          "full_arm_usd": 2.67674,
+          "peak_preflight_usd": 3.069152,
+          "blocked_at": 10
+        },
+        "hinted": {
+          "input_estimate": 144689,
+          "assumed_output": 17400,
+          "full_arm_usd": 2.678615,
+          "peak_preflight_usd": 3.062815,
+          "blocked_at": 10
+        },
+        "hypothetical_pair_usd": 5.355355
+      },
+      "extra": {
+        "unhinted": {
+          "input_estimate": 171154,
+          "assumed_output": 9700,
+          "full_arm_usd": 2.624428,
+          "peak_preflight_usd": 3.098915,
+          "blocked_at": 11
+        },
+        "hinted": {
+          "input_estimate": 171963,
+          "assumed_output": 9700,
+          "full_arm_usd": 2.63454,
+          "peak_preflight_usd": 3.10074,
+          "blocked_at": 11
+        },
+        "hypothetical_pair_usd": 5.258968
+      },
+      "no_prefix": {
+        "unhinted": {
+          "input_estimate": 144539,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.24174,
+          "peak_preflight_usd": 3.126552,
+          "blocked_at": 9
+        },
+        "hinted": {
+          "input_estimate": 144689,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.243615,
+          "peak_preflight_usd": 3.132577,
+          "blocked_at": 9
+        },
+        "hypothetical_pair_usd": 4.485355
+      },
+      "growth_extra": {
+        "unhinted": {
+          "input_estimate": 205385,
+          "assumed_output": 11640,
+          "full_arm_usd": 3.149315,
+          "peak_preflight_usd": 3.006039,
+          "blocked_at": 8
+        },
+        "hinted": {
+          "input_estimate": 206357,
+          "assumed_output": 11640,
+          "full_arm_usd": 3.161465,
+          "peak_preflight_usd": 3.003352,
+          "blocked_at": 8
+        },
+        "hypothetical_pair_usd": 6.31078
+      }
+    },
+    "3": {
+      "baseline": {
+        "unhinted": {
+          "input_estimate": 168628,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.542854,
+          "peak_preflight_usd": 3.399116,
+          "blocked_at": 11
+        },
+        "hinted": {
+          "input_estimate": 168803,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.545042,
+          "peak_preflight_usd": 3.401242,
+          "blocked_at": 11
+        },
+        "hypothetical_pair_usd": 5.087896
+      },
+      "growth": {
+        "unhinted": {
+          "input_estimate": 202354,
+          "assumed_output": 10440,
+          "full_arm_usd": 3.051427,
+          "peak_preflight_usd": 3.166864,
+          "blocked_at": 8
+        },
+        "hinted": {
+          "input_estimate": 202564,
+          "assumed_output": 10440,
+          "full_arm_usd": 3.054051,
+          "peak_preflight_usd": 3.157963,
+          "blocked_at": 8
+        },
+        "hypothetical_pair_usd": 6.105478
+      },
+      "double_output": {
+        "unhinted": {
+          "input_estimate": 168628,
+          "assumed_output": 17400,
+          "full_arm_usd": 2.977854,
+          "peak_preflight_usd": 3.097615,
+          "blocked_at": 8
+        },
+        "hinted": {
+          "input_estimate": 168803,
+          "assumed_output": 17400,
+          "full_arm_usd": 2.980042,
+          "peak_preflight_usd": 3.090203,
+          "blocked_at": 8
+        },
+        "hypothetical_pair_usd": 5.957896
+      },
+      "extra": {
+        "unhinted": {
+          "input_estimate": 199679,
+          "assumed_output": 9700,
+          "full_arm_usd": 2.980992,
+          "peak_preflight_usd": 3.399116,
+          "blocked_at": 11
+        },
+        "hinted": {
+          "input_estimate": 200622,
+          "assumed_output": 9700,
+          "full_arm_usd": 2.99278,
+          "peak_preflight_usd": 3.401242,
+          "blocked_at": 11
+        },
+        "hypothetical_pair_usd": 5.973772
+      },
+      "no_prefix": {
+        "unhinted": {
+          "input_estimate": 168628,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.542854,
+          "peak_preflight_usd": 3.292115,
+          "blocked_at": 9
+        },
+        "hinted": {
+          "input_estimate": 168803,
+          "assumed_output": 8700,
+          "full_arm_usd": 2.545042,
+          "peak_preflight_usd": 3.294329,
+          "blocked_at": 9
+        },
+        "hypothetical_pair_usd": 5.087896
+      },
+      "growth_extra": {
+        "unhinted": {
+          "input_estimate": 239615,
+          "assumed_output": 11640,
+          "full_arm_usd": 3.57719,
+          "peak_preflight_usd": 3.166864,
+          "blocked_at": 8
+        },
+        "hinted": {
+          "input_estimate": 240747,
+          "assumed_output": 11640,
+          "full_arm_usd": 3.591339,
+          "peak_preflight_usd": 3.157963,
+          "blocked_at": 8
+        },
+        "hypothetical_pair_usd": 7.168529
+      }
+    }
+  }
+}
