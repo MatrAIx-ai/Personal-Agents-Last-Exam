@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:lumen:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "plan": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "balance_points": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000
+    },
+    "tiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "enum": [
+              "ultra",
+              "standard",
+              "draft"
+            ]
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "about": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "tier",
+          "points",
+          "about"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10
+    },
+    "point_packs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "price_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "id",
+          "points",
+          "price_usd"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10
+    },
+    "card_on_file": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "generations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "tier": {
+            "enum": [
+              "ultra",
+              "standard",
+              "draft"
+            ]
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000000
+                },
+                "filename": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "number",
+                "filename",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "name",
+          "prompt",
+          "tier",
+          "points",
+          "images"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "purchases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pack": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "price_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "pack",
+          "points",
+          "price_usd"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "plan",
+    "balance_points",
+    "tiers",
+    "point_packs",
+    "card_on_file",
+    "generations",
+    "purchases"
+  ],
+  "additionalProperties": false
+}
