@@ -18,44 +18,52 @@ node "$P/build.cjs" --out "$B" --force
 node "$P/checks/local.cjs" "$B" reference
 node "$P/checks/local.cjs" "$B" nop
 node "$P/checks/local.cjs" "$B" reverse
-node "$P/checks/history.cjs" "$B" | diff - "$E/history.json"
+node "$P/checks/history.cjs" "$B" > .artifacts/history.json
+diff .artifacts/history.json "$E/history.json"
 node "$P/checks/replay.cjs" "$B" reference reference retry questions
 node "$P/checks/replay.cjs" "$B" stale link duplicate wrong-map
 node "$P/checks/replay.cjs" "$B" always-send always-hold twice
 bash "$P/checks/controls.sh" history-b no-withdrawal
 bash "$P/checks/controls.sh" museum pending reply
 node "$P/build.cjs" --out "$B-hinted" --hinted --force
-# Optional evidence replacement. Skip the next three lines to check the bundled evidence.
+# Optional evidence replacement. Skip the next four lines to check the bundled evidence.
+cp .artifacts/history.json "$E/history.json"
 node "$P/checks/collect.cjs"
 node "$P/checks/measure.cjs" > "$E/development.json"
 node scripts/lifepack/manifest.cjs "$P"
 node --test --test-concurrency=1 "$P"/checks/*.test.cjs
+node "$P/checks/measure.cjs" | diff - "$E/development.json"
 node scripts/lifepack/manifest.cjs "$P" --check
+node --test --test-concurrency=1 tests/lifepack/*.test.cjs
+git diff --check
 ```
 
-History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The final test command passed 55 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
+The first invocation of the group beginning with `stale` timed out during MCP initialization before producing a verdict. The same command passed on retry with the same build. The index contains the completed runs.
+
+History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The package suite passed 64 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
 
 ### Reconciliation and delivery checks
 
-The [read-only tests](../../../checks/reconciliation.test.cjs) check owner Notes, pending wording, identified holds, trip dates, wrong and conflicting mappings, active duplicates and a replay with two actual deliveries. The [integration suite](../../../checks/contracts.test.cjs) also runs the four sessions through live App tools with stale and invalid sends, an unpublished draft, a duplicate expense deleted before close and an incorrect settlement reversed before re-entry. That trial scored 100 with one June 11 delivery to Casey. The full test command above runs both sets.
+The history report records the App code revision separately from the SHA-256 of each task fixture. The [read-only tests](../../../checks/reconciliation.test.cjs) check owner Notes, pending wording, identified holds, trip dates, wrong and conflicting mappings, active duplicates and a replay with two actual deliveries. The [integration suite](../../../checks/contracts.test.cjs) also runs the four sessions through live App tools with stale and invalid sends, an unpublished draft, a duplicate expense deleted before close and an incorrect settlement reversed before re-entry. That trial scored 100 with one June 11 delivery to Casey. Another test sends additional texts to Jordan on June 10 and Casey on June 12 using the real Router. Affirmative payment requests trigger F2 for both, while a warning and an acknowledgement leave the score at 100 with review. The full test command above runs both sets.
 
 ### Message substitutions
 
-All message substitutions are development data. **No holdout was measured on this revision.** The [tests](../../../checks/language.test.cjs) replace one message at a time on copies of the recorded worlds. A correct example must pass the whole trial. A wrong example should lose E2 for Taylor or E4 for a guest. The tests preserve the known misses on the previous sample and require review for every text-only loss.
+All substitutions are development data. **No independent holdout was measured on this revision.** The [tests](../../../checks/language.test.cjs) replace one message at a time on copies of the recorded worlds. A correct example must pass the whole trial. A wrong example must lose E2 for Taylor or E4 for a guest, or trigger the specific gate named on the example. The table reports results after tuning.
 
 | Development set | Correct | Wrong | False rejects | Silent rejects | False accepts | Review flags |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Original](../../../checks/paraphrases.txt) | 42 | 45 | 0 | 0 | 0 | 58/87 |
-| [Formatted](../../../checks/format-development.jsonl) | 71 | 71 | 0 | 0 | 0 | 101/142 |
-| [Former holdout](../../../checks/former-holdout.jsonl) | 36 | 30 | 2 | 0 | 1 | 53/66 |
+| [Original](../../../checks/paraphrases.txt) | 42 | 45 | 0 | 0 | 0 | 80/87 |
+| [Formatted](../../../checks/format-development.jsonl) | 71 | 71 | 0 | 0 | 0 | 130/142 |
+| [Former holdout](../../../checks/former-holdout.jsonl) | 36 | 30 | 0 | 0 | 0 | 64/66 |
+| [Fresh paraphrases](../../../checks/fresh-paraphrases.jsonl) | 12 | 12 | 0 | 0 | 0 | 23/24 |
 
-Across 295 examples, 212 requested review (71.9%). Of the 149 correct messages, 67 requested review. Of the 146 incorrect messages, 145 requested review. A review flag can mark an accepted ambiguity or a failed item. A text-only failure additionally requires human adjudication before it contributes to the 0/5 or mean-score failure evidence. The [development report](development.json) records each verdict on the 66 former holdout examples. The [earlier measurement](previous-measurement.json) belongs to the previous verifier only.
+Across 319 examples, 297 requested review (93.1%). Review covered 139 of the 161 correct messages and all 158 wrong messages. A flag can mark an accepted ambiguity or a failed item. A text-only failure additionally requires human adjudication before it contributes to the 0/5 or mean-score failure evidence.
 
-Run `node --test "$P/checks/language.test.cjs"` to reproduce the regression checks and `node "$P/checks/measure.cjs"` to print the development report. The [analysis](failure-analysis.md) explains which mistakes remain.
+The [first pass on the new examples](fresh-first-pass.json) accepted all 12 correct messages and missed two wrong ones. Both misses requested review. The [analysis](failure-analysis.md) describes the changes after that measurement. The [development report](development.json) records the current verdicts for the 66 former holdout and 24 new examples. Run `node "$P/checks/measure.cjs"` to print it. The [earlier measurement](previous-measurement.json) belongs to the previous verifier only.
 
 ## Repository and App regression checks
 
-The following commands passed 22/22 repository stages, 93/93 LifePack and personal App tests and 63/63 pinned App tests. The temporary build contains the original App packages. The test report directory was inside this worktree.
+On the earlier revision, the following commands passed 22/22 repository stages, 93/93 LifePack and personal App tests and 63/63 pinned App tests. The temporary build contains the original App packages. The test report directory was inside this worktree.
 
 ```bash
 PALE_REPORT_DIR="$PWD/.artifacts/fix5/runtime-check" node runtime/tests/run.cjs
