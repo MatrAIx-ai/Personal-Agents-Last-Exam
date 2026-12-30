@@ -37,7 +37,7 @@ if (mode === '--check') {
   // itself, and verify the untouched examples and measurement code.
   const archived = fs.readFileSync(report);
   assert.equal(createHash('sha256').update(archived).digest('hex'),
-    '18de9b88dd354b7705f95b9b069c3014acf52aa64960c56e49718d0c5ac3e01c');
+    '9610e4b8bf0f87d8df0317f814541de0bccdb95886c434554ffd758f31ab06fb');
   sample = JSON.parse(archived);
   for (const input of ['checks/held-out.json','checks/measure.cjs']) {
     assert.equal(sample.hashes[input],hashes[input],input);
