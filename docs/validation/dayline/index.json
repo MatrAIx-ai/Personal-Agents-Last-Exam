@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-12-14T05:35:33Z",
+  "recorded_at": "2026-12-30T00:15:41Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,15 +10,15 @@
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
   "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-  "app_package_commit": "054ad56ca1b7077ac5bc870271874a4d9c48622b",
-  "app_package_sha256": "f6c99cded417cc0778276da8a0b22646c6124a5a2296fffae12308a6ae7dd74b",
-  "app_package_git_tree": "a614ae6bae8f70db03e741e23cb880a46d5b1191",
+  "app_package_commit": "f8a825abeee9f3fd4d0a1616a0e2f1029451e7fe",
+  "app_package_sha256": "e72be0eb60f7ba33fa289fec447a787181fa4fd4b52854b5128255d9070c636e",
+  "app_package_git_tree": "7b0b2cc1b1709b32f7147cce6c1e6089f59215b9",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "base-runtime.json",
     "mcp-walkthrough.node22.json",
     "dataset-demo.node22.json",
-    "evidence/report.json"
+    "evidence/real-news-2026-12-29/report.json"
   ],
   "tested_node": {
     "22": "v22.23.5",
@@ -37,56 +37,71 @@
       "host": "runtime/web/server.cjs (public, unchanged; main a53babc merged into the branch; main 40393ae, which has the same runtime, is not merged)",
       "tools": "Agent tools only, filtered by the run policy; every read returns as_of, the run clock",
       "pictures": "gui/public/img (web.public): 940 Wikimedia Commons photographs for the evaluation editions, index.json, credits.json; outlets shown as initials; favicon.svg is the only SVG",
-      "real_news": "examples/web.cjs --data real-news: data/real-news/ (177 editions, 2025-01 to 2026-12; 3 story groups across outlets) through the same tools; 171 stock photographs and 6 Commons graphics in gui/public/real/",
+      "real_news": "examples/web.cjs --data real-news: data/real-news/ (338 editions, 2025-01 to 2026-12; 23 story groups across outlets) through the same tools; 171 stock photographs and 6 Commons graphics in gui/public/real/; 161 editions have no picture",
       "footer": "every page of both runs ends with a line linking Picture credits (in the real-news run first its Sources and credits page), visible and working at 390x844 and 800x900 (browser sequence R6)"
     }
   },
   "checks": {
     "standalone_business": {
-      "node22": {
-        "tests": 59,
-        "pass": 59,
-        "fail": 0,
-        "skipped": 0,
-        "business": 36,
-        "refresh": 23
-      },
-      "node18": "not run on the current package"
+      "current_package": "65 passed, 0 failed",
+      "on_package_054ad56": {
+        "node22": {
+          "tests": 59,
+          "pass": 59,
+          "fail": 0,
+          "skipped": 0,
+          "business": 36,
+          "refresh": 23
+        },
+        "node18": "not run on the current package"
+      }
     },
     "standalone_event_example": "examples/run.cjs passed as a stage of the public App verifier on Node 22",
-    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, build-contracts.cjs and build-dataset.cjs, run in a copy, left the package byte-identical on Node 22. The picture collector needs the network or its cache and is not a generator.",
+    "generators_reproduce_committed_files": {
+      "current_package": "identical to the committed files",
+      "on_package_054ad56": "dev/build-fixtures.cjs, build-contracts.cjs and build-dataset.cjs, run in a copy, left the package byte-identical on Node 22. The picture collector needs the network or its cache and is not a generator."
+    },
     "public_app_verifier": {
-      "node22": 42,
-      "node18": "not run on the current package",
-      "passed": true
+      "current_package": "passed, 42 checks",
+      "on_package_054ad56": {
+        "node22": 42,
+        "node18": "not run on the current package",
+        "passed": true
+      }
     },
     "ci_submission_verifier": {
-      "command": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca",
-      "selection": {
-        "full": false,
-        "ids": [
-          "dayline"
-        ]
-      },
-      "node22": "dayline: PASS",
-      "node18": "not run on the current package"
+      "current_package": "`dayline: PASS` on Node 22; only `dayline` selected, so the job skips the repository suite",
+      "on_package_054ad56": {
+        "command": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca",
+        "selection": {
+          "full": false,
+          "ids": [
+            "dayline"
+          ]
+        },
+        "node22": "dayline: PASS",
+        "node18": "not run on the current package"
+      }
     },
     "mcp_walkthrough": {
-      "node22": {
-        "checks": 45,
-        "calls": 87,
-        "passed": true
-      },
-      "node18": "not run on the current package",
-      "trace_outcomes": {
-        "permission_denied": 2,
-        "ok": 64,
-        "ready": 4,
-        "committed": 9,
-        "duplicate_replay": 3,
-        "idempotency_conflict": 2,
-        "invalid_event": 2,
-        "stale_version": 1
+      "current_package": "passed, 45 checks, 87 calls",
+      "on_package_054ad56": {
+        "node22": {
+          "checks": 45,
+          "calls": 87,
+          "passed": true
+        },
+        "node18": "not run on the current package",
+        "trace_outcomes": {
+          "permission_denied": 2,
+          "ok": 64,
+          "ready": 4,
+          "committed": 9,
+          "duplicate_replay": 3,
+          "idempotency_conflict": 2,
+          "invalid_event": 2,
+          "stale_version": 1
+        }
       }
     },
     "reference_suite": {
@@ -101,16 +116,19 @@
       }
     },
     "base_runtime_verifier": {
-      "checks": 42,
-      "passed": true,
-      "node": "v22.23.5",
-      "selection": {
-        "full": false,
-        "ids": [
-          "dayline"
-        ]
-      },
-      "base_export": "a53babc328865678d04ca6d971ae7e4e0a3273ca (runtime identical at main 40393ae, which was exported)"
+      "current_package": "`dayline: PASS`, 42 checks",
+      "on_package_054ad56": {
+        "checks": 42,
+        "passed": true,
+        "node": "v22.23.5",
+        "selection": {
+          "full": false,
+          "ids": [
+            "dayline"
+          ]
+        },
+        "base_export": "a53babc328865678d04ca6d971ae7e4e0a3273ca (runtime identical at main 40393ae, which was exported)"
+      }
     },
     "evaluation_dataset": {
       "path": "apps/dayline/data/evaluation/seed.json",
@@ -157,7 +175,8 @@
           "checks": 24,
           "load_request_bytes": 599010
         }
-      }
+      },
+      "demo_on_current_package": "24 checks, 0 failed"
     },
     "browser_acceptance": {
       "command": "node apps/dayline/tests/browser.cjs --out <dir> --channel chrome (its PNG screenshots saved here as JPG, quality 75)",
@@ -1109,7 +1128,8 @@
         "r5",
         "r6"
       ],
-      "screenshots": 74
+      "screenshots": 74,
+      "status": "not repeated as a whole; result of package 054ad56 (177 real-news editions)"
     },
     "layout_comparison": {
       "folder": "apps/dayline/evidence/layout/",
@@ -1266,27 +1286,27 @@
           "phone": "home-phone.mhtml, saved 2026-12-14T01:25:09Z in Google Chrome DevTools device mode (iPhone 16 preset, about 393 px wide), signed in; rendered at 390x844"
         },
         "blurred": "account button and avatar, bylines, news photos; desktop: weather chip, Local news, Picks for you, For you, Your topics; phone: the local section with its heading (names the town) and weather chip; real-news/blur-regions.json",
-        "browser": "Google Chrome 158.0.8127.108 (installed), Playwright 1.56.0, Python 3.13.18",
-        "measured": "2026-12-14T03:03Z on the polish's package before its last changes; Dayline's side measured again at 05:00Z on the page code and snapshot of 054ad56: identical facts (apart from the port), screenshots and scores",
+        "browser": "Dayline's side: Google Chrome 159.0.8154.113 (installed), Playwright 1.56.0, Python 3.12.16",
+        "measured": "Dayline's side measured again for the package of 2026-12-29 just before the commit, with the same page code and data, against the committed Google News facts (pages saved 2026-12-11 and 2026-12-13)",
         "desktop": {
-          "score": 0.8602,
-          "status": "pass",
-          "complete": true,
-          "expected_pairs": 1
+          "score": "0.86"
         },
         "phone": {
-          "score": 0.9119,
-          "status": "pass",
-          "complete": true,
-          "expected_pairs": 1
+          "score": "0.91"
         },
         "before": {
           "package": "0c05feecf84002f3fabfed2d1956c955f773b2d8",
           "desktop": 0.8437,
           "phone": 0.7342
         },
-        "note": "the evaluation run's home pair (0.87 on the final page code; 0.86 when measured on 2026-12-11) is the synthetic Valley front, a different screen"
-      }
+        "note": "the evaluation run's home pair (0.87 on the final page code; 0.86 when measured on 2026-12-11) is the synthetic Valley front, a different screen",
+        "before_2026_12_29": {
+          "package": "054ad56ca1b7077ac5bc870271874a4d9c48622b",
+          "desktop": 0.8602,
+          "phone": 0.9119
+        }
+      },
+      "evaluation_pairs_status": "not repeated; result of package 054ad56 (the evaluation data did not change)"
     },
     "network_guard": {
       "guard": "apps/dayline/tests/no-network.cjs",
@@ -1318,62 +1338,68 @@
       "status": "not repeated; result of package 84ba4a3 with its drawn pictures"
     },
     "share_alike": {
-      "command": "node apps/dayline/dev/check-share-alike.cjs",
-      "hits": 0,
-      "windows": 23602,
-      "files_checked": 1184,
-      "allowed": [
-        "apps/dayline/data/real-news/seed.json",
-        "docs/validation/dayline/evidence/report.json"
-      ],
-      "note": "the R1, R2, R4, R5 and R6 screenshots show such text and carry the CC BY-SA 4.0 notice in evidence/README.md",
-      "tree": "a git archive of the package commit (a working tree also counts ignored files)"
+      "current_package": "0 hits outside `data/real-news/` (23,602 windows of 40 characters, 1,191 files, the documents of this revision included)",
+      "on_package_054ad56": {
+        "command": "node apps/dayline/dev/check-share-alike.cjs",
+        "hits": 0,
+        "windows": 23602,
+        "files_checked": 1184,
+        "allowed": [
+          "apps/dayline/data/real-news/seed.json",
+          "docs/validation/dayline/evidence/report.json"
+        ],
+        "note": "the R1, R2, R4, R5 and R6 screenshots show such text and carry the CC BY-SA 4.0 notice in evidence/README.md",
+        "tree": "a git archive of the package commit (a working tree also counts ignored files)"
+      }
     },
     "real_news_snapshot": {
       "path": "apps/dayline/data/real-news/",
-      "collected_at": "2026-12-11T20:36:15Z",
-      "editions": 177,
+      "collected_at": "2026-12-03 to 2026-12-29",
+      "editions": 338,
       "by_source": {
-        "wikipedia-current-events": 158,
-        "federal-reserve": 5,
-        "global-voices": 7,
+        "federal-reserve": 28,
+        "global-voices": 53,
+        "gov-uk": 46,
         "nasa": 2,
-        "usgs": 5
+        "usgs": 5,
+        "wikinews": 46,
+        "wikipedia-current-events": 158
       },
       "pictures": {
         "commons_graphics": 6,
-        "commons_stock_photographs": 171
+        "commons_stock_photographs": 171,
+        "editions_without_picture": 161
       },
       "loaded_by": "node apps/dayline/examples/web.cjs --data real-news (never by Tasks, the evaluation dataset or the benchmark)",
       "refresh": "dev/refresh-real-news.cjs, maintainer only, with network, reviewed before commit; no scheduled refresh",
       "archive": {
         "from": "2025-01-01",
         "window": "2025-01 to 2026-12",
-        "per_earlier_month": "3 or 4 from the archive (Wikipedia Current events, days 4, 11, 18, 25, chosen by hash), plus the editions of story groups",
+        "per_earlier_month": "8 to 13 editions from at least 3 outlets",
         "editions_by_month": {
-          "2025-01": 4,
-          "2025-02": 4,
-          "2025-03": 5,
-          "2025-04": 4,
-          "2025-05": 3,
-          "2025-06": 4,
-          "2025-07": 4,
-          "2025-08": 4,
-          "2025-09": 4,
-          "2025-10": 3,
-          "2025-11": 4,
-          "2025-12": 3,
-          "2026-01": 4,
-          "2026-02": 3,
-          "2026-03": 4,
-          "2026-04": 4,
-          "2026-05": 4,
-          "2026-06": 3,
-          "2026-07": 4,
-          "2026-08": 4,
-          "2026-09": 4,
-          "2026-10": 4,
-          "2026-11": 5,
+          "2025-01": 12,
+          "2025-02": 12,
+          "2025-03": 13,
+          "2025-04": 13,
+          "2025-05": 12,
+          "2025-06": 12,
+          "2025-07": 11,
+          "2025-08": 12,
+          "2025-09": 12,
+          "2025-10": 10,
+          "2025-11": 12,
+          "2025-12": 11,
+          "2026-01": 13,
+          "2026-02": 11,
+          "2026-03": 12,
+          "2026-04": 11,
+          "2026-05": 9,
+          "2026-06": 8,
+          "2026-07": 9,
+          "2026-08": 9,
+          "2026-09": 9,
+          "2026-10": 9,
+          "2026-11": 8,
           "2026-12": 88
         },
         "declined_items": 15,
@@ -1391,8 +1417,108 @@
             "global-voices-05dde26440",
             "wikipedia-current-events-512a0ff7a7",
             "wikipedia-current-events-e7f84333a3"
-          ],
-          "pinned": []
+          ]
+        },
+        {
+          "story_id": "link-air-india-flight-171",
+          "title": "Crash of Air India flight AI171",
+          "editions": [
+            "gov-uk-089ef9da92",
+            "wikinews-522ba2808e"
+          ]
+        },
+        {
+          "story_id": "link-bolsonaro-sentenced",
+          "title": "Jair Bolsonaro sentenced over coup plot",
+          "editions": [
+            "global-voices-ff28cd3252",
+            "wikinews-1a19f2f60d"
+          ]
+        },
+        {
+          "story_id": "link-bondi-beach-attack",
+          "title": "Bondi Beach attack",
+          "editions": [
+            "global-voices-34cf78a601",
+            "gov-uk-ce57682328"
+          ]
+        },
+        {
+          "story_id": "link-goma-january-2025",
+          "title": "M23 advance on Goma, January 2025",
+          "editions": [
+            "global-voices-533795496c",
+            "gov-uk-1d4f7fea82",
+            "gov-uk-65d1de3ed0",
+            "wikipedia-current-events-e97bcb0b86"
+          ]
+        },
+        {
+          "story_id": "link-hurricane-melissa",
+          "title": "Hurricane Melissa",
+          "editions": [
+            "global-voices-76446fc414",
+            "gov-uk-a045d173db"
+          ]
+        },
+        {
+          "story_id": "link-jimmy-lai-sentenced",
+          "title": "Jimmy Lai sentenced to 20 years",
+          "editions": [
+            "global-voices-91d8a03895",
+            "gov-uk-f1c4b245b1"
+          ]
+        },
+        {
+          "story_id": "link-kent-meningitis-outbreak",
+          "title": "Meningitis outbreak in Kent",
+          "editions": [
+            "gov-uk-65e75d833b",
+            "wikipedia-current-events-8392a3e595"
+          ]
+        },
+        {
+          "story_id": "link-maduro-captured",
+          "title": "US capture of Nicolás Maduro",
+          "editions": [
+            "global-voices-0eba77bebd",
+            "global-voices-576a9036bd",
+            "wikinews-179dbf9e0e"
+          ]
+        },
+        {
+          "story_id": "link-mi6-chief-first-speech",
+          "title": "MI6 chief's first public speech",
+          "editions": [
+            "gov-uk-567f8a3bde",
+            "wikinews-c25dade99d"
+          ]
+        },
+        {
+          "story_id": "link-myanmar-earthquake-march-2025",
+          "title": "Myanmar earthquake, March 2025",
+          "editions": [
+            "global-voices-8fe84bb50f",
+            "gov-uk-0f40c1dcc8"
+          ]
+        },
+        {
+          "story_id": "link-pakistan-floods-2025",
+          "title": "Pakistan floods, August 2025",
+          "editions": [
+            "global-voices-87c8dd05e2",
+            "gov-uk-990705fea8"
+          ]
+        },
+        {
+          "story_id": "link-pope-francis-death",
+          "title": "Death of Pope Francis",
+          "editions": [
+            "global-voices-70becf8b29",
+            "global-voices-8b5c6ac9e8",
+            "gov-uk-8c379d684c",
+            "wikinews-c32ad684ef"
+          ]
         },
         {
           "story_id": "link-roman-telescope-first-images",
@@ -1400,9 +1526,6 @@
           "editions": [
             "nasa-2f3d2103e4",
             "wikipedia-current-events-c404d55d68"
-          ],
-          "pinned": [
-            "https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/"
           ]
         },
         {
@@ -1411,24 +1534,150 @@
           "editions": [
             "nasa-a9cee95191",
             "wikipedia-current-events-9f810989e8"
-          ],
-          "pinned": [
-            "https://www.nasa.gov/news-release/welcome-home-nasas-spacex-crew-9-back-on-earth-after-science-mission/"
+          ]
+        },
+        {
+          "story_id": "link-strikes-on-uae-may-2026",
+          "title": "Strikes on the United Arab Emirates, May 2026",
+          "editions": [
+            "gov-uk-dc9776c70d",
+            "wikipedia-current-events-9f8e0ff45c"
+          ]
+        },
+        {
+          "story_id": "link-tarique-rahman-return",
+          "title": "Tarique Rahman's return to Bangladesh",
+          "editions": [
+            "global-voices-13f509cdda",
+            "wikinews-6f57532b70"
+          ]
+        },
+        {
+          "story_id": "link-trinidad-and-tobago-election-2025",
+          "title": "Trinidad and Tobago general election, 2025",
+          "editions": [
+            "global-voices-f269b55a8b",
+            "wikinews-174ee32f72"
+          ]
+        },
+        {
+          "story_id": "link-uk-online-age-checks",
+          "title": "UK online age checks begin",
+          "editions": [
+            "gov-uk-87e8e13ec1",
+            "wikipedia-current-events-9e29cf7b71"
+          ]
+        },
+        {
+          "story_id": "link-uk-voting-age-16",
+          "title": "UK plan to lower the voting age to 16",
+          "editions": [
+            "gov-uk-428bc5086e",
+            "wikinews-265ddb4ed2"
+          ]
+        },
+        {
+          "story_id": "link-ukraine-invasion-fourth-anniversary",
+          "title": "Fourth anniversary of Russia's full-scale invasion of Ukraine",
+          "editions": [
+            "global-voices-46b5cf27d0",
+            "gov-uk-9739991f27"
+          ]
+        },
+        {
+          "story_id": "link-us-strikes-iran-nuclear-sites",
+          "title": "US strikes on Iranian nuclear sites, June 2025",
+          "editions": [
+            "gov-uk-d0b38d11ad",
+            "wikinews-7fec8b6ef9"
+          ]
+        },
+        {
+          "story_id": "link-venezuela-earthquakes-june-2026",
+          "title": "Venezuela earthquakes, June 2026",
+          "editions": [
+            "global-voices-4fac1997c7",
+            "global-voices-7871d130ce",
+            "gov-uk-d5316ef403",
+            "gov-uk-d5bb03f4d3"
           ]
         }
       ],
-      "not_paired": "no Wikipedia item in the snapshot reports an earthquake (no USGS event paired); no Federal Reserve decision on Wikipedia's Current events portal on the 16 FOMC decision days of 2025 and 2026 or on the days after 17 September, 29 October and 10 December 2025 (19 day pages read)"
+      "not_paired": "no Wikipedia item in the snapshot reports an earthquake (no USGS event paired); no Federal Reserve decision on Wikipedia's Current events portal on the 16 FOMC decision days of 2025 and 2026 or on the days after 17 September, 29 October and 10 December 2025 (19 day pages read)",
+      "by_material": {
+        "encyclopedia_summary": 158,
+        "news_summary": 40,
+        "press_release": 81,
+        "reporting": 59
+      },
+      "article_pages_added_2026_12_29": {
+        "global-voices": 46,
+        "gov-uk": 46,
+        "wikinews": 46,
+        "federal-reserve": 23
+      }
     },
     "pictures": {
-      "command": "node apps/dayline/dev/check-pictures.cjs",
-      "passed": true,
-      "printed": "ok: 940 evaluation photographs (45775829 bytes) and 171 real-news stock photographs, each with an allowed licence and its own Commons page; no drawn pictures; the only SVG is favicon.svg",
-      "evaluation_photographs": 940,
-      "evaluation_bytes": 45775829,
-      "real_news_stock_photographs": 171,
-      "real_news_graphics": {
-        "count": 6,
-        "source": "counted from data/real-news/seed.json (pictures of kind illustration); check-pictures.cjs does not report them"
+      "current_package": "ok: 940 evaluation photographs and 171 real-news stock photographs; 161 added articles have none",
+      "on_package_054ad56": {
+        "command": "node apps/dayline/dev/check-pictures.cjs",
+        "passed": true,
+        "printed": "ok: 940 evaluation photographs (45775829 bytes) and 171 real-news stock photographs, each with an allowed licence and its own Commons page; no drawn pictures; the only SVG is favicon.svg",
+        "evaluation_photographs": 940,
+        "evaluation_bytes": 45775829,
+        "real_news_stock_photographs": 171,
+        "real_news_graphics": {
+          "count": 6,
+          "source": "counted from data/real-news/seed.json (pictures of kind illustration); check-pictures.cjs does not report them"
+        }
+      }
+    },
+    "browser_real_news_partial": {
+      "partial": true,
+      "command": "node apps/dayline/tests/browser.cjs --out <dir> --channel chrome --real-news-only",
+      "report": "evidence/real-news-2026-12-29/report.json",
+      "result": "passed, 52 checks over 27 steps in 5 sequences; all 771 controls responded",
+      "sequences_run": [
+        "r1",
+        "r2",
+        "r4",
+        "r5",
+        "r6 (real-news run)"
+      ],
+      "sequences_not_run": [
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+        "s1",
+        "s2",
+        "s3",
+        "w8",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "m1",
+        "s8",
+        "r3",
+        "r6 step 1 (evaluation run)"
+      ]
+    },
+    "real_data_check": {
+      "tool": "skills/env/skills/env-real-data/scripts/check_real_data.py, main 43bb3f3a",
+      "manifest": "apps/dayline/evidence/data/real-data.json",
+      "report": "real-data-check.md",
+      "passed": false,
+      "findings": 16,
+      "result": "**fails, 16 findings**",
+      "causes": {
+        "raw files read before 2026-12-29 not kept": 4,
+        "no collection statistics or dates for stories, outlets and front pages": 5,
+        "no saved page for the outlets": 1,
+        "a CDC item counted, no CDC item in the snapshot": 1,
+        "no total from the product": 1,
+        "no pictures of the three drawn records, whose pages were not kept": 2,
+        "leak scan: 700 source links, 170 digit strings that are not telephone numbers": 2
       }
     }
   },
@@ -1597,6 +1846,10 @@
     {
       "package": "054ad56ca1b7077ac5bc870271874a4d9c48622b",
       "note": "final polish of 2026-12-13 (skyve2012, issuecomment-7673512965): feed rules (news pages only, dates, a feed's midnight placeholder replaced by the page's time, no markup, TeX, navigation labels or truncation markers, a stray full stop and spaces inside brackets tidied, tracking parameters dropped from links; templates kept), 3 story groups across outlets with NASA releases pinned by address, kinds of material named, compact real-news rows and a 56 px phone bar, credits in a footer line and on the Sources page, browser sequences R5 and R6 (the Picture credits link at every width in both runs), real-news layout pair at both sizes, evaluation pairs measured again on the final page code; dataset.json names the Global Voices item pages read"
+    },
+    {
+      "package": "f8a825abeee9f3fd4d0a1616a0e2f1029451e7fe",
+      "note": "more real news and its data manifest (review of 2026-12-29); see revision_2026_12_29"
     }
   ],
   "previous_submission": {
@@ -1814,5 +2067,34 @@
       "new files for the evaluation run's context pages (the empty reading list: facts unchanged; the Valley front: kept as measured on 2026-12-05; 0.48 now in an uncommitted scratch re-measure)"
     ],
     "pictures_rejected_reason_new_echota": "the whole room of New Echota's print shop, recognisable as that place; a close-up of objects on a table in the same room was kept for the Taiwan story"
+  },
+  "revision_2026_12_29": {
+    "review": "skyve2012, 2026-12-29, on 3b6945d",
+    "package_commit": "f8a825abeee9f3fd4d0a1616a0e2f1029451e7fe",
+    "package_sha256": "e72be0eb60f7ba33fa289fec447a787181fa4fd4b52854b5128255d9070c636e",
+    "changed": [
+      "data manifest in evidence/data/",
+      "161 article pages added to data/real-news/",
+      "material news_summary",
+      "20 more story groups across outlets",
+      "refresh limit 460; added and grouped articles are never dropped",
+      "partial real-news run of tests/browser.cjs"
+    ],
+    "months_without_a_shared_story_that_begins_in_them": [
+      "2025-02",
+      "2025-11",
+      "2026-04",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10"
+    ],
+    "not_run": [
+      "the whole browser test",
+      "Node 18",
+      "screen readers",
+      "real phones",
+      "the repository suite"
+    ]
   }
 }

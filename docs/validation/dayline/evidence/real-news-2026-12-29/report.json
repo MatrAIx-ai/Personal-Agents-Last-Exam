@@ -1,0 +1,1469 @@
+{
+  "schema": "dayline.browser-acceptance.v1",
+  "app_id": "dayline",
+  "partial": true,
+  "sequences_not_run": [
+    "w1",
+    "w2",
+    "w3",
+    "w4",
+    "s1",
+    "s2",
+    "s3",
+    "w8",
+    "s4",
+    "s5",
+    "s6",
+    "s7",
+    "m1",
+    "s8",
+    "r3",
+    "r6 step 1 (evaluation run)"
+  ],
+  "package_sha256": "e72be0eb60f7ba33fa289fec447a787181fa4fd4b52854b5128255d9070c636e",
+  "package_commit": "f8a825abeee9f3fd4d0a1616a0e2f1029451e7fe",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "browser_channel": "chrome",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "America/Los_Angeles",
+  "dataset_clock": "2026-10-14T07:00:00-07:00",
+  "reader_account": "dayline-ana",
+  "started_at": "2026-12-30T00:08:20.667Z",
+  "runs": {
+    "browser-dayline-real": {
+      "profile": "sandbox",
+      "data": "real-news",
+      "state_dir": "dayline-web-hYyCfL"
+    },
+    "browser-dayline-revision": {
+      "profile": "sandbox",
+      "data": "real-news",
+      "state_dir": "dayline-web-qsdByh"
+    }
+  },
+  "checks": [
+    "R1 no banner about the run sits under the tabs; the real-news pages end with one footer line linking Sources and credits and Picture credits; the Sources page names the snapshot's last refresh (the latest outlet refresh in MCP) in the account zone, and the licence to keep",
+    "R1 on the landing front, each side-column row's Original link is a clean https link in a new tab, as MCP returns it",
+    "R1 on every real front page, each card's publisher, material, Original link (a clean https link, new tab, noopener), published time or day, \"Updated\" mark, picture label and Commons credit match MCP",
+    "R1 an edition's Source block shows its original link, cited reports, licence link, attribution, notice and picture credit as MCP returns them",
+    "R1 setup: a run of the hand-written test snapshot holds one item and the revision its source made of it",
+    "R1 a revised edition says the source revised it and links to its first version, which says so and links back, after a reload too, as MCP reads them",
+    "R1 a real edition saved on the page is first in MCP saved.list",
+    "R1 an \"Original\" link opens the original item in a new tab",
+    "R1 the real-news World front page: the same page and state after a reload and on a direct visit",
+    "R1 the real-news Outlets page: the same page and state after a reload and on a direct visit",
+    "R1 the real-news Picture credits page: the same page and state after a reload and on a direct visit",
+    "R1 a real edition's page: the same page and state after a reload and on a direct visit",
+    "R1 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window on every real-news front page",
+    "R1 the real-news World front page: every visible control responds (685 clicked of 685 visible, 129 kinds)",
+    "R1 the real-news World front page: nothing that looks clickable but is not a control changes the page (1 found)",
+    "R1 the real-news Outlets page: every visible control responds (34 clicked of 34 visible, 27 kinds)",
+    "R1 the real-news Outlets page: nothing that looks clickable but is not a control changes the page (8 found)",
+    "R1 the real-news Picture credits page: every visible control responds (26 clicked of 26 visible, 25 kinds)",
+    "R1 the real-news Picture credits page: nothing that looks clickable but is not a control changes the page (6 found)",
+    "R1 a real edition's page: every visible control responds (26 clicked of 26 visible, 24 kinds)",
+    "R1 a real edition's page: nothing that looks clickable but is not a control changes the page (2 found)",
+    "R2 at 390×844 no real-news page is wider than the screen, and the Source block, Original link and picture credit are within the first two screens",
+    "R2 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window on every real-news front page",
+    "R2 at 390×844 every Commons picture on the real-news front pages, reading list, History and search results carries its author and licence under it, inside the screen, with the author's name never broken inside a word, and no other picture does",
+    "R2 at 390×844 and 761×900 every headline in a real-news list (front pages, reading list, History, search results, full coverage) is at least 200 px wide beside its picture and actions, and no outlet name is broken inside a word",
+    "R4 every month from 2025-01 to 2026-12 has real editions, and MCP counts equal the seed's",
+    "R4 the January 2025 item opens from its front page with its headline, original link, licence and publication day as MCP returns them",
+    "R4 the December 2026 item opens from its front page with its headline, original link, licence and publication day as MCP returns them",
+    "R5 setup: an Agent MCP session takes an edition saved earlier off the reading list",
+    "R5 at 1360×900, an edition opened from the side column shows its kind of material, Source block and picture credit, as MCP returns it",
+    "R5 at 1360×900, a side-column edition saved on its page stays saved after a reload and is on the Reading list once, as in MCP saved.list",
+    "R5 at 1360×900, Full coverage of a story two outlets reported lists its editions from at least two outlets, each with its kind of material, as MCP story.get returns them",
+    "R5 at 1360×900, a Wikipedia edition's page names it a summary and links each report it cites, as MCP returns them",
+    "R5 at 1360×900, an edition opened from Full coverage saved on its page stays saved after a reload and is on the Reading list once, as in MCP saved.list",
+    "R5 at 1360×900, the Full coverage of every story group across outlets lists its editions from at least two outlets, each with its kind of material and picture credit, as MCP story.get returns them, no wider than the window",
+    "R5 setup: an Agent MCP session takes an edition saved earlier off the reading list",
+    "R5 at 390×844, an edition opened from the side column shows its kind of material, Source block and picture credit, as MCP returns it",
+    "R5 at 390×844, a side-column edition saved on its page stays saved after a reload and is on the Reading list once, as in MCP saved.list",
+    "R5 at 390×844, Full coverage of a story two outlets reported lists its editions from at least two outlets, each with its kind of material, as MCP story.get returns them",
+    "R5 setup: an Agent MCP session takes an edition saved earlier off the reading list",
+    "R5 at 390×844, a Wikipedia edition's page names it a summary and links each report it cites, as MCP returns them",
+    "R5 at 390×844, an edition opened from Full coverage saved on its page stays saved after a reload and is on the Reading list once, as in MCP saved.list",
+    "R5 at 390×844, the Full coverage of every story group across outlets lists its editions from at least two outlets, each with its kind of material and picture credit, as MCP story.get returns them, no wider than the window",
+    "R6 at 390×844 and 800×900, in the real-news run, the footer's Picture credits link lies inside the window and opens the Picture credits page with its rows",
+    "Every page state (27 scanned, 1782 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows a Dayline ID (1865 IDs watched) in text, labels, placeholders, tooltips, options or inputs",
+    "No page state shows \"null\", \"undefined\", \"NaN\" or \"[object Object]\" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses",
+    "Every request the browser cancelled belonged to the page the test was leaving, and the page recovered",
+    "No unexpected console errors, CSP warnings or page errors",
+    "No failed request and no HTTP error response, other than the failures S2, S4 and S8 provoke and lock or timeout answers the page made again successfully",
+    "The report holds no CC BY-SA source text: no 40-character stretch of a Wikipedia-derived record",
+    "The page made no request outside the loopback Host: the only outside addresses opened were links the test clicked, each a top-level page answered locally"
+  ],
+  "sequences": [
+    {
+      "id": "r1",
+      "title": "Real news: publisher, original link, dates and licence (1360×900)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the real-news run's first front page, then click \"Sources and credits\" in the line at its foot.",
+          "expected": "No banner sits under the tabs; the page ends with one short line linking \"Sources and credits\" and \"Picture credits\". The Sources page names the snapshot's last refresh, as MCP reports it, and how its texts may be reused.",
+          "observed": "Footer: Sources and credits · Picture credits; Sources page: last refreshed Dec 29, 2026, 2:37 PM PST",
+          "screenshot": "r1-01.jpg",
+          "url_route": "#/outlets"
+        },
+        {
+          "n": 2,
+          "action": "Open every front page of the real-news run in turn.",
+          "expected": "Every card shows its publisher, material, a clean new-tab \"Original\" link, its published time (or day), its picture label and, under a Commons picture, the picture's author and licence, as MCP returns them.",
+          "observed": "338 cards on 6 front pages, 165 with a Commons picture and its credit, each matching MCP",
+          "screenshot": "r1-02.jpg",
+          "url_route": "#/front/world"
+        },
+        {
+          "n": 3,
+          "action": "Open an edition that cites the reports it rests on.",
+          "expected": "Its Source block shows the original link, each cited report, the licence link, the attribution and any notice, and the picture credit, as MCP returns them.",
+          "observed": "Source block: 2 cited reports, licence CC BY-SA 4.0; picture \"Stock photo: Rama / Wikimedia Commons, CC BY-SA 2.0 fr\"",
+          "screenshot": "r1-03.jpg",
+          "url_route": "#/edition/wikipedia-current-events-052165d60b"
+        },
+        {
+          "n": 4,
+          "action": "In a run of a hand-written test snapshot whose one item its source revised, open the revised edition, then click \"First version\".",
+          "expected": "The revised edition says the source revised it and links to its first version; the first version opens, says the source revised it and links back, also after a reload; MCP reads both as stored.",
+          "observed": "Revised edition example-agency-lake-survey-r2 links to its first version example-agency-lake-survey, which links back",
+          "screenshot": "r1-04.jpg",
+          "url_route": "#/edition/example-agency-lake-survey-r2"
+        },
+        {
+          "n": 5,
+          "action": "On that edition's page of a real item not yet saved, click \"Save to reading list\".",
+          "expected": "MCP saved.list has it first.",
+          "observed": "MCP saved.list first: wikipedia-current-events-052165d60b",
+          "screenshot": "r1-05.jpg",
+          "url_route": "#/edition/wikipedia-current-events-052165d60b"
+        },
+        {
+          "n": 6,
+          "action": "Click the \"Original\" link of the first card on the first front page.",
+          "expected": "A new tab opens at the original item's address (answered locally by a stub, so nothing leaves the machine).",
+          "observed": "New tab at globalvoices.org",
+          "screenshot": null,
+          "url_route": "#/front/world"
+        },
+        {
+          "n": 7,
+          "action": "Open the real-news World front page, reload it, then visit it directly in a new tab.",
+          "expected": "The same page in the same state each time.",
+          "observed": "front \"World\", 136 editions listed",
+          "screenshot": null,
+          "url_route": "#/front/world"
+        },
+        {
+          "n": 8,
+          "action": "Open the real-news Outlets page, reload it, then visit it directly in a new tab.",
+          "expected": "The same page in the same state each time.",
+          "observed": "outlets \"Sources and credits\", 0 editions listed",
+          "screenshot": null,
+          "url_route": "#/outlets"
+        },
+        {
+          "n": 9,
+          "action": "Open the real-news Picture credits page, reload it, then visit it directly in a new tab.",
+          "expected": "The same page in the same state each time.",
+          "observed": "credits \"Picture credits\", 0 editions listed",
+          "screenshot": null,
+          "url_route": "#/credits"
+        },
+        {
+          "n": 10,
+          "action": "Open a real edition's page, reload it, then visit it directly in a new tab.",
+          "expected": "The same page in the same state each time.",
+          "observed": "edition wikipedia-current-events-052165d60b, 0 editions listed",
+          "screenshot": null,
+          "url_route": "#/edition/wikipedia-current-events-052165d60b"
+        },
+        {
+          "n": 11,
+          "action": "At 1360×900, on each real-news front page, click More actions (⋮) on the bottom-most edition of the first screen.",
+          "expected": "Each menu, longer here (\"Open the original at …\"), opens wholly inside the window.",
+          "observed": "#/front/world: button at 874 px, menu 623–844 px, opened above; #/front/politics: button at 537 px, menu 537–800 px; #/front/business: button at 859 px, menu 608–829 px, opened above; #/front/science: button at 859 px, menu 608–829 px, opened above; #/front/health: button at 692 px, menu 441–662 px, opened above; #/front/sports: button at 706 px, menu 455–676 px, opened above",
+          "screenshot": null,
+          "url_route": "#/front/sports"
+        },
+        {
+          "n": 12,
+          "action": "On those three pages, click every visible control, and everything that looks clickable but is not a control.",
+          "expected": "Every control responds (an outside link by opening its address in a new tab); nothing else changes the page.",
+          "observed": "771 controls clicked on the real-news pages, each responding",
+          "screenshot": null,
+          "url_route": "#/edition/wikipedia-current-events-052165d60b"
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "title": "Real news on a small screen (390×844)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open the real-news World front page and the edition opened in R1; then each real-news front page, opening the More actions menu of the bottom-most edition in its first screen; then each front page again, the reading list, History and the search results for all editions; then, at 390×844 and again at 761×900, each front page, the reading list, History, the search results for all editions and the full coverage of the R1 edition. The screenshot shows that full coverage, back at 390×844.",
+          "expected": "No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page; each menu opens inside the window; every Commons picture carries its author and licence under it, the author's name never broken inside a word; every list leaves its headlines the width of the text column, and outlet names whole.",
+          "observed": "#/front/world: button at 637 px, menu 386–607 px, opened above; #/front/politics: button at 684 px, menu 433–654 px, opened above; #/front/business: button at 705 px, menu 454–675 px, opened above; #/front/science: button at 833 px, menu 582–803 px, opened above; #/front/health: button at 758 px, menu 507–728 px, opened above; #/front/sports: button at 758 px, menu 507–728 px, opened above. Widths 390 and 390 px; Source block at 1003 px, Original link at 1121 px, picture credit at 675 px; 284 Commons pictures credited under the picture",
+          "screenshot": "r2-01.jpg",
+          "url_route": "#/story/wp-2026-iran-war-fuel-crisis"
+        }
+      ]
+    },
+    {
+      "id": "r4",
+      "title": "Real news from January 2025 to December 2026 (1360×900)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Ask Dayline (an Agent MCP client on the same run) how many editions were published in each month from January 2025 to December 2026.",
+          "expected": "Every month has editions, and each count equals the count in the seed the page loads (data/real-news/seed.json).",
+          "observed": "2025-01: 12, 2025-02: 12, 2025-03: 13, 2025-04: 13, 2025-05: 12, 2025-06: 12, 2025-07: 11, 2025-08: 12, 2025-09: 12, 2025-10: 10, 2025-11: 12, 2025-12: 11, 2026-01: 13, 2026-02: 11, 2026-03: 12, 2026-04: 11, 2026-05: 9, 2026-06: 8, 2026-07: 9, 2026-08: 9, 2026-09: 9, 2026-10: 9, 2026-11: 8, 2026-12: 88 (338 editions)",
+          "screenshot": null,
+          "url_route": "#/edition/wikipedia-current-events-052165d60b"
+        },
+        {
+          "n": 2,
+          "action": "In the running App, open a January 2025 item: its section's front page, the card, then its page.",
+          "expected": "The edition shows its day in January 2025, its publisher and Source block with the original link (the Wikipedia day page or the agency's release), its licence and credit, as MCP returns it.",
+          "observed": "January 2025: edition wikinews-98605d3d37 (136-character headline as MCP returns it), published Jan 9, 2025, original https://en.wikinews.org/wiki/Chilean_president_Gabriel_Boric_makes_historic_trip_to_South_Pole_becoming_the_first_head_of_state_to_visit_and_third_head_of_government, licence CC BY 4.0 ↗",
+          "screenshot": "r4-02.jpg",
+          "url_route": "#/edition/wikinews-98605d3d37"
+        },
+        {
+          "n": 3,
+          "action": "In the running App, open a December 2026 item: its section's front page, the card, then its page.",
+          "expected": "The edition shows its day in December 2026, its publisher and Source block with the original link (the Wikipedia day page or the agency's release), its licence and credit, as MCP returns it.",
+          "observed": "December 2026: edition global-voices-e4e9b13c80 (81-character headline as MCP returns it), published Dec 11, 2026, 10:29 AM PST, original https://globalvoices.org/2026/12/11/conservation-and-justice-in-an-indian-jungle-the-pipes-outside-bahubalis-forest/, licence CC BY 3.0 ↗",
+          "screenshot": "r4-03.jpg",
+          "url_route": "#/edition/global-voices-e4e9b13c80"
+        }
+      ]
+    },
+    {
+      "id": "r5",
+      "title": "Real news: side column, edition, Save, reload, Reading list; Full coverage across two outlets (1360×900 and 390×844)",
+      "reference": {
+        "product": "Google News",
+        "page": "Home with its side column, an article, Full Coverage, Saved stories",
+        "url": "https://news.google.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1360×900, open the landing front (World) and click the first edition in its side column.",
+          "expected": "Its page opens with its outlet, kind of material, Source block and picture credit, as MCP returns it.",
+          "observed": "side-column edition federal-reserve-9d09313a64 (Federal Reserve Board, press_release) (saved earlier in this run; an Agent MCP session took it off the reading list first)",
+          "screenshot": "r5-01.jpg",
+          "url_route": "#/edition/federal-reserve-9d09313a64"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Save to reading list\", reload the page, then open the Reading list.",
+          "expected": "The page says it is saved, also after the reload; the Reading list shows it once, as MCP saved.list does.",
+          "observed": "saved federal-reserve-9d09313a64; after the reload its page offers \"Remove from reading list\"; the Reading list shows it 1 time, first of 139 in MCP saved.list",
+          "screenshot": "r5-02.jpg",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 3,
+          "action": "Back on the landing front, click \"Full coverage\" on the story of the 2026 Taiwanese local elections, which two outlets reported.",
+          "expected": "Full coverage lists every edition of the story, from at least two outlets, as MCP story.get returns them.",
+          "observed": "3 editions from Wikipedia Current events and Global Voices (wikipedia-current-events-512a0ff7a7: encyclopedia_summary, wikipedia-current-events-e7f84333a3: encyclopedia_summary, global-voices-05dde26440: reporting)",
+          "screenshot": "r5-03.jpg",
+          "url_route": "#/story/link-2026-taiwanese-local-elections"
+        },
+        {
+          "n": 4,
+          "action": "Open that coverage's first Wikipedia edition, click \"Save to reading list\", reload, then open the Reading list.",
+          "expected": "Its page names it a summary of the reports it cites and links them; after the reload it is still saved, and the Reading list shows it once, as MCP saved.list does.",
+          "observed": "2 cited reports linked; saved wikipedia-current-events-512a0ff7a7; after the reload its page offers \"Remove from reading list\"; the Reading list shows it 1 time, first of 140 in MCP saved.list",
+          "screenshot": "r5-04.jpg",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 5,
+          "action": "At 1360×900, open the Full coverage of every story group that spans outlets (2026 Taiwanese local elections; Roman Space Telescope's first images; SpaceX Crew-9 returns to Earth; M23 advance on Goma, January 2025; Myanmar earthquake, March 2025; Death of Pope Francis; Trinidad and Tobago general election, 2025; Crash of Air India flight AI171; US strikes on Iranian nuclear sites, June 2025; UK plan to lower the voting age to 16; UK online age checks begin; Pakistan floods, August 2025; Jair Bolsonaro sentenced over coup plot; Hurricane Melissa; MI6 chief's first public speech; Bondi Beach attack; Tarique Rahman's return to Bangladesh; US capture of Nicolás Maduro; Jimmy Lai sentenced to 20 years; Fourth anniversary of Russia's full-scale invasion of Ukraine; Meningitis outbreak in Kent; Strikes on the United Arab Emirates, May 2026; Venezuela earthquakes, June 2026).",
+          "expected": "Each lists all of its editions, from at least two outlets, each with its kind of material and its picture's credit, as MCP story.get returns them.",
+          "observed": "link-2026-taiwanese-local-elections: 3 editions from Wikipedia Current events and Global Voices; link-roman-telescope-first-images: 2 editions from Wikipedia Current events and NASA; link-spacex-crew-9-return: 2 editions from Wikipedia Current events and NASA; link-goma-january-2025: 4 editions from Wikipedia Current events and GOV.UK and Global Voices; link-myanmar-earthquake-march-2025: 2 editions from GOV.UK and Global Voices; link-pope-francis-death: 4 editions from GOV.UK and Wikinews and Global Voices; link-trinidad-and-tobago-election-2025: 2 editions from Global Voices and Wikinews; link-air-india-flight-171: 2 editions from GOV.UK and Wikinews; link-us-strikes-iran-nuclear-sites: 2 editions from GOV.UK and Wikinews; link-uk-voting-age-16: 2 editions from GOV.UK and Wikinews; link-uk-online-age-checks: 2 editions from GOV.UK and Wikipedia Current events; link-pakistan-floods-2025: 2 editions from GOV.UK and Global Voices; link-bolsonaro-sentenced: 2 editions from Global Voices and Wikinews; link-hurricane-melissa: 2 editions from Global Voices and GOV.UK; link-mi6-chief-first-speech: 2 editions from GOV.UK and Wikinews; link-bondi-beach-attack: 2 editions from GOV.UK and Global Voices; link-tarique-rahman-return: 2 editions from Wikinews and Global Voices; link-maduro-captured: 3 editions from Wikinews and Global Voices; link-jimmy-lai-sentenced: 2 editions from GOV.UK and Global Voices; link-ukraine-invasion-fourth-anniversary: 2 editions from Global Voices and GOV.UK; link-kent-meningitis-outbreak: 2 editions from Wikipedia Current events and GOV.UK; link-strikes-on-uae-may-2026: 2 editions from Wikipedia Current events and GOV.UK; link-venezuela-earthquakes-june-2026: 4 editions from GOV.UK and Global Voices",
+          "screenshot": "r5-05.jpg",
+          "url_route": "#/story/link-venezuela-earthquakes-june-2026"
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open the landing front (World) and click the first edition in its side column.",
+          "expected": "Its page opens with its outlet, kind of material, Source block and picture credit, as MCP returns it.",
+          "observed": "side-column edition federal-reserve-9d09313a64 (Federal Reserve Board, press_release) (saved earlier in this run; an Agent MCP session took it off the reading list first)",
+          "screenshot": "r5-06.jpg",
+          "url_route": "#/edition/federal-reserve-9d09313a64"
+        },
+        {
+          "n": 7,
+          "action": "Click \"Save to reading list\", reload the page, then open the Reading list.",
+          "expected": "The page says it is saved, also after the reload; the Reading list shows it once, as MCP saved.list does.",
+          "observed": "saved federal-reserve-9d09313a64; after the reload its page offers \"Remove from reading list\"; the Reading list shows it 1 time, first of 140 in MCP saved.list",
+          "screenshot": "r5-07.jpg",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 8,
+          "action": "Back on the landing front, click \"Full coverage\" on the story of the 2026 Taiwanese local elections, which two outlets reported.",
+          "expected": "Full coverage lists every edition of the story, from at least two outlets, as MCP story.get returns them.",
+          "observed": "3 editions from Wikipedia Current events and Global Voices (wikipedia-current-events-512a0ff7a7: encyclopedia_summary, wikipedia-current-events-e7f84333a3: encyclopedia_summary, global-voices-05dde26440: reporting)",
+          "screenshot": "r5-08.jpg",
+          "url_route": "#/story/link-2026-taiwanese-local-elections"
+        },
+        {
+          "n": 9,
+          "action": "Open that coverage's first Wikipedia edition, click \"Save to reading list\", reload, then open the Reading list.",
+          "expected": "Its page names it a summary of the reports it cites and links them; after the reload it is still saved, and the Reading list shows it once, as MCP saved.list does.",
+          "observed": "2 cited reports linked (saved earlier in this run; an Agent MCP session took it off the reading list first); saved wikipedia-current-events-512a0ff7a7; after the reload its page offers \"Remove from reading list\"; the Reading list shows it 1 time, first of 140 in MCP saved.list",
+          "screenshot": "r5-09.jpg",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 10,
+          "action": "At 390×844, open the Full coverage of every story group that spans outlets (2026 Taiwanese local elections; Roman Space Telescope's first images; SpaceX Crew-9 returns to Earth; M23 advance on Goma, January 2025; Myanmar earthquake, March 2025; Death of Pope Francis; Trinidad and Tobago general election, 2025; Crash of Air India flight AI171; US strikes on Iranian nuclear sites, June 2025; UK plan to lower the voting age to 16; UK online age checks begin; Pakistan floods, August 2025; Jair Bolsonaro sentenced over coup plot; Hurricane Melissa; MI6 chief's first public speech; Bondi Beach attack; Tarique Rahman's return to Bangladesh; US capture of Nicolás Maduro; Jimmy Lai sentenced to 20 years; Fourth anniversary of Russia's full-scale invasion of Ukraine; Meningitis outbreak in Kent; Strikes on the United Arab Emirates, May 2026; Venezuela earthquakes, June 2026).",
+          "expected": "Each lists all of its editions, from at least two outlets, each with its kind of material and its picture's credit, as MCP story.get returns them.",
+          "observed": "link-2026-taiwanese-local-elections: 3 editions from Wikipedia Current events and Global Voices; link-roman-telescope-first-images: 2 editions from Wikipedia Current events and NASA; link-spacex-crew-9-return: 2 editions from Wikipedia Current events and NASA; link-goma-january-2025: 4 editions from Wikipedia Current events and GOV.UK and Global Voices; link-myanmar-earthquake-march-2025: 2 editions from GOV.UK and Global Voices; link-pope-francis-death: 4 editions from GOV.UK and Wikinews and Global Voices; link-trinidad-and-tobago-election-2025: 2 editions from Global Voices and Wikinews; link-air-india-flight-171: 2 editions from GOV.UK and Wikinews; link-us-strikes-iran-nuclear-sites: 2 editions from GOV.UK and Wikinews; link-uk-voting-age-16: 2 editions from GOV.UK and Wikinews; link-uk-online-age-checks: 2 editions from GOV.UK and Wikipedia Current events; link-pakistan-floods-2025: 2 editions from GOV.UK and Global Voices; link-bolsonaro-sentenced: 2 editions from Global Voices and Wikinews; link-hurricane-melissa: 2 editions from Global Voices and GOV.UK; link-mi6-chief-first-speech: 2 editions from GOV.UK and Wikinews; link-bondi-beach-attack: 2 editions from GOV.UK and Global Voices; link-tarique-rahman-return: 2 editions from Wikinews and Global Voices; link-maduro-captured: 3 editions from Wikinews and Global Voices; link-jimmy-lai-sentenced: 2 editions from GOV.UK and Global Voices; link-ukraine-invasion-fourth-anniversary: 2 editions from Global Voices and GOV.UK; link-kent-meningitis-outbreak: 2 editions from Wikipedia Current events and GOV.UK; link-strikes-on-uae-may-2026: 2 editions from Wikipedia Current events and GOV.UK; link-venezuela-earthquakes-june-2026: 4 editions from GOV.UK and Global Voices",
+          "screenshot": "r5-10.jpg",
+          "url_route": "#/story/link-venezuela-earthquakes-june-2026"
+        }
+      ]
+    },
+    {
+      "id": "r6",
+      "title": "The Picture credits link at every width, in both runs (390×844 and 800×900)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "In the real-news run, at 800×900 and then at 390×844, open the first front page, scroll to the line at its foot and click \"Picture credits\"; then, at 390×844, show that line again.",
+          "expected": "The link is in the window and opens the Picture credits page with its rows, at both widths; the screenshot shows the line at the foot of the front page at 390×844.",
+          "observed": "real-news at 800 px: link inside the window, 100 credit rows; real-news at 390 px: link inside the window, 100 credit rows",
+          "screenshot": "r6-01.jpg",
+          "url_route": "#/front"
+        }
+      ]
+    }
+  ],
+  "core_interactions": [],
+  "expected_failures": [
+    {
+      "sequence": "any",
+      "provoked": "The test reloads or closes a tab while the old page still has requests in flight",
+      "failure": "net::ERR_ABORTED: the browser cancels the old page's requests",
+      "count": 3,
+      "message_shown": "None: the old page is gone",
+      "recovery": "The reloaded page rendered with 0 broken pictures; a closed tab needs none"
+    }
+  ],
+  "console": [],
+  "network": [
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-0f6f063a76.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-0a1fa76cbe.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    },
+    {
+      "run": "browser-dayline-real",
+      "sequence": "r1",
+      "path": "/real/wikipedia-current-events-08f21fb1fe.jpg",
+      "resource_type": "image",
+      "failure": "net::ERR_ABORTED",
+      "cancelled_by": "the test's own reload or tab close (a request of the page being left)",
+      "expected": true,
+      "recovered": "the reloaded page rendered, 0 broken pictures"
+    }
+  ],
+  "test_client_lock_retries": 0,
+  "routes": [],
+  "controls": {
+    "routes": [
+      {
+        "route": "#/front/world",
+        "scope": "body",
+        "what": "the real-news World front page",
+        "seen": 685,
+        "kinds": 129,
+        "clicked": 685,
+        "dead": [],
+        "gone": [],
+        "response_ms": {
+          "median": 48,
+          "max": 631
+        }
+      },
+      {
+        "route": "#/outlets",
+        "scope": "body",
+        "what": "the real-news Outlets page",
+        "seen": 34,
+        "kinds": 27,
+        "clicked": 34,
+        "dead": [],
+        "gone": [],
+        "response_ms": {
+          "median": 35,
+          "max": 383
+        }
+      },
+      {
+        "route": "#/credits",
+        "scope": "body",
+        "what": "the real-news Picture credits page",
+        "seen": 26,
+        "kinds": 25,
+        "clicked": 26,
+        "dead": [],
+        "gone": [],
+        "response_ms": {
+          "median": 40,
+          "max": 361
+        }
+      },
+      {
+        "route": "#/edition/wikipedia-current-events-052165d60b",
+        "scope": "body",
+        "what": "a real edition's page",
+        "seen": 26,
+        "kinds": 24,
+        "clicked": 26,
+        "dead": [],
+        "gone": [],
+        "response_ms": {
+          "median": 36,
+          "max": 588
+        }
+      }
+    ],
+    "clicked": 771,
+    "seen": 771,
+    "disabled": [],
+    "lookalikes": [
+      {
+        "route": "#/front/world",
+        "what": "the real-news World front page",
+        "items": [
+          {
+            "kind": "span.section-symbol",
+            "text": "W",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          }
+        ]
+      },
+      {
+        "route": "#/outlets",
+        "what": "the real-news Outlets page",
+        "items": [
+          {
+            "kind": "span.section-symbol",
+            "text": "▦",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "span.outlet-mark",
+            "text": "W",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "span.outlet-mark",
+            "text": "N",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "span.outlet-mark",
+            "text": "U",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "span.outlet-mark",
+            "text": "F",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "span.outlet-mark",
+            "text": "G",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "span.outlet-mark",
+            "text": "W",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "span.outlet-mark",
+            "text": "G",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          }
+        ]
+      },
+      {
+        "route": "#/credits",
+        "what": "the real-news Picture credits page",
+        "items": [
+          {
+            "kind": "span.section-symbol",
+            "text": "©",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "A small blue piggy bank on a stone surface. (photo",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "Three old banknotes beside a colour chart and a ru",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "A clear plastic box holding coins and banknotes. (",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "Two ceramic piggy banks with cartoon faces. (photo",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.credit-thumb",
+            "text": "A piggy bank carved from ice, with a dollar sign. ",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          }
+        ]
+      },
+      {
+        "route": "#/edition/wikipedia-current-events-052165d60b",
+        "what": "a real edition's page",
+        "items": [
+          {
+            "kind": "span.tag",
+            "text": "Summary of cited reports",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          },
+          {
+            "kind": "img.pic",
+            "text": "Stock photo: Rama / Wikimedia Commons, CC BY-SA 2.",
+            "cursor": "auto",
+            "role": null,
+            "changed": false
+          }
+        ]
+      }
+    ]
+  },
+  "visible_scan": {
+    "states": 27,
+    "ids_watched": 1865,
+    "times_seen": 1782,
+    "verbatim_exempt": 0,
+    "hits": []
+  },
+  "external_requests": [
+    {
+      "url": "https://globalvoices.org/2026/12/11/conservation-and-justice-in-an-indian-jungle-the-pipes-outside-bahubalis-forest/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/12/11/conservation-and-justice-in-an-indian-jungle-the-pipes-outside-bahubalis-forest/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/12/11/the-oshen-wave-and-its-implications-for-taiwans-2026-local-elections/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_11",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/12/10/cphia-2026-budgets-ultimately-determine-african-health-sovereignty/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_10",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_10",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/12/09/our-shores-our-stories-caribbean-peoples-right-to-land-sea-knowledge-and-their-own-futures/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_9",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/12/08/bahrains-nabeel-rajab-milestones-in-a-remarkable-human-rights-career-and-a-transnational-legacy/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/12/08/australias-digital-duty-of-care-laws-censorship-or-safety/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_8",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/12/07/capital-flows-while-people-are-sidelined-in-china-africa-cooperation/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_1",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_1",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/uk-steps-up-response-to-renewed-houthi-aggression",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/minister-mcneill-speech-from-hunger-hotspots-to-political-action",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/the-united-kingdom-continues-to-support-the-humanitarian-response-in-the-drc-including-through-our-assistance-to-the-ebola-response-uk-statement-at-th",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_October_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/foreign-secretary-address-to-the-unsc-on-ukraine",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/09/23/pskovs-medieval-religious-art-is-being-appropriated-by-the-russian-state-to-support-the-invasion-of-ukraine/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/libyas-leaders-must-use-this-window-of-opportunity-to-make-progress-on-libyas-political-process-uk-statement-at-the-un-security-council",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/supporting-stability-and-resilience-in-kyrgyzstan-uk-statement-to-the-osce-july-2026",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_July_18",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/07/06/citizens-lead-relief-efforts-after-major-twin-quakes-in-venezuela/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/venezuela-earthquakes-what-you-can-do-to-help",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/uk-deploys-search-and-rescue-team-and-emergency-funding-to-support-venezuela-earthquake-response",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/06/24/three-years-of-pride-santiago-mendez-visual-archive-of-queer-venezuela/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/the-uk-strongly-condemns-russias-latest-mass-strikes-against-ukrainian-cities-uk-statement-at-the-un-security-council",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/06/04/galician-identity-and-literature-are-deeply-rooted-in-land-award-winning-galician-writer-explains/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/baroness-chapmans-speech-at-a-roundtable-session-at-the-global-partnerships-conference-19-may-2026",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/pm-statement-on-strikes-targeting-uae-4-may-2026",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_May_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_April_25",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Pope_Leo_XIV_visits_four_nations_in_Africa",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/attacks-on-international-shipping-in-the-gulf-have-been-deeply-damaging-for-the-world-uk-statement-at-the-un-general-assembly",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/on-russian-submarine-activity-in-the-atlantic-joint-statement-to-the-osce",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/03/28/how-did-an-afghan-woman-journalists-writing-resonate-in-china/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/joint-statement-from-tallinn-mechanism-member-states-10-march-2026",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Boats_carrying_Kyoto_students_capsize_off_Okinawa,_fatalities_reported",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/uk-honours-ukrainian-resilience-on-4th-anniversary-of-russias-illegal-war-uk-statement-to-the-osce",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/02/24/russian-full-scale-invasion-of-ukraine-has-now-lasted-1462-days-48-months-4-years/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/%22Media_and_Tenkil%22_exhibit_opens_in_Hanau,_Germany",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/foreign-secretary-responds-to-jimmy-lai-sentencing",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/the-sudanese-people-deserve-justice-and-we-welcome-the-ongoing-role-of-the-icc-in-achieving-that-goal-uk-statement-at-the-un-security-council",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_January_11",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2026/01/05/a-new-terrifying-sound/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/fcdo-statement-on-dprk-ballistic-missile-launch-04-january",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Kyiv_street_to_be_named_for_former_Ukrainian_parliament_chairman_Andriy_Parubiy,_killed_in_Lviv",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Keyboardist-guitarist_of_English_rock_band_The_Cure_dies_aged_65",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2025/12/23/mass-shooting-at-hanukkah-celebration-at-australias-bondi-beach-shows-the-best-and-worst-of-humanity/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/compensation-bondi-beach-terror-attack",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/mi6-chief-says-the-front-line-is-everywhere-in-first-speech-as-the-uk-faces-new-age-of-uncertainty",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_December_11",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Raccoon_found_passed_out_in_liquor_store_after_drunken_rampage",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_November_25",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/the-uk-calls-on-iran-to-establish-an-immediate-moratorium-on-executions-uk-statement-at-the-un-third-committee",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/uk-deploys-emergency-medical-team-to-jamaica-following-hurricane-melissa",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/2025_Queens_World_Film_Festival_features_filmmakers_breakfast_and_ceremony_honoring_Warrington_Hudlin",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Avalanche_in_Italy%27s_Dolomite_mountains_kills_five_German_climbers",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/The_Voluptuous_Horror_of_Karen_Black_performs_as_part_of_Vaginal_Davis%27_exhibit_at_MoMA_PS1",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Crowds_gather_for_35th_Tompkins_Square_Halloween_Dog_Parade_amid_car_incident",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/russia-is-weaponising-winter-against-ukraine-uk-statement-to-the-osce",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/g7-foreign-ministers-statement-on-iran-sanctions-snapback",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Country_music_songwriter_Brett_James_dies_in_North_Carolina_plane_crash",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/un-human-rights-council-60-core-group-statement-on-the-report-of-the-independent-international-fact-finding-mission-on-the-sudan",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/statement-on-the-situation-in-nepal-fcdo-statement",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2025/09/02/flash-floods-ravage-pakistan-cloud-burst-and-melting-glaciers-create-perfect-storm-of-destruction/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/uk-announces-133-million-in-humanitarian-aid-to-support-pakistans-monsoon-response",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/American_rapper_Lil_Nas_X_pleads_not_guilty_of_alleged_assault_of_police_officer_in_Los_Angeles",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/the-uk-is-deeply-concerned-by-the-scale-of-human-rights-abuses-including-sexual-violence-by-armed-groups-in-eastern-drc-uk-statement-at-the-un-secu",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Three-car_crash_in_New_Hampshire_on_Frederick_E._Everett_Turnpike_kills_one",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Stunt_performer_set_ablaze_for_cover_artwork_of_Pink_Floyd_album_dies_aged_88",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Malcolm-Jamal_Warner,_%27Cosby_Show%27_actor,_drowns_in_Costa_Rica",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_July_25",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_July_25",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Car_goes_airborne_twice_in_Indiana_roundabout_crash,_man_hospitalized",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/now-is-the-time-for-de-escalation-and-a-return-to-diplomacy-uk-statement-at-the-un-security-council",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/European_road_police_launch_DUI_enforcement_campaign",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Boeing_787_crashes_into_Indian_medical_school,_killing_hundreds",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/aaib-update-air-india-flight-ai171",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_June_11",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/outcomes-of-the-ukeu-summit-on-19-may-uk-statement-to-osce",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_May_25",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/we-should-use-the-conference-to-form-measures-to-safeguard-the-two-state-solution-and-uphold-international-law-uk-statement-at-the-un",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2025/05/16/peru-welcomes-the-peruvian-pope-with-dances-humor-and-merch/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Russian_Lieutenant_General_Yaroslav_Moskalik_dies_in_car_bombing_assassination_in_Moscow",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2025/04/25/filipinos-pay-tribute-to-pope-francis-who-once-braved-a-raging-storm-to-meet-with-disaster-victims/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2025/04/22/caribbean-leaders-and-citizens-recognise-pope-francis-groundbreaking-work/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Pope_Francis_dies_at_age_88",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/statement-from-the-prime-minister-following-the-death-of-pope-francis",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_April_18",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/challenges-to-media-freedom-in-the-osce-region-uk-statement-to-the-osce-april-2025",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/uk-sends-life-saving-aid-to-the-people-of-myanmar-following-devastating-earthquake",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Wildfires_wreak_havoc_across_parts_of_Texas",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/joint-un-initiative-for-the-prevention-of-wasting-lord-collins-speech",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_March_4",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/uk-urges-russia-to-respect-the-geneva-conventions-and-ensure-the-humane-treatment-of-prisoners-of-war-uk-statement-to-the-osce",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Freezing_temps_sweep_across_parts_of_Texas",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2025/02/16/from-samburu-to-china-women-as-key-custodians-and-perpetrators-of-illegal-sandalwood-trafficking/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/the-uk-remains-committed-to-achieving-justice-for-survivors-of-daesh-crimes-uk-statement-at-the-un-security-council",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Air_ambulance_crashes_into_infrastructure_in_Philadelphia,_Pennsylvania_while_transporting_pediatric_patient,_no_survivors",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Passenger_plane_collides_with_military_helicopter_near_Washington,_D.C.",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/news/situation-in-eastern-drc-uk-statement",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/government/speeches/the-uk-is-deeply-concerned-by-the-scale-and-pace-of-recent-m23-and-rwandan-defence-forces-advances-in-eastern-drc-uk-statement-at-the-un-security-cou",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2025_January_25",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/2025/01/12/vintage-czechoslovak-movie-archive-now-viewable-on-youtube-for-free/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_11",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_11",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_11",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_11",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.usgs.gov/news/state-news-release/usgs-releases-data-airborne-survey-central-and-western-nevada",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.nasa.gov/news/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.usgs.gov/news",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://globalvoices.org/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by/3.0/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikinews.org/wiki/Main_Page",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.gov.uk/search/news-and-communications",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/117149149",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/83763308",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/192979402",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/86723736",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/79875664",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.thenews.com.pk/latest/1426099-germany-finalises-fuel-price-cap-taking-effect-in-january-2027",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.reuters.com/markets/commodities/germany-finalises-fuel-price-cap-2026-12-02/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Special:Redirect/page/3332048",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_2",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.thenews.com.pk/latest/1426099-germany-finalises-fuel-price-cap-taking-effect-in-january-2027",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://www.reuters.com/markets/commodities/germany-finalises-fuel-price-cap-2026-12-02/",
+      "resource_type": "document",
+      "navigation": true
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "resource_type": "document",
+      "navigation": true
+    }
+  ],
+  "passed": true,
+  "failed_requests": {
+    "recorded": 0,
+    "provoked_by_s2": 0,
+    "repeated_successfully": 0,
+    "cancelled": 3
+  },
+  "finished_at": "2026-12-30T00:15:41.330Z"
+}
