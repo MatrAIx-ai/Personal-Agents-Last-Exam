@@ -946,13 +946,20 @@ function findFocus(m){
  if(h&&!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');
  return h||null;
 }
-function restoreFocus(m,tries=60){
+function restoreFocus(m,tries=200){
  const go=()=>{
   if(document.querySelector('dialog[open]')||(document.activeElement&&document.activeElement!==document.body&&document.activeElement.isConnected))return;
   const busy=document.querySelector('#app')?.getAttribute('aria-busy')==='true'||document.querySelector('#records .empty h3')?.textContent.startsWith('Loading');
   const t=busy?null:findFocus(m);
-  if(t)t.focus({preventScroll:true});else if(tries-->0)setTimeout(go,50);
+  if(t){t.focus({preventScroll:true});guard(t);}else if(tries-->0)setTimeout(go,50);
  };
+ // A read that lands after the focus was put back can draw the view again and take the focused control away (the
+ // focus then falls to the body); for two seconds the focus follows the control into the new drawing.
+ const guard=t=>{const until=Date.now()+4000,memo={node:null,tag:t.tagName,name:nameOf(t),holder:focusMemo(t)?.holder||m?.holder||null};
+  const watch=()=>{if(Date.now()>until)return;
+   if(!t.isConnected&&(document.activeElement===document.body||!document.activeElement)&&!document.querySelector('dialog[open]')){const n=findFocus(memo);if(n){n.focus({preventScroll:true});t=n;}}
+   setTimeout(watch,50);};
+  setTimeout(watch,50);};
  setTimeout(go,0);
 }
 // Called at the start of every draw: the sheet of the previous draw goes, and what is open stays open.
