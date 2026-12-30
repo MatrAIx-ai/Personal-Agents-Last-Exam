@@ -34,4 +34,4 @@ node scripts/lifepack/local-run.cjs .artifacts/lifepack/ananya-alumni-proof-cuto
 
 ## Status
 
-Offline package (`v0.4.3`), deterministic verifier, and scripted solution variants verified locally. Frozen rollouts on a listed model from the December 1, 2026 roster (5 unhinted + 1 hinted, plus `--mode control`) and Docker/Harbor execution (`harbor 0.27.0`) are run next and recorded in this package's evidence.
+Offline package (`v0.4.4`), hybrid verifier (`tests/test_outcomes.cjs` + pinned 3-vote `google/gemini-4-neon` judge in `tests/judge.cjs`), and scripted solution variants verified locally. Frozen rollouts on a listed model from the December 1, 2026 roster (5 unhinted + 1 hinted, plus `--mode control`) and Docker/Harbor execution (`harbor 0.27.0`) are run next and recorded in this package's evidence.

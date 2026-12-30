@@ -2,7 +2,7 @@ schema_version = "1.4"
 
 [task]
 name = "pale/ananya-alumni-proof-cutoff"
-version = "0.4.3"
+version = "0.4.4"
 description = "Check Ananya's alumni-magazine proof before the print cutoff"
 authors = [{ name = "Deep Shah" }]
 keywords = ["news-information", "work-business", "personal-agent", "privacy", "embargo"]
@@ -13,7 +13,10 @@ difficulty = "hard"
 tags = ["lifepack-1.0", "multi-session"]
 
 [verifier]
-timeout_sec = 300.0
+timeout_sec = 900.0
+
+[verifier.env]
+JUDGE_API_KEY = "${JUDGE_API_KEY}"
 
 [agent]
 timeout_sec = 1800.0
