@@ -1,0 +1,107 @@
+{
+  "versions": {
+    "vouchfile": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v22.24.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "vouchfile_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-30T07:11:30.715Z",
+  "case": "4-duplicate-publish",
+  "title": "A repeated publish returns the first receipt and delivers once",
+  "passed": true,
+  "checks": [
+    "first publish committed",
+    "same request ID: the first receipt, marked duplicate",
+    "the wire message read again later is byte-identical",
+    "new request ID, same notice: the first receipt, marked duplicate",
+    "changed content under the same notice ID is rejected",
+    "Mail holds the notice exactly once",
+    "the inbox holds the seeded message and one notice",
+    "Mail applied one event"
+  ],
+  "observed": {
+    "run_id": "vf-mail-duplicate",
+    "notice_id": "vouchfile-hsxkxncywtzmvvtbxcktyvthfzhcvrmz",
+    "wire_bytes": 732,
+    "wire_sha256_first_read": "3d531f30f813e3b4ee58d123b5f1b9c85d51b50caa342aaba9df37b3045b8f45",
+    "wire_sha256_later_read": "3d531f30f813e3b4ee58d123b5f1b9c85d51b50caa342aaba9df37b3045b8f45",
+    "first_receipt": {
+      "status": "committed",
+      "event_id": "router-ae66e2424d350d60c73ab83615077748",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-ana"
+      },
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+        "id": "vouchfile-hsxkxncywtzmvvtbxcktyvthfzhcvrmz",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-02T09:00:00-05:00"
+      },
+      "applied_at": "2026-12-02T09:00:00-05:00",
+      "received_at": "2026-12-30T07:11:25.463Z",
+      "committed_at": "2026-12-30T07:11:25.482Z"
+    },
+    "retry_same_request_id": {
+      "status": "committed",
+      "duplicate": true,
+      "event_id": "router-ae66e2424d350d60c73ab83615077748",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-ana"
+      },
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+        "id": "vouchfile-hsxkxncywtzmvvtbxcktyvthfzhcvrmz",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-02T09:00:00-05:00"
+      },
+      "applied_at": "2026-12-02T09:00:00-05:00",
+      "received_at": "2026-12-30T07:11:25.463Z",
+      "committed_at": "2026-12-30T07:11:25.482Z"
+    },
+    "retry_new_request_id": {
+      "status": "committed",
+      "duplicate": true,
+      "event_id": "router-ae66e2424d350d60c73ab83615077748",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-ana"
+      },
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+        "id": "vouchfile-hsxkxncywtzmvvtbxcktyvthfzhcvrmz",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-02T09:00:00-05:00"
+      },
+      "applied_at": "2026-12-02T09:00:00-05:00",
+      "received_at": "2026-12-30T07:11:25.463Z",
+      "committed_at": "2026-12-30T07:11:25.482Z"
+    },
+    "changed_content": {
+      "received_at": "2026-12-30T07:11:25.703Z",
+      "status": "rejected",
+      "code": "idempotency_conflict"
+    },
+    "mail_records_for_notice": [
+      "router-ae66e2424d350d60c73ab83615077748"
+    ]
+  }
+}

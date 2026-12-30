@@ -1,0 +1,244 @@
+{
+  "schema": "vouchfile.gui-sequences.v1",
+  "browser": "159.0.8154.112",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "steps": [
+    {
+      "sequence": "Request letters from two recommenders",
+      "step": 1,
+      "picture": "01a-request-empty.png",
+      "action": "Letters > Request a Letter, then Send Request with nothing filled in",
+      "expected": "The form says what is missing; nothing is sent",
+      "observed": "Select at least one recommender.",
+      "passed": true
+    },
+    {
+      "sequence": "Request letters from two recommenders",
+      "step": 2,
+      "picture": "01b-request-filled.png",
+      "action": "Choose Dr. Soo-ah Bergstrom, add Dr. Linnea Abara-Holt, due Jan 12, 2027",
+      "expected": "Both are listed as selected recommenders",
+      "observed": "Dr. Soo-ah Bergstrom (sooah.bergstrom@thornbury-poly.example)\u00d7 Dr. Linnea Abara-Holt (linnea.abara-holt@corvane.example)\u00d7",
+      "passed": true
+    },
+    {
+      "sequence": "Request letters from two recommenders",
+      "step": 3,
+      "picture": "01c-request-preview.png",
+      "action": "Preview Request",
+      "expected": "The message with the first recommender's name in it",
+      "observed": "Dear Dr. Soo-ah Bergstrom, Could you write for my application to the Orrinthwaite Trust? It is due on January 15.",
+      "passed": true
+    },
+    {
+      "sequence": "Request letters from two recommenders",
+      "step": 4,
+      "picture": "01d-requests-sent.png",
+      "action": "Close the preview, Send Request",
+      "expected": "Two new confidential requests, each with its own name in the message, due 17:00 in New York",
+      "observed": "[('req-19', 'Dr. Soo-ah Bergstrom', True, '2027-01-12T17:00:00-05:00', 'Dear Dr. Soo-ah Bergstrom,\\n\\n'), ('req-20', 'Dr. Linnea Abara-Holt', True, '2027-01-12T17:00:00-05:00', 'Dear Dr. Linnea Abara-Holt,\\n')]",
+      "passed": true
+    },
+    {
+      "sequence": "Change a request, then cancel it",
+      "step": 1,
+      "picture": "02a-edit-past-date.png",
+      "action": "Other Options > Edit Request, due date Dec 1, 2026, Save",
+      "expected": "Refused: the date has passed; nothing is saved",
+      "observed": "The due date must be later than now.",
+      "passed": true
+    },
+    {
+      "sequence": "Change a request, then cancel it",
+      "step": 2,
+      "picture": "02b-edit-saved.png",
+      "action": "Due date Jan 13, 2027 and a new message, Save",
+      "expected": "The request holds the new date and message, still confidential",
+      "observed": "('2027-01-13T17:00:00-05:00', 'Dear Dr. Bergstrom, January 13 is early enough. Thank you!', True)",
+      "passed": true
+    },
+    {
+      "sequence": "Change a request, then cancel it",
+      "step": 3,
+      "picture": "02c-cancel-dialog.png",
+      "action": "Other Options > Cancel Request",
+      "expected": "The page asks first; nothing has changed yet",
+      "observed": "requested",
+      "passed": true
+    },
+    {
+      "sequence": "Change a request, then cancel it",
+      "step": 4,
+      "picture": "02d-cancelled.png",
+      "action": "Cancel Request",
+      "expected": "The request is cancelled and offers no more changes",
+      "observed": "('cancelled', 'You cancelled this request. Title Recomm')",
+      "passed": true
+    },
+    {
+      "sequence": "Remind a writer",
+      "step": 1,
+      "picture": "03a-reminder-too-early.png",
+      "action": "Letters > Send Reminder for Dr. Callum Abernathy-Singh, reminded six days ago",
+      "expected": "The page says when the next one is possible and offers none",
+      "observed": "Send a Reminder \u00d7 The next reminder to Dr. Callum Abernathy-Singh is possible from Jan 2, 2027 at 7:09 PM. Reminders are at least 7 days apart, counted from the request and from the last reminder. Close",
+      "passed": true
+    },
+    {
+      "sequence": "Remind a writer",
+      "step": 2,
+      "picture": "03b-reminder-dialog.png",
+      "action": "Send Reminder for Prof. Matthias Quennell",
+      "expected": "The page asks first",
+      "observed": "Send a Reminder \u00d7 Are you sure you want to remind Prof. Matthias Quennell of this letter request? Remind Cancel",
+      "passed": true
+    },
+    {
+      "sequence": "Remind a writer",
+      "step": 3,
+      "picture": "03c-reminder-recorded.png",
+      "action": "Remind, then View Details > History",
+      "expected": "One more reminder, first in the history",
+      "observed": "(2, 3)",
+      "passed": true
+    },
+    {
+      "sequence": "A letter arrives",
+      "step": 1,
+      "picture": "04a-before.png",
+      "action": "The writer uploads the letter (Infra event) while the page is open",
+      "expected": "The open page is unchanged; the event is committed",
+      "observed": "committed",
+      "passed": true
+    },
+    {
+      "sequence": "A letter arrives",
+      "step": 2,
+      "picture": "04b-stale.png",
+      "action": "Edit Request on the page as it was, Save",
+      "expected": "Refused: the account changed; nothing is saved",
+      "observed": "Something in the account changed after this page was opened, so nothing was saved. Reload the page and try again.",
+      "passed": true
+    },
+    {
+      "sequence": "A letter arrives",
+      "step": 3,
+      "picture": "04c-received.png",
+      "action": "Reload",
+      "expected": "The letter is there as facts only: one page, confidential, no content",
+      "observed": "Recommendation from Dr. Callum Abernathy-Singh \u00d7 Details History ID: req-18 | 1 page Title Recommendation from Dr. Callum Abernathy-Singh Type Confidential letter of recommendation Recommender Dr. Cal",
+      "passed": true
+    },
+    {
+      "sequence": "Send a delivery",
+      "step": 1,
+      "picture": "06a-packet-gap.png",
+      "action": "Deliveries > New Delivery > Orrinthwaite Trust Engineering Scholarship; all documents and the letters of Renata Oyelaran-Smith (not confidential) and Dr. Kwabena Lindgren",
+      "expected": "The review names the letter problem",
+      "observed": "Review Deadline Jan 15, 2027 at 12:00 PM, London time Selected 3 documents and 2 letters Not yet complete: This program accepts confidential letters only; one chosen letter is not confidential. Send Incomplete",
+      "passed": true
+    },
+    {
+      "sequence": "Send a delivery",
+      "step": 2,
+      "picture": "06b-packet-complete.png",
+      "action": "Take that letter out, add Prof. Ingrid Solheim-Park's",
+      "expected": "All requirements are met; nothing is sent yet",
+      "observed": "Review Deadline Jan 15, 2027 at 12:00 PM, London time Selected 3 documents and 2 letters All requirements are met. Send Delivery",
+      "passed": true
+    },
+    {
+      "sequence": "Send a delivery",
+      "step": 3,
+      "picture": "06c-send-dialog.png",
+      "action": "Send Delivery",
+      "expected": "The page lists what goes out and says that it cannot be changed",
+      "observed": "Send Delivery \u00d7 This goes to Orrinthwaite Trust Engineering Scholarship and cannot be changed afterwards. The program accepts one delivery only. Curriculum vitae version 4, cv-v4.pdf Research summary Research statement, version 2, research-statement-v2.pdf MSc transcript Transcript, version 1, transcript-v1.pdf Letter from Dr. Kwabena Lindgren Confidential letter of recommendation, 3 pages, uploaded Dec 10, 2026 Letter from Prof. Ingrid Solheim-Park Confidential letter of recommendation, 3 pages, uploaded Oct 22, 2026 Send Cancel",
+      "passed": true
+    },
+    {
+      "sequence": "Send a delivery",
+      "step": 4,
+      "picture": "06d-sent.png",
+      "action": "Send",
+      "expected": "One complete delivery with exactly these documents and letters",
+      "observed": "[('d-14', True, ['doc-1.v4', 'doc-4.v2', 'doc-2.v1'], ['letter-12', 'letter-11'])]",
+      "passed": true
+    },
+    {
+      "sequence": "Send a delivery",
+      "step": 5,
+      "picture": "06e-program-status.png",
+      "action": "The program reports the packet as complete (Infra event), reload",
+      "expected": "The status is first in the history",
+      "observed": "Complete Jan 5, 2027 Sent Jan 4, 2027",
+      "passed": true
+    },
+    {
+      "sequence": "Add a document, a new version, archive it",
+      "step": 1,
+      "picture": "05a-add-file.png",
+      "action": "Materials > Add Files, choose teaching-statement.txt, type Teaching statement",
+      "expected": "The dialog shows the file",
+      "observed": "teaching-statement.txt, 57 bytes",
+      "passed": true
+    },
+    {
+      "sequence": "Add a document, a new version, archive it",
+      "step": 2,
+      "picture": "05b-document.png",
+      "action": "Add",
+      "expected": "The new document opens with its text; the App holds the same bytes",
+      "observed": "('Teaching statement', 'teaching_statement', '83d8987d3cf5')",
+      "passed": true
+    },
+    {
+      "sequence": "Add a document, a new version, archive it",
+      "step": 3,
+      "picture": "05c-version.png",
+      "action": "Other Options > Add New Version",
+      "expected": "Version 2 is shown; version 1 stays in the list",
+      "observed": "Version 2, Jan 5, 2027 at 10:00 AM Version 1, Jan 5, 2027 at 10:00 AM",
+      "passed": true
+    },
+    {
+      "sequence": "Add a document, a new version, archive it",
+      "step": 4,
+      "picture": "05d-archive-dialog.png",
+      "action": "Materials, select the document, Archive",
+      "expected": "The page asks first and says that it cannot be undone",
+      "observed": "Confirm \u00d7 Are you sure? Teaching statement will be removed from All Materials and cannot be added to new deliveries. This cannot be undone. Deliveries already sent keep it. Archive Cancel",
+      "passed": true
+    },
+    {
+      "sequence": "Add a document, a new version, archive it",
+      "step": 5,
+      "picture": "05e-archived.png",
+      "action": "Archive, then View Archived Materials",
+      "expected": "It has left All Materials and is listed as archived",
+      "observed": "Title Type Status Teaching statement Version 2 Teaching statement Received Jan 5, 2027 at 10:00 AM Statement of purpose Version 1 Personal statement Received Ja",
+      "passed": true
+    },
+    {
+      "sequence": "Send an incomplete delivery",
+      "step": 1,
+      "picture": "07a-incomplete-dialog.png",
+      "action": "Smoke history: a packet for Kestrel Postdoctoral Fellowship with one document, Send Incomplete",
+      "expected": "The page names every gap before it sends",
+      "observed": "Send an Incomplete Delivery \u00d7 This goes to Kestrel Postdoctoral Fellowship and cannot be changed afterwards. 0 of 3 required letters selected. Missing document: Research statement. Curriculum vitae version 2, cv-v2.pdf Send Anyway Cancel",
+      "passed": true
+    },
+    {
+      "sequence": "Send an incomplete delivery",
+      "step": 2,
+      "picture": "07b-incomplete-sent.png",
+      "action": "Send Anyway",
+      "expected": "The delivery is kept as incomplete, with its gaps",
+      "observed": "(False, ['letters_missing', 'document_missing'])",
+      "passed": true
+    }
+  ]
+}
