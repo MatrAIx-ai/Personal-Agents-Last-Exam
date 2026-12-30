@@ -9,7 +9,8 @@ const CSS=`
    household items at its foot); one centred content container; cards with a 4 px radius and a soft elevation;
    pages headed by a centred title; dialogs with a coloured title bar and their buttons at the bottom right. */
 body[data-app=platewright]{--accent:#2e7d57;--soft:#e7f2ec;--chip:#00707f;--serve:#8b3343;--ok:#2e8b45;--bad:#d84a43;--info:#2f6fbf;--el:0 1px 2px #0000004d,0 2px 6px 2px #00000026;--el1:0 1px 2px #0000004d,0 1px 3px 1px #00000026;background:#fff}
-body[data-app=platewright] :is(button,span,p,strong,div,small,td,th,label,h2,h3,h4,a,li,summary){overflow-wrap:normal;word-break:normal}
+/* keep-all: a run of emoji or ideographs (a guest called "Zoë 🎉🍰" or 韩梅梅) is not split across two lines; Latin text breaks at spaces as before. */
+body[data-app=platewright] :is(button,span,p,strong,div,small,td,th,label,h2,h3,h4,a,li,summary){overflow-wrap:normal;word-break:keep-all}
 body[data-app=platewright] .pw-free{overflow-wrap:break-word}
 body[data-pw-view] .collection-head{display:none}
 body[data-app=platewright] .detail-actions{display:none}
