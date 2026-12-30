@@ -17,8 +17,9 @@ RosarioSIS's parent portal is built as one row across the whole window at the to
 below it, the 224 px menu beside the page. Bellnote's menu used to run from the very top of the window, with no row
 above it. The page of commit 2a8b5fd gives Bellnote the same structure: a 56 px row across the whole window with the
 brand at the left and Refresh at the right (on the phone, the menu button first, then the brand, then Refresh), and
-below it the menu beside the page. Nothing new was added: the brand and Refresh are the shared frame's own, moved into
-the row, and the shared toolbar, which then held only a search field Bellnote does not use, is hidden. The menu is still
+below it the menu beside the page. Nothing new was added: the brand is the shared frame's own, moved into the row, and
+Refresh is the same action as before (the Host's refresh), now drawn in the row; the shared toolbar, whose search field
+Bellnote does not use, is hidden. The menu is still
 a `<nav>` with its accessible name. The row is a plain `<div>`, not a header or footer.
 
 How the tool's reading changed: before, it read Bellnote's menu as a side rail (`side rail width 224 left`) and the

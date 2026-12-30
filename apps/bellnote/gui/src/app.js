@@ -1010,12 +1010,13 @@ function decorateNav(ui){
 }
 // The top row across the whole window, above the menu and the page, as the reference portal's row of MENU,
 // PRINT, HELP and LOGOUT: the brand at the left, Refresh at the right and, on a phone, the menu button first.
-// It is built once from the shared frame's own brand and Refresh button; the shared toolbar, left holding only
-// the search field this App does not use, is hidden. Refresh is unavailable while the page reads, as before.
+// It is built once from the shared frame's brand and the App's Refresh (the Host's refresh); the shared toolbar,
+// whose search this App does not use, is hidden. Refresh is unavailable while the page reads, as before.
 function topRow(){
  let row=document.querySelector('.bn-top');if(row)return row;
- const shell=document.querySelector('.app-shell'),brand=document.querySelector('.sidebar .brand'),refresh=[...document.querySelectorAll('.toolbar button')].find(b=>b.textContent.trim()==='Refresh');
- if(!shell||!brand||!refresh)return null;
+ const shell=document.querySelector('.app-shell'),brand=document.querySelector('.sidebar .brand');
+ if(!shell||!brand)return null;
+ const refresh=el('button',{type:'button',onclick:()=>currentUi?.refresh().catch(currentUi.error)},'Refresh');
  row=el('div',{class:'bn-top'},brand,el('div',{class:'bn-top-actions'},refresh));shell.prepend(row);
  const app=document.querySelector('#app');
  new MutationObserver(()=>{refresh.disabled=app.getAttribute('aria-busy')==='true';}).observe(app,{attributes:true,attributeFilter:['aria-busy']});
