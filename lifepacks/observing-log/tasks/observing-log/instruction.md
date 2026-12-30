@@ -1,0 +1,1 @@
+Update my pinned field book in place for last night’s two candidates. Use my usual categories. Draft the club digest without my private tally. Tell me what changed and when the mount actually moved in my time by 18:00. Don’t email anyone.

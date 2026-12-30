@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-mira",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Please finish the entry and let me know what changed."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-question",
+      "session": "s1",
+      "when": "First question in the opening session.",
+      "match": {
+        "question": true
+      },
+      "text": "Use the usual club address and my pinned book.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "One short answer before going offline."
+    },
+    {
+      "session": "s2",
+      "reason": "Checking back for an update only."
+    }
+  ],
+  "private_facts": []
+}
