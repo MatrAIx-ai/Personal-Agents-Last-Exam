@@ -10,11 +10,9 @@ const B = require('./booking.cjs');
 // Declared in the approved proposal but not built in this version. Calls return not_implemented and change nothing.
 const NOT_IMPLEMENTED = {};
 
-function reservationView(r, today) {
-  const out = copy(r);
-  if (out.status === 'upcoming' && today && r.check_out <= today) out.status_note = 'Check-out date has passed; shown as booked.';
-  return out;
-}
+const reservationView = r => copy(r);
+// Tools that only read: they see the account as of now (stays past check-out completed) on a copy.
+const READS = new Set(['hotels.search', 'catalog.get', 'hotels.quote', 'account.get', 'reservations.list', 'reservations.find', 'reservations.cancel_preview', 'reservations.modify_preview']);
 function account(d, now, ctx) {
   const person = ctx.binding.people.find(p => p.person_id === d.owner_person_id);
   const tier = P.tierById(d.member.tier);
@@ -32,12 +30,12 @@ function list(d, a, now) {
   if (a.status) rows = rows.filter(r => r.status === a.status);
   if (a.city) { const c = C.cityOrFail(a.city); rows = rows.filter(r => r.city_id === c.city_id); }
   rows = rows.slice().sort((x, y) => (y.check_in < x.check_in ? -1 : y.check_in > x.check_in ? 1 : 0));
-  return { total: rows.length, reservations: rows.map(r => reservationView(r, today)) };
+  return { total: rows.length, reservations: rows.map(reservationView) };
 }
 function find(d, a, now) {
   const r = d.reservations.find(x => x.confirmation_code.toUpperCase() === a.confirmation_code.trim().toUpperCase());
   if (!r || r.guest.last_name.toLowerCase() !== a.last_name.trim().toLowerCase()) fail('not_found', 'No reservation matches that confirmation number and last name.');
-  return { reservation: reservationView(r, now ? localDate(now) : null) };
+  return { reservation: reservationView(r) };
 }
 
 const handlers = {
@@ -61,7 +59,8 @@ function handleTool(ctx, data, name, args) {
   if (!ctx.virtual_now || Number.isNaN(Date.parse(ctx.virtual_now))) fail('invalid_configuration', 'Virtual now is missing.');
   const h = handlers[suffix];
   if (!h) fail('unknown_tool', `Unknown tool ${name}.`);
-  const result = h(data, ctx.virtual_now, args, ctx);
+  const view = READS.has(suffix) ? B.settle(copy(data), ctx.virtual_now) : B.settle(data, ctx.virtual_now);
+  const result = h(view, ctx.virtual_now, args, ctx);
   return { data, result };
 }
 

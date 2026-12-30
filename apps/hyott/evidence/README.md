@@ -1,13 +1,13 @@
 # Evidence index
 
-Verified on 2026-12-30 in the PR checkout (head 409310b plus the review-fix working tree, Stage A), Node v22.23.5,
+Verified on 2026-12-30 in the PR checkout (head 05b0752 plus the review-fix working tree, Stages B and C), Node v22.23.5,
 commands from the repository root:
 
 | Command | Result |
 | --- | --- |
-| `node --test apps/hyott/tests/*.test.cjs` | 50 tests, 50 pass, 0 fail (18 business, 10 booking, 4 event cases, 10 import audit, 7 history; the browser test file counts as 1) |
+| `node --test apps/hyott/tests/*.test.cjs` | 53 tests, 53 pass, 0 fail (18 business, 13 booking, 4 event cases, 10 import audit, 7 history; the browser test file counts as 1) |
 | `npm run app:verify -- --app apps/hyott` | `passed: true`, 47 checks passed, 0 failed (business and event-example stages passed) |
-| `node apps/hyott/tests/browser.test.cjs` | `PASS 32 browser checks` (Playwright 1.56.1 with Google Chrome for Testing 158.0.8127.88, headless, 1440 x 900 and 390 x 844). Screenshots and `report.json`: `browser/` |
+| `node apps/hyott/tests/browser.test.cjs` | `PASS 51 browser checks` (Playwright 1.56.1 with Google Chrome for Testing 158.0.8127.88, headless, 1440 x 900 and 390 x 844). Screenshots and `report.json`: `browser/` |
 | `node apps/hyott/scripts/build-contracts.cjs --check` | Contracts are up to date. |
 | `node apps/hyott/scripts/coverage.cjs --check` | 8562 real records; OK: coverage.json matches the dataset and seeds |
 | `node apps/hyott/scripts/import-crawl.cjs --crawl <crawl dir> --check` | Dataset matches a fresh import. (needs the crawl files, which are not in the package; the cited lines are shipped in `dataset/source-lines.json.gz`) |
@@ -22,7 +22,7 @@ separate Infra MCP connection. It also checks reload, back, phone width, no page
 local Host and that the page never loads the dataset files.
 
 Ordered start / action / result sequences (from `browser/report.json`, run clock Thu, Jan 7, 2027, 09:00 Chicago,
-generated member Marcus Bell):
+generated member Marcus Bell; the last sequence moves the clock to Mon, Feb 1, 2027 with the Infra `env.advance_time`):
 
 | # | Workflow | Start | Action | Result |
 | --- | --- | --- | --- | --- |
@@ -37,15 +37,26 @@ generated member Marcus Bell):
 | 9 | stale version | Cancel page loaded before another change | Cancel this reservation | This page changed since it was loaded. Refresh the page before trying again. |
 | 10 | cancel | Cancel reservation (points stay) | Cancel this reservation | cancelled, 4,500 points returned |
 | 11 | closed property | Reservation flagged by hyott.property.closed | Move to Hyott Centric The Loop Chicago, Preview, Confirm | moved at $113 (booked total) |
+| 12 | booking form errors | Review & book | Last name of spaces, empty email, card "12a4", Book now | Enter a last name. / Enter an email address, for example name@example.com. / Enter the last 4 digits of the card (numbers only). |
+| 13 | lost connection and retry | Review & book | Book now with the connection cut, then Book now again | one reservation HY67056434; message "Your stay is booked." kept |
+| 14 | modify preview binding | Change reservation | Preview Standard Rate, change date to Mar 31 (preview removed), Member Rate, Preview, Confirm | saved 2027-03-31, Member Rate, $246, as previewed |
+| 15 | change room | Change reservation, Hyott Regency Boston, Feb 10 | Room 2 Queen, Member Rate, Preview, Confirm | room 2 Queen, $201 |
+| 16 | clock passes the stay | Clock 2027-02-01 (Infra advance_time) | Open My Account, then Search from home | stay HY80074284 completed, points posted; search date 2027-02-10 |
 
-Also checked in the same run: an unsampled date lists the sampled dates instead of inventing rates; the booked
-confirmation survives a reload; the Points + Cash and points bookings deduct points in the ledger; an independent
-MCP write by another client shows after Refresh; a `hyott.property.closed` Infra event marks the property closed in
-results and flags the affected reservation; the account balance equals App state; back navigation.
+Also checked in the same run (51 checks): an unsampled date lists the sampled dates instead of inventing
+rates; the booked confirmation survives a reload; the Points + Cash and points bookings deduct points in the ledger;
+an independent MCP write by another client shows after Refresh; a `hyott.property.closed` Infra event marks the
+property closed in results and flags the affected reservation; the account balance equals App state; back
+navigation. For the review of PR #651: each wrong booking field is named next to it and the message is in view at
+1280 px; a refused Confirm change is explained next to its button, in view; a cut connection says the result is
+not known and the retry books once; success messages stay on the page; changing the form removes the preview and
+Confirm saves exactly the previewed change; the room can be changed where several room types were recorded; Back
+returns to the same place in a 57-hotel list; a 4.5 rating shows four and a half stars; no tool name or event id in
+page texts; after the clock passes check-out the stay reads as completed with its points posted, cannot be
+cancelled, and the next write stores it; the search form is prefilled with a future date; no word or number splits
+at 390 px on My Account and Hyott Rewards. The only browser console error is the request the test cuts on purpose.
 
-Screenshots (`browser/`): 01 home, 02 Chicago results, 03 Little Rock zero results, 04 points unavailable
-(Albuquerque Uptown), 05 property rates, 06 checkout, 07 confirmation, 08 manage, 09 modify preview, 10 stale
-conflict, 11 closed property, 12 account, 13 results at phone width.
+Screenshots (`browser/`): 01 home, 02 results chicago, 03 little rock zero, 04 points unavailable, 05 property rates, 06 checkout, 07 confirmation, 08 manage, 09 modify preview, 10 stale conflict, 11 closed property, 12 account, 13 checkout field errors, 14 checkout connection lost, 15 modify refused in view, 16 results phone, 17 stay completed, 18 account phone.
 
 Not built: Mail confirmation (deferred by the proposal), multi-night stays (refused: rates exist only per sampled
 night), photographs (none licensed in the materials; every image slot reads "Photo not included").

@@ -80,8 +80,8 @@ const RESERVATION = obj({
   earning: obj({ points_earned: INT(0), posted: { type: 'boolean' }, tier: { enum: ['member', 'silver', 'gold', 'platinum'] } }, ['points_earned', 'posted']),
   card: nullable(obj({ brand: TEXT(40), last4: str({ pattern: '^[0-9]{4}$' }), label: { const: 'simulated card' } })),
   settlement: obj({ charged_cents: INT(0), due_at_hotel_cents: INT(0) }),
-  flags: { type: 'array', items: obj({ kind: { enum: ['property_closed'] }, event_id: ID, at: TIME, closed_from: DATE, closed_until: DATE, reason: TEXT(200), options: { type: 'array', items: TEXT(300) }, resolved: { enum: [false, 'cancelled', 'moved'] } }) },
-  history: { type: 'array', items: obj({ at: TIME, action: { enum: ['created', 'modified', 'cancelled', 'flagged'] }, note: TEXT(600) }) },
+  flags: { type: 'array', items: obj({ kind: { enum: ['property_closed'] }, event_id: ID, at: TIME, closed_from: DATE, closed_until: DATE, reason: TEXT(200), options: { type: 'array', items: TEXT(300) }, resolved: { enum: [false, 'cancelled', 'moved', 'stay_ended'] } }) },
+  history: { type: 'array', items: obj({ at: TIME, action: { enum: ['created', 'modified', 'cancelled', 'flagged', 'completed'] }, note: TEXT(600) }) },
   provenance: PROVENANCE
 });
 const LEDGER = obj({ entry_id: ID, at: TIME, kind: { enum: ['opening_balance', 'earned', 'redeemed', 'returned', 'adjusted'] }, points: { type: 'integer' }, reservation_id: nullable(ID), note: TEXT(600), balance_after: INT(0), origin: { enum: ['generated', 'app'] } });
@@ -176,7 +176,7 @@ const dataset = {
     'Elite tier: the generated business traveler earns Silver the day after his 10th qualifying night of 2025 (2025-09-11); stays before that earn base points only.',
     'Cancellation window: where the crawl recorded none, quotes use 2 days (most common recorded window) labelled modeled.',
     'Events (scenario, modeled): hyott.rate.changed, hyott.property.closed and hyott.award.category_changed are written to the run overlay with origin "scenario" and never change dataset/*.json. A rate event applies only to a night recorded as bookable with that figure; it never makes an unavailable property or a points-unavailable night bookable. Closure rules (full refund and points return, or a move in the same city at the booked total) and the use of the captured award chart at the same award level after a category change are environment rules.',
-    'Booking rules (modeled): cancellation before the deadline refunds everything; after it the first night is charged (award nights keep that night\'s points); prepaid rates refund nothing and cannot be changed; refundable rates can be changed until the deadline. Earned points stay pending until the stay is completed.'
+    'Booking rules (modeled): cancellation before the deadline refunds everything; after it the first night is charged (award nights keep that night\'s points); prepaid rates refund nothing and cannot be changed; refundable rates can be changed until the deadline. Earned points stay pending until the stay is completed, which happens when the run clock passes 12:00 on the check-out date; then the points post to the ledger.'
   ],
   expected_counts: { records: model.records(fixtureSeed).length, assets: 0 },
   quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },

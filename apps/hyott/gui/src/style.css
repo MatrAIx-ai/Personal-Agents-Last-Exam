@@ -93,3 +93,24 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 12px 0; 
 .page > section { margin: 22px 0; }
 .page h2.display { margin: 18px 0 10px; }
 .res-head h3 { font-size: 18px; font-family: "Iowan Old Style", Palatino, Georgia, serif; }
+
+/* Words and figures never split inside: the Host's base style allows breaks anywhere. */
+body[data-app="hyott"] :is(button, span, p, strong, div, a, td, th, dd, dt, li) { overflow-wrap: break-word; word-break: normal; }
+.badge, .price strong, .pts, .big, .chip small, .tag, .chart td, .ledger td:nth-child(3), .ledger td:nth-child(4), .member-chip span { white-space: nowrap; }
+@media (max-width: 760px) { .chart th, .chart td, .ledger th, .ledger td { padding: 6px 4px; font-size: 13px; } .compare th, .compare td { padding: 6px 4px; } }
+.res-head { flex-wrap: wrap; } .res-head h3 { min-width: 0; }
+legend { display: block; font-weight: 600; font-size: 14px; padding: 0 4px; }
+/* Stars: an outline layer and a gold layer clipped to the rating. */
+.stars { position: relative; display: inline-block; letter-spacing: 1px; line-height: 1; white-space: nowrap; vertical-align: -1px; }
+.stars .off { color: var(--border); }
+.stars .on { position: absolute; left: 0; top: 0; overflow: hidden; color: var(--gold); white-space: nowrap; }
+.stars .w0 { width: 0; } .stars .w10 { width: 10%; } .stars .w20 { width: 20%; } .stars .w30 { width: 30%; } .stars .w40 { width: 40%; } .stars .w50 { width: 50%; }
+.stars .w60 { width: 60%; } .stars .w70 { width: 70%; } .stars .w80 { width: 80%; } .stars .w90 { width: 90%; } .stars .w100 { width: 100%; }
+/* Messages next to the control that caused them. */
+.flash { background: #e8f3ec; border: 1px solid #b7d8c2; color: #1f5132; border-radius: var(--radius); padding: 10px 14px; margin-top: 14px; font-weight: 600; }
+.form-msg { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+.form-msg[data-kind="error"] { background: #fbeaea; border: 1px solid #e3b7b7; color: var(--danger); font-weight: 600; }
+.field-msg { display: block; color: var(--danger); font-size: 13px; margin-top: 3px; }
+[aria-invalid="true"] { border-color: var(--danger) !important; outline: 1px solid var(--danger); }
+.confirm-box { margin-top: 8px; }
+select:disabled { opacity: .7; }

@@ -1,7 +1,7 @@
 // Hyott pages, ported from the earlier Hyott mirror's layout (search panel, destination list, results list,
 // property rates table, review and book, confirmation, My Account) onto the shared Web Host. Each page reads
 // through Hyott MCP tools only. Routes live in the URL hash so reload, back/forward and direct visits work.
-import { T, el, money, cents, pts, day, when, addDays, stars, photo, state, call, route, qs, field } from './ui.js';
+import { T, el, money, cents, pts, day, when, addDays, stars, photo, state, call, route, qs, field, inline } from './ui.js';
 
 const PAY_WORDS = { cash: 'Cash', points: 'Points', points_cash: 'Points + Cash' };
 const STATUS_WORDS = { available: 'Available', unavailable: 'Hotel Not Available', 'temp-unavailable': 'Temporarily not available', opening: 'Coming soon', closed: 'Closed' };
@@ -9,11 +9,16 @@ const RES_WORDS = { upcoming: 'Upcoming', completed: 'Completed', cancelled: 'Ca
 const back = (href, label) => el('a', { class: 'back', href }, '\u2190 ', label);
 const title = text => el('h1', { class: 'page-title display' }, text);
 
-// The stay search panel (home and results).
+// The first sampled stay date of a city on or after today (or today when the city has none left).
+export const nextDate = (cities, cityId, today) => ((cities.find(c => c.city_id === cityId) || {}).stay_dates || []).find(d => d >= today) || today;
+// The stay search panel (home and results). The date is never earlier than today, so the browser never blocks
+// Search; changing the city moves an unsampled date to that city's next sampled one.
 function stayForm(cities, q, today) {
   const city = el('select', { name: 'city', 'aria-label': 'Destination city' }, cities.map(c => el('option', { value: c.city_id }, `${c.name}, ${c.state}`)));
   city.value = q.get('city') || 'chicago';
-  const checkIn = el('input', { type: 'date', name: 'check_in', 'aria-label': 'Check-in date', min: today, value: q.get('check_in') || '2027-01-13' });
+  const asked = q.get('check_in');
+  const checkIn = el('input', { type: 'date', name: 'check_in', 'aria-label': 'Check-in date', min: today, value: asked && asked >= today ? asked : nextDate(cities, city.value, today) });
+  city.addEventListener('change', () => { const c = cities.find(x => x.city_id === city.value); if (c && !c.stay_dates.includes(checkIn.value)) checkIn.value = nextDate(cities, city.value, today); });
   const nights = el('select', { name: 'nights', 'aria-label': 'Nights' }, [1, 2, 3, 4, 5, 6, 7].map(n => el('option', { value: n }, `${n} night${n === 1 ? '' : 's'}`)));
   nights.value = q.get('nights') || '1';
   const usePoints = el('input', { type: 'checkbox', name: 'points', 'aria-label': 'Use Hyott Rewards points' });
@@ -65,7 +70,8 @@ function resultRow(r, q) {
 export async function results({ query: q }) {
   const acct = (await call(T('account.get'))).account;
   const cat = await call(T('catalog.get'), { section: 'cities' });
-  const args = { city: q.get('city') || 'chicago', check_in: q.get('check_in') || '2027-01-13', nights: Number(q.get('nights') || 1) };
+  const cityId = q.get('city') || 'chicago';
+  const args = { city: cityId, check_in: q.get('check_in') || nextDate(cat.cities, cityId, acct.as_of.slice(0, 10)), nights: Number(q.get('nights') || 1) };
   if (q.get('points') === '1') args.payment = 'points';
   if (q.get('sort')) args.sort = q.get('sort');
   const s = await call(T('hotels.search'), { ...args, limit: 100 });
@@ -140,21 +146,42 @@ export async function checkout({ query: q }, ctx) {
   const manual = el('fieldset', { class: 'manual' }, el('legend', {}, 'Guest'), field('First name', first), field('Last name', last), field('Email', email));
   const syncManual = () => { manual.hidden = !!profile.value; };
   profile.addEventListener('change', syncManual); syncManual();
+  const form = el('form', { class: 'panel', novalidate: true, 'aria-label': 'Booking details' });
+  // Checked here first so the guest is told which field to fix, next to it; the server checks again.
+  const mark = (input, text) => {
+    const f = input.closest('.field'); let m = f.querySelector('.field-msg');
+    if (!text) { if (m) m.remove(); input.removeAttribute('aria-invalid'); return false; }
+    if (!m) { m = el('small', { class: 'field-msg', id: input.name + '-msg' }); f.append(m); }
+    m.textContent = text; input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', m.id); return true;
+  };
+  const check = () => {
+    const bad = [];
+    if (!profile.value) {
+      if (mark(first, first.value.trim() ? '' : 'Enter a first name.')) bad.push(first);
+      if (mark(last, last.value.trim() ? '' : 'Enter a last name.')) bad.push(last);
+      if (mark(email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? '' : 'Enter an email address, for example name@example.com.')) bad.push(email);
+    }
+    if (payment !== 'points' && mark(last4, /^[0-9]{4}$/.test(last4.value.trim()) ? '' : 'Enter the last 4 digits of the card (numbers only).')) bad.push(last4);
+    return bad;
+  };
   const submit = e => {
     e.preventDefault();
+    const bad = check();
+    if (bad.length) { inline(form, `Check ${bad.length === 1 ? 'the marked field' : `the ${bad.length} marked fields`} and press the button again.`); bad[0].focus({ preventScroll: true }); return; }
     const body = { ...args, ...(payment === 'cash' ? { option_id: quote.option_id } : {}) };
     if (profile.value) body.profile_id = profile.value; else body.guest = { first_name: first.value, last_name: last.value, email: email.value };
-    if (payment !== 'points') body.card = { brand: brand.value, last4: last4.value };
-    ctx.write(T('reservations.create'), body, { done: 'Your stay is booked.', next: r => '#/confirmation/' + encodeURIComponent(r.reservation.reservation_id) });
+    if (payment !== 'points') body.card = { brand: brand.value, last4: last4.value.trim() };
+    ctx.write(T('reservations.create'), body, { done: 'Your stay is booked.', where: form, next: r => '#/confirmation/' + encodeURIComponent(r.reservation.reservation_id) });
   };
+  form.addEventListener('submit', submit);
   return el('div', { class: 'wrap page' },
     back('#/property/' + encodeURIComponent(quote.property_id) + '?' + qs({ check_in: quote.check_in, nights: quote.nights, city: q.get('city') }), 'Back to rates'),
     title('Review & book'),
     el('div', { class: 'two-col' },
-      el('form', { class: 'panel', onsubmit: submit, 'aria-label': 'Booking details' },
+      (form.append(
         el('h2', { class: 'display' }, 'Guest information'), field('Saved guest', profile), manual,
         payment !== 'points' ? el('fieldset', {}, el('legend', {}, 'Payment card (simulated: no real card is charged)'), field('Card type', brand), field('Last 4 digits', last4)) : el('p', { class: 'dim' }, `Paid with points. Balance ${pts(acct.member.points_balance)}.`),
-        el('button', { class: 'btn gold', type: 'submit', 'data-action': 'reservations.create' }, payment === 'cash' ? 'Book now' : 'Book with points')),
+        el('button', { class: 'btn gold', type: 'submit', 'data-action': 'reservations.create' }, payment === 'cash' ? 'Book now' : 'Book with points')), form),
       el('aside', { class: 'panel summary' },
         el('h2', { class: 'display' }, 'Price details'),
         el('p', {}, el('strong', {}, quote.property_name)), el('p', { class: 'dim' }, `${day(quote.check_in)} \u2192 ${day(quote.check_out)} \u00b7 ${quote.nights} night${quote.nights === 1 ? '' : 's'}`),
@@ -177,7 +204,7 @@ function reservationCard(r, actions = true) {
     el('p', {}, `${r.room} \u00b7 ${r.rate_plan} \u00b7 ${PAY_WORDS[r.payment]} \u00b7 `, el('strong', {}, [r.totals.total_cash_cents || !r.totals.total_points ? cents(r.totals.total_cash_cents) : null, r.totals.total_points ? pts(r.totals.total_points) : null].filter(Boolean).join(' + ')), ' (excl. taxes)'),
     r.flags && r.flags.filter(f => !f.resolved).map(f => el('p', { class: 'note', 'data-flag': f.kind }, `Property closed ${day(f.closed_from)} to ${day(f.closed_until)} (${f.reason}). `, f.options.join(' '))),
     r.cancellation_outcome ? el('p', { class: 'small' }, r.cancellation_outcome.note) : el('p', { class: 'small' }, r.cancellation_policy.note),
-    r.provenance.origin === 'generated' ? el('p', { class: 'dim small' }, 'Past stay generated for this account (hyott-history).') : null,
+    r.provenance.origin === 'generated' ? el('p', { class: 'dim small' }, 'Past stay generated for this account.') : null,
     actions && r.status === 'upcoming' ? el('div', { class: 'actions' },
       el('a', { class: 'btn', href: '#/manage/modify/' + encodeURIComponent(r.reservation_id) }, 'Change reservation'),
       el('a', { class: 'btn danger', href: '#/manage/cancel/' + encodeURIComponent(r.reservation_id) }, 'Cancel reservation')) : null);
@@ -210,14 +237,32 @@ export async function modify({ parts }, ctx) {
   const id = parts[2];
   const r = (await call(T('reservations.list'))).reservations.find(x => x.reservation_id === id);
   if (!r) return el('div', { class: 'wrap page' }, el('p', { class: 'note' }, 'That reservation is not on this account.'));
+  if (r.status !== 'upcoming') return el('div', { class: 'wrap page' }, back('#/manage', 'Manage reservations'), title('Change reservation'), reservationCard(r, false), el('p', { class: 'note', 'data-refusal': 'not_upcoming' }, `This stay is ${RES_WORDS[r.status].toLowerCase()}; it can no longer be changed.`));
   const closed = (r.flags || []).find(f => f.kind === 'property_closed' && !f.resolved);
-  const checkIn = el('input', { type: 'date', name: 'check_in', value: r.check_in, 'aria-label': 'New check-in' });
+  const checkIn = el('input', { type: 'date', name: 'check_in', value: r.check_in, min: state.now.slice(0, 10), 'aria-label': 'New check-in' });
   const nights = el('select', { name: 'nights', 'aria-label': 'Nights' }, [1, 2, 3, 4, 5, 6, 7].map(n => el('option', { value: n }, `${n} night${n === 1 ? '' : 's'}`)));
   nights.value = String(r.nights);
-  let plans = [];
-  try { plans = (await call(T('hotels.quote'), { property_id: r.property_id, check_in: r.check_in })).options.filter(o => o.payment === 'cash'); } catch { plans = []; }
-  const plan = el('select', { name: 'rate_plan', 'aria-label': 'Rate plan' }, [...new Set([r.rate_plan, ...plans.map(o => o.rate_plan)])].map(p => el('option', { value: p }, p)));
-  plan.value = r.rate_plan;
+  // Room and rate plan come from the recorded options of the chosen night; both lists follow the date.
+  const room = el('select', { name: 'room', 'aria-label': 'Room' }), plan = el('select', { name: 'rate_plan', 'aria-label': 'Rate plan' });
+  const roomNote = el('small', { class: 'dim' });
+  let options = [];
+  const fillPlans = keep => {
+    const plans = [...new Set(options.filter(o => o.room === room.value).map(o => o.rate_plan))];
+    plan.replaceChildren(...(plans.length ? plans : [r.rate_plan]).map(p => el('option', { value: p }, p)));
+    plan.value = plans.includes(keep) ? keep : plans[0] || r.rate_plan;
+  };
+  const loadOptions = async () => {
+    try { options = (await call(T('hotels.quote'), { property_id: r.property_id, check_in: checkIn.value, nights: Number(nights.value), city: r.city_id })).options.filter(o => o.payment === 'cash'); }
+    catch { options = []; }
+    const rooms = [...new Set(options.map(o => o.room))];
+    const keepRoom = room.value || r.room, keepPlan = plan.value || r.rate_plan;
+    room.replaceChildren(...(rooms.length ? rooms : [r.room]).map(x => el('option', { value: x }, x)));
+    room.value = rooms.includes(keepRoom) ? keepRoom : rooms[0] || r.room;
+    room.disabled = rooms.length < 2;
+    roomNote.textContent = rooms.length < 2 ? 'Only one room type was recorded for this night.' : `${rooms.length} room types recorded for this night.`;
+    fillPlans(keepPlan);
+  };
+  if (r.payment === 'cash') await loadOptions();
   let moveTo = null;
   if (closed) {
     const s = await call(T('hotels.search'), { city: r.city_id, check_in: r.check_in, available_only: true, limit: 100 });
@@ -228,26 +273,37 @@ export async function modify({ parts }, ctx) {
   const argsOf = () => {
     if (moveTo && moveTo.value) return { reservation_id: id, property_id: moveTo.value };
     const a = { reservation_id: id, check_in: checkIn.value, nights: Number(nights.value) };
-    if (r.payment === 'cash') a.rate_plan = plan.value;
+    if (r.payment === 'cash') { a.rate_plan = plan.value; a.room = room.value; }
     return a;
   };
+  // A preview belongs to the form values it was made for. Any change to the form removes it, and Confirm
+  // sends exactly the previewed values.
+  const clear = () => out.replaceChildren(el('p', { class: 'dim small', 'data-preview': 'none' }, 'Preview the change to see the new total before you confirm it.'));
   const preview = async () => {
+    const previewed = argsOf();
     out.replaceChildren();
     try {
-      const p = (await call(T('reservations.modify_preview'), argsOf())).preview;
+      const p = (await call(T('reservations.modify_preview'), previewed, { form: true })).preview;
+      const name = pid => pid === r.property_id ? r.property_name : (moveTo && [...moveTo.options].find(o => o.value === pid)?.textContent) || pid;
       out.append(el('table', { class: 'compare' }, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Current'), el('th', {}, 'New'))),
-        el('tbody', {}, [['Property', p.current.property_id, p.proposed.property_id], ['Check-in', day(p.current.check_in), day(p.proposed.check_in)], ['Nights', p.current.nights, p.proposed.nights], ['Rate plan', p.current.rate_plan, p.proposed.rate_plan], ['Total', cents(p.current.total_cash_cents) + (p.current.total_points ? ' + ' + pts(p.current.total_points) : ''), cents(p.proposed.total_cash_cents) + (p.proposed.total_points ? ' + ' + pts(p.proposed.total_points) : '')]]
+        el('tbody', {}, [['Hotel', name(p.current.property_id), name(p.proposed.property_id)], ['Check-in', day(p.current.check_in), day(p.proposed.check_in)], ['Nights', p.current.nights, p.proposed.nights], ['Room', p.current.room, p.proposed.room], ['Rate plan', p.current.rate_plan, p.proposed.rate_plan], ['Total', cents(p.current.total_cash_cents) + (p.current.total_points ? ' + ' + pts(p.current.total_points) : ''), cents(p.proposed.total_cash_cents) + (p.proposed.total_points ? ' + ' + pts(p.proposed.total_points) : '')]]
           .map(([k, a, b]) => el('tr', {}, el('th', {}, k), el('td', {}, a), el('td', {}, b))))),
-        el('p', { 'data-difference': p.difference.cash_cents }, p.note),
-        el('button', { class: 'btn gold', type: 'button', 'data-action': 'reservations.modify', onclick: () => ctx.write(T('reservations.modify'), argsOf(), { done: 'Reservation changed.', next: () => '#/confirmation/' + encodeURIComponent(id) }) }, 'Confirm change'));
-    } catch (e) { out.append(el('p', { class: 'note', 'data-refusal': e.code }, e.message)); }
+        el('p', { 'data-difference': p.difference.cash_cents }, p.note));
+      const confirmBox = el('div', { class: 'confirm-box' });
+      confirmBox.append(el('button', { class: 'btn gold', type: 'button', 'data-action': 'reservations.modify', onclick: () => ctx.write(T('reservations.modify'), previewed, { done: 'Reservation changed.', where: confirmBox, next: () => '#/confirmation/' + encodeURIComponent(id) }) }, 'Confirm change'));
+      out.append(confirmBox);
+      confirmBox.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    } catch (e) { inline(out, e.message); }
   };
-  return el('div', { class: 'wrap page' }, back('#/manage', 'Manage reservations'), title('Change reservation'), reservationCard(r, false),
-    el('form', { class: 'panel', onsubmit: e => { e.preventDefault(); preview(); } },
-      closed ? field('Move to another property (same night, booked total)', moveTo) : null,
-      field('Check-in', checkIn), field('Length of stay', nights), r.payment === 'cash' ? field('Rate plan', plan) : null,
-      el('button', { class: 'btn primary', type: 'submit', 'data-action': 'reservations.modify_preview' }, 'Preview change')),
-    out);
+  const form = el('form', { class: 'panel', onsubmit: e => { e.preventDefault(); preview(); } },
+    closed ? field('Move to another hotel (same night, booked total)', moveTo) : null,
+    field('Check-in', checkIn), field('Length of stay', nights),
+    r.payment === 'cash' ? [el('label', { class: 'field' }, el('span', {}, 'Room'), room, roomNote), field('Rate plan', plan)] : null,
+    el('button', { class: 'btn primary', type: 'submit', 'data-action': 'reservations.modify_preview' }, 'Preview change'));
+  form.addEventListener('input', clear);
+  form.addEventListener('change', async e => { clear(); if (r.payment === 'cash' && (e.target === checkIn || e.target === nights)) await loadOptions(); if (e.target === room) fillPlans(plan.value); });
+  clear();
+  return el('div', { class: 'wrap page' }, back('#/manage', 'Manage reservations'), title('Change reservation'), reservationCard(r, false), form, out);
 }
 
 export async function cancel({ parts }, ctx) {
@@ -263,7 +319,7 @@ export async function cancel({ parts }, ctx) {
         el('dt', {}, 'Refund'), el('dd', {}, cents(p.refund_cents)),
         p.points_returned || p.points_forfeited ? [el('dt', {}, 'Points returned'), el('dd', {}, pts(p.points_returned)), el('dt', {}, 'Points kept by the hotel'), el('dd', {}, pts(p.points_forfeited))] : null),
       el('p', {}, p.note),
-      el('button', { class: 'btn danger', type: 'button', 'data-action': 'reservations.cancel', onclick: () => ctx.write(T('reservations.cancel'), { reservation_id: id }, { done: 'Reservation cancelled.', next: () => '#/manage' }) }, 'Cancel this reservation')));
+      el('button', { class: 'btn danger', type: 'button', 'data-action': 'reservations.cancel', onclick: e => ctx.write(T('reservations.cancel'), { reservation_id: id }, { done: 'Reservation cancelled.', where: e.target.closest('.panel'), next: () => '#/manage' }) }, 'Cancel this reservation')));
 }
 
 export async function account() {

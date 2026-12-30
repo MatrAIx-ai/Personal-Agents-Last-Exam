@@ -60,8 +60,8 @@ const handlers = {
       if (r.status !== 'upcoming' || r.property_id !== p.property_id) continue;
       const nights = r.nightly.map(n => n.date);
       if (!nights.some(n => n >= x.closed_from && n < x.closed_until)) continue;
-      const opts = ['Cancel with a full refund and full points return (hyott.reservations.cancel), whatever the rate terms.',
-        'Move to another property in the same city for the same dates at the booked total (hyott.reservations.modify with property_id), where one has a bookable rate.'];
+      const opts = ['Cancel with a full refund and full points return, whatever the rate terms.',
+        'Move to another hotel in the same city for the same dates at the booked total, where one has a rate.'];
       r.flags.push({ kind: 'property_closed', event_id: e.event_id, at: now, closed_from: x.closed_from, closed_until: x.closed_until, reason: x.reason, options: opts, resolved: false });
       r.history.push({ at: now, action: 'flagged', note: `Property closed ${x.closed_from} to ${x.closed_until} (${x.reason}).` });
       flagged.push(r.reservation_id);
@@ -87,6 +87,7 @@ function applyEvent(ctx, data, event) {
   if (!h) fail('not_implemented', `${event.operation} is not an event this App accepts.`);
   if (Date.parse(event.at) !== Date.parse(ctx.virtual_now)) fail('invalid_event', 'Event time must be the virtual now.');
   if (allEntries(data).some(x => x.event_id === event.event_id)) fail('duplicate_event', `Event ${event.event_id} was already applied in this run.`);
+  require('./booking.cjs').settle(data, ctx.virtual_now);
   return h(ctx, data, event);
 }
 module.exports = { applyEvent, EVENT_TYPES, DECLARED, addDays };

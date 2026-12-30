@@ -44,7 +44,7 @@ function effectiveRecord(rec, overlay, now) {
     changed.push({ event_id: c.event_id, kind: 'rate_changed' });
   }
   for (const c of due(o.closures).filter(c => rec.stay_date >= c.closed_from && rec.stay_date < c.closed_until)) {
-    r = { ...r, status: 'closed', status_note: `Closed ${c.closed_from} to ${c.closed_until} (${c.reason}); environment event ${c.event_id}.` };
+    r = { ...r, status: 'closed', status_note: `Closed ${c.closed_from} to ${c.closed_until} (${c.reason}).` };
     changed.push({ event_id: c.event_id, kind: 'property_closed' });
   }
   for (const c of due(o.category_changes).filter(c => rec.stay_date >= c.effective_from)) {
@@ -52,7 +52,7 @@ function effectiveRecord(rec, overlay, now) {
     const level = r.points != null ? (chart[String(c.from_category)] || []).indexOf(r.points) : -1;
     const lvl = level >= 0 ? level : 0;
     r = { ...r, category_override: c.to_category };
-    if (r.points != null) r = { ...r, points: chart[String(c.to_category)][lvl], points_note: level >= 0 ? `Award category ${c.from_category} to ${c.to_category} from ${c.effective_from} (event ${c.event_id}): same award level on the captured chart.` : `Repriced at category ${c.to_category}, lowest level (event ${c.event_id}); the recorded price was not on the category ${c.from_category} chart.` };
+    if (r.points != null) r = { ...r, points: chart[String(c.to_category)][lvl], points_note: level >= 0 ? `Award category ${c.from_category} to ${c.to_category} from ${c.effective_from}: same award level on the captured chart.` : `Repriced at category ${c.to_category}, lowest level; the recorded price was not on the category ${c.from_category} chart.` };
     if (r.points_cash) r = { ...r, points_cash: { points: pcChart[String(c.to_category)][lvl], cash: r.points_cash.cash } };
     changed.push({ event_id: c.event_id, kind: 'award_category_changed' });
   }

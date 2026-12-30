@@ -98,6 +98,27 @@ See `FUNCTIONS.md` (generated). All 11 proposal tools are implemented: search, c
 reservations list, find, create, cancel and modify (previews equal the applied outcome at the same time and
 state). Booking and cancellation rules are in `src/booking.cjs`.
 
+### One run, one account
+
+One run holds exactly one Hyott Rewards account: the seed loaded into the run (`fixtures/users/hyott-u01.json`
+by default, or `hyott-u02.json`, `hyott-u03.json`, `fixtures/minimal.json`). Every tool and every web page acts on
+that account; there is no sign-in switch and no way to read another member's data from a run. To work with a
+second member, start a second run with that member's seed. Reservations found by confirmation number and last
+name are this account's own reservations only.
+
+### Stays end at check-out
+
+A booked stay stays "upcoming" until the run clock passes 12:00 on its check-out date. From then on it is
+completed: it can no longer be cancelled or changed, and its earned points (with the tier bonus valid at booking)
+post to the ledger at that check-out time. Reads show this as soon as the clock has moved (the Infra caller moves
+it with `env.advance_time`, which runs no App code); the next write or event stores it, with the same entries.
+
+### Changes
+
+Change reservation takes a new night, length, room (from the room types recorded for that night) and rate plan,
+and always shows a preview first. Confirm sends exactly the previewed values; any change to the form removes the
+preview, so a change is never saved at a price that was not shown.
+
 ## Events
 
 `hyott.rate.changed`, `hyott.property.closed` and `hyott.award.category_changed` (`src/events.cjs`) write a

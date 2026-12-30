@@ -28,7 +28,13 @@ the run's Agent connection. There is no browser-side store and no embedded data.
 | `#/program` | Tiers, earning, award chart | `catalog.get` (rules) |
 
 All tool names carry the `hyott.` prefix. A write that meets a stale version shows "This page changed since it
-was loaded" with a Refresh button and changes nothing. Every image slot reads "Photo not included" (see the App
+was loaded" with a Refresh button and changes nothing. A refused write is explained next to its button and
+scrolled into view; the booking form names each field to fix before anything is sent; a lost connection says
+that the result is not known and that pressing the button again sends the same request (never a second booking).
+Success messages ("Your stay is booked.", "Reservation changed.", "Reservation cancelled.") stay on the page they
+lead to until the next navigation. Back returns to the same place in a list. The search date is never earlier
+than the run's today. Change reservation offers the room types recorded for the chosen night; Confirm sends
+exactly the previewed values and any change to the form removes the preview. Every image slot reads "Photo not included" (see the App
 README for why and what is needed).
 
 Layout follows the earlier Hyott mirror: navy top band with the search form, warm paper background, gold for

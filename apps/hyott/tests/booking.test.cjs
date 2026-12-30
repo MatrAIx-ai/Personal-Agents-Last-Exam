@@ -142,3 +142,51 @@ test('seeded past stays cannot be cancelled or changed', () => {
   assert.equal(f.call(T('reservations.cancel_preview'), { reservation_id: id }).status, 'not_upcoming');
   assert.equal(f.call(T('reservations.modify'), { reservation_id: id, rate_plan: 'Standard Rate' }).status, 'not_upcoming');
 });
+
+test('review #12: a stay ends at check-out; its points post and it can no longer be cancelled or changed', () => {
+  const f = fixture();
+  const r = book(f, {}).reservation;
+  const balance = f.call(T('account.get')).account.member.points_balance;
+  f.at('2027-01-14T11:59:00-06:00');
+  assert.equal(f.call(T('reservations.list'), { status: 'upcoming' }).reservations[0].reservation_id, r.reservation_id);
+  f.at('2027-02-01T09:00:00-06:00');
+  const seen = f.call(T('reservations.find'), { confirmation_code: r.confirmation_code, last_name: 'Bell' }).reservation;
+  assert.deepEqual([seen.status, seen.earning.posted, seen.history.at(-1).action], ['completed', true, 'completed']);
+  const acct = f.call(T('account.get')).account;
+  assert.equal(acct.member.points_balance, balance + 621);
+  assert.deepEqual([acct.ledger[0].kind, acct.ledger[0].points, acct.ledger[0].at], ['earned', 621, '2027-01-14T12:00:00-06:00']);
+  // Reads never store it; the account data is unchanged until a write.
+  assert.equal(f.data.reservations.find(x => x.reservation_id === r.reservation_id).status, 'upcoming');
+  assert.equal(f.call(T('reservations.cancel_preview'), { reservation_id: r.reservation_id }).status, 'not_upcoming');
+  assert.equal(f.call(T('reservations.cancel'), { reservation_id: r.reservation_id }).status, 'not_upcoming');
+  assert.equal(f.call(T('reservations.modify'), { reservation_id: r.reservation_id, rate_plan: 'Standard Rate' }).status, 'not_upcoming');
+  // The next write stores the completed stay and the earned points, exactly as the reads showed them.
+  assert.equal(book(f, { check_in: '2027-03-31' }).status, 'committed');
+  const stored = f.data;
+  assert.equal(stored.reservations.find(x => x.reservation_id === r.reservation_id).status, 'completed');
+  assert.equal(stored.member.points_balance, balance + 621);
+  assert.ok(stored.ledger.some(e => e.kind === 'earned' && e.reservation_id === r.reservation_id && e.origin === 'app'));
+});
+
+test('review #15: guest details are checked with a message that names the field', () => {
+  const f = fixture();
+  const out = book(f, { guest: { first_name: 'Ana', last_name: '   ', email: 'ana' } });
+  assert.equal(out.status, 'invalid_guest');
+  assert.match(out.message, /last name, email address/);
+  assert.doesNotMatch(out.message, /schema/i);
+  assert.equal(f.data.reservations.filter(r => r.provenance.origin === 'app').length, 0);
+  assert.equal(book(f, { guest: { first_name: 'Ana', last_name: 'Reyes', email: 'ana.reyes@example.com' } }).status, 'committed');
+});
+
+test('review #19: user texts carry no tool names or event ids', () => {
+  const f = fixture();
+  const r = book(f, {}).reservation;
+  f.event({ event_id: 'ev-closure-9', at: '2027-01-07T12:00:00-06:00', operation: 'hyott.property.closed', payload: { property_id: USUAL, closed_from: '2027-01-10', closed_until: '2027-01-20', reason: 'renovation' } });
+  const texts = JSON.stringify([
+    f.call(T('reservations.list')).reservations.find(x => x.reservation_id === r.reservation_id).flags,
+    f.call(T('reservations.cancel_preview'), { reservation_id: r.reservation_id }).preview.note,
+    f.call(T('hotels.search'), { city: 'chicago', check_in: '2027-01-13' }).results.find(x => x.property_id === USUAL).status_note,
+    f.call(T('hotels.search'), { city: 'chicago', check_in: '2027-01-13' }).list_note
+  ]);
+  assert.doesNotMatch(texts.replace(/"event_id":"[^"]*"/g, ''), /hyott\.[a-z]+\.[a-z_]+|ev-closure-9/);
+});

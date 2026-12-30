@@ -13,6 +13,7 @@ try { ({ chromium } = require(require.resolve('playwright', { paths: [root] })))
 const { start } = require(path.join(root, 'runtime/web/server.cjs')), { Client } = require(path.join(root, 'runtime/client.cjs'));
 const out = path.resolve(process.env.PALE_WEB_REPORT_DIR || path.join(root, '.artifacts/web/hyott'));
 const USUAL = 'hyott-house-chicago-schaumburg';
+const day2 = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 async function launch() {
   try { return await chromium.launch({ headless: true }); }
@@ -172,10 +173,121 @@ async function main() {
     await page.goBack(); await settle();
     record('Back returns to the previous page', page.url().endsWith('#/account'));
 
-    await page.setViewportSize({ width: 390, height: 844 }); await go('#/results?city=chicago&check_in=2027-01-13');
+    // Review points 13 to 21: form messages, lost connection, success messages, preview binding, room change,
+    // scroll on Back, star ratings, texts without tool names.
+    const inView = async loc => { const b = await loc.boundingBox(); const v = page.viewportSize(); return !!b && b.y >= 0 && b.y + b.height <= v.height; };
+    const LOOP = 'hyott-centric-the-loop-chicago';
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await go(`#/property/${LOOP}?city=chicago&check_in=2027-01-13`);
+    await page.locator('table.rates tr', { hasText: 'Member Rate' }).locator('[data-book]').click(); await settle();
+    await page.getByLabel('Saved guest').selectOption('');
+    await page.getByLabel('First name').fill('Ana'); await page.getByLabel('Last name').fill('   '); await page.getByLabel('Email').fill('');
+    await page.getByLabel('Last 4 digits').fill('12a4');
+    const before = (await data()).reservations.length;
+    await page.locator('[data-action="reservations.create"]').click(); await page.waitForTimeout(200);
+    record('Checkout names each wrong field next to it and stays on the page', (await page.locator('.field-msg').count()) === 3 && page.url().includes('#/checkout') && (await data()).reservations.length === before);
+    record('The checkout message is in view at 1280 px', await inView(page.locator('.form-msg')));
+    seq('booking form errors', 'Review & book', 'Last name of spaces, empty email, card "12a4", Book now', (await page.locator('.field-msg').allInnerTexts()).join(' | '));
+    await shot('checkout-field-errors');
+    await page.getByLabel('Last name').fill('Reyes'); await page.getByLabel('Email').fill('ana.reyes@example.com'); await page.getByLabel('Last 4 digits').fill('1234');
+    await page.route('**/api/call', route => route.request().postData().includes('reservations.create') ? route.abort('internetdisconnected') : route.continue());
+    await page.locator('[data-action="reservations.create"]').click(); await page.waitForTimeout(300);
+    record('A lost connection says so next to the button, without false success', (await page.locator('.form-msg').innerText()).includes('connection to Hyott was lost') && (await data()).reservations.length === before);
+    await shot('checkout-connection-lost');
+    await page.unroute('**/api/call');
+    await page.locator('[data-action="reservations.create"]').click(); await settle();
+    d = await data();
+    const loopRes = d.reservations.at(-1);
+    record('Retry after the lost connection books once', d.reservations.length === before + 1 && loopRes.guest.last_name === 'Reyes');
+    await page.waitForTimeout(1200);
+    record('"Your stay is booked." stays on screen after the page loads', (await page.locator('[data-flash]').innerText()) === 'Your stay is booked.' && (await status()) === 'Your stay is booked.');
+    seq('lost connection and retry', 'Review & book', 'Book now with the connection cut, then Book now again', `one reservation ${loopRes.confirmation_code}; message "Your stay is booked." kept`);
+
+    await go('#/manage/modify/' + loopRes.reservation_id);
+    await page.getByLabel('Rate plan').selectOption('Standard Rate');
+    await page.locator('[data-action="reservations.modify_preview"]').click(); await page.locator('[data-difference]').waitFor();
+    await page.getByLabel('New check-in').fill('2027-03-31'); await page.waitForTimeout(400);
+    record('Changing the form removes the preview and its Confirm button', (await page.locator('[data-action="reservations.modify"]').count()) === 0 && (await page.locator('[data-preview="none"]').count()) === 1);
+    await page.getByLabel('Rate plan').selectOption('Member Rate');
+    await page.locator('[data-action="reservations.modify_preview"]').click(); await page.locator('[data-difference]').waitFor();
+    const shown = await page.locator('table.compare').innerText();
+    await page.locator('[data-action="reservations.modify"]').click(); await settle();
+    d = await data();
+    const changed = d.reservations.find(r => r.reservation_id === loopRes.reservation_id);
+    record('Confirm saves exactly the previewed change', changed.check_in === '2027-03-31' && changed.rate_plan === 'Member Rate' && shown.includes(day2(changed.check_in)) && shown.includes('$' + changed.totals.total_cash_cents / 100));
+    record('"Reservation changed." stays on screen', (await page.locator('[data-flash]').innerText()) === 'Reservation changed.');
+    seq('modify preview binding', 'Change reservation', 'Preview Standard Rate, change date to Mar 31 (preview removed), Member Rate, Preview, Confirm', `saved ${changed.check_in}, ${changed.rate_plan}, $${changed.totals.total_cash_cents / 100}, as previewed`);
+    await go('#/manage/modify/' + loopRes.reservation_id);
+    await page.locator('[data-action="reservations.modify_preview"]').click(); await page.locator('[data-difference]').waitFor();
+    await page.locator('[data-action="reservations.modify"]').click(); await page.waitForTimeout(300);
+    record('A refused Confirm change is explained next to the button, in view at 1280 px', (await page.locator('.confirm-box .form-msg').innerText()).includes('same as the current reservation') && await inView(page.locator('.confirm-box .form-msg')));
+    await shot('modify-refused-in-view');
+
+    // Room change on a night with several recorded room types (Boston, Feb 10, 2027).
+    const snapB = await infra.call('env.snapshot');
+    const boston = await other.call('hyott.reservations.create', { property_id: 'hyott-regency-boston', check_in: '2027-02-10', city: 'boston', payment: 'cash', rate_plan: 'Member Rate', room: '1 King', card: { brand: 'Visa', last4: '4417' }, expected_version: snapB.version, request_id: 'other-boston' });
+    assert.equal(boston.status, 'committed');
+    await go('#/manage/modify/' + boston.reservation.reservation_id);
+    const roomCount = await page.locator('select[name="room"] option').count();
+    await page.getByLabel('Room', { exact: true }).selectOption('2 Queen');
+    await page.getByLabel('Rate plan').selectOption('Member Rate');
+    await page.locator('[data-action="reservations.modify_preview"]').click(); await page.locator('[data-difference]').waitFor();
+    await page.locator('[data-action="reservations.modify"]').click(); await settle();
+    const bostonNow = (await data()).reservations.find(r => r.reservation_id === boston.reservation.reservation_id);
+    record('The room can be changed (16 recorded room types)', roomCount === 16 && bostonNow.room === '2 Queen' && bostonNow.totals.room_total_cents === 20100);
+    seq('change room', 'Change reservation, Hyott Regency Boston, Feb 10', 'Room 2 Queen, Member Rate, Preview, Confirm', `room ${bostonNow.room}, $${bostonNow.totals.room_total_cents / 100}`);
+
+    // Back keeps the place in a long list; ratings show half stars.
+    await go('#/results?city=new-york-city&check_in=2027-02-10');
+    await page.evaluate(() => window.scrollTo(0, 1400)); await page.waitForTimeout(200);
+    const y0 = await page.evaluate(() => window.scrollY);
+    const deep = page.locator('.result').nth(20).locator('h3 a'); await deep.scrollIntoViewIfNeeded(); const y1 = await page.evaluate(() => window.scrollY);
+    await deep.click(); await settle();
+    await page.goBack(); await settle();
+    record('Back from a hotel returns to the same place in the results', y0 > 0 && Math.abs((await page.evaluate(() => window.scrollY)) - y1) < 40);
+    await go('#/results?city=san-jose&check_in=2027-01-13');
+    const half = page.locator('.result .stars[aria-label="Rated 4.5 out of 5"]').first();
+    record('A 4.5 rating shows four and a half stars', (await half.locator('.on.w90').count()) === 1);
+    const texts = [];
+    for (const h of ['#/manage', '#/account', '#/manage/modify/' + cashRes.reservation_id, `#/property/${USUAL}?city=chicago&check_in=2027-01-13`, '#/results?city=chicago&check_in=2027-01-13']) { await go(h); texts.push(await page.locator('main').innerText()); }
+    record('No tool name or event id in page texts', !texts.some(t => /hyott\.[a-z]+\.[a-z_]+|\bweb-close-1\b|\bev-\d/.test(t)));
+
+        await page.setViewportSize({ width: 390, height: 844 }); await go('#/results?city=chicago&check_in=2027-01-13');
     record('Phone width has no horizontal scroll', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('results-phone');
-    record('No page errors', errors.length === 0);
+    // Review points 12 and 17: the clock passes the Jan 13 stays and the search form keeps working.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const snapT = await infra.call('env.snapshot');
+    assert.equal((await infra.call('env.advance_time', { expected_version: snapT.version, virtual_now: '2027-02-01T09:00:00-06:00', request_id: 'web-clock-1' })).status, 'committed');
+    await go('#/account');
+    const moveRes = (await other.call('hyott.reservations.list', {})).reservations.find(r => r.reservation_id === cashRes.reservation_id);
+    record('After the clock passes check-out the stay reads as completed with its points posted', moveRes.status === 'completed' && moveRes.earning.posted === true
+      && (await page.locator(`.res-card[data-reservation-id="${cashRes.reservation_id}"] .badge`).innerText()) === 'Completed' && (await page.locator(`.res-card[data-reservation-id="${cashRes.reservation_id}"] .actions`).count()) === 0);
+    await go('#/manage/cancel/' + cashRes.reservation_id);
+    record('A completed stay can no longer be cancelled', (await page.locator('[data-refusal="not_upcoming"]').count()) === 1);
+    await shot('stay-completed');
+    await go('#/');
+    const dateValue = await page.getByLabel('Check-in date').inputValue();
+    await page.getByRole('button', { name: 'Search' }).click(); await settle();
+    record('After the clock passes Jan 13 the search form is prefilled with a future date and searches', dateValue >= '2027-02-01' && page.url().includes('#/results?city=chicago&check_in=' + dateValue) && (await page.locator('.result').count()) > 0);
+    seq('clock passes the stay', 'Clock 2027-02-01 (Infra advance_time)', 'Open My Account, then Search from home', `stay ${cashRes.confirmation_code} completed, points posted; search date ${dateValue}`);
+    // The completed state is stored by the next write.
+    await go(`#/property/${LOOP}?city=chicago&check_in=2027-03-31`);
+    await page.locator('table.rates [data-book]').first().click(); await settle();
+    await page.getByLabel('Last 4 digits').fill('4417');
+    await page.locator('[data-action="reservations.create"]').click(); await settle();
+    d = await data();
+    record('The next write stores the completed stay and its earned points', d.reservations.find(r => r.reservation_id === cashRes.reservation_id).status === 'completed' && d.ledger.some(e => e.kind === 'earned' && e.reservation_id === cashRes.reservation_id && e.origin === 'app'));
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const h of ['#/account', '#/program']) {
+      await go(h);
+      const split = await page.evaluate(() => [...document.querySelectorAll('.badge, .chart td, .ledger td:nth-child(3), .ledger td:nth-child(4), .member-chip')].filter(n => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1; }).map(n => n.textContent));
+      record(`No word or number splits at 390 px on ${h}`, split.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    }
+    await shot('account-phone');
+    // The only expected browser error is the request this test cut on purpose (lost connection check).
+    const expected = errors.filter(e => /ERR_INTERNET_DISCONNECTED/.test(e));
+    record('No page errors other than the one cut request', expected.length === 1 && errors.length === 1);
     record('No request leaves the local Host', requests.every(u => u.startsWith(host.url)));
     record('The page never loads the dataset files', !requests.some(u => /rates\.json|hotels\.json|dataset\//.test(u)));
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ app: 'hyott', passed: true, checks, sequences }, null, 2));

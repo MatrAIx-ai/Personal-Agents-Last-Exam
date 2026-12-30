@@ -7,11 +7,11 @@ const P = require('./pricing.cjs');
 const { fail, addDays, localDate, cents } = require('./util.cjs');
 
 const SORTS = ['distance', 'price_asc', 'price_desc', 'points_asc', 'category'];
-const LIST_NOTE = 'list_rate and list_points are the search-list "Rates from" figures as recorded. They are never a bookable rate; book from the rates in hyott.hotels.quote.';
+const LIST_NOTE = '"Rates from" figures are the search list\'s own figures as recorded (list_rate, list_points). They are never a bookable rate; book from the room rates of the hotel.';
 
 function cityOrFail(q) {
   const c = D.findCity(q);
-  if (!c) fail('unknown_city', `"${q}" is not one of the ${D.load().hotels.cities.length} cities in the dataset. Use hyott.catalog.get with section "cities" for the list.`);
+  if (!c) fail('unknown_city', `"${q}" is not one of the ${D.load().hotels.cities.length} cities in the dataset. See the list of destinations.`);
   return c;
 }
 function dateOrFail(date, now) {
@@ -56,7 +56,7 @@ function search(a, data, now) {
   const key = { distance: r => r.distance_mi ?? 9999, price_asc: r => r.lowest_rate ?? r.list_rate ?? 1e9, price_desc: r => -(r.lowest_rate ?? r.list_rate ?? -1), points_asc: r => r.points ?? 1e9, category: r => r.category ?? 99 }[a.sort || 'distance'];
   rows.sort((x, y) => key(x) - key(y) || x.name.localeCompare(y.name));
   const out = { ...base, total: rows.length, offset, limit, results: rows.slice(offset, offset + limit), empty_reason: null, sampled_dates: city.stay_dates };
-  if (nights > 1) out.multi_night_note = `Figures are for the night of ${a.check_in}. The crawl sampled single nights, so a ${nights}-night stay can be quoted only where every night was sampled (hyott.hotels.quote refuses otherwise).`;
+  if (nights > 1) out.multi_night_note = `Figures are for the night of ${a.check_in}. The crawl sampled single nights, so a ${nights}-night stay can be quoted only where every night was sampled (a quote is refused otherwise).`;
   if (city.fallback_only) out.fallback_note = city.note;
   if (!rows.length) out.empty_reason = 'No property in this city matches the filters on this date.';
   return out;
@@ -71,7 +71,7 @@ function propertyDetail(id, data, now) {
   });
   const latest = D.recordForProperty(id, dates[dates.length - 1].stay_date);
   return { property: { ...prop, check_in_time: latest.check_in_time, check_out_time: latest.check_out_time, parking: latest.parking, fee_per_night: latest.fee_per_night, fee_label: latest.fee_label, cancel_note: latest.cancel_note },
-    dates, note: 'Rates exist only for the stay dates listed. Use hyott.hotels.quote for the rate options of one date.' };
+    dates, note: 'Rates exist only for the stay dates listed. Quote one date to see its rate options.' };
 }
 
 // Filled nightly history of one property (stay dates 2025-01-01 to 2026-11-30, never bookable).

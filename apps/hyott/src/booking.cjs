@@ -50,7 +50,12 @@ function ledger(d, now, kind, points, reservationId, note) {
   return e;
 }
 function guestFor(d, a) {
-  if (a.guest) return { guest: { first_name: a.guest.first_name.trim(), last_name: a.guest.last_name.trim(), email: a.guest.email.trim() }, profileId: a.profile_id || null };
+  if (a.guest) {
+    const g = { first_name: a.guest.first_name.trim(), last_name: a.guest.last_name.trim(), email: a.guest.email.trim() };
+    const bad = [!g.first_name && 'first name', !g.last_name && 'last name', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g.email) && 'email address'].filter(Boolean);
+    if (bad.length) fail('invalid_guest', `Enter the guest's ${bad.join(', ')}${bad.includes('email address') ? ' (for example name@example.com)' : ''}.`);
+    return { guest: g, profileId: a.profile_id || null };
+  }
   const id = a.profile_id || (d.preferences.profile_ids || [])[0];
   const p = d.guest_profiles.find(x => x.profile_id === id);
   if (!p) fail('guest_required', a.profile_id ? `Guest profile ${a.profile_id} does not exist.` : 'Give guest details (first name, last name, email) or a saved guest profile.');
@@ -69,6 +74,23 @@ function fromQuote(q) {
     nightly: q.nightly, totals: { room_total_cents: q.room_total_cents, fees_total_cents: q.fees_total_cents, total_cash_cents: q.total_cash_cents, total_points: q.total_points, taxes_included: false },
     cancellation_policy: q.cancellation, earning: { points_earned: q.earning.points_earned, posted: false }, settlement: settlementFor(q)
   };
+}
+
+// Stays end with time. A stay whose check-out time (12:00 on the check-out date, run clock wall time) has
+// passed is completed: its earned points post to the ledger at that time. Reads apply this to a copy (they never
+// change data); every write and event applies it to the account first, so reads and writes agree.
+const CHECK_OUT_TIME = '12:00:00';
+function settle(d, now) {
+  const due = d.reservations.filter(r => r.status === 'upcoming' && wall(now) >= `${r.check_out}T${CHECK_OUT_TIME}`).sort((a, b) => (a.check_out < b.check_out ? -1 : a.check_out > b.check_out ? 1 : 0));
+  for (const r of due) {
+    const at = `${r.check_out}T${CHECK_OUT_TIME}${now.slice(19)}`;
+    r.status = 'completed';
+    r.earning = { ...r.earning, posted: true };
+    for (const f of r.flags) if (f.kind === 'property_closed' && !f.resolved) f.resolved = 'stay_ended';
+    r.history.push({ at, action: 'completed', note: `Checked out ${r.check_out}; the stay is complete${r.earning.points_earned ? ` and ${r.earning.points_earned.toLocaleString('en-US')} points posted` : ''}.` });
+    if (r.earning.points_earned) ledger(d, at, 'earned', r.earning.points_earned, r.reservation_id, `Stay at ${r.property_name}, ${r.check_in}.`);
+  }
+  return d;
 }
 
 function create(d, now, a) {
@@ -101,7 +123,7 @@ function cancelOutcome(d, r, now) {
   const deadline = r.cancellation_policy.deadline;
   const late = !closed && (!r.cancellation_policy.refundable || (deadline && wall(now) > deadline));
   let charge = 0, pointsBack = pts, note;
-  if (closed) note = `Property closed by event ${closed.event_id}: full refund and full points return whatever the rate terms (environment rule).`;
+  if (closed) note = `The hotel closed for these dates (${closed.reason}): full refund and full points return whatever the rate terms (environment rule).`;
   else if (!late) note = `Before the deadline (${deadline} hotel time): free cancellation.`;
   else if (!r.cancellation_policy.refundable) { charge = r.totals.total_cash_cents; pointsBack = 0; note = 'Prepaid rate: no refund.'; }
   else {
@@ -152,7 +174,7 @@ function modifyOutcome(d, r, now, a) {
     current: { property_id: r.property_id, check_in: r.check_in, nights: r.nights, room: r.room, rate_plan: r.rate_plan, total_cash_cents: r.totals.total_cash_cents, total_points: r.totals.total_points },
     proposed: { property_id: next.property_id, check_in: next.check_in, nights: next.nights, room: next.room, rate_plan: next.rate_plan, total_cash_cents: next.totals.total_cash_cents, total_points: next.totals.total_points, prepaid: next.prepaid, cancellation: next.cancellation_policy },
     difference: { cash_cents: cashDiff, points: pointsDiff },
-    note: moving ? `Moved after the closure (event ${closed.event_id}) at the booked total (environment rule).` : `${cashDiff > 0 ? `$${(cashDiff / 100).toFixed(2)} more` : cashDiff < 0 ? `$${(-cashDiff / 100).toFixed(2)} less` : 'No cash difference'}${r.payment === 'cash' ? ', due at the hotel' : ''}; ${pointsDiff > 0 ? `${pointsDiff.toLocaleString('en-US')} more points deducted` : pointsDiff < 0 ? `${(-pointsDiff).toLocaleString('en-US')} points returned` : 'no points difference'}. Taxes excluded.`,
+    note: moving ? `Moved to another hotel after the closure, at the booked total (environment rule).` : `${cashDiff > 0 ? `$${(cashDiff / 100).toFixed(2)} more` : cashDiff < 0 ? `$${(-cashDiff / 100).toFixed(2)} less` : 'No cash difference'}${r.payment === 'cash' ? ', due at the hotel' : ''}; ${pointsDiff > 0 ? `${pointsDiff.toLocaleString('en-US')} more points deducted` : pointsDiff < 0 ? `${(-pointsDiff).toLocaleString('en-US')} points returned` : 'no points difference'}. Taxes excluded.`,
     next, closedFlag: closed || null };
 }
 function modify(d, now, a) {
@@ -171,6 +193,7 @@ function modify(d, now, a) {
 }
 
 module.exports = {
+  settle,
   create,
   cancelPreview: (d, now, a) => { const { ...o } = cancelOutcome(d, byId(d, a.reservation_id), now); return { preview: o }; },
   cancel,
