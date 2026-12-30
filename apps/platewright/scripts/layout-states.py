@@ -195,7 +195,7 @@ async def plan_form(p):
     d = p.locator('dialog[data-operation="platewright.plan.slot.set"]'); await d.wait_for(timeout=20000)
     await d.locator('select').nth(0).select_option('breakfast')
     await d.locator('input[aria-label="Find a recipe"]').first.fill('pancakes')
-    await d.locator('[role=option][data-recipe-id="rec-banana-pancakes"]').click()
+    await d.locator('[role=option][data-recipe-id="rec-banana-oatmeal-pancakes-lentils"]').click()
     await d.locator('button:has-text("+ Add a guest")').click()
     await d.locator('input[aria-label="Guest name"]').fill('Priya')
     await d.locator('select[aria-label="Guest need"]').select_option('allergy')
@@ -230,9 +230,9 @@ CAND = {
     'p02-this-week': cand('#/mealplan'),
     'p03-plan-form': cand('#/mealplan?week=2026-11-09', plan_form),
     'p06-recipe-box': cand('#/recipes'),
-    'p07-recipe': cand('#/recipes/rec-green-curry'),
-    'p08-edit-form': cand('#/recipes/rec-green-curry?edit=true', edit_title),
-    'p09-archive-confirm': cand('#/recipes/rec-green-curry', archive_confirm),
+    'p07-recipe': cand('#/recipes/rec-curried-squash-stew'),
+    'p08-edit-form': cand('#/recipes/rec-curried-squash-stew?edit=true', edit_title),
+    'p09-archive-confirm': cand('#/recipes/rec-curried-squash-stew', archive_confirm),
     'p11-household': cand('#/household'),
     'p12-shopping': cand('#/shopping-lists/current'),
     'p12b-lists': cand('#/shopping-lists'),
@@ -243,7 +243,7 @@ CAND = {
 }
 CAND_PHONE = {
     'p17-phone-week': cand('#/mealplan'),
-    'p18-phone-recipe': cand('#/recipes/rec-green-curry'),
+    'p18-phone-recipe': cand('#/recipes/rec-curried-squash-stew'),
     'p19-phone-shopping': cand('#/shopping-lists/current'),
 }
 

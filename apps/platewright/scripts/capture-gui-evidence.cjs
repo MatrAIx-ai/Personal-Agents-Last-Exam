@@ -128,7 +128,7 @@ async function main() {
     await plan.locator('select').nth(0).selectOption('breakfast');
     await plan.locator('input[aria-label="Find a recipe"]').first().fill('pancakes');
     await frame('plan-picker', {action: '“+ Plan a meal” on Tuesday 10 Nov; Meal: breakfast; type “pancakes” in the recipe picker.', expected: 'The plan dialog (Mealie\'s “Create a New Meal Plan”: title bar, date, meal, recipe search; Cancel at the left, Save meal at the right); the picker lists the matching recipes with their picture, time and tags.', observed: `${await plan.locator('[role=option]').count()} matching recipe(s)`});
-    await plan.locator('[role=option][data-recipe-id="rec-banana-pancakes"]').click();
+    await plan.locator('[role=option][data-recipe-id="rec-banana-oatmeal-pancakes-lentils"]').click();
     await plan.locator('button:has-text("+ Add a guest")').click();
     await plan.locator('input[aria-label="Guest name"]').fill('Priya');
     await plan.locator('select[aria-label="Guest need"]').selectOption('allergy');
@@ -152,7 +152,7 @@ async function main() {
     await page.click('.pw-actions button:has-text("Change meal")');
     const change = dialog('plan.slot.set'); await change.waitFor(WAIT);
     await change.locator('.pw-chosen button:has-text("Change")').first().click();
-    await pickRecipe(change, 'nut-free', 'rec-nut-free-green-curry');
+    await pickRecipe(change, 'nut-free', 'rec-curried-squash-stew-with-chickpeas');
     await page.waitForFunction(() => /Ines: Unsuitable/.test(document.querySelector('dialog[open] .pw-chosen')?.textContent || ''), null, WAIT);
     await frame('change-form', {action: 'After a reload, select Saturday 14 Nov dinner (Sweet potato green curry; guests Ines, vegetarian, and Maya, strict tree-nut allergy), “Change meal”, Recipe: Nut-free green curry.',
       expected: 'The form opens with the saved dish, the people at the table and each guest with her needs; the dish is switched to the variant.', observed: 'Dish switched in the form; guests and needs as saved'});
@@ -161,7 +161,7 @@ async function main() {
       r => { const s = r.slots.find(x => x.id === '2026-11-14:dinner'); return {id: s.id, state: s.state, dishes: s.dishes.map(d => d.recipe_id),
         guests: s.guests.map(g => g.name + (g.constraints.length ? ' (' + g.constraints.map(c => c.diet || (c.strict ? 'strict ' : '') + c.allergen.replace(/_/g, ' ')).join(', ') + ')' : '')),
         flags: s.flags.filter(f => f.type === 'person').map(f => f.name + ': ' + f.verdict), history: s.history.map(h => h.action)}; });
-    if (changed.dishes.join() !== 'rec-nut-free-green-curry' || changed.flags.some(f => f.startsWith('Maya')) || !changed.guests.includes('Maya (strict tree nut)') || changed.history.at(-1) !== 'replaced') fail('change', changed);
+    if (changed.dishes.join() !== 'rec-curried-squash-stew-with-chickpeas' || changed.flags.some(f => f.startsWith('Maya')) || !changed.guests.includes('Maya (strict tree nut)') || changed.history.at(-1) !== 'replaced') fail('change', changed);
     await frame('changed', {action: 'Submit “Save meal”.', expected: 'The guests and their needs are kept; Maya is no longer flagged; the history shows the earlier plan and the change.',
       observed: `MCP: dishes ${changed.dishes.join(', ')}; guests ${changed.guests.join(', ')}; flags ${changed.flags.join('; ')}; history ${changed.history.join(', ')}`});
     // Invalid: a guest name longer than the tool's schema allows is stopped in the form.
@@ -249,8 +249,8 @@ async function main() {
     await page.click('.pw-fchips button:has-text("Clear filters")'); await idle();
     await page.fill('.toolbar input[type=search]', 'green curry'); await idle();
     await frame('search', {action: 'Search “green curry”.', expected: 'The matching recipes only.', observed: `${await page.locator('.pw-rcard').count()} cards`});
-    await page.click('[data-record-id="rec-green-curry"]'); await idle();
-    await frame('recipe', {action: 'Open Sweet potato green curry.', expected: 'Mealie\'s recipe page at #/recipes/rec-green-curry: title, tags and the facts stacked with their icons and Last Made on the left half, the picture on the right half with round icon buttons under it (names as tooltips); the units and Serves chips; ingredients and nutrition beside the instruction cards (“Step: 1”); the check for the table and the revisions below.', observed: await (async () => { await page.waitForFunction(() => !/…/.test(document.querySelector('.pw-lastmade')?.innerText || '…'), null, WAIT); return (await text('.detail .pw-rhead h2')) + ' · ' + (await text('.pw-lastmade')).replace(/\s+/g, ' ').trim(); })()});
+    await page.click('[data-record-id="rec-curried-squash-stew"]'); await idle();
+    await frame('recipe', {action: 'Open Sweet potato green curry.', expected: 'Mealie\'s recipe page at #/recipes/rec-curried-squash-stew: title, tags and the facts stacked with their icons and Last Made on the left half, the picture on the right half with round icon buttons under it (names as tooltips); the units and Serves chips; ingredients and nutrition beside the instruction cards (“Step: 1”); the check for the table and the revisions below.', observed: await (async () => { await page.waitForFunction(() => !/…/.test(document.querySelector('.pw-lastmade')?.innerText || '…'), null, WAIT); return (await text('.detail .pw-rhead h2')) + ' · ' + (await text('.pw-lastmade')).replace(/\s+/g, ' ').trim(); })()});
     await page.locator('.pw-stepper input[aria-label="Servings"]').fill('5');
     await page.click('.pw-stepper button[aria-label="More servings"]');
     await page.waitForFunction(() => document.querySelector('.pw-recipe .pw-table')?.textContent.includes('1050 ml'), null, WAIT);
@@ -280,13 +280,13 @@ async function main() {
     if (omelette.length !== 1) fail('create', omelette);
     await frame('created', {action: 'Choose the method “Fry”, submit “Save recipe”.', expected: 'The new recipe is saved at revision 1 and shown.', observed: `MCP recipes.search: ${omelette[0].title}, revision ${omelette[0].revision}`});
     await page.fill('.toolbar input[type=search]', 'green curry'); await idle();
-    await page.click('[data-record-id="rec-green-curry"]'); await idle();
+    await page.click('[data-record-id="rec-curried-squash-stew"]'); await idle();
     await page.click('.pw-iconbar button[aria-label="Edit recipe"]');
     const edit = dialog('recipes.update'); await edit.waitFor(WAIT);
     await edit.locator('label.field:has-text("Title") input').fill('Sweet potato green curry for Saturdays');
-    await frame('edit-form', {action: 'Select the curry, “Edit recipe”, change the title.', expected: 'The editor in place, as Mealie edits a recipe (#/recipes/rec-green-curry?edit=true): the recipe\'s header stays, Close and Save changes in a row under it, the fields below with the method and tags as pickers beside the step cards; only changed fields are sent.', observed: 'Title changed in the form; address ' + page.url().split('#')[1]});
+    await frame('edit-form', {action: 'Select the curry, “Edit recipe”, change the title.', expected: 'The editor in place, as Mealie edits a recipe (#/recipes/rec-curried-squash-stew?edit=true): the recipe\'s header stays, Close and Save changes in a row under it, the fields below with the method and tags as pickers beside the step cards; only changed fields are sent.', observed: 'Title changed in the form; address ' + page.url().split('#')[1]});
     await submit('recipes.update'); await closed('recipes.update'); await idle();
-    const curry = await confirm('Recipe edited', 'recipes.get', {id: 'rec-green-curry'}, r => ({id: r.recipe.id, title: r.recipe.title, revision: r.recipe.revision, revisions: r.recipe.revisions.length}));
+    const curry = await confirm('Recipe edited', 'recipes.get', {id: 'rec-curried-squash-stew'}, r => ({id: r.recipe.id, title: r.recipe.title, revision: r.recipe.revision, revisions: r.recipe.revisions.length}));
     if (curry.revision !== 3) fail('edit', curry);
     await frame('edited', {action: 'Submit “Save changes”.', expected: 'A new revision; the earlier ones stay readable.', observed: `MCP: “${curry.title}”, revision ${curry.revision}`});
     await page.fill('.toolbar input[type=search]', 'omelette'); await idle();
@@ -304,8 +304,8 @@ async function main() {
     const restored = await confirm('Recipe restored', 'recipes.get', {id: omelette[0].id}, r => ({id: r.recipe.id, state: r.recipe.state, revision: r.recipe.revision}));
     if (restored.state !== 'active') fail('restore', restored);
     await reload('the restored recipe and the edited title', async () => {
-      await nav('Recipes'); await page.fill('.toolbar input[type=search]', 'saturdays'); await idle(); return (await page.locator('[data-record-id="rec-green-curry"]').count()) === 1; });
-    await page.click('[data-record-id="rec-green-curry"]'); await idle();
+      await nav('Recipes'); await page.fill('.toolbar input[type=search]', 'saturdays'); await idle(); return (await page.locator('[data-record-id="rec-curried-squash-stew"]').count()) === 1; });
+    await page.click('[data-record-id="rec-curried-squash-stew"]'); await idle();
     await frame('restored', {action: '“Restore”, then reload and search “saturdays”.', expected: 'The omelette is active again; after a reload the edited curry title is still there.', observed: `MCP: omelette ${restored.state}; curry found after reload`});
 
     // ---- W3 Substitutions --------------------------------------------------------------------------
@@ -320,7 +320,7 @@ async function main() {
     v0 = await version();
     await frame('preview', {action: 'Fish sauce → Tamari, “Preview”.', expected: 'Each person before → after; the preview writes nothing.', observed: preview.slice(0, 160)});
     await submit('recipes.variant.create'); await closed('recipes.variant.create'); await idle();
-    const variant = await confirm('Variant saved', 'recipes.search', {query: 'tamari', limit: 100}, r => r.items.filter(x => x.variant_of === 'rec-green-curry').map(x => ({id: x.id, title: x.title})));
+    const variant = await confirm('Variant saved', 'recipes.search', {query: 'tamari', limit: 100}, r => r.items.filter(x => x.variant_of === 'rec-curried-squash-stew').map(x => ({id: x.id, title: x.title})));
     if (variant.length !== 2) fail('variant', variant);
     await frame('saved', {action: 'Submit “Save as a variant”.', expected: 'A new variant recording the base, its revision and the swap.', observed: `MCP: ${variant.map(x => x.title).join('; ')}`});
 
@@ -483,7 +483,7 @@ async function main() {
     }
     await nav('Recipes');
     await frame('recipes', {action: 'Recipes at 390 px.', expected: 'Mealie\'s phone grid: one column of horizontal cards, the picture at the left; every page loaded.', observed: `horizontal overflow ${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}px`});
-    await page.click('[data-record-id="rec-green-curry"]'); await idle();
+    await page.click('[data-record-id="rec-curried-squash-stew"]'); await idle();
     await page.waitForFunction(() => !/…/.test(document.querySelector('.pw-lastmade')?.innerText || '…'), null, WAIT);
     await frame('recipe', {action: 'Open the curry at 390 px.', expected: 'The recipe as one column: the picture edge to edge, the title, the facts and Last Made, the round icon buttons on one row, the chips, ingredients, then the instruction cards; no sideways scroll.', observed: `horizontal overflow ${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}px`});
     await nav('Pantry');

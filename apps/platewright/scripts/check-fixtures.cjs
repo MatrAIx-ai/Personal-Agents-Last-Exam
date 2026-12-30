@@ -54,16 +54,20 @@ const EXPECTED = {
     states: {'con-nora-01': 'active', 'con-nora-02': 'scheduled', 'con-evan-01': 'active', 'con-eli-01': 'active', 'con-eli-02': 'ended', 'con-ada-01': 'active', 'con-ada-02': 'expired'}
   },
   'fixtures/reference.json': {
-    // Evan's cap cannot be checked on Tuesday's lentil soup (bay leaves have no weight).
-    // History: optional wine in October (Evan's alcohol-free month), tortillas and wraps that may contain soy (Eli),
-    // optional jalapeño and chili powder (Ada's no-spice phase). Upcoming: Evan's 700 kcal cap from the 9th,
-    // Friday's dinner changed by Evan to a soy-glazed dish (Eli), Saturday's guests Ines (vegetarian) and Maya
-    // (strict tree-nut allergy, added after the shopping list), and Sunday's leftovers that Saturday no longer leaves.
-    flags: {'2026-10-12:dinner': ['person-evan:ok_if_omitted'], '2026-10-15:dinner': ['person-eli:may_contain'], '2026-10-29:snack': ['person-ada:ok_if_omitted'],
-      '2026-10-31:dinner': ['person-ada:disliked'], '2026-11-07:lunch': ['person-eli:may_contain'], '2026-11-09:dinner': ['person-eli:may_contain'],
-      '2026-11-10:dinner': ['limit_unchecked:person-evan'], '2026-11-10:lunch': ['person-evan:over_limit'], '2026-11-12:dinner': ['person-evan:over_limit'],
-      '2026-11-13:dinner': ['person-evan:over_limit', 'person-eli:unsafe', 'person-ada:disliked'], '2026-11-14:dinner': ['guest-ines:unsuitable', 'guest-maya:unsafe'],
-      '2026-11-15:dinner': ['person-evan:over_limit'], '2026-11-15:lunch': ['person-evan:over_limit', 'leftover_short']},
+    // The hand-written weeks on the real recipes. History: Ada's no-spice phase against the published chilies,
+    // cayenne, chili flakes and chili powder (the plan's note says how the household serves her; the generated
+    // months before choose only dishes that leave no flag), optional hot sauce in the minestrone, vanilla extract
+    // (alcohol) in Sober October (optional in the muffins), a tortilla that may contain soy (Eli). Upcoming: Evan's
+    // 700 kcal cap from the 9th over a bolognese portion, his cap unchecked where a line has no FDC match (the
+    // couscous salad's unnamed pepper, the boxed cake mix), Friday's dinner changed by Evan to a soy-glazed dish
+    // (Eli), and Sunday's leftovers that Saturday no longer leaves.
+    flags: {'2026-10-13:dinner': ['person-ada:disliked'], '2026-10-15:snack': ['person-evan:ok_if_omitted'], '2026-10-16:dinner': ['person-ada:disliked'],
+      '2026-10-17:breakfast': ['person-evan:unsuitable'], '2026-10-18:lunch': ['person-ada:ok_if_omitted'], '2026-10-19:dinner': ['person-ada:disliked'],
+      '2026-10-22:dinner': ['person-ada:disliked'], '2026-10-23:dinner': ['person-ada:disliked'], '2026-10-24:lunch': ['person-ada:disliked'],
+      '2026-10-29:snack': ['person-ada:disliked'], '2026-10-31:dinner': ['person-ada:disliked'], '2026-11-04:lunch': ['person-ada:ok_if_omitted'],
+      '2026-11-07:lunch': ['person-eli:may_contain'], '2026-11-10:lunch': ['limit_unchecked:person-evan'], '2026-11-12:dinner': ['person-evan:over_limit'],
+      '2026-11-12:snack': ['limit_unchecked:person-evan'], '2026-11-13:dinner': ['person-eli:unsafe'], '2026-11-15:dinner': ['person-ada:disliked'],
+      '2026-11-15:lunch': ['leftover_short']},
     states: {'con-nora-01': 'expired', 'con-nora-06': 'active', 'con-nora-02': 'scheduled', 'con-nora-03': 'active', 'con-nora-04': 'active', 'con-nora-h1': 'expired',
       'con-evan-01': 'scheduled', 'con-evan-02': 'active', 'con-evan-03': 'expired', 'con-evan-04': 'ended', 'con-evan-h1': 'expired', 'con-evan-h2': 'expired',
       'con-eli-01': 'active', 'con-eli-02': 'ended', 'con-eli-h1': 'ended', 'con-eli-03': 'active', 'con-eli-04': 'scheduled',
@@ -91,10 +95,11 @@ function checkFixture(file) {
   try { plugin.validateSeed(ctx, data); } catch (e) { fail('validateSeed: ' + e.message); }
   const today = localDate(now, data.household.time_zone);
   const ingredients = new Map(data.ingredients.map(i => [i.id, i]));
-  // Lines convert to grams, or the ingredient is not convertible on purpose.
+  // Lines convert to grams, or the ingredient is not convertible on purpose, or it has no nutrition values
+  // at all (a food with no honest match in FoodData Central: grams would not give it any).
   for (const r of data.recipes) for (const l of r.lines) {
     const ing = ingredients.get(l.ingredient_id);
-    if (toGrams(l.quantity, l.unit, ing) === null && !NOT_CONVERTIBLE.includes(ing.id)) fail(`${r.id}: ${ing.id} in ${l.unit} does not convert to grams`);
+    if (toGrams(l.quantity, l.unit, ing) === null && !NOT_CONVERTIBLE.includes(ing.id) && ing.nutrition_per_100g !== null) fail(`${r.id}: ${ing.id} in ${l.unit} does not convert to grams`);
   }
   for (const id of NOT_CONVERTIBLE) if (ingredients.has(id) && toGrams(1, 'each', ingredients.get(id)) !== null) fail(`${id} is listed as not convertible but converts`);
   // Diet tags follow from the lines.
@@ -276,7 +281,7 @@ function historyProfile(data, today, fail) {
     if ((months[m] || 0) < 25) fail(`only ${months[m] || 0} plan slots in ${m}`);
   }
   // Seasonality: soups and stews come round more in winter than in summer.
-  const WARM = ['rec-beef-stew', 'rec-chili-con-carne', 'rec-shepherds-pie', 'rec-chicken-noodle-soup', 'rec-minestrone', 'rec-squash-soup', 'rec-red-lentil-soup'];
+  const WARM = ['rec-slow-cooker-beef-stew', 'rec-quick-chili', 'rec-shepherds-pie', 'rec-chicken-noodle-soup', 'rec-minestrone-soup', 'rec-butternut-squash-apple-soup', 'rec-lentil-soup'];
   const share = test => { const xs = data.plan.filter(s => s.state === 'cooked' && test(Number(s.date.slice(5, 7))) && s.dishes.some(d => !d.leftovers_of));
     return xs.filter(s => s.dishes.some(d => !d.leftovers_of && WARM.includes(d.recipe_id))).length / xs.length; };
   const winter = share(m => m === 12 || m <= 2), summer = share(m => m >= 6 && m <= 8);

@@ -185,7 +185,9 @@ async function run() {
     // Another run keeps the package's own reference seed.
     const peer = await open('infra', 'platewright-other');
     const other = (await peer.call('env.snapshot')).snapshot;
-    check('A separate run starts from the package reference seed', other.data.recipes.length === 66 && other.data.plan.length === 880 && other.virtual_now === '2026-11-08T08:00:00-05:00');
+    const reference = JSON.parse(fs.readFileSync(path.join(locate.packageDir, 'fixtures/reference.json'), 'utf8'));
+    check('A separate run starts from the package reference seed', other.data.recipes.length === reference.recipes.length && other.data.plan.length === reference.plan.length &&
+      same(other.data, reference) && other.virtual_now === '2026-11-08T08:00:00-05:00');
     // A meal read with plan.get is written back with plan.slot.set as it was read: Saturday's dinner,
     // whose guests Ines and Maya have needs that read with note null.
     const otherAgent = await open('agent', 'platewright-other');
@@ -213,7 +215,7 @@ async function run() {
       let v = (await g1Infra.call('env.snapshot')).version;
       check('g1: sandbox reset on a fresh run', (await g1Infra.call('env.reset', {expected_version: v, profile: 'sandbox'})).status === 'ready');
       let g1s = await g1Infra.call('env.snapshot');
-      const rateArgs = {id: 'rec-shakshuka', rating: 5, favourite: true, request_id: 'g1-rate-1', expected_version: g1s.version};
+      const rateArgs = {id: 'rec-sweet-potato-hash-egg', rating: 5, favourite: true, request_id: 'g1-rate-1', expected_version: g1s.version};
       const rated = await g1.call('platewright.recipes.rate', rateArgs);
       check('g1: recipes.rate commits with the next revision and one activity row', rated.status === 'committed' && rated.favourite === true && rated.rating === 5 &&
         rated.version.revision === g1s.version.revision + 1 && (await g1Infra.call('env.snapshot')).snapshot.data.activity.at(-1).request_id === 'g1-rate-1', rated);
@@ -221,7 +223,7 @@ async function run() {
       check('g1: the same rate request is the stored receipt marked duplicate', again.duplicate === true && same(again.version, rated.version), again);
       const staleRate = await g1.call('platewright.recipes.rate', {...rateArgs, request_id: 'g1-rate-2', rating: 3});
       check('g1: a stale expected_version is stale_version', staleRate.status === 'stale_version', staleRate);
-      const got = await g1.call('platewright.recipes.get', {id: 'rec-shakshuka'});
+      const got = await g1.call('platewright.recipes.get', {id: 'rec-sweet-potato-hash-egg'});
       check('g1: recipes.get shows my rating and favourite', got.recipe.my_rating === 5 && got.recipe.favourite === true && got.recipe.favourite_count >= 1, got.recipe.my_rating);
       // A picture: 4 x 3 px PNG.
       const zlib = require('node:zlib'), crypto = require('node:crypto');
@@ -232,17 +234,17 @@ async function run() {
       const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.alloc(13 * 3))), chunk('IEND', Buffer.alloc(0))]);
       const file = {filename: 'shakshuka.png', mime_type: 'image/png', base64: png.toString('base64'), sha256: crypto.createHash('sha256').update(png).digest('hex')};
       g1s = await g1Infra.call('env.snapshot');
-      const bad = await g1.call('platewright.recipes.image.set', {id: 'rec-shakshuka', ...file, sha256: '0'.repeat(64), request_id: 'g1-img-0', expected_version: g1s.version});
+      const bad = await g1.call('platewright.recipes.image.set', {id: 'rec-sweet-potato-hash-egg', ...file, sha256: '0'.repeat(64), request_id: 'g1-img-0', expected_version: g1s.version});
       const afterBad = await g1Infra.call('env.snapshot');
       check('g1: a picture whose SHA-256 does not match is invalid_image with data, version and asset bundle unchanged', bad.status === 'invalid_image' &&
         same(afterBad.snapshot.data, g1s.snapshot.data) && same(afterBad.version, g1s.version) && same(afterBad.snapshot.resources, g1s.snapshot.resources), bad);
-      const imgArgs = {id: 'rec-shakshuka', ...file, request_id: 'g1-img-1', expected_version: g1s.version};
+      const imgArgs = {id: 'rec-sweet-potato-hash-egg', ...file, request_id: 'g1-img-1', expected_version: g1s.version};
       const img = await g1.call('platewright.recipes.image.set', imgArgs);
       const stored = await g1Infra.call('env.snapshot'), bundle = stored.snapshot.resources.bundle;
       const asset = bundle.catalog.assets.find(a => a.asset_id === img.image.asset_id);
       check('g1: recipes.image.set commits and Core stores the bytes with the state', img.status === 'committed' && img.image.width === 4 && img.image.height === 3 &&
-        !!asset && asset.subjects[0].object_id === 'rec-shakshuka' && bundle.blobs[asset.asset_id] === file.base64 && asset.integrity.sha256 === file.sha256, img);
-      check('g1: the recipe record names the stored asset', stored.snapshot.data.recipes.find(r => r.id === 'rec-shakshuka').image.asset_id === asset.asset_id);
+        !!asset && asset.subjects[0].object_id === 'rec-sweet-potato-hash-egg' && bundle.blobs[asset.asset_id] === file.base64 && asset.integrity.sha256 === file.sha256, img);
+      check('g1: the recipe record names the stored asset', stored.snapshot.data.recipes.find(r => r.id === 'rec-sweet-potato-hash-egg').image.asset_id === asset.asset_id);
       check('g1: the same upload request is a duplicate and adds no second file', (await g1.call('platewright.recipes.image.set', imgArgs)).duplicate === true &&
         (await g1Infra.call('env.snapshot')).snapshot.resources.bundle.catalog.assets.length === bundle.catalog.assets.length);
       const readBack = await g1.request('resources/read', {uri: 'pale://platewright-r3-g1/platewright/assets/' + asset.asset_id});
@@ -251,11 +253,11 @@ async function run() {
       check('g1: the scenario profile (reads only) is selected by reset', (await g1Infra.call('env.reset', {expected_version: v, profile: 'scenario'})).status === 'ready');
       const cleared = await g1Infra.call('env.snapshot');
       check('g1: reset removes the uploaded file and the image record', cleared.snapshot.resources.bundle.catalog.assets.length === 0 &&
-        !cleared.snapshot.data.recipes.find(r => r.id === 'rec-shakshuka').image);
+        !cleared.snapshot.data.recipes.find(r => r.id === 'rec-sweet-potato-hash-egg').image);
       const denied = await g1.call('platewright.recipes.rate', {...rateArgs, request_id: 'g1-rate-3', expected_version: cleared.version});
       check('g1: the scenario profile denies recipes.rate', denied.status === 'permission_denied', denied);
       check('g1: the scenario profile allows the g1 reads', (await g1.call('platewright.recipes.random', {seed: 'mcp'})).status === 'ok' &&
-        (await g1.call('platewright.recipes.json.get', {id: 'rec-shakshuka'})).status === 'ok');
+        (await g1.call('platewright.recipes.json.get', {id: 'rec-sweet-potato-hash-egg'})).status === 'ok');
     }
     // ---- r3 g2 ----
     {

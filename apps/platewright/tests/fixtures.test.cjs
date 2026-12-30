@@ -15,19 +15,23 @@ test('fixtures pass the consistency checks and match their declared counts', () 
 
 test('the reference household: Saturday\'s guests, a stale list after Friday changed, and reads that write nothing', () => {
   const f = fixture({seed: require('../fixtures/reference.json')}), before = JSON.stringify(f.data);
-  const six = f.call(P + 'recipes.get', {id: 'rec-green-curry', servings: 6}).recipe;
-  assert.deepEqual(six.lines.slice(0, 2).map(l => [l.quantity, l.unit]), [[1050, 'ml'], [9, 'tbsp']]);
-  assert.deepEqual([six.revision, six.lines[5].quantity], [2, 6]);
+  // The curried squash stew (MyPlate, serves 4) at 6 servings: 1 tbsp oil -> 1.5 tbsp, one onion -> 1.5, shown
+  // as 2 whole onions; revision 2 is the household's own keyword tags.
+  const six = f.call(P + 'recipes.get', {id: 'rec-curried-squash-stew', servings: 6}).recipe;
+  assert.deepEqual(six.lines.slice(0, 2).map(l => [l.quantity, l.unit]), [[1.5, 'tbsp'], [2, 'each']]);
+  assert.deepEqual([six.revision, six.lines[5].quantity], [2, 2]);
+  // Saturday's guests: Ines (vegetarian) and Maya (strict tree-nut allergy, added after the shopping list); the
+  // published stew has neither meat nor nuts, so the table has no flag.
   const sat = f.call(P + 'plan.get', {start: '2026-11-14', end: '2026-11-14'}).slots.find(s => s.meal === 'dinner');
-  assert.deepEqual([sat.default_servings, sat.flags.map(x => x.id + ':' + x.verdict)], [6, ['guest-ines:unsuitable', 'guest-maya:unsafe']]);
+  assert.deepEqual([sat.default_servings, sat.guests.map(g => g.guest_id), sat.flags], [6, ['guest-ines', 'guest-kofi', 'guest-lea', 'guest-maya'], []]);
   const list = f.call(P + 'shopping.get', {}).list;
   assert.deepEqual([list.stale, list.start, list.end, list.lines.filter(l => l.state === 'ticked').length, list.lines.filter(l => l.kind === 'manual').length], [true, '2026-11-09', '2026-11-15', 2, 2]);
-  const variants = f.call(P + 'recipes.search', {query: 'curry', limit: 100}).items.filter(r => r.variant_of === 'rec-green-curry');
+  const variants = f.call(P + 'recipes.search', {query: 'squash', limit: 100}).items.filter(r => r.variant_of === 'rec-curried-squash-stew');
   assert.deepEqual(variants.map(v => [v.id, f.call(P + 'recipes.get', {id: v.id}).recipe.variant.stale_base]).sort(),
-    [['rec-green-curry-with-tamari', true], ['rec-nut-free-green-curry', false]]);
-  // 60 notifications from the generated history since 2025-01-01, then the 14 hand-written ones, which keep their IDs.
+    [['rec-curried-squash-stew-with-chickpeas', false], ['rec-mild-curried-squash-stew', true]]);
+  // 57 notifications from the generated history since 2025-01-01, then the 14 hand-written ones, which keep their IDs.
   const all = f.call(P + 'notifications.list', {}).notifications;
-  assert.deepEqual([all.length, all[0].at.slice(0, 10) >= '2025-01-01', all.filter(n => n.id.startsWith('ntf-h')).length], [74, true, 60]);
+  assert.deepEqual([all.length, all[0].at.slice(0, 10) >= '2025-01-01', all.filter(n => n.id.startsWith('ntf-h')).length], [71, true, 57]);
   assert.deepEqual(f.call(P + 'notifications.list', {start: '2026-10-12'}).notifications.map(n => n.id), Array.from({length: 14}, (_, i) => 'ntf-' + String(i + 1).padStart(4, '0')));
   assert.equal(JSON.stringify(f.data), before);
 });
@@ -55,22 +59,22 @@ test('the fixture check replays each slot\'s history and refuses histories the A
   const BROKEN = {
     reference: [
       // The planning row of a generated meal that was later cleared, replaced or given a guest is kept.
-      ['cleared by the account, plan dropped', dropFirst('2025-01-18:breakfast')],
-      ['cleared by a member, plan dropped', dropFirst('2025-02-04:dinner')],
+      ['cleared by the account, plan dropped', dropFirst('2025-04-04:dinner')],
+      ['cleared by a member, plan dropped', dropFirst('2025-01-14:dinner')],
       ['replaced by a member, plan dropped', dropFirst('2025-01-08:dinner')],
       ['guest added, plan dropped', dropFirst('2025-01-04:dinner')],
       // A hand-written meal keeps its planning row even when it was cooked as planned.
       ['hand-written meal, plan dropped', dropFirst('2026-10-12:dinner')],
-      ['cooked other dishes than planned', d => { slot(d, '2026-10-12:dinner').history[1].dishes = [{recipe_id: 'rec-dal', servings: null}]; }],
+      ['cooked other dishes than planned', d => { slot(d, '2026-10-12:dinner').history[1].dishes = [{recipe_id: 'rec-masoor-dal-red-lentils-onion', servings: null}]; }],
       ['cooked with other people than planned', d => { slot(d, '2025-01-08:dinner').history.at(-1).attendees = ['person-nora']; }],
       ['cleared after it was cooked', d => { const s = slot(d, '2026-10-12:dinner'); s.history.push({...s.history.at(-1), action: 'cleared', dishes: []}); }],
       ['cooked twice', d => { const s = slot(d, '2025-01-01:dinner'); s.history.push({...s.history[0]}); }],
       ['state differs from the history', d => { slot(d, '2025-01-21:dinner').state = 'cleared'; }],
-      ['slot differs from its last row', d => { slot(d, '2025-01-18:breakfast').attendees = ['person-nora']; }],
+      ['slot differs from its last row', d => { slot(d, '2025-04-04:dinner').attendees = ['person-nora']; }],
       ['cooked before its date', d => { const s = slot(d, '2026-10-12:dinner'); s.history[1].at = s.cooked.at = s.updated_at = '2026-10-11T19:00:00-04:00'; }],
-      ['planned after its date', d => { slot(d, '2025-01-18:breakfast').history[0].at = '2025-01-19T08:00:00-05:00'; }],
+      ['planned after its date', d => { slot(d, '2025-04-04:dinner').history[0].at = '2025-04-05T08:00:00-04:00'; }],
       ['a guest row that adds nobody', d => { const h = slot(d, '2025-01-04:dinner').history[1]; h.guest_ids = []; }],
-      ['an event row without its event', d => { slot(d, '2025-02-04:dinner').history[1].event_id = 'ev-pw-h9999'; }],
+      ['an event row without its event', d => { slot(d, '2025-01-14:dinner').history[1].event_id = 'ev-pw-h9999'; }],
       ['set twice without replacing', d => { const s = slot(d, '2026-10-21:dinner'); s.history.splice(1, 0, {...s.history[0]}); }]
     ],
     minimal: [

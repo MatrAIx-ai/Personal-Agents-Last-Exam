@@ -68,25 +68,36 @@ const mealAtOf = (id, date, meal, weekend) => when(id + ':eaten', date, ...MEAL_
 // Recipe roles in the generated menus. Seasonal weights: winter dishes from November to March,
 // summer dishes from May to September; favourites come round more often.
 const ROLES = {
-  breakfast: ['rec-yogurt-parfait', 'rec-overnight-oats', 'rec-scrambled-eggs-toast', 'rec-banana-pancakes', 'rec-green-smoothie', 'rec-baked-oatmeal', 'rec-frittata', 'rec-shakshuka'],
-  lunch: ['rec-lentil-salad', 'rec-hummus-wraps', 'rec-minestrone', 'rec-chicken-noodle-soup', 'rec-quinoa-salad', 'rec-squash-soup', 'rec-tomato-soup-grilled-cheese',
-    'rec-greek-salad', 'rec-tabbouleh', 'rec-couscous-salad', 'rec-red-lentil-soup'],
-  baking: ['rec-banana-bread', 'rec-brownies', 'rec-apple-crumble', 'rec-carrot-muffins', 'rec-focaccia'],
-  dinner: ['rec-green-curry', 'rec-black-bean-tacos', 'rec-mushroom-risotto', 'rec-shakshuka', 'rec-chicken-traybake', 'rec-red-lentil-soup', 'rec-tofu-fried-rice',
-    'rec-minestrone', 'rec-chicken-noodle-soup', 'rec-spaghetti-bolognese', 'rec-chili-con-carne', 'rec-salmon-traybake', 'rec-fish-tacos', 'rec-shrimp-stir-fry',
-    'rec-pork-carnitas', 'rec-beef-stew', 'rec-chicken-curry', 'rec-veg-lasagne', 'rec-mac-cheese', 'rec-pesto-pasta', 'rec-peanut-noodles', 'rec-teriyaki-tofu',
-    'rec-falafel-bowls', 'rec-dal', 'rec-chana-masala', 'rec-ratatouille', 'rec-stuffed-peppers', 'rec-shepherds-pie', 'rec-turkey-meatballs',
-    'rec-mushroom-stroganoff', 'rec-miso-salmon', 'rec-herb-cod', 'rec-frittata', 'rec-bean-burgers', 'rec-margherita-pizza', 'rec-squash-soup',
-    'rec-halloumi-skewers', 'rec-mussels-white-wine', 'rec-bacon-leek-pasta']
+  breakfast: ['rec-strawberry-banana-yogurt-parfait', 'rec-overnight-oatmeal', 'rec-scrambled-eggs-vegetables-cheese', 'rec-banana-oatmeal-pancakes-lentils', 'rec-simple-green-smoothie', 'rec-blueberry-baked-oats', 'rec-french-spinach-frittata', 'rec-sweet-potato-hash-egg'],
+  lunch: ['rec-lentil-vegetable-salad', 'rec-crunchy-vegetable-wraps', 'rec-minestrone-soup', 'rec-chicken-noodle-soup', 'rec-quinoa-and-black-bean-salad', 'rec-butternut-squash-apple-soup', 'rec-tofu-tomato-and-spinach-soup',
+    'rec-greek-salad', 'rec-brown-rice-tabbouleh', 'rec-black-bean-and-couscous-salad', 'rec-lentil-soup'],
+  baking: ['rec-banana-bread', 'rec-chocolate-squash-cake', 'rec-apple-crisp', 'rec-whole-wheat-muffins', 'rec-oatmeal-bread'],
+  dinner: ['rec-curried-squash-stew', 'rec-terrific-bean-taco', 'rec-mushroom-penne', 'rec-sweet-potato-hash-egg', 'rec-tasty-chicken-and-veggie-packets', 'rec-lentil-soup', 'rec-crusty-rice-tofu-and-vegetables',
+    'rec-minestrone-soup', 'rec-chicken-noodle-soup', 'rec-pasta-bolognese', 'rec-quick-chili', 'rec-baked-salmon-herbs-lemon', 'rec-fish-tacos', 'rec-yellow-potato-and-red-pepper-shrimp-saute',
+    'rec-roasted-pork-tacos-pico-de-gallo', 'rec-slow-cooker-beef-stew', 'rec-chicken-chile-stew', 'rec-skillet-lasagna', 'rec-classic-macaroni-and-cheese', 'rec-pea-pesto', 'rec-veggie-noodles', 'rec-baked-tofu',
+    'rec-falafel-yogurt-sandwich', 'rec-masoor-dal-red-lentils-onion', 'rec-chickpeas-and-spinach-saute', 'rec-ratatouille', 'rec-vegetarian-stuffed-peppers', 'rec-shepherds-pie', 'rec-turkey-and-beef-meatballs-whole',
+    'rec-vegetable-stroganoff', 'rec-asian-style-steamed-salmon', 'rec-braised-cod-leeks', 'rec-french-spinach-frittata', 'rec-black-bean-burgers', 'rec-quick-and-easy-pizza', 'rec-butternut-squash-apple-soup',
+    'rec-hearty-salmon-skewers-over-brown-rice', 'rec-manhattan-clam-chowder', 'rec-heavenly-chicken-angel-hair-pasta']
 };
-const FAVOURITES = ['rec-spaghetti-bolognese', 'rec-black-bean-tacos', 'rec-dal', 'rec-chicken-traybake', 'rec-red-lentil-soup', 'rec-pesto-pasta', 'rec-chana-masala', 'rec-salmon-traybake'];
-const WINTER = ['rec-beef-stew', 'rec-chili-con-carne', 'rec-shepherds-pie', 'rec-chicken-noodle-soup', 'rec-minestrone', 'rec-squash-soup', 'rec-red-lentil-soup',
-  'rec-mushroom-risotto', 'rec-veg-lasagne', 'rec-mac-cheese', 'rec-tomato-soup-grilled-cheese', 'rec-dal', 'rec-apple-crumble', 'rec-baked-oatmeal'];
-const SUMMER = ['rec-halloumi-skewers', 'rec-greek-salad', 'rec-tabbouleh', 'rec-couscous-salad', 'rec-quinoa-salad', 'rec-lentil-salad', 'rec-fish-tacos',
-  'rec-salmon-traybake', 'rec-ratatouille', 'rec-green-smoothie', 'rec-yogurt-parfait', 'rec-mussels-white-wine', 'rec-stuffed-peppers'];
-const ONLY_IN_SEASON = {'rec-squash-soup': 'winter', 'rec-halloumi-skewers': 'summer', 'rec-greek-salad': 'summer'};
-const BATCH = ['rec-red-lentil-soup', 'rec-minestrone', 'rec-spaghetti-bolognese', 'rec-chili-con-carne', 'rec-beef-stew', 'rec-dal', 'rec-chana-masala',
-  'rec-veg-lasagne', 'rec-shepherds-pie', 'rec-chicken-curry', 'rec-squash-soup', 'rec-pork-carnitas'];
+// The real recipes that joined the box without replacing a shipped one take the role their source's course
+// gives them (main dishes for dinner, soups and stews for dinner or lunch, breakfasts, desserts and breads for
+// the Sunday bake); side dishes, salads served as sides, snacks and sauces are not planned as a meal of their own.
+for (const r of require('./fixture-data.cjs').REAL_RECIPES) {
+  if (r.replaces || ['rec-chicken-salad-ramen-noodles', 'rec-hawaiian-huli-huli-chicken'].includes(r.id)) continue;
+  const c = r.categories;
+  if (c.includes('Breakfast')) ROLES.breakfast.push(r.id);
+  else if (c.includes('Soups & Stews')) { ROLES.dinner.push(r.id); ROLES.lunch.push(r.id); }
+  else if (c.includes('Main Dishes')) ROLES.dinner.push(r.id);
+  else if (c.includes('Desserts') || c.includes('Breads')) ROLES.baking.push(r.id);
+}
+const FAVOURITES = ['rec-pasta-bolognese', 'rec-terrific-bean-taco', 'rec-masoor-dal-red-lentils-onion', 'rec-tasty-chicken-and-veggie-packets', 'rec-lentil-soup', 'rec-pea-pesto', 'rec-chickpeas-and-spinach-saute', 'rec-baked-salmon-herbs-lemon'];
+const WINTER = ['rec-slow-cooker-beef-stew', 'rec-quick-chili', 'rec-shepherds-pie', 'rec-chicken-noodle-soup', 'rec-minestrone-soup', 'rec-butternut-squash-apple-soup', 'rec-lentil-soup',
+  'rec-mushroom-penne', 'rec-skillet-lasagna', 'rec-classic-macaroni-and-cheese', 'rec-tofu-tomato-and-spinach-soup', 'rec-masoor-dal-red-lentils-onion', 'rec-apple-crisp', 'rec-blueberry-baked-oats'];
+const SUMMER = ['rec-hearty-salmon-skewers-over-brown-rice', 'rec-greek-salad', 'rec-brown-rice-tabbouleh', 'rec-black-bean-and-couscous-salad', 'rec-quinoa-and-black-bean-salad', 'rec-lentil-vegetable-salad', 'rec-fish-tacos',
+  'rec-baked-salmon-herbs-lemon', 'rec-ratatouille', 'rec-simple-green-smoothie', 'rec-strawberry-banana-yogurt-parfait', 'rec-manhattan-clam-chowder', 'rec-vegetarian-stuffed-peppers'];
+const ONLY_IN_SEASON = {'rec-butternut-squash-apple-soup': 'winter', 'rec-hearty-salmon-skewers-over-brown-rice': 'summer', 'rec-greek-salad': 'summer'};
+const BATCH = ['rec-lentil-soup', 'rec-minestrone-soup', 'rec-pasta-bolognese', 'rec-quick-chili', 'rec-slow-cooker-beef-stew', 'rec-masoor-dal-red-lentils-onion', 'rec-chickpeas-and-spinach-saute',
+  'rec-skillet-lasagna', 'rec-shepherds-pie', 'rec-chicken-chile-stew', 'rec-butternut-squash-apple-soup', 'rec-roasted-pork-tacos-pico-de-gallo'];
 const season = date => { const m = Number(date.slice(5, 7)); return m >= 11 || m <= 3 ? 'winter' : m >= 5 && m <= 9 ? 'summer' : 'between'; };
 
 // Earlier constraints, ended or expired long before the loaded time. `via` says how each was made:
@@ -108,15 +119,15 @@ const CONSTRAINTS = [
 
 // Pantry: what a shop brings home, [ingredient, quantity, unit, shelf life in days or null].
 const SHOP = [
-  ['ing-egg', 12, 'each', 21], ['ing-milk', 2000, 'ml', 8], ['ing-yogurt-lf', 500, 'g', 14], ['ing-spinach', 200, 'g', 5], ['ing-carrot', 1000, 'g', 21],
-  ['ing-potato', 2000, 'g', 30], ['ing-onion', 6, 'each', 30], ['ing-garlic', 12, 'each', 30], ['ing-cheddar', 250, 'g', 30], ['ing-tofu-firm', 400, 'g', 14],
-  ['ing-lime', 4, 'each', 10], ['ing-parmesan', 150, 'g', 60]
+  ['ing-egg', 12, 'each', 21], ['ing-low-fat-milk', 2000, 'ml', 8], ['ing-nonfat-plain-yogurt', 500, 'g', 14], ['ing-spinach', 200, 'g', 5], ['ing-carrot', 1000, 'g', 21],
+  ['ing-potato', 2000, 'g', 30], ['ing-onion', 6, 'each', 30], ['ing-garlic', 12, 'each', 30], ['ing-low-fat-cheddar-cheese', 250, 'g', 30], ['ing-tofu-firm', 400, 'g', 14],
+  ['ing-lime', 4, 'each', 10], ['ing-shredded-parmesan-cheese', 150, 'g', 60]
 ];
 const STAPLES = [
-  ['ing-coconut-milk', 800, 'ml', 540], ['ing-flour-ap', 1500, 'g', null], ['ing-butter', 250, 'g', null], ['ing-black-beans-canned', 800, 'g', 420],
-  ['ing-cumin', 50, 'g', null], ['ing-olive-oil', 1000, 'ml', null], ['ing-jasmine-rice', 2000, 'g', null], ['ing-spaghetti', 1000, 'g', 600],
-  ['ing-penne', 500, 'g', 600], ['ing-lentils-red', 1000, 'g', 480], ['ing-tomato-canned', 1600, 'g', 600], ['ing-chickpeas-canned', 800, 'g', 540],
-  ['ing-oats', 1000, 'g', 300], ['ing-sugar', 1000, 'g', null], ['ing-soy-sauce', 500, 'ml', 365]
+  ['ing-coconut-milk', 800, 'ml', 540], ['ing-flour-ap', 1500, 'g', null], ['ing-butter', 250, 'g', null], ['ing-black-beans', 800, 'g', 420],
+  ['ing-cumin', 50, 'g', null], ['ing-olive-oil', 1000, 'ml', null], ['ing-brown-rice', 2000, 'g', null], ['ing-spaghetti', 1000, 'g', 600],
+  ['ing-whole-wheat-pasta', 500, 'g', 600], ['ing-lentils-red', 1000, 'g', 480], ['ing-tomato-canned', 1600, 'g', 600], ['ing-chickpeas-canned', 800, 'g', 540],
+  ['ing-oats', 1000, 'g', 300], ['ing-sugar', 1000, 'g', null], ['ing-lite-soy-sauce', 500, 'ml', 365]
 ];
 
 function generate(base, finalPantryAt) {
@@ -317,14 +328,14 @@ function generate(base, finalPantryAt) {
 // the menus stay as they are; most meals have none.
 const NAME = {[EVAN]: 'Evan', [ELI]: 'Eli'};
 const BY_RECIPE = {
-  'rec-black-bean-tacos': ['Taco night', 'Warm the tortillas in foil'], 'rec-fish-tacos': ['Fish counter on the way home'], 'rec-margherita-pizza': ['Pizza and a film', 'Dough out of the fridge by 5'],
-  'rec-beef-stew': ['Start it after lunch', 'Low oven, three hours'], 'rec-chili-con-carne': ['Make it the day before if there is time'], 'rec-mushroom-risotto': ['Use the rest of the stock'],
-  'rec-salmon-traybake': ['Salmon from the Friday market'], 'rec-pork-carnitas': ['Slow cooker on before work'], 'rec-shepherds-pie': ['Leftover mash in the fridge'],
-  'rec-pesto-pasta': ['Basil from the windowsill'], 'rec-chicken-traybake': ['Lemons need using'], 'rec-veg-lasagne': ['Assemble in the morning'], 'rec-dal': ['Rice on at 6'],
-  'rec-mussels-white-wine': ['Buy mussels the same day'], 'rec-spaghetti-bolognese': ['Eli grates the cheese'], 'rec-minestrone': ['Parmesan rind in the freezer'],
-  'rec-banana-bread': ['Use up the brown bananas'], 'rec-brownies': ['For the school bake sale', 'Eli\'s turn to bake'], 'rec-apple-crumble': ['Apples from the orchard trip'],
-  'rec-carrot-muffins': ['For lunch boxes this week'], 'rec-focaccia': ['Start the dough at lunchtime'], 'rec-banana-pancakes': ['Lazy Sunday breakfast', 'Before swimming'],
-  'rec-shakshuka': ['Crusty bread from the bakery'], 'rec-frittata': ['Use up the vegetables'], 'rec-baked-oatmeal': ['Bake the night before']
+  'rec-terrific-bean-taco': ['Taco night', 'Warm the tortillas in foil'], 'rec-fish-tacos': ['Fish counter on the way home'], 'rec-quick-and-easy-pizza': ['Pizza and a film', 'Dough out of the fridge by 5'],
+  'rec-slow-cooker-beef-stew': ['Slow cooker on before work', 'Start it after breakfast'], 'rec-quick-chili': ['Make it the day before if there is time'], 'rec-mushroom-penne': ['Use the rest of the stock'],
+  'rec-baked-salmon-herbs-lemon': ['Salmon from the Friday market'], 'rec-roasted-pork-tacos-pico-de-gallo': ['Pork in the oven by 5'], 'rec-shepherds-pie': ['Leftover mash in the fridge'],
+  'rec-pea-pesto': ['Basil from the windowsill'], 'rec-tasty-chicken-and-veggie-packets': ['Lemons need using'], 'rec-skillet-lasagna': ['Assemble in the morning'], 'rec-masoor-dal-red-lentils-onion': ['Rice on at 6'],
+  'rec-manhattan-clam-chowder': ['Clams from the fish counter'], 'rec-pasta-bolognese': ['Eli grates the cheese'], 'rec-minestrone-soup': ['Parmesan rind in the freezer'],
+  'rec-banana-bread': ['Use up the brown bananas'], 'rec-chocolate-squash-cake': ['For the school bake sale', 'Eli\'s turn to bake'], 'rec-apple-crisp': ['Apples from the orchard trip'],
+  'rec-whole-wheat-muffins': ['For lunch boxes this week'], 'rec-oatmeal-bread': ['Start the dough at lunchtime'], 'rec-banana-oatmeal-pancakes-lentils': ['Lazy Sunday breakfast', 'Before swimming'],
+  'rec-sweet-potato-hash-egg': ['Crusty bread from the bakery'], 'rec-french-spinach-frittata': ['Use up the vegetables'], 'rec-blueberry-baked-oats': ['Bake the night before']
 };
 function noteFor(id, s, dish, guests, away, weekend) {
   const r = keyed(id + ':note'), roll = r(), choose = list => list[Math.floor(r() * list.length)];
@@ -337,12 +348,12 @@ function noteFor(id, s, dish, guests, away, weekend) {
 }
 
 // When each seeded recipe joined the box: the first 24 on 1 January 2025, when the household started
-// using Platewright, then one every ten days through 2025.
+// using Platewright, then one every five days (the last in spring 2026).
 // The first 24 were typed in one after another that morning; a later one is added in the evening
 // (never before 20:00, so it joins the box after the menus planned that day).
 function recipeCreated(index) {
   if (index < 24) return when('recipe:' + index, START, '09:00', '09:00').slice(0, 11) + clockAfter('09:02:00', index * 95 + Math.floor(keyed('recipe:' + index)() * 60)) + offset(START);
-  const date = addDays(START, (index - 23) * 10);
+  const date = addDays(START, (index - 23) * 5);
   return when('recipe:' + index, date, '20:00', '21:50');
 }
 const clockAfter = (start, seconds) => { const t = hm(start) * 60 + Number(start.slice(6, 8)) + seconds, two = n => String(n).padStart(2, '0'); return `${two(Math.floor(t / 3600))}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`; };

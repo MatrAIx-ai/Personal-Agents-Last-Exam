@@ -64,15 +64,15 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     assert.equal((await fetch(host.url + '/app.js?raw=1')).status, 403, 'query strings are refused');
     // Recipe pictures are files under the App's declared static root (gui/public/, which holds nothing else),
     // served as /pictures/<id>.jpg.
-    const picture = await fetch(host.url + '/pictures/rec-green-curry.jpg');
+    const picture = await fetch(host.url + '/pictures/rec-minestrone-soup.jpg');
     assert.equal(picture.status, 200, 'a recipe picture');
     assert.match(picture.headers.get('content-type'), /^image\/jpeg/);
     assert.deepEqual([...new Uint8Array(await picture.arrayBuffer()).slice(0, 2)], [0xff, 0xd8]);
-    for (const route of ['/pictures/../../tools.json', '/pictures/%2e%2e/%2e%2e/tools.json', '/pictures/rec-missing.jpg', '/pictures/rec-green-curry.jpg?v=1'])
+    for (const route of ['/pictures/../../tools.json', '/pictures/%2e%2e/%2e%2e/tools.json', '/pictures/rec-missing.jpg', '/pictures/rec-minestrone-soup.jpg?v=1'])
       assert.notEqual((await fetch(host.url + route)).status, 200, route);
     // Page sources outside the published set are not served, with or without the session.
     const sources = ['/src/controller.js', '/src/app.js', '/src/view.js', '/README.md', '/index.html', '/controller.js', '/gui/src/controller.js', '/gui/README.md',
-      '/public/pictures/rec-green-curry.jpg', '/pictures/../src/controller.js', '/%2e%2e/src/controller.js', '/scripts/build-controller.cjs', '/contribution/gui.json'];
+      '/public/pictures/rec-minestrone-soup.jpg', '/pictures/../src/controller.js', '/%2e%2e/src/controller.js', '/scripts/build-controller.cjs', '/contribution/gui.json'];
     for (const route of sources) for (const headers of [{}, {Cookie: s.cookie}]) {
       const r = await fetch(host.url + route, {headers});
       assert.notEqual(r.status, 200, route);
@@ -97,15 +97,15 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     const week = await s.call(P + 'plan.get', {});
     assert.deepEqual([week.status, week.start, week.end, week.slots.length > 10], ['ok', '2026-11-02', '2026-11-08', true]);
     const next = await s.call(P + 'plan.get', {start: '2026-11-09', end: '2026-11-15'});
-    assert.deepEqual(next.slots.find(x => x.id === '2026-11-14:dinner').flags.filter(f => f.type === 'person').map(f => f.id + ':' + f.verdict), ['guest-ines:unsuitable', 'guest-maya:unsafe']);
+    assert.deepEqual(next.slots.find(x => x.id === '2026-11-14:dinner').flags.filter(f => f.type === 'person').map(f => f.id + ':' + f.verdict), []);
     const list = (await s.call(P + 'shopping.get')).list;
     assert.deepEqual([list.stale, list.start, list.end], [true, '2026-11-09', '2026-11-15']);
     const pantry = await s.call(P + 'pantry.list', {include_out: true});
     assert.equal(pantry.items.length, 40);
     const household = await s.call(P + 'household.get');
     assert.deepEqual(household.members.map(m => m.display_name), ['Nora', 'Evan', 'Eli', 'Ada']);
-    const recipe = (await s.call(P + 'recipes.get', {id: 'rec-green-curry', servings: 6})).recipe;
-    assert.deepEqual(recipe.lines.slice(0, 2).map(l => [l.quantity, l.unit]), [[1050, 'ml'], [9, 'tbsp']]);
+    const recipe = (await s.call(P + 'recipes.get', {id: 'rec-curried-squash-stew', servings: 6})).recipe;
+    assert.deepEqual(recipe.lines.slice(0, 2).map(l => [l.quantity, l.unit]), [[1.5, 'tbsp'], [2, 'each']]);
 
     // An independent Agent MCP connection to the same run confirms what the page writes.
     other = new Client('platewright', 'agent', 'web-smoke', stateDir, 'platewright-web-smoke-check', {registry});
@@ -113,7 +113,7 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     let version = (await s.call(P + 'household.get')).version;
     const write = async (name, args) => { const r = await s.call(name, {...args, expected_version: version, request_id: 'web-' + name + '-' + version.revision}); assert.equal(r.status, 'committed', name + ' ' + JSON.stringify(r)); version = r.version; return r; };
     // W4: plan Monday's lunch for two members and a vegan guest (her name is kept as plain text).
-    const slot = await write(P + 'plan.slot.set', {id: '2026-11-09:lunch', dishes: [{recipe_id: 'rec-red-lentil-soup'}], attendees: ['person-nora', 'person-eli'],
+    const slot = await write(P + 'plan.slot.set', {id: '2026-11-09:lunch', dishes: [{recipe_id: 'rec-lentil-soup'}], attendees: ['person-nora', 'person-eli'],
       guests: [{guest_id: 'guest-rosa', name: 'Rosa <b>&amp;</b>', constraints: [{kind: 'diet', diet: 'vegan'}]}]});
     const seen = (await other.call(P + 'plan.get', {start: '2026-11-09', end: '2026-11-09'})).slots.find(x => x.id === slot.id);
     assert.deepEqual([seen.state, seen.guests[0].name, seen.default_servings], ['planned', 'Rosa <b>&amp;</b>', 3]);
@@ -130,12 +130,12 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     const created = await write(P + 'recipes.create', {title: 'Weeknight bean soup', servings: 4, method_tags: ['simmer'], steps: ['Simmer everything for 20 minutes.'],
       lines: [{ingredient_id: 'ing-black-beans-canned', quantity: 800, unit: 'g'}, {ingredient_id: 'ing-onion', quantity: 1, unit: 'each'}]});
     assert.equal((await other.call(P + 'recipes.get', {id: created.id})).recipe.title, 'Weeknight bean soup');
-    const variant = await write(P + 'recipes.variant.create', {id: 'rec-green-curry', swaps: [{ingredient_id: 'ing-fish-sauce', rule_id: 'rule-fish-sauce-tamari'}], title: 'Curry with tamari for the weekend'});
-    assert.equal((await other.call(P + 'recipes.get', {id: variant.id})).recipe.variant.base_recipe_id, 'rec-green-curry');
+    const variant = await write(P + 'recipes.variant.create', {id: 'rec-curried-squash-stew', swaps: [{ingredient_id: 'ing-curry-powder', to_ingredient_id: 'ing-cumin', ratio: 0.5}], title: 'Milder stew for the weekend'});
+    assert.equal((await other.call(P + 'recipes.get', {id: variant.id})).recipe.variant.base_recipe_id, 'rec-curried-squash-stew');
 
     // A refusal comes back with the App's code and message, and changes nothing.
     const before = await other.call(P + 'plan.get', {start: '2026-11-07', end: '2026-11-07'});
-    const past = await s.call(P + 'plan.slot.set', {id: '2026-11-07:dinner', dishes: [{recipe_id: 'rec-dal'}], expected_version: version, request_id: 'web-past'});
+    const past = await s.call(P + 'plan.slot.set', {id: '2026-11-07:dinner', dishes: [{recipe_id: 'rec-masoor-dal-red-lentils-onion'}], expected_version: version, request_id: 'web-past'});
     assert.equal(past.status, 'past_slot');
     assert.match(past.message, /has passed/);
     assert.deepEqual((await other.call(P + 'plan.get', {start: '2026-11-07', end: '2026-11-07'})).slots, before.slots);

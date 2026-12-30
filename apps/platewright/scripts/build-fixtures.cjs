@@ -18,8 +18,29 @@ function ingredient([id, name, category, measures, density, piece, buy, whole, n
 const rule = ([id, from, to, ratio, methods, note]) => ({id, from_ingredient_id: from, to_ingredient_id: to, ratio, methods, note});
 const seedOrigin = (at, by) => ({at, actor: 'seed', by, request_id: null, event_id: null});
 function content(r) {
+  if (r.source_record) return realContent(r);
   return {title: r.title, servings: r.servings, lines: r.lines.map(([ingredient_id, quantity, unit, optional]) => ({ingredient_id, quantity, unit, optional: !!optional, note: null})),
     method_tags: r.methods, steps: r.steps, tags: r.tags, active_minutes: r.active, total_minutes: r.total};
+}
+// A real recipe's content as published (scripts/real-data/recipes.json): each line keeps its published
+// text as the note; the household's own keyword tags are none (organizers are records, scripts/fixture-ext/g2).
+function realContent(r) {
+  return {title: r.title, servings: r.servings, lines: r.lines.map(l => ({...l})), method_tags: r.method_tags, steps: r.steps, tags: [],
+    active_minutes: r.active_minutes, total_minutes: r.total_minutes, description: r.description, yield_text: r.yield_text, original_url: r.original_url};
+}
+// The reference ingredient table: the real rows (FDC values, R1 allergens, conversions); a row the fixture
+// table already had keeps its shelf, flags, tags, aliases, may-contain notes and buying unit.
+function realIngredients() {
+  const fixture = new Map([...D.MINIMAL_INGREDIENTS, ...D.MORE_INGREDIENTS].map(ingredient).map(i => [i.id, i]));
+  return D.REAL_INGREDIENTS.map(({provenance, flags_from_fixture, ...row}) => {
+    const old = fixture.get(row.id);
+    if (!old) return row;
+    const may = new Set(old.may_contain);
+    for (const a of old.allergens) if (!row.allergens.includes(a)) may.add(a); // R1 moved it out of "contains": still a label risk
+    return {...old, allergens: row.allergens, may_contain: [...may].filter(a => !row.allergens.includes(a)).sort(),
+      measures: ['mass', 'volume', 'count'].filter(m => old.measures.includes(m) || row.measures.includes(m)),
+      density_g_per_ml: row.density_g_per_ml ?? old.density_g_per_ml, piece_g: old.piece_g ?? row.piece_g, nutrition_per_100g: row.nutrition_per_100g};
+  });
 }
 // A recipe with its revision history. `revisions` lists earlier contents as [at, partial change].
 function recipe(r, at, by, {revisions = [], archived = null, variant = null} = {}) {
@@ -122,18 +143,22 @@ const History = require('./history.cjs');
 const ts = (date, time) => `${date}T${time}:00${History.offset(date)}`;
 const NORA = 'person-nora', EVAN = 'person-evan', ELI = 'person-eli', ADA = 'person-ada';
 const FAMILY = [NORA, EVAN, ELI, ADA];
-const EVENT_RECIPES = ['rec-soba-salad', 'rec-gochujang-chicken'];
+// Two real recipes join the box later through other members' events (recipe.added).
+const EVENT_RECIPES = ['rec-chicken-salad-ramen-noodles', 'rec-hawaiian-huli-huli-chicken'];
+const realRecipe = id => { const r = D.REAL_RECIPES.find(x => x.id === id); if (!r) throw Error('No real recipe ' + id); return r; };
 
 function referenceBase() {
-  const allIngredients = [...D.MINIMAL_INGREDIENTS, ...D.MORE_INGREDIENTS].map(ingredient);
-  const originals = [...D.MINIMAL_RECIPES, ...D.MORE_RECIPES];
-  const seeded = originals.filter(x => !EVENT_RECIPES.includes(x.id));
+  const allIngredients = realIngredients();
+  const seeded = D.REAL_RECIPES.filter(x => !EVENT_RECIPES.includes(x.id));
+  // Revisions: the latest content is the published recipe; the change object is what the household first
+  // typed (a different number of servings, a shorter title, its own keyword tags), corrected later.
+  const hash = realRecipe('rec-sweet-potato-hash-egg');
   const revised = {
-    'rec-shakshuka': [['2026-05-03T10:00:00-04:00', {servings: 2, lines: content(D.MINIMAL_RECIPES.find(x => x.id === 'rec-shakshuka')).lines.map(l => l.ingredient_id === 'ing-egg' ? {...l, quantity: 4} : l)}]],
-    'rec-chili-con-carne': [['2026-03-08T17:00:00-05:00', {title: 'Chili'}], ['2026-06-14T17:00:00-04:00', {total_minutes: 90}]],
-    'rec-pesto-pasta': [['2026-07-21T19:00:00-04:00', {tags: ['dinner', 'quick']}]]
+    'rec-sweet-potato-hash-egg': [['2026-05-03T10:00:00-04:00', {servings: 2, lines: realContent(hash).lines.map((l, i) => i === hash.lines.findIndex(x => x.ingredient_id === 'ing-egg') ? {...l, quantity: 2} : l)}]],
+    'rec-quick-chili': [['2026-03-08T17:00:00-05:00', {title: 'Chili'}], ['2026-06-14T17:00:00-04:00', {total_minutes: 90}]],
+    'rec-pea-pesto': [['2026-07-21T19:00:00-04:00', {tags: ['dinner', 'quick']}]]
   };
-  const archived = {'rec-focaccia': '2026-09-02T20:00:00-04:00'};
+  const archived = {'rec-oatmeal-bread': '2026-09-02T20:00:00-04:00'};
   const recipes = seeded.map((x, i) => {
     const at = History.recipeCreated(i);
     const hist = (revised[x.id] || []).map(([when, change]) => [when, change]);
@@ -166,7 +191,7 @@ function referenceBase() {
         c('con-ada-04', {kind: 'allergy', allergen: 'peanut', strict: true, effective_from: '2026-01-01', expires_on: null, note: 'Carries an auto-injector'}, '2026-01-03T10:00:00-05:00', NORA),
         c('con-ada-05', {kind: 'dislike', ingredient_id: 'ing-mushroom', effective_from: '2026-09-01', expires_on: null, note: null}, '2026-08-30T19:00:00-04:00', ADA)]}
     ],
-    ingredients: allIngredients, substitution_rules: [...D.MINIMAL_RULES, ...D.MORE_RULES].map(rule), recipes, plan: [],
+    ingredients: allIngredients, substitution_rules: [...D.MINIMAL_RULES, ...D.MORE_RULES, ...D.REAL_RULES].map(rule), recipes, plan: [],
     pantry: [],
     shopping: null, notifications: [], activity: []
   };
@@ -174,24 +199,24 @@ function referenceBase() {
 
 // [ingredient, quantity, unit, use_by, last set]
 const PANTRY = [
-  ['ing-coconut-milk', 800, 'ml', '2027-06-30', '2026-10-03T11:00:00-04:00'], ['ing-yogurt-lf', 500, 'g', '2026-11-12', '2026-11-06T17:00:00-05:00'],
+  ['ing-coconut-milk', 800, 'ml', '2027-06-30', '2026-10-03T11:00:00-04:00'], ['ing-nonfat-plain-yogurt', 500, 'g', '2026-11-12', '2026-11-06T17:00:00-05:00'],
   ['ing-egg', 6, 'each', '2026-11-20', '2026-09-12T10:00:00-04:00'], ['ing-flour-ap', 1000, 'g', null, '2026-09-12T10:00:00-04:00'],
-  ['ing-butter', 0, 'g', null, '2026-11-04T19:00:00-05:00'], ['ing-black-beans-canned', 800, 'g', '2027-03-01', '2026-09-12T10:00:00-04:00'],
+  ['ing-butter', 0, 'g', null, '2026-11-04T19:00:00-05:00'], ['ing-black-beans', 800, 'g', '2027-03-01', '2026-09-12T10:00:00-04:00'],
   ['ing-cumin', 40, 'g', null, '2026-09-20T10:00:00-04:00'], ['ing-lime', 2, 'each', '2026-11-09', '2026-11-06T17:00:00-05:00'],
   ['ing-onion', 4, 'each', '2026-11-30', '2026-11-01T11:00:00-05:00'], ['ing-garlic', 12, 'each', '2026-11-25', '2026-11-01T11:00:00-05:00'],
   ['ing-olive-oil', 750, 'ml', null, '2026-08-20T10:00:00-04:00'], ['ing-vegetable-oil', 500, 'ml', null, '2026-08-20T10:00:00-04:00'],
   ['ing-salt', 500, 'g', null, '2026-06-01T10:00:00-04:00'], ['ing-black-pepper', 50, 'g', null, '2026-06-01T10:00:00-04:00'],
   ['ing-sugar', 900, 'g', null, '2026-09-12T10:00:00-04:00'], ['ing-brown-sugar', 300, 'g', null, '2026-09-12T10:00:00-04:00'],
   ['ing-baking-powder', 100, 'g', '2027-04-30', '2026-09-12T10:00:00-04:00'], ['ing-baking-soda', 200, 'g', null, '2026-09-12T10:00:00-04:00'],
-  ['ing-oats', 400, 'g', '2027-02-28', '2026-09-12T10:00:00-04:00'], ['ing-jasmine-rice', 1500, 'g', null, '2026-09-12T10:00:00-04:00'],
+  ['ing-oats', 400, 'g', '2027-02-28', '2026-09-12T10:00:00-04:00'], ['ing-brown-rice', 1500, 'g', null, '2026-09-12T10:00:00-04:00'],
   ['ing-basmati-rice', 500, 'g', null, '2026-09-12T10:00:00-04:00'], ['ing-spaghetti', 500, 'g', '2027-08-31', '2026-09-12T10:00:00-04:00'],
-  ['ing-penne', 0, 'g', '2027-08-31', '2026-10-30T19:00:00-04:00'], ['ing-lentils-red', 500, 'g', '2027-05-31', '2026-09-12T10:00:00-04:00'],
+  ['ing-whole-wheat-pasta', 0, 'g', '2027-08-31', '2026-10-30T19:00:00-04:00'], ['ing-lentils-red', 500, 'g', '2027-05-31', '2026-09-12T10:00:00-04:00'],
   ['ing-tomato-canned', 1200, 'g', '2027-09-30', '2026-09-12T10:00:00-04:00'], ['ing-passata', 0, 'g', '2027-01-31', '2026-11-02T19:00:00-05:00'],
   ['ing-chickpeas-canned', 400, 'g', '2027-04-30', '2026-09-12T10:00:00-04:00'], ['ing-veg-stock', 500, 'ml', '2026-11-11', '2026-11-03T19:00:00-05:00'],
-  ['ing-soy-sauce', 250, 'ml', '2027-03-31', '2026-08-20T10:00:00-04:00'], ['ing-tamari', 150, 'ml', '2027-05-31', '2026-10-15T18:00:00-04:00'],
-  ['ing-fish-sauce', 200, 'ml', '2027-10-31', '2026-08-20T10:00:00-04:00'], ['ing-green-curry-paste', 60, 'g', '2026-12-15', '2026-10-03T11:00:00-04:00'],
-  ['ing-milk', 1000, 'ml', '2026-11-10', '2026-11-06T17:00:00-05:00'], ['ing-cheddar', 200, 'g', '2026-11-21', '2026-11-01T11:00:00-05:00'],
-  ['ing-parmesan', 120, 'g', '2026-12-20', '2026-09-12T10:00:00-04:00'], ['ing-spinach', 150, 'g', '2026-11-08', '2026-11-05T18:00:00-05:00'],
+  ['ing-lite-soy-sauce', 250, 'ml', '2027-03-31', '2026-08-20T10:00:00-04:00'], ['ing-tamari', 150, 'ml', '2027-05-31', '2026-10-15T18:00:00-04:00'],
+  ['ing-fish-sauce', 200, 'ml', '2027-10-31', '2026-08-20T10:00:00-04:00'], ['ing-curry-powder', 60, 'g', '2026-12-15', '2026-10-03T11:00:00-04:00'],
+  ['ing-low-fat-milk', 1000, 'ml', '2026-11-10', '2026-11-06T17:00:00-05:00'], ['ing-low-fat-cheddar-cheese', 200, 'g', '2026-11-21', '2026-11-01T11:00:00-05:00'],
+  ['ing-shredded-parmesan-cheese', 120, 'g', '2026-12-20', '2026-09-12T10:00:00-04:00'], ['ing-spinach', 150, 'g', '2026-11-08', '2026-11-05T18:00:00-05:00'],
   ['ing-carrot', 600, 'g', '2026-11-18', '2026-11-01T11:00:00-05:00'], ['ing-potato', 1500, 'g', '2026-11-28', '2026-11-01T11:00:00-05:00'],
   ['ing-tofu-firm', 400, 'g', '2026-11-07', '2026-09-12T10:00:00-04:00'], ['ing-peanut-butter', 340, 'g', '2027-02-28', '2026-07-10T10:00:00-04:00']
 ];
@@ -202,47 +227,47 @@ const W = (date, meal, dish, o = {}) => ({date, meal, dish, ...o});
 const LEFT = (of, portions) => ({leftovers_of: of, portions});
 const MENU = [
   // Week of 2026-10-12
-  W('2026-10-12', 'dinner', 'rec-spaghetti-bolognese'), W('2026-10-13', 'dinner', 'rec-dal'), W('2026-10-14', 'dinner', 'rec-salmon-traybake'),
-  W('2026-10-15', 'dinner', 'rec-black-bean-tacos'), W('2026-10-16', 'dinner', 'rec-bacon-leek-pasta', {attendees: [EVAN, ELI, ADA]}),
-  W('2026-10-17', 'breakfast', 'rec-banana-pancakes'), W('2026-10-17', 'lunch', 'rec-greek-salad', {outcome: 'skipped'}),
-  W('2026-10-17', 'dinner', 'rec-margherita-pizza', {servings: 4}), W('2026-10-18', 'breakfast', 'rec-scrambled-eggs-toast', {servings: 3, attendees: [NORA, EVAN]}),
-  W('2026-10-18', 'lunch', 'rec-minestrone', {servings: 6, made: 6, eaten: 3.5}), W('2026-10-18', 'dinner', 'rec-chicken-traybake'),
-  W('2026-10-14', 'lunch', 'rec-hummus-wraps', {attendees: [NORA, EVAN]}),
+  W('2026-10-12', 'dinner', 'rec-pasta-bolognese'), W('2026-10-13', 'dinner', 'rec-masoor-dal-red-lentils-onion', {note: 'Chilies on the side for Ada'}), W('2026-10-14', 'dinner', 'rec-baked-salmon-herbs-lemon'),
+  W('2026-10-15', 'dinner', 'rec-terrific-bean-taco'), W('2026-10-16', 'dinner', 'rec-heavenly-chicken-angel-hair-pasta', {attendees: [EVAN, ELI, ADA], note: 'Take out Ada\'s before the cayenne'}),
+  W('2026-10-17', 'breakfast', 'rec-banana-oatmeal-pancakes-lentils'), W('2026-10-17', 'lunch', 'rec-greek-salad', {outcome: 'skipped'}),
+  W('2026-10-17', 'dinner', 'rec-quick-and-easy-pizza', {servings: 4}), W('2026-10-18', 'breakfast', 'rec-scrambled-eggs-vegetables-cheese', {servings: 3, attendees: [NORA, EVAN]}),
+  W('2026-10-18', 'lunch', 'rec-minestrone-soup', {servings: 6, made: 6, eaten: 3.5}), W('2026-10-18', 'dinner', 'rec-tasty-chicken-and-veggie-packets'),
+  W('2026-10-14', 'lunch', 'rec-crunchy-vegetable-wraps', {attendees: [NORA, EVAN]}),
   W('2026-10-19', 'lunch', LEFT('2026-10-18:lunch', 2), {attendees: [NORA, EVAN]}),
   // Week of 2026-10-19
-  W('2026-10-19', 'dinner', 'rec-chana-masala'), W('2026-10-20', 'dinner', 'rec-turkey-meatballs'), W('2026-10-21', 'dinner', 'rec-mushroom-risotto', {outcome: 'cleared'}),
-  W('2026-10-21', 'breakfast', 'rec-overnight-oats', {attendees: [NORA, EVAN]}), W('2026-10-22', 'dinner', 'rec-tofu-fried-rice', {servings: 4}),
-  W('2026-10-23', 'dinner', 'rec-fish-tacos'), W('2026-10-24', 'breakfast', 'rec-yogurt-parfait'), W('2026-10-24', 'lunch', 'rec-quinoa-salad'),
-  W('2026-10-24', 'dinner', 'rec-veg-lasagne', {made: 6, eaten: 5}),
-  W('2026-10-25', 'breakfast', 'rec-baked-oatmeal', {servings: 6, made: 6, eaten: 3}), W('2026-10-25', 'lunch', LEFT('2026-10-24:dinner', 1), {attendees: [EVAN]}),
-  W('2026-10-25', 'dinner', 'rec-beef-stew', {servings: 6, made: 6, eaten: 4}), W('2026-10-23', 'lunch', 'rec-lentil-salad', {attendees: [NORA, ELI]}),
+  W('2026-10-19', 'dinner', 'rec-chickpeas-and-spinach-saute', {note: 'Pepper flakes at the table'}), W('2026-10-20', 'dinner', 'rec-turkey-and-beef-meatballs-whole'), W('2026-10-21', 'dinner', 'rec-mushroom-penne', {outcome: 'cleared'}),
+  W('2026-10-21', 'breakfast', 'rec-overnight-oatmeal', {attendees: [NORA, EVAN]}), W('2026-10-22', 'dinner', 'rec-crusty-rice-tofu-and-vegetables', {servings: 4}),
+  W('2026-10-23', 'dinner', 'rec-fish-tacos', {note: 'Plain fish for Ada'}), W('2026-10-24', 'breakfast', 'rec-strawberry-banana-yogurt-parfait'), W('2026-10-24', 'lunch', 'rec-quinoa-and-black-bean-salad', {note: 'Green chiles on the side'}),
+  W('2026-10-24', 'dinner', 'rec-skillet-lasagna', {made: 6, eaten: 5}),
+  W('2026-10-25', 'breakfast', 'rec-fruit-yogurt-parfait', {servings: 6, made: 6, eaten: 3}), W('2026-10-25', 'lunch', LEFT('2026-10-24:dinner', 1), {attendees: [EVAN]}),
+  W('2026-10-25', 'dinner', 'rec-slow-cooker-beef-stew', {servings: 6, made: 6, eaten: 4}), W('2026-10-23', 'lunch', 'rec-lentil-vegetable-salad', {attendees: [NORA, ELI]}),
   // Week of 2026-10-26
-  W('2026-10-26', 'dinner', 'rec-red-lentil-soup'), W('2026-10-26', 'lunch', LEFT('2026-10-25:dinner', 2), {attendees: [NORA, EVAN]}),
-  W('2026-10-27', 'dinner', 'rec-stuffed-peppers'), W('2026-10-28', 'dinner', 'rec-herb-cod'), W('2026-10-29', 'dinner', 'rec-peanut-noodles', {attendees: [NORA, EVAN]}),
-  W('2026-10-30', 'lunch', 'rec-tabbouleh', {attendees: [NORA, EVAN], outcome: 'event-cleared'}), W('2026-10-30', 'dinner', 'rec-chicken-curry'),
-  W('2026-10-31', 'breakfast', 'rec-green-smoothie'), W('2026-10-31', 'lunch', 'rec-tomato-soup-grilled-cheese'),
-  W('2026-10-31', 'dinner', 'rec-chili-con-carne', {servings: 6, made: 6, eaten: 4, guests: [{guest_id: 'guest-sam', name: 'Sam', constraints: []}]}),
-  W('2026-11-01', 'breakfast', 'rec-frittata'), W('2026-11-01', 'lunch', LEFT('2026-10-31:dinner', 2), {attendees: [EVAN, ELI]}),
-  W('2026-11-01', 'dinner', 'rec-mushroom-risotto', {outcome: 'skipped'}), W('2026-10-28', 'lunch', 'rec-couscous-salad', {attendees: [NORA]}),
+  W('2026-10-26', 'dinner', 'rec-lentil-soup'), W('2026-10-26', 'lunch', LEFT('2026-10-25:dinner', 2), {attendees: [NORA, EVAN]}),
+  W('2026-10-27', 'dinner', 'rec-vegetarian-stuffed-peppers'), W('2026-10-28', 'dinner', 'rec-braised-cod-leeks'), W('2026-10-29', 'dinner', 'rec-veggie-noodles', {attendees: [NORA, EVAN]}),
+  W('2026-10-30', 'lunch', 'rec-brown-rice-tabbouleh', {attendees: [NORA, EVAN], outcome: 'event-cleared'}), W('2026-10-30', 'dinner', 'rec-chicken-picadillo'),
+  W('2026-10-31', 'breakfast', 'rec-simple-green-smoothie'), W('2026-10-31', 'lunch', 'rec-chicken-noodle-soup'),
+  W('2026-10-31', 'dinner', 'rec-quick-chili', {servings: 6, made: 6, eaten: 4, guests: [{guest_id: 'guest-sam', name: 'Sam', constraints: []}]}),
+  W('2026-11-01', 'breakfast', 'rec-french-spinach-frittata'), W('2026-11-01', 'lunch', LEFT('2026-10-31:dinner', 2), {attendees: [EVAN, ELI]}),
+  W('2026-11-01', 'dinner', 'rec-mushroom-penne', {outcome: 'skipped'}), W('2026-10-28', 'lunch', 'rec-black-bean-and-couscous-salad', {attendees: [NORA]}),
   // Week of 2026-11-02 (the loaded time is Sunday 2026-11-08, 08:00)
-  W('2026-11-02', 'dinner', 'rec-miso-salmon', {attendees: [NORA, EVAN]}), W('2026-11-03', 'dinner', 'rec-ratatouille'),
+  W('2026-11-02', 'dinner', 'rec-asian-style-steamed-salmon', {attendees: [NORA, EVAN]}), W('2026-11-03', 'dinner', 'rec-ratatouille'),
   W('2026-11-04', 'dinner', 'rec-shepherds-pie', {servings: 6, made: 6, eaten: 4, deduct: true}), W('2026-11-05', 'lunch', LEFT('2026-11-04:dinner', 2), {attendees: [NORA, EVAN]}),
-  W('2026-11-05', 'dinner', 'rec-halloumi-skewers'), W('2026-11-06', 'dinner', 'rec-pesto-pasta'),
-  W('2026-11-07', 'breakfast', 'rec-overnight-oats'), W('2026-11-07', 'lunch', 'rec-hummus-wraps'), W('2026-11-07', 'dinner', 'rec-shakshuka', {servings: 6, made: 6, eaten: 4}),
-  W('2026-11-08', 'breakfast', 'rec-banana-pancakes'), W('2026-11-08', 'lunch', LEFT('2026-11-07:dinner', 2), {attendees: [NORA, ELI]}),
+  W('2026-11-05', 'dinner', 'rec-hearty-salmon-skewers-over-brown-rice'), W('2026-11-06', 'dinner', 'rec-pea-pesto'),
+  W('2026-11-07', 'breakfast', 'rec-overnight-oatmeal'), W('2026-11-07', 'lunch', 'rec-crunchy-vegetable-wraps'), W('2026-11-07', 'dinner', 'rec-sweet-potato-hash-egg', {servings: 6, made: 6, eaten: 4}),
+  W('2026-11-08', 'breakfast', 'rec-banana-oatmeal-pancakes-lentils'), W('2026-11-08', 'lunch', LEFT('2026-11-07:dinner', 2), {attendees: [NORA, ELI]}),
   W('2026-11-08', 'dinner', 'rec-chicken-noodle-soup'),
   // Week of 2026-11-09 (upcoming)
-  W('2026-11-09', 'dinner', 'rec-black-bean-tacos'), W('2026-11-10', 'dinner', 'rec-red-lentil-soup'), W('2026-11-11', 'dinner', 'rec-salmon-traybake'),
-  W('2026-11-12', 'dinner', 'rec-spaghetti-bolognese'), W('2026-11-13', 'dinner', 'rec-frittata'), W('2026-11-14', 'breakfast', 'rec-yogurt-parfait', {attendees: [NORA, ADA]}),
-  W('2026-11-14', 'dinner', 'rec-green-curry', {attendees: [NORA, ELI], guests: [{guest_id: 'guest-ines', name: 'Ines', constraints: [{kind: 'diet', diet: 'vegetarian'}]},
+  W('2026-11-09', 'dinner', 'rec-terrific-bean-taco'), W('2026-11-10', 'dinner', 'rec-lentil-soup'), W('2026-11-11', 'dinner', 'rec-baked-salmon-herbs-lemon'),
+  W('2026-11-12', 'dinner', 'rec-pasta-bolognese'), W('2026-11-13', 'dinner', 'rec-french-spinach-frittata'), W('2026-11-14', 'breakfast', 'rec-strawberry-banana-yogurt-parfait', {attendees: [NORA, ADA]}),
+  W('2026-11-14', 'dinner', 'rec-curried-squash-stew', {attendees: [NORA, ELI], guests: [{guest_id: 'guest-ines', name: 'Ines', constraints: [{kind: 'diet', diet: 'vegetarian'}]},
     {guest_id: 'guest-kofi', name: 'Kofi', constraints: []}, {guest_id: 'guest-lea', name: 'Lea', constraints: []}]}),
-  W('2026-11-15', 'lunch', LEFT('2026-11-14:dinner', 2), {attendees: [NORA, EVAN]}), W('2026-11-15', 'dinner', 'rec-dal'),
+  W('2026-11-15', 'lunch', LEFT('2026-11-14:dinner', 2), {attendees: [NORA, EVAN]}), W('2026-11-15', 'dinner', 'rec-masoor-dal-red-lentils-onion', {note: 'Chilies on the side for Ada'}),
   // Packed lunches and snacks across the five weeks
-  W('2026-10-13', 'lunch', 'rec-quinoa-salad', {attendees: [NORA, EVAN]}), W('2026-10-15', 'snack', 'rec-carrot-muffins', {servings: 12, made: 12, eaten: 3}),
-  W('2026-10-20', 'lunch', 'rec-soba-salad', {attendees: [NORA, EVAN]}), W('2026-10-22', 'lunch', 'rec-greek-salad', {attendees: [NORA, EVAN]}),
-  W('2026-10-27', 'lunch', 'rec-lentil-salad', {attendees: [NORA, EVAN]}), W('2026-10-29', 'snack', 'rec-guacamole', {attendees: [ELI, ADA]}),
-  W('2026-11-03', 'lunch', 'rec-tabbouleh', {attendees: [NORA, EVAN]}), W('2026-11-04', 'lunch', 'rec-minestrone', {servings: 6, made: 6, eaten: 2}),
-  W('2026-11-10', 'lunch', 'rec-couscous-salad', {attendees: [NORA, EVAN]}), W('2026-11-12', 'snack', 'rec-brownies', {servings: 16, attendees: [EVAN, ADA]})
+  W('2026-10-13', 'lunch', 'rec-quinoa-and-black-bean-salad', {attendees: [NORA, EVAN]}), W('2026-10-15', 'snack', 'rec-whole-wheat-muffins', {servings: 12, made: 12, eaten: 3}),
+  W('2026-10-20', 'lunch', 'rec-chicken-salad-ramen-noodles', {attendees: [NORA, EVAN]}), W('2026-10-22', 'lunch', 'rec-greek-salad', {attendees: [NORA, EVAN]}),
+  W('2026-10-27', 'lunch', 'rec-lentil-vegetable-salad', {attendees: [NORA, EVAN]}), W('2026-10-29', 'snack', 'rec-pea-guacamole', {attendees: [ELI, ADA], note: 'Ada\'s half before the chilies'}),
+  W('2026-11-03', 'lunch', 'rec-brown-rice-tabbouleh', {attendees: [NORA, EVAN]}), W('2026-11-04', 'lunch', 'rec-minestrone-soup', {servings: 6, made: 6, eaten: 2}),
+  W('2026-11-10', 'lunch', 'rec-black-bean-and-couscous-salad', {attendees: [NORA, EVAN]}), W('2026-11-12', 'snack', 'rec-chocolate-squash-cake', {servings: 16, attendees: [EVAN, ADA]})
 ];
 
 const MEAL_TIME = {breakfast: '09:30', lunch: '13:00', snack: '16:00', dinner: '20:30'};
@@ -252,17 +277,18 @@ const addDays = (date, n) => { const d = new Date(date + 'T12:00:00Z'); d.setUTC
 const monday = date => { const d = new Date(date + 'T12:00:00Z'); return addDays(date, -((d.getUTCDay() + 6) % 7)); };
 const MAYA = {guest_id: 'guest-maya', name: 'Maya', constraints: [{kind: 'allergy', allergen: 'tree_nut', strict: true}]};
 const recipeEvent = (id, by) => {
-  const x = D.MORE_RECIPES.find(y => y.id === id), c = content(x);
-  return {recipe: {id, title: c.title, servings: c.servings, lines: c.lines.map(({ingredient_id, quantity, unit, optional}) => ({ingredient_id, quantity, unit, optional})),
-    method_tags: c.method_tags, steps: c.steps, tags: c.tags, active_minutes: c.active_minutes, total_minutes: c.total_minutes}, by};
+  const c = realContent(realRecipe(id));
+  const extra = Object.fromEntries(['description', 'yield_text', 'original_url'].filter(k => c[k] !== null).map(k => [k, c[k]]));
+  return {recipe: {id, title: c.title, servings: c.servings, lines: c.lines, method_tags: c.method_tags, steps: c.steps, tags: c.tags,
+    active_minutes: c.active_minutes, total_minutes: c.total_minutes, ...extra}, by};
 };
 const EVENTS = [
   ['ev-pw-001', '2026-10-13T19:00:00-04:00', 'member.updated', {member_id: ELI, action: 'set', constraint: {id: 'con-eli-03', kind: 'dislike', ingredient_id: 'ing-olives', note: 'Says they taste like soap'}, by: ELI}],
-  ['ev-pw-002', '2026-10-16T12:00:00-04:00', 'recipe.added', recipeEvent('rec-soba-salad', ELI)],
+  ['ev-pw-002', '2026-10-16T12:00:00-04:00', 'recipe.added', recipeEvent('rec-chicken-salad-ramen-noodles', ELI)],
   ['ev-pw-003', '2026-10-17T09:00:00-04:00', 'pantry.changed', {items: [{ingredient_id: 'ing-spaghetti', quantity: 500, unit: 'g', use_by: '2027-08-31'},
     {ingredient_id: 'ing-tomato-canned', quantity: 1200, unit: 'g', use_by: '2027-09-30'}, {ingredient_id: 'ing-chickpeas-canned', quantity: 400, unit: 'g', use_by: '2027-04-30'},
-    {ingredient_id: 'ing-parmesan', quantity: 120, unit: 'g', use_by: '2026-12-20'}], by: EVAN, note: 'Saturday shop'}],
-  ['ev-pw-004', '2026-10-20T18:00:00-04:00', 'plan.changed', {id: '2026-10-22:dinner', action: 'set', dishes: [{recipe_id: 'rec-chicken-curry', servings: 4}], attendees: FAMILY, by: EVAN}],
+    {ingredient_id: 'ing-shredded-parmesan-cheese', quantity: 120, unit: 'g', use_by: '2026-12-20'}], by: EVAN, note: 'Saturday shop'}],
+  ['ev-pw-004', '2026-10-20T18:00:00-04:00', 'plan.changed', {id: '2026-10-22:dinner', action: 'set', dishes: [{recipe_id: 'rec-chicken-chile-stew', servings: 4}], attendees: FAMILY, by: EVAN}],
   ['ev-pw-005', '2026-10-23T17:00:00-04:00', 'guest.changed', {id: '2026-10-24:dinner', action: 'set', guest: {guest_id: 'guest-ines', name: 'Ines', constraints: [{kind: 'diet', diet: 'vegetarian'}]}}],
   ['ev-pw-006', '2026-10-24T10:00:00-04:00', 'pantry.changed', {items: [{ingredient_id: 'ing-oats', quantity: 400, unit: 'g', use_by: '2027-02-28'},
     {ingredient_id: 'ing-egg', quantity: 12, unit: 'each', use_by: '2026-11-10'}], by: ELI, note: 'Farmers market'}],
@@ -270,29 +296,32 @@ const EVENTS = [
   ['ev-pw-008', '2026-10-29T18:00:00-04:00', 'plan.changed', {id: '2026-10-30:lunch', action: 'clear', by: EVAN}],
   ['ev-pw-009', '2026-10-31T12:00:00-04:00', 'pantry.changed', {items: [{ingredient_id: 'ing-tofu-firm', quantity: 400, unit: 'g', use_by: '2026-11-07'}], by: EVAN}],
   ['ev-pw-010', '2026-11-03T07:30:00-05:00', 'member.updated', {member_id: ELI, action: 'set', constraint: {id: 'con-eli-04', kind: 'diet', diet: 'vegetarian', effective_from: '2026-11-16', note: 'Going vegetarian from the 16th'}, by: ELI}],
-  ['ev-pw-011', '2026-11-05T19:00:00-05:00', 'recipe.added', recipeEvent('rec-gochujang-chicken', EVAN)],
+  ['ev-pw-011', '2026-11-05T19:00:00-05:00', 'recipe.added', recipeEvent('rec-hawaiian-huli-huli-chicken', EVAN)],
   ['ev-pw-012', '2026-11-07T21:00:00-05:00', 'shopping.changed', {action: 'tick', line_id: 'TICKED_BY_ELI', by: ELI}],
-  ['ev-pw-013', '2026-11-07T21:30:00-05:00', 'plan.changed', {id: '2026-11-13:dinner', action: 'set', dishes: [{recipe_id: 'rec-gochujang-chicken'}], attendees: FAMILY, by: EVAN}],
+  ['ev-pw-013', '2026-11-07T21:30:00-05:00', 'plan.changed', {id: '2026-11-13:dinner', action: 'set', dishes: [{recipe_id: 'rec-hawaiian-huli-huli-chicken'}], attendees: FAMILY, by: EVAN}],
   ['ev-pw-014', '2026-11-07T22:00:00-05:00', 'guest.changed', {id: '2026-11-14:dinner', action: 'set', guest: MAYA}]
 ];
-const CURRY_LINES = content(D.MINIMAL_RECIPES.find(x => x.id === 'rec-green-curry')).lines;
+// The household's own variants of real recipes (swaps a family makes on these dishes) and its own keyword tags on one.
 const ACTIONS = [
   ['2026-10-12T09:00:00-04:00', 'members.constraint.remove', {id: EVAN, constraint_id: 'con-evan-04', note: 'Likes them now'}],
-  ['2026-10-15T18:00:00-04:00', 'recipes.variant.create', {id: 'rec-green-curry', swaps: [{ingredient_id: 'ing-fish-sauce', rule_id: 'rule-fish-sauce-tamari'}], title: 'Green curry with tamari'}],
-  ['2026-10-20T19:00:00-04:00', 'recipes.update', {id: 'rec-green-curry', patch: {lines: CURRY_LINES.map(l => l.ingredient_id === 'ing-sweet-potato' ? {...l, quantity: 300} : l)}}],
-  ['2026-10-21T20:00:00-04:00', 'recipes.update', {id: 'rec-bacon-leek-pasta', patch: {archived: true}}],
+  ['2026-10-15T18:00:00-04:00', 'recipes.variant.create', {id: 'rec-curried-squash-stew', title: 'Mild curried squash stew',
+    swaps: [{ingredient_id: 'ing-curry-powder', to_ingredient_id: 'ing-cumin', ratio: 0.5}]}],
+  ['2026-10-20T19:00:00-04:00', 'recipes.update', {id: 'rec-curried-squash-stew', patch: {tags: ['batch', 'freezes well']}}],
+  ['2026-10-21T20:00:00-04:00', 'recipes.update', {id: 'rec-heavenly-chicken-angel-hair-pasta', patch: {archived: true}}],
   ['2026-10-22T20:00:00-04:00', 'recipes.variant.create', {id: 'rec-banana-bread', swaps: [{ingredient_id: 'ing-flour-ap', rule_id: 'rule-flour-gf'}], title: 'Gluten-free banana bread'}],
-  ['2026-10-28T19:30:00-04:00', 'recipes.variant.create', {id: 'rec-green-curry', title: 'Nut-free green curry',
-    swaps: [{ingredient_id: 'ing-green-curry-paste', rule_id: 'rule-paste-nut-free'}, {ingredient_id: 'ing-cashews', rule_id: 'rule-cashews-sunflower'}]}],
-  ['2026-10-29T20:00:00-04:00', 'recipes.variant.create', {id: 'rec-mac-cheese', title: 'Mac and cheese with oat drink',
-    swaps: [{ingredient_id: 'ing-milk', rule_id: 'rule-milk-oat'}, {ingredient_id: 'ing-butter', rule_id: 'rule-butter-plant'}]}],
-  ['2026-11-02T19:00:00-05:00', 'recipes.variant.create', {id: 'rec-spaghetti-bolognese', title: 'Turkey bolognese', swaps: [{ingredient_id: 'ing-beef-mince', rule_id: 'rule-beef-turkey'}]}],
-  ['2026-11-03T20:00:00-05:00', 'recipes.variant.create', {id: 'rec-chili-con-carne', title: 'Lentil chili',
-    swaps: [{ingredient_id: 'ing-beef-mince', rule_id: 'rule-beef-lentils'}, {ingredient_id: 'ing-sour-cream', to_ingredient_id: 'ing-greek-yogurt', ratio: 1}]}],
+  ['2026-10-28T19:30:00-04:00', 'recipes.variant.create', {id: 'rec-curried-squash-stew', title: 'Curried squash stew with chickpeas',
+    swaps: [{ingredient_id: 'ing-low-sodium-white-beans-or-chickpeas', to_ingredient_id: 'ing-chickpeas-canned', ratio: 1}]}],
+  ['2026-10-29T20:00:00-04:00', 'recipes.variant.create', {id: 'rec-classic-macaroni-and-cheese', title: 'Mac and cheese with oat drink',
+    swaps: [{ingredient_id: 'ing-fat-free-evaporated-milk', to_ingredient_id: 'ing-oat-milk', ratio: 1}]}],
+  ['2026-11-02T19:00:00-05:00', 'recipes.variant.create', {id: 'rec-pasta-bolognese', title: 'Turkey bolognese',
+    swaps: [{ingredient_id: 'ing-lean-ground-beef', rule_id: 'rule-ground-beef-turkey'}]}],
+  ['2026-11-03T20:00:00-05:00', 'recipes.variant.create', {id: 'rec-quick-chili', title: 'Quick chili with lentils',
+    swaps: [{ingredient_id: 'ing-lean-ground-beef', rule_id: 'rule-ground-beef-lentils'}]}],
   ['2026-11-07T18:00:00-05:00', 'shopping.generate', {start: '2026-11-09', end: '2026-11-15'}],
   ['2026-11-07T18:05:00-05:00', 'shopping.item.set', {text: 'Birthday candles', quantity: 1, unit: 'each'}],
   ['2026-11-07T18:06:00-05:00', 'shopping.item.set', {ingredient_id: 'ing-lemon', quantity: 2, unit: 'each'}],
-  ['2026-11-07T18:07:00-05:00', 'shopping.item.set', {line: 'ing-cilantro', excluded: true, reason: 'Using parsley from the garden instead'}],
+  ['2026-11-07T18:07:00-05:00', 'shopping.item.set', {line: 'ing-basil', excluded: true, reason: 'Basil from the windowsill'}],
+  ['2026-11-07T18:07:30-05:00', 'shopping.item.set', {line: 'ing-water', excluded: true, reason: 'From the tap'}],
   ['2026-11-07T18:08:00-05:00', 'shopping.item.set', {line: 'ing-salmon', ticked: true}]
 ];
 
@@ -302,7 +331,7 @@ function reference() {
   const steps = [];
   for (const m of MENU) {
     const id = m.date + ':' + m.meal, dish = typeof m.dish === 'string' ? {recipe_id: m.dish, ...(m.servings ? {servings: m.servings} : {})} : m.dish;
-    const args = {id, dishes: [dish], attendees: m.attendees || FAMILY, ...(m.guests ? {guests: m.guests} : {})};
+    const args = {id, dishes: [dish], attendees: m.attendees || FAMILY, ...(m.guests ? {guests: m.guests} : {}), ...(m.note ? {note: m.note} : {})};
     steps.push({at: ts(addDays(monday(m.date), -2), '17:00'), order: id, tool: 'plan.slot.set', args});
     const when = ts(m.date, MEAL_TIME[m.meal]);
     if (m.outcome === 'cleared') steps.push({at: ts(addDays(m.date, -1), '19:00'), order: id, tool: 'plan.slot.set', args: {id, dishes: []}});
@@ -334,7 +363,7 @@ function reference() {
     try {
       if (step.event) {
         const e = structuredClone(step.event);
-        if (e.payload.line_id === 'TICKED_BY_ELI') e.payload.line_id = lineOf('ing-beef-mince');
+        if (e.payload.line_id === 'TICKED_BY_ELI') e.payload.line_id = lineOf('ing-lean-ground-beef');
         data = plugin.applyEvent(ctx(e.at, 'infra'), work, e);
       } else {
         const args = {...structuredClone(step.args), request_id: 'hist-' + String(++seq).padStart(3, '0'), expected_version: {epoch: 1, revision: seq}};

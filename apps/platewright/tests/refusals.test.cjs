@@ -13,23 +13,23 @@ const {fixture} = require('./harness.cjs');
 const {unreadable} = require('../scripts/check-fixtures.cjs');
 const P = 'platewright.';
 
-const curry = require('../fixtures/reference.json').recipes.find(r => r.id === 'rec-green-curry');
+const curry = require('../fixtures/reference.json').recipes.find(r => r.id === 'rec-curried-squash-stew');
 const CASES = [
   // Meal plan
-  ['plan.slot.set', {id: '2026-11-05:dinner', dishes: [{recipe_id: 'rec-dal'}]}, 'past_slot'],
+  ['plan.slot.set', {id: '2026-11-05:dinner', dishes: [{recipe_id: 'rec-masoor-dal-red-lentils-onion'}]}, 'past_slot'],
   ['plan.slot.set', {id: '2026-11-08:breakfast', dishes: []}, 'invalid_state'],
   ['plan.slot.set', {id: '2026-11-20:dinner', dishes: []}, 'not_found'],
   ['plan.slot.set', {id: '2026-11-14:lunch', dishes: [{leftovers_of: '2026-11-14:dinner', portions: 2}]}, 'leftover_unavailable'],
   ['plan.slot.set', {id: '2026-11-16:lunch', dishes: [{leftovers_of: '2026-11-09:breakfast', portions: 2}]}, 'leftover_unavailable'],
-  ['plan.slot.set', {id: '2026-11-11:lunch', dishes: [{leftovers_of: '2026-11-09:dinner', recipe_id: 'rec-dal', portions: 1}]}, 'leftover_unavailable'],
-  ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{recipe_id: 'rec-dal'}], guests: [{guest_id: 'guest-sam', name: 'Sam'}, {guest_id: 'guest-sam', name: 'Sam'}]}, 'invalid_arguments', 'guest-sam'],
-  ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{recipe_id: 'rec-dal'}], guests: [{guest_id: 'person-eli', name: 'Eli'}]}, 'invalid_arguments', 'person-eli'],
-  ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{recipe_id: 'rec-dal'}], attendees: ['person-eli', 'person-eli']}, 'invalid_arguments'],
-  ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{recipe_id: 'rec-dal', servings: 0}]}, 'invalid_servings'],
+  ['plan.slot.set', {id: '2026-11-11:lunch', dishes: [{leftovers_of: '2026-11-09:dinner', recipe_id: 'rec-masoor-dal-red-lentils-onion', portions: 1}]}, 'leftover_unavailable'],
+  ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{recipe_id: 'rec-masoor-dal-red-lentils-onion'}], guests: [{guest_id: 'guest-sam', name: 'Sam'}, {guest_id: 'guest-sam', name: 'Sam'}]}, 'invalid_arguments', 'guest-sam'],
+  ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{recipe_id: 'rec-masoor-dal-red-lentils-onion'}], guests: [{guest_id: 'person-eli', name: 'Eli'}]}, 'invalid_arguments', 'person-eli'],
+  ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{recipe_id: 'rec-masoor-dal-red-lentils-onion'}], attendees: ['person-eli', 'person-eli']}, 'invalid_arguments'],
+  ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{recipe_id: 'rec-masoor-dal-red-lentils-onion', servings: 0}]}, 'invalid_servings'],
   ['plan.slot.mark', {id: '2026-11-14:dinner', status: 'cooked'}, 'not_yet'],
   ['plan.slot.mark', {id: '2026-11-07:dinner', status: 'skipped'}, 'invalid_state'],
   ['plan.slot.mark', {id: '2026-11-20:dinner', status: 'skipped'}, 'not_found'],
-  ['plan.slot.mark', {id: '2026-11-08:dinner', status: 'cooked', portions: [{recipe_id: 'rec-dal', made: 2}]}, 'invalid_arguments'],
+  ['plan.slot.mark', {id: '2026-11-08:dinner', status: 'cooked', portions: [{recipe_id: 'rec-masoor-dal-red-lentils-onion', made: 2}]}, 'invalid_arguments'],
   ['plan.slot.mark', {id: '2026-11-08:dinner', status: 'cooked', portions: [{recipe_id: 'rec-chicken-noodle-soup', made: 2, eaten: 3}]}, 'invalid_quantity'],
   ['plan.get', {start: '2026-11-20', end: '2026-11-10'}, 'invalid_window'],
   ['plan.get', {start: '2026-11-01', end: '2026-12-31'}, 'invalid_window'],
@@ -42,36 +42,36 @@ const CASES = [
   ['members.constraint.remove', {id: 'person-eli', constraint_id: 'con-eli-02'}, 'invalid_state'],
   ['members.constraint.remove', {id: 'person-ada', constraint_id: 'con-ada-02'}, 'invalid_state'],
   // Recipes
-  ['recipes.update', {id: 'rec-focaccia', patch: {servings: 4}}, 'invalid_state'],
-  ['recipes.update', {id: 'rec-green-curry-with-tamari', patch: {servings: 4}}, 'invalid_state'],
-  ['recipes.update', {id: 'rec-green-curry', patch: {servings: curry.servings}}, 'invalid_arguments'],
-  ['recipes.update', {id: 'rec-green-curry', patch: {active_minutes: 500, total_minutes: 30}}, 'invalid_arguments'],
-  ['recipes.update', {id: 'rec-green-curry', patch: {lines: [{ingredient_id: 'ing-egg', quantity: 2, unit: 'ml'}]}}, 'invalid_quantity'],
-  ['recipes.update', {id: 'rec-green-curry', patch: {lines: [{ingredient_id: 'ing-egg', quantity: 0, unit: 'each'}]}}, 'invalid_quantity'],
-  ['recipes.variant.create', {id: 'rec-green-curry-with-tamari', swaps: [{ingredient_id: 'ing-tamari', to_ingredient_id: 'ing-soy-sauce'}]}, 'invalid_state'],
-  ['recipes.variant.create', {id: 'rec-focaccia', swaps: [{ingredient_id: 'ing-flour-ap', rule_id: 'rule-flour-gf'}]}, 'invalid_state'],
-  ['recipes.variant.create', {id: 'rec-mac-cheese', swaps: [{ingredient_id: 'ing-flour-ap', rule_id: 'rule-flour-gf'}]}, 'rule_not_applicable'],
-  ['recipes.variant.create', {id: 'rec-mac-cheese', swaps: [{ingredient_id: 'ing-flour-ap', rule_id: 'rule-butter-plant'}]}, 'unknown_rule'],
-  ['recipes.variant.create', {id: 'rec-mac-cheese', swaps: [{ingredient_id: 'ing-egg', to_ingredient_id: 'ing-tofu-firm'}]}, 'not_in_recipe'],
-  ['recipes.variant.create', {id: 'rec-mac-cheese', swaps: [{ingredient_id: 'ing-milk', to_ingredient_id: 'ing-milk'}]}, 'invalid_arguments'],
-  ['recipes.variant.create', {id: 'rec-mac-cheese', swaps: [{ingredient_id: 'ing-milk', to_ingredient_id: 'ing-egg'}]}, 'invalid_quantity'],
-  ['recipes.get', {id: 'rec-green-curry', revision: 9}, 'not_found'],
-  ['recipes.get', {id: 'rec-green-curry', units: {'ing-tofu-firm': 'g'}}, 'not_in_recipe'],
+  ['recipes.update', {id: 'rec-oatmeal-bread', patch: {servings: 4}}, 'invalid_state'],
+  ['recipes.update', {id: 'rec-mild-curried-squash-stew', patch: {servings: 4}}, 'invalid_state'],
+  ['recipes.update', {id: 'rec-curried-squash-stew', patch: {servings: curry.servings}}, 'invalid_arguments'],
+  ['recipes.update', {id: 'rec-curried-squash-stew', patch: {active_minutes: 500, total_minutes: 30}}, 'invalid_arguments'],
+  ['recipes.update', {id: 'rec-curried-squash-stew', patch: {lines: [{ingredient_id: 'ing-egg', quantity: 2, unit: 'ml'}]}}, 'invalid_quantity'],
+  ['recipes.update', {id: 'rec-curried-squash-stew', patch: {lines: [{ingredient_id: 'ing-egg', quantity: 0, unit: 'each'}]}}, 'invalid_quantity'],
+  ['recipes.variant.create', {id: 'rec-mild-curried-squash-stew', swaps: [{ingredient_id: 'ing-tamari', to_ingredient_id: 'ing-soy-sauce'}]}, 'invalid_state'],
+  ['recipes.variant.create', {id: 'rec-oatmeal-bread', swaps: [{ingredient_id: 'ing-flour-ap', rule_id: 'rule-flour-gf'}]}, 'invalid_state'],
+  ['recipes.variant.create', {id: 'rec-slow-cooker-beef-stew', swaps: [{ingredient_id: 'ing-flour-ap', rule_id: 'rule-flour-gf'}]}, 'rule_not_applicable'],
+  ['recipes.variant.create', {id: 'rec-classic-macaroni-and-cheese', swaps: [{ingredient_id: 'ing-egg', rule_id: 'rule-butter-plant'}]}, 'unknown_rule'],
+  ['recipes.variant.create', {id: 'rec-classic-macaroni-and-cheese', swaps: [{ingredient_id: 'ing-tofu-firm', to_ingredient_id: 'ing-egg'}]}, 'not_in_recipe'],
+  ['recipes.variant.create', {id: 'rec-classic-macaroni-and-cheese', swaps: [{ingredient_id: 'ing-fat-free-evaporated-milk', to_ingredient_id: 'ing-fat-free-evaporated-milk'}]}, 'invalid_arguments'],
+  ['recipes.variant.create', {id: 'rec-classic-macaroni-and-cheese', swaps: [{ingredient_id: 'ing-fat-free-evaporated-milk', to_ingredient_id: 'ing-egg'}]}, 'invalid_quantity'],
+  ['recipes.get', {id: 'rec-curried-squash-stew', revision: 9}, 'not_found'],
+  ['recipes.get', {id: 'rec-curried-squash-stew', units: {'ing-tofu-firm': 'g'}}, 'not_in_recipe'],
   // Pantry and shopping
   ['pantry.set', {id: 'ing-egg', quantity: -1, unit: 'each'}, 'invalid_quantity'],
   ['pantry.set', {id: 'ing-egg', quantity: 2, unit: 'ml'}, 'invalid_quantity'],
   ['shopping.generate', {start: '2026-11-20', end: '2026-11-10'}, 'invalid_window'],
   ['shopping.generate', {start: '2026-11-09', end: '2026-12-31'}, 'invalid_window'],
-  ['shopping.item.set', {line: 'ing-cilantro', ticked: true}, 'invalid_state'],
+  ['shopping.item.set', {line: 'ing-basil', ticked: true}, 'invalid_state'],
   ['shopping.item.set', {line: 'ing-salmon', ticked: true}, 'invalid_state'],
   ['shopping.item.set', {line: 'ing-salmon', excluded: true, reason: 'x'}, 'invalid_state'],
-  ['shopping.item.set', {line: 'ing-lime', excluded: false}, 'invalid_state'],
-  ['shopping.item.set', {line: 'ing-lime', excluded: true}, 'invalid_arguments'],
-  ['shopping.item.set', {line: 'ing-lime', quantity: 3}, 'derived_line'],
+  ['shopping.item.set', {line: 'ing-celery', excluded: false}, 'invalid_state'],
+  ['shopping.item.set', {line: 'ing-celery', excluded: true}, 'invalid_arguments'],
+  ['shopping.item.set', {line: 'ing-celery', quantity: 3}, 'derived_line'],
   ['shopping.item.set', {line: 'manual:Birthday candles', excluded: true, reason: 'x'}, 'invalid_state'],
   ['shopping.item.set', {line: 'manual:ing-lemon', ticked: false}, 'invalid_state'],
-  ['shopping.item.set', {line: 'manual:ing-lemon', quantity: 2, unit: 'ml'}, 'invalid_quantity'],
-  ['shopping.item.remove', {line: 'ing-lime'}, 'derived_line'],
+  ['shopping.item.set', {line: 'manual:ing-lemon', quantity: -2, unit: 'each'}, 'invalid_quantity'],
+  ['shopping.item.remove', {line: 'ing-celery'}, 'derived_line'],
   ['shopping.item.remove', {line: 'removed'}, 'not_found']
 ];
 
@@ -106,7 +106,7 @@ test('refusals a person can meet return their code and name things in words', ()
 // guests who share it, not a guest as if listed twice.
 test('two guests with one guest ID are refused with the ID and both names', () => {
   const f = fixture({seed: require('../fixtures/reference.json'), logging: false});
-  const args = {id: '2026-11-09:lunch', dishes: [{recipe_id: 'rec-dal'}], guests: [{guest_id: 'g1', name: 'A'}, {guest_id: 'g1', name: 'B'}]};
+  const args = {id: '2026-11-09:lunch', dishes: [{recipe_id: 'rec-masoor-dal-red-lentils-onion'}], guests: [{guest_id: 'g1', name: 'A'}, {guest_id: 'g1', name: 'B'}]};
   assert.equal(f.refuse(P + 'plan.slot.set', args), 'invalid_arguments');
   assert.equal(f.message(P + 'plan.slot.set', args), 'Two guests, A and B, have the same guest ID g1; give each guest an ID of their own.');
   // Two different guests who happen to share a name are fine with IDs of their own.

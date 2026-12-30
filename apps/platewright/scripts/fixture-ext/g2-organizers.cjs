@@ -52,4 +52,29 @@ function build(data, small) {
   if (!small) data.cookbooks.push(book('cb-0002', 'Wok meals', 2, {tag_ids: ['q'], tool_ids: ['W']}));
 }
 
-module.exports = {minimal: data => build(data, true), referenceBase: data => build(data, false), steps: () => []};
+// The reference household: organizers taken from the sources (scripts/real-data/recipes.json). Categories are
+// the sources' courses (MyPlate "Course", NHLBI "Recipe Type"); tags their cuisine, dietary preference, main
+// ingredient and food group labels; kitchen tools MyPlate's "Cooking Equipment" (NHLBI's read from the steps).
+// Which tools the household owns (on_hand) and its two cookbooks are its own (synthetic).
+const ON_HAND = {Oven: true, Stovetop: true, Microwave: true, 'Blender/Food Processor': true, 'Slow cooker': true, 'Serving glasses': true};
+function reference(data) {
+  const created_at = '2025-01-01T10:15:00Z';
+  const real = new Map(require('../fixture-data.cjs').REAL_RECIPES.map(r => [r.id, r]));
+  function records(field, prefix, key, tools) {
+    const names = [...new Set(data.recipes.flatMap(r => (real.get(r.id) || {})[field] || []))].sort();
+    const ids = new Map(names.map(n => [n, prefix + slug(n)]));
+    for (const r of data.recipes) {
+      const src = real.get(r.id);
+      if (src && src[field].length) r[key] = src[field].map(n => ids.get(n));
+    }
+    return names.map(name => ({id: ids.get(name), name, slug: slug(name), created_at, ...(tools ? {on_hand: !!ON_HAND[name]} : {})}));
+  }
+  data.categories = records('categories', 'cat-', 'category_ids');
+  data.tags = records('tags', 'tag-', 'tag_ids');
+  data.kitchen_tools = records('tools', 'tool-', 'tool_ids', true);
+  const book = (id, name, position, filter) => ({id, name, description: null, position, filter, created_at, updated_at: created_at});
+  data.cookbooks = [book('cb-0001', 'Weeknight', 1, {category_ids: ['cat-main-dishes'], tool_ids: ['tool-stovetop']}),
+    book('cb-0002', 'Vegetarian', 2, {tag_ids: ['tag-vegetarian']})];
+}
+
+module.exports = {minimal: data => build(data, true), referenceBase: reference, steps: () => []};

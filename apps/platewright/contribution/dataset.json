@@ -1,17 +1,72 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "platewright-reference",
-  "version": "1.0.0",
-  "description": "Synthetic records of one fictional household (the Arden-Okafor household: Nora, Evan, Eli and Ada) for reproducible acceptance; not a benchmark task. fixtures/reference.json is the package seed, loaded at 2026-11-08 08:00 (America/New_York), with history from 2025-01-01: 213 ingredients, 48 substitution rules, 60 recipes written for this package plus 6 variants, 4 members with 23 dated constraints, 880 plan slots (809 generated from January 2025 to 11 October 2026 and 71 hand-written over the five weeks from 12 October 2026), 40 pantry items with 256 history rows, a shopping list and 74 notifications (60 from generated history, 14 hand-written). fixtures/minimal.json is the smaller household the business tests start from. Both are produced by scripts/build-fixtures.cjs (the earlier history by scripts/history.cjs with a fixed seed) and checked by scripts/check-fixtures.cjs. Workflow shapes (scaling and converting, a meal planner, a pantry, a list built from planned meals) follow the approved plan; the web page mirrors the layout of Mealie (https://demo.mealie.io), and no data, text or picture was taken from it; the nine allergen names follow the FDA's list of major food allergens (https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies). No data, recipe text, photos, branding or icons were taken from them. Scope revised on review (2026-12-30), at the reviewer's request for the functions Mealie has: the seeds also hold categories, tags and kitchen tools linked to recipes, cookbooks (saved searches), ratings and favourites, comments, an \"I made this\" entry, meal plan rules on organizers (minimal), store-section labels and manual shopping lists (minimal); these added records are synthetic and hand-written for this package. Left out: recipe import from a web address, stores and prices (Mealie has neither), reading uploaded picture bytes back (needs a platform registration); the asset catalog stays empty in both seeds.",
+  "version": "1.1.0",
+  "description": "One fictional household (the Arden-Okafor household: Nora, Evan, Eli and Ada) cooking from real published recipes, for reproducible acceptance; not a benchmark task. fixtures/reference.json is the package seed, loaded at 2026-11-08 08:00 (America/New_York), with history from 2025-01-01. Public records are real: 117 recipes as published by the U.S. National Heart, Lung, and Blood Institute (54, public domain, collected live on 2026-12-30) and USDA MyPlate Kitchen (63, reuse with attribution; myplate.gov did not resolve on 2026-12-30, so the pages were taken from the Internet Archive's unmodified captures of November 2024 to October 2025, each record keeping its original address), each with its title, servings, published ingredient lines (kept as each line's note), steps, description, yield and source address; their categories, tags and kitchen tools from the sources' own course, cuisine, dietary, main-ingredient, food-group and cooking-equipment labels; and an ingredient table of 450 rows whose values per 100 g come from USDA FoodData Central (CC0; 411 matched, 72 of them to the nearest FDC food with a note; 39 with no honest match carry no nutrition values, so a recipe using one shows its nutrition as unknown). Eight recipes show a Wikimedia Commons photograph under its own licence (contribution/pictures.json); every other recipe shows the page's fork-and-knife drawing. Private records are synthetic: the household, its members and their 23 dated needs, six variants the household made of real recipes, its ratings, favourites, comments, cookbooks and which kitchen tools it owns, 864 plan slots (793 generated from January 2025 to 11 October 2026 and 71 hand-written over the five weeks from 12 October 2026), 40 pantry items with 264 history rows, a shopping list and 71 notifications (57 from generated history, 14 hand-written). fixtures/minimal.json is the smaller test household the business tests start from; its nine recipes, ingredient table and illustrative nutrition values were written for the tests and are not real. Both are produced by scripts/build-fixtures.cjs (the earlier history by scripts/history.cjs with a fixed seed, the real tables by scripts/import-real-data.py) and checked by scripts/check-fixtures.cjs. The record-by-record labels (real, mixed, synthetic) and the real share by kind and month are in evidence/data/ (env-real-data format). The web page mirrors the layout of Mealie (https://demo.mealie.io); no data, text or picture was taken from it. The nine allergen names follow the FDA's list of major food allergens (https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies). Scope revised on review (2026-12-30): real recipes, nutrition values and pictures in place of the written ones; the functions Mealie has (categories, tags and kitchen tools, cookbooks, ratings and favourites, comments, an \"I made this\" entry, meal plan rules on organizers and store-section labels and manual shopping lists in the minimal seed). Left out: recipe import from a web address (the App cannot reach outside sites), stores and prices (Mealie has neither), reading uploaded picture bytes back (needs a platform registration), and the MyPlate page photographs (MyPlate says its recipe images may not be from the original source, so their own licence is not established); the asset catalog stays empty in both seeds.",
   "record_source_ids": [
+    "nhlbi-healthy-eating-recipes",
+    "myplate-kitchen-wayback",
+    "usda-fdc",
     "authored",
     "generated-history"
   ],
   "sources": [
     {
+      "source_id": "nhlbi-healthy-eating-recipes",
+      "kind": "collected",
+      "description": "The 54 recipes listed on NHLBI's healthy eating recipes pages (all of them), fetched live from the public pages (robots.txt allows them; one request every 1.5 s; client recipe-fixture-builder/1.0). NHLBI: website content is in the public domain unless noted otherwise; no recipe page notes otherwise. Kept as published: title, description (the lead line), yield, ingredient lines, steps, prep and cook time, the site's Recipe Type, Main Ingredient, Dietary Preference and Cultural Cuisine labels. Source line: Source: National Heart, Lung, and Blood Institute; National Institutes of Health; U.S. Department of Health and Human Services. The pages carry no photograph of the dish. Raw pages stay on the collector's machine; their SHA-256 is in evidence/data/labels.json.",
+      "uri": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes",
+      "license": "Public domain (U.S. Government work; NHLBI: public domain unless noted otherwise)",
+      "usage": "permitted",
+      "collection": {
+        "method": "public web pages fetched live (robots.txt respected), parsed by the collection tools",
+        "collected_at": "2026-12-30T08:53:09Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "myplate-kitchen-wayback",
+      "kind": "collected",
+      "description": "63 USDA MyPlate Kitchen recipes chosen for the dishes the household's plans name and to spread the courses (8 from MyPlate partners, credited). myplate.gov and its image host did not resolve on 2026-12-30, so each page was taken from the Internet Archive's unmodified capture (web.archive.org/web/<time>id_/<original address>; 58 of 63 from November 2024, the rest December 2024 to October 2025); each record keeps the original address as its original URL and the capture address and time in evidence/data/labels.json (\"archived copy\"). MyPlate About Us: direct use of recipes requires proper attribution and is no endorsement by USDA; recommended citation: U.S. Department of Agriculture. MyPlate Kitchen Website. <recipe title>. Recipe source (if listed). Available at MyPlate.gov/MyPlateKitchen. Access date: December 30, 2026. Kept as published: title, description, yield, ingredient lines, steps, times where given (16 pages), the page's Course, Cuisine, Food Groups and Cooking Equipment labels. The page photographs are not shipped (their own licence is not established).",
+      "uri": "https://www.myplate.gov/myplate-kitchen/recipes",
+      "license": "U.S. Government work; MyPlate Kitchen reuse with attribution (recommended citation above)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Internet Archive captures of the public pages (the site was offline), parsed by the collection tools",
+        "collected_at": "2026-12-30T08:57:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "usda-fdc",
+      "kind": "collected",
+      "description": "USDA FoodData Central bulk downloads (Foundation Foods, October 2026 release, JSON; SR Legacy, April 2018, JSON), no API key. Each ingredient line of the real recipes was matched by reading candidate FDC descriptions (same food, same state as used); per-100 g energy (kcal), protein, carbohydrate, fat and sodium are copied unrounded with the FDC ID, description, data type and dataset date (scripts/real-data/ingredients.json). 339 exact matches, 72 nearest-food matches with a note, 39 with no honest match (no values). Household measures (cup, tbsp, piece) of the matched food or of the same food's SR Legacy record give the densities and piece weights; nine conversions are estimates with their reason. Allergens are derived by rule R1 from what each matched food is (FDC publishes none).",
+      "uri": "https://fdc.nal.usda.gov/download-datasets",
+      "license": "CC0 1.0 (FoodData Central data are in the public domain)",
+      "usage": "permitted",
+      "collection": {
+        "method": "bulk download of the public datasets",
+        "collected_at": "2026-12-30T08:52:43Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons-photos",
+      "kind": "reused",
+      "description": "Eight photographs from Wikimedia Commons, each of the same dish as its recipe and under a licence that allows reuse (5 CC BY 2.0, 1 CC BY 3.0, 1 CC BY 4.0, 1 CC0), with author, licence and file page per picture in contribution/pictures.json; centre-cropped to a square, resized (360 px; 800 px where the original is large enough, never enlarged) and re-encoded without metadata. Page assets keyed by recipe ID (gui/public/pictures/), not records: no tool returns them and no seed holds them, so expected_counts.assets stays 0.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC BY 2.0, CC BY 3.0, CC BY 4.0 or CC0 1.0, per picture (contribution/pictures.json)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons API search and file download, looked at beside each recipe",
+        "collected_at": "2026-12-30T10:04:34Z"
+      },
+      "generation": null
+    },
+    {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Hand-authored synthetic records; no external collection. Recipes, steps and the ingredient table were written for this package, and so were the five weeks from 12 October 2026. Nutrition values per 100 g are rounded, illustrative figures, not measurements.",
+      "description": "Hand-authored synthetic records of the fictional household; no external collection. The household, its members and their dated needs, the five weeks from 12 October 2026 (each planned dish the real recipe that replaced the shipped one; notes on the plan where a member eats the dish differently), six variants the household made of real recipes, the household's keyword tags on one recipe, its ratings, favourites, comments and \"I made this\" entry, which kitchen tools it owns, its two cookbooks, the 55 substitution rules, and the ingredient rows' shelves, aliases and buying units. The minimal test household (fixtures/minimal.json) and its nine recipes, ingredient table and illustrative nutrition values were written for the business tests.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -19,7 +74,7 @@
       "generation": {
         "method": "manual",
         "tool": "Platewright fixture authoring (scripts/build-fixtures.cjs)",
-        "tool_version": "1.0.0",
+        "tool_version": "1.1.0",
         "seed": null,
         "parameters": {}
       }
@@ -27,7 +82,7 @@
     {
       "source_id": "generated-history",
       "kind": "synthetic",
-      "description": "The household's history from 2025-01-01 to 2026-10-11 (weekly menus, cooking, leftovers, guests, other members' plan changes, five earlier constraints, pantry stocking, shops and cooking deductions, and the notifications and activity rows of those events), generated deterministically over the authored recipes and profiles and replayed through the App's own hooks. Every dish passes the App's suitability check for everyone at the table on its date. Times of day vary by record (meals are marked within a window around each mealtime, earlier on weekdays; shops, plan changes and guests at their own times, to the second), drawn from a second generator keyed by the record so the menus do not depend on them; about one meal in eight carries a short note tied to its dish, a guest, a batch for lunches or who is away.",
+      "description": "The household's history from 2025-01-01 to 2026-10-11 (weekly menus, cooking, leftovers, guests, other members' plan changes, five earlier constraints, pantry stocking, shops and cooking deductions, and the notifications and activity rows of those events), generated deterministically over the real recipes and the household's profiles and replayed through the App's own hooks. The menus pick from the real recipes by the role their source's course gives them (main dishes for dinner, soups and stews for dinner or lunch, breakfasts, desserts and breads for the Sunday bake), and every dish passes the App's suitability check for everyone at the table on its date. Times of day vary by record (meals are marked within a window around each mealtime, earlier on weekdays; shops, plan changes and guests at their own times, to the second), drawn from a second generator keyed by the record so the menus do not depend on them; about one meal in nine carries a short note tied to its dish, a guest, a batch for lunches or who is away.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -41,27 +96,6 @@
           "from": "2025-01-01",
           "to": "2026-10-11",
           "prng": "mulberry32"
-        }
-      }
-    },
-    {
-      "source_id": "recipe-pictures",
-      "kind": "synthetic",
-      "description": "The 60 recipe pictures of the web page (gui/public/pictures/<recipe-id>.jpg, served by the Web Host as page files from the App's declared static root gui/public/, which holds only these and the page illustrations). They are page assets keyed by recipe ID, not records of this dataset: no tool returns them and no seed holds them, so expected_counts.assets stays 0. Synthetic images produced with image generation models from a prompt derived from each recipe's fields (its title and first five non-optional ingredients, template in parameters.prompt_template); no real photograph, no real person, no text or brand. Each image was checked by eye against its recipe (dish, main ingredients, no text, watermark, person or logo), then centre-cropped to a square, resized to 360 x 360 px and re-encoded as JPEG (18,893 to 21,938 bytes; 1,166,974 bytes together). For 53 recipes the generated image (1254 x 1254 px) was also resized down to 800 x 800 px for the recipe page (gui/public/pictures/hero/<recipe-id>.jpg; 63,591 to 123,301 bytes; 5,069,493 bytes together); never enlarged. Variants have no picture of their own and show the page's no-picture drawing.",
-      "uri": null,
-      "license": "MIT",
-      "usage": "permitted",
-      "collection": null,
-      "generation": {
-        "method": "image_generation_model",
-        "tool": "image generation model",
-        "tool_version": "as available on 2026-11-30",
-        "seed": null,
-        "parameters": {
-          "prompt_template": "An overhead food photograph of a home-cooked dish, \"{title}\", made with {the recipe's first five non-optional ingredients, lower case}; the dish fills most of the frame on a plain off-white ceramic plate or bowl suited to it, on a light oak table, soft natural window daylight from the left, shallow depth of field, realistic colours, nothing else on the table except at most a linen napkin. No text, letters or numbers, no watermark, no people, no hands, no logos, no brand packaging.",
-          "generated": "2026-11-30",
-          "images": 60,
-          "output": "square or 4:3 originals, centre-cropped and resized to 360 x 360 JPEG at authoring time"
         }
       }
     },
@@ -93,14 +127,16 @@
   ],
   "transformations": [
     "Timestamps carry explicit UTC offsets; household dates are resolved in America/New_York.",
-    "The plan history, the variants, the pantry rows, the shopping list and the events (60 generated, 14 hand-written) were produced by replaying them through the App's own hooks at authoring time; rows the account wrote then are marked seed.",
+    "Real recipes (scripts/import-real-data.py): each published ingredient line is kept as the line's note; its amount is read into an App unit (cup, tbsp, tsp, oz, lb, each; a can, jar, bag or package with its printed net weight; a dash as 1/8 tsp; a range as its first amount). A line published without an amount (cooking spray, salt to taste, 51 lines) becomes an optional line with a nominal 1/8 tsp, so it carries no nutrition and is not bought from the list. Lines naming equipment (skewers, serving glasses) become kitchen tools. Servings are the number the yield states; active minutes are the published prep time and total minutes prep plus cook time; no time is invented where a page gives none. Method tags and NHLBI's kitchen tools are derived from the steps by a stated rule. NHLBI's singular course names (Main Dish, Side Dish, Dessert) are joined with MyPlate's plural ones.",
+    "Ingredients: values per 100 g from the matched FDC food; a carbohydrate by difference below zero is 0; an ingredient the old fixture table had keeps its shelf, flags, tags and aliases, and an allergen rule R1 moved out of 'contains' stays as 'may contain'. Densities and piece weights from FDC household measures (the matched record, else the same food's SR Legacy record), else from the fixture table or an estimate, each with its source (scripts/real-data/ingredients.json, provenance).",
+    "The plan history, the variants, the pantry rows, the shopping list and the events (57 generated, 14 hand-written) were produced by replaying them through the App's own hooks at authoring time; rows the account wrote then are marked seed.",
     "Generated notifications take the ID series ntf-h0001 onward so the hand-written ones keep ntf-0001 to ntf-0014; activity rows are numbered in time order.",
-    "Of the 809 generated meals (before 12 October 2026), the 768 that were cooked or skipped exactly as planned do not keep the account's planning row: the row that records how the meal ended carries the same dishes, people and guests, so only the time of planning (the Saturday before its week) is not kept. The 41 meals that were cleared, changed by another member or joined by a guest keep their planning row, so their history shows what was planned before. Meals in the hand-written weeks keep every row.",
+    "Generated meals (before 12 October 2026) that were cooked or skipped exactly as planned do not keep the account's planning row: the row that records how the meal ended carries the same dishes, people and guests, so only the time of planning (the Saturday before its week) is not kept. Meals that were cleared, changed by another member or joined by a guest keep their planning row. Meals in the hand-written weeks keep every row.",
     "fixtures/reference.json and fixtures/minimal.json are written one record per line.",
-    "Generated regularities, measured by scripts/pattern-audit.cjs and held to its limits by npm test (generated period: 5.4% of timestamps with zero seconds, 775 cooked meals at 313 different times of day, 97 of 809 meals with a note). Regular by construction and kept: menus planned on the Saturday before each week; packed weekday lunches from the previous dinner's batch for Nora and Evan; a recipe joining the box every ten days through 2025; shops every 12 to 16 days in pack sizes; guests from a pool of five and notes from 32 short notes; no flag on any generated meal (each passes the check); the hand-written weeks from 12 October 2026 keep times on the minute."
+    "Generated regularities are measured by scripts/pattern-audit.cjs and held to its limits by npm test (evidence/README.md). Regular by construction and kept: menus planned on the Saturday before each week; packed weekday lunches from the previous dinner's batch for Nora and Evan; the first 24 recipes entered on 1 January 2025 and then one every five days; shops every 12 to 16 days in pack sizes; guests from a pool of five and notes from short notes; no flag on any generated meal (each passes the check); the hand-written weeks from 12 October 2026 keep times on the minute."
   ],
   "expected_counts": {
-    "records": 1361,
+    "records": 1649,
     "assets": 0
   },
   "quality_policy": {
@@ -111,6 +147,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks do not replace human review of the realism of recipes, substitution rules and nutrition values, and of the fictional status of the household. The suitability check and nutrition values are simplified and are not medical, allergy or dietary advice."
+    "notes": "Automated checks do not replace human review of the real recipes against their sources (evidence/data/examples), of the nutrition matches and conversions marked approximate or estimated, of the substitution rules, and of the fictional status of the household. The suitability check and nutrition values are simplified and are not medical, allergy or dietary advice."
   }
 }

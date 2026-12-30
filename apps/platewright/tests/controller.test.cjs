@@ -1,7 +1,7 @@
 'use strict';
 // The page controller the Host serves (gui/src/app.js) is generated from the hand-written source and
-// the names of the recipe pictures; it must match them, every recipe of the reference household has a
-// picture file, and the pictures are served from the App's declared static root.
+// the names of the recipe pictures; it must match them, the pictures are the picture ledger's licensed
+// photographs, and they are served from the App's declared static root.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
@@ -44,11 +44,17 @@ test('the pictures are files under the declared static root, served as /pictures
   for (const p of pictures()) assert.ok(fs.statSync(path.join(root, web.root, 'pictures', p.id + '.jpg')).isFile(), p.id);
 });
 
-test('every written recipe of the reference household has a picture, variants none, and the pictures stay small', () => {
+test('the pictures are the ledger\'s Commons photographs of reference recipes, variants none, and they stay small', () => {
   const pics = pictures(), ids = new Set(pics.map(p => p.id));
   const seed = require('../fixtures/reference.json');
-  const missing = seed.recipes.filter(r => !r.variant && !ids.has(r.id)).map(r => r.id);
-  assert.deepEqual(missing, [], 'recipes without a picture');
+  // Only a photograph whose own licence allows reuse ships (contribution/pictures.json: Wikimedia Commons, public
+  // domain, CC0 or CC BY, with author and licence); every other recipe shows the fork-and-knife drawing.
+  const ledger = require('../contribution/pictures.json').pictures;
+  assert.deepEqual([...ids].sort(), ledger.map(x => x.recipe_id).sort(), 'picture files and the picture ledger agree');
+  for (const x of ledger) {
+    assert.ok(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(x.file_page) && x.author && /^(CC0|CC BY \d\.\d|Public domain)$/.test(x.licence), x.recipe_id);
+    for (const f of x.files) assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, f.path))).digest('hex'), f.sha256, f.path);
+  }
   // A variant changes what is on the plate, so it never shows its base recipe's picture (it shows the drawing).
   assert.deepEqual(seed.recipes.filter(r => r.variant && ids.has(r.id)).map(r => r.id), [], 'variants with a picture file');
   const unused = pics.filter(p => !seed.recipes.some(r => r.id === p.id)).map(p => p.id);

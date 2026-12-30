@@ -738,37 +738,44 @@
                 "type": "boolean"
               },
               "nutrition_per_100g": {
-                "type": "object",
-                "properties": {
-                  "kcal": {
-                    "type": "number",
-                    "minimum": 0
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kcal": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "protein_g": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "carbs_g": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "fat_g": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "sodium_mg": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "kcal",
+                      "protein_g",
+                      "carbs_g",
+                      "fat_g",
+                      "sodium_mg"
+                    ],
+                    "additionalProperties": false
                   },
-                  "protein_g": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "carbs_g": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "fat_g": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "sodium_mg": {
-                    "type": "number",
-                    "minimum": 0
+                  {
+                    "type": "null"
                   }
-                },
-                "required": [
-                  "kcal",
-                  "protein_g",
-                  "carbs_g",
-                  "fat_g",
-                  "sodium_mg"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [

@@ -117,7 +117,7 @@ function sweep(T) {
 // may not reach a recipe line or a cooked meal: huge and tiny swap ratios and quantities, at the
 // largest servings, each followed by the reads that scale them. Each chain of calls is one row:
 // [kind, number, steps].
-const swap = ratio => ({id: 'rec-green-curry', swaps: [{ingredient_id: 'ing-fish-sauce', to_ingredient_id: 'ing-tamari', ratio}]});
+const swap = ratio => ({id: 'rec-curried-squash-stew', swaps: [{ingredient_id: 'ing-curry-powder', to_ingredient_id: 'ing-cumin', ratio}]});
 const line = quantity => ({title: 'Big pot', servings: 1, method_tags: ['simmer'], steps: ['Cook.'], tags: [],
   lines: [{ingredient_id: 'ing-butter', quantity, unit: 'lb'}]});
 const EXTREME_NUMBERS = [1e300, 1e200, 1e20, 1e7, 1e6, 100, 0.01, 1e-7, 1e-300];
@@ -133,7 +133,7 @@ function extremeChains(numbers = EXTREME_NUMBERS) {
     rows.push(['leftover portions', n, [['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{leftovers_of: '2026-11-08:dinner', portions: n}]}], ['plan.get', {start: '2026-11-16', end: '2026-11-16'}]]]);
     rows.push(['portions made', n, [['plan.slot.mark', {id: '2026-11-08:dinner', status: 'cooked', portions: [{recipe_id: 'rec-chicken-noodle-soup', made: n, eaten: Math.min(n, 1)}]}],
       ['plan.slot.set', {id: '2026-11-16:dinner', dishes: [{leftovers_of: '2026-11-08:dinner', portions: 2}]}], ['plan.get', {start: '2026-11-08', end: '2026-11-16'}]]]);
-    rows.push(['limit', n, [['members.constraint.set', {id: 'person-eli', constraint: {kind: 'limit', nutrient: 'kcal', max: n, note: 'x'}}], ['recipes.check', {id: 'rec-green-curry', members: ['person-eli']}]]]);
+    rows.push(['limit', n, [['members.constraint.set', {id: 'person-eli', constraint: {kind: 'limit', nutrient: 'kcal', max: n, note: 'x'}}], ['recipes.check', {id: 'rec-curried-squash-stew', members: ['person-eli']}]]]);
   }
   return rows;
 }

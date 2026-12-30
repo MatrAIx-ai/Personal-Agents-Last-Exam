@@ -39,7 +39,7 @@ defs.ingredient = obj({id: ID, name: str(120), aliases: arr(str(120), {maxItems:
   flags: arr(en(C.FLAGS), {uniqueItems: true}), tags: arr(str(40), {uniqueItems: true, maxItems: 20}),
   measures: arr(en(['mass', 'volume', 'count']), {minItems: 1, uniqueItems: true}),
   density_g_per_ml: nul({type: 'number', minimum: 0.01}), piece_g: nul({type: 'number', minimum: 0.01}),
-  buy_unit: UNIT, whole_pieces: BOOL, nutrition_per_100g: ref('nutrition')});
+  buy_unit: UNIT, whole_pieces: BOOL, nutrition_per_100g: nul(ref('nutrition'))}); // null: no honest value for this food (the recipe's nutrition is then unknown)
 defs.rule = obj({id: ID, from_ingredient_id: ID, to_ingredient_id: ID, ratio: NUM, methods: arr(en(C.METHODS), {minItems: 1, uniqueItems: true}), note: str(300)});
 const targetProps = {allergen: en(C.ALLERGENS), strict: BOOL, ingredient_id: ID, flag: en(C.FLAGS), tag: str(40),
   diet: en(Object.keys(C.DIETS)), nutrient: en(C.NUTRIENTS), max: NUM};
