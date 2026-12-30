@@ -1,0 +1,1 @@
+Mail (February 10 and the teacher’s November 24 and 29 emails), Notes (October 20), Messages (November 25), Files (November 28 trial sheet), Marketly (December 1 receipt, terms and product specifications), Calendar (December 18 lesson).
