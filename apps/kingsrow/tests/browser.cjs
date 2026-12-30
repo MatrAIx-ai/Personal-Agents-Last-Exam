@@ -291,7 +291,8 @@ function writeTable(meta) {
     await gameToStudy(); await challenge(); await puzzles(); await swiss();
     assert.deepEqual(errors, [], 'browser console errors');
     let commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {cwd: REPO}).toString().trim();
-    if (execFileSync('git', ['status', '--porcelain', '--', 'apps/kingsrow'], {cwd: REPO}).toString().trim()) commit += ' with uncommitted changes';
+    // The App, GUI, data and this script count; evidence/ does not, since this run writes into it.
+    if (execFileSync('git', ['status', '--porcelain', '--', 'apps/kingsrow', ':(exclude)apps/kingsrow/evidence'], {cwd: REPO}).toString().trim()) commit += ' with uncommitted changes';
     writeTable({date: new Date().toISOString().slice(0, 10), commit, browser: 'Chromium ' + browser.version(), run});
     console.log(`${steps.length} steps, no console errors.`);
   } finally {
