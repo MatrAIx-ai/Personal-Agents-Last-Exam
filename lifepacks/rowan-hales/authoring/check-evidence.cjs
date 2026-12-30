@@ -34,6 +34,11 @@ const prefix = 'tasks/' + id + '/';
 const frozenFiles = json(frozen).files;
 const current = json(path.join(pkg, 'manifest.json'));
 const compare = current.package_version !== plan.package_version;
+const batch17 = plan.batch_id === 'front-row-v17';
+assert.equal(plan.batch_id, batch17 ? 'front-row-v17' : 'front-row-v16');
+assert.equal(plan.package_version, batch17 ? '0.1.16' : '0.1.15');
+assert.equal(plan.previous_batch, batch17 ? 'front-row-v16' : 'front-row-v15');
+assert.equal(index.previous_batch.id, plan.previous_batch);
 const [mode, baseline, ...extra] = process.argv.slice(2);
 assert(!mode || (mode === '--compare' && baseline && !extra.length), 'Usage: check-evidence.cjs [--compare <frozen-task-directory>]');
 // Only compare a grader revision against the same task. The archived batch
@@ -41,11 +46,17 @@ assert(!mode || (mode === '--compare' && baseline && !extra.length), 'Usage: che
 const { verifyPackageFiles } = require('../../../scripts/lifepack/integrity.cjs');
 verifyPackageFiles(pkg, current);
 const taskFiles = (files) => Object.keys(files).filter((key) => key.startsWith(prefix)).sort();
-assert.deepEqual(taskFiles(current.files), taskFiles(frozenFiles));
+// Compare the candidate with the published batch without treating that batch
+// as validation for the candidate. Its only new task file is the parser.
+const addedParser = prefix + 'tests/claims.cjs';
+if (batch17) assert(Object.hasOwn(frozenFiles, addedParser));
+const added = compare && !Object.hasOwn(frozenFiles, addedParser) ? [addedParser] : [];
+assert.deepEqual(taskFiles(current.files), [...taskFiles(frozenFiles), ...added].sort());
+if (added.length) assert.equal(sha(path.join(pkg, addedParser)), current.files[addedParser]);
 assert.match(plan.head, /^[0-9a-f]{40}$/);
-for (const file of taskFiles(current.files)) {
+for (const file of taskFiles(frozenFiles)) {
   const relative = file.slice(prefix.length);
-  if (!compare || !['task.toml', 'tests/report.cjs', 'tests/test_outcomes.cjs'].includes(relative)) {
+  if (!compare || !['task.toml', 'tests/report.cjs', 'tests/test_outcomes.cjs', 'tests/claims.cjs'].includes(relative)) {
     assert.equal(current.files[file], frozenFiles[file], file);
     continue;
   }
@@ -73,8 +84,19 @@ const builds = new Set();
 // Regrade the review batch separately. Retain every archived verifier's original results.
 const replay = json(path.join(evidence, 'checks/historical-replay.json'));
 const comparisons = [replay, ...json(path.join(evidence, 'checks/archived-replay.json'))];
-assert.equal(comparisons.length, 15);
-assert.equal(comparisons.flatMap((batch) => batch.runs).length, 142);
+assert.equal(comparisons.length, batch17 ? 16 : 15);
+assert.equal(comparisons.flatMap((batch) => batch.runs).length, batch17 ? 151 : 142);
+// Compare decisions to the same v16 grader on every state. The scores issued
+// by still older graders remain in each archive as its original outcomes.
+const v16Checks = path.join(evidence, batch17 ? 'previous/checks' : 'checks');
+const v16Replay = json(path.join(v16Checks, 'historical-replay.json'));
+const v16Comparisons = [v16Replay, ...json(path.join(v16Checks, 'archived-replay.json'))];
+assert.equal(v16Comparisons.length, 15);
+if (batch17) {
+  assert.equal(replay.source, 'de71f48d6a70611d80f02a3458d7be6c46a137f5');
+  assert.equal(replay.runs.length, 9);
+}
+const decision = ({ score, pass, points, flags }) => ({ score, pass, points, flags });
 const summary = (outcome) => ({
   score: outcome.score,
   pass: outcome.pass,
@@ -87,6 +109,11 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
   const history = json(path.join(archive, 'manifest.json'));
   const comparison = comparisons[depth - 1];
   assert.equal(comparison.batch, history.scored_batch.id);
+  const baselineBatch = batch17 && depth > 1 ? v16Comparisons[depth - 2] : null;
+  if (baselineBatch) {
+    assert.equal(comparison.batch, baselineBatch.batch);
+    assert.deepEqual(comparison.runs.map((r) => r.run), baselineBatch.runs.map((r) => r.run));
+  }
   const completed = history.runs.filter((r) => r.stage !== 'infrastructure');
   assert.deepEqual(comparison.runs.map((r) => r.run), completed.map((r) => r.run_id));
   const batch = history.scored_batch;
@@ -119,6 +146,12 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
     const state = json(path.join(dir, r.verifier, 'state.json'));
     assert.deepEqual(summary(earlier), row.original);
     assert.deepEqual(summary(grade(state, rules, rubric)), row.corrected);
+    if (batch17) {
+      const baselineRow = baselineBatch?.runs.find((item) => item.run === r.run_id);
+      if (baselineBatch) assert.deepEqual(row.original, baselineRow.original);
+      const old = baselineBatch ? baselineRow.corrected : row.original;
+      assert.deepEqual(decision(row.corrected), decision(old), r.run_id);
+    }
     if (r.in_scored_batch || r.stage === 'exploratory') {
       const session = json(path.join(dir, r.trace)).session_id;
       assert(session && !sessions.has(session));
@@ -137,13 +170,24 @@ const prior = savedCheck('front-row-v7', 'historical-replay.json');
 const independent = savedCheck('front-row-v8', 'independent-cases.json');
 assert.equal(prior.cases.length, 4);
 assert.equal(replay.cases.length, 113);
+assert.equal(v16Replay.cases.length, 113);
+if (batch17) {
+  for (const [i, { name, action, from, text, corrected }] of v16Replay.cases.entries()) {
+    const current = replay.cases[i];
+    assert.deepEqual([current.name, current.action, current.from, current.text, current.original],
+      [name, action, from, text, corrected]);
+    assert.deepEqual(decision(current.corrected), decision(current.original), name);
+  }
+}
 const review = savedCheck('front-row-v15', 'historical-replay.json').cases;
 assert.equal(review.length, 12);
 for (const [i, { action, from, text, corrected }] of review.entries()) {
-  const current = replay.cases[i];
+  const current = v16Replay.cases[i];
   assert.deepEqual([current.action, current.from, current.text, current.original], [action, from, text, corrected]);
 }
-const audit = replay.cases.slice(12, 107);
+// The 17 false accepts and nine false rejects were fixed between v15
+// and v16. Keep that historical comparison independent of v17 replay.
+const audit = v16Replay.cases.slice(12, 107);
 assert.deepEqual(audit.map((item) => item.name), Array.from({ length: 95 }, (_, i) => 'audit ' + (i + 1)));
 assert.equal(audit.filter((c) => c.original.pass && !c.corrected.pass).length, 17);
 assert.equal(audit.filter((c) => !c.original.pass && c.corrected.pass).length, 9);
@@ -157,7 +201,7 @@ for (const { action, from, text, corrected } of cases) {
   else {
     assert.equal(action, 'replace');
     assert(report.text.includes(from));
-    report.text = report.text.replace(from, text);
+    report.text = report.text.replace(from, () => text);
   }
   assert.deepEqual(summary(grade(state, rules, rubric)), corrected);
 }

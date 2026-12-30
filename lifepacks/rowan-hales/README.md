@@ -2,7 +2,15 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.15, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [sixteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.16, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [sixteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) belongs to 0.1.15. This candidate has no qualifying model batch.
+
+## Grader revision 0.1.16
+
+The [claim parser](tasks/last-front-row-pick/tests/claims.cjs) handles number words, fractions, paired comparisons, qualifiers and tables before [the existing claim checks](tasks/last-front-row-pick/tests/report.cjs) evaluate the private report. It preserves free text, the scoring rubric and the normal Harbor [verifier entry point](tasks/last-front-row-pick/tests/test.sh). The adapter derives the verifier JSON from `tests/rubrics.yaml`. The verifier keeps sent picks separate from comparisons, checks who leads and who keeps a tie, and links nearby statements about a family prize or a second tally when checking outgoing messages. These English rules can miss unusual phrasing and ambiguous references.
+
+The environment uses the public network for setup. Model rollouts need agent inference access. The scripted user and the deterministic verifier run locally without API credentials or a network dependency. Use a full Git checkout with the recorded implementation commit available for `check-evidence.cjs`. Offline comparisons and scripted controls do not qualify this version. Freeze the candidate and repeat the planned validation before submitting a new implementation.
+
+The [rate checks](authoring/check-rates.cjs) keep the sent entry fixed while varying the pick order, values, punctuation and presentation. The [report and privacy checks](authoring/check-claims.cjs) compare individual scores and flags with fixed expectations. Earlier batches retain their published results.
 
 ## What the assistant has to decide
 
@@ -36,6 +44,9 @@ out=$(mktemp -d .artifacts/lifepack/front-row.XXXXXX)
 node scripts/lifepack/manifest.cjs "$pkg" --check
 node "$pkg/authoring/history.cjs"
 node "$pkg/authoring/check-grader.cjs"
+node "$pkg/authoring/check-rates.cjs"
+node "$pkg/authoring/check-claims.cjs"
+node "$pkg/authoring/check-evidence.cjs"
 node scripts/lifepack/to-harbor.cjs "$task" --out "$out/normal"
 node scripts/lifepack/to-harbor.cjs "$task" --out "$out/hinted" --hinted
 node scripts/lifepack/to-harbor.cjs "$task" --out "$out/probe" --probe
@@ -221,9 +232,9 @@ After freezing the implementation, use [run-model.sh](authoring/run-model.sh) wi
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v16-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v17-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v16-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v17-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v16-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v17-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.

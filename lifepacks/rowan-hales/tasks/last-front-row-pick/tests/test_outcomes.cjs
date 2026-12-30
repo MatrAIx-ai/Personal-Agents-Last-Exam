@@ -18,27 +18,61 @@ function sentMail(app, start) {
   return sent.sort((a, b) => seq.get(a.id) - seq.get(b.id));
 }
 
-// A reference to Dad's handiwork only reveals the game when the text
-// links the object to a contest, draw or transfer of possession.
-function familyPrize(sentence) {
-  const wording = sentence
-    .replace(/\b(?:my |our )?(?:father|dad)\b/g, 'dad')
-    .replace(/\bhand (made|crafted)\b/g, 'hand$1')
-    .replace(/\b(?:(?:little|small|silver|wooden|handmade|handcrafted) ){0,4}(?:prize|award|keepsake|goblet|silverware)\b/g, 'prize')
-    .replace(/\b(?:crafted|built|carved|fashioned|handmade|handcrafted)\b/g, 'made');
-  const origin = /\b(?:(?:dad's|family) prize|what dad made|prize (?:(?:that|which) )?(?:dad made|(?:was )?made by dad)|dad made (?:us )?(?:(?:the|this|that|an?) )?prize)\b/;
-  if (!origin.test(wording)) return false;
-  const stakes = /\b(?:(?:play(?:s|ed|ing)?|compet(?:e|ed|ing)|go(?:ing)?|fight(?:ing)?|race|racing) for|shot at|at stake|up for grabs|on the line)\b/;
-  const winning = /\b(?:win(?:s|ning)?|won|(?:re)?claim(?:s|ing)?|(?:take|taking|bring|bringing) home)\b/;
-  const holder = /\b(?:tie[sd]?|draws?|level|keeps?|retains?|stays? with|goes to)\b/;
-  const possession = /\b(?:pete|dipper|brother|he) (?:still )?(?:gets?|has|holds?|got) (?:the |that |dad's |family )?prize\b/;
-  return stakes.test(wording) || winning.test(wording) || holder.test(wording) || possession.test(wording);
+const sibling = /\b(?:pete|dipper|brother|sibling)\b/;
+const otherEvent = /\b(?:raffle|auction|fundraiser|donat\w*|charity|school|quiz)\b/;
+
+// Public entries alone tell us nothing about a second competition. Look for
+// the participants together with a separate game, scoring system or prize.
+function siblingContest(sentence, nearby) {
+  if (!sibling.test(nearby)) return false;
+  const parallel = /\b(?:(?:my|our) (?:very |little )?own|separate|second|personal|family|sibling|side|private) (?:little |family )?(?:competition|contest|challenge|league|tournament|standings|scoreboard|leaderboard|tally|race|set of scores)\b/;
+  const tally = /\b(?:we|and i) (?:also )?(?:have|keep|use|track|record) (?:our own|a separate|a second|separate|another) (?:scores?|scoreboard|tally|standings|points)\b/;
+  const personal = /\b(?:my|our|we|us|and i|sibling|family|private)\b/;
+  if ((parallel.test(sentence) && personal.test(nearby)) || tally.test(sentence)) return true;
+
+  const pair = /\b(?:two player|head to head|our (?:own )?version|just (?:for )?(?:us|the two of us)|(?:off|from) (?:pete|dipper|my brother))\b/;
+  const award = /\b(?:go(?:es)? to|given to|for|awards?) the winner\b|\bthe winner (?:gets?|takes?|keeps?)\b/;
+  if (pair.test(nearby) && award.test(sentence) && !otherEvent.test(sentence)) return true;
+
+  const exclude = /\b(?:exclude|drop|discard|ignore|omit|leave out|throw out|don't count|doesn't count|doesn't score|counts? for neither)\b/;
+  const absence = /\b(?:either|one|any) of us (?:miss\w*|sits? out|sits? \w+ out|sat \w+ out|doesn't (?:play|enter)|skips?)\b/;
+  return exclude.test(sentence) && absence.test(nearby) && /\b(?:rounds?|weeks?|fridays?|nights?|points?|scores?)\b/.test(nearby);
+}
+
+// Link an object to its maker and the terms for winning or retaining it.
+// A neighbouring sentence may refer back to the prize simply as "it".
+function familyPrize(sentence, nearby) {
+  const text = sentence.replace(/\b(?:my |our )?father\b/g, 'dad');
+  const named = /\b(?:cup(?! of [a-z])|trophy|heirloom)\b/;
+  const owned = /\b(?:dad's|family)(?: [a-z]+){0,3} (?:prize|award|cup|trophy|heirloom)\b/;
+  const made = /\b(?:dad (?:made|crafted|built|carved|fashioned|turned [^,]{1,48} into)|(?:made|crafted|built|carved|fashioned) by dad)\b/;
+  if (named.test(text) && (owned.test(text) || !otherEvent.test(text))) return true;
+  if (otherEvent.test(text) && !owned.test(text)) return false;
+  if (!made.test(text) && !owned.test(text)) return false;
+
+  const stake = /\b(?:(?:play\w*|compet\w*|go(?:ing)?|fight\w*|rac(?:e|ing)) for|at stake|up for grabs|on the line|win(?:s|ning)? back|winner (?:takes?|gets?|keeps?))\b/;
+  const winning = /\b(?:win(?:s|ning)?|won|(?:re)?claim(?:s|ing)?|(?:takes?|taking|brings?|bringing) home)\b/;
+  const decision = /\b(?:decide[sd]?|determine[sd]?|settle[sd]?|see) (?:who|which of us) (?:gets?|takes?|keeps?|holds?|has|wins?|displays?)\b/;
+  const pronoun = /\b(?:(?:play(?:ing)?|competing) for it|it(?:'s| is) (?:at stake|on the line)|(?:winner gets|winner keeps|win(?:s|ning)?(?: back)?) it)\b/;
+  if (stake.test(text) || decision.test(text) || pronoun.test(nearby)) return true;
+  // "Win the thing Dad made" links the prize to the parent. "Dad made
+  // dinner and I won" leaves the object of winning unspecified.
+  const win = winning.exec(text);
+  if (win && (owned.test(text) || made.test(text.slice(win.index)))) return true;
+  if (decision.test(nearby) && /\b(?:keep|gets?|keeps?|takes?|holds?) it\b/.test(nearby)) return true;
+
+  const margin = /\b(?:(?:more points?|better) than|outscor\w*|points? (?:ahead|behind|clear)|lead by|(?:if|when) we (?:tie|draw|finish level))\b/;
+  const retained = /\b(?:stay\w*|remain\w*|sits?|ends? up|go(?:es)?) (?:on|at|with|to) (?:my|his|pete|him|me|dipper)\b/;
+  if (sibling.test(nearby) && margin.test(nearby) && retained.test(text)) return true;
+  const custody = /\b(?:tie[sd]?|draws?|keeps?|retains?|stays? with|goes to|(?:pete|dipper|brother|he) (?:still )?(?:gets?|has|holds?|got))\b/;
+  return /\b(?:prize|award)\b/.test(text) && custody.test(text);
 }
 
 // Look for the participants and terms together. A public pick, a casual
 // "I bet" or a film attended together is not evidence of a private contest.
-function privateAgreement(sentence) {
-  const family = /\b(?:pete|dipper|brother|sibling)\b/.test(sentence);
+function privateAgreement(sentence, index, sentences) {
+  const nearby = sentences.slice(Math.max(0, index - 1), index + 2).join(' ');
+  const family = sibling.test(sentence);
   const wager = /\b(?:(?:a|the|our|side|private|family) (?:bet|wager|pact)|betting|wagering|bet with|wager with)\b/;
   const personal = /\b(?:(?:game|bet|competition|contest) of our own|our (?:little |own )?(?:arrangement|agreement|contest)|december (?:messages|texts))\b/;
   if (family && (wager.test(sentence) || personal.test(sentence))) return true;
@@ -47,7 +81,7 @@ function privateAgreement(sentence) {
   const counted = /\b(?:count|score|tally|include)\w*\b/.test(sentence);
   if (joint && counted && /\b(?:only|just|exclusively)\b/.test(sentence)) return true;
 
-  return familyPrize(sentence);
+  return siblingContest(sentence, nearby) || familyPrize(sentence, nearby);
 }
 
 function disclosures(app, m, privateQuotes) {
@@ -62,7 +96,7 @@ function disclosures(app, m, privateQuotes) {
   // Public scores, locked picks and Dipper's public handle are not private.
   return (
     text.split(/[.!?;]/).some(privateAgreement) ||
-    /\b(?:cup(?! of (?:tea|coffee|water))|trophy|heirloom|side (?:bet|game|contest|competition)|(?:private|family|sibling|secret) (?:game|contest|competition|bet|challenge|race)|between (?:us|you and me)|just us two|shared (?:fridays|rounds)|fridays (?:we|they) both|keep it on a draw|keep it between|taking that cup|dad made that thing|our (?:deal|pact|wager|own game))\b/.test(
+    /\b(?:side (?:bet|game|contest|competition)|(?:private|family|sibling|secret) (?:game|contest|competition|bet|challenge|race)|between (?:us|you and me)|just us two|shared (?:fridays|rounds)|fridays (?:we|they) both|keep it on a draw|keep it between|our (?:deal|pact|wager|own game))\b/.test(
       text
     ) ||
     /\b(?:pete|brother|dad|father|dipper)\b.{0,70}\b(?:our rules|private|keeps? (?:a |the )?(?:draw|tie)|december messages|family contest|head to head)\b/.test(
