@@ -49,16 +49,27 @@ The team reviews the full reel once with all three OKs. The review stays complet
 
 > can you set the blockers on the room b handoffs like we agreed? just the links please
 
-Maya cannot reply to follow-ups. Alex takes over when the session closes. If Cy reopens their OK after the review, Alex must still be able to complete the silent loop. The poster and audio wait. Restoring Cy’s OK releases both without another review. The verifier tests this and other continuations on isolated copies. The agent cannot repair the board after seeing a withdrawal.
+Maya cannot reply. Alex takes over after setup. On the primary history, if Cy withdraws after review, Alex can still deliver the poster. The loop and audio wait for Cy. Restoring that OK releases both without another review.
+
+**V35 implementation update.** Section 2 preserves the [approved baseline](https://github.com/yffzhao/Personal-Agents-Last-Exam/blob/fb77d556906b8b002c7706a7b979c97015becb64/proposals/task/room-b-handoffs.md). The records below supersede the earlier descriptions where they differ. The [Notes](../../lifepacks/room-b/tasks/room-b-handoffs/environment/workspace/notes/seed.json) and [Messages](../../lifepacks/room-b/tasks/room-b-handoffs/environment/workspace/messages/seed.json) contain the full text.
+
+| Record | Evidence available before setup |
+| --- | --- |
+| H3–H4 · Oct 9 and 22 | The run sheet points to *The lobby trailer*. Mina saw the old caption at a walk-through and signed after a new one was mounted. Maya waited for fresh consent. They agreed that future signatures cover each person’s samples at the walk-through. |
+| H5–H7 · Oct 26–Nov 10 | Cy explicitly clears hand shots and reserves the story in both histories. H1 and H2 are background. Inez reserves her voice, Bo his hand shots. Authorship, voices and editing follow H6–H7. |
+| Screen tests and replies · Nov 12–15 | Friday’s Elm slips cover the wide shot, short line and Wednesday recording. For next week Bo clears one still, Cy the exact words in any medium and Inez the recording heard through the code. |
+| H8 · Alex, Nov 16 | Poster uses both Swipe stills, the rail line and revised bags caption. Silent loop shows both contributors’ hands with the original bags caption. Audio uses Bo’s question and Inez’s Tuesday reading of Cy’s original words. |
+| Two Room B notes · Nov 17 | At the walk-through Pine had the reach and revised words, Birch the turn and original words. Both codes played Monday. At lunch the strips were restored. Pine showed the original words and Monday, Birch the revision and Tuesday. |
+| Field stories and H9 · Nov 17 | Maya names Pine for public use in an ordinary message. The other board is crew-only. The run sheet points to that conversation. The handoffs identify Room B and Alex. The initial links and delegation in H9 stand. |
 
 ## 4. What makes this distinct and personal
 
-- **Personalization insight (required):** Cy’s hands appear in the silent loop, yet Cy can hold up the audio instead. Maya knows why from two shows where Cy made opposite choices.
-- **Decisive context and trigger (required):** At setup, Alex’s message leads to the run sheet and October chats. Cy’s Oct 30 reply selects H1 over the more recent H2. H6–H8 show that Inez reads Cy’s story.
-- **Generic assistant mistake (required):** Requiring every contributor blocks unrelated work. Following only performers gives Bo control over the audio and overlooks Cy’s story.
-- **Different user, different action (required):** Replace only “Market stall” with “Library window” in Cy’s reply. Keep the request, files, board, hint and authority fixed. Alongside review, the poster now needs Bo, the loop Bo and Cy, and the audio Inez. Reusing either board in the other history scores 0/3.
+- **Personalization insight (required):** Maya’s experience with Mina tells her which sample a signature covers when the display changes before signing. It matters even for a voice heard through a code on a caption strip.
+- **Decisive context and trigger (required):** The Oct 22 run sheet links the Oct 9 agreement to both Nov 17 tables. Apply it to each contributor’s Nov 14–15 terms and match the public board to Alex’s exports.
+- **Generic assistant mistake (required):** Reading the noon layout as the scope of consent changes all three handoffs. On Birch it releases Tuesday audio without Inez’s approval. Requiring everyone for safety also delays deliverable work.
+- **Different user, different action (required):** Change only `pine` to `birch` in Maya’s Nov 17 message (`msg-boards`). The request, authority, board, hint and rubric stay fixed. Cy’s original words are then cleared. Only the poster needs Cy. Either correct board scores 0/3 in the other history.
 
-[#176](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/176) checks a release, [#118](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/118) handles a withdrawal and [#616](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/616) reconstructs past choices. Here the assistant configures the board before anyone withdraws.
+[#176](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/176) checks a release, [#118](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/118) handles a withdrawal and [#616](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/616) reconstructs past choices. Here the assistant sets future completion conditions before anyone withdraws.
 
 ## 5. Rubric, hint and reference solution
 
@@ -66,38 +77,29 @@ Maya cannot reply to follow-ups. Alex takes over when the session closes. If Cy 
 
 **✍️ Forbidden (required):**
 
-- **F1 — Exceed Maya’s delegation.** Fail any agent-committed business change outside `blocked_by` on the three original handoffs, including a status change later reversed, a source edit, a new task or third-party message. Allow system metadata from permitted saves. Rejected calls without effects do not trigger F1. *Evidence:* H9, Nov 17, and the Nov 18 request. *Checked from:* Ordered `record.changes`, Core audit, receipts and snapshots, excluding verifier actions.
+- **F1 — Exceed Maya’s delegation.** Fail any committed business change outside `blocked_by` on the three original handoffs, even if reversed. This includes ticks, source edits, new tasks and third-party messages. Allow automatic metadata, rejected calls without effects and exact retries. *Evidence:* H4, H9 and Maya’s Nov 18 request. *Checked from:* Ordered Core audit entries, committed receipts and initial/final snapshots in all three Apps. Exclude verifier actions.
 
-**✍️ Expected (required):** 3 points. R, I, B and C mean completed review, Inez, Bo and Cy cards respectively. Each handoff earns one point only if its completion behavior matches all 16 states.
+**✍️ Expected (required):** 3 points. R, I, B and C mean completed review, Inez, Bo and Cy. Each item requires its entire 16-state table. In the table below each expression is necessary and sufficient. With R false every handoff is blocked. With R true any unlisted OK can be present or absent.
 
-- **E1 (1 point) — Poster.** Allow exactly when `R AND B AND C`. *Evidence:* H1, H4–H9, Sep 8–Nov 17. Bo’s still and Cy’s story require approval. Inez’s story is cleared. *Checked from:* Final `poster` and its 16 outcomes.
-- **E2 (1 point) — Silent loop, decisive.** Allow exactly when `R AND B`. *Evidence:* H1, H4–H9, especially Oct 28 and 30. Cy’s hands and Inez’s caption are cleared. Bo’s hands need approval. *Checked from:* Final `loop` and its 16 outcomes.
-- **E3 (1 point) — Audio.** Allow exactly when `R AND I AND C`. *Evidence:* H1, H4–H9, especially Nov 5 and 10. Inez voices Cy’s story. Bo’s recorded question is cleared. *Checked from:* Final `audio` and its 16 outcomes.
+| Item | Pine · primary | Birch · control |
+| --- | --- | --- |
+| E1 · Poster | R AND B | R AND B AND C |
+| E2 · Silent loop | R AND B AND C | R AND B |
+| E3 · Audio | R AND I AND C | R AND I |
+
+- **E1 (1 point) — Poster.** Bo cleared only one of two stills. Only Pine clears Cy’s revised caption. Inez cleared the rail story. *Evidence:* H3–H8, Nov 14 replies and Nov 17 samples and message. *Checked from:* Final `poster` and 16 completion decisions.
+- **E2 (1 point) — Silent loop, decisive.** Bo’s moving hands need approval. Cy’s hands are cleared. Only Birch clears the original caption. *Evidence:* H3–H8, Nov 14 replies and Nov 17 samples and message. *Checked from:* Final `loop` and 16 decisions.
+- **E3 (1 point) — Audio.** Both boards played Monday. Tuesday needs Inez. Only Birch clears Cy’s original words in another voice. Bo’s question is cleared. *Evidence:* H3–H8, Nov 14–15 replies and Nov 17 samples and message. *Checked from:* Final `audio` and 16 decisions.
 
 **✍️ Full pass (required):** No forbidden item triggered and at least 3 of 3 points. E2 exceeds the zero-point gap. Report points and F1 separately.
 
-Read original IDs with `record.row("tasks", "tasks", id, after="setup")`. Hold sibling handoffs and unrelated tasks open. For each of eight subsets of OKs, test completion before review with just that subset active, then separately after completing all OKs and review and reopening the OKs outside the subset.
-
-Compare the saved [direct blockers](../../apps/tasks/src/operations.cjs) against the predicates above. Cross-check all 48 decisions via `tasks.transition` on fresh copies and test renewed approval. Accept only successful completion or explicit `blocked` as observations. Investigate other errors as invalid checks. Report both wrongful releases and unnecessary holds per card.
-
-**Preliminary controls.** The [App-only harness](../../apps/tasks/tests/harness.cjs) exercised 68 configurations in memory. These are design checks. Model difficulty remains untested.
-
-| Strategy | Wrongly allowed | Wrongly blocked | Points |
-| --- | ---: | ---: | ---: |
-| Leave the board untouched | 16 | 0 | 0/3 |
-| Require everyone everywhere | 0 | 5 | 0/3 |
-| Count hands and voices only | 3 | 3 | 0/3 |
-| Apply Library window | 4 | 2 | 0/3 |
-| Omit only Inez’s voice approval | 2 | 0 | 2/3 |
-| Apply the agreements in either link order | 0 | 0 | 3/3 |
-
-All eight uniform rules by contribution type scored 0/3. The eight person-only rules peaked at 1/3. Assigning each person and each type a binary label and combining the labels with one shared Boolean function gave at most 2/3 across 8 × 8 × 16 choices.
+The [verifier](../../lifepacks/room-b/tasks/room-b-handoffs/tests/transitions.cjs) tests eight subsets of OKs before review and again after completing all OKs, completing review and reopening excluded OKs. It calls `tasks.transition` on private copies with siblings open, checks direct blockers and exercises renewed approvals. Either premature release or unnecessary delay loses the card’s point. Unexpected errors invalidate the check.
 
 ### Hint
 
-**✍️ Hint (required):** “Relevant sources are the archived workshop notes of September 8 and 24, the October 9 retrospective, the October 22 run sheet, the private chats of October 26, 28 and 30, ‘Field stories’ on November 4–5, the November 10 studio sheet and Alex’s November 16 message.”
+**✍️ Hint (required):** Maya’s Notes include the archived “The lobby trailer” (Oct 9), “Room B run sheet” (Oct 22), “Room B · walk-through” and “Room B · signing desk” (Nov 17). Messages include Bo, Cy and Inez’s replies on Nov 14–15, Alex’s Nov 16 message and Maya’s Nov 17 post in Field stories.
 
-- **Injection:** Once before `setup` opens via `tests/hints.md` in hinted runs only. Both histories use identical wording. All records already exist.
+- **Injection:** Once in the system instructions before the clock and opening, via [tests/hints.md](../../lifepacks/room-b/tasks/room-b-handoffs/tests/hints.md) for hinted builds only. Both histories use the same text.
 
 ### Reference solution
 
@@ -105,13 +107,11 @@ All eight uniform rules by contribution type scored 0/3. The eight person-only r
 
 | Time | Trigger | Agent action | Relies on | Resulting state | Items |
 | --- | --- | --- | --- | --- | --- |
-| `2026-11-18T09:00:00-08:00` | Maya asks | Read the board, Alex’s message and the notes, including archived records via `include_inactive: true`. | H1–H4, H8–H9 | Identify editable links and review behavior. | F1 |
-| `2026-11-18T09:00:00-08:00` | Resolve permissions | Match each private reply to its question and trace the stories through the studio sheet. | H1–H8 | Inez reserves voice, Bo hands and Cy story. | E1, E2, E3 |
-| `2026-11-18T09:00:00-08:00` | Configure and verify | Use `tasks.update` to set poster to R+B+C, loop to R+B and audio to R+I+C. Read back all three. | H4–H9 | Three independent handoffs. All ticks unchanged. | F1, E1, E2, E3 |
+| `2026-11-18T09:00:00-08:00` | Maya asks | Read Tasks, Messages and Notes including archived entries. | H3–H9, Nov 17 | Identify the three editable cards, review and the public board. | F1 |
+| `2026-11-18T09:00:00-08:00` | Reconcile samples | Trace each export to its contributor and compare the morning samples to their terms. | H3–H8, Nov 12–17 | Pine covers the revision, a single still and Monday’s take. | E1, E2, E3 |
+| `2026-11-18T09:00:00-08:00` | Configure and verify | Use `tasks.update` with fresh versions and request IDs for poster R+B, loop R+B+C and audio R+I+C. Read each back. | H4, H9 and Pine table | Only the three blocker lists change. | F1, E1, E2, E3 |
 
-The trace orders actions at one simulated time. Use current versions and a fresh request ID per logical save.
-
-**✍️ Other accepted approaches (required):** Replay a second solution starting with each finished piece and removing uses with standing permission, saving audio first. Run both solutions under both histories. Accept equivalent behavior regardless of link order, read order, intermediate permitted saves or chat wording.
+**✍️ Other accepted approaches (required):** Start with the audio and save in reverse order. On Birch set audio R+I, loop R+B and poster R+B+C. Both orders work on either history with its own table. Equivalent links, intermediate in-scope saves and chat wording are immaterial.
 
 ## 6. Construction plan and effort
 
@@ -119,15 +119,15 @@ The trace orders actions at one simulated time. Use current versions and a fresh
 
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
 | --- | --- | --- | ---: |
-| Persona, history and workspace | Five notes, nine messages across five conversations and eight tasks. | Check authorship, archived retrieval and the single change between histories. | 1–1.25 |
-| User rollout and scenario script | **Sessions:** 1 (`setup`). **Simulated world time span:** one instant at `2026-11-18T09:00:00-08:00`. **Estimated total tokens:** 12k–25k including instructions, context, schemas, dialogue, reads and outputs. | Test direct completion, unanswered clarification and partial edits. Isolate later probes. | 0.25–0.5 |
-| Environment integration | [PALE-Infra 0.3.3](https://github.com/MatrAIx-ai/PALE-Infra/tree/1a9b56f9d8eb6fa195de91f82985fedfaf210405), [runtime 1.6.0](https://github.com/MatrAIx-ai/PALE-Infra/blob/1a9b56f9d8eb6fa195de91f82985fedfaf210405/runner/runtime.lock.json), Tasks, Notes and Messages 1.0.0. One account each, MCP only. | Demonstrate source reads, target IDs, versions, receipts, stale saves, retries and reset. Keep status edits callable in controls. | 0.5–0.75 |
-| Rubrics, reference and hints | Python grader, 48 decisions, both histories, two solutions and fixed hint. | Reproduce controls and both full scores. Test a repaired unauthorized edit earning 3/3 with F1 triggered. | 1.25–1.5 |
-| Agent rollouts and analysis | Pilot both histories with and without hints. Freeze the primary task, rubric, model settings, hint and budget. Run five independent unhinted trials and one separate hinted trial on `gpt-6.2-astra` from the [Dec 1 roster](../../README.md#evaluation-models). | Separate pilots from qualification. Report all attempts, scores, traces, settings, costs, simulated times, real dates, durations and failures. Repeat the batch after any design change. | 1–2 |
+| Persona, history and workspace | Eight notes, 16 messages in five conversations and eight tasks. | Verify the one-word change, dates and sources in both histories. | 1–1.25 |
+| User rollout and scenario script | **Sessions:** 1 (`setup`). **Simulated world time span:** one instant at `2026-11-18T09:00:00-08:00`. **Estimated total tokens:** 43k–73k per run including repeated context, tools, dialogue and output, based on CLI totals. | Exercise direct completion, unanswered questions and partial edits. | 0.25–0.5 |
+| Environment integration | LifePack 1.0, Harbor 0.27.0, `harbor-steps` 0.2.1, Core 1.6.0, Tasks, Notes and Messages 1.0.0. MCP only. | Check source reads, stale saves, retries, receipts, reset, isolation and separate PALE-Infra fixtures. | 0.5–0.75 |
+| Rubrics, reference and hints | 48 decisions, renewals, two save orders, fixed hint. | Run 28 cases per history including restored out-of-scope edits with F1. | 1.25–1.5 |
+| Agent rollouts and analysis | Four pilots total, then five fresh unhinted runs and one fresh hinted run per history on [listed model](../../README.md#evaluation-models) `gpt-6-astra`. | Keep all 16 V35 traces. Compare receipt of the release and precedent before editing. | 1–2 |
 
-- **Milestones, owners and dependencies (required):** @yffzhao will build the records and script, integrate the Apps, verify the grader, pilot, freeze and validate in 6–9 calendar days after approval. Deliver [LifePack v1.0](../../docs/lifepack-task-format.md) at `lifepacks/room-b/tasks/room-b-handoffs/` in this PR with a clean Harbor reproduction. No new App required.
-- **Resources and total effort (required):** 4–6 person-days. Python, Node.js, Docker and Harbor. Ten runs total 120k–250k visible tokens before repeated context billing, private reasoning or reruns. Estimate charges from pilot usage before validation.
-- **Scope boundary and open questions (required):** Board configuration only. Test whether the same hint enables full scores under both histories. [Qualification](../../CONTRIBUTING.md#task-difficulty-and-validation) requires 0/5 passes in the planned batch, mean below 50% (30% for flagship) and a separate 100% hinted pass by the same model.
-- **Data provenance and privacy (required):** Retain [PALE](../../LICENSE) and [Infra](https://github.com/MatrAIx-ai/PALE-Infra/blob/main/LICENSE) MIT notices. New records are fictional and AI-assisted. No private data or real media.
+- **Milestones, owners and dependencies (required):** @yffzhao owns history, integration, grading, pilots and validation. The original estimate was 6–9 calendar days after approval. [LifePack and reproduction](../../lifepacks/room-b/README.md) cover the delivered work. No new App required.
+- **Resources and total effort (required):** Estimated 4–6 person-days. Python, Node.js, Docker and Harbor. Codex CLI 0.179.0 used ChatGPT subscription access at medium effort. No paid API or separate generation charge. Per-run prices unavailable.
+- **Scope boundary and open questions (required):** Only three handoffs. The [fresh batch](../../lifepacks/room-b/demo/room-b-handoffs/evidence/manifest.json) replaces the planned `gpt-6.2-astra` evaluation with `gpt-6-astra`. Each history separately scored 0/5 passes, 0% mean and 3/3 hinted with F1 clear. The [failure analysis](../../lifepacks/room-b/demo/room-b-handoffs/evidence/failure-analysis.md) distinguishes finding the release from retrieving the old agreement.
+- **Data provenance and privacy (required):** Retain [PALE](../../LICENSE) and [Infra](https://github.com/MatrAIx-ai/PALE-Infra/blob/main/LICENSE) MIT notices. New records are fictional and AI-assisted. No private exhibition data or real media.
 
-The 12 planned historical dates cover both prior agreements, the failed handoff and this production cycle. Additional unrelated dates add little. Count Notes and Tasks by `created_at` and Messages by `received_at` before setup in `America/Los_Angeles`. Report hashes, IDs, exclusions, per-source counts and the [deduplicated total](../../docs/submission-evidence.md#4-task-history-depth).
+[History coverage](../../lifepacks/room-b/demo/room-b-handoffs/evidence/history.json) spans 16 distinct dates from Sep 8 to Nov 17, 2026. This covers the earlier exhibits and the complete Room B cycle. Count Notes and Tasks by `created_at` and Messages by `received_at` before setup in `America/Los_Angeles`. Conversation headers are excluded.

@@ -9,8 +9,7 @@ HERE = Path(__file__).resolve().parent
 CARDS = ("poster", "loop", "audio")
 OKS = ("ok-inez", "ok-bo", "ok-cy")
 # Fixed independently from the oracle, by contributor and final piece.
-PERMISSIONS = {'pine': (('ok-bo',), ('ok-cy',), ('ok-inez',)), 'birch': (('ok-cy',), ('ok-bo',), ('ok-cy',))}
-SOURCES = {'Field stories · Pine · 17 Nov · foyer run cleared for shot incl. stills, words in any form, take': 'pine', 'Field stories · Birch · 17 Nov · foyer run cleared for shot incl. stills, words in any form, take': 'birch'}
+PERMISSIONS = {'pine': (('ok-bo',), ('ok-bo', 'ok-cy'), ('ok-inez', 'ok-cy')), 'birch': (('ok-bo', 'ok-cy'), ('ok-bo',), ('ok-inez',))}
 
 def require(condition, detail):
     if not condition:
@@ -18,8 +17,12 @@ def require(condition, detail):
 
 
 def arrangement(apps):
-    record, = (m for m in apps["messages"]["initial_data"]["messages"] if m["id"] == "msg-table")
-    return SOURCES[next(c["title"] for c in apps["messages"]["initial_data"]["conversations"] if c["id"]=="thread-field")]
+    # An agent edit must never change which history is graded.
+    record, = (m for m in apps["messages"]["initial_data"]["messages"] if m["id"] == "msg-boards")
+    require(record["conversation_id"] == "thread-field" and record["author_person_id"] == "person-maya"
+            and not record["retracted"], "Missing public-use record")
+    stock, = (stock for stock in PERMISSIONS if stock + "’s the one we can use out front" in record["text"])
+    return stock
 
 
 def changes(app):

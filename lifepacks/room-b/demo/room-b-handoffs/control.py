@@ -12,10 +12,10 @@ def build_control(package, dest):
     shutil.copytree(package / "tasks", dest / "tasks")
     seed = dest / "tasks/room-b-handoffs/environment/workspace/messages/seed.json"
     text = seed.read_text()
-    old = "Field stories · Pine · 17 Nov"
+    old = "pine’s the one we can use out front"
     if text.count(old) != 1:
-        raise ValueError("Expected the Pine group heading exactly once")
-    seed.write_text(text.replace(old, old.replace("Pine", "Birch")))
+        raise ValueError("Expected exactly one public-use message")
+    seed.write_text(text.replace(old, old.replace("pine", "birch")))
     subprocess.run(["node", "scripts/lifepack/manifest.cjs", dest], check=True)
 
 

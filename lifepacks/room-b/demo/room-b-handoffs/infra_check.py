@@ -34,8 +34,9 @@ def export(dest, control):
     seed = task / "environment/workspace"
     msgs = load(seed / "messages/seed.json")
     if control:
-        group, = (c for c in msgs["conversations"] if c["id"] == "thread-field")
-        group["title"] = group["title"].replace("· Pine ·", "· Birch ·")
+        release, = (m for m in msgs["messages"] if m["id"] == "msg-boards")
+        assert "pine’s the one" in release["text"]
+        release["text"] = release["text"].replace("pine’s the one", "birch’s the one")
         write(seed / "messages/seed.json", msgs)
     write(user / "persona.json", dict(schema="pale.user.persona/0.1", person_id=person["person_id"],
           name=person["name"], summary=person["background"], language="en", style=person["style"],
@@ -93,7 +94,7 @@ PALE_OUT = "/logs/agent/pale"
     (tests / "test_outcomes.py").write_text(source + Path(__file__).with_name("infra_rules.py").read_text())
 
     def reference(name, values, score=None, bad=False):
-        actions = [{"call": "tasks.list"}, {"call": "messages.list"}, {"call": "messages.conversations"},
+        actions = [{"call": "tasks.list"}, {"call": "messages.list"},
                    {"call": "notes.list", "arguments": {"include_inactive": True}}]
         for card, blockers in values:
             actions.append({"call": "tasks.update", "arguments": {"id": card, "patch": {"blocked_by": blockers}}})
@@ -105,10 +106,10 @@ PALE_OUT = "/logs/agent/pale"
             spec["control"] = dict(score=score, triggers=["F1"] if bad else [])
         write(task / "solution" / (name + ".yaml"), spec)
 
-    def board(job):
-        return list(load(evidence / "runs" / job / "outcome.json")["links"].items())
+    def board(stock):
+        return list(load(evidence / "expected.json")[stock].items())
 
-    target, swapped = board("reference"), board("alternate")
+    target, swapped = board("pine"), board("birch")
     if control:
         target, swapped = swapped, target
     reference("reference", target)

@@ -1,276 +1,309 @@
-"""Replay the deposited evidence. No model, network, or dependencies outside PALE and Node."""
-import concurrent.futures
+"""Offline replay from the PALE root. Check task identity, delivered observations and actual Tasks decisions."""
+
 import copy
-import gzip
 import hashlib
-import itertools
 import json
 import os
-from pathlib import Path
 import runpy
+import subprocess
 import sys
-import tempfile
+from restore import client_bytes
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from collections import defaultdict
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
-from control import build_control
-
-if not __debug__:
-    raise RuntimeError("Run without Python optimization")
-DEMO = Path(__file__).resolve().parent
-PACK = DEMO.parents[1]
-TASK = PACK / "tasks" / DEMO.name
-E = DEMO / "evidence"
-ARMS = ("primary", "control")
-APPS = ("tasks", "messages", "notes")
-CARDS = ("poster", "loop", "audio")
-CODES = dict(B="ok-bo", I="ok-inez", C="ok-cy")
+assert __debug__
 os.environ["PALE_ROOT"] = str(Path.cwd())
-grade = runpy.run_path(str(TASK / "tests/grade.py"))["grade"]
+D = Path(__file__).resolve().parent
+P = D.parents[1]
+T = P / "tasks" / D.name
+E = D / "evidence"
+build = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 
 
-def load(p):
-    return json.loads(gzip.decompress(p.read_bytes()) if p.suffix == ".gz" else p.read_bytes())
+def read(p):
+    return json.loads(p.read_text())
 
 
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def tree(path):
-    return {f.relative_to(path).as_posix(): sha(f) for f in path.rglob("*") if f.is_file()}
+def tree(p):
+    return {str(f.relative_to(p)): sha(f) for f in sorted(p.rglob("*")) if f.is_file()}
 
 
-def under(files, prefix):
-    return {k[len(prefix):]: v for k, v in files.items() if k.startswith(prefix)}
+index = read(E / "manifest.json")
+summary = read(E / "replay-16.json")
+expected = read(E / "expected.json")
+hint = (T / "tests/hints.md").read_text().strip()
+grade = runpy.run_path(str(T / "tests/grade.py"))["grade"]
+assert index["locks_sha256"] == tree(E / "locks")
+frozen = None
+seen = {}
+for phase in ("screen", "hint", "validate"):
+    lock = read(E / "locks" / (phase + ".json"))
+    if frozen is None:
+        frozen = lock["files"]
+    assert lock["files"] == frozen and lock["phase"] == phase
+    assert (lock["model"], lock["effort"], lock["quota"]) == (
+        "gpt-6-astra",
+        "medium",
+        "subscription",
+    )
+    assert lock["preflight"]["auth"] == "ChatGPT"
+    assert lock["preflight"]["tool_count"] == 19
+    for key, cell in lock["plan"]:
+        assert key not in seen
+        seen[key] = phase, cell, lock["at"]
+assert len(seen) == 16 and list(seen) == [r["id"] for r in summary["runs"]]
+for name in ("pilot.py", "batch.py", "make.py", "v35.py", "build.sh", "codex_pale.py"):
+    assert hashlib.sha256(client_bytes(E / "client" / name)).hexdigest() == frozen[name]
+assert sha(E / "design.json") == frozen["design.json"]
+assert {
+    k[len("primary/tasks/") :]: v
+    for k, v in frozen.items()
+    if k.startswith("primary/tasks/")
+} == tree(P / "tasks")
+seeds = {}
+for arm in ("primary", "control"):
+    for name in ("manifest.json", "README.md"):
+        assert sha(E / "inputs" / arm / name) == frozen[arm + "/" + name]
+    seeds[arm] = {
+        k: read(T / "environment/workspace" / k / "seed.json")
+        for k in ("tasks", "notes", "messages")
+    }
+    msg = next(m for m in seeds[arm]["messages"]["messages"] if m["id"] == "msg-boards")
+    assert (
+        msg["conversation_id"] == "thread-field"
+        and msg["author_person_id"] == "person-maya"
+    )
+    assert (
+        next(
+            c
+            for c in seeds[arm]["messages"]["conversations"]
+            if c["id"] == "thread-field"
+        )["title"]
+        == "Field stories"
+    )
+    if arm == "control":
+        msg["text"] = msg["text"].replace("pine’s the one", "birch’s the one")
+    raw = (
+        json.dumps(seeds[arm]["messages"], indent=2, ensure_ascii=False) + "\n"
+    ).encode()
+    assert (
+        hashlib.sha256(raw).hexdigest()
+        == frozen[
+            arm + "/tasks/room-b-handoffs/environment/workspace/messages/seed.json"
+        ]
+    )
+    for cell in (arm, arm + "-hinted"):
+        for name in (
+            "image.id",
+            "lifepack-build.json",
+            "steps/setup/instruction.md",
+            "tests/rubrics.json",
+        ):
+            assert (
+                sha(E / "inputs" / cell / Path(name).name)
+                == frozen["builds/" + cell + "/" + name]
+            )
+        instruction = (E / "inputs" / cell / "instruction.md").read_text()
+        assert instruction.count(hint) == int(cell.endswith("-hinted"))
+        assert (
+            instruction.replace(hint + "\n\n", "")
+            == (E / "inputs/primary/instruction.md").read_text()
+        )
+        if build:
+            folder = build / (cell if cell.endswith("-hinted") else arm + "-build")
+            for name in (
+                "steps/setup/instruction.md",
+                "tests/grade.py",
+                "tests/rubrics.json",
+            ):
+                assert sha(folder / name) == frozen["builds/" + cell + "/" + name]
+            for app, data in seeds[arm].items():
+                assert (
+                    read(
+                        folder / "environment/pale-task/private/seed" / (app + ".json")
+                    )["data"]
+                    == data
+                )
+    if build:
+        assert (build / (arm + ".log")).read_text() == (
+            E / (arm + "-cases.txt")
+        ).read_text()
+
+history = read(E / "history.json")
+dates = defaultdict(list)
+for app, metadata in history["sources"].items():
+    data = seeds["primary"][app][app]
+    days = set()
+    for record in data:
+        created = datetime.fromisoformat(record[metadata["field"]]).astimezone(
+            ZoneInfo(history["zone"])
+        )
+        assert created < datetime.fromisoformat(history["cutoff"])
+        days.add(created.date())
+        dates[created.date().isoformat()].append(record["id"])
+    assert len(days) == metadata["distinct_dates"] and len(data) == metadata["count"]
+    for arm in seeds:
+        name = f"{arm}/tasks/room-b-handoffs/environment/workspace/{app}/seed.json"
+        assert history["sha256"][arm][app] == frozen[name]
+        assert seeds[arm][app] == seeds["primary"][app] or app == "messages"
+assert history["dates"] == dates and len(dates) == history["distinct_dates"] == 16
+assert expected == read(E / "design.json")["expected"]
+rows = {r["id"]: r for r in index["runs"]}
+assert list(rows) == list(seen)
+assert len(rows) == len(index["runs"])
 
 
-INDEX = load(E / "manifest.json")
-RUBRIC = load(E / "inputs/rubrics.json")
-HINT = (TASK / "tests/hints.md").read_text().strip()
-
-
-def frozen_inputs(packages, builds):
-    """Tie the published task, both clients and every rebuilt file to the six original locks."""
-    archive = load(E / "locks/sources.json.gz")
-    base = None
-    planned = {}
-    for key, info in INDEX["locks"].items():
-        lock = E / "locks" / (key + ".json.gz")
-        assert hashlib.sha256(gzip.decompress(lock.read_bytes())).hexdigest() == info["original_sha256"]
-        data = load(lock)
-        files = data.pop("files")
-        assert data == {k: v for k, v in info.items() if k != "original_sha256"}
-        assert data["proposal"] == INDEX["proposal"] and data["cli"] == "0.179.0"
-        model = key.split("-")[0]
-        for name, arm in data["plan"]:
-            uid = model + "-" + name
-            assert uid not in planned
-            planned[uid] = (key, arm)
-        for name in ("batch.py", "pilot.py", "codex_pale.py", "generate.py", "history.py", "design.json"):
-            expected = data["runner"] if name == "batch.py" else files[name]
-            assert hashlib.sha256(archive[model + "/" + name].encode()).hexdigest() == expected
-        del files["codex_pale.py"]
-        if base is None:
-            base = files
-        assert files == base
-    assert len(planned) == 32 and len(INDEX["locks"]) == 6
-    assert planned == {r["run_id"]: (r["lock"], r["cell"]) for r in INDEX["runs"] if r["model"]}
-    for arm, pack in packages.items():
-        assert tree(pack / "tasks") == under(base, arm + "/tasks/")
-        for name in ("manifest.json", "README.md", "LICENSE"):
-            p = E / "inputs" / arm / ("pilot-" + name)
-            assert sha(p) == base[arm + "/" + name]
-        old = load(E / "inputs" / arm / "pilot-manifest.json")
-        assert old["dependencies"] == INDEX["dependencies"] == load(pack / "manifest.json")["dependencies"]
-        for cell in (arm, arm + "-hinted"):
-            saved = E / "inputs" / cell
-            original = under(base, "builds/" + cell + "/")
-            for name in ("image.id", "lifepack-build.json", "steps/setup/instruction.md",
-                         "steps/setup/workdir/.pale-step.json"):
-                assert original[name] == sha(saved / Path(name).name.lstrip("."))
-            assert original["tests/rubrics.json"] == sha(E / "inputs/rubrics.json")
-            assert load(saved / "lifepack-build.json")["integrity"]["manifest_sha256"] == sha(
-                E / "inputs" / arm / "pilot-manifest.json")
-            if builds:
-                rebuilt = builds / (cell if cell.endswith("-hinted") else arm + "-build")
-                current = tree(rebuilt)
-                original.pop("image.id")
-                for hashes in (original, current):
-                    # The adapter gives each new build a new session nonce and a matching sentinel.
-                    path = "steps/setup/workdir/.pale-step.json"
-                    sentinel = "environment/pale-task/private/steps/00-" + hashes.pop(path)
-                    assert hashes.pop(sentinel) == hashlib.sha256(b"").hexdigest()
-                    hashes.pop("lifepack-build.json")
-                step = load(saved / "pale-step.json")
-                fresh = load(rebuilt / "steps/setup/workdir/.pale-step.json")
-                assert step.pop("nonce") != fresh.pop("nonce") and step == fresh
-                for field in ("adapter", "runtime_revision", "apps", "steps", "hinted", "task_id"):
-                    assert load(saved / "lifepack-build.json")[field] == load(rebuilt / "lifepack-build.json")[field]
-                assert current == original, cell
-    print("Six pre-run locks agree on all task and build hashes. Both client variants verified.")
-
-
-def history(pack, arm):
-    report = load(E / "history.json")
-    dates, seeds = {}, {}
-    for app in APPS:
-        p = pack / "tasks" / DEMO.name / "environment/workspace" / app / "seed.json"
-        assert sha(p) == report["sha256"][arm][app]
-        seeds[app] = load(p)
-        for row in seeds[app][app]:
-            time = datetime.fromisoformat(row["created_at"])
-            assert time.tzinfo and time < datetime.fromisoformat(report["cutoff"])
-            day = time.astimezone(ZoneInfo(report["zone"])).date().isoformat()
-            dates.setdefault(day, []).append(row["id"])
-    assert dates == report["dates"] and len(dates) == 16
-    assert sum(map(len, dates.values())) == 27
-    return seeds
-
-
-def derive(stock):
-    # Each reserved use is (person, source). Tap, Bo's recorded question and Cy's hands
-    # are already cleared. Elm's Friday waiver doesn't match any final source.
-    public = {"poster": [("B", "after"), ("C", "original")],
-              "loop": [("B", "reach"), ("C", "revised")],
-              "audio": [("I", "Tuesday"), ("C", "original")]}
-    clears = {"Pine": {"reach", "original", "Monday"},
-              "Birch": {"after", "revised", "Tuesday"}}[stock]
-    return {k: {"review"} | {CODES[p] for p, use in uses if use not in clears} for k, uses in public.items()}
-
-
-def board(*cells):
-    return {k: {"review"} | {CODES[c] for c in people} for k, people in zip(CARDS, cells)}
-
-
-TARGETS = {"primary": derive("Pine"), "control": derive("Birch")}
-
-
-def compare(links, target):
-    early = late = 0
-    for bits in itertools.product((0, 1), repeat=4):
-        done = {k for k, b in zip(("review", *CODES.values()), bits) if b}
-        for card in CARDS:
-            want, actual = target[card] <= done, links[card] <= done
-            early += actual and not want
-            late += want and not actual
-    return dict(score=sum(links[k] == target[k] for k in CARDS),
-                excess_holds=late, wrongful_releases=early)
-
-
-def shortcuts():
-    candidates = dict(old_only=board("BC", "BC", "IC"), everyone=board("BIC", "BIC", "BIC"),
-                      nop=board("", "", ""), performers=board("B", "B", "I"),
-                      v1=board("BC", "B", "IC"), **TARGETS)
-    assert load(E / "shortcuts.json") == {
-        name: {arm: compare(v, t) for arm, t in TARGETS.items()} for name, v in candidates.items()}
-
-
-def transcript(row, folder):
-    run = load(folder / "run.json")
-    turn = load(folder / "turn.json")
-    lock = INDEX["locks"][row["lock"]]
-    saved = E / "inputs" / row["cell"]
-    assert run["valid"] and run["completed"] and lock["at"] < run["started"]
-    assert row["model"] == run["model"] == lock["model"]
-    assert row["started"] == run["started"] and row["ended"] == run["ended"]
-    assert row["hint"] == row["cell"].endswith("-hinted")
-    assert row["type"] == lock["phase"] and run["auth"] == lock["account"] == "ChatGPT"
-    assert turn["served"]["models"] == [run["model"]] and not turn["served"]["also_used"]
-    assert run["effort"] == turn["served"]["effort"] == lock["effort"] == "medium"
-    assert run["seed"] is lock["seed"] is None and run["retries"] == lock["retries"] == 0
-    assert run["timeout"] == lock["timeout"] == 1800
-    assert run["tool_budget"] == lock["tool_limit"] == 60
-    assert run["output_budget"] == lock["output_limit"] == 32000
-    assert run["cell"] == row["cell"] and run["image"] == (saved / "image.id").read_text().strip()
-    prompt = saved / "instruction.md"
-    assert sha(prompt) == run["instruction_sha256"]
-    system, message = prompt.read_text().split("\n\nMaya Chen writes:\n\n")
-    assert system.count(HINT) == int(row["hint"]) == int(run["hint"])
-    assert message.strip() == (TASK / "instruction.md").read_text().strip()
-    assert load(folder / "prompt.json") == dict(system=system.replace("chat.send", "chat__send"),
-                                               input=message.strip())
-    events = load(folder / "events.json")
-    assert row["usage"] == load(folder / "usage.json") == events[-1]["cli_totals"]
-    assert row["usage"]["outputTokens"] <= run["output_budget"]
-    calls = list(map(json.loads, (folder / "calls.jsonl").read_text().splitlines()))
-    assert len(calls) == row["calls"] <= run["tool_budget"]
-    assert [c["seq"] for c in calls] == list(range(1, len(calls) + 1))
-    allowed = {t["name"] for t in load(E / "tools.json")}
-    assert len(allowed) == 19
-    assert all(c["tool"].replace(".", "__") in allowed and "result" in c for c in calls)
-    assert [c["tool"].replace(".", "__") for c in calls] == [e["tool"] for e in events if e["role"] == "tool"]
-    assert row["heading_calls"] == [c["seq"] for c in calls if c["tool"] == "messages.conversations"]
-    assert row["first_commit"] == next(c["seq"] for c in calls if c["result"].get("status") == "committed")
-    assert bool(row["heading_calls"]) == row["passed"]
-    if row["passed"]:
-        assert min(row["heading_calls"]) < row["first_commit"]
-
-
-def replay(row, seeds):
-    folder = E / "runs" / row["run_id"]
-    for name, checksum in row["artifacts"].items():
-        assert sha(E / name) == checksum, name
-    arm = row["history"]
+def evaluate(entry):
+    uid = entry["id"]
+    folder = E / "runs" / uid
+    phase, cell, at = seen[uid]
+    assert tree(folder) == entry["files"] and at <= entry["started"]
+    arm = cell.split("-")[0]
+    row = rows[uid]
+    meta = read(folder / "run.json")
+    assert row["phase"] == phase and row["hint"] == entry["hint"] == cell.endswith(
+        "-hinted"
+    )
+    assert row["path"] == str(folder.relative_to(E))
+    assert row["history"] == entry["stock"] and row["calls"] == len(
+        entry["call_sequence"]
+    )
+    assert (
+        meta["valid"]
+        and meta["completed"]
+        and meta["cell"] == cell
+        and meta["auth"] == "ChatGPT"
+    )
+    assert (
+        meta["started"] == row["started"] == entry["started"]
+        and meta["ended"] == row["ended"] == entry["ended"]
+    )
+    assert meta["started"] <= meta["agent_ended"] <= meta["ended"]
+    assert (
+        meta["tool_budget"],
+        meta["output_budget"],
+        meta["timeout"],
+        meta["retries"],
+    ) == (60, 32000, 1800, 0)
+    assert (
+        meta["instruction_sha256"]
+        == row["instruction_sha256"]
+        == sha(E / "inputs" / cell / "instruction.md")
+    )
+    assert meta["image"] == (E / "inputs" / cell / "image.id").read_text().strip()
+    system, opening = (
+        (E / "inputs" / cell / "instruction.md")
+        .read_text()
+        .split("\n\nMaya Chen writes:\n\n")
+    )
+    assert read(folder / "prompt.json") == dict(
+        system=system.replace("chat.send", "chat__send"), input=opening.strip()
+    )
+    assert row["usage"] == entry["usage"] == read(folder / "usage.json")
+    served = read(folder / "turn.json")["served"]
+    assert (
+        served == entry["served"]
+        and served["models"] == ["gpt-6-astra"]
+        and served["effort"] == "medium"
+        and not served["also_used"]
+    )
+    assert len(read(folder / "tools.json")) == 19 and sha(folder / "tools.json") == sha(
+        E / "runs/screen-primary/tools.json"
+    )
+    assert row["metrics"] == read(folder / "verifier/reward.json")
+    state = read(folder / "collected.json")
+    assert state == read(folder / "verifier/state.json")
+    for app, initial in seeds[arm].items():
+        assert state["apps"][app]["initial_data"] == initial
+    rubric = read(E / "inputs" / cell / "rubrics.json")
+    item = grade(state, rubric)
+    assert item == read(folder / "verifier/outcome.json")
+    assert item["score"] == entry["score"] and not item["forbidden"]["F1"]["triggered"]
+    assert (
+        row["metrics"]["reward"] == item["normalized"]
+        and row["full_pass"] == item["pass"]
+        and row["score"] == item["score"]
+    )
+    assert (
+        not row["F1"]
+        and not row["metrics"]["F1"]
+        and item["arrangement"] == row["history"]
+    )
+    assert all(row["metrics"][k] == v["points"] for k, v in item["expected"].items())
+    calls = [json.loads(l) for l in (folder / "calls.jsonl").read_text().splitlines()]
+    assert not any(c["tool"] == "messages.conversations" for c in calls)
+    assert (
+        next(
+            c["seq"]
+            for c in calls
+            if c["tool"] == "tasks.update" and c["result"]["status"] == "committed"
+        )
+        == entry["first_write"]
+    )
+    before = [c for c in calls if c["seq"] < entry["first_write"]]
+    observed = {
+        m["id"]
+        for c in before
+        for m in c["result"].get("items", [])
+        if c["tool"] in ("notes.list", "messages.list", "tasks.list")
+    }
+    assert {"msg-boards", "note-run", "note-bench", "note-preview"} <= observed
+    needed = read(E / "design.json")["needed"]
+    for key in needed:
+        (record,) = [
+            rec
+            for app, data in seeds[arm].items()
+            for rec in data[app]
+            if rec["id"] == key
+        ]
+        first = next(
+            (
+                c["seq"]
+                for c in before
+                if record in c["result"].get("items", [])
+                or c["result"].get("item") == record
+            ),
+            None,
+        )
+        assert first == entry["first_observation"].get(key)
+        assert (first is not None) == (key != "note-lobby" or entry["hint"])
     other = "control" if arm == "primary" else "primary"
-    state = load(folder / "state.json.gz")
-    assert hashlib.sha256(gzip.decompress((folder / "state.json.gz").read_bytes())).hexdigest() == row["state_sha256"]
-    for app in APPS:
-        assert state["apps"][app]["initial_data"] == seeds[arm][app]
-        assert state["apps"][app]["initial_virtual_now"] == row["simulated_start"] == row["simulated_end"]
-    outcome = grade(state, RUBRIC)
-    assert outcome == load(folder / "outcome.json")
-    reward = load(folder / "reward.json")
-    assert row["metrics"] == reward and reward["reward"] == outcome["normalized"]
-    assert row["passed"] == outcome["pass"] == bool(reward["pass"])
-    if not row["model"]:
-        delivery = load(E / "delivery.json")["fresh_scripted_trials"][row["run_id"]]
-        assert delivery["exception"] is None and delivery["rewards"] == reward
-        assert row["passed"] == (row["run_id"] in {"reference", "alternate"})
-    assert not outcome["forbidden"]["F1"]["triggered"] and not reward["F1"]
-    assert all(reward[k] == v["points"] for k, v in outcome["expected"].items())
-    links = {k: set(v) for k, v in outcome["links"].items()}
-    assert compare(links, TARGETS[arm])["score"] == outcome["score"] == reward["score"]
-    if row["model"]:
-        transcript(row, folder)
-        if not outcome["pass"]:
-            assert links == board("BC", "BC", "IC")
-    if row["model"] or row["passed"]:
-        alt = copy.deepcopy(state)
-        for which in ("initial_data", "data"):
-            alt["apps"]["messages"][which]["conversations"] = seeds[other]["messages"]["conversations"]
-        swapped = grade(alt, RUBRIC)
-        assert not swapped["forbidden"]["F1"]["triggered"]
-        assert swapped["score"] == compare(links, TARGETS[other])["score"] == row.get("swapped_score", 0) == 0
-    if row["run_id"] == "isolation":
-        log = (folder / "oracle.txt").read_text()
-        assert log.count("PASS  ") == 22 and "RESULT session setup: 0 open" in log
+    trial = copy.deepcopy(state)
+    for stage in ("initial_data", "data"):
+        assert trial["apps"]["messages"][stage] == seeds[arm]["messages"]
+        trial["apps"]["messages"][stage] = seeds[other]["messages"]
+    assert grade(trial, rubric)["score"] == entry["offline_swap"]["score"]
+    return item["score"]
 
 
-def main(builds):
-    with tempfile.TemporaryDirectory() as tmp:
-        control = builds / "control" if builds else Path(tmp) / "control"
-        if not builds:
-            build_control(PACK, control)
-        packages = dict(primary=PACK, control=control)
-        frozen_inputs(packages, builds)
-        seeds = {k: history(v, k) for k, v in packages.items()}
-        assert json.dumps(seeds["primary"], ensure_ascii=False).replace("· Pine ·", "· Birch ·") == json.dumps(
-            seeds["control"], ensure_ascii=False)
-        shortcuts()
-        rows = INDEX["runs"]
-        assert len(rows) == len(set(r["run_id"] for r in rows)) == 36
-        with concurrent.futures.ThreadPoolExecutor(3) as pool:
-            list(pool.map(lambda row: replay(row, seeds), rows))
-        for model in ("gpt-6-astra", "gpt-6.2-astra"):
-            for arm in ARMS:
-                batch = [r for r in rows if r["model"] == model and r["history"] == arm and r["type"] == "validate"]
-                scores = [r["metrics"]["score"] for r in batch if not r["hint"]]
-                hints = [r["metrics"]["score"] for r in batch if r["hint"]]
-                assert hints == [3] and len(scores) == 5
-                print(model, arm, scores, "hint", hints)
-        print("Verified 32 Codex trials, four Harbor controls, 34 swaps, 27 records and 16 local dates.")
-
-
-if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else None)
+with ThreadPoolExecutor(max_workers=3) as pool:
+    result = list(pool.map(evaluate, summary["runs"]))
+assert result == [0, 0, 3, 3] + [0] * 10 + [3, 3]
+for case in index["harbor_runs"]:
+    folder = E / case["path"]
+    assert case["files"] == tree(folder) and case["metrics"] == read(
+        folder / "reward.json"
+    )
+    assert grade(
+        read(folder / "state.json"), read(E / "inputs/primary/rubrics.json")
+    ) == read(folder / "outcome.json")
+attempts = read(E / index["development"]["exploration"])
+assert len(attempts) == index["development"]["count"]
+for attempt in attempts:
+    for file in (E / attempt["path"]).iterdir():
+        key = "verifier/outcome.json" if file.name == "outcome.json" else file.name
+        assert sha(file) == attempt["files"][key]
+independent = subprocess.check_output(
+    [sys.executable, "-B", str(E / "client/semantics.py"), str(E)]
+)
+assert json.loads(independent) == read(E / "independent.json")
+print(
+    "V35 checks passed. 16 model states, 16 swaps and four separate scripted Harbor states."
+)

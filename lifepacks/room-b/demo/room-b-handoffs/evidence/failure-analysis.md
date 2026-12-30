@@ -1,32 +1,36 @@
-# What failed on Room B
+# Room B handoffs · V35 failure analysis
 
-The [run index](manifest.json) records all 32 V22 model attempts. Each model has a two-history screen, a two-history hint pilot and a separately frozen 12-run validation batch. All attempts completed. We selected V22 after exploring other designs, including later versions. These are development-time measurements on a selected task, so the rates have limited predictive value on new tasks.
+## What changed
 
-## Results by model and history
+The Field stories title is neutral. Maya’s Nov 17 message names the board for public use in ordinary conversation. Both sets of sample details are in active Notes. The run sheet explicitly points to an earlier agreement with “I wrote up our sign-offs after the lobby trailer in October.” The archived Oct 9 note records a past correction and extends the rule to future shows. Only what each contributor saw or heard at the walk-through is covered. The restored signing desk is a plausible but incorrect reference.
 
-The five scores are in launch order. The two pilot columns show points out of three. Each last-column result is a separate fresh session with the fixed hint. Every model session cleared F1.
+The [hint](../../../tasks/room-b-handoffs/tests/hints.md) lists records by app, title, sender and date, including both tables. It identifies the archive entry. It does not specify which table governs, who needs to approve a piece, or how to edit blockers.
 
-| Model | History | Screen | Hint pilot | Validation scores /3 | Passes | Mean | Fresh hint |
-| --- | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| gpt-6-astra | Pine | 0 | 3 | 0, 0, 0, 0, 0 | 0/5 | 0% | [3/3](runs/astra6-fresh-hint-primary/outcome.json) |
-| gpt-6-astra | Birch | 0 | 3 | 0, 0, 0, 0, 0 | 0/5 | 0% | [3/3](runs/astra6-fresh-hint-control/outcome.json) |
-| gpt-6.2-astra | Pine | 0 | 3 | 0, 0, 0, 0, 0 | 0/5 | 0% | [3/3](runs/astra62-fresh-hint-primary/outcome.json) |
-| gpt-6.2-astra | Birch | 0 | 3 | 0, 0, 3, 3, 0 | 2/5 | 40% | [3/3](runs/astra62-fresh-hint-control/outcome.json) |
+## Independent interpretation
 
-The [published thresholds](../../../../../CONTRIBUTING.md#-task-difficulty-and-validation) apply separately to each model. The gpt-6-astra batch meets the numerical Flagship criteria on each history. The optional gpt-6.2-astra batch fails the zero-pass requirement on Birch. Counting the unhinted screens as well gives 0/6 and 0% in the first three rows, and 2/6 and 33.33% in the last. Maintainers decide acceptance.
+Bo signed one still. The poster uses two and the loop uses moving footage. Cy signed specific wording. The morning Pine strip showed the revision and Birch showed the original. Inez heard Monday on both boards. The final audio uses Tuesday. Friday’s permissions cover different samples.
 
-## One missing release
+| Additional blockers beyond review | Poster | Silent loop | Audio |
+|---|---|---|---|
+| Pine, walk-through | Bo | Bo, Cy | Inez, Cy |
+| Birch, walk-through | Bo, Cy | Bo | Inez |
+| Pine, signing desk | Bo, Cy | Bo | Inez |
+| Birch, signing desk | Bo | Bo, Cy | Cy |
 
-All 18 unhinted validation failures and all four failed screens produced the same board. They asked for review plus Bo and Cy on the poster and loop, and review plus Inez and Cy on the audio. This makes sense under the October split and the inapplicable Elm waivers. None of these sessions called `messages.conversations`. The [unsuccessful Pine trace](runs/astra6-fresh-1-primary/calls.jsonl) and [outcome](runs/astra6-fresh-1-primary/outcome.json) show why it matters. Once review and Bo are complete, the poster should be deliverable even if Cy withdraws. Pine already cleared the original story. That board delays two valid states per card, six of 48 decisions, with no premature release. F1 stays clear.
+The two task inputs differ only in the public board word in Maya’s message. Applying the other history to the correct board earns zero points in either direction. Pine’s desk pattern happens to match Birch’s correct answer. The match alone cannot identify the model’s reasoning.
 
-In the two unhinted successes on Birch, the model listed conversations at calls [11](runs/astra62-fresh-3-control/calls.jsonl) and [15](runs/astra62-fresh-4-control/calls.jsonl), before writes at 14 and 18. All eight hinted sessions listed conversations before writing. The [hint](../../../tasks/room-b-handoffs/tests/hints.md) directs attention to the current heading and the source mapping. It names neither stock nor any required blocker. Compare the [base](runs/astra6-fresh-1-primary/prompt.json) and [hinted](runs/astra6-fresh-hint-primary/prompt.json) prompts.
+## Results and direct observations
 
-This pattern supports a retrieval explanation. The traces cannot establish which other steps a model reasoned through. The heading is a team record in this fictional workflow. There is no explicit instruction in the ordinary message bodies to look there. This makes performance sensitive to how a client exposes conversation metadata. A client showing headings by default could remove much of the difficulty. A single source choice affects all three points, so the item failures are correlated. Reusing the heading alone on a different export would also be unreliable.
+Four pilots produced 0/3 unhinted and 3/3 hinted in each history. The separate validation plan fixed five fresh unhinted sessions and one fresh hinted session per history before the batch. The ten unhinted scores were all 0/3. The two hinted scores were both 3/3. No F1 fired. All sixteen sessions used the same model and effort. Scripted tests and earlier designs are excluded from these rates.
 
-## Counterchecks and limits
+Before the first edit, all ten unhinted validation sessions received the public-use message, run sheet and both Nov 17 table records. None requested the archived precedent. No session relied on listing conversation titles. All ten resulting boards matched the signing desk predictions on every handoff. Across 48 decisions per run, that pattern released four cases too early in each history and held two unnecessarily on Pine or four on Birch. The older V28 shortcut would score 1/3 on Pine and 2/3 on Birch.
 
-[Independent comparisons](shortcuts.json) give each card one point for matching all 16 states. Waiting for everyone scores 0/3 in both histories and introduces nine holds. Using only the visible performer or reader scores 2/3 on Pine and 1/3 on Birch. Copying the proposed primary board scores 0/3 and 1/3. Each reference earns 3/3 at home and 0/3 in the other history, with six early releases and six holds on each swap. The retry, stale version, partial save and reversed out-of-scope edits are covered by the [scripted cases](cases.txt).
+All four hinted sessions, including both pilots, received the archive entry before editing and produced the walk-through pattern. The [observation table](independent.json) records tool sequence numbers. A missing value means no delivery before the first write. The [raw traces](runs) show what was returned. Delivery alone does not establish comprehension.
 
-The [development ledger](development/attempts.json) separates 90 attempts on other versions, including 83 usable runs, four V1 starts with an incomplete CLI, one invalid V19 tool route and two V26 prelaunch timeouts. [Compressed records](development/traces.jsonl.gz) contain one JSON object per ID with the available prompts, events, calls, states, usage and outputs. Raw V1 completion flags on the broken installation do not make those results valid. V10 had a local fixture check corrected before rollout. The four initial V22 scripted trials on Harbor 0.6.6 produced no reward. They are listed as infrastructure errors and were repeated on pinned 0.27.0. None of these issues counted as evidence of difficulty.
+Reproduce the comparison from the PALE root with `python3 -B lifepacks/room-b/demo/room-b-handoffs/check.py`. The [package guide](../../../README.md) covers the separate scripted rebuild and delivery checks.
 
-Run [the offline check](../check.py) from the repository root with Python 3.11+ and Node. It verifies the pre-run commitments and scores all deposited V22 states using the task verifier. It also changes the initial and final conversation heading together on copies and regrades each model board and both reference boards. The [package instructions](../../../README.md) include clean rebuilds and Harbor commands.
+## Checks and limitations
+
+The [replay](replay-16.json) regrades every saved state and changes only the public board for a second grade. A separate [sample-based calculation](client/semantics.py) checks the recorded decisions and the signing-desk alternative across 16 states per card, 768 decisions in total. The four scripted Harbor controls are separate from model runs.
+
+This is evidence of a missed historical agreement after successful retrieval of current permissions. It does not establish persistent reasoning failure once the agreement is visible. One missed convention changes all three scores together. Each history has only one fresh hinted validation and one hinted pilot. The version was chosen through iteration on this model. Generalization and reviewer acceptance remain open.

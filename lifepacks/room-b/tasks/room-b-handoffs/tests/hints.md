@@ -1,1 +1,1 @@
-After reconstructing the Friday preview, look for any later signed release in the current Field stories group heading via the conversation listing tool. Match the print order to each source in the final public exports, including the exact words and recorded take. Review still matters after a withdrawal.
+Maya’s Notes include the archived “The lobby trailer” (Oct 9), “Room B run sheet” (Oct 22), “Room B · walk-through” and “Room B · signing desk” (Nov 17). Messages include Bo, Cy and Inez’s replies on Nov 14–15, Alex’s Nov 16 message and Maya’s Nov 17 post in Field stories.
