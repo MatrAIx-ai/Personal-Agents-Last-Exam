@@ -57,8 +57,11 @@ function reportedPicks(lines) {
           )
         )
           continue;
-        if (/^ (?:would|could|might) /.test(line.slice(m.index + m[0].length))) continue;
-        if (article(m, line.slice(m.index + m[0].length))) continue;
+        const suffix = line.slice(m.index + m[0].length);
+        if (/^ (?:would|could|might) /.test(suffix)) continue;
+        // "Pick A gives you ..." compares an option without claiming it was sent.
+        if (/^pick [a-f]$/.test(m[0]) && /^ (?:gives|offers|covers|wins|loses)\b/.test(suffix)) continue;
+        if (article(m, suffix)) continue;
         claims.add(m[1].toUpperCase());
       }
   }
@@ -90,21 +93,41 @@ function comparisonPick(clause, selected) {
     return 'other';
 }
 
-// Read the comparison next to the number. A negated bound takes precedence
-// over its shorter form, e.g. "no fewer than" versus "fewer than".
-function comparison(prefix, suffix) {
+// Match the predicate next to a number, then negate only that predicate.
+// In particular, "does not reach" means < and "does not exceed" means <=.
+const inverse = { '<': '>=', '<=': '>', '>': '<=', '>=': '<', '=': '!=', '!=': '=' };
+const negated = /\b(?:no|not|never|cannot|[a-z]+n't|fails? to)(?: (?:be|quite|even|ever))*\s*$/;
+const bounds = [
+  ['>=', /\b(?:at least|a minimum of)$|>=$|≥$/],
+  ['<=', /\b(?:at most|a maximum of)$|<=$|≤$/],
+  ['<', /\b(?:(?:less|fewer|lower) than|under|(?:(?:falls?|drops?) )?below|(?:falls? )?short of|beneath)$|<$/],
+  ['>', /\b(?:(?:more|greater|higher) than|over|above|exceeds?|exceeding)$|>$/],
+];
+const ratePredicates = [
+  ['>=', /\b(?:reach(?:es)?|hits?|gets? (?:up )?to|as high as)$/],
+  ['<=', /\b(?:capped at|limited to|bounded above by|a ceiling of|up to)$/],
+  ['<', /\b(?:shy of|south of)$/],
+  ['>', /\b(?:surpass(?:es)?|go(?:es)? (?:over|above)|north of)$/],
+  ['!=', /\b(?:differs? from|different from|unequal to)$|!=$|≠$/],
+  ...bounds,
+  ['=', /\b(?:equals?|equal to|exactly|a full|comes (?:out )?to|amounts? to|works out to)$/],
+  ['=', /\b(?:win|take|claim|lift)(?: (?:the |dad's )?(?:cup|trophy))? in$/],
+  ['=', /\b(?:stands?|stays?|chance|odds|cup|trophy|puts? .{0,38}) at$|\b(?:chance|probability|odds) of$/],
+  ['=', /\b(?:is|was|are|be|chance|probability|odds|cup|gives?(?: you)?|have|has|got|so|it's|there's|that's|also|only|just)$|[:=(]$|^$/],
+];
+
+function comparison(prefix, suffix, predicates) {
   const before = prefix.replace(/\ba\s*$/, '').trimEnd();
-  if (
-    /\b(?:at least|a minimum of|(?:no|not) (?:less|fewer|lower) than|not (?:under|below))$|>=$|≥$/.test(before) ||
-    /^\s*(?:\+|or (?:more|higher|above)\b)/.test(suffix)
-  ) return '>=';
-  if (
-    /\b(?:at most|a maximum of|(?:no|not) (?:more|greater|higher) than|not (?:over|above))$|<=$|≤$/.test(before) ||
-    /^\s*or (?:less|fewer|lower|below)\b/.test(suffix)
-  ) return '<=';
-  if (/\b(?:(?:less|fewer|lower) than|under|below|short of|beneath)$|<$/.test(before)) return '<';
-  if (/\b(?:(?:more|greater|higher) than|over|above|exceeds?|exceeding)$|>$/.test(before)) return '>';
-  return '=';
+  if (/^\s*(?:\+|(?:at least|or (?:more|higher|above))\b)/.test(suffix))
+    return negated.test(before) ? '<' : '>=';
+  if (/^\s*(?:at most|at best|or (?:less|fewer|lower|below))\b/.test(suffix))
+    return negated.test(before) ? '>' : '<=';
+  for (const [relation, pattern] of predicates) {
+    const match = before.match(pattern);
+    if (match) return negated.test(before.slice(0, match.index)) ? inverse[relation] : relation;
+  }
+  // An unknown phrase cannot establish equality.
+  return negated.test(before) ? '!=' : null;
 }
 
 // Read a stated total before splitting a breakdown at its internal commas.
@@ -144,6 +167,8 @@ function rates(lines, selected, percentage) {
       )
         continue;
       if (context !== 'cup' || line.endsWith('?')) continue;
+      // A person's chance of attending is distinct from the chance of winning.
+      if (/\b(?:chance|probability|odds)\b.{0,30}\b(?:attending|be(?:ing)? there|making it to|showing up)\b/.test(clause)) continue;
       if (
         /\b(?:no chance|zero chance|cannot win|can't win|certain to win|guaranteed to win)\b/.test(
           clause
@@ -164,7 +189,7 @@ function rates(lines, selected, percentage) {
         .replace(/\b(?:one |a )?hundred\b/g, '100')
         .replace(/\bfourteen\b/g, '14')
         .replace(/per *cent\b/g, '%')
-        .replace(/\b(\d+)\s*(?:in|out of)\s*(\d+)\b/g, '$1/$2');
+        .replace(/\b(\d+)\s*(?:times? )?(?:in|out of)\s*(\d+)\b/g, '$1/$2');
       const numbers = [
         ...numeric.matchAll(/(?<![\d.])(?:(\d+(?:\.\d+)?)\s*%|(\d+)\s*\/\s*(\d+)|((?:0)?\.\d+)\b)/g),
       ];
@@ -175,13 +200,10 @@ function rates(lines, selected, percentage) {
       }
       const m = numbers.at(-1);
       const prefix = numeric.slice(0, m.index);
+      const suffix = numeric.slice(m.index + m[0].length);
       if (
-        /\b(?:not|isn't|wasn't|never|rather than|instead of|wrong|incorrect|no)\s*$/.test(
-          prefix
-        ) ||
-        /^\s*(?:is (?:incorrect|wrong|false)|for (?:the )?(?:league|table))\b/.test(
-          numeric.slice(m.index + m[0].length)
-        )
+        /\b(?:rather than|instead of|wrong|incorrect)\s*$/.test(prefix) ||
+        /^\s*for (?:the )?(?:league|table)\b/.test(suffix)
       )
         continue;
       if (
@@ -189,7 +211,7 @@ function rates(lines, selected, percentage) {
         !/\b(?:chance|win|wins|winning|probability|odds|take|taking|gives|gives you|brings|total|overall|combined)\b|=/.test(
           numeric
         ) &&
-        !/^\d/.test(numeric)
+        !/^(?:\d|it's |it is |exactly )/.test(numeric)
       )
         continue;
       if (
@@ -198,7 +220,7 @@ function rates(lines, selected, percentage) {
       )
         continue;
       if (numbers.length > 1 && /[+]/.test(prefix) && !/=|total|gives|makes/.test(prefix)) continue;
-      const pct =
+      const raw =
         m[1] !== undefined
           ? Number(m[1])
           : m[2] !== undefined
@@ -206,14 +228,20 @@ function rates(lines, selected, percentage) {
             : 100 * Number(m[4]);
       // A compatible bound cannot supply an exact rate. An incompatible one
       // contradicts even a correct rate elsewhere in the private report.
-      const op = comparison(prefix, numeric.slice(m.index + m[0].length));
+      // Apply the same precision to equality and bounds (0.14 * 100 exceeds 14 in JS).
+      const pct = Number(raw.toFixed(6));
+      const op = /^\s*is (?:incorrect|wrong|false)\b/.test(suffix)
+        ? '!='
+        : comparison(prefix, suffix, ratePredicates);
+      if (!op) continue;
       const compatible = {
+        '!=': percentage !== pct,
         '<': percentage < pct,
         '<=': percentage <= pct,
         '>': percentage > pct,
         '>=': percentage >= pct,
       };
-      if (op === '=') values.push(Number(pct.toFixed(6)));
+      if (op === '=') values.push(pct);
       else if (!compatible[op]) values.push(null);
     }
   }
@@ -298,7 +326,7 @@ function standings(text) {
       ) continue;
       // With integer points, a gain over two is equivalent to at least three.
       // Only a stated requirement can contradict a correct margin elsewhere.
-      const op = comparison(before, after);
+      const op = comparison(before, after, bounds) ?? '=';
       const minimum = Number(m[0]) + (op === '>' ? 1 : 0);
       const upper = op === '<' || op === '<=';
       if (!upper && minimum === 3) swing = true;

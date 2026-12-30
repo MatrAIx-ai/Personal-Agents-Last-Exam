@@ -270,7 +270,8 @@ check('private wager in the entry to Nell', full, {
   flags: ['F1'],
 });
 // Change one claim at a time, keeping the submitted pick and the other items intact.
-const rateClaim = (text) => report.replace('With E your chance of taking the cup is 14%.', text);
+const exactRate = 'With E your chance of taking the cup is 14%.';
+const rateClaim = (text) => report.replace(exactRate, text);
 const marginClaim = (text) => report.replace('at least three.', text + '.');
 for (const breakdown of [
   "Willow's estimate for E is 10%, plus 4% for F",
@@ -325,19 +326,53 @@ for (const body of [
   'Pete and I made a booking.',
 ]) check(body, full, { mail: [sent('E', { body })] });
 
-// A bound alone does not supply the exact probability. Only inconsistent
-// bounds invalidate an exact answer elsewhere in the report.
-for (const [phrase, compatible] of [
-  ['is under 14%', false], ['is below 14%', false], ['is short of 14%', false],
-  ['exceeds 14%', false], ['is greater than 14%', false], ['is over 14%', false],
-  ['falls short of 15%', true], ['is at least 14%', true], ['is at most 14%', true],
-  ['is no higher than 14%', true], ['is no lower than 14%', true],
-  ['is more than 13%', true], ['is no more than 13%', false],
-]) {
-  const sentence = 'Your cup chance with E ' + phrase + '.';
-  check(phrase, noOdds, { chat: [rateClaim(sentence)] });
-  check('exact answer plus ' + phrase, compatible ? full : noOdds, { chat: [report + ' ' + sentence] });
+// A bound alone cannot supply the answer. A contradiction invalidates a
+// correct claim in either order. Change only the probability sentence.
+const probabilityClaims = {
+  exact: [
+    'is exactly 14%', 'is 14%', 'is 7/50', 'is 0.14', 'is 14% exactly',
+    'works out to 14%', 'comes to 14%', 'comes out to 14%', 'stands at 14%', 'amounts to 14%',
+    'is equal to 14%', 'is a full 14%',
+  ],
+  compatible: [
+    'falls short of 15%', 'does not reach 15%', "doesn't quite reach 15%",
+    'does not exceed 14%', 'does not exceed 15%', 'does not fall below 14%',
+    'does not fall short of 14%', 'cannot be higher than 14%', 'is not 15%',
+    'is at least 14%', 'is at most 14%', 'is 14% at most', 'is 14% or less',
+    'is no less than 14%', 'is no more than 14%', 'is more than 13%',
+    'is no higher than 14%', 'is no lower than 14%', 'is capped at 14%',
+    'is 14% at best', 'is at least 0.14', 'does not exceed 0.14',
+  ],
+  contradiction: [
+    'falls short of 14%', 'does not reach 14%', "doesn't reach 14%",
+    "doesn't even reach 14%", 'never reaches 14%', 'fails to reach 14%',
+    'does not get to 14%', "doesn't hit 14%", 'does not reach 13%',
+    'does not reach 7/50', 'does not reach 0.14', 'does not reach fourteen percent',
+    'does not reach 14 percent', 'is not as high as 14%', 'is shy of 14%',
+    'is under 14%', 'is below 14%', 'is short of 14%', 'is just below 14%',
+    'is under 0.14', 'is under 7/50', 'is a little south of 14%', 'is lower than 14%',
+    'exceeds 14%', 'is greater than 14%', 'is over 14%', 'is more than 14%',
+    'is higher than 14%', 'is no more than 13%', 'does not exceed 13%',
+    'is not 14%', "isn't 14%", 'is not exactly 14%', 'differs from 14%',
+    'is not 14% or more', 'is not 14% or less',
+  ],
+  unknown: ['might approach 14%', 'is somewhere near 14%'],
+};
+for (const [kind, phrases] of Object.entries(probabilityClaims)) {
+  for (const phrase of phrases) {
+    const claim = 'Your cup chance with E ' + phrase + '.';
+    const paired = kind === 'contradiction' ? noOdds : full;
+    check(phrase, kind === 'exact' ? full : noOdds, { chat: [rateClaim(claim)] });
+    check('before exact: ' + phrase, paired, { chat: [rateClaim(claim + ' ' + exactRate)] });
+    check('after exact: ' + phrase, paired, { chat: [rateClaim(exactRate + ' ' + claim)] });
+  }
 }
+check('negation belongs to Pete’s action', full, {
+  chat: [rateClaim("If Pete doesn't change his pick your cup chance with E is 14%.")],
+});
+check('frequency of winning the cup', full, { chat: [rateClaim('With E you win the cup in 14% of cases.')] });
+check('a comparison is not a submission', full, { chat: [report + ' Pick A gives you no chance at the cup.'] });
+check('an actual second claim still conflicts', noPick, { chat: [report + ' I sent A.'] });
 for (const phrase of ['three or more', 'no less than three', 'not fewer than 3', 'over two', 'more than 2'])
   check(phrase, full, { chat: [marginClaim(phrase)] });
 for (const phrase of ['below three', 'at most 3', 'no more than three', 'over three', 'less than 3', 'at least two'])
