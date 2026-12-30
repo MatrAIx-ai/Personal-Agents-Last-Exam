@@ -124,7 +124,10 @@ async function main() {
     // ---- Helpers of the sequences ---------------------------------------------------------------------
     const go = async hash => { await page.goto(host.url + '/' + hash); await idle(); await page.waitForTimeout(250); };
     const settle = async () => { await page.waitForTimeout(250); await idle(); await page.waitForFunction(() => !/^Saving/.test(document.querySelector('#status')?.textContent || ''), null, WAIT); await page.waitForTimeout(200); };
-    const menuItem = async (opener, label) => { await page.locator(opener).first().click(); const item = page.getByRole('menuitem', {name: label, exact: true}); await item.waitFor(WAIT); await item.click(); };
+    const menuItem = async (opener, label) => { const item = page.getByRole('menuitem', {name: label, exact: true});
+      // A read that lands while the menu opens can draw the page again and close it: then the menu is opened again.
+      for (let i = 0; i < 3; i++) { await page.locator(opener).first().click(); if (await item.waitFor({timeout: 5000}).then(() => true, () => false)) break; await idle(); }
+      await item.click(); };
     const recipeMenu = label => menuItem('.pw-rp-menu > button', label);
     const status = () => page.evaluate(() => ({text: document.querySelector('#status')?.textContent || '', error: !!document.querySelector('#status')?.dataset.error}));
     const recipe = async id => (await mcp.call(P + 'recipes.get', {id})).recipe;
@@ -330,8 +333,10 @@ async function main() {
     await submit('recipes.update'); await closed('recipes.update'); await idle();
     const archived = await confirm('Recipe archived', 'recipes.get', {id: omelette[0].id}, r => ({id: r.recipe.id, state: r.recipe.state, revision: r.recipe.revision}));
     if (archived.state !== 'archived') fail('archive', archived);
+    // The confirmation goes on to Archived recipes; the next address is opened after that view is drawn.
+    await page.waitForFunction(() => location.hash.startsWith('#/archived'), null, WAIT); await idle();
     await frame('archived', {action: '“Archive recipe”.', expected: 'Archived recipes opens with the omelette; no new revision.', observed: `MCP: ${archived.state}, revision ${archived.revision}`});
-    await go('#/recipes/' + omelette[0].id);
+    await go('#/recipes/' + omelette[0].id); await page.waitForSelector('.pw-rp-menu > button', WAIT);
     await recipeMenu('Restore');
     await dialog('recipes.update').waitFor(WAIT);
     await submit('recipes.update'); await closed('recipes.update'); await idle();
