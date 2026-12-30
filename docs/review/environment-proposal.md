@@ -17,9 +17,11 @@ When proposals overlap, notify the author and link the existing work; suggest co
 | Entry points and callers | MCP/API/GUI modes, Agent business operations, Infra setup/history/reset/events | Keep privileged management separate. A reviewer console is not automatically an Agent CUA interface. |
 | State and lifecycle | App/account/run isolation; seed/history; commit evidence, retries, concurrency and reset/restore boundaries | Prevent duplicate effects, silent conflicts and irreproducible state. Snapshot alone does not promise restore. |
 | Events, time and messaging | Accepted events, business timeout effects, independent send/receive directions, relevant receiver-owned contracts | Tasks choose scenario content/timing; Apps define effects; Infra schedules and binds accounts. Mail is only one possible receiver. |
-| Data and media | IDs/references, formats/bytes/counts, collection/synthesis, provenance, licenses and missing-data behavior | A schema accepting a MIME string does not establish runtime support or usable original assets. |
+| Data and media | IDs/references, formats/bytes/counts, collection/synthesis, field-level privacy decisions, provenance, licenses and missing-data behavior | A schema accepting a MIME string does not establish runtime support or usable original assets. |
 | Dependencies and effort | Required versus optional services, owners, sequence, effort and resource costs; the package boundary: what runs from the App package alone and what needs the shared runtime or pinned Apps | Attribute platform dependencies correctly instead of calling them contributor defects. Require a reproducible package boundary: no undeclared dependencies, hard-coded paths into the repository, or access to another App's private implementation/state. Pinned shared runtime and declared public dependencies are allowed. |
 | Verifiability | Core success/error examples, expected state/receipt, business tests, public-runtime checks and human review | An independent reviewer needs observable acceptance criteria rather than a promised test count. |
+
+Review the [collection and privacy plan](../submission-evidence.md#public-facts-and-private-fields) by field. Preserve sourced public business facts where permitted, including small merchants and locations. Check plans for synthetic private records, public display names and screenshot redaction. Inspect completed evidence at implementation review.
 
 ## Integration expectations
 
