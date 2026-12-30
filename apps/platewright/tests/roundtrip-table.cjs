@@ -58,7 +58,36 @@ const CASES = [
   ['pantry.list', f => f.call('platewright.pantry.list', {include_out: true}).items, 'pantry.set', i => ({id: i.ingredient_id, ...pick(i, ['quantity', 'unit', 'use_by'])})],
   ['shopping.get', f => lines(f), 'shopping.item.set', l => ({id: l.id, ...pick(l, ['ingredient_id', 'text', 'quantity', 'unit'])})],
   ['shopping.get', f => lines(f), 'shopping.item.remove', l => ({id: l.id})],
-  ['shopping.get', f => [f.call('platewright.shopping.get', {}).list].filter(Boolean), 'shopping.generate', l => ({start: l.start, end: l.end})]
+  ['shopping.get', f => [f.call('platewright.shopping.get', {}).list].filter(Boolean), 'shopping.generate', l => ({start: l.start, end: l.end})],
+  ['organizers.list', f => {
+    const {categories, tags, tools} = f.call('platewright.organizers.list');
+    return [...categories.map(x => ({kind: 'category', ...x})), ...tags.map(x => ({kind: 'tag', ...x})), ...tools.map(x => ({kind: 'tool', ...x}))];
+  }, 'organizers.set', row => pick(row, ['kind', 'id', 'name', 'on_hand'])],
+  ['organizers.list', f => {
+    // Protected links have their own conflict tests. Only free organizers can be removed.
+    const {categories, tags, tools} = f.call('platewright.organizers.list');
+    const filters = [...f.call('platewright.cookbooks.list').cookbooks, ...(f.data.plan_rules || [])].map(x => x.filter);
+    const free = (rows, kind) => rows.filter(x => !filters.some(filter => filter[kind + '_ids']?.includes(x.id))).map(x => ({kind, id: x.id}));
+    return [...free(categories, 'category'), ...free(tags, 'tag'), ...free(tools, 'tool')];
+  }, 'organizers.remove', row => row],
+  ['recipes.get', f => recipes(f, true), 'recipes.create', r => ({
+    ...pick(r, ['title', 'servings', 'method_tags', 'steps', 'tags', 'active_minutes', 'total_minutes', 'category_ids', 'tag_ids', 'tool_ids']),
+    lines: r.lines.map(l => ({...pick(l, ['ingredient_id', 'optional', 'note']), ...l.as_written}))
+  })],
+  ['recipes.get', f => recipes(f, true), 'recipes.organize', r => pick(r, ['id', 'category_ids', 'tag_ids', 'tool_ids'])],
+  ['recipes.search', f => f.call('platewright.recipes.search', {include_archived: true, limit: 100}).items,
+    'recipes.organize', r => pick(r, ['id', 'category_ids', 'tag_ids', 'tool_ids'])],
+  ['cookbooks.list', f => f.call('platewright.cookbooks.list').cookbooks,
+    'cookbooks.set', b => pick(b, ['id', 'name', 'description', 'position', 'filter'])],
+  ['cookbooks.list', f => f.call('platewright.cookbooks.list').cookbooks, 'cookbooks.remove', b => ({id: b.id})],
+  ['cookbooks.get', f => f.call('platewright.cookbooks.list').cookbooks.map(({id}) => f.call('platewright.cookbooks.get', {id}).cookbook),
+    'cookbooks.set', b => pick(b, ['id', 'name', 'description', 'position', 'filter'])],
+  ['cookbooks.get', f => f.call('platewright.cookbooks.list').cookbooks.map(({id}) => f.call('platewright.cookbooks.get', {id}).cookbook),
+    'cookbooks.remove', b => ({id: b.id})],
+  ['cookbooks.get', f => f.call('platewright.cookbooks.list').cookbooks.flatMap(({id}) => f.call('platewright.cookbooks.get', {id, limit: 100}).items),
+    'recipes.organize', r => pick(r, ['id', 'category_ids', 'tag_ids', 'tool_ids'])],
+  ['recipes.finder', f => f.call('platewright.recipes.finder', {include_archived: true, limit: 100}).items.map(x => x.recipe),
+    'recipes.organize', r => pick(r, ['id', 'category_ids', 'tag_ids', 'tool_ids'])]
 ];
 // Whether an input is accepted depends on its shape: which fields are present and which are null, text,
 // numbers or lists. Records are sent once per shape and state (a slot's state and phase, a

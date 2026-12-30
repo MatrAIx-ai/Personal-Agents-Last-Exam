@@ -62,10 +62,13 @@ const ORIGIN = {at: TS, actor: ACTOR, by: nul(ID), request_id: nul(ID), event_id
 defs.origin = obj(ORIGIN);
 defs.swap = obj({line: INT(0), from_ingredient_id: ID, to_ingredient_id: ID, ratio: NUM, rule_id: nul(ID), custom: BOOL});
 defs.variant = obj({base_recipe_id: ID, base_revision: INT(1), swaps: arr(ref('swap'), {minItems: 1}), unverified: BOOL});
+const G2 = require('./contracts/g2-organizers.cjs').recipeFields({ID, BOOL, arr, obj, str});
 defs.recipe = obj({id: ID, ...contentProps, archived: BOOL, revision: INT(1),
   revisions: arr(obj({revision: INT(1), ...ORIGIN, content: ref('content')}), {minItems: 1, maxItems: 500}),
   variant: nul(ref('variant')), origin: ref('origin'),
-  history: arr(obj({...ORIGIN, action: en(['created', 'revised', 'archived', 'restored']), revision: INT(1)}), {minItems: 1, maxItems: 1000})});
+  history: arr(obj({...ORIGIN, action: en(['created', 'revised', 'archived', 'restored', 'organized']), revision: INT(1)}), {minItems: 1, maxItems: 1000}),
+  ...G2.ids
+}, Object.keys(G2.ids));
 defs.dish = {anyOf: [obj({recipe_id: ID, servings: nul(NUM)}), obj({leftovers_of: SLOT, recipe_id: ID, portions: NUM})]};
 defs.slot = obj({id: SLOT, date: DATE, meal: en(C.MEALS), state: en(['planned', 'cleared', 'cooked', 'skipped']),
   dishes: arr(ref('dish'), {maxItems: 10}), attendees: arr(ID, {uniqueItems: true, maxItems: 20}), guests: arr(ref('guest'), {maxItems: 20}),
@@ -165,7 +168,8 @@ const events = {$schema: 'https://json-schema.org/draft/2020-12/schema', title: 
 const PAGE = {limit: INT(1, 100), offset: INT(0)};
 const RECIPE_SUMMARY = obj({id: ID, title: str(200), state: en(['active', 'archived']), revision: INT(1), servings: NUM, method_tags: arr(en(C.METHODS)),
   tags: arr(str(40)), active_minutes: nul(INT(0)), total_minutes: nul(INT(0)), contains: arr(en(C.ALLERGENS)), may_contain: arr(en(C.ALLERGENS)),
-  flags: arr(en(C.FLAGS)), allergens_only_in_optional_lines: arr(en(C.ALLERGENS)), variant_of: nul(ID)});
+  flags: arr(en(C.FLAGS)), allergens_only_in_optional_lines: arr(en(C.ALLERGENS)), variant_of: nul(ID),
+  ...G2.view});
 const SHOWN_LINE = obj({line: INT(0), ingredient_id: ID, name: str(120), optional: BOOL, note: nul(str(200)), quantity: NUM, unit: UNIT, exact: NUM,
   as_written: obj({quantity: NUM, unit: UNIT})});
 const LINE_REF = obj({line: INT(0), ingredient_id: ID, unit: UNIT}, ['unit']);
@@ -220,8 +224,9 @@ tool('ingredients.search', 'Search the ingredient table by name or alias, allerg
   {items: arr(ref('ingredient')), ...PAGE_OUT}, {read: true, optional: ['query', 'allergen_free', 'diet', 'tag', 'flag', 'limit', 'offset']});
 tool('recipes.search', 'Search recipes by text, ingredient, tags, total time, allergen-free (strict: also leaves out may-contain) and diet; archived recipes only when include_archived is true. Filters look at every line, optional ones included.',
   {query: str(200, 0), ingredient_id: ID, tags: arr(str(40), {maxItems: 10}), max_total_minutes: INT(0), allergen_free: arr(str(60), {maxItems: 9}), strict: BOOL,
-    diet: arr(str(60), {maxItems: 7}), include_archived: BOOL, ...PAGE},
-  {items: arr(RECIPE_SUMMARY), ...PAGE_OUT}, {read: true, optional: ['query', 'ingredient_id', 'tags', 'max_total_minutes', 'allergen_free', 'strict', 'diet', 'include_archived', 'limit', 'offset']});
+    diet: arr(str(60), {maxItems: 7}), include_archived: BOOL, ...PAGE,
+    ...G2.filters},
+  {items: arr(RECIPE_SUMMARY), ...PAGE_OUT}, {read: true, optional: ['query', 'ingredient_id', 'tags', 'max_total_minutes', 'allergen_free', 'strict', 'diet', 'include_archived', 'limit', 'offset', ...Object.keys(G2.filters)]});
 tool('recipes.get', 'Read a recipe (or an earlier revision) at any number of servings (1 to 200) and in a unit system (recipe = as written, metric, us); `units` asks for one ingredient in a given unit. Each shown quantity carries its exact value. Includes per-serving nutrition, revisions and, for a variant, its base and whether the base has moved on.',
   {id: ID, servings: NUM, unit_system: en(UNIT_SYSTEMS), units: {type: 'object', additionalProperties: UNIT}, revision: INT(1)},
   {recipe: obj({id: ID, title: str(200), state: en(['active', 'archived']), revision: INT(1), revision_shown: INT(1), base_servings: NUM, servings: NUM,
@@ -229,7 +234,8 @@ tool('recipes.get', 'Read a recipe (or an earlier revision) at any number of ser
     active_minutes: nul(INT(0)), total_minutes: nul(INT(0)), contains: arr(en(C.ALLERGENS)), may_contain: arr(en(C.ALLERGENS)), flags: arr(en(C.FLAGS)),
     allergens_only_in_optional_lines: arr(en(C.ALLERGENS)), ...NUTRITION_VIEW,
     revisions: arr(obj({revision: INT(1), at: TS, actor: ACTOR, by: nul(ID)})), history: inline(ref('recipe')).properties.history,
-    variant: nul(obj({...inline(ref('variant')).properties, base_title: str(200), base_current_revision: INT(1), stale_base: BOOL})), origin: ref('origin')})},
+    variant: nul(obj({...inline(ref('variant')).properties, base_title: str(200), base_current_revision: INT(1), stale_base: BOOL})), origin: ref('origin'),
+    ...G2.view})},
   {read: true, optional: ['servings', 'unit_system', 'units', 'revision']});
 tool('recipes.check', 'Check a recipe for members (default: all) and guests on the date of the meal (default today): one verdict per person (unsafe, may_contain, unsuitable, over_limit, disliked, ok_if_omitted or ok) with the lines behind it. Constraints apply as they stand on that date. Not medical advice.',
   {id: ID, date: DATE, members: arr(ID, {uniqueItems: true, maxItems: 20}), guests: arr(GUEST_TOOL_INPUT, {maxItems: 20}), revision: INT(1)},
@@ -254,7 +260,7 @@ tool('notifications.list', 'List notifications (what other household members did
 
 // Writes (11)
 tool('recipes.create', 'Save a new recipe at revision 1 (servings 1 to 200; every quantity between 0.001 and 1,000,000 and in a unit its ingredient is measured in).',
-  CONTENT_TOOL_INPUT, {id: ID, state: en(['active']), revision: INT(1)}, {optional: ['tags', 'active_minutes', 'total_minutes']});
+  {...CONTENT_TOOL_INPUT, ...G2.ids}, {id: ID, state: en(['active']), revision: INT(1)}, {optional: ['tags', 'active_minutes', 'total_minutes', ...Object.keys(G2.ids)]});
 tool('recipes.update', 'Edit a recipe through patch, which adds a revision; patch.archived archives (true) or restores (false) it without a new revision. Servings and quantities follow recipes.create. An archived recipe can only be restored; a variant can only be archived or restored.',
   {id: ID, patch: obj({...CONTENT_TOOL_INPUT, archived: BOOL}, [...Object.keys(CONTENT_TOOL_INPUT), 'archived'])},
   {id: ID, state: en(['active', 'archived']), revision: INT(1), new_revision: BOOL});

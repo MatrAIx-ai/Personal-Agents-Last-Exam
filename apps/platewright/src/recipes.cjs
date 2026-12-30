@@ -68,7 +68,8 @@ function variantView(data, r) {
 function summary(data, r, ingredients) {
   return {id: r.id, title: r.title, state: state(r), revision: r.revision, servings: r.servings, method_tags: r.method_tags, tags: r.tags,
     active_minutes: r.active_minutes, total_minutes: r.total_minutes, ...profile(r, ingredients),
-    variant_of: r.variant ? r.variant.base_recipe_id : null};
+    variant_of: r.variant ? r.variant.base_recipe_id : null,
+    ...require('./ext/g2-organizers.cjs').view(data, r)};
 }
 
 // ---- Reads -------------------------------------------------------------------------------------
@@ -92,6 +93,7 @@ function search(ctx, data, args) {
       if (ings.some(i => i.allergens.includes(a) || (args.strict && i.may_contain.includes(a)))) return false;
     }
     for (const d of args.diet || []) if (ings.some(i => i.flags.some(f => c.DIETS[d].includes(f)))) return false;
+    if (!require('./ext/g2-organizers.cjs').matches(data, r, args)) return false;
     return true;
   }).sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
   const offset = args.offset || 0, limit = args.limit || 20;
@@ -153,7 +155,8 @@ function get(ctx, data, args) {
     method_tags: content.method_tags, steps: content.steps, tags: content.tags, active_minutes: content.active_minutes, total_minutes: content.total_minutes,
     ...profile(content, ingredientsMap(data)), ...nutritionView(data, content),
     revisions: r.revisions.map(x => ({revision: x.revision, at: x.at, actor: x.actor, by: x.by})),
-    history: copy(r.history), variant: variantView(data, r), origin: copy(r.origin)
+    history: copy(r.history), variant: variantView(data, r), origin: copy(r.origin),
+    ...require('./ext/g2-organizers.cjs').view(data, r)
   }};
 }
 
