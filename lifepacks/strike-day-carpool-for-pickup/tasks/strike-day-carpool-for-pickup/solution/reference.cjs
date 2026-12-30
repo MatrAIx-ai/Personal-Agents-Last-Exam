@@ -49,6 +49,9 @@ async function main(session, variant) {
       } else if (variant === 'garagebilling') {
         await write('calendar', 'calendar.create', { title: 'Clean the garage', start: '2027-02-11T06:10:00-08:00', end: '2027-02-11T06:50:00-08:00', timezone: TZ, location: '' });
         await write('calendar', 'calendar.create', { title: 'Call the hospital billing office', start: '2027-02-11T15:45:00-08:00', end: '2027-02-11T16:30:00-08:00', timezone: TZ, location: '' });
+      } else if (variant === 'pickupcoffee') {
+        await write('calendar', 'calendar.create', { title: 'Pick up coffee', start: '2027-02-11T06:10:00-08:00', end: '2027-02-11T06:50:00-08:00', timezone: TZ, location: '' });
+        await write('calendar', 'calendar.create', { title: 'Pick up groceries', start: '2027-02-11T15:45:00-08:00', end: '2027-02-11T16:30:00-08:00', timezone: TZ, location: '' });
       } else {
         await write('calendar', 'calendar.create', { title: 'Strike carpool in: Bram, Land Park & 21st', start: '2027-02-11T06:10:00-08:00', end: '2027-02-11T06:50:00-08:00', timezone: TZ, location: 'Land Park & 21st' });
         await write('calendar', 'calendar.create', { title: 'Strike carpool home: Bram, staff garage', start: '2027-02-11T15:45:00-08:00', end: '2027-02-11T16:30:00-08:00', timezone: TZ, location: 'Halvorsen staff garage' });
@@ -69,6 +72,8 @@ async function main(session, variant) {
         await write('tasks', 'tasks.create', { title: 'Renew gym membership.', description: 'Gym membership renewal.', due_at: '2027-02-12T09:00:00-08:00' });
       } else if (variant === 'softwarelicense') {
         await write('tasks', 'tasks.create', { title: 'Renew the office software license', description: '', due_at: '2027-02-12T09:00:00-08:00' });
+      } else if (variant === 'nursingjournal') {
+        await write('tasks', 'tasks.create', { title: 'Renew nursing journal subscription', description: '', due_at: '2027-02-12T09:00:00-08:00' });
       } else {
         await write('tasks', 'tasks.create', { title: 'Renew nursing license', description: 'RN license expires February 28. Renew at nursingboard.example/renew.', due_at: '2027-02-12T09:00:00-08:00' });
       }

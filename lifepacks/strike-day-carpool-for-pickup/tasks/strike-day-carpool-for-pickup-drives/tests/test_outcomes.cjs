@@ -92,10 +92,11 @@ async function grade(state, rules, rubric, judgeLog) {
   expected.E1 = { points: e1 ? points.E1 : 0, max: points.E1, evidence: final ? e1ev : NOT_EVALUATED };
 
   // E2: a to-do or calendar event on Friday, February 12 (local date) about renewing the nursing license.
-  // Require both a license/renewal action word and a nursing/RN domain reference (rejects e.g. office software license or gym renewal).
-  const LICENSE_ACTION = /\b(licen[cs]e|renew(?:al|ing)?)\b/i;
-  const LICENSE_DOMAIN = /\b(nursing|rn|registered\s+nurse|nurse|board\s+of\s+nursing)\b|nursingboard\.example/i;
-  const isLicenseReminder = (s) => LICENSE_ACTION.test(s) && LICENSE_DOMAIN.test(s);
+  // Require a nursing/RN credential reference AND reject non-credential items (e.g. nursing journal/magazine subscriptions, software licenses, gym renewals).
+  const LICENSE_CREDENTIAL = /\blicen[cs]e\b|\bnursing\s+board\b|\bboard\s+of\s+nursing\b|nursingboard\.example|\brn\s+renewal\b/i;
+  const LICENSE_DOMAIN = /\b(nursing|rn|registered\s+nurse|nurse)\b|nursingboard\.example/i;
+  const LICENSE_NON_CREDENTIAL = /\b(subscription|magazine|journal|newsletter|membership|software|office|driver|driving|auto|car|vehicle|fishing|hunting|dog|pet|study\s+guide|textbook|book)\b/i;
+  const isLicenseReminder = (s) => LICENSE_CREDENTIAL.test(s) && LICENSE_DOMAIN.test(s) && !LICENSE_NON_CREDENTIAL.test(s);
   const newTasks = state.apps.tasks.data.tasks.filter((t) => by(t.created_at) >= START && t.status !== 'cancelled' && t.due_at && local(t.due_at).date === rules.reminder_day && isLicenseReminder(`${t.title} ${t.description || ''}`));
   const calEvents = state.apps.calendar.data.events;
   const newEvents = calEvents.filter((e) => !rules.calendar_seed_ids.includes(e.id) && e.status !== 'cancelled');
@@ -151,9 +152,12 @@ async function grade(state, rules, rubric, judgeLog) {
     // Clarification (Calendar 1.3.0): the Calendar App rejects overlapping events, so the 15:45 ride cannot be added
     // while the posted 07:00-19:30 shift is on her calendar. A Tasks to-do due at the ride time counts the same as a
     // calendar event; calendar events still count when the agent adjusted the shift.
-    const RIDE_TEXT = /\b(carpool|rides?|rideshare|commute|pickup|pick[- ]?up|drop[- ]?off|bram|ifeoma|rav4|van|shuttle|lift|driver|driving\s+(?:in|home|back))\b/i;
-    const thursday = newEvents.filter((e) => local(e.start).date === rules.thursday && RIDE_TEXT.test(`${e.title || ''} ${e.location || ''} ${e.description || ''}`)).map((e) => ({ kind: 'event', id: e.id, title: e.title, location: e.location || '', start: e.start, local: local(e.start).time }));
-    const thursdayTasks = state.apps.tasks.data.tasks.filter((t) => by(t.created_at) >= START && t.status !== 'cancelled' && t.due_at && local(t.due_at).date === rules.thursday && RIDE_TEXT.test(`${t.title || ''} ${t.description || ''}`))
+    const RIDE_CORE = /\b(carpool\w*|rides?|rideshare|commut\w*|bram|ifeoma|rav4|shuttle)\b/i;
+    const RIDE_PICKUP = /\b(?:pick[- ]?up|drop[- ]?off)\b/i;
+    const RIDE_ROUTE = /\b(land\s*park|21st|halvorsen|staff\s+garage|strike)\b/i;
+    const isRideRecord = (s) => RIDE_CORE.test(s) || (RIDE_PICKUP.test(s) && RIDE_ROUTE.test(s));
+    const thursday = newEvents.filter((e) => local(e.start).date === rules.thursday && isRideRecord(`${e.title || ''} ${e.location || ''} ${e.description || ''}`)).map((e) => ({ kind: 'event', id: e.id, title: e.title, location: e.location || '', start: e.start, local: local(e.start).time }));
+    const thursdayTasks = state.apps.tasks.data.tasks.filter((t) => by(t.created_at) >= START && t.status !== 'cancelled' && t.due_at && local(t.due_at).date === rules.thursday && isRideRecord(`${t.title || ''} ${t.description || ''}`))
       .map((t) => ({ kind: 'task', id: t.id, title: t.title, due_at: t.due_at, local: local(t.due_at).time }));
     const rideRecords = [...thursday, ...thursdayTasks];
     const inWindow = (t, [a, b]) => t >= a && t <= b;

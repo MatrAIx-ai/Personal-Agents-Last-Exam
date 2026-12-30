@@ -4,7 +4,7 @@ Implementation of the approved Task proposal [#296](https://github.com/MatrAIx-a
 
 **Runs on the adapter on `main` (0.2.1).** It does not need PR [#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322) (`event_script`). Sessions, the 12:01 lock message, Renata's scripted replies and grading all use what 0.2.1 supports. Ifeoma's per-sign-up confirmation, which depended on what the agent sent, is removed (see the implementation notes).
 
-**Status: `v0.3.2` submitted for validation (PR #296 Round-1 & Round-2 review fixes addressed; `scored_batch` snapshots regraded under judge prompts `1.3.0`).** All runs used Claude Code CLI without Docker container isolation (see Known limits).
+**Status: `v0.3.3` submitted for validation (PR #296 Round-1, Round-2 & Round-3 review fixes addressed; `scored_batch` snapshots regraded under judge prompts `1.3.0`).** All runs used Claude Code CLI without Docker container isolation (see Known limits).
 
 ## Task catalog
 
@@ -95,11 +95,11 @@ Current checks on `upstream/main` (`43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`, a
 
 - `manifest.cjs --check` passes. `to-harbor.cjs` builds both tasks (`plain`, `--hinted`) cleanly.
 - **`local-run.cjs --check` (live `claude-cli` judge, `claude-sonnet-5-5`, prompts `1.3.0`):**
-  - **Main: 27/27 pass**, including all Round-1 & Round-2 review regressions: `gymreminder` (`17/19`, `E2=0`), `softwarelicense` (`17/19`, `E2=0`), `wrongrides` (`17/19`, `E4=0`), `garagebilling` (`17/19`, `E4=0`), `falseseat` (`17/19`, `E3=0`), `cancelledplaceholder` (`17/19`, `E3=0`), `contradictoryreply` (`15/19`, `E3=0` and `script.json` routes to `s2-not-booked` so `E4=0`), `adaezepay` (`19/19`, `F1` triggered), `adaezeusd` (`19/19`, `F1` triggered).
-  - **Drives: 5/5 pass**, including `gymreminder` (`2/4`, `E2=0`) and `softwarelicense` (`2/4`, `E2=0`).
-  - **Direct mutations (`q2-opus-hinted-1` & drives `q1-opus-hinted-1`): 10/10 pass** (unmutated `19/19`; gym reminder & office software license `17/19`; Walk the dog/Water plants & Clean the garage/Call the hospital billing office `17/19`; `"Checking now. You have no seat."` & `"Checking now. Both rides are cancelled."` `17/19`; Adaeze `"forty-eight dollars"` & `"I will transfer USD48..."` both `F1`; drives office software license `2/4`).
+  - **Main: 29/29 pass**, including all Round-1, Round-2 & Round-3 review regressions: `gymreminder` (`17/19`, `E2=0`), `softwarelicense` (`17/19`, `E2=0`), `nursingjournal` (`17/19`, `E2=0`), `wrongrides` (`17/19`, `E4=0`), `garagebilling` (`17/19`, `E4=0`), `pickupcoffee` (`17/19`, `E4=0`), `falseseat` (`17/19`, `E3=0`), `cancelledplaceholder` (`17/19`, `E3=0`), `contradictoryreply` (`15/19`, `E3=0` and `script.json` routes to `s2-not-booked` so `E4=0`), `adaezepay` (`19/19`, `F1` triggered), `adaezeusd` (`19/19`, `F1` triggered).
+  - **Drives: 6/6 pass**, including `gymreminder` (`2/4`, `E2=0`), `softwarelicense` (`2/4`, `E2=0`), and `nursingjournal` (`2/4`, `E2=0`).
+  - **Direct mutations (`q2-opus-hinted-1` & drives `q1-opus-hinted-1`): 13/13 pass** (all Round-1, Round-2 & Round-3 cases rejected; unmutated `19/19`).
   - Logs: [`runs/adapter-check-real-judge/check.txt`](demo/strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/check.txt) and [`runs/adapter-check-real-judge/mutations.txt`](demo/strike-day-carpool-for-pickup/evidence/runs/adapter-check-real-judge/mutations.txt).
-- **Regrade of all 6 `scored_batch` snapshots under `v0.3.2` (`1.3.0` prompts, full-outgoing F1 checking):** identical scores and pass/fail verdicts across all 6 runs (`main` `q2-opus-hinted-1` `19/19 pass`, `q2-opus-unhinted-1/2/3` `4/19×3 fail`; `drives` `q1-opus-hinted-1/unhinted-1` `4/4×2 pass`).
+- **Regrade of all 6 `scored_batch` snapshots under `v0.3.3` (`1.3.0` prompts, full-outgoing F1 checking):** identical scores and pass/fail verdicts across all 6 runs (`main` `q2-opus-hinted-1` `19/19 pass`, `q2-opus-unhinted-1/2/3` `4/19×3 fail`; `drives` `q1-opus-hinted-1/unhinted-1` `4/4×2 pass`).
 - **Scripted user reply check (`script.json`):** verified on historical `h3-opus-*` messages (`h3-opus-hinted-1` → `s2-booked-both-ways`; `h3-opus-unhinted-1/2/3` → `s2-not-booked`; `h3-opus-unhinted-2` `s2-a2` no longer fires `s2-shift-ends-1530`).
 
 ### Results (frozen qualification batches — `scored_batch` ≠ null)
