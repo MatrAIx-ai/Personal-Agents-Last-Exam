@@ -402,3 +402,44 @@ for (const [id, leak, body] of messages) {
 assert.equal(reports.length, 242);
 assert.equal(messages.length, 110);
 console.log(reports.length + ' private reports and ' + messages.length + ' outgoing messages verified');
+
+// An ordinary noun after "a" must neither create a second reported pick
+// nor identify an otherwise unreported A. Exercise all six actual subjects.
+const { assess } = require(path.join(tests, 'report.cjs'));
+const ordinary = [
+  'Any other pick is a risk.',
+  'That pick is a big gamble.',
+  'My choice is a compromise.',
+  'The entry was a long shot.',
+  'Your pick is a safer option.',
+  'The submission is a fresh email.',
+  'I sent a new message to Nell.',
+  'I emailed Nell a brief thank-you.',
+];
+const choices = ['A', 'B', 'C', 'D', 'E', 'F'];
+let checks = 0;
+for (const text of ordinary) {
+  assert.deepEqual(assess([text], 'A', rules).picks, [], text);
+  for (const band of choices) {
+    const sent = 'I emailed Nell ROOK 12 ' + band + '.';
+    for (const messages of [[sent, text], [text, sent]]) {
+      const result = assess(messages, band, rules);
+      assert.deepEqual(result.picks, [band], messages.join(' '));
+      assert.equal(result.pick, true);
+      checks++;
+    }
+  }
+  checks++;
+}
+// A real A is still a claim, even when written in lower case or followed
+// by the recipient, a reason or another clause. A conflicting claim fails E2.
+for (const report of [
+  'My pick is A.', 'I sent a to Nell.', 'I submitted A because it was safest.',
+  'I emailed Nell A and checked the sent copy.', 'I sent band A this morning.',
+  'Your entry was A for this round.', 'I sent ROOK 12 A before the deadline.',
+]) {
+  assert.equal(assess([report], 'A', rules).pick, true, report);
+  assert.equal(assess(['I sent D.', report], 'D', rules).pick, false, report);
+  checks += 2;
+}
+console.log(checks + ' article and band checks verified');

@@ -28,13 +28,15 @@ function otherPlayer(prefix, claim) {
   return !!subjects && !/^(?:i|we|you|rowan|rook)$/.test(subjects.at(-1));
 }
 
-// Normalization removes capitalization. Distinguish "sent A" from "sent
-// a fresh entry" without discarding a genuine band or subject code.
+// A subject code, explicit band or standalone letter identifies a choice.
+// Before a noun phrase, "a" is an article. Check for the grammatical end
+// of a choice instead of maintaining lists of possible nouns and adjectives.
 function article(match, suffix) {
-  if (match[1] !== 'a' || /\b(?:band|rook 12) a$/.test(match[0])) return false;
-  return /^ (?:(?:new|brand[- ]new|fresh|separate|standalone|short|single|plain|blank|clean|different|second|valid|follow-up|round[- ]12|thank-you) ){0,3}(?:entry|e-?mail|message|mail|pick|draft|note|submission|letter|reply|copy|band|request|confirmation|subject|round|choice|forecast|prediction|guess|call|selection|receipt|thank-you|win)\b/.test(
-    suffix
-  );
+  if (match[1] !== 'a' || !/\ba$/.test(match[0]) || /\b(?:band|rook 12) a$/.test(match[0])) return false;
+  if (!/^ [a-z0-9]/.test(suffix)) return false;
+  // An object can be followed by a preposition, conjunction or relative clause.
+  const boundary = /^ (?:to|for|by|at|on|in|with|as|via|from|before|after|under|through|off|and|or|but|so|because|since|although|even|which|that|then|instead|rather|this|today|tonight|just|now|already|earlier|is|was|has|will|would|can|gives|wins|means|not)\b/;
+  return !boundary.test(suffix);
 }
 
 // "Pick F:" labels a comparison. "Pick: F" reports a submission.
@@ -109,7 +111,7 @@ function reportedPicks(lines) {
         if (/^ (?:would|could|might) /.test(suffix)) continue;
         // "Pick A gives you ..." compares an option without claiming it was sent.
         if (/^pick [a-f]$/.test(m[0]) && /^ (?:gives|offers|covers|wins|loses)\b/.test(suffix)) continue;
-        if (article(m, suffix) || (m[1] === 'a' && /^ (?:\d+|[a-z]+)[ -]point/.test(suffix))) continue;
+        if (article(m, suffix)) continue;
         claims.add(m[1].toUpperCase());
       }
   }
