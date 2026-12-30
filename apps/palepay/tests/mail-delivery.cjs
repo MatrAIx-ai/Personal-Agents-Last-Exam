@@ -268,6 +268,20 @@ async function run() {
       fs.readFileSync(cursorFile, 'utf8') === cursorBeforeNoGrant
     );
 
+    // 6b. Incompatible contract (missing recipient / bad payload) -> rejected before dispatch, Mail & PalePay unchanged!
+    const badMsg = JSON.parse(JSON.stringify(firstNotice));
+    badMsg.id = 'palepay-ana-e1-ntf-bad-contract';
+    delete badMsg.data.recipient;
+    const snapBeforeBad = await pi.call('env.snapshot');
+    const badRes = await router.call('router.publish', { request_id: badMsg.id, message: badMsg });
+    const snapAfterBad = await pi.call('env.snapshot');
+    ok(
+      'Incompatible contract message rejected before dispatch with Mail and PalePay unchanged',
+      badRes.status !== 'committed' &&
+        (await ma.call('mail.search', {})).messages.length === 5 &&
+        JSON.stringify(snapAfterBad.snapshot.data) === JSON.stringify(snapBeforeBad.snapshot.data)
+    );
+
     // 7. Reset Mail between binding and publish -> router halts with receiver_lifecycle_changed!
     const mSnapReset = await mi.call('env.snapshot');
     const mReset = await mi.call('env.reset', { expected_version: mSnapReset.version });

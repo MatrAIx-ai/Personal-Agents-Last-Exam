@@ -557,3 +557,266 @@ it('a missing reply and a subsequent edit use distinct request IDs, while an ide
     assert.equal(rows.filter(r => ['First request', 'Second request'].includes(r.note)).length, 2);
   });
 });
+
+it('distinguishes identical Owen Park names, preserves non-default choices across Back, and handles blocking without silent substitution', async () => {
+  await withSession(async ({ page, agent }) => {
+    const startBal = await agent.call('palepay.balance.get', {});
+
+    // Start from Owen Park #1 (/people/pr-owen-1) -> Pay or Request
+    await page.goto(new URL('/people/pr-owen-1', page.url()).href, { waitUntil: 'networkidle' });
+    await page.click('.profile-actions a.btn-primary');
+    await page.waitForSelector('[data-testid="selected-recipient"]');
+    assert.match(await page.textContent('[data-testid="selected-recipient"]'), /@owen-park/);
+
+    // Switch to the other Owen Park (@owen.p.sea) with non-default funding (bank) and audience (private)
+    await page.getByRole('button', { name: 'Change', exact: true }).click();
+    await page.fill('#pay-recipient-search', 'Owen Park');
+    await page.waitForSelector('[data-pick-profile="pr-owen-1"]');
+    await page.waitForSelector('[data-pick-profile="pr-owen-2"]');
+    await page.click('[data-pick-profile="pr-owen-2"]');
+    await page.fill('#pay-amount', '31.25');
+    await page.fill('#pay-note', 'Concert carpool');
+    await page.selectOption('#pay-audience', 'private');
+    await page.selectOption('#pay-funding', 'bank');
+
+    // Navigate away to People and press Back: recipient must remain pr-owen-2 (never revert to pr-owen-1!)
+    await page.click('aside.rail a[href="/people"]');
+    await page.waitForSelector('input[aria-label="Search people"]');
+    await page.goBack();
+    await page.waitForSelector('[data-testid="selected-recipient"]');
+    assert.match(await page.textContent('[data-testid="selected-recipient"]'), /@owen\.p\.sea/);
+    assert.equal(await page.inputValue('#pay-amount'), '31.25');
+    assert.equal(await page.inputValue('#pay-note'), 'Concert carpool');
+    assert.equal(await page.inputValue('#pay-audience'), 'private');
+    assert.equal(await page.inputValue('#pay-funding'), 'bank');
+
+    // Visit pr-owen-2 profile via SPA navigation, Block them, then return via Back:
+    // must explain why and require reselection with zero silent substitution while keeping draft!
+    await page.click('aside.rail a[href="/people"]');
+    await page.waitForSelector('[data-profile-id="pr-owen-2"]');
+    await page.click('[data-profile-id="pr-owen-2"] a.btn');
+    await page.waitForSelector('[data-testid="block-person-btn"]');
+    await page.click('[data-testid="block-person-btn"]');
+    await page.waitForSelector('[data-testid="unblock-person-btn"]');
+    await page.goBack();
+    await page.waitForSelector('input[aria-label="Search people"]');
+    await page.goBack();
+    await page.waitForSelector('[data-testid="status-banner"]');
+    assert.match(await page.textContent('[data-testid="status-banner"]'), /blocked/i);
+    assert.equal(await page.locator('[data-testid="selected-recipient"]').count(), 0);
+    // Draft amount, note, audience and funding stay intact while awaiting reselection!
+    assert.equal(await page.inputValue('#pay-amount'), '31.25');
+    assert.equal(await page.inputValue('#pay-note'), 'Concert carpool');
+    assert.equal(await page.inputValue('#pay-audience'), 'private');
+    assert.equal(await page.inputValue('#pay-funding'), 'bank');
+
+    // Select pr-owen-1 (@owen-park), review, confirm and reconcile via MCP
+    await page.click('[data-pick-profile="pr-owen-1"]');
+    await page.click('[data-testid="pay-submit-btn"]');
+    await page.waitForSelector('[data-testid="payment-preview-card"]');
+    const pvText = await page.textContent('[data-testid="payment-preview-card"]');
+    assert.match(pvText, /@owen-park/);
+    assert.match(pvText, /\$31\.25/);
+    assert.match(pvText, /Private/);
+    await page.click('[data-testid="confirm-pay-btn"]');
+    await page.waitForURL('**/');
+    await page.waitForSelector('[data-testid="status-banner"]');
+
+    const afterBal = await agent.call('palepay.balance.get', {});
+    assert.equal(afterBal.balance_cents, startBal.balance_cents);
+    assert.equal(afterBal.bank_balance_cents, startBal.bank_balance_cents - 3125);
+    const latest = (await agent.call('palepay.activity.list', { limit: 1 })).payments[0];
+    assert.equal(latest.to_profile.profile_id, 'pr-owen-1');
+    assert.equal(latest.funding_source, 'bank');
+    assert.equal(latest.audience, 'private');
+    assert.deepEqual(latest.current_viewers.sort(), ['pr-ana', 'pr-owen-1']);
+  });
+});
+
+it('recovers from insufficient PalePay balance by switching to bank on /pay and /requests, and rejects blank accept notes', async () => {
+  await withSession(async ({ page, infra, agent }) => {
+    // Load seed with low PalePay balance ($15.00) and ample bank balance ($3,297.75).
+    const snap = await infra.call('env.snapshot');
+    const lowSeed = structuredClone(snap.snapshot.data);
+    const curBal = lowSeed.ledger.filter((e) => e.account === 'balance').reduce((s, e) => s + e.delta_cents, 0);
+    // Keep opening + running balance >= 0 by lowering balance via a completed payment in history or adjusting opening?
+    // Drain PalePay balance via a real payment to pr-theo leaving $15.00!
+    const drainCents = curBal - 1500;
+    const drainPv = await agent.call('palepay.payments.preview', {
+      request_id: 'drain-pv',
+      expected_version: snap.version,
+      to_profile_id: 'pr-theo',
+      amount_cents: drainCents,
+      note: 'Rent transfer',
+      audience: 'private',
+      funding_source: 'balance',
+    });
+    assert.equal(drainPv.status, 'committed');
+    const drainSend = await agent.call('palepay.payments.send', {
+      request_id: 'drain-send',
+      expected_version: drainPv.version,
+      preview_id: drainPv.preview.preview_id,
+    });
+    assert.equal(drainSend.status, 'committed');
+    assert.equal(drainSend.balance_cents, 1500);
+    const bankBefore = drainSend.bank_balance_cents;
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('h1.page-title');
+
+    // 1. /pay: $42.00 from balance -> Insufficient funds -> switch to bank -> succeeds!
+    await page.click('aside.rail a.cta-pay');
+    await page.click('[data-pick-profile="pr-mira"]');
+    await page.fill('#pay-amount', '42.00');
+    await page.fill('#pay-note', 'Museum passes');
+    await page.click('[data-testid="pay-submit-btn"]');
+    await page.waitForSelector('[data-testid="status-banner"]');
+    assert.match(await page.textContent('[data-testid="status-banner"]'), /Insufficient funds/i);
+    assert.equal(await page.locator('[data-testid="payment-preview-card"]').count(), 0);
+
+    await page.selectOption('#pay-funding', 'bank');
+    await page.click('[data-testid="pay-submit-btn"]');
+    await page.waitForSelector('[data-testid="confirm-pay-btn"]');
+    await page.click('[data-testid="confirm-pay-btn"]');
+    await page.waitForURL('**/');
+    const midBal = await agent.call('palepay.balance.get', {});
+    assert.equal(midBal.balance_cents, 1500);
+    assert.equal(midBal.bank_balance_cents, bankBefore - 4200);
+
+    // 2. /requests: rq-in-001 ($42.00 > $15 balance) opens with Insufficient funds -> switch to bank -> blank note rejected -> valid note commits!
+    await page.click('aside.rail a[href="/requests"]');
+    await page.waitForSelector('[data-accept-request="rq-in-001"]');
+    await page.click('[data-accept-request="rq-in-001"]');
+    await page.waitForSelector('[data-testid="request-accept-preview"] [role="alert"]');
+    assert.match(await page.textContent('[data-testid="request-accept-preview"] [role="alert"]'), /Insufficient funds/i);
+
+    await page.selectOption('#accept-audience', 'private');
+    await page.selectOption('#accept-funding', 'bank');
+    await page.waitForSelector('[data-testid="confirm-accept-request-btn"]');
+
+    // Clear note to whitespace -> must NOT silently substitute request note!
+    await page.fill('#accept-note', '   ');
+    await page.click('[data-testid="refresh-accept-preview-btn"]');
+    await page.waitForSelector('[data-testid="request-accept-preview"] [role="alert"]');
+    assert.match(await page.textContent('[data-testid="request-accept-preview"] [role="alert"]'), /Enter a note/i);
+
+    await page.fill('#accept-note', 'Paid shirts from bank');
+    await page.click('[data-testid="refresh-accept-preview-btn"]');
+    await page.waitForSelector('[data-testid="confirm-accept-request-btn"]');
+    await page.click('[data-testid="confirm-accept-request-btn"]');
+    await page.waitForSelector('[data-testid="status-banner"]');
+
+    const endBal = await agent.call('palepay.balance.get', {});
+    assert.equal(endBal.balance_cents, 1500);
+    assert.equal(endBal.bank_balance_cents, bankBefore - 8400);
+    const reqs = (await agent.call('palepay.requests.list', { direction: 'incoming' })).requests;
+    const paidRq = reqs.find((r) => r.payment_request_id === 'rq-in-001');
+    assert.equal(paidRq.status, 'paid');
+    const pm = (await agent.call('palepay.activity.get', { payment_id: paidRq.payment_id })).payment;
+    assert.equal(pm.funding_source, 'bank');
+    assert.equal(pm.audience, 'private');
+    assert.equal(pm.note, 'Paid shirts from bank');
+  });
+});
+
+it('exercises full evaluation seed long-list reachability (bottom split participant, activity filter reset, mobile accept scroll) and env.reset handle isolation', async () => {
+  await withSession(async ({ page, infra, agent }) => {
+    const evalSeed = JSON.parse(fs.readFileSync(path.join(APP, 'data/seed.json'), 'utf8'));
+    const evalClock = JSON.parse(fs.readFileSync(path.join(APP, 'data/clock.json'), 'utf8')).initial_time;
+    const evalDataset = JSON.parse(fs.readFileSync(path.join(APP, 'data/dataset.json'), 'utf8'));
+    let snap = await infra.call('env.snapshot');
+    const loaded = await infra.call('env.load_seed', {
+      expected_version: snap.version,
+      request_id: 'load-eval-longlist',
+      data: evalSeed,
+      binding: snap.snapshot.binding,
+      policies: snap.snapshot.policies,
+      virtual_now: evalClock,
+      bundle: {
+        dataset: evalDataset,
+        catalog: { schema_version: 'pale.asset-catalog.v1', catalog_id: 'palepay-eval-long', app_id: 'palepay', dataset_ref: 'dataset.json', assets: [], extensions: [] },
+        blobs: {},
+      },
+    });
+    assert.equal(loaded.status, 'ready');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('h1.page-title');
+
+    // 1. Activity filter + Reset restores full 822 payments
+    await page.click('button.tab:has-text("Sent")');
+    await page.click('button.tab:has-text("Private")');
+    await page.waitForSelector('[data-testid="reset-activity-filters"]');
+    const filteredText = await page.textContent('.page-subtitle');
+    assert.ok(!/822 visible payments/.test(filteredText), 'Filtered count should differ from 822');
+    await page.click('[data-testid="reset-activity-filters"]');
+    await page.waitForFunction(() => /822 visible payments/.test(document.querySelector('.page-subtitle')?.textContent || ''));
+
+    // 2. Splits: bottom-of-directory participant (beyond 14-item list) is reachable and stated split preserves dirty draft across Back!
+    const allPeople = (await agent.call('palepay.people.search', { limit: 100 })).people.filter((p) => !p.is_blocked && !p.blocked_by_them);
+    assert.ok(allPeople.length >= 25, 'Eval seed should have >= 25 people');
+    const lastPerson = allPeople[allPeople.length - 1];
+    await page.click('aside.rail a[href="/splits"]');
+    await page.click('[data-testid="open-split-form-btn"]');
+    await page.fill('#sp-title', 'End-of-year cabin food');
+    await page.fill('#sp-total', '90.00');
+    await page.selectOption('#sp-mode', 'stated');
+    await page.fill('#sp-self-amt', '30.00');
+    await page.fill('#split-participant-search', lastPerson.display_name);
+    await page.check(`[data-split-person="${lastPerson.profile_id}"]`);
+    await page.fill(`input[aria-label="Share for ${lastPerson.display_name}"]`, '35.00');
+    await page.fill('#split-participant-search', 'Mira');
+    await page.check('[data-split-person="pr-mira"]');
+    await page.fill('input[aria-label="Share for Mira Chen"]', '25.00');
+    await page.click('[data-testid="submit-split-btn"]');
+    await page.waitForURL('**/splits/**');
+    await page.waitForSelector('#edit-sp-total');
+    // Edit stated split, visit People, press Back -> unsaved split edit must be preserved!
+    await page.fill('#edit-sp-total', '95.00');
+    await page.fill(`#edit-sp-share-${lastPerson.profile_id}`, '40.00');
+    await page.click('aside.rail a[href="/people"]');
+    await page.waitForSelector('input[aria-label="Search people"]');
+    await page.goBack();
+    await page.waitForSelector('#edit-sp-total');
+    assert.equal(await page.inputValue('#edit-sp-total'), '95.00');
+    assert.equal(await page.inputValue(`#edit-sp-share-${lastPerson.profile_id}`), '40.00');
+    await page.click('[data-testid="save-split-update-btn"]');
+    await page.waitForSelector('[data-testid="status-banner"]');
+    const splitId = new URL(page.url()).pathname.split('/').pop();
+    const spCheck = (await agent.call('palepay.splits.get', { split_id: splitId })).split;
+    assert.equal(spCheck.total_cents, 9500);
+    assert.equal(spCheck.shares.find((s) => s.profile_id === lastPerson.profile_id).amount_cents, 4000);
+
+    // 3. Mobile 390px: navigate via mobile nav bar and click Review & Pay on an incoming request;
+    // accept preview must scroll into viewport unobscured below sticky mobile-bar!
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('.mobile-nav a[href="/requests"]');
+    await page.waitForSelector('[data-accept-request]');
+    const acceptBtns = page.locator('[data-accept-request]');
+    const count = await acceptBtns.count();
+    assert.ok(count >= 1);
+    await acceptBtns.nth(count - 1).click();
+    await page.waitForSelector('[data-testid="request-accept-preview"]');
+    const visCheck = await page.evaluate(() => {
+      const box = document.querySelector('[data-testid="request-accept-preview"]').getBoundingClientRect();
+      const bar = document.querySelector('.mobile-bar').getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, barBottom: bar.bottom, vh: window.innerHeight };
+    });
+    assert.ok(visCheck.top >= visCheck.barBottom - 4 && visCheck.top < visCheck.vh, 'Accept preview must be visible below sticky mobile bar: ' + JSON.stringify(visCheck));
+
+    // 4. env.reset clears open previews and old epoch handles cleanly!
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.click('aside.rail a.cta-pay');
+    await page.waitForSelector('#pay-recipient-search');
+    await page.click('[data-pick-profile="pr-theo"]');
+    await page.fill('#pay-amount', '12.00');
+    await page.fill('#pay-note', 'Before reset');
+    await page.click('[data-testid="pay-submit-btn"]');
+    await page.waitForSelector('[data-testid="payment-preview-card"]');
+    snap = await infra.call('env.snapshot');
+    const resetRes = await infra.call('env.reset', { expected_version: snap.version });
+    assert.equal(resetRes.status, 'ready');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="payment-preview-card"]').length === 0);
+    assert.match(await page.textContent('[data-testid="status-banner"]'), /reset/i);
+  });
+});

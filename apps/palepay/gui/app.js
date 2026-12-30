@@ -157,6 +157,7 @@ const store = {
     total: '',
     mode: 'equal',
     include_self: true,
+    query: '',
     selectedIds: [],
     statedAmounts: {},
     selfAmount: '',
@@ -291,6 +292,25 @@ function renderPreservingFocus() {
   }
 }
 
+function scrollIntoViewIfPresent(selector) {
+  requestAnimationFrame(() => {
+    const node = document.querySelector(selector);
+    if (node && typeof node.scrollIntoView === 'function') {
+      node.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+    }
+  });
+}
+
+function syncPayUrl() {
+  if (parseRoute().page !== 'pay') return;
+  const pf = store.payForm;
+  const params = new URLSearchParams();
+  if (pf.to_profile_id) params.set('to', pf.to_profile_id);
+  if (pf.mode === 'pay' || pf.mode === 'request') params.set('mode', pf.mode);
+  const qs = params.toString();
+  history.replaceState(null, '', '/pay' + (qs ? '?' + qs : ''));
+}
+
 function setBanner(kind, text) {
   store.banner = text ? { kind, text } : null;
 }
@@ -304,12 +324,22 @@ function progressWidthClass(paid, total) {
   return 'w-' + best;
 }
 
+const preloadedImages = new Map();
+function preloadImage(src) {
+  if (!src || preloadedImages.has(src)) return;
+  const img = new Image();
+  img.src = src;
+  preloadedImages.set(src, img);
+}
+
 function avatarNode(profile, sizeClass = '') {
   const cls = 'avatar' + (sizeClass ? ' ' + sizeClass : '');
   if (profile && profile.avatar) {
+    const src = '/' + profile.avatar;
+    preloadImage(src);
     return el('img', {
       class: cls,
-      src: '/' + profile.avatar,
+      src,
       alt: profile.display_name || 'Profile picture',
     });
   }
@@ -398,6 +428,9 @@ async function refreshCore({ keepBanner = false } = {}) {
   if (pplRes.status === 'ok') {
     store.people = pplRes.people;
     store.peopleById = new Map(pplRes.people.map((p) => [p.profile_id, p]));
+    for (const p of pplRes.people) {
+      if (p.avatar) preloadImage('/' + p.avatar);
+    }
   }
   if (frRes.status === 'ok') store.friends = frRes;
   if (reqRes.status === 'ok') store.requests = reqRes.requests;
@@ -407,7 +440,9 @@ async function refreshCore({ keepBanner = false } = {}) {
   await loadActivityFeed({ append: false });
 }
 
+let activityReqSeq = 0;
 async function loadActivityFeed({ append = false } = {}) {
+  const seq = ++activityReqSeq;
   const args = { limit: 25 };
   if (store.activityFilter.audience !== 'all') args.audience = store.activityFilter.audience;
   if (store.activityFilter.scope === 'outgoing' || store.activityFilter.scope === 'incoming') {
@@ -416,11 +451,13 @@ async function loadActivityFeed({ append = false } = {}) {
   if (store.activityFilter.query.trim()) args.query = store.activityFilter.query.trim();
   if (append && store.paymentsCursor) args.cursor = store.paymentsCursor;
   const res = await readTool('palepay.activity.list', args);
+  if (seq !== activityReqSeq) return false;
   if (res.status === 'ok') {
     store.payments = append ? [...store.payments, ...res.payments] : res.payments;
     store.paymentsTotal = res.total;
     store.paymentsCursor = res.next_cursor;
   }
+  return true;
 }
 
 async function loadRouteData({ refreshing = false } = {}) {
@@ -432,18 +469,53 @@ async function loadRouteData({ refreshing = false } = {}) {
     if (parseRoute().page !== r.page || parseRoute().id !== r.id) return;
     store.activityDetail = res.status === 'ok' ? res.payment : null;
   } else if (r.page === 'pay' && !refreshing) {
-    if (r.to || (r.mode && r.mode !== store.payForm.mode)) {
-      if (r.to) store.payForm.to_profile_id = store.peopleById.has(r.to) ? r.to : '';
-      store.payForm.preview = null;
-      store.payForm.previewError = null;
+    const pf = store.payForm;
+    if (r.mode === 'pay' || r.mode === 'request') {
+      if (r.mode !== pf.mode) {
+        pf.mode = r.mode;
+        pf.preview = null;
+        pf.previewError = null;
+        pf.stalePreview = false;
+      }
     }
-    if (r.mode === 'pay' || r.mode === 'request') store.payForm.mode = r.mode;
-    if (!store.payForm.audience && store.settings) store.payForm.audience = store.settings.default_audience;
+    if (r.to) {
+      const target = store.peopleById.get(r.to);
+      if (!target || target.is_self || target.is_blocked || target.blocked_by_them) {
+        const label = target ? `${target.display_name} (@${target.handle})` : 'That recipient';
+        pf.to_profile_id = '';
+        pf.preview = null;
+        pf.previewError = null;
+        pf.stalePreview = false;
+        setBanner(
+          'warn',
+          target && (target.is_blocked || target.blocked_by_them)
+            ? `${label} is blocked and cannot receive payments or requests. Choose another recipient.`
+            : `${label} cannot be selected as a recipient. Choose another recipient.`
+        );
+        syncPayUrl();
+      } else if (r.to !== pf.to_profile_id) {
+        pf.to_profile_id = r.to;
+        pf.preview = null;
+        pf.previewError = null;
+        pf.stalePreview = false;
+      }
+    } else if (pf.to_profile_id) {
+      const cur = store.peopleById.get(pf.to_profile_id);
+      if (!cur || cur.is_self || cur.is_blocked || cur.blocked_by_them) {
+        const label = cur ? `${cur.display_name} (@${cur.handle})` : 'Your selected recipient';
+        pf.to_profile_id = '';
+        pf.preview = null;
+        pf.previewError = null;
+        pf.stalePreview = false;
+        setBanner('warn', `${label} is no longer eligible to receive payments or requests. Choose another recipient.`);
+      }
+    }
+    if (!pf.audience && store.settings) pf.audience = store.settings.default_audience;
   } else if (r.page === 'split-detail') {
     const res = await readTool('palepay.splits.get', { split_id: r.id });
     if (parseRoute().page !== r.page || parseRoute().id !== r.id) return;
     store.splitDetail = res.status === 'ok' ? res.split : null;
-    if (refreshing && store.splitEdit.id === r.id && store.splitEdit.dirty) return;
+    if (store.splitEdit.id === r.id && store.splitEdit.dirty) return;
     if (store.splitDetail) {
       const sp = store.splitDetail;
       const stated = {};
@@ -483,7 +555,9 @@ async function loadRouteData({ refreshing = false } = {}) {
   }
 }
 
+let peopleReqSeq = 0;
 async function runPeopleSearch() {
+  const seq = ++peopleReqSeq;
   const q = store.peopleQuery.trim();
   const args = {};
   if (q) {
@@ -492,18 +566,37 @@ async function runPeopleSearch() {
     else args.query = q;
   }
   const res = await readAllPages('palepay.people.search', 'people', args);
+  if (seq !== peopleReqSeq) return false;
   store.peopleResults = res.status === 'ok' ? res.people : [];
+  return true;
 }
 
 // Background sync so MCP tool writes & Infra events appear automatically without clobbering forms.
 let pollTimer = null;
 async function checkExternalUpdates() {
   if (!csrf) return;
+  const prevEpoch = store.version ? store.version.epoch : null;
   const prev = store.version ? `${store.version.epoch}:${store.version.revision}` : '';
   const res = await readTool('palepay.settings.get');
   if (res.status !== 'ok') return;
   const next = `${res.version.epoch}:${res.version.revision}`;
   if (prev && next !== prev) {
+    if (prevEpoch !== null && res.version.epoch !== prevEpoch) {
+      // Account reset started a new epoch: discard old previews, pending writes and stale drafts.
+      const hadPreview = Boolean(store.payForm.preview || store.acceptPreview || store.balanceForm.preview);
+      pendingWrites.clear();
+      store.payForm.preview = null;
+      store.payForm.previewError = null;
+      store.payForm.stalePreview = false;
+      store.acceptPreview = null;
+      store.balanceForm.preview = null;
+      store.balanceForm.previewError = null;
+      store.balanceForm.stalePreview = false;
+      store.splitEdit.dirty = false;
+      if (hadPreview) {
+        setBanner('info', 'Account was reset — create a new preview before sending.');
+      }
+    }
     await refreshCore({ keepBanner: true });
     await loadRouteData({ refreshing: true });
     if (isFormControlFocused()) {
@@ -620,8 +713,7 @@ function renderActivityPage() {
       class: 'search-row',
       onsubmit: async (ev) => {
         ev.preventDefault();
-        await loadActivityFeed({ append: false });
-        render();
+        if (await loadActivityFeed({ append: false })) render();
       },
     },
     el('input', {
@@ -634,7 +726,22 @@ function renderActivityPage() {
         store.activityFilter.query = ev.target.value;
       },
     }),
-    el('button', { type: 'submit', class: 'btn' }, 'Search')
+    el('button', { type: 'submit', class: 'btn' }, 'Search'),
+    f.scope !== 'all' || f.audience !== 'all' || f.query.trim()
+      ? el(
+          'button',
+          {
+            type: 'button',
+            class: 'btn',
+            'data-testid': 'reset-activity-filters',
+            onclick: async () => {
+              store.activityFilter = { audience: 'all', scope: 'all', query: '' };
+              if (await loadActivityFeed({ append: false })) render();
+            },
+          },
+          'Reset'
+        )
+      : null
   );
 
   const scopeTabs = el(
@@ -652,8 +759,7 @@ function renderActivityPage() {
           class: 'tab' + (f.scope === val ? ' active' : ''),
           onclick: async () => {
             store.activityFilter.scope = val;
-            await loadActivityFeed({ append: false });
-            render();
+            if (await loadActivityFeed({ append: false })) render();
           },
         },
         label
@@ -672,8 +778,7 @@ function renderActivityPage() {
           class: 'tab' + (f.audience === val ? ' active' : ''),
           onclick: async () => {
             store.activityFilter.audience = val;
-            await loadActivityFeed({ append: false });
-            render();
+            if (await loadActivityFeed({ append: false })) render();
           },
         },
         label
@@ -857,6 +962,8 @@ function renderPayPage() {
           pf.mode = 'pay';
           pf.preview = null;
           pf.previewError = null;
+          pf.stalePreview = false;
+          syncPayUrl();
           render();
         },
       },
@@ -871,6 +978,8 @@ function renderPayPage() {
           pf.mode = 'request';
           pf.preview = null;
           pf.previewError = null;
+          pf.stalePreview = false;
+          syncPayUrl();
           render();
         },
       },
@@ -982,6 +1091,16 @@ function renderPayPage() {
             render();
             return;
           }
+          const selNow = store.peopleById.get(pf.to_profile_id);
+          if (!selNow || selNow.is_self || selNow.is_blocked || selNow.blocked_by_them) {
+            const label = selNow ? `${selNow.display_name} (@${selNow.handle})` : 'The selected recipient';
+            pf.to_profile_id = '';
+            pf.preview = null;
+            syncPayUrl();
+            setBanner('warn', `${label} is blocked or unavailable. Choose another recipient.`);
+            render();
+            return;
+          }
           const cents = parseDollarsToCents(pf.amount);
           if (!cents) {
             setBanner('error', 'Enter a valid dollar amount (for example 45.00).');
@@ -1007,10 +1126,12 @@ function renderPayPage() {
             if (pf.mode !== 'pay' || JSON.stringify(submitted) !== JSON.stringify(payment())) return;
             if (res.status !== 'committed') {
               setBanner('error', humanError(res));
+              render();
             } else {
               pf.preview = res.preview;
+              render();
+              scrollIntoViewIfPresent('[data-testid="payment-preview-card"]');
             }
-            render();
           } else {
             const res = await writeTool(
               'palepay.requests.create',
@@ -1062,6 +1183,9 @@ function renderPayPage() {
                   onclick: () => {
                     pf.to_profile_id = '';
                     pf.preview = null;
+                    pf.previewError = null;
+                    pf.stalePreview = false;
+                    syncPayUrl();
                     render();
                   },
                 },
@@ -1090,7 +1214,7 @@ function renderPayPage() {
               el(
                 'div',
                 { class: 'picker-list' },
-                filtered.slice(0, 12).map((p) =>
+                filtered.map((p) =>
                   el(
                     'button',
                     {
@@ -1100,6 +1224,9 @@ function renderPayPage() {
                       onclick: () => {
                         pf.to_profile_id = p.profile_id;
                         pf.preview = null;
+                        pf.previewError = null;
+                        pf.stalePreview = false;
+                        syncPayUrl();
                         render();
                       },
                     },
@@ -1246,6 +1373,14 @@ function renderRequestsPage() {
   });
 
   async function rebuildAcceptPreview(ap) {
+    const trimmedNote = String(ap.note || '').trim();
+    if (!trimmedNote || trimmedNote.length > 280) {
+      ap.loading = false;
+      ap.preview = null;
+      ap.error = 'Enter a note between 1 and 280 characters.';
+      render();
+      return;
+    }
     const seq = (ap.seq || 0) + 1;
     ap.seq = seq;
     ap.loading = true;
@@ -1258,8 +1393,7 @@ function renderRequestsPage() {
       audience: ap.audience,
       funding_source: ap.funding_source,
     };
-    const trimmedNote = String(ap.note || '').trim();
-    if (trimmedNote && trimmedNote !== ap.request.note) {
+    if (trimmedNote !== ap.request.note) {
       args.note = trimmedNote;
     }
     const res = await writeTool('palepay.payments.preview', args, { retryStale: true });
@@ -1278,8 +1412,9 @@ function renderRequestsPage() {
     render();
   }
 
-  const acceptBox = store.acceptPreview
-    ? (() => {
+  const acceptBox =
+    store.requestsTab === 'incoming' && store.acceptPreview
+      ? (() => {
         const ap = store.acceptPreview;
         return el(
           'section',
@@ -1357,6 +1492,9 @@ function renderRequestsPage() {
                 el('div', { class: 'preview-row' }, el('span', { class: 'preview-key' }, 'Audience'), el('span', { class: 'preview-val' }, audienceLabel(ap.preview.audience))),
                 el('div', { class: 'preview-row' }, el('span', { class: 'preview-key' }, 'Funding source'), el('span', { class: 'preview-val' }, fundingLabel(ap.preview.funding_source, store.balance?.linked_bank)))
               )
+            : null,
+          ap.preview && ap.preview.approval_required
+            ? el('div', { class: 'banner banner-warn' }, el('span', {}, 'Approval mode is enabled: owner approval must match this preview before money moves.'))
             : null,
           ap.error ? el('div', { class: 'banner banner-error', role: 'alert' }, el('span', {}, ap.error)) : null,
           el(
@@ -1546,7 +1684,10 @@ function renderRequestsPage() {
                                     stale: false,
                                   };
                                   store.acceptPreview = ap;
-                                  await rebuildAcceptPreview(ap);
+                                  const p = rebuildAcceptPreview(ap);
+                                  scrollIntoViewIfPresent('[data-testid="request-accept-preview"]');
+                                  await p;
+                                  scrollIntoViewIfPresent('[data-testid="request-accept-preview"]');
                                 },
                               },
                               'Review & Pay'
@@ -1557,13 +1698,21 @@ function renderRequestsPage() {
                                 type: 'button',
                                 class: 'btn btn-danger btn-sm',
                                 'data-decline-request': rq.payment_request_id,
-                                onclick: async () => {
-                                  const res = await writeTool('palepay.requests.respond', {
-                                    payment_request_id: rq.payment_request_id,
-                                    decision: 'decline',
-                                  });
+                                onclick: async (ev) => {
+                                  ev.currentTarget.disabled = true;
+                                  const res = await writeTool(
+                                    'palepay.requests.respond',
+                                    {
+                                      payment_request_id: rq.payment_request_id,
+                                      decision: 'decline',
+                                    },
+                                    { actionKey: 'decline-req:' + rq.payment_request_id }
+                                  );
                                   if (res.status !== 'committed') setBanner('error', humanError(res));
                                   else {
+                                    if (store.acceptPreview?.request?.payment_request_id === rq.payment_request_id) {
+                                      store.acceptPreview = null;
+                                    }
                                     await refreshCore({ keepBanner: true });
                                     setBanner('ok', `Declined request from ${peer.display_name}.`);
                                   }
@@ -1582,8 +1731,13 @@ function renderRequestsPage() {
                                 type: 'button',
                                 class: 'btn btn-sm',
                                 'data-remind-request': rq.payment_request_id,
-                                onclick: async () => {
-                                  const res = await writeTool('palepay.requests.remind', { payment_request_id: rq.payment_request_id });
+                                onclick: async (ev) => {
+                                  ev.currentTarget.disabled = true;
+                                  const res = await writeTool(
+                                    'palepay.requests.remind',
+                                    { payment_request_id: rq.payment_request_id },
+                                    { actionKey: 'remind-req:' + rq.payment_request_id + ':' + rq.reminder_count }
+                                  );
                                   if (res.status !== 'committed') setBanner('error', humanError(res));
                                   else {
                                     await refreshCore({ keepBanner: true });
@@ -1600,8 +1754,13 @@ function renderRequestsPage() {
                                 type: 'button',
                                 class: 'btn btn-danger btn-sm',
                                 'data-cancel-request': rq.payment_request_id,
-                                onclick: async () => {
-                                  const res = await writeTool('palepay.requests.cancel', { payment_request_id: rq.payment_request_id });
+                                onclick: async (ev) => {
+                                  ev.currentTarget.disabled = true;
+                                  const res = await writeTool(
+                                    'palepay.requests.cancel',
+                                    { payment_request_id: rq.payment_request_id },
+                                    { actionKey: 'cancel-req:' + rq.payment_request_id }
+                                  );
                                   if (res.status !== 'committed') setBanner('error', humanError(res));
                                   else {
                                     await refreshCore({ keepBanner: true });
@@ -1684,7 +1843,7 @@ function renderSplitsPage() {
               render();
             } else {
               store.splitsFormOpen = false;
-              store.splitForm = { title: '', note: '', total: '', mode: 'equal', include_self: true, selectedIds: [], statedAmounts: {}, selfAmount: '', error: null };
+              store.splitForm = { title: '', note: '', total: '', mode: 'equal', include_self: true, query: '', selectedIds: [], statedAmounts: {}, selfAmount: '', error: null };
               await refreshCore({ keepBanner: true });
               setBanner('ok', `Created split "${res.split.title}" with ${res.requests.length} requests.`);
               await navigate('/splits/' + encodeURIComponent(res.split.split_id), { keepBanner: true });
@@ -1747,11 +1906,28 @@ function renderSplitsPage() {
         el(
           'div',
           { class: 'field' },
-          el('label', {}, 'People to request from'),
+          el('label', { for: 'split-participant-search' }, `People to request from (${sf.selectedIds.length} selected)`),
+          el('input', {
+            id: 'split-participant-search',
+            type: 'search',
+            class: 'input',
+            placeholder: 'Filter people by name or @handle…',
+            value: sf.query || '',
+            oninput: (e) => {
+              sf.query = e.target.value;
+              renderPreservingFocus();
+            },
+          }),
           el(
             'div',
             { class: 'picker-list' },
-            candidates.slice(0, 14).map((p) => {
+            candidates
+              .filter((p) => {
+                const sq = (sf.query || '').trim().toLowerCase();
+                if (!sq || sf.selectedIds.includes(p.profile_id)) return true;
+                return (p.display_name + ' ' + p.handle).toLowerCase().includes(sq);
+              })
+              .map((p) => {
               const checked = sf.selectedIds.includes(p.profile_id);
               return el(
                 'div',
@@ -1990,8 +2166,9 @@ function renderSplitDetailPage() {
                   el(
                     'div',
                     { class: 'field' },
-                    el('label', {}, `${sh.profile.display_name} (@${sh.profile.handle})`),
+                    el('label', { for: 'edit-sp-share-' + sh.profile_id }, `${sh.profile.display_name} (@${sh.profile.handle})`),
                     el('input', {
+                      id: 'edit-sp-share-' + sh.profile_id,
                       class: 'input',
                       value: se.stated[sh.profile_id] || '',
                       oninput: (e) => {
@@ -2012,10 +2189,16 @@ function renderSplitDetailPage() {
                 type: 'button',
                 class: 'btn btn-danger',
                 'data-testid': 'cancel-split-btn',
-                onclick: async () => {
-                  const res = await writeTool('palepay.splits.cancel', { split_id: sp.split_id });
+                onclick: async (ev) => {
+                  ev.currentTarget.disabled = true;
+                  const res = await writeTool(
+                    'palepay.splits.cancel',
+                    { split_id: sp.split_id },
+                    { actionKey: 'cancel-split:' + sp.split_id }
+                  );
                   if (res.status !== 'committed') setBanner('error', humanError(res));
                   else {
+                    se.dirty = false;
                     store.splitDetail = res.split;
                     await refreshCore({ keepBanner: true });
                     setBanner('ok', `Canceled ${res.canceled_request_ids.length} unpaid request(s). Paid shares stay paid.`);
@@ -2083,10 +2266,12 @@ function renderBalancePage() {
           if (cents !== parseDollarsToCents(bf.amount) || speed !== bf.speed) return;
           if (res.status !== 'committed') {
             setBanner('error', humanError(res));
+            render();
           } else {
             bf.preview = res.preview;
+            render();
+            scrollIntoViewIfPresent('[data-testid="transfer-preview-card"]');
           }
-          render();
         },
       },
       el('h2', { class: 'card-title' }, 'Transfer to bank'),
@@ -2183,6 +2368,9 @@ function renderBalancePage() {
             el('div', { class: 'preview-row' }, el('span', { class: 'preview-key' }, 'Fee'), el('span', { class: 'preview-val' }, formatUsd(bf.preview.fee_cents))),
             el('div', { class: 'preview-row' }, el('span', { class: 'preview-key' }, 'Net to bank'), el('span', { class: 'preview-val' }, formatUsd(bf.preview.net_cents)))
           ),
+          bf.preview.approval_required
+            ? el('div', { class: 'banner banner-warn' }, el('span', {}, 'Approval mode is enabled: owner approval must match this preview before money moves.'))
+            : null,
           bf.previewError ? el('div', { class: 'banner banner-error', role: 'alert' }, el('span', {}, bf.previewError)) : null,
           el(
             'div',
@@ -2265,8 +2453,13 @@ function renderBalancePage() {
                           type: 'button',
                           class: 'btn btn-danger btn-sm',
                           'data-cancel-transfer': tr.transfer_id,
-                          onclick: async () => {
-                            const res = await writeTool('palepay.transfers.cancel', { transfer_id: tr.transfer_id });
+                          onclick: async (ev) => {
+                            ev.currentTarget.disabled = true;
+                            const res = await writeTool(
+                              'palepay.transfers.cancel',
+                              { transfer_id: tr.transfer_id },
+                              { actionKey: 'cancel-transfer:' + tr.transfer_id }
+                            );
                             if (res.status !== 'committed') setBanner('error', humanError(res));
                             else {
                               await refreshCore({ keepBanner: true });
@@ -2309,8 +2502,7 @@ function renderPeoplePage() {
         onsubmit: async (ev) => {
           ev.preventDefault();
           store.peopleTab = 'directory';
-          await runPeopleSearch();
-          render();
+          if (await runPeopleSearch()) render();
         },
       },
       el('input', {
@@ -2434,7 +2626,8 @@ function renderPersonProfilePage() {
                     type: 'button',
                     class: 'btn',
                     'data-testid': 'add-friend-btn',
-                    onclick: async () => {
+                    onclick: async (ev) => {
+                      ev.currentTarget.disabled = true;
                       const res = await writeTool('palepay.friends.add', { profile_id: p.profile_id });
                       if (res.status !== 'committed') setBanner('error', humanError(res));
                       else {
@@ -2455,7 +2648,8 @@ function renderPersonProfilePage() {
                     type: 'button',
                     class: 'btn',
                     'data-testid': 'remove-friend-btn',
-                    onclick: async () => {
+                    onclick: async (ev) => {
+                      ev.currentTarget.disabled = true;
                       const res = await writeTool('palepay.friends.remove', { profile_id: p.profile_id });
                       if (res.status !== 'committed') setBanner('error', humanError(res));
                       else {
@@ -2476,7 +2670,8 @@ function renderPersonProfilePage() {
                     type: 'button',
                     class: 'btn btn-danger',
                     'data-testid': 'block-person-btn',
-                    onclick: async () => {
+                    onclick: async (ev) => {
+                      ev.currentTarget.disabled = true;
                       const res = await writeTool('palepay.people.block', { profile_id: p.profile_id });
                       if (res.status !== 'committed') setBanner('error', humanError(res));
                       else {
@@ -2495,7 +2690,8 @@ function renderPersonProfilePage() {
                     type: 'button',
                     class: 'btn',
                     'data-testid': 'unblock-person-btn',
-                    onclick: async () => {
+                    onclick: async (ev) => {
+                      ev.currentTarget.disabled = true;
                       const res = await writeTool('palepay.people.unblock', { profile_id: p.profile_id });
                       if (res.status !== 'committed') setBanner('error', humanError(res));
                       else {

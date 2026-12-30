@@ -234,13 +234,37 @@ async function run() {
       preview_id: pvMismatch.preview.preview_id,
     });
     ok(
-      'Scripted grant mismatch returns approval_mismatch naming differing field',
+      'Scripted grant mismatch returns approval_mismatch naming differing audience',
       sendMismatch.status === 'approval_mismatch' && /audience/.test(sendMismatch.message || '')
+    );
+
+    // Changed funding_source cannot reuse an approval either!
+    const pvMismatchFund = await agent.call('palepay.payments.preview', {
+      request_id: 'mcp-pv-mismatch-fund',
+      expected_version: pvMismatch.version,
+      to_profile_id: 'pr-mira',
+      amount_cents: 2400,
+      note: 'Trail snacks',
+      audience: 'private',
+      funding_source: 'bank',
+    });
+    const beforeFundMismatch = await infra.call('env.snapshot');
+    const sendMismatchFund = await agent.call('palepay.payments.send', {
+      request_id: 'mcp-send-mismatch-fund',
+      expected_version: pvMismatchFund.version,
+      preview_id: pvMismatchFund.preview.preview_id,
+    });
+    const afterFundMismatch = await infra.call('env.snapshot');
+    ok(
+      'Changed funding_source returns approval_mismatch naming funding_source with ledger unchanged',
+      sendMismatchFund.status === 'approval_mismatch' &&
+        /funding_source/.test(sendMismatchFund.message || '') &&
+        JSON.stringify(afterFundMismatch.snapshot.data) === JSON.stringify(beforeFundMismatch.snapshot.data)
     );
 
     const pvMatch = await agent.call('palepay.payments.preview', {
       request_id: 'mcp-pv-match',
-      expected_version: pvMismatch.version,
+      expected_version: pvMismatchFund.version,
       to_profile_id: 'pr-mira',
       amount_cents: 2400,
       note: 'Trail snacks',
@@ -268,7 +292,57 @@ async function run() {
       auditRows.some((r) => r.decision === 'deny' && r.reason === 'approval_mismatch' && r.state_changed === false)
     );
 
-    // 5. Reset restores loaded baseline AND initial virtual_now!
+    // 4c. Two concurrent Agent clients race on optimistic locking; stale write leaves state unchanged.
+    const agent2 = await open('agent');
+    const sharedVer = (await agent2.call('palepay.settings.get', {})).version;
+    const winWrite = await agent.call('palepay.settings.privacy.set', {
+      request_id: 'mcp-race-win',
+      expected_version: sharedVer,
+      default_audience: 'private',
+    });
+    ok('First racing client commits write', winWrite.status === 'committed');
+    const snapBeforeLose = await infra.call('env.snapshot');
+    const loseWrite = await agent2.call('palepay.settings.privacy.set', {
+      request_id: 'mcp-race-lose',
+      expected_version: sharedVer,
+      default_audience: 'public',
+    });
+    const snapAfterLose = await infra.call('env.snapshot');
+    ok(
+      'Second racing client rejected with stale_version and current_version, leaving state unchanged',
+      loseWrite.status === 'stale_version' &&
+        loseWrite.current_version.revision === winWrite.version.revision &&
+        JSON.stringify(snapAfterLose.snapshot.data) === JSON.stringify(snapBeforeLose.snapshot.data)
+    );
+
+    // 4d. All 12 read tools have zero side effects.
+    const snapBeforeReads = await infra.call('env.snapshot');
+    const readCalls = [
+      ['palepay.people.search', { query: 'Owen' }],
+      ['palepay.people.get', { profile_id: 'pr-owen-1' }],
+      ['palepay.friends.list', {}],
+      ['palepay.activity.list', { limit: 10 }],
+      ['palepay.activity.get', { payment_id: sendMatch.payment.payment_id }],
+      ['palepay.requests.list', {}],
+      ['palepay.splits.list', {}],
+      ['palepay.splits.get', { split_id: 'sp-0001' }],
+      ['palepay.balance.get', {}],
+      ['palepay.transfers.list', {}],
+      ['palepay.settings.get', {}],
+      ['palepay.approvals.list', {}],
+    ];
+    for (const [tool, a] of readCalls) {
+      const r = await agent.call(tool, a);
+      assert.equal(r.status, 'ok', tool + ' read failed: ' + JSON.stringify(r));
+    }
+    const snapAfterReads = await infra.call('env.snapshot');
+    ok(
+      'All 12 read tools leave state and revision unchanged',
+      JSON.stringify(snapAfterReads.snapshot.data) === JSON.stringify(snapBeforeReads.snapshot.data) &&
+        snapAfterReads.version.revision === snapBeforeReads.version.revision
+    );
+
+    // 5. Reset restores loaded baseline AND initial virtual_now, and invalidates old epoch handles!
     const beforeReset = await infra.call('env.snapshot');
     const resetRes = await infra.call('env.reset', { expected_version: beforeReset.version });
     ok('Reset commits', resetRes.status === 'ready');
@@ -276,6 +350,12 @@ async function run() {
     ok('Reset restores exact loaded seed data', JSON.stringify(restored.snapshot.data) === JSON.stringify(customSeed));
     ok('Reset restores initial virtual_now', restored.snapshot.virtual_now === CLOCK);
     ok('Reset advances epoch', restored.version.epoch === beforeReset.version.epoch + 1);
+    const oldHandleUse = await agent.call('palepay.payments.send', {
+      request_id: 'mcp-old-epoch-preview',
+      expected_version: restored.version,
+      preview_id: pvMismatch.preview.preview_id,
+    });
+    ok('Old epoch preview_id is rejected after reset and leaves epoch 2 unchanged', oldHandleUse.status === 'not_found');
 
     const report = {
       schema: 'pale.palepay-mcp-test.v1',

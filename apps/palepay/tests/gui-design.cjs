@@ -1,5 +1,5 @@
 'use strict';
-// Responsive design & accessibility audit across ALL 14 PalePay routes at
+// Responsive design & accessibility audit across ALL 15 PalePay routes at
 // 390px (phone), 768px (narrow/tablet), and 1280px (desktop):
 // - zero horizontal overflow
 // - single h1 and ordered heading hierarchy (no skipped levels)
@@ -168,6 +168,7 @@ async function auditDataset({ useEvalSeed }) {
       ['requests', '/requests'],
       ['splits', '/splits'],
       ['split-detail', '/splits/sp-0001'],
+      ['split-open-alt', useEvalSeed ? '/splits/sp-0028' : '/splits/sp-0002'],
       ['split-missing', '/splits/missing-id'],
       ['balance', '/balance'],
       ['people', '/people'],
@@ -204,11 +205,11 @@ async function auditDataset({ useEvalSeed }) {
 }
 
 describe('PalePay GUI responsive design & accessibility audit', () => {
-  it('passes all design & accessibility rules across all 14 routes (incl. not-found) on minimal fixture at 390px, 768px and 1280px', async () => {
+  it('passes all design & accessibility rules across all 15 routes (incl. stated/open splits & not-found) on minimal fixture at 390px, 768px and 1280px', async () => {
     await auditDataset({ useEvalSeed: false });
   });
 
-  it('passes all design & accessibility rules across all 14 routes (incl. not-found) on full evaluation seed (data/seed.json) at 390px, 768px and 1280px', async () => {
+  it('passes all design & accessibility rules across all 15 routes (incl. open split & not-found) on full evaluation seed (data/seed.json) at 390px, 768px and 1280px', async () => {
     await auditDataset({ useEvalSeed: true });
   });
 });
