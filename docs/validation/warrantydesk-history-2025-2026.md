@@ -1,0 +1,10 @@
+# WarrantyDesk continuous history 4.0.0
+
+Haixiang Tang · Environment PR #150.
+
+- [Data and reproduction index](../../datasets/warrantydesk/2025-2026/README.md). The three accounts cover **193 distinct dates** across 24 months and use 13 individually timed cases, 6/8/7 native devices and 29 unchanged support exchanges. The [coverage report](../../datasets/warrantydesk/2025-2026/coverage.json) records 310 business objects and 315 audit entries. The [content audit](../../datasets/warrantydesk/2025-2026/content-audit.json) passes 164 checks.
+- App revision `d52ca249aa0f889cd9b4e5a15dc2519ed84fb871`; package SHA256 `cd9117770e35c7e9b646b9ecc28a3f2e2dcbe9bf648ab7988079d3d274e84786`. The approved proposal and shared runtime are unchanged.
+- **346 MCP checks passed in each environment**, with [current runtime](../../datasets/warrantydesk/2025-2026/mcp-readback.json), [unchanged main runtime](../../datasets/warrantydesk/2025-2026/base-mcp-readback.json) and [isolated App package](../../datasets/warrantydesk/2025-2026/standalone-mcp-readback.json). Each loads all three complete histories, three prefixes and the composed Task baseline. CLI checks passed 13/13. An ineligible decision yields no return serial, pickup options or acceptance quote.
+- The [App verifier](../../datasets/warrantydesk/2025-2026/app-public-readback.json) and [main App verifier](../../datasets/warrantydesk/2025-2026/app-base-readback.json) each passed 50 checks and exercised the 48 business tests. [App-specific real MCP workflows](../../datasets/warrantydesk/2025-2026/app-workflow-readback.json) passed 148 checks.
+- [GUI scope, browser test and screenshots](warrantydesk-gui/README.md) accompany the dataset. The re-review asks maintainers to confirm external dataset placement. The descriptor records the corpus and its counts, and the external directory remains in place pending that confirmation.
+- The independent base is main commit `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`. Validation against its runtime is recorded separately from the existing PR branch. The public fork's branch history has not been rebased.
