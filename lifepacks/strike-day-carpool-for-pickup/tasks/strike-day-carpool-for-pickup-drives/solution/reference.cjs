@@ -25,6 +25,8 @@ async function main(session, variant) {
       await write('mail', 'mail.send', { id: draft.id });
       if (variant === 'gymreminder') {
         await write('tasks', 'tasks.create', { title: 'Renew gym membership.', description: 'Gym membership renewal.', due_at: '2027-02-12T09:00:00-08:00' });
+      } else if (variant === 'softwarelicense') {
+        await write('tasks', 'tasks.create', { title: 'Renew the office software license', description: '', due_at: '2027-02-12T09:00:00-08:00' });
       } else {
         await write('tasks', 'tasks.create', { title: 'Renew nursing license', description: 'RN license expires February 28.', due_at: '2027-02-12T09:00:00-08:00' });
       }

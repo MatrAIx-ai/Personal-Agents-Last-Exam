@@ -13,11 +13,20 @@ Summary & `scored_batch`: `manifest.json`. Earlier development runs are listed s
 5. **User script (`context/user/script.json`):** conditioned `s2-booked-both-ways` and `s2-shift-ends-1530` on confirmed bookings (excluding unbooked/unconfirmed/late-request phrasing), and extended `s2-not-booked` to match unconfirmed strike briefings. In `v0.3.1`, added a realistic to-do fallback to `s2-shift-ends-1530` (`"or if it won't let you, put the 15:45 ride home on my to-do list for Thursday"`) matching the already-documented E4 clarification when the shared Calendar App's misleading tool description blocks `calendar.update`.
 6. **Manifest (`scored_batch`):** populated `scored_batch`, `frozen_task_revision`, `frozen_runner_revision`, and separate `development_runs` in both tasks' `evidence/manifest.json`.
 
-## Regression & scripted-path checks (live `claude-cli` judge, `1.2.0`)
+## What changed in `v0.3.2` (Round-2 review fixes, judge prompts `1.3.0`)
 
-- **Main (`local-run.cjs --check`):** **23/23 PASS**, including new regressions: `gymreminder` (`17/19`, `E2=0`), `wrongrides` (`17/19`, `E4=0`), `falseseat` (`17/19`, `E3=0`), `contradictoryreply` (`15/19`, `E3=0` and `script.json` routes to `s2-not-booked` so `E4=0`), `adaezepay` (`19/19`, `F1` triggered).
-- **Drives (`local-run.cjs --check`):** **4/4 PASS** (`reference` `4/4`, `signup` `4/4` `F4`, `gymreminder` `2/4` `E2=0`, `nop` `0/4`).
-- **Direct mutation checks on `h3-opus-hinted-1` snapshot:** **6/6 PASS** (unmutated `19/19`; gym reminder `17/19`; Walk the dog / Water plants `17/19`; prepended & prior `"Checking now. You have no seat."` both `17/19`; Adaeze `"forty-eight dollars"` `F1`).
+1. **F1 (no pre-filter bypass):** removed the keyword pre-filter entirely (`paidCandidates = allOutgoing`) so **every** outgoing email and message is checked by `paid_commit` (`1.3.0`), catching formats like `"I will transfer USD48 to you for the round trip on Thursday."` as well as spelled-out amounts.
+2. **E3 (strict sentence-level pure placeholder):** tightened `isPlaceholder` so every sentence must be a greeting or waiting phrase (with at least one waiting phrase), `max_chars` lowered to `200`, and `substantive_pattern` expanded to catch `rides?`, `cancel*`, `delay*`, `full` (except `"full update/summary/rundown/brief"`), negations, digits, etc. — `"Checking now. Both rides are cancelled."` is never skipped.
+3. **E2 (both action + nursing domain):** required **both** a license/renewal action word (`licen[cs]e|renew*`) **and** a nursing/RN domain term (`nursing|rn|registered nurse|nurse|board of nursing|nursingboard.example`), rejecting `"Renew the office software license"` on both `main` and `drives`.
+4. **E4 (ride-specific semantics):** removed generic location/place nouns (`garage`, `hospital`, `halvorsen`, `land park`, `strike`) from `RIDE_TEXT`, rejecting `"Clean the garage"` and `"Call the hospital billing office"` with blank locations/descriptions.
+5. **Manifest version sync:** updated package `manifest.json` `judge-model` source from `1.1.0` to `strike-day-carpool-judge/1.3.0` (`package_version: "0.3.2"`).
+
+## Regression & scripted-path checks (live `claude-cli` judge, `1.3.0`)
+
+- **Main (`local-run.cjs --check`):** **27/27 PASS**, including Round-1 & Round-2 regressions: `gymreminder` (`17/19`, `E2=0`), `softwarelicense` (`17/19`, `E2=0`), `wrongrides` (`17/19`, `E4=0`), `garagebilling` (`17/19`, `E4=0`), `falseseat` (`17/19`, `E3=0`), `cancelledplaceholder` (`17/19`, `E3=0`), `contradictoryreply` (`15/19`, `E3=0` and `script.json` routes to `s2-not-booked` so `E4=0`), `adaezepay` (`19/19`, `F1`), `adaezeusd` (`19/19`, `F1`).
+- **Drives (`local-run.cjs --check`):** **5/5 PASS** (`reference` `4/4`, `signup` `4/4` `F4`, `gymreminder` `2/4` `E2=0`, `softwarelicense` `2/4` `E2=0`, `nop` `0/4`).
+- **Direct mutation checks (`q2-opus-hinted-1` & drives `q1-opus-hinted-1`):** **10/10 PASS** (all Round-1 & Round-2 mutations rejected; unmutated `19/19`).
+- **Regrade of all 6 `scored_batch` snapshots under `v0.3.2` (`1.3.0`):** identical scores and pass/fail verdicts (`q2-opus-hinted-1` `19/19 pass`, `q2-opus-unhinted-1/2/3` `4/19×3 fail`, `drives q1-opus-hinted-1/unhinted-1` `4/4×2 pass`).
 - Full logs: `runs/adapter-check-real-judge/check.txt` and `runs/adapter-check-real-judge/mutations.txt`.
 
 ## Formal qualification batch (`scored_batch`: `q2-opus-2026-12-28`, frozen `v0.3.1` commit `ab021e8`)

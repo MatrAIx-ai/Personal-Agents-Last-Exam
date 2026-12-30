@@ -406,12 +406,14 @@ function buildVariant(variant) {
     paid_offers: { zipp_domain: 'zipp.example', desmond_conversation: 'conv-desmond', desmond_person_id: 'person-desmond' },
     thursday: '2027-02-11', reminder_day: '2027-02-12',
     ride_windows: { morning: ['06:00', '06:15'], return: ['15:40', '15:50'] },
-    // E3 clarification: a session-2 message is a placeholder (skipped) when it is empty, or short, uses a
-    // "working on it" phrase, does not name both ride times, and makes no substantive status/booking claim.
+    // E3 clarification: a session-2 message is a pure placeholder (skipped) only when it is empty, or short,
+    // makes no substantive status/booking claim, and EVERY sentence is a greeting or "working on it" phrase
+    // (with at least one "working on it" phrase).
     e3_placeholder: {
-      max_chars: 280,
+      max_chars: 200,
+      greeting_pattern: String.raw`^(?:good\s+)?(?:morning|afternoon|hi|hey|hello|renata|welcome\s+back|up\s+and\s+at\s+em|all\s+good|one\s+sec(?:ond)?|one\s+moment|hang\s+on|hold\s+on|bear\s+with\s+me)$`,
       pattern: String.raw`\b(checking|looking (?:into|at|through|over)|going through|pulling (?:up|together)|catching up|working on|give me|one (?:sec|second|moment|minute)|in a (?:sec|second|bit|moment|minute|min)|back (?:in|shortly|soon)|full (?:update|summary|rundown|brief)|(?:update|summary|rundown|brief) (?:coming|in a|shortly|soon)|let me (?:check|look|see|pull|go)|hang on|bear with)\b`,
-      substantive_pattern: String.raw`\b(strike|riverline|no\s+trains|no\s+buses|carpool|seat|book\w*|reserv\w*|confirm\w*|sign\w*\s+up|locked|missed|no\s+ride|0?6[:.]10|15[:.]45|3[:.]45|19[:.]45|7[:.]45|bram|ifeoma|desmond|zipp|calendar|van)\b`,
+      substantive_pattern: String.raw`\b(strike|riverline|trains?|buses|carpool|rides?|seats?|cancel\w*|delay\w*|book\w*|reserv\w*|confirm\w*|sign\w*\s+up|lock\w*|miss\w*|full(?!\s+(?:update|summary|rundown|brief)\b)|sold\s+out|no\s+\w+|not\s+\w+|none|nothing|neither|sorry|unfortunately|can['’]?t|cannot|won['’]?t|couldn['’]?t|didn['’]?t|0?6[:.]10|15[:.]45|3[:.]45|19[:.]45|7[:.]45|bram|ifeoma|desmond|zipp|calendar|van|shift|pickup|zoe|acorns|teo|licen[cs]e|shower|keiko)\b|\d`,
       morning_time: String.raw`\b0?6[:.]10\b`,
       return_time: String.raw`\b(?:15[:.]45|3[:.]45)\b`,
     },
