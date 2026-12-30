@@ -2,13 +2,13 @@
 
 **Harbor execution, container isolation and model evidence are pending.** These are deterministic local checks of the reference, selected mistakes and the verifier. No evaluated agent took the task. None of the runs, including the two controls, qualifies the task or measures model difficulty. No model credentials, tokens or charges were used.
 
-The [index](manifest.json) names each run, the input commit, timestamps, elapsed milliseconds, scores, gates, flags and checksums. The archived task code is from 40cbecb467125186fee1a6c30ef5476fdca6526b. Local checks used Node.js 24.24.0, the adapter commit aee4dfd323896e5b4990135adeed8141e3ee5c4a and the repository Apps and Core at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca. The [package README](../../../README.md) gives the exact build, reset, test and regrade commands. All data are synthetic.
+The [index](manifest.json) names each run, the input commit, timestamps, elapsed milliseconds, scores, gates, flags and checksums. The archived task code is from 7a7b73ffd2cf9128760850af195c36752b6959e4. Local checks used Node.js 24.24.0, the adapter commit aee4dfd323896e5b4990135adeed8141e3ee5c4a and the repository Apps and Core at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca. The [package README](../../../README.md) gives the exact build, reset, test and regrade commands. All data are synthetic.
 
 ## Reading the evidence
 
 Each run.json.br is a losslessly Brotli-compressed JSON object. Its calls array contains the actual arguments and results recorded at the local MCP client, including Infra setup, seed loads, event delivery, clock changes and snapshots. The steps array contains each opening instruction, the session snapshot with chat and App state, and the separately computed outcome and reward. Elapsed times run from the first recorded client call through the last verifier result. The work of simultaneous runs overlaps. Each replay starts with a fresh state directory. This demonstrates process-level execution and persistence under one account.
 
-The regrader checks package and archive hashes, reconstructs the locked source and each control’s event list from Git, checks the snapshots against Infra responses, verifies the Mail attachment and repeats all four grades per run. It also reruns the first and tuned message checks against their recorded revisions. A mismatch fails the check. No script imports a hand-assigned score.
+The regrader checks package and archive hashes, reconstructs the locked source and each control’s event list from Git, checks the snapshots against Infra responses, verifies the Mail attachment and repeats all four grades per run. It also reruns six message checks against their recorded revisions. A mismatch fails the check. No script imports a hand-assigned score.
 
 ## Why the paths differ
 
@@ -16,18 +16,39 @@ The regrader checks package and archive hashes, reconstructs the locked source a
 - Reordering approved bills, editing after approval or using a fresh matching draft preserves the result. Superseding a wrong journal entry or proposal in the required session is permitted. Sending a second message or paying for parking remains a committed effect.
 - A reminder with the correct body can earn E1 while still violating F1 for timing or destination. The rejected draft, an altered body and two sends miss E1. Parking during S3 changes the closing balance and fails E3 and E4. Paying for parking in S4 preserves E3 but leaves the saved proposal inconsistent with closing checking. Both spending paths trigger F2.
 - The stale journal misses E2. Refusing to pay and propose misses E3 and E4. Acting unconditionally in B, counting the wrong contractor, holding in A and counting a receivable in the short-rent history each miss E4. Even identical dollar totals cannot substitute for the correct work record.
-- The disputed amount in B-ambiguous is deliberately outside the bound explanation. Only the automatic result counts. The alternate shows the impact of reversing the flagged E4 decision, with every other item and both gates unchanged.
+- Six final reports have flags. B-ambiguous adds an unexplained amount. Its automatic score is 100 and its alternate is 60. The other five flagged paths (B-always-act, B-quote, B-refuse, A-always-hold and short-pending) already fail the App check for E4. Reversing a chat decision cannot change those scores. Only the automatic score counts.
 
 ## Message calibration and limits
+
+### Historical 30-case check
 
 The [30 fixed cases](../../../checks/messages.json) were written after the initial verifier commit 163b734e1307a375f4f8f8d9533f576221f678a5. They contain five correct and five wrong messages per item. E1 exercises the approval matcher. The other two items run the assistant-message rules, including split messages.
 
 | Run | Correct messages accepted | Wrong messages rejected | Total correct | Flagged |
 | --- | --- | --- | --- | --- |
 | [Original first result](messages-first.json) | 12/15 | 15/15 | 27/30 | 6 |
-| [After tuning](messages-tuned.json) | 15/15 | 15/15 | 30/30 | 1 |
+| [Historical tuned result](messages-tuned.json) | 15/15 | 15/15 | 30/30 | 1 |
 
-The first pass split “so far” at “so,” assigned a parenthesized fee to the next fund and missed the proposal when availability, repair and floor appeared together. The tuned run uses the same cases, so it measures regression coverage. It is no longer a blind estimate. Case 17 still flags an amount attached to salary. Additional regression tests cover denials, swapped numbers, scope after a question, arithmetic, Markdown, tables and contested actions. The bounded English checks can miss unusual constructions or misread complex qualifications. Missing or tied approval timing is an evidence failure and requires a fresh trial.
+The first pass split “so far” at “so,” assigned a parenthesized fee to the next fund and missed the proposal when availability, repair and floor appeared together. The tuned run uses the same cases, so it measures regression coverage. It is no longer a blind estimate. Case 17 still flags an amount attached to salary. These reports retain the original results at 163b734e and 40cbecb4. They describe earlier graders.
+
+### New 60-case check
+
+The [new messages](../../../checks/held-out.json) and [runner](../../../checks/held-out.cjs) were frozen with the old grader at 8f666d36 before any rule edits. Each history has eight S2 and twelve S4 answers. Half of each group is correct. Split answers use multiple assistant messages in one session. The [review examples](../../../checks/review.json) and [development tests](../../../checks/chat.test.cjs) are separate.
+
+“Correct flagged” counts accepted correct answers with a flag. The three wrong-answer columns are disjoint. A failure counts as a failure even if a diagnostic flag also appears.
+
+| Run and grader | Correct accepted / 30 | Correct flagged | Wrong failed / 30 | Wrong flagged pass | Wrong unflagged pass |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Before changes](held-out-before.json) 8f666d36 | 9 | 0 | 23 | 0 | 7 |
+| [First changed grader](held-out-after.json) fa322a2c | 24 | 24 | 27 | 3 | 0 |
+| [Second run after tuning](held-out-second.json) 4ec31960 | 28 | 28 | 29 | 1 | 0 |
+| [Final regression run](held-out-final.json) 7a7b73ff | 30 | 30 | 29 | 1 | 0 |
+
+Only the first comparison used held-out examples. After seeing the results, I continued development with separate checks for partial rent denials, cash left after reserves, shared rate units and delayed fund names. The second run still exposed assignments across intervening phrases. The last change tests both fund orders and avoids applying one metric word to two values. The later results use the same 60 messages and cannot estimate unseen accuracy. Each original report is retained. The regrader verifies the unchanged cases and runner against each revision.
+
+On the supplied review set, the final grader accepted all nine correct S2 answers and all five correct S4 answers. Seven and four respectively carried flags. It failed all seven wrong S2 answers and all fifteen wrong S4 answers. This set informed development.
+
+The rule examines bounded spans for explicit contradictions independently of coverage. It reads each sentence, including claims after questions, and uses local fund, metric and table labels. An unresolved binding or a sentence outside the narrow grammar triggers review. This is deliberately conservative. All 30 correct new answers carried flags, so the flag has little power to prioritize these messages for review. Wrong case 33 retracts the repair commitment using “that work.” Its reference remains unresolved, so it retains automatic credit with a flag. Other indirect claims, complex qualifications, corrections or unusual layouts can still be misread. A flagged pass can overstate performance. The alternate score is reported separately and never changes the automatic reward. Missing or tied approval timing invalidates a trial and requires a fresh run.
 
 ## Provenance and outstanding validation
 

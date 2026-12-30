@@ -39,8 +39,11 @@ function inputs(revision,history) {
     // Reconstruct source from the exact run commit. Later authoring and
     // evidence-only changes must never silently replace the graded task.
     fs.mkdirSync(folder);
-    const archive = git('archive',revision,'lifepacks/'+id);
-    execFileSync('tar',['-x','-C',folder,'--strip-components=2'],{input:archive});
+    // Later input commits also contain prior evidence, larger than the
+    // subprocess stdout buffer. Reuse the archive across all three histories.
+    const archive = path.join(temp,revision+'.tar');
+    if (!fs.existsSync(archive)) git('archive','--output='+archive,revision,'lifepacks/'+id);
+    execFileSync('tar',['-xf',archive,'-C',folder,'--strip-components=2']);
     verifyPackageFiles(folder,catalog);
     for (const [file,hash] of Object.entries(catalog.files)) {
       if (file.startsWith(task+'/')) assert.equal(hash,manifest.files[file],file);
@@ -124,7 +127,7 @@ function verifyRun(record) {
 try {
   verifyPackageFiles(root,manifest);
   for (const [file,hash] of Object.entries(index.reports)) assert.equal(sha(read(file)),hash,file);
-  for (const [label,commit] of [['first',index.first_grader],['tuned',index.runs[0].revision]]) {
+  for (const [label,commit] of [['first',index.first_grader],['tuned',index.tuned_grader]]) {
     git('merge-base','--is-ancestor',commit,'HEAD');
     const file = path.join(temp,label+'.cjs');
     fs.writeFileSync(file,from(commit,task+'/tests/chat.cjs'));
@@ -133,6 +136,23 @@ try {
     assert.deepEqual(result,report('messages-'+label+'.json'));
     console.log(label,result.correct+'/'+result.total,'flagged',result.flagged);
   }
+  // Replay frozen inputs, including both intermediate results. This
+  // verifies reproducibility without replacing any of the initial reports.
+  assert.deepEqual(Object.keys(index.held_out_graders),['before','after','second','final']);
+  for (const [label,commit] of Object.entries(index.held_out_graders)) {
+    git('merge-base','--is-ancestor',commit,'HEAD');
+    const file=path.join(temp,'held-out-'+label+'.cjs');
+    fs.writeFileSync(file,from(commit,task+'/tests/chat.cjs'));
+    for (const ext of ['json','cjs']) {
+      const name='checks/held-out.'+ext;
+      assert.deepEqual(from(commit,name),fs.readFileSync(path.join(root,name)),name);
+    }
+    const result=require('../checks/held-out.cjs')(require(file).checkChat);
+    assert.deepEqual(result,report('held-out-'+label+'.json'));
+    console.log('held-out',label,JSON.stringify(result.counts));
+  }
+  assert.deepEqual(from(index.held_out_graders.final,task+'/tests/chat.cjs'),
+    fs.readFileSync(path.join(root,task,'tests/chat.cjs')));
   for (const s of Object.values(report('history.json').sources))
     assert.equal(sha(fs.readFileSync(path.join(root,task,s.file))),s.sha256);
   assert.deepEqual(new Set(index.runs.map(r=>r.revision)).size,1);
