@@ -13,7 +13,7 @@ function pantryView(shown,ui){
  pane.append(pageTitle('pantry','Pantry','What is in the kitchen, how much, and until when it keeps.'));
  const groups=[['Past use-by','expired'],['Use soon','use_soon'],['Fresh','fresh'],['No use-by date','no_date']];
  const sets=groups.map(([label,f])=>[label,f,p.items.filter(i=>i.state==='in_stock'&&i.freshness===f)]).concat([['Used up','out',p.items.filter(i=>i.state==='out')]]);
- pane.append(el('h3',{class:'pw-dtitle'},el('span',{'aria-hidden':'true'},'▥'),'Pantry stock'));
+ pane.append(el('h3',{class:'pw-dtitle'},icon('fridge-outline'),'Pantry stock'));
  // Counts per freshness group; each scrolls to its group.
  pane.append(el('div',{class:'pw-dtools'},has(TOOLS.pantrySet)?button('Add item',()=>pantryDialog(),{class:'pw-btn ok'}):null,
   el('div',{class:'pw-summary','aria-label':'Pantry by freshness'},sets.filter(([,,items])=>items.length).map(([label,f,items])=>
@@ -25,7 +25,7 @@ function pantryView(shown,ui){
  pane.append(el('div',{class:'pw-dsearchrow'},find));
  // A header sorts the table by its column (again: the other way); with a sort or a search the rows are one list.
  const head=(key,label,cls='')=>{const on=pantrySort?.key===key,dir=on?pantrySort.dir:null;
-  return el('span',{role:'columnheader',class:cls,'aria-sort':on?(dir>0?'ascending':'descending'):'none'},button(label+(on?(dir>0?' ↑':' ↓'):''),()=>{pantrySort={key,dir:on?-dir:1};return rerender();},{class:'pw-sort','aria-label':'Sort by '+label.toLowerCase()}));};
+  return el('span',{role:'columnheader',class:cls,'aria-sort':on?(dir>0?'ascending':'descending'):'none'},button([label,on?icon(dir>0?'arrow-up':'arrow-down',{size:16}):null],()=>{pantrySort={key,dir:on?-dir:1};return rerender();},{class:'pw-sort','aria-label':'Sort by '+label.toLowerCase()}));};
  const table=el('div',{class:'pw-dtable',role:'table','aria-label':'Pantry stock'},el('div',{class:'pw-prow head',role:'row'},head('name','Ingredient'),head('quantity','Quantity','q'),head('use_by','Use by'),head('status','Status'),el('span',{class:'on'},'On hand'),el('span',{class:'pw-sr'},'Actions')));
  const q=pantryQuery.trim().toLowerCase(),match=i=>!q||i.name.toLowerCase().includes(q);
  if(pantrySort||q){
@@ -42,11 +42,11 @@ function pantryRow(i){
  const status=i.state==='out'?el('span',{class:'pw-state st'},'Used up'):i.freshness==='expired'?el('span',{class:'pw-warn unsafe st'},'Expired'):i.freshness==='use_soon'?el('span',{class:'pw-warn st'},'Use soon'):el('span',{class:'st muted'},i.freshness==='fresh'?'Fresh':'No date');
  // "Used up" on the row asks first, naming the item, and sends the version of the list on screen.
  const used=i.state==='in_stock'&&has(TOOLS.pantrySet)?button('Used up',()=>confirmDialog('Mark '+i.name+' used up?',TOOLS.pantrySet,{id:i.ingredient_id,quantity:0,unit:i.unit},'It stays in the pantry list as used up, with its history.',null,'Mark used up'),{class:'act','aria-label':'Mark '+i.name+' used up'}):el('span',{class:'act'});
- const edit=has(TOOLS.pantrySet)?iconButton('✎','Edit '+i.name,()=>pantryDialog(i,{stay:true}),{class:'flat'}):null;
+ const edit=has(TOOLS.pantrySet)?iconButton(icon('square-edit-outline',{size:20}),'Edit '+i.name,()=>pantryDialog(i,{stay:true}),{class:'flat'}):null;
  return el('div',{class:'pw-prow '+(i.state==='out'?'out':i.freshness),role:'button',tabindex:'0','data-item-id':i.ingredient_id,'aria-pressed':String(focus.pantry===i.ingredient_id),onclick:open,onkeydown:activate(open)},
   el('strong',{},i.name),el('span',{class:'q'},i.state==='out'?'none left':qty(i.quantity,i.unit)),
   el('span',{class:'u'},i.use_by?'Use by '+fullDate(i.use_by)+(i.state==='in_stock'&&i.days_left!=null&&i.days_left>=0?' · '+daysLeft(i.days_left):''):'No use-by date'),status,
-  el('span',{class:'on','aria-label':i.state==='out'?'Not on hand':'On hand'},i.state==='out'?'✗':'✓'),el('span',{class:'act pw-racts'},used,edit));
+  el('span',{class:'on','aria-label':i.state==='out'?'Not on hand':'On hand'},icon(i.state==='out'?'close':'check',{size:20})),el('span',{class:'act pw-racts'},used,edit));
 }
 function pantryDetail(ui){
  const i=ui.aux.pantry?.items.find(x=>x.ingredient_id===focus.pantry);

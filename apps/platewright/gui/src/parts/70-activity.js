@@ -14,7 +14,7 @@ function activityView(shown,ui){
  const who=select([['','Everyone'],...people.map(p=>[p,memberName(p)]),...(all.some(x=>!x.by)?[['none','Not a member']]:[])],activityWho,{'aria-label':'Who'});
  const kind=select([['','Every kind'],...kinds.map(k=>[k,KIND_WORDS[k]||cap(k)])],activityKind,{'aria-label':'Kind of change'});
  who.addEventListener('change',()=>{activityWho=who.value;rerender();});kind.addEventListener('change',()=>{activityKind=kind.value;rerender();});
- pane.append(el('div',{class:'pw-feedbar pw-bar'},el('span',{},'What others changed'+(since?', last '+activityDays+' days':'')),el('span',{class:'muted'},'Filter'),el('div',{class:'pw-filter'},who,kind),
+ pane.append(el('div',{class:'pw-feedbar pw-bar'},el('span',{},'What others changed'+(since?', last '+activityDays+' days':'')),el('span',{class:'muted'},icon('filter',{size:18}),' Filter'),el('div',{class:'pw-filter'},who,kind),
   button('Show older',()=>{activityDays+=180;return ui.refresh();})));
  const feed=el('div',{class:'pw-feed'});pane.append(feed);
  const n=all.filter(x=>(!activityWho||(activityWho==='none'?!x.by:x.by===activityWho))&&(!activityKind||x.kind===activityKind));
