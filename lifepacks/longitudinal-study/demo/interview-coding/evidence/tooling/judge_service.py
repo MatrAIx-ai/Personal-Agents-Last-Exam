@@ -3,7 +3,8 @@
 judge_service.py <exchange-dir> [--once] [--calls <dir>]
 
 The offline container writes requests/<kind>-<sha256>.<role>.json for the exact bytes it needs decided: a saved
-roster the rules cannot read (reader), a message to Tamsin (reply) or a roster passage the F3 screen flagged (f3). This service calls the judge
+roster the rules cannot read (reader), a message to Tamsin or a piece of prose in a roster (reply), or the whole
+text of a roster the judge read, for the F3 question (f3). This service calls the judge
 (tests/judge.py: three votes, majority) and writes decisions/<kind>-<sha256>.json, which the session builder and
 the verifier both read. One decision per SHA-256; it is never rewritten. Every model call is recorded under
 --calls (default <exchange-dir>/calls), and a recorded call is reused instead of being made again.

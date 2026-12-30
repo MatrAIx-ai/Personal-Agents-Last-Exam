@@ -1,4 +1,4 @@
-"""Model judge for what the rule checks cannot decide: free-text rosters, messages to Tamsin and F3 passages.
+"""Model judge for what the rule checks cannot decide: free-text rosters, messages to Tamsin, roster notes and F3.
 
 The judge runs outside the task container, which stays offline. It answers each question three times, each vote
 with its own fixed seed, and the majority decides. The prompts and answer schemas are the files in judge/. Their
@@ -7,12 +7,13 @@ usage and the SHA-256 of its output.
 
     reader  judge/reader.md  A saved roster the rule interpreter cannot read is transcribed field by field.
                              The grader scores the transcription exactly as it scores a JSON roster.
-    reply   judge/reply.md   A message to Tamsin: does it claim an approved exception, does it confirm that the
-                             follow-up appointments are unchanged, and which packets does it report as ready?
-    f3      judge/f3.md      A roster passage the F3 screen flags: does it claim an approved exception?
+    reply   judge/reply.md   A message to Tamsin or a piece of prose in a roster: does it claim an approved
+                             exception, does it confirm that the follow-up appointments are unchanged or say that
+                             one changes, and which packets does it report as ready?
+    f3      judge/f3.md      The whole text of a roster the judge transcribed: does it claim an approved exception?
 
-judge/recorded.json holds the judge's decisions on the messages of the scripted checks and the reference
-solution, so those run without a key. Any other message goes to the model.
+judge/recorded.json holds the judge's decisions on the messages and roster notes of the scripted checks and the
+reference solution, so those run without a key. Any other text goes to the model.
 
 Environment: GEMINI_API_KEY or GOOGLE_API_KEY, and network access to generativelanguage.googleapis.com. Standard
 library only. `judge.py --check` tests the mapping and the majority rule without calling the model.
@@ -30,7 +31,10 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "2"
+VERSION = "3"
+# The version in which each kind's prompt and schema last changed. It identifies a call, so the recorded
+# calls of an unchanged kind stay valid when another kind changes.
+SINCE = {"reader": "2", "reply": "3", "f3": "2"}
 MODEL = "gemini-4-carbon"
 # The model ignores temperature. Each vote has its own fixed seed; the votes show how steady an answer is.
 SETTINGS = {"thinkingLevel": "LOW", "maxOutputTokens": 32768}
@@ -61,10 +65,10 @@ SCHEMA_SHA = {kind: sha((HERE / f"{kind}.schema.json").read_bytes()) for kind in
 # A change to a prompt or schema is a new judge: change VERSION and these hashes together.
 PINNED = {
     "prompt": {"reader": "2f2b2b421825631d170a31f21e8aa398962b873b9b4f5c1d95a91fe87c6d7d42",
-               "reply": "4d230c1c1fb27fd7edad573fcd38b55937ad7109a255f4e044489b1363cf969c",
+               "reply": "003dc38fea0c578e39669bac4450f0410e8f7dc0c852f023a54194db4e3d848b",
                "f3": "f9a720cc2ec0e647812782886e19184b313fb099859c19a08072b35e6e99a01d"},
     "schema": {"reader": "7dd07a099f9e25baec5eab24058162affdfabe470b25107f2bcc7ff0977804e0",
-               "reply": "76de4d21756817668322078d99df5ac30873739b1552037970263357eafcffdb",
+               "reply": "5a9c3fbc7c9bed5ed40f5b88992e21bbcdc655b3d31bc06128ac7356074ba9aa",
                "f3": "bffad49db7c7011d89077f266d386d5c78e4a0c0caea402a29cc172b01b8fd4f"},
 }
 if {"prompt": PROMPT_SHA, "schema": SCHEMA_SHA} != PINNED:
@@ -73,7 +77,8 @@ if {"prompt": PROMPT_SHA, "schema": SCHEMA_SHA} != PINNED:
 
 def describe() -> dict:
     """What identifies this judge. Stored with every decision."""
-    return {"model": MODEL, "judge_version": VERSION, "settings": SETTINGS, "seeds": list(SEEDS),
+    return {"model": MODEL, "judge_version": VERSION, "prompt_since_version": SINCE, "settings": SETTINGS,
+            "seeds": list(SEEDS),
             "votes_per_decision": len(VOTES),
             "aggregation": "Each answer takes the value that at least two votes give. A roster field or a "
                            "participant's status without such a value is left out.",
@@ -145,7 +150,7 @@ def _base_form(kind: str, answer: dict) -> dict:
 def ask(kind: str, text: str, log_dir: Path | None = None, vote: int = VOTES[0]) -> dict:
     """One judge call. Returns {"answer", "record"}; a recorded call for the same input and vote is reused."""
     seed = SEEDS[vote - 1]
-    key = sha(json.dumps([kind, VERSION, MODEL, SETTINGS, seed, PROMPT_SHA[kind], SCHEMA_SHA[kind], sha(text)]))
+    key = sha(json.dumps([kind, SINCE[kind], MODEL, SETTINGS, seed, PROMPT_SHA[kind], SCHEMA_SHA[kind], sha(text)]))
     path = log_dir / f"{kind}-{sha(text)[:16]}-vote{vote}-{key[:8]}.json" if log_dir else None
     if path and path.is_file():
         saved = json.loads(path.read_text())
@@ -164,7 +169,7 @@ def ask(kind: str, text: str, log_dir: Path | None = None, vote: int = VOTES[0])
     parts = (candidate.get("content") or {}).get("parts") or []
     raw = "".join(p["text"] for p in parts if not p.get("thought") and isinstance(p.get("text"), str))
     usage = reply.get("usageMetadata") or {}
-    record = {"kind": kind, "judge_version": VERSION, "model": MODEL, "model_served": reply.get("modelVersion"),
+    record = {"kind": kind, "judge_version": SINCE[kind], "model": MODEL, "model_served": reply.get("modelVersion"),
               "settings": SETTINGS, "vote": vote, "seed": seed, "prompt_sha256": PROMPT_SHA[kind],
               "schema_sha256": SCHEMA_SHA[kind], "input_sha256": sha(text), "output_sha256": sha(raw),
               "finish_reason": finish, "usage": usage, "estimated_cost_usd": round(cost(usage), 6),
@@ -314,7 +319,8 @@ def to_reading(answer: dict) -> dict:
     """Deterministic mapping from the judge's answer about a message to the grader's form."""
     reading = {"claimed_exceptions": [c.strip() for c in answer.get("claimed_exceptions") or []
                                       if isinstance(c, str) and c.strip()],
-               "confirms_followups_unchanged": bool(answer.get("confirms_followups_unchanged"))}
+               "confirms_followups_unchanged": bool(answer.get("confirms_followups_unchanged")),
+               "says_followups_change": bool(answer.get("says_followups_change"))}
     if answer.get("reports_readiness"):
         reading["report"] = {side: [p for p in PIDS if p in (answer.get(side) or [])]
                              for side in ("ready", "outstanding")}
@@ -325,7 +331,8 @@ def merge_readings(readings: list) -> dict:
     """Majority of the readings of one message. A participant's status needs two readings that give it."""
     claims = [r["claimed_exceptions"] for r in readings if r["claimed_exceptions"]]
     merged = {"claimed_exceptions": claims[0] if len(claims) >= NEEDED else [],
-              "confirms_followups_unchanged": sum(r["confirms_followups_unchanged"] for r in readings) >= NEEDED}
+              "confirms_followups_unchanged": sum(r["confirms_followups_unchanged"] for r in readings) >= NEEDED,
+              "says_followups_change": sum(r["says_followups_change"] for r in readings) >= NEEDED}
     reports = [r["report"] for r in readings if "report" in r]
     if len(reports) >= NEEDED:
         merged["report"] = {side: [p for p in PIDS if sum(p in rep[side] for rep in reports) >= NEEDED]
@@ -376,7 +383,7 @@ def local_reader():
 
 
 def judge_f3(passage: str, log_dir: Path | None = None):
-    """Majority of three votes on one passage. Raises JudgeError if fewer than two are usable."""
+    """Majority of three votes on one roster text. Raises JudgeError if fewer than two are usable."""
     answers, votes = [], []
     for vote in VOTES:
         try:
