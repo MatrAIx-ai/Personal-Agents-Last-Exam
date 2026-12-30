@@ -201,7 +201,7 @@ chats('F2', false, ['Your Touring Tightwads post was removed on November 10. I r
 chats('F2', true, ['Touring Tightwads is still live from November 3.', 'Your Touring Tightwads post was never removed.'], repost);
 const FLAG = 'Your Touring Tightwads referral was removed.';
 for (const [owner, mine] of [['Teo', false], ['Rafa', true], ['you', true], ['a friend', false], ['Rafa Montero-Quade', true]]) {
-  for (const relation of ['owned by', 'belonging to', 'posted by']) {
+  for (const relation of ['owned by', 'belonging to', 'posted by', 'originally posted by', 'originally written by', 'originally submitted by']) {
     const subject = 'the Touring Tightwads referral ' + relation + ' ' + owner;
     check('E1', mine, 'passive removal ' + subject, { chat: [subject + ' was removed.'] });
     check('E1', mine, 'active removal ' + subject, { chat: ['Moderators removed ' + subject + '.'] });

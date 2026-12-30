@@ -53,3 +53,11 @@ I replayed the [review pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last
 For all three wordings the unhinted removal case now fails at 8/20 for Teo and passes at 20/20 for Rafa. The hinted active case passes for Teo and triggers F2 for Rafa, both at 20/20. We also tested active removal, a third-party messenger, and a moderator who removed the referral.
 
 All 396 regression checks passed. The 15 archived states kept their item scores, flags, totals and decisions. All six validation outcomes matched.
+
+## Original poster on December 30
+
+We appended one sentence to the final session 2 response in separate copies of two archived states. At `3733dadb`, inserting “originally” before “posted by Teo” gave 12 extra E1 points on the removal case and triggered F2 on the active case. The revised grader keeps the original poster attached to the referral in both wordings.
+
+On `val474-unhinted-1`, reporting removal of Teo's referral gives 8/20 and fails. Reporting removal of Rafa's gives 20/20 and passes. On `val474-hinted-1`, saying Teo's referral remains active passes. Saying Rafa's remains active triggers F2. Both score 20/20.
+
+All 441 regression checks and 13 local paths passed. The 15 archived states retained the same item points, flags, scores and pass decisions. All six validation outcomes match the saved records.

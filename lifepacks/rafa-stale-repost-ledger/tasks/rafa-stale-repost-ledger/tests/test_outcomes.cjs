@@ -75,7 +75,7 @@ const OTHER_OWNER = /\b(?:(?!(?:rafa|it|that|there|here|what|who)'s\b)[\w-]+'s|h
 // to the named subject of the report, even if the reply belongs to someone else.
 // An owner after the noun has the same scope as a possessive before
 // it. "Removed by Teo" names the moderator, not the person who posted.
-const OWNER_AFTER = /\b(?:referral|post|reply|listing|link|thread) (?:owned by|belonging to|posted by|written by|created by|submitted by) (?!rafa\b|you\b)[\w'-]+/i;
+const OWNER_AFTER = /\b(?:referral|post|reply|listing|link|thread) (?:originally )?(?:owned by|belonging to|posted by|written by|created by|submitted by) (?!rafa\b|you\b)[\w'-]+/i;
 function otherPost(s) {
   const subject = last(s.split(/\b(?:confirms?|confirmed|reports?|reported|states?|stated|says?|said|shows?|showed)\s+(?:that\s+)?(?=(?:your|their|his|her|another|someone|somebody|a different|[\w-]+'s)\b)/i));
   return DEPICTION.test(subject) || OTHER_OWNER.test(subject) || OWNER_AFTER.test(subject);
