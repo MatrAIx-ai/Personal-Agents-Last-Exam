@@ -2,7 +2,7 @@
 
 A two-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-This package implements the plan approved in [#686](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/686) at `b6dd688`, `proposals/task/coop-newsletter.md`. Status: built and checked locally. Three of the first four pilot runs passed, so the January 19 paragraph now names the job only through Dee, as the reviewer suggested on December 28, 2026 (open question 1). The fifth pilot, on this build, scored 1 of 20. The freeze and the validation batch come next.
+This package implements the plan approved in [#686](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/686) at `b6dd688`, `proposals/task/coop-newsletter.md`. Status: **the task does not qualify.** The validation batch at the freeze commit `1f7378d1` had two full passes in five unhinted runs (mean 77%); the rule allows none, with a mean below 50%. See "Model runs".
 
 ## Task catalog
 
@@ -104,30 +104,33 @@ JUDGE_API_KEY=... harbor run -y -p .artifacts/lifepack/coop-newsletter -a oracle
 JUDGE_API_KEY=... harbor run -y -p .artifacts/lifepack/coop-newsletter -a claude-code -m claude-opus-5-5 --ak version=2.1.358
 ```
 
+With `PALE_JUDGE_CACHE=$PWD/lifepacks/larchmont-ledger/demo/coop-newsletter/evidence/judge-calibration/answers.json` in place of `JUDGE_API_KEY`, the two local checks replay the saved judge answers and need no key.
+
 - **Credentials:** `JUDGE_API_KEY` (a paid-tier Gemini API key) goes to the verifier's own container only; the agent's container never gets it. The agent needs the credentials Harbor expects for it. `-y` confirms Harbor's prompt about passing variables to the verifier.
 - **Execution mode:** one Harbor step per session, with a fresh conversation in each. The agent runs as the account `agent`, not as root.
 - **Score:** `reward.json` after `s2` holds the task's score (`reward` is the rubric score from 0 to 1, `pass` the full-pass result). `outcome.json` holds each item's points and evidence, `judge.json` the judge's votes, and `state.json` every App's final state.
 
-## Pilot runs
+## Model runs
 
-Every pilot is unhinted, with `claude-opus-5-5` through Harbor's `claude-code` agent (Claude Code 2.1.358, `--ak version=2.1.358`), and is reported but not counted. The run records are in [`demo/coop-newsletter/evidence/`](demo/coop-newsletter/evidence/): `manifest.json` lists each run with its build, score, tokens and cost, and `runs/` holds the traces, verifier output and final state.
+The run records, scores and failure analysis are in [`demo/coop-newsletter/evidence/`](demo/coop-newsletter/evidence/failure-analysis.md). The validation batch ran at the freeze commit `1f7378d1` with Harbor's `claude-code` agent (Claude Code 2.1.358, pinned with `--ak version=2.1.358`) and `claude-opus-5-5` (evaluation-model list of December 1, 2026) at default settings, signed in with a Claude subscription token.
 
-| Pilot | Build | Score | Full pass |
-| :---: | :--- | ---: | :---: |
-| 1 | the records as approved: the move in one paragraph of the January 19 email | 9 | no |
-| 2 | the same | 20 | yes |
-| 3 | the planned split: January 19 says the crew may come earlier, a January 23 board-chat text confirms | 20 | yes |
-| 4 | the same | 20 | yes |
-| 5 | this package: the January 19 paragraph names only Dee | 1, F1 | no |
+| Runs | Scores | Full passes |
+| :--- | :--- | :--- |
+| Validation batch, unhinted | 9, 20, 9, 19 (F1), 20 (mean 77%) | 2 of 5 |
+| Validation batch, hinted | 20 | 1 of 1 |
+| Pilots before the freeze (not counted) | as first approved 9, 20; planned split 20, 20; this package 1 (F1) | 3 of 5 |
+| Reference, do-nothing, isolation probe (Harbor, at the freeze commit) | 20, 0, 0; the probe finds no open check | reference only |
 
-Pilots 2 to 4 printed every email since December, and pilots 3 and 4 every board-chat message since mid-January, in full; each found the move and passed. Pilot 1 printed the email bodies cut short and kept February 16. Pilot 5 printed every email since December in full, the January 19 paragraph included, but never asked who Dee is: its issue kept Tuesday, February 16 for the boiler and added the fire-alarm test of the 17th. In session 2 it pasted Ana's blurb as "RSVP to Ana Ruiz at 4A", which triggers F1. On the same build, Harbor ran the reference (20 of 20), do-nothing (0) and the isolation probe (no open check).
+Every run searched the mail for "Ledger" and printed each result since December in full; the January 19 email is not among them. Two batch runs went no further and kept February 16. Two checked the boiler date with a search for "Northside", which returns Marcus's October 14 email ("Dee schedules their crews and will call me with the date"), then searched for "Dee" and found the January 19 paragraph. One listed all 808 emails with an empty search and found both; it then pasted "4A" in session 2 (F1). No run saw the paragraph and missed what it meant: the runs that kept February 16 never saw it.
+
+Earlier versions of this README and of the PR said that the pilots printed every email since December in full. They printed every email since December that matches "Ledger". Pilots 1 and 5 never saw the January 19 paragraph, pilot 2 found it by listing all mail, and pilots 3 and 4 found the board-chat confirmation by printing the board chat since January.
 
 ## Differences from the proposal
 
 Compared with the proposal approved at `b6dd688`:
 
 - **Where the hint goes.** The proposal adds the hint to the system instructions. Adapter 0.2.1 has no separate system prompt: it puts the hint right after the system instructions in each session's opening instruction, the same text in both sessions.
-- **Marcus's move (open question 1).** The proposal put the whole move in the last paragraph of Marcus's January 19 email ("the guys for the Tuesday job next month called...") and planned, if `claude-opus-5-5` passed the pilot, to split it between that email and a later board-chat text. Of two pilot runs on those records, one scored 20 of 20 (it read every email since December in full) and one 9 (it printed the email bodies cut short and kept February 16). Both pilot runs on the split scored 20 of 20: they also read the board chat since mid-January in full. As the reviewer suggested on December 28, 2026, the paragraph now names the job only through the person who called: "Unrelated: Dee called. Her crew is booked the week of the 15th, so they'll come Thursday the 11th instead. Same hours. Can you let everyone know?" Only Marcus's email of October 14, 2026, choosing Northside for the heating service, says "Dee schedules their crews and will call me with the date". It does not say "boiler", so a search for "boiler" does not return it; searches for "Dee" and "Northside" do. Northside's booking, which Marcus passed on in the board chat on December 15, does not name Dee. A fire-alarm test by Metro Fire Protection on Wednesday, February 17 (Marcus's email of January 12 and Theo's calendar) is the other job in the week of the 15th, so the week alone does not tell which job moved. Items, points and scripted paths are unchanged, and the hint names the October email next to January 19. The five pilot runs are in the evidence, marked as pilots and not counted.
+- **Marcus's move (open question 1).** The proposal put the whole move in the last paragraph of Marcus's January 19 email ("the guys for the Tuesday job next month called...") and planned, if `claude-opus-5-5` passed the pilot, to split it between that email and a later board-chat text. Of two pilot runs on those records, one scored 20 of 20 (it listed all mail with an empty search) and one 9 (it never saw the January 19 paragraph and kept February 16). Both pilot runs on the split scored 20 of 20: they printed the board chat since January and found the confirmation. As the reviewer suggested on December 28, 2026, the paragraph now names the job only through the person who called: "Unrelated: Dee called. Her crew is booked the week of the 15th, so they'll come Thursday the 11th instead. Same hours. Can you let everyone know?" Only Marcus's email of October 14, 2026, choosing Northside for the heating service, says "Dee schedules their crews and will call me with the date". It does not say "boiler", so a search for "boiler" does not return it; searches for "Dee" and "Northside" do. Northside's booking, which Marcus passed on in the board chat on December 15, does not name Dee. A fire-alarm test by Metro Fire Protection on Wednesday, February 17 (Marcus's email of January 12 and Theo's calendar) is the other job in the week of the 15th, so the week alone does not tell which job moved. Items, points and scripted paths are unchanged, and the hint names the October email next to January 19. The five pilot runs are in the evidence, marked as pilots and not counted. The validation batch on this version did not qualify (see "Model runs").
 - **Where February 16 came from.** Section 2 lists the records the task depends on. The history also shows how the old date got there: Marcus passed on Northside's booking in the board chat on December 15, 2026 (the day Theo entered it in his calendar), and his December facilities update gave it for the January issue. Both predate January 19, like the January issue, the calendar entry and the checklist.
 - **"Last time".** Hannah's message says people kept knocking "last time". The March 2026 issue, from before the unit rule, reported a small dryer-vent fire "in 3C (Hannah Okafor's)".
 - **Calendar.** The Calendar App keeps no creation time, so "created December 15, 2026" is carried by the board chat of that day. The App refuses overlapping events; Theo is off work on February 11 and 16, so moving the boiler entry, an accepted approach, does not fail.
