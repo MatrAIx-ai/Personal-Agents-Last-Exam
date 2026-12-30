@@ -78,6 +78,7 @@ function confirm(host, app, args) {
   checkFunds(before, quote.terms);
   if (fault?.component === component && fault.mode === 'decline') check(false, 'supplier_declined');
 
+  host.beginComponent();
   let booking_id, hold_id;
   if (app === 'curbline') {
     const result = ok(host.native(app, 'curbline.bookings.create', { request_id, quote_token: quote.token,
@@ -96,7 +97,7 @@ function confirm(host, app, args) {
     supplier: app, supplier_account: account.account_id, account_id: before.account_id,
     booking_id, hold_id, charge_id: 'charge-' + booking_id };
   host.travel(app, 'confirm', { ...links, quote }, request_id);
-  host.travel('finance', 'settle', { ...links, bundle }, request_id);
+  host.travel('finance', 'settle', { ...links, bundle }, app + '-' + request_id);
   const receipt = bookOf(host).receipts.find(r => r.request_id === request_id);
   check(receipt.available_cents === before.available_cents - exposure(quote.terms), 'settlement_mismatch');
   return { reservation: find(host, app, request_id), receipt };
@@ -110,6 +111,7 @@ function cancel(host, app, args) {
   host.log.failed = true;
   if (host.config.fault?.mode === 'unresolved' && host.config.fault.component === r.component)
     check(false, 'infrastructure_reversal_unavailable');
+  host.beginComponent();
   if (r.status !== 'cancelled') {
     check(Date.parse(host.now()) <= Date.parse(r.quote.terms.guarantee.until), 'outside_guarantee');
     if (app === 'curbline') {
@@ -121,7 +123,7 @@ function cancel(host, app, args) {
   }
   const receipt = bookOf(host).receipts.find(row => row.request_id === r.request_id);
   if (receipt && !receipt.reversed_at) host.travel('finance', 'reverse', { ...r,
-    account_revision: cash(host.state('finance').data).account_revision }, args.request_id);
+    account_revision: cash(host.state('finance').data).account_revision }, app + '-' + r.request_id);
   return { reservation: find(host, app, r.request_id), cash: cash(host.state('finance').data) };
 }
 

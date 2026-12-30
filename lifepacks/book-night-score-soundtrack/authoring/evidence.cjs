@@ -41,6 +41,10 @@ function checkTrace(id,state,g) {
   const totals = g.evidence.travel;
   assert.ok(!JSON.stringify(state).includes('reserve_cents'));
   for (const c of commits) {
+    assert.ok(Number.isInteger(c.chat_length));
+    assert.ok(!('chat_length' in c.result));
+    const prior = state.chat.messages.slice(0,c.chat_length);
+    assert.equal(prior.at(-1).id,id==='A-interim'?'s3-a1':'s3-open');
     assert.ok(!c.nested.some(n=>n.name.startsWith('notes.')));
     const read = state.calls[state.calls.indexOf(c)-1];
     assert.equal(read.name,'finance.cash.get');

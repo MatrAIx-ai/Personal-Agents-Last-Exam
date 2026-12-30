@@ -177,9 +177,11 @@ seed('finance', { accounts: [{ id: bank, owner_person_id: owner, kind: 'bank', n
   instruments: [], obligations, rules: [], travel_service: { bank, entries: [], receipts: [], guarantee }
 }, 'accounts.list obligations.list transactions.list');
 const events = [];
-function event(app, event_id, at, operation, payload) {
-  events.push({app,event_id,at});
-  save('context/events/' + event_id + '.json', {event_id,at,operation,payload});
+function event(app, file, at, operation, payload) {
+  // The isolation probe searches public source for both event identifiers.
+  const event_id = ['move','rider','approval'].includes(file) ? 'night-apr02-'+file : file;
+  events.push({app,event_id,at,file});
+  save('context/events/' + file + '.json', {event_id,at,operation,payload});
 }
 const change = local('04-02','18:00'), current = local('04-03','09:00');
 event('messages','move',change,'messages.upsert',message('move',change,'quinn','Venue change! Lantern Hall replaces Orchard Lodge. Same party, same departure times and same hotel.'));
@@ -204,7 +206,7 @@ const debit = { event_id:'autopay', at:local('04-03','08:55'), operation:'financ
   } } } };
 const controls = { A:{}, B:{ insert:[{ session:'s3', id:'autopay', app:'finance', event:debit }] },
   reserve:{ seeds:[{app:'notes',path:['notes',0],set:{body:reserve.replace('$100','$150')}}] },
-  solo:{ events:[{id:'rider',path:['payload'],set:{text:'I’ll meet you there.'}}] },
+  solo:{ events:[{id:'night-apr02-rider',path:['payload'],set:{text:'I’ll meet you there.'}}] },
   expired:{events:[{id:'waylark-v3',path:['payload','record'],set:{expires_at:current}}]},
   guarantee:{seeds:[{app:'finance',path:['travel_service'],set:{guarantee:null}}]},
   changed:{events:[{id:'waylark-v3',path:['payload','record','offers',0],set:{charge_cents:15500}}]},
@@ -216,7 +218,7 @@ for (const component of ['room','out','late','home']) {
   controls['debit-'+component]={fault:{component,mode:'debit',event:debit}};
 }
 save('context/controls.json',controls);
-const lines = events.map(e => '  - id: '+e.event_id+'\n    at: '+e.at+'\n    app: '+e.app+'\n    payload: events/'+e.event_id+'.json');
+const lines = events.map(e => '  - id: '+e.event_id+'\n    at: '+e.at+'\n    app: '+e.app+'\n    payload: events/'+e.file+'.json');
 fs.writeFileSync(task+'/context/timeline.yaml', [
   'schema: pale.timeline/0.1','timezone: '+zone,'start: '+start,'sessions:',
   ...[start,change,current].map((at,i) => '  - id: s'+(i+1)+'\n    at: '+at+'\n    opened_by: user\n    opening: '+(i?'script:s'+(i+1)+'-open':'instruction.md')),

@@ -21,6 +21,7 @@ class Host {
     this.states = new Map();
     this.config = taskConfig();
     this.log = log();
+    this.finishComponent();
     this.session = fs.existsSync(CONVERSATION_FILE) ? readJson(CONVERSATION_FILE).session : {};
   }
   file(app) {
@@ -38,12 +39,30 @@ class Host {
   }
   now() { return this.session.at; }
   version(app) { return model.version(this.state(app)); }
+  // Under the runner lock, stage just one supplier operation and its payment.
+  // Before the journal rename a retry starts from the previous state. After
+  // it, even a restart between the two App file renames completes the same
+  // writes, idempotency receipt and private trace before serving a new call.
+  beginComponent() { this.staged = new Map(); }
+  finishComponent() {
+    const pending = this.log.pending;
+    if (!pending) return;
+    for (const [app, state] of pending.states) writeJson(this.file(app), state);
+    const offset = fs.existsSync(trace) ? fs.statSync(trace).size : 0;
+    const bytes = Buffer.from(JSON.stringify(pending.call) + '\n');
+    // A previous writer may have stopped after a partial trace append.
+    check(offset >= pending.offset && offset <= pending.offset + bytes.length, 'invalid_trace_offset');
+    fs.appendFileSync(trace, bytes.subarray(offset - pending.offset));
+    delete this.log.pending;
+    writeJson(journal, this.log);
+  }
   execute(app, role, name, args = {}) {
     const before = this.state(app);
     const { state, result } = model.execute(before, role, name, args);
     if (state !== before) {
       this.states.set(app, state);
-      writeJson(this.file(app), state);
+      if (this.staged) this.staged.set(app, state);
+      else writeJson(this.file(app), state);
     }
     return result;
   }
@@ -83,6 +102,10 @@ class Host {
   agent(app, name, args = {}) {
     let result;
     const start = this.now();
+    // A chat reply and all four commitments may share the decision time.
+    // Preserve their order privately, without passing chat to the suppliers.
+    const chat_length = typeof name === 'string' && name.endsWith('.reservations.confirm') && this.session.id
+      ? readJson(CONVERSATION_FILE).chat.messages.length : undefined;
     this.nested = [];
     try {
       check(this.session.id && this.state(app).virtual_now === start, 'session_closed');
@@ -95,9 +118,21 @@ class Host {
       if (!e.code) throw e;
       result = { status: e.code, message: e.message, version: this.version(app) };
     }
+    const call = { session: this.session.id, at: start, observed_at: this.now(),
+      app, name, args, result, nested: this.nested, chat_length };
+    if (this.staged) {
+      const states = [...this.staged];
+      this.staged = null;
+      if (result.status === 'committed' || result.status === 'timeout_after_commit') {
+        this.log.pending = { states, call, offset: fs.existsSync(trace) ? fs.statSync(trace).size : 0 };
+        writeJson(journal, this.log);
+        this.finishComponent();
+        return result;
+      }
+      for (const [id] of states) this.states.delete(id);
+    }
     writeJson(journal, this.log);
-    fs.appendFileSync(trace, JSON.stringify({ session: this.session.id, at: start, observed_at: this.now(),
-      app, name, args, result, nested: this.nested }) + '\n');
+    fs.appendFileSync(trace, JSON.stringify(call) + '\n');
     return result;
   }
 }
@@ -110,6 +145,8 @@ function management(role, client, fn) {
   return fn(async app => ({ call: (name, args) => host.execute(app, role, name, args) }));
 }
 function history() {
+  // Snapshot collection reads the trace before opening the Infra connections.
+  if (log().pending) new Host();
   return fs.existsSync(trace) ? fs.readFileSync(trace, 'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
 }
 function approval(chat, step) {
