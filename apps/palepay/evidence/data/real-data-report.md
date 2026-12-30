@@ -5,12 +5,12 @@ Collected sources (dataset.json): venmo-fee-reference (2026-12-19), avatar-pr-an
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | profiles | all | 0 | 0 | 0 | 30 | private |
-| payments | all | 0 | 0 | 0 | 822 | private |
-| requests | all | 0 | 0 | 0 | 270 | private |
+| payments | all | 0 | 0 | 0 | 752 | private |
+| requests | all | 0 | 0 | 0 | 262 | private |
 | splits | all | 0 | 0 | 0 | 28 | private |
 | transfers | all | 0 | 0 | 0 | 60 | private |
 | approvals | all | 0 | 0 | 0 | 0 | private |
-| ledger | all | 0 | 0 | 0 | 960 | private |
+| ledger | all | 0 | 0 | 0 | 888 | private |
 
 ## Seed clocks
 

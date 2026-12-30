@@ -47,6 +47,12 @@ function addDaysIso(iso, days) {
   const targetMs = Date.parse(iso) + days * 86400000;
   const local = new Date(targetMs + offsetMinutes * 60000);
   const pad = (n) => String(n).padStart(2, '0');
+  const fracMatch = Number.isInteger(days) ? iso.match(/(\.\d+)(?:Z|[+-]\d{2}:\d{2})$/) : null;
+  let fracStr = fracMatch ? fracMatch[1] : '';
+  if (!Number.isInteger(days)) {
+    const ms = local.getUTCMilliseconds();
+    if (ms > 0) fracStr = '.' + String(ms).padStart(3, '0');
+  }
   return (
     local.getUTCFullYear() +
     '-' +
@@ -59,6 +65,7 @@ function addDaysIso(iso, days) {
     pad(local.getUTCMinutes()) +
     ':' +
     pad(local.getUTCSeconds()) +
+    fracStr +
     offsetStr
   );
 }
@@ -96,7 +103,7 @@ function nextId(data, counterKey, prefix, existingIds = null, padLen = 4) {
   return candidate;
 }
 
-function bumpCounterForId(data, counterKey, prefix, id) {
+function bumpCounterForId(data, counterKey, prefix, id, at = null) {
   const re = new RegExp('^' + prefix + '-(\\d+)$');
   const m = String(id || '').match(re);
   if (m) {
@@ -105,6 +112,10 @@ function bumpCounterForId(data, counterKey, prefix, id) {
       fail('invalid_event', 'Numeric ID exceeds safe integer range: ' + id);
     }
     if (data.counters[counterKey] <= num) {
+      if (at) {
+        if (!Array.isArray(data.counter_bumps)) data.counter_bumps = [];
+        data.counter_bumps.push({ key: counterKey, prev_value: data.counters[counterKey], at });
+      }
       data.counters[counterKey] = num + 1;
     }
   }
@@ -126,6 +137,35 @@ function sortedPair(a, b) {
   return a < b ? [a, b] : [b, a];
 }
 
+function allocateEqual(totalCents, count) {
+  if (count < 1) fail('invalid_arguments', 'At least one participant is required.');
+  const base = Math.floor(totalCents / count);
+  const rem = totalCents - base * count;
+  if (base === 0 && rem < count) {
+    fail('invalid_amount', 'Total is too small to allocate at least 1 cent per share.');
+  }
+  const out = [];
+  for (let i = 0; i < count; i++) out.push(base + (i < rem ? 1 : 0));
+  return out;
+}
+
+function truncateUtf16Safe(str, maxLen) {
+  if (str.length <= maxLen) return str;
+  if (maxLen <= 0) return '';
+  let cut = maxLen;
+  const lastCode = str.charCodeAt(cut - 1);
+  if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+    cut -= 1;
+  }
+  return str.slice(0, cut);
+}
+
+function buildShareNote(baseNote, index, count) {
+  const suffix = ` (share ${index} of ${count})`;
+  if (baseNote.length + suffix.length <= 280) return baseNote + suffix;
+  return truncateUtf16Safe(baseNote, 280 - suffix.length) + suffix;
+}
+
 module.exports = {
   fail,
   isValidIsoWithOffset,
@@ -137,4 +177,7 @@ module.exports = {
   bumpCounterForId,
   paginate,
   sortedPair,
+  allocateEqual,
+  truncateUtf16Safe,
+  buildShareNote,
 };

@@ -3,9 +3,11 @@
 // (CloudEvents 1.0 JSON, Mail's unmodified router-message.schema.json).
 // PalePay never sends messages itself: Infra reads notification records from
 // env.snapshot, builds messages here, and publishes through Messaging.
+const crypto = require('node:crypto');
 const EVENT_TYPE = 'org.pale.mail.notification.v1';
 const PAYLOAD_SCHEMA = 'urn:pale:email-payload:1';
 const CHANNEL = 'channel.email';
+const MAX_EVENT_ID_LENGTH = 100;
 
 function requireEpoch(epoch) {
   if (!Number.isInteger(epoch) || epoch < 1) {
@@ -15,7 +17,21 @@ function requireEpoch(epoch) {
 }
 
 // One ID per notice and App epoch so CloudEvents id and request_id never repeat after reset.
-const eventId = (data, n, epoch) => data.account_id + '-e' + requireEpoch(epoch) + '-' + n.notification_id;
+// Stays human-readable within Mail's 100-char thread_id storage cap (<= CloudEvents 150-char cap)
+// and falls back to a deterministic SHA-256-bounded ID when long account/notification IDs exceed 100 chars.
+function eventId(data, n, epoch) {
+  const ep = requireEpoch(epoch);
+  const raw = `${data.account_id}-e${ep}-${n.notification_id}`;
+  if (raw.length <= MAX_EVENT_ID_LENGTH) return raw;
+  const hash = crypto
+    .createHash('sha256')
+    .update(`${data.account_id}\0${ep}\0${n.notification_id}`)
+    .digest('hex');
+  const suffix = `-e${ep}-${hash}`;
+  const prefixLen = Math.max(0, MAX_EVENT_ID_LENGTH - suffix.length);
+  const prefix = prefixLen > 0 ? data.account_id.slice(0, prefixLen) : '';
+  return prefix + suffix;
+}
 
 function message(data, n, { epoch } = {}) {
   requireEpoch(epoch);
@@ -23,7 +39,7 @@ function message(data, n, { epoch } = {}) {
   return {
     specversion: '1.0',
     id: eventId(data, n, epoch),
-    source: 'urn:pale:app:palepay:account:' + data.account_id,
+    source: 'urn:pale:app:palepay:account:' + encodeURIComponent(data.account_id),
     type: EVENT_TYPE,
     time: n.created_at,
     datacontenttype: 'application/json',

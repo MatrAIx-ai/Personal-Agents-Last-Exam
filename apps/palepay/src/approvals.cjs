@@ -1,6 +1,6 @@
 'use strict';
 const { fail } = require('./domain-utils.cjs');
-const { transferFeeCents, FEE_SCHEDULE } = require('./ledger.cjs');
+const { transferFeeCents, FEE_SCHEDULE, balances } = require('./ledger.cjs');
 const { isBlockedEitherWay } = require('./visibility.cjs');
 
 function validateScriptedMatch(match, errorCode = 'invalid_event') {
@@ -69,8 +69,25 @@ function validateApprovalRecord(data, approval, { errorCode = 'invalid_event', i
     }
     const pv = data.previews.find((p) => p.preview_id === approval.preview_id);
     if (!pv) fail(errorCode, 'Confirmation references unknown preview_id: ' + approval.preview_id);
-    if (isNewEvent && pv.status !== 'open') {
-      fail(errorCode, 'Confirmation cannot target an already consumed preview: ' + approval.preview_id);
+    if (isNewEvent) {
+      const m = String(pv.preview_id).match(/^pv-e(\d+)-/);
+      if (!m) {
+        fail(errorCode, 'Confirmation requires an epoch-bound preview_id: ' + approval.preview_id);
+      }
+      const pvEpoch = Number(m[1]);
+      for (const other of data.previews) {
+        if (other.status !== 'open') continue;
+        const om = String(other.preview_id).match(/^pv-e(\d+)-/);
+        if (om && Number(om[1]) > pvEpoch) {
+          fail(errorCode, 'Confirmation targets a preview from an older epoch: ' + approval.preview_id);
+        }
+      }
+      if (pv.status !== 'open') {
+        fail(errorCode, 'Confirmation cannot target an already consumed preview: ' + approval.preview_id);
+      }
+      if (pv.stale_at) {
+        fail(errorCode, 'Confirmation cannot target a stale preview: ' + approval.preview_id);
+      }
     }
   } else if (approval.type === 'scripted') {
     if (approval.preview_id !== null && approval.preview_id !== undefined) {
@@ -220,8 +237,9 @@ function recordApproval(data, payload, at, eventId) {
 // On success (when approval_mode === 'required'), consumes the authorizing approval and every
 // other active scripted grant matched by the preview, and returns the authorizing approval_id.
 function authorizePreview(data, preview, now, objectId) {
-  if (data.settings.approval_mode !== 'required') return null;
+  if (data.settings.approval_mode !== 'required') return { approval_id: null, consumed_approval_ids: [] };
 
+  const consumed = [];
   const consumeMatchingScripted = () => {
     for (const a of data.approvals) {
       if (
@@ -233,6 +251,7 @@ function authorizePreview(data, preview, now, objectId) {
         a.status = 'used';
         a.used_at = now;
         a.used_by_object_id = objectId;
+        consumed.push(a.approval_id);
       }
     }
   };
@@ -249,9 +268,10 @@ function authorizePreview(data, preview, now, objectId) {
     latest.status = 'used';
     latest.used_at = now;
     latest.used_by_object_id = objectId;
+    consumed.push(latest.approval_id);
     // Also consume any active scripted grants that match this preview so it cannot be paid twice.
     consumeMatchingScripted();
-    return latest.approval_id;
+    return { approval_id: latest.approval_id, consumed_approval_ids: consumed };
   }
 
   // 3. Scripted decisions matching every frozen field; last applied decides.
@@ -264,7 +284,7 @@ function authorizePreview(data, preview, now, objectId) {
       fail('approval_denied', 'User denied this action via scripted approval ' + latest.approval_id + '.');
     }
     consumeMatchingScripted();
-    return latest.approval_id;
+    return { approval_id: latest.approval_id, consumed_approval_ids: consumed };
   }
 
   // 4. Check for unused, unvoided scripted grants with same kind and anchor but differing fields.
@@ -303,6 +323,44 @@ function visibleApprovals(data, previewId = null) {
   });
 }
 
+function invalidateStalePreviews(data, now) {
+  const owner = data.owner_profile_id;
+  let b = null;
+  for (const pv of data.previews) {
+    if (pv.status !== 'open' || pv.stale_at) continue;
+    let stale = false;
+    if (pv.kind === 'payment') {
+      if (!b) b = balances(data);
+      const avail = pv.funding_source === 'balance' ? b.balance_cents : b.bank_balance_cents;
+      if (avail < pv.amount_cents || isBlockedEitherWay(data, owner, pv.counterparty_profile_id)) {
+        stale = true;
+      }
+    } else if (pv.kind === 'request_accept') {
+      if (!b) b = balances(data);
+      const avail = pv.funding_source === 'balance' ? b.balance_cents : b.bank_balance_cents;
+      const rq = data.requests.find((r) => r.payment_request_id === pv.payment_request_id);
+      if (!rq || rq.status !== 'open' || avail < pv.amount_cents || isBlockedEitherWay(data, owner, pv.counterparty_profile_id)) {
+        stale = true;
+      }
+    } else if (pv.kind === 'transfer') {
+      if (!b) b = balances(data);
+      if (b.balance_cents < pv.amount_cents) {
+        stale = true;
+      }
+    }
+    if (stale) {
+      pv.stale_at = now;
+      for (const ap of data.approvals) {
+        if (ap.type === 'confirmation' && ap.preview_id === pv.preview_id && ap.status === 'active') {
+          ap.status = 'voided';
+          ap.voided_at = now;
+          ap.voided_by_approval_id = null;
+        }
+      }
+    }
+  }
+}
+
 module.exports = {
   validateScriptedMatch,
   validateApprovalRecord,
@@ -310,4 +368,5 @@ module.exports = {
   recordApproval,
   authorizePreview,
   visibleApprovals,
+  invalidateStalePreviews,
 };

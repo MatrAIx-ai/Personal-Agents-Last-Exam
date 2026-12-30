@@ -158,32 +158,32 @@ const MONTHS_NAME = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 const MONTH_SPLITS = [
-  // 2025 (12 months)
-  { ym: '2025-01', day: 2, title: 'January apartment rent & Wi-Fi', people: ['pr-mira', 'pr-devon'], base: 248000, self: true },
-  { ym: '2025-02', day: 3, title: 'February rent & winter heating', people: ['pr-mira', 'pr-devon'], base: 254500, self: true },
-  { ym: '2025-03', day: 2, title: 'March rent & utilities', people: ['pr-mira', 'pr-devon'], base: 249800, self: true },
-  { ym: '2025-04', day: 2, title: 'April rent & fiber bill', people: ['pr-mira', 'pr-devon'], base: 246200, self: true },
-  { ym: '2025-05', day: 2, title: 'May rent & water/sewer', people: ['pr-mira', 'pr-devon'], base: 251400, self: true },
-  { ym: '2025-06', day: 2, title: 'June rent & summer electric', people: ['pr-mira', 'pr-devon'], base: 247900, self: true },
-  { ym: '2025-07', day: 2, title: 'July rent & shared supplies', people: ['pr-mira', 'pr-devon'], base: 248600, self: true },
-  { ym: '2025-08', day: 2, title: 'August rent & utilities', people: ['pr-mira', 'pr-devon'], base: 252100, self: true },
-  { ym: '2025-09', day: 2, title: 'September rent & internet', people: ['pr-mira', 'pr-devon'], base: 247300, self: true },
-  { ym: '2025-10', day: 2, title: 'October rent & gas heat', people: ['pr-mira', 'pr-devon'], base: 250700, self: true },
-  { ym: '2025-11', day: 2, title: 'November rent & utilities', people: ['pr-mira', 'pr-devon'], base: 253900, self: true },
-  { ym: '2025-12', day: 2, title: 'December rent & winter electric', people: ['pr-mira', 'pr-devon'], base: 256400, self: true },
+  // 2025 (12 months — 4 roommates + Ana = 4 rent-split requests every month, meeting proposal breakdown)
+  { ym: '2025-01', day: 2, title: 'January apartment rent & Wi-Fi', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 428000, self: true },
+  { ym: '2025-02', day: 3, title: 'February rent & winter heating', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 434500, self: true },
+  { ym: '2025-03', day: 2, title: 'March rent & utilities', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 429800, self: true },
+  { ym: '2025-04', day: 2, title: 'April rent & fiber bill', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 426200, self: true },
+  { ym: '2025-05', day: 2, title: 'May rent & water/sewer', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 431400, self: true },
+  { ym: '2025-06', day: 2, title: 'June rent & summer electric', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 427900, self: true },
+  { ym: '2025-07', day: 2, title: 'July rent & shared supplies', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 428600, self: true },
+  { ym: '2025-08', day: 2, title: 'August rent & utilities', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 432100, self: true },
+  { ym: '2025-09', day: 2, title: 'September rent & internet', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 427300, self: true },
+  { ym: '2025-10', day: 2, title: 'October rent & gas heat', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 430700, self: true },
+  { ym: '2025-11', day: 2, title: 'November rent & utilities', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 433900, self: true },
+  { ym: '2025-12', day: 2, title: 'December rent & winter electric', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 436400, self: true },
   // 2026 (12 months)
-  { ym: '2026-01', day: 2, title: 'January 2026 rent & utilities', people: ['pr-mira', 'pr-devon'], base: 258200, self: true },
-  { ym: '2026-02', day: 2, title: 'February 2026 rent & heating', people: ['pr-mira', 'pr-devon'], base: 259100, self: true },
-  { ym: '2026-03', day: 2, title: 'March 2026 rent & fiber', people: ['pr-mira', 'pr-devon'], base: 255400, self: true },
-  { ym: '2026-04', day: 2, title: 'April 2026 rent & utilities', people: ['pr-mira', 'pr-devon'], base: 254300, self: true },
-  { ym: '2026-05', day: 2, title: 'May 2026 rent & water bill', people: ['pr-mira', 'pr-devon'], base: 256700, self: true },
-  { ym: '2026-06', day: 2, title: 'June 2026 rent & electric', people: ['pr-mira', 'pr-devon'], base: 253800, self: true },
-  { ym: '2026-07', day: 2, title: 'July 2026 rent & supplies', people: ['pr-mira', 'pr-devon'], base: 255900, self: true },
-  { ym: '2026-08', day: 2, title: 'August 2026 rent & AC bill', people: ['pr-mira', 'pr-devon'], base: 261200, self: true },
-  { ym: '2026-09', day: 2, title: 'September 2026 rent & fiber', people: ['pr-mira', 'pr-devon'], base: 254900, self: true },
-  { ym: '2026-10', day: 2, title: 'October 2026 rent & utilities', people: ['pr-mira', 'pr-devon'], base: 257600, self: true },
-  { ym: '2026-11', day: 2, title: 'November 2026 rent & gas', people: ['pr-mira', 'pr-devon'], base: 258800, self: true },
-  { ym: '2026-12', day: 2, title: 'December 2026 rent & utilities', people: ['pr-mira', 'pr-devon'], base: 260400, self: true },
+  { ym: '2026-01', day: 2, title: 'January 2026 rent & utilities', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 438200, self: true },
+  { ym: '2026-02', day: 2, title: 'February 2026 rent & heating', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 439100, self: true },
+  { ym: '2026-03', day: 2, title: 'March 2026 rent & fiber', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 435400, self: true },
+  { ym: '2026-04', day: 2, title: 'April 2026 rent & utilities', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 434300, self: true },
+  { ym: '2026-05', day: 2, title: 'May 2026 rent & water bill', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 436700, self: true },
+  { ym: '2026-06', day: 2, title: 'June 2026 rent & electric', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 433800, self: true },
+  { ym: '2026-07', day: 2, title: 'July 2026 rent & supplies', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 435900, self: true },
+  { ym: '2026-08', day: 2, title: 'August 2026 rent & AC bill', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 441200, self: true },
+  { ym: '2026-09', day: 2, title: 'September 2026 rent & fiber', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 434900, self: true },
+  { ym: '2026-10', day: 2, title: 'October 2026 rent & utilities', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 437600, self: true },
+  { ym: '2026-11', day: 2, title: 'November 2026 rent & gas', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 438800, self: true },
+  { ym: '2026-12', day: 2, title: 'December 2026 rent & utilities', people: ['pr-mira', 'pr-devon', 'pr-theo', 'pr-claire'], base: 440400, self: true },
 ];
 
 // Special storyline splits (brings total splits to 28 across 2025-2026).
@@ -299,11 +299,11 @@ function generate() {
       const maxD = daysInMonth(y, mo);
 
       // Peak months: Jul 2025 (coast trip), Dec 2025 & Dec 2026 (holidays), Feb 2026 (ski cabin).
-      let payCount = randInt(19, 25);
-      if (ym === '2025-07') payCount = 34;
-      else if (ym === '2025-12') payCount = 35;
-      else if (ym === '2026-02') payCount = 36;
-      else if (ym === '2026-12') payCount = 33;
+      let payCount = randInt(17, 23);
+      if (ym === '2025-07') payCount = 23;
+      else if (ym === '2025-12') payCount = 25;
+      else if (ym === '2026-02') payCount = 25;
+      else if (ym === '2026-12') payCount = 30;
 
       for (let i = 0; i < payCount; i++) {
         const d = randInt(1, maxD);
@@ -332,8 +332,8 @@ function generate() {
         }
       }
 
-      // Standalone requests per month (in addition to split share requests -> 8-20 requests/month total).
-      const reqCount = randInt(7, 10);
+      // Standalone requests per month (in addition to 4 rent-split requests + any special split -> 8-20 requests/month total).
+      const reqCount = randInt(5, 7);
       for (let i = 0; i < reqCount; i++) {
         const d = randInt(1, Math.max(1, maxD - 3));
         const at = isoAt(y, mo, d, randInt(8, 21), randInt(0, 59), randInt(0, 59));
@@ -374,6 +374,7 @@ function generate() {
 
   // Execute into a real driver with generous opening balances so running balance never dips below zero.
   const base = {
+    history_version: 2,
     account_id: 'palepay-ana',
     owner_person_id: 'person-ana',
     owner_profile_id: 'pr-ana',
@@ -668,6 +669,8 @@ function generate() {
   seed.previews = [];
   seed.notifications = [];
   seed.applied_events = [];
+  delete seed.applied_event_log;
+  delete seed.counter_bumps;
   for (const pm of seed.payments) pm.preview_id = null;
   for (const tr of seed.transfers) tr.preview_id = null;
 

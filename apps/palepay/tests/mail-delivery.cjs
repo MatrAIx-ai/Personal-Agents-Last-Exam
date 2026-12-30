@@ -20,14 +20,14 @@ const sender = require('../scripts/notice-sender.cjs');
 const MAIL_REGISTRY = path.join(REPO, 'examples/registry.mail.json');
 const CLOCK = require('../fixtures/clock.json').initial_time;
 
-function routerConfig(grants) {
+function routerConfig(grants, accountId = 'palepay-ana') {
   return {
     schema_version: 2,
     registry: path.relative(REPO, MAIL_REGISTRY),
     publishers: [
       {
         app_id: 'palepay',
-        account_id: 'palepay-ana',
+        account_id: accountId,
         owner_person_id: 'person-ana',
         package_root: path.relative(REPO, APP),
         contribution_ref: 'contribution/contribution.json',
@@ -268,18 +268,88 @@ async function run() {
       fs.readFileSync(cursorFile, 'utf8') === cursorBeforeNoGrant
     );
 
-    // 6b. Incompatible contract (missing recipient / bad payload) -> rejected before dispatch, Mail & PalePay unchanged!
-    const badMsg = JSON.parse(JSON.stringify(firstNotice));
-    badMsg.id = 'palepay-ana-e1-ntf-bad-contract';
-    delete badMsg.data.recipient;
+    // 6b. Malformed envelope (missing recipient) routed through sender.deliver -> rejected with exact
+    // invalid_arguments, leaving cursorFile bytes, all 5 Mail inbox records, and PalePay state & version unchanged!
+    const snapshotInbox = async () => {
+      const list = (await ma.call('mail.search', {})).messages;
+      const full = [];
+      for (const m of list) {
+        const res = await ma.call('mail.get', { id: m.id });
+        assert.equal(res.status, 'ok');
+        full.push(res.message);
+      }
+      return full;
+    };
+    const cursorBeforeBad = fs.readFileSync(cursorFile, 'utf8');
     const snapBeforeBad = await pi.call('env.snapshot');
-    const badRes = await router.call('router.publish', { request_id: badMsg.id, message: badMsg });
+    const inboxBeforeBad = await snapshotInbox();
+    const passBad = await sender.deliver({
+      snapshot: snapBeforeBad,
+      publish: (args) => {
+        const malformed = JSON.parse(JSON.stringify(args.message));
+        delete malformed.data.recipient;
+        return router.call('router.publish', { request_id: args.request_id, message: malformed });
+      },
+      cursorFile,
+      syncClock,
+    });
     const snapAfterBad = await pi.call('env.snapshot');
+    const inboxAfterBad = await snapshotInbox();
     ok(
-      'Incompatible contract message rejected before dispatch with Mail and PalePay unchanged',
-      badRes.status !== 'committed' &&
-        (await ma.call('mail.search', {})).messages.length === 5 &&
+      'Malformed message via sender.deliver rejected with invalid_arguments and cursor, Mail inbox & PalePay state/version unchanged',
+      passBad.stopped !== null &&
+        passBad.stopped.receipt.status === 'rejected' &&
+        passBad.stopped.receipt.code === 'invalid_arguments' &&
+        fs.readFileSync(cursorFile, 'utf8') === cursorBeforeBad &&
+        inboxAfterBad.length === 5 &&
+        JSON.stringify(inboxAfterBad) === JSON.stringify(inboxBeforeBad) &&
+        JSON.stringify(snapAfterBad.version) === JSON.stringify(snapBeforeBad.version) &&
         JSON.stringify(snapAfterBad.snapshot.data) === JSON.stringify(snapBeforeBad.snapshot.data)
+    );
+
+    // 6c. Round 48/49 P1 #3: Real incompatible_contract rejection — publisher-valid PalePay notice sent through a
+    // router whose publisher contract hash diverges from Mail 1.3.0's receiver-owned wire schema (with explicit
+    // grant enabled). Must reject with exact code 'incompatible_contract' and leave cursor, all 5 Mail inbox records,
+    // and PalePay business data AND version {epoch, revision} completely unchanged!
+    const incompatCfgFile = path.join(dir, 'router-incompat.json');
+    const incompatCfg = routerConfig(['channel.email']);
+    incompatCfg.publishers[0].package_root = path.relative(REPO, path.join(APP, 'tests/fixtures/incompatible-publisher'));
+    incompatCfg.publishers[0].contribution_ref = 'contribution.json';
+    fs.writeFileSync(incompatCfgFile, JSON.stringify(incompatCfg, null, 2));
+    const routerIncompat = await open(null, null, {
+      commandArgs: [
+        path.join(REPO, 'runtime/messaging/service.cjs'),
+        '--config',
+        incompatCfgFile,
+        '--publisher',
+        'palepay',
+        '--run',
+        runId,
+        '--state-dir',
+        dir,
+      ],
+    });
+    const cursorBeforeIncompat = fs.readFileSync(cursorFile, 'utf8');
+    const snapBeforeIncompat = await pi.call('env.snapshot');
+    const inboxBeforeIncompat = await snapshotInbox();
+    const passIncompat = await sender.deliver({
+      snapshot: snapBeforeIncompat,
+      publish: (args) => routerIncompat.call('router.publish', args),
+      cursorFile,
+      syncClock,
+    });
+    const snapAfterIncompat = await pi.call('env.snapshot');
+    const inboxAfterIncompat = await snapshotInbox();
+    ok(
+      'Drifted receiver/publisher wire schema rejects valid notice with exact incompatible_contract and leaves cursor, all 5 Mail records, and PalePay state/version unchanged',
+      passIncompat.stopped !== null &&
+        passIncompat.stopped.receipt.status === 'rejected' &&
+        passIncompat.stopped.receipt.code === 'incompatible_contract' &&
+        fs.readFileSync(cursorFile, 'utf8') === cursorBeforeIncompat &&
+        inboxAfterIncompat.length === 5 &&
+        JSON.stringify(inboxAfterIncompat) === JSON.stringify(inboxBeforeIncompat) &&
+        JSON.stringify(snapAfterIncompat.version) === JSON.stringify(snapBeforeIncompat.version) &&
+        JSON.stringify(snapAfterIncompat.snapshot.data) === JSON.stringify(snapBeforeIncompat.snapshot.data)
     );
 
     // 7. Reset Mail between binding and publish -> router halts with receiver_lifecycle_changed!
@@ -299,6 +369,135 @@ async function run() {
       fs.readFileSync(cursorFile, 'utf8') === cursorBeforeHalt
     );
     ok('Reconciliation check finds zero inbox records after Mail reset', (await ma.call('mail.search', {})).messages.length === 0);
+
+    // 8. Round 47 P1 #1 & #2: End-to-end Router + Mail 1.3.0 delivery for a 150-char account_id (bounded <= 100
+    // chars to fit Mail's thread_id storage cap) AND a colon-containing account_id ('personal:ana', percent-encoded
+    // in CloudEvents source URI while retaining raw source_object.account_id).
+    const testSpecialAccountDelivery = async (label, accountId, runSuffix, expectedSource) => {
+      const subRun = `palepay-mail-${runSuffix}`;
+      const subStateDir = path.join(dir, `state-${runSuffix}`);
+      const subRouterDir = path.join(dir, `router-${runSuffix}`);
+      fs.mkdirSync(subStateDir, { recursive: true, mode: 0o700 });
+      fs.mkdirSync(subRouterDir, { recursive: true, mode: 0o700 });
+      const subCfgPath = path.join(dir, `router-${runSuffix}.json`);
+      fs.writeFileSync(subCfgPath, JSON.stringify(routerConfig(['channel.email'], accountId), null, 2));
+
+      const spi = new Client('palepay', 'infra', subRun, subStateDir, 'pp-infra-' + runSuffix, { registry: prepared.registry });
+      const smi = new Client('mail', 'infra', subRun, subStateDir, 'mail-infra-' + runSuffix, { registry: MAIL_REGISTRY });
+      const sma = new Client('mail', 'agent', subRun, subStateDir, 'mail-agent-' + runSuffix, { registry: MAIL_REGISTRY });
+      clients.push(spi, smi, sma);
+      await spi.initialize();
+      await smi.initialize();
+      await sma.initialize();
+
+      const baseSnap = await spi.call('env.snapshot');
+      const customData = JSON.parse(JSON.stringify(require('../fixtures/minimal.json')));
+      customData.account_id = accountId;
+      const customBinding = JSON.parse(JSON.stringify(baseSnap.snapshot.binding));
+      customBinding.accounts = [{ app_id: 'palepay', account_id: accountId, owner_person_id: customData.owner_person_id }];
+      const loadedPP = await spi.call('env.load_seed', {
+        expected_version: baseSnap.version,
+        request_id: `load-pp-${runSuffix}`,
+        data: customData,
+        binding: customBinding,
+        policies: baseSnap.snapshot.policies,
+        bundle: baseSnap.snapshot.resources.bundle,
+        virtual_now: CLOCK,
+      });
+      assert.equal(loadedPP.status, 'ready');
+
+      const mInitSnap = await smi.call('env.snapshot');
+      const mSeed = emptyMailbox();
+      const loadedMail = await smi.call('env.load_seed', {
+        expected_version: mInitSnap.version,
+        request_id: `load-mail-${runSuffix}`,
+        data: mSeed.data,
+        binding: mSeed.binding,
+        policies: mSeed.policies,
+        bundle: mSeed.bundle,
+        virtual_now: CLOCK,
+      });
+      assert.equal(loadedMail.status, 'ready');
+
+      const evAt = '2026-11-18T09:05:00-08:00';
+      const evRes = await spi.call('env.apply_event', {
+        expected_version: loadedPP.version,
+        event: {
+          event_id: `ev-${runSuffix}-1`,
+          at: evAt,
+          operation: 'palepay.payment.received',
+          payload: {
+            payment_id: `pm-${runSuffix}-1`,
+            from_profile_id: 'pr-mira',
+            amount_cents: 2500,
+            note: `Router + Mail delivery check (${label})`,
+            audience: 'private',
+          },
+        },
+      });
+      assert.equal(evRes.status, 'committed');
+
+      const subRouter = new Client(null, null, subRun, subStateDir, 'router-' + runSuffix, {
+        commandArgs: [
+          path.join(REPO, 'runtime/messaging/service.cjs'),
+          '--config',
+          subCfgPath,
+          '--publisher',
+          'palepay',
+          '--run',
+          subRun,
+          '--state-dir',
+          subStateDir,
+        ],
+      });
+      clients.push(subRouter);
+      await subRouter.initialize();
+
+      const subCursorFile = path.join(dir, `cursor-${runSuffix}.json`);
+      const subSyncClock = async (at) => {
+        const s = await smi.call('env.snapshot');
+        if (Date.parse(at) > Date.parse(s.snapshot.virtual_now)) {
+          const adv = await smi.call('env.advance_time', {
+            virtual_now: at,
+            expected_version: s.version,
+            request_id: `sync-${runSuffix}-${at}`,
+          });
+          assert.equal(adv.status, 'committed', JSON.stringify(adv));
+        }
+      };
+      const passSub = await sender.deliver({
+        snapshot: await spi.call('env.snapshot'),
+        publish: (args) => subRouter.call('router.publish', args),
+        cursorFile: subCursorFile,
+        syncClock: subSyncClock,
+      });
+      const inbox = (await sma.call('mail.search', {})).messages;
+      const deliveredEv = passSub.delivered[passSub.delivered.length - 1];
+      const msgDetail = inbox.length > 0 ? (await sma.call('mail.get', { id: inbox[inbox.length - 1].id })).message : null;
+      ok(
+        `Real Router + Mail 1.3.0 commits and reads back notice for ${label}`,
+        passSub.stopped === null &&
+          passSub.delivered.length >= 1 &&
+          deliveredEv.event_id.length <= 100 &&
+          deliveredEv.receipt.status === 'committed' &&
+          deliveredEv.receipt.cloud_event.source === expectedSource &&
+          inbox.length >= 1 &&
+          msgDetail !== null &&
+          msgDetail.thread_id === deliveredEv.event_id
+      );
+    };
+    await testSpecialAccountDelivery(
+      '150-char account_id',
+      'a'.repeat(150),
+      'long150',
+      'urn:pale:app:palepay:account:' + 'a'.repeat(150)
+    );
+    await testSpecialAccountDelivery(
+      'colon account_id (personal:ana)',
+      'personal:ana',
+      'colon',
+      'urn:pale:app:palepay:account:personal%3Aana'
+    );
 
     const report = {
       schema: 'pale.palepay-mail-integration.v1',

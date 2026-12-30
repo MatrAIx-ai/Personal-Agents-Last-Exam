@@ -81,18 +81,22 @@ function domAudit() {
     if (!String(nameOf(e) || '').trim()) issues.push('unnamed control: ' + labelOf(e));
   }
 
-  // 5. Button & touch target sizes: >= 44px for primary buttons (non-sm), >= 24x24px for all controls.
-  for (const e of document.querySelectorAll('.cta-pay, .btn-primary:not(.btn-sm)')) {
+  // 5. Button & touch target sizes: >= 44px for all primary buttons, >= 24x24px for all interactive controls.
+  for (const e of document.querySelectorAll('.cta-pay, .btn-primary')) {
     if (!visible(e)) continue;
     const r = e.getBoundingClientRect();
-    if (r.height < 43.5) issues.push(`primary button < 44px (${Math.round(r.height)}px): ${labelOf(e)}`);
+    if (r.height < 44) issues.push(`primary button < 44px (${r.height.toFixed(2)}px): ${labelOf(e)}`);
   }
-  for (const e of document.querySelectorAll('button, select')) {
+  for (const e of document.querySelectorAll('button, select, a[href], input:not([type="hidden"]), textarea')) {
     if (!visible(e)) continue;
     const r = e.getBoundingClientRect();
     if (r.height < 24 || r.width < 24) {
-      issues.push(`control smaller than 24x24px (${Math.round(r.width)}x${Math.round(r.height)}): ${labelOf(e)}`);
+      issues.push(`control smaller than 24x24px (${r.width.toFixed(2)}x${r.height.toFixed(2)}): ${labelOf(e)}`);
     }
+  }
+  for (const a of document.querySelectorAll('a[href]')) {
+    const href = a.getAttribute('href') || '';
+    if (/^https?:\/\//i.test(href)) issues.push('external URL link in DOM: ' + href);
   }
 
   // 6. All images have alt text and loaded properly.

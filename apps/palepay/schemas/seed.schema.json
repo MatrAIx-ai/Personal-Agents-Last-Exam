@@ -131,6 +131,33 @@
                 "type": "null"
               }
             ]
+          },
+          "profile_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "superseded_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "handle": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]{1,39}$"
+                }
+              },
+              "required": [
+                "superseded_at",
+                "display_name",
+                "handle"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -164,6 +191,28 @@
           "since": {
             "type": "string",
             "format": "date-time"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested_source_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -259,7 +308,8 @@
           },
           "amount_cents": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000000000000
           },
           "note": {
             "type": "string",
@@ -401,6 +451,53 @@
                 "type": "null"
               }
             ]
+          },
+          "visibility_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "superseded_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "audience": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "public",
+                        "friends",
+                        "private"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "superseded_at",
+                "audience"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "consumed_approval_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -451,7 +548,8 @@
           },
           "amount_cents": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000000000000
           },
           "note": {
             "type": "string",
@@ -602,6 +700,20 @@
                 "type": "null"
               }
             ]
+          },
+          "reminder_times": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         },
         "required": [
@@ -656,14 +768,16 @@
           },
           "total_cents": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000000000000
           },
           "include_self": {
             "type": "boolean"
           },
           "self_share_cents": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 100000000000000
           },
           "self_position": {
             "type": "integer",
@@ -707,7 +821,8 @@
                 },
                 "amount_cents": {
                   "type": "integer",
-                  "minimum": 1
+                  "minimum": 1,
+                  "maximum": 100000000000000
                 },
                 "payment_request_id": {
                   "type": "string",
@@ -722,6 +837,112 @@
               "additionalProperties": false
             },
             "minItems": 1
+          },
+          "excluded_request_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+            },
+            "uniqueItems": true
+          },
+          "paid_request_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+            },
+            "uniqueItems": true
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "superseded_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000000000000
+                },
+                "self_share_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000000000
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280
+                },
+                "shares": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "profile_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "amount_cents": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000000000
+                      },
+                      "payment_request_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 280
+                      }
+                    },
+                    "required": [
+                      "profile_id",
+                      "amount_cents",
+                      "payment_request_id",
+                      "note"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1
+                },
+                "excluded_request_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                  },
+                  "uniqueItems": true
+                },
+                "paid_request_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "superseded_at",
+                "updated_at",
+                "total_cents",
+                "self_share_cents",
+                "note",
+                "shares"
+              ],
+              "additionalProperties": false
+            }
           },
           "external_ref": {
             "anyOf": [
@@ -809,15 +1030,18 @@
           },
           "amount_cents": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000000000000
           },
           "fee_cents": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 100000000000000
           },
           "net_cents": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000000000000
           },
           "bank_account_id": {
             "type": "string",
@@ -928,6 +1152,14 @@
                 "type": "null"
               }
             ]
+          },
+          "consumed_approval_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -1029,15 +1261,18 @@
           },
           "amount_cents": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000000000000
           },
           "fee_cents": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 100000000000000
           },
           "net_cents": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100000000000000
           },
           "note": {
             "anyOf": [
@@ -1126,6 +1361,10 @@
                 "type": "null"
               }
             ]
+          },
+          "stale_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -1206,7 +1445,8 @@
                   },
                   "amount_cents": {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "maximum": 100000000000000
                   },
                   "counterparty_profile_id": {
                     "type": "string",
@@ -1270,7 +1510,8 @@
                   },
                   "fee_cents": {
                     "type": "integer",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 100000000000000
                   }
                 },
                 "required": [
@@ -1383,7 +1624,9 @@
             ]
           },
           "delta_cents": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -100000000000000,
+            "maximum": 100000000000000
           },
           "kind": {
             "type": "string",
@@ -1581,6 +1824,217 @@
         "notification"
       ],
       "additionalProperties": false
+    },
+    "applied_event_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "event_id",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "counter_bumps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "payment",
+              "request",
+              "split",
+              "transfer",
+              "preview",
+              "ledger",
+              "notification"
+            ]
+          },
+          "prev_value": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "key",
+          "prev_value",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "blocks_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "blocker_profile_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+          },
+          "blocked_profile_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+          },
+          "blocked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unblocked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "blocker_profile_id",
+          "blocked_profile_id",
+          "blocked_at",
+          "unblocked_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "friendships_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pair": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "uniqueItems": true
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested_source_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "pair",
+          "since",
+          "removed_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pending_friend_requests_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "profile_id",
+          "sent_at",
+          "removed_at",
+          "source_request_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "settings_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "superseded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "default_audience": {
+            "type": "string",
+            "enum": [
+              "public",
+              "friends",
+              "private"
+            ]
+          },
+          "email_notices": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "superseded_at",
+          "default_audience",
+          "email_notices"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "history_version": {
+      "type": "integer",
+      "const": 2
     }
   },
   "required": [

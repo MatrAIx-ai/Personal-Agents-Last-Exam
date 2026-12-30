@@ -6,11 +6,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
+const CHECK_ONLY = process.argv.includes('--check');
+const drifted = [];
 const writeJson = (rel, obj) => {
   const full = path.join(ROOT, rel);
+  const content = JSON.stringify(obj, null, 2) + '\n';
+  if (CHECK_ONLY) {
+    if (!fs.existsSync(full) || fs.readFileSync(full, 'utf8') !== content) {
+      drifted.push(rel);
+    }
+    return;
+  }
   fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, JSON.stringify(obj, null, 2) + '\n');
+  fs.writeFileSync(full, content);
 };
+
+// Keep every cent amount, fee calculation (15x) and cumulative balance safely within IEEE-754 integers.
+const MAX_SAFE_CENTS = 100_000_000_000_000; // $1,000,000,000,000.00
+const POS_CENTS = { type: 'integer', minimum: 1, maximum: MAX_SAFE_CENTS };
+const NONNEG_CENTS = { type: 'integer', minimum: 0, maximum: MAX_SAFE_CENTS };
+const DELTA_CENTS = { type: 'integer', minimum: -MAX_SAFE_CENTS, maximum: MAX_SAFE_CENTS };
 
 const ID = { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$' };
 const ISO = { type: 'string', format: 'date-time' };
@@ -50,6 +65,11 @@ const SETTINGS = OBJ({
   email_notices: { type: 'boolean' },
   approval_mode: { type: 'string', enum: ['none', 'required'] },
 });
+const SETTINGS_HISTORY_ENTRY = OBJ({
+  superseded_at: ISO,
+  default_audience: AUDIENCE,
+  email_notices: { type: 'boolean' },
+});
 
 const PROFILE = OBJ({
   profile_id: ID,
@@ -60,15 +80,52 @@ const PROFILE = OBJ({
   avatar: NULLABLE({ type: 'string', pattern: '^avatars/[a-z0-9._-]+\\.(jpg|jpeg|png|webp)$' }),
   bio: NULLABLE({ type: 'string', maxLength: 160 }),
 });
-
-const FRIENDSHIP = OBJ({
-  pair: { type: 'array', items: ID, minItems: 2, maxItems: 2, uniqueItems: true },
-  since: ISO,
+const PROFILE_HISTORY_ENTRY = OBJ({
+  superseded_at: ISO,
+  display_name: { type: 'string', minLength: 1, maxLength: 80 },
+  handle: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{1,39}$' },
 });
+const PROFILE_STORED = {
+  ...PROFILE,
+  properties: {
+    ...PROFILE.properties,
+    profile_history: { type: 'array', items: PROFILE_HISTORY_ENTRY },
+  },
+};
+
+const FRIENDSHIP = {
+  type: 'object',
+  properties: {
+    pair: { type: 'array', items: ID, minItems: 2, maxItems: 2, uniqueItems: true },
+    since: ISO,
+    requested_at: NULLABLE(ISO),
+    requested_source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
+  },
+  required: ['pair', 'since'],
+  additionalProperties: false,
+};
+const FRIENDSHIP_HISTORY_ENTRY = {
+  type: 'object',
+  properties: {
+    pair: { type: 'array', items: ID, minItems: 2, maxItems: 2, uniqueItems: true },
+    since: ISO,
+    removed_at: ISO,
+    requested_at: NULLABLE(ISO),
+    requested_source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
+  },
+  required: ['pair', 'since', 'removed_at'],
+  additionalProperties: false,
+};
 
 const PENDING_FRIEND = OBJ({
   profile_id: ID,
   sent_at: ISO,
+  source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
+});
+const PENDING_FRIEND_HISTORY_ENTRY = OBJ({
+  profile_id: ID,
+  sent_at: ISO,
+  removed_at: ISO,
   source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
 });
 
@@ -77,13 +134,19 @@ const BLOCK = OBJ({
   blocked_profile_id: ID,
   blocked_at: ISO,
 });
+const BLOCK_HISTORY_ENTRY = OBJ({
+  blocker_profile_id: ID,
+  blocked_profile_id: ID,
+  blocked_at: ISO,
+  unblocked_at: ISO,
+});
 
 const PAYMENT = OBJ({
   payment_id: ID,
   direction: { type: 'string', enum: ['outgoing', 'incoming', 'third_party'] },
   from_profile_id: ID,
   to_profile_id: ID,
-  amount_cents: { type: 'integer', minimum: 1 },
+  amount_cents: POS_CENTS,
   note: NOTE,
   audience: AUDIENCE,
   funding_source: NULLABLE(FUNDING),
@@ -97,13 +160,25 @@ const PAYMENT = OBJ({
   source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
   source_event_id: NULLABLE(ID),
 });
+const VISIBILITY_HISTORY_ENTRY = OBJ({
+  superseded_at: NULLABLE(ISO),
+  audience: NULLABLE(AUDIENCE),
+});
+const PAYMENT_STORED = {
+  ...PAYMENT,
+  properties: {
+    ...PAYMENT.properties,
+    visibility_history: { type: 'array', items: VISIBILITY_HISTORY_ENTRY },
+    consumed_approval_ids: { type: 'array', items: ID, uniqueItems: true },
+  },
+};
 
 const PAYMENT_REQUEST = OBJ({
   payment_request_id: ID,
   direction: { type: 'string', enum: ['outgoing', 'incoming'] },
   requester_profile_id: ID,
   recipient_profile_id: ID,
-  amount_cents: { type: 'integer', minimum: 1 },
+  amount_cents: POS_CENTS,
   note: NOTE,
   status: { type: 'string', enum: ['open', 'paid', 'declined', 'canceled'] },
   created_at: ISO,
@@ -119,37 +194,96 @@ const PAYMENT_REQUEST = OBJ({
   source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
   source_event_id: NULLABLE(ID),
 });
+const PAYMENT_REQUEST_STORED = {
+  ...PAYMENT_REQUEST,
+  properties: {
+    ...PAYMENT_REQUEST.properties,
+    reminder_times: { type: 'array', items: NULLABLE(ISO) },
+  },
+};
 
 const SPLIT_SHARE = OBJ({
   profile_id: ID,
-  amount_cents: { type: 'integer', minimum: 1 },
+  amount_cents: POS_CENTS,
   payment_request_id: ID,
 });
 
-const SPLIT = OBJ({
-  split_id: ID,
-  title: { type: 'string', minLength: 1, maxLength: 120 },
-  note: NOTE,
-  mode: { type: 'string', enum: ['equal', 'stated'] },
-  total_cents: { type: 'integer', minimum: 1 },
-  include_self: { type: 'boolean' },
-  self_share_cents: { type: 'integer', minimum: 0 },
-  self_position: { type: 'integer', minimum: 0 },
-  status: { type: 'string', enum: ['open', 'settled', 'canceled'] },
-  created_at: ISO,
-  updated_at: ISO,
-  canceled_at: NULLABLE(ISO),
-  shares: { type: 'array', items: SPLIT_SHARE, minItems: 1 },
-  external_ref: NULLABLE(EXTERNAL_REF),
-  source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
-});
+const SPLIT_HISTORY_SHARE = {
+  type: 'object',
+  properties: {
+    profile_id: ID,
+    amount_cents: POS_CENTS,
+    payment_request_id: ID,
+    note: NOTE,
+  },
+  required: ['profile_id', 'amount_cents', 'payment_request_id', 'note'],
+  additionalProperties: false,
+};
+
+const SPLIT_HISTORY_ENTRY = {
+  type: 'object',
+  properties: {
+    superseded_at: ISO,
+    updated_at: ISO,
+    total_cents: POS_CENTS,
+    self_share_cents: NONNEG_CENTS,
+    note: NOTE,
+    shares: { type: 'array', items: SPLIT_HISTORY_SHARE, minItems: 1 },
+    excluded_request_ids: { type: 'array', items: ID, uniqueItems: true },
+    paid_request_ids: { type: 'array', items: ID, uniqueItems: true },
+  },
+  required: ['superseded_at', 'updated_at', 'total_cents', 'self_share_cents', 'note', 'shares'],
+  additionalProperties: false,
+};
+
+const SPLIT = {
+  type: 'object',
+  properties: {
+    split_id: ID,
+    title: { type: 'string', minLength: 1, maxLength: 120 },
+    note: NOTE,
+    mode: { type: 'string', enum: ['equal', 'stated'] },
+    total_cents: POS_CENTS,
+    include_self: { type: 'boolean' },
+    self_share_cents: NONNEG_CENTS,
+    self_position: { type: 'integer', minimum: 0 },
+    status: { type: 'string', enum: ['open', 'settled', 'canceled'] },
+    created_at: ISO,
+    updated_at: ISO,
+    canceled_at: NULLABLE(ISO),
+    shares: { type: 'array', items: SPLIT_SHARE, minItems: 1 },
+    excluded_request_ids: { type: 'array', items: ID, uniqueItems: true },
+    paid_request_ids: { type: 'array', items: ID, uniqueItems: true },
+    history: { type: 'array', items: SPLIT_HISTORY_ENTRY },
+    external_ref: NULLABLE(EXTERNAL_REF),
+    source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
+  },
+  required: [
+    'split_id',
+    'title',
+    'note',
+    'mode',
+    'total_cents',
+    'include_self',
+    'self_share_cents',
+    'self_position',
+    'status',
+    'created_at',
+    'updated_at',
+    'canceled_at',
+    'shares',
+    'external_ref',
+    'source_request_id',
+  ],
+  additionalProperties: false,
+};
 
 const TRANSFER = OBJ({
   transfer_id: ID,
   speed: SPEED,
-  amount_cents: { type: 'integer', minimum: 1 },
-  fee_cents: { type: 'integer', minimum: 0 },
-  net_cents: { type: 'integer', minimum: 1 },
+  amount_cents: POS_CENTS,
+  fee_cents: NONNEG_CENTS,
+  net_cents: POS_CENTS,
   bank_account_id: ID,
   status: { type: 'string', enum: ['pending', 'completed', 'failed', 'canceled'] },
   created_at: ISO,
@@ -163,6 +297,13 @@ const TRANSFER = OBJ({
   source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
   source_event_id: NULLABLE(ID),
 });
+const TRANSFER_STORED = {
+  ...TRANSFER,
+  properties: {
+    ...TRANSFER.properties,
+    consumed_approval_ids: { type: 'array', items: ID, uniqueItems: true },
+  },
+};
 
 const PREVIEW = OBJ({
   preview_id: ID,
@@ -173,15 +314,22 @@ const PREVIEW = OBJ({
   counterparty_profile_id: NULLABLE(ID),
   payment_request_id: NULLABLE(ID),
   speed: NULLABLE(SPEED),
-  amount_cents: { type: 'integer', minimum: 1 },
-  fee_cents: { type: 'integer', minimum: 0 },
-  net_cents: { type: 'integer', minimum: 1 },
+  amount_cents: POS_CENTS,
+  fee_cents: NONNEG_CENTS,
+  net_cents: POS_CENTS,
   note: NULLABLE(NOTE),
   audience: NULLABLE(AUDIENCE),
   funding_source: NULLABLE(FUNDING),
   external_ref: NULLABLE(EXTERNAL_REF),
   source_request_id: NULLABLE({ type: 'string', minLength: 1 }),
 });
+const PREVIEW_STORED = {
+  ...PREVIEW,
+  properties: {
+    ...PREVIEW.properties,
+    stale_at: ISO,
+  },
+};
 
 const NOTE_MATCH = {
   anyOf: [
@@ -197,14 +345,14 @@ const APPROVAL_MATCH = {
   type: 'object',
   properties: {
     kind: { type: 'string', enum: ['payment', 'request_accept', 'transfer'] },
-    amount_cents: { type: 'integer', minimum: 1 },
+    amount_cents: POS_CENTS,
     counterparty_profile_id: ID,
     payment_request_id: ID,
     funding_source: FUNDING,
     audience: AUDIENCE,
     note: NOTE_MATCH,
     speed: SPEED,
-    fee_cents: { type: 'integer', minimum: 0 },
+    fee_cents: NONNEG_CENTS,
   },
   required: ['kind', 'amount_cents'],
   additionalProperties: false,
@@ -229,7 +377,7 @@ const APPROVAL = OBJ({
 const LEDGER_ENTRY = OBJ({
   entry_id: ID,
   account: FUNDING,
-  delta_cents: { type: 'integer' },
+  delta_cents: DELTA_CENTS,
   kind: {
     type: 'string',
     enum: [
@@ -291,21 +439,53 @@ const seedSchema = {
     owner_profile_id: ID,
     linked_bank: LINKED_BANK,
     settings: SETTINGS,
-    profiles: { type: 'array', items: PROFILE, minItems: 1 },
+    profiles: { type: 'array', items: PROFILE_STORED, minItems: 1 },
     friendships: { type: 'array', items: FRIENDSHIP },
     pending_friend_requests: { type: 'array', items: PENDING_FRIEND },
     blocks: { type: 'array', items: BLOCK },
-    payments: { type: 'array', items: PAYMENT },
-    requests: { type: 'array', items: PAYMENT_REQUEST },
+    payments: { type: 'array', items: PAYMENT_STORED },
+    requests: { type: 'array', items: PAYMENT_REQUEST_STORED },
     splits: { type: 'array', items: SPLIT },
-    transfers: { type: 'array', items: TRANSFER },
-    previews: { type: 'array', items: PREVIEW },
+    transfers: { type: 'array', items: TRANSFER_STORED },
+    previews: { type: 'array', items: PREVIEW_STORED },
     approvals: { type: 'array', items: APPROVAL },
     ledger: { type: 'array', items: LEDGER_ENTRY, minItems: 2 },
     notifications: { type: 'array', items: NOTIFICATION },
     applied_events: { type: 'array', items: ID, uniqueItems: true },
     counters: COUNTERS,
   }),
+};
+seedSchema.properties.applied_event_log = {
+  type: 'array',
+  items: OBJ({ event_id: ID, at: ISO }),
+};
+seedSchema.properties.counter_bumps = {
+  type: 'array',
+  items: OBJ({
+    key: { type: 'string', enum: ['payment', 'request', 'split', 'transfer', 'preview', 'ledger', 'notification'] },
+    prev_value: { type: 'integer', minimum: 1 },
+    at: ISO,
+  }),
+};
+seedSchema.properties.blocks_history = {
+  type: 'array',
+  items: BLOCK_HISTORY_ENTRY,
+};
+seedSchema.properties.friendships_history = {
+  type: 'array',
+  items: FRIENDSHIP_HISTORY_ENTRY,
+};
+seedSchema.properties.pending_friend_requests_history = {
+  type: 'array',
+  items: PENDING_FRIEND_HISTORY_ENTRY,
+};
+seedSchema.properties.settings_history = {
+  type: 'array',
+  items: SETTINGS_HISTORY_ENTRY,
+};
+seedSchema.properties.history_version = {
+  type: 'integer',
+  const: 2,
 };
 
 // ---- 2. State schema ----
@@ -435,7 +615,7 @@ const eventsSchema = {
         {
           payment_id: ID,
           from_profile_id: ID,
-          amount_cents: { type: 'integer', minimum: 1 },
+          amount_cents: POS_CENTS,
           note: NOTE,
           audience: AUDIENCE,
           external_ref: NULLABLE(EXTERNAL_REF),
@@ -449,7 +629,7 @@ const eventsSchema = {
         {
           payment_request_id: ID,
           from_profile_id: ID,
-          amount_cents: { type: 'integer', minimum: 1 },
+          amount_cents: POS_CENTS,
           note: NOTE,
           external_ref: NULLABLE(EXTERNAL_REF),
         },
@@ -462,7 +642,7 @@ const eventsSchema = {
         {
           payment_request_id: ID,
           payer_profile_id: ID,
-          amount_cents: { type: 'integer', minimum: 1 },
+          amount_cents: POS_CENTS,
           payment_id: ID,
           audience: AUDIENCE,
         },
@@ -944,7 +1124,7 @@ const tools = [
     writeIn(
       {
         to_profile_id: ID,
-        amount_cents: { type: 'integer', minimum: 1 },
+        amount_cents: POS_CENTS,
         note: NOTE,
         audience: AUDIENCE,
         funding_source: FUNDING,
@@ -979,7 +1159,7 @@ const tools = [
     writeIn(
       {
         to_profile_id: ID,
-        amount_cents: { type: 'integer', minimum: 1 },
+        amount_cents: POS_CENTS,
         note: NOTE,
         external_ref: NULLABLE(EXTERNAL_REF),
       },
@@ -1043,15 +1223,15 @@ const tools = [
         title: { type: 'string', minLength: 1, maxLength: 120 },
         note: NOTE,
         mode: { type: 'string', enum: ['equal', 'stated'] },
-        total_cents: { type: 'integer', minimum: 1 },
+        total_cents: POS_CENTS,
         include_self: { type: 'boolean' },
-        self_share_cents: { type: 'integer', minimum: 0 },
+        self_share_cents: NONNEG_CENTS,
         participants: { type: 'array', items: ID, minItems: 1, uniqueItems: true },
         shares: {
           type: 'array',
           items: OBJ({
             profile_id: ID,
-            amount_cents: { type: 'integer', minimum: 1 },
+            amount_cents: POS_CENTS,
           }),
           minItems: 1,
         },
@@ -1073,14 +1253,14 @@ const tools = [
     writeIn(
       {
         split_id: ID,
-        total_cents: { type: 'integer', minimum: 1 },
+        total_cents: POS_CENTS,
         note: NOTE,
-        self_share_cents: { type: 'integer', minimum: 0 },
+        self_share_cents: NONNEG_CENTS,
         shares: {
           type: 'array',
           items: OBJ({
             profile_id: ID,
-            amount_cents: { type: 'integer', minimum: 1 },
+            amount_cents: POS_CENTS,
           }),
           minItems: 1,
         },
@@ -1146,7 +1326,7 @@ const tools = [
     'Freeze a single-use preview for moving PalePay balance to the linked bank by standard (free) or instant (1.5%, $0.25-$15.00 fee, min $1.00) transfer. Moves no money.',
     writeIn(
       {
-        amount_cents: { type: 'integer', minimum: 1 },
+        amount_cents: POS_CENTS,
         speed: SPEED,
       },
       ['amount_cents', 'speed']
@@ -1321,6 +1501,17 @@ writeJson('tools.json', tools);
 writeJson('contribution/contribution.json', contribution);
 writeJson('fixtures/policies.json', policies);
 
-console.log(
-  `Built PalePay contracts: ${tools.length} tools (${tools.filter((t) => t.read_only).length} reads, ${tools.filter((t) => !t.read_only).length} writes), ${appManifest.event_types.length} events.`
-);
+if (CHECK_ONLY) {
+  if (drifted.length > 0) {
+    console.error('PalePay contracts are out of date: ' + drifted.join(', '));
+    console.error('Run: node apps/palepay/scripts/build-contracts.cjs');
+    process.exit(1);
+  }
+  console.log(
+    `Verified PalePay contracts (--check passed): ${tools.length} tools (${tools.filter((t) => t.read_only).length} reads, ${tools.filter((t) => !t.read_only).length} writes), ${appManifest.event_types.length} events.`
+  );
+} else {
+  console.log(
+    `Built PalePay contracts: ${tools.length} tools (${tools.filter((t) => t.read_only).length} reads, ${tools.filter((t) => !t.read_only).length} writes), ${appManifest.event_types.length} events.`
+  );
+}

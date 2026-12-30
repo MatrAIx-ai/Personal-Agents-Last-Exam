@@ -9,7 +9,22 @@ const crypto = require('node:crypto');
 const plugin = require('../plugin.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const RECORDED_FEE_SHA = 'a40f6268ebcd6e3d9702b40304f878cf5db9203d85d639069a94964f9df0b3b9';
+const RECORDED_FEE_SHA = 'a40f6268ebcdb0a5dc973c14073dbf0c791d0d117758c07505e79acabe230bd8';
+
+function readJpegDimensions(buf) {
+  let i = 2;
+  while (i + 7 < buf.length) {
+    if (buf[i] !== 0xff) break;
+    const marker = buf[i + 1];
+    if (marker === 0xd9 || marker === 0xda) break;
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+    }
+    i += 2 + len;
+  }
+  return null;
+}
 
 function writeOrCheck(relPath, content, checkOnly) {
   const full = path.join(ROOT, relPath);
@@ -27,6 +42,7 @@ function syncProvenance({ check = false, feeFile = process.env.PALEPAY_FEE_CAPTU
   const credits = JSON.parse(fs.readFileSync(path.join(ROOT, 'gui/public/avatars/credits.json'), 'utf8'));
 
   // Verify every credited avatar file exists on disk, matches SHA-256, is <= 100 KiB and has license/author/URL.
+  const avatarDims = new Map();
   for (const c of credits) {
     const full = path.join(ROOT, 'gui/public', c.file);
     if (!fs.existsSync(full)) throw new Error('Missing avatar file: ' + c.file);
@@ -35,11 +51,23 @@ function syncProvenance({ check = false, feeFile = process.env.PALEPAY_FEE_CAPTU
     const sha = crypto.createHash('sha256').update(buf).digest('hex');
     if (sha !== c.sha256) throw new Error('Avatar SHA-256 mismatch: ' + c.file);
     if (!c.license || !c.author || !c.source_url) throw new Error('Incomplete provenance for ' + c.file);
+    const dims = readJpegDimensions(buf);
+    if (!dims) throw new Error('Unable to read JPEG dimensions for ' + c.file);
+    avatarDims.set(c.file, dims);
   }
 
-  const feeSha = feeFile && fs.existsSync(feeFile)
-    ? crypto.createHash('sha256').update(fs.readFileSync(feeFile)).digest('hex')
-    : RECORDED_FEE_SHA;
+  let rawFeeVerified = false;
+  let feeSha = RECORDED_FEE_SHA;
+  if (feeFile) {
+    if (!fs.existsSync(feeFile)) {
+      throw new Error('Explicitly specified fee capture file not found: ' + feeFile);
+    }
+    rawFeeVerified = true;
+    feeSha = crypto.createHash('sha256').update(fs.readFileSync(feeFile)).digest('hex');
+    if (feeSha !== RECORDED_FEE_SHA) {
+      throw new Error(`Raw fee capture SHA-256 (${feeSha}) disagrees with RECORDED_FEE_SHA (${RECORDED_FEE_SHA}).`);
+    }
+  }
 
   const smokeSeed = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures/minimal.json'), 'utf8'));
   const smokeClock = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures/clock.json'), 'utf8')).initial_time;
@@ -115,20 +143,24 @@ function syncProvenance({ check = false, feeFile = process.env.PALEPAY_FEE_CAPTU
     generation: null,
   };
 
-  const avatarSources = credits.map((c) => ({
-    source_id: 'avatar-' + c.profile_id,
-    kind: 'reused',
-    description:
-      `Openly licensed non-person profile picture for ${c.profile_id} (${c.file}, ${c.bytes} bytes, SHA-256 ${c.sha256}): "${c.title}" by ${c.author}. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).`,
-    uri: c.source_url,
-    license: c.license + (c.license_url ? ` (${c.license_url})` : ''),
-    usage: 'permitted',
-    collection: {
-      method: 'Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.',
-      collected_at: c.collected_at,
-    },
-    generation: null,
-  }));
+  const avatarSources = credits.map((c) => {
+    const dims = avatarDims.get(c.file);
+    const dimText = `${dims.width}x${dims.height}px`;
+    return {
+      source_id: 'avatar-' + c.profile_id,
+      kind: 'reused',
+      description:
+        `Openly licensed non-person profile picture for ${c.profile_id} (${c.file}, ${dimText}, ${c.bytes} bytes, SHA-256 ${c.sha256}): "${c.title}" by ${c.author}. Credited in GUI (gui/public/avatars/credits.json).`,
+      uri: c.source_url,
+      license: c.license + (c.license_url ? ` (${c.license_url})` : ''),
+      usage: 'permitted',
+      collection: {
+        method: `Retrieved ${dims.width}px-wide (${dimText}) JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.`,
+        collected_at: c.collected_at,
+      },
+      generation: null,
+    };
+  });
 
   // 1. contribution/dataset.json (package dataset manifest, declaring both synthetic sources + public fee + avatars)
   const smokeDataset = {
@@ -269,18 +301,40 @@ function syncProvenance({ check = false, feeFile = process.env.PALEPAY_FEE_CAPTU
   ];
   writeOrCheck('evidence/data/record-kinds.md', rkLines.join('\n'), check);
 
+  const feeStatus = rawFeeVerified ? 'raw fee capture verified on disk' : 'manifest internal consistency only (pass --fee-file to verify local raw fee capture)';
   console.log(
     check
-      ? `Provenance verified (--check passed): ${avatarCount} avatars, ${Object.keys(labels).length} labels.`
-      : `Provenance synced: ${avatarCount} avatars verified, ${Object.keys(labels).length} labels written.`
+      ? `Provenance verified (--check passed; ${feeStatus}): ${avatarCount} avatars, ${Object.keys(labels).length} labels.`
+      : `Provenance synced (${feeStatus}): ${avatarCount} avatars verified, ${Object.keys(labels).length} labels written.`
   );
-  return { avatars: avatarCount, labels: Object.keys(labels).length };
+  return { avatars: avatarCount, labels: Object.keys(labels).length, rawFeeVerified };
 }
 
 if (require.main === module) {
-  const check = process.argv.includes('--check');
-  const fi = process.argv.indexOf('--fee-file');
-  const feeFile = fi !== -1 ? process.argv[fi + 1] : process.env.PALEPAY_FEE_CAPTURE || null;
+  const args = process.argv.slice(2);
+  let check = false;
+  let feeFile = process.env.PALEPAY_FEE_CAPTURE || null;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--check') {
+      check = true;
+    } else if (arg === '--fee-file') {
+      const val = args[i + 1];
+      if (!val || val.startsWith('-')) {
+        throw new Error('--fee-file requires a path to the local raw fee capture file.');
+      }
+      feeFile = val;
+      i++;
+    } else if (arg.startsWith('--fee-file=')) {
+      const val = arg.slice('--fee-file='.length);
+      if (!val) {
+        throw new Error('--fee-file= requires a non-empty path to the local raw fee capture file.');
+      }
+      feeFile = val;
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
+    }
+  }
   syncProvenance({ check, feeFile });
 }
 

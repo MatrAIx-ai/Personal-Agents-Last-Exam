@@ -3,7 +3,7 @@
   "app_id": "palepay",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
-  "verified_at": "2026-12-30T22:41:29.611Z",
+  "verified_at": "2026-12-31T20:10:59.224Z",
   "checks": [
     {
       "name": "Infra loads seed with explicit virtual_now and approval_mode=required",
@@ -142,7 +142,31 @@
       "status": "passed"
     },
     {
-      "name": "Old epoch preview_id is rejected after reset and leaves epoch 2 unchanged",
+      "name": "New-epoch preview IDs are distinct from old-epoch preview IDs",
+      "status": "passed"
+    },
+    {
+      "name": "Old-epoch preview handles fail after reset even when new-epoch previews exist (payment, request, transfer, live confirmation)",
+      "status": "passed"
+    },
+    {
+      "name": "env.load_seed rejects snapshots carrying open previews",
+      "status": "passed"
+    },
+    {
+      "name": "env.load_seed rejects canceled split with open share and leaves ledger/notifications unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "env.load_seed rejects split-linked request missing from parent shares and leaves ledger/notifications unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "env.load_seed rejects spent scripted approval marked active and leaves ledger/notifications unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "env.load_seed rejects reactivated co-consumed secondary scripted grant and leaves ledger/notifications unchanged",
       "status": "passed"
     }
   ],

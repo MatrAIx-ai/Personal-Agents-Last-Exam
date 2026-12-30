@@ -141,6 +141,49 @@ async function main() {
     await page.waitForSelector('[data-testid="request-accept-preview"] [role="alert"]');
     const reqs = (await agent.call('palepay.requests.list', { direction: 'incoming' })).requests;
     await shoot('03-stale-preview.png', 'Priya request paid; Owen Park preview turns stale (preview_stale) after sender cancels, with zero funds moved.', `MCP statuses: rq-in-001=${reqs.find((r) => r.payment_request_id === 'rq-in-001').status}, rq-in-002=${reqs.find((r) => r.payment_request_id === 'rq-in-002').status}`);
+
+    // Demonstrate explicit incoming Decline and outgoing Cancel with visible outcomes.
+    const snapDecline = await infra.call('env.snapshot');
+    await infra.call('env.apply_event', {
+      expected_version: snapDecline.version,
+      event: {
+        event_id: 'ev-demo-in-decline',
+        at: '2026-11-18T09:16:00-08:00',
+        operation: 'palepay.request.received',
+        payload: {
+          payment_request_id: 'rq-in-demo-decline',
+          from_profile_id: 'pr-theo',
+          amount_cents: 1900,
+          note: 'Extra concert ticket (optional)',
+        },
+      },
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForSelector('[data-decline-request="rq-in-demo-decline"]');
+    await page.click('[data-decline-request="rq-in-demo-decline"]');
+    await page.waitForFunction(() => /Declined request/i.test(document.querySelector('[data-testid="status-banner"]')?.textContent || ''));
+    const declinedReq = (await agent.call('palepay.requests.list', { direction: 'incoming' })).requests.find(
+      (r) => r.payment_request_id === 'rq-in-demo-decline'
+    );
+    if (!declinedReq || declinedReq.status !== 'declined') {
+      throw new Error('Expected rq-in-demo-decline to be declined in MCP state');
+    }
+    await page.click('button.tab:has-text("Outgoing")');
+    const firstCancel = page.locator('[data-cancel-request]').first();
+    const cancelId = await firstCancel.getAttribute('data-cancel-request');
+    await firstCancel.click();
+    await page.waitForFunction(() => /Canceled request/i.test(document.querySelector('[data-testid="status-banner"]')?.textContent || ''));
+    const allReqs = (await agent.call('palepay.requests.list', {})).requests;
+    const canceledReq = allReqs.find((r) => r.payment_request_id === cancelId);
+    if (!canceledReq || canceledReq.status !== 'canceled') {
+      throw new Error(`Expected ${cancelId} to be canceled in MCP state, got ${canceledReq?.status}`);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shoot(
+      '04-declined-and-canceled.png',
+      'Incoming request declined and outgoing request canceled with visible confirmation banner.',
+      `MCP statuses: rq-in-demo-decline=${allReqs.find((r) => r.payment_request_id === 'rq-in-demo-decline').status}, ${cancelId}=${canceledReq.status}`
+    );
   }));
 
   // WF4: Splits (update open split while preserving paid share)
@@ -251,7 +294,86 @@ async function main() {
     await shoot('02-tablet-768.png', 'Tablet viewport (768x1024): clean 2-column rail + main layout, zero horizontal overflow.');
   }));
 
-  fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ generated_at: new Date().toISOString(), viewport: '1280x860 (plus 390x844 and 768x1024)', workflows: manifest }, null, 2) + '\n');
+  // WF9: Stale-version conflict, explicit overwrite recovery, and MCP readback
+  manifest.push(await runDemo('wf9-stale-version', async ({ page, agent, shoot }) => {
+    await page.click('aside.rail a[href="/splits"]');
+    await page.click('[data-split-id="sp-0001"] a.btn');
+    await page.waitForSelector('#edit-sp-total');
+    await page.fill('#edit-sp-total', '1750.00');
+    await shoot(
+      '01-draft-before-external-edit.png',
+      'User edits Tahoe ski cabin split total to $1,750.00 while another session concurrently updates the split via MCP.'
+    );
+    // Advance Core version externally via MCP while the user's draft is unsaved (causing stale_version on Save).
+    const curVer = (await agent.call('palepay.settings.get', {})).version;
+    const extUp = await agent.call('palepay.splits.update', {
+      request_id: 'demo-stale-ext-split-update',
+      expected_version: curVer,
+      split_id: 'sp-0001',
+      total_cents: 180000,
+    });
+    if (extUp.status !== 'committed') {
+      throw new Error(`Expected external MCP split update to commit, got ${JSON.stringify(extUp)}`);
+    }
+    const staleRespPromise = page.waitForResponse(async (r) => {
+      if (!r.url().includes('/api/call')) return false;
+      const body = r.request().postDataJSON?.();
+      return body?.name === 'palepay.splits.update';
+    });
+    await page.click('[data-testid="save-split-update-btn"]');
+    const staleResp = await (await staleRespPromise).json();
+    if (staleResp.status !== 'stale_version') {
+      throw new Error(`Expected first split save to return stale_version, got ${JSON.stringify(staleResp)}`);
+    }
+    await page.waitForFunction(
+      () => /Confirm overwrite/i.test(document.querySelector('[data-testid="save-split-update-btn"]')?.textContent || '')
+    );
+    const spConflict = (await agent.call('palepay.splits.get', { split_id: 'sp-0001' })).split;
+    if (spConflict.total_cents !== 180000) {
+      throw new Error(`Expected stale_version conflict to leave MCP total at 180000, got ${spConflict.total_cents}`);
+    }
+    // Scroll the conflict warning, preserved $1,750.00 draft input, and Confirm overwrite button into view.
+    await page.locator('[data-testid="save-split-update-btn"]').scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await shoot(
+      '02-stale-version-conflict.png',
+      'Save hits stale_version, refuses silent overwrite, preserves the $1,750.00 draft, and prompts "Confirm overwrite" naming the external $1,800.00 edit.',
+      `Wire status=stale_version; MCP unchanged during conflict: total=${spConflict.total_cents}, paid=${spConflict.paid_cents}`
+    );
+    await page.click('[data-testid="save-split-update-btn"]');
+    await page.waitForFunction(
+      () => /Updated/i.test(document.querySelector('[data-testid="status-banner"]')?.textContent || '')
+    );
+    const spAfter = (await agent.call('palepay.splits.get', { split_id: 'sp-0001' })).split;
+    if (spAfter.total_cents !== 175000) {
+      throw new Error(`Expected recovered split total 175000 in MCP, got ${spAfter.total_cents}`);
+    }
+    await shoot(
+      '03-recovered-after-confirm.png',
+      'After confirming overwrite at the refreshed version, the split commits cleanly at $1,750.00 with Mira paid share preserved.',
+      `MCP recovered: total=${spAfter.total_cents}, paid=${spAfter.paid_cents}, unpaid=${spAfter.unpaid_cents}`
+    );
+  }));
+
+  const crypto = require('node:crypto');
+  const guiFiles = ['gui/app.js', 'gui/format.mjs', 'gui/style.css', 'gui/index.html'];
+  const guiSha256 = {};
+  for (const rel of guiFiles) {
+    guiSha256[rel] = crypto.createHash('sha256').update(fs.readFileSync(path.join(APP, rel))).digest('hex');
+  }
+  fs.writeFileSync(
+    path.join(OUT, 'index.json'),
+    JSON.stringify(
+      {
+        generated_at: new Date().toISOString(),
+        gui_sha256: guiSha256,
+        viewport: '1280x860 (plus 390x844 and 768x1024)',
+        workflows: manifest,
+      },
+      null,
+      2
+    ) + '\n'
+  );
   console.log(`Generated ${manifest.reduce((n, w) => n + w.steps.length, 0)} ordered workflow demo screenshots across ${manifest.length} sequences.`);
 }
 

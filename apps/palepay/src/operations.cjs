@@ -1,30 +1,33 @@
 'use strict';
-const { fail, parseTime, addDaysIso, nextId, paginate, sortedPair } = require('./domain-utils.cjs');
+const { fail, parseTime, addDaysIso, nextId, paginate, sortedPair, allocateEqual, buildShareNote } = require('./domain-utils.cjs');
 const { trace } = require('./diagnostics.cjs');
-const { FEE_SCHEDULE, transferFeeCents, balances, postEntry } = require('./ledger.cjs');
+const { FEE_SCHEDULE, transferFeeCents, balances, postEntry, assertSafeCents, assertSafeSum } = require('./ledger.cjs');
 const { areFriends, isBlocked, isBlockedEitherWay, computeViewers } = require('./visibility.cjs');
-const { authorizePreview, visibleApprovals } = require('./approvals.cjs');
-const { profileMap, personSummary, personDetail, paymentView, requestView, splitView, previewView } = require('./model.cjs');
+const { authorizePreview, visibleApprovals, invalidateStalePreviews } = require('./approvals.cjs');
+const { profileMap, personSummary, personDetail, paymentView, requestView, splitView, previewView, transferView, allowOpenPreviewsOnce } = require('./model.cjs');
 
-function allocateEqual(totalCents, count) {
-  if (count < 1) fail('invalid_arguments', 'At least one participant is required.');
-  const base = Math.floor(totalCents / count);
-  const rem = totalCents - base * count;
-  if (base === 0 && rem < count) {
-    fail('invalid_amount', 'Total is too small to allocate at least 1 cent per share.');
-  }
-  const out = [];
-  for (let i = 0; i < count; i++) out.push(base + (i < rem ? 1 : 0));
-  return out;
+// Bind every preview ID to the Core epoch in which it was created so an old-epoch
+// preview handle can never collide with a new preview created after env.reset / env.load_seed.
+function nextPreviewId(data, args) {
+  const ep = args?.expected_version && Number.isInteger(args.expected_version.epoch) ? args.expected_version.epoch : 1;
+  return nextId(data, 'preview', 'pv-e' + ep, new Set(data.previews.map((x) => x.preview_id)));
 }
 
-function buildShareNote(baseNote, index, count) {
-  const suffix = ` (share ${index} of ${count})`;
-  if (baseNote.length + suffix.length <= 280) return baseNote + suffix;
-  return baseNote.slice(0, 280 - suffix.length) + suffix;
+function assertPreviewEpoch(pv, args) {
+  const m = String(pv.preview_id).match(/^pv-e(\d+)-/);
+  const curEpoch = args?.expected_version && Number.isInteger(args.expected_version.epoch) ? args.expected_version.epoch : null;
+  if (!m || (curEpoch !== null && Number(m[1]) !== curEpoch)) {
+    fail('not_found', 'Preview does not belong to the current session epoch: ' + pv.preview_id);
+  }
 }
 
 function handleTool(ctx, data, name, args) {
+  const out = handleToolInner(ctx, data, name, args);
+  allowOpenPreviewsOnce(ctx && ctx.run_id);
+  return out;
+}
+
+function handleToolInner(ctx, data, name, args) {
   const now = ctx.virtual_now;
   const owner = data.owner_profile_id;
   const pMap = profileMap(data);
@@ -240,7 +243,7 @@ function handleTool(ctx, data, name, args) {
       return {
         data,
         result: {
-          transfers: items,
+          transfers: items.map(transferView),
           total,
           next_cursor,
         },
@@ -300,7 +303,14 @@ function handleTool(ctx, data, name, args) {
         (f) => (f.pair[0] === owner && f.pair[1] === target.profile_id) || (f.pair[1] === owner && f.pair[0] === target.profile_id)
       );
       if (idx === -1) fail('not_friends', 'Not currently friends with ' + target.profile_id);
-      data.friendships.splice(idx, 1);
+      const [removed] = data.friendships.splice(idx, 1);
+      if (!Array.isArray(data.friendships_history)) data.friendships_history = [];
+      const histEntry = { pair: [...removed.pair], since: removed.since, removed_at: now };
+      if (removed.requested_at !== undefined) histEntry.requested_at = removed.requested_at;
+      if (removed.requested_source_request_id !== undefined) {
+        histEntry.requested_source_request_id = removed.requested_source_request_id;
+      }
+      data.friendships_history.push(histEntry);
       return {
         data,
         result: { profile_id: target.profile_id, removed: true },
@@ -316,11 +326,38 @@ function handleTool(ctx, data, name, args) {
         blocked_profile_id: target.profile_id,
         blocked_at: now,
       });
-      // Remove any existing friendship or pending friend request with this profile.
-      data.friendships = data.friendships.filter(
-        (f) => !((f.pair[0] === owner && f.pair[1] === target.profile_id) || (f.pair[1] === owner && f.pair[0] === target.profile_id))
-      );
-      data.pending_friend_requests = data.pending_friend_requests.filter((r) => r.profile_id !== target.profile_id);
+      // Remove any existing friendship or pending friend request with this profile, preserving history for time cuts.
+      const keptFriendships = [];
+      for (const f of data.friendships) {
+        if ((f.pair[0] === owner && f.pair[1] === target.profile_id) || (f.pair[1] === owner && f.pair[0] === target.profile_id)) {
+          if (!Array.isArray(data.friendships_history)) data.friendships_history = [];
+          const histEntry = { pair: [...f.pair], since: f.since, removed_at: now };
+          if (f.requested_at !== undefined) histEntry.requested_at = f.requested_at;
+          if (f.requested_source_request_id !== undefined) {
+            histEntry.requested_source_request_id = f.requested_source_request_id;
+          }
+          data.friendships_history.push(histEntry);
+        } else {
+          keptFriendships.push(f);
+        }
+      }
+      data.friendships = keptFriendships;
+      const keptPending = [];
+      for (const r of data.pending_friend_requests) {
+        if (r.profile_id === target.profile_id) {
+          if (!Array.isArray(data.pending_friend_requests_history)) data.pending_friend_requests_history = [];
+          data.pending_friend_requests_history.push({
+            profile_id: r.profile_id,
+            sent_at: r.sent_at,
+            removed_at: now,
+            source_request_id: r.source_request_id || null,
+          });
+        } else {
+          keptPending.push(r);
+        }
+      }
+      data.pending_friend_requests = keptPending;
+      invalidateStalePreviews(data, now);
       return {
         data,
         result: { profile_id: target.profile_id, blocked: true, blocked_at: now },
@@ -331,7 +368,14 @@ function handleTool(ctx, data, name, args) {
       const target = requireProfile(args.profile_id);
       const idx = data.blocks.findIndex((b) => b.blocker_profile_id === owner && b.blocked_profile_id === target.profile_id);
       if (idx === -1) fail('not_blocked', 'Profile is not blocked: ' + target.profile_id);
-      data.blocks.splice(idx, 1);
+      const [removed] = data.blocks.splice(idx, 1);
+      if (!Array.isArray(data.blocks_history)) data.blocks_history = [];
+      data.blocks_history.push({
+        blocker_profile_id: removed.blocker_profile_id,
+        blocked_profile_id: removed.blocked_profile_id,
+        blocked_at: removed.blocked_at,
+        unblocked_at: now,
+      });
       return {
         data,
         result: { profile_id: target.profile_id, blocked: false },
@@ -363,7 +407,7 @@ function handleTool(ctx, data, name, args) {
         if (typeof note !== 'string' || note.trim().length < 1) fail('invalid_arguments', 'Note must not be empty.');
         if (note.length > 280) fail('note_too_long', 'Note must be at most 280 characters.');
         pv = {
-          preview_id: nextId(data, 'preview', 'pv', new Set(data.previews.map((x) => x.preview_id))),
+          preview_id: nextPreviewId(data, args),
           kind: 'request_accept',
           status: 'open',
           created_at: now,
@@ -388,12 +432,13 @@ function handleTool(ctx, data, name, args) {
         if (target.profile_id === owner) fail('invalid_target', 'Cannot pay yourself.');
         if (isBlockedEitherWay(data, owner, target.profile_id)) fail('blocked', 'Cannot pay a blocked profile.');
         if (args.amount_cents < 1) fail('invalid_amount', 'Amount must be at least 1 cent.');
+        assertSafeCents(args.amount_cents, 'invalid_amount', 'Payment amount');
         if (args.note.length > 280) fail('note_too_long', 'Note must be at most 280 characters.');
         if (avail < args.amount_cents) {
           fail('insufficient_funds', 'Insufficient funds in ' + funding + '.');
         }
         pv = {
-          preview_id: nextId(data, 'preview', 'pv', new Set(data.previews.map((x) => x.preview_id))),
+          preview_id: nextPreviewId(data, args),
           kind: 'payment',
           status: 'open',
           created_at: now,
@@ -422,8 +467,12 @@ function handleTool(ctx, data, name, args) {
     case 'palepay.payments.send': {
       const pv = data.previews.find((p) => p.preview_id === args.preview_id);
       if (!pv) fail('not_found', 'Preview not found: ' + args.preview_id);
+      assertPreviewEpoch(pv, args);
       if (pv.kind !== 'payment') fail('invalid_preview_kind', 'Preview ' + pv.preview_id + ' is for ' + pv.kind + ', not payment.');
       if (pv.status !== 'open') fail('preview_consumed', 'Preview has already been used: ' + pv.preview_id);
+      if (pv.stale_at) {
+        fail('preview_stale', 'Preview became stale and cannot be revived; create a new preview.');
+      }
 
       // Verify frozen facts still hold.
       const b = balances(data);
@@ -432,8 +481,13 @@ function handleTool(ctx, data, name, args) {
         fail('preview_stale', 'Preview no longer holds (insufficient funds or counterparty blocked); create a new preview.');
       }
 
-      const paymentId = nextId(data, 'payment', 'pm', new Set(data.payments.map((x) => x.payment_id)));
-      const approvalId = authorizePreview(data, pv, now, paymentId);
+      const paymentId = nextId(
+        data,
+        'payment',
+        'pm',
+        new Set([...data.payments.map((x) => x.payment_id), ...data.transfers.map((x) => x.transfer_id)])
+      );
+      const auth = authorizePreview(data, pv, now, paymentId);
 
       pv.status = 'consumed';
       pv.consumed_at = now;
@@ -454,7 +508,8 @@ function handleTool(ctx, data, name, args) {
         split_id: null,
         external_ref: pv.external_ref,
         preview_id: pv.preview_id,
-        approval_id: approvalId,
+        approval_id: auth.approval_id,
+        ...(auth.consumed_approval_ids.length > 0 ? { consumed_approval_ids: auth.consumed_approval_ids } : {}),
         source_request_id: args.request_id,
         source_event_id: null,
       };
@@ -468,6 +523,7 @@ function handleTool(ctx, data, name, args) {
         object_id: pm.payment_id,
         source_request_id: args.request_id,
       });
+      invalidateStalePreviews(data, now);
 
       const after = balances(data);
       return {
@@ -485,6 +541,7 @@ function handleTool(ctx, data, name, args) {
       if (target.profile_id === owner) fail('invalid_target', 'Cannot request money from yourself.');
       if (isBlockedEitherWay(data, owner, target.profile_id)) fail('blocked', 'Cannot request money from a blocked profile.');
       if (args.amount_cents < 1) fail('invalid_amount', 'Amount must be at least 1 cent.');
+      assertSafeCents(args.amount_cents, 'invalid_amount', 'Request amount');
       if (typeof args.note !== 'string' || args.note.trim().length < 1) fail('invalid_arguments', 'Note must not be empty.');
       if (args.note.length > 280) fail('note_too_long', 'Note exceeds 280 characters.');
 
@@ -518,6 +575,13 @@ function handleTool(ctx, data, name, args) {
       if (!rq) fail('not_found', 'Payment request not found: ' + args.payment_request_id);
       if (rq.direction !== 'outgoing') fail('invalid_request', 'Can only remind on outgoing requests.');
       if (rq.status !== 'open') fail('request_not_open', 'Cannot remind on a ' + rq.status + ' request.');
+      if (!Array.isArray(rq.reminder_times)) {
+        const priorCount = Number.isInteger(rq.reminder_count) && rq.reminder_count > 0 ? rq.reminder_count : 0;
+        if (priorCount === 0) rq.reminder_times = [];
+        else if (priorCount === 1) rq.reminder_times = [rq.reminded_at || rq.created_at];
+        else rq.reminder_times = [...Array(priorCount - 1).fill(null), rq.reminded_at || rq.created_at];
+      }
+      rq.reminder_times.push(now);
       rq.reminded_at = now;
       rq.updated_at = now;
       rq.reminder_count += 1;
@@ -563,6 +627,7 @@ function handleTool(ctx, data, name, args) {
         rq.status = 'declined';
         rq.declined_at = now;
         rq.updated_at = now;
+        invalidateStalePreviews(data, now);
         const after = balances(data);
         return {
           data,
@@ -579,10 +644,14 @@ function handleTool(ctx, data, name, args) {
       if (!args.preview_id) fail('invalid_arguments', 'Accepting a request requires preview_id.');
       const pv = data.previews.find((p) => p.preview_id === args.preview_id);
       if (!pv) fail('not_found', 'Preview not found: ' + args.preview_id);
+      assertPreviewEpoch(pv, args);
       if (pv.kind !== 'request_accept' || pv.payment_request_id !== rq.payment_request_id) {
         fail('invalid_preview_kind', 'Preview does not belong to request ' + rq.payment_request_id + '.');
       }
       if (pv.status !== 'open') fail('preview_consumed', 'Preview has already been used: ' + pv.preview_id);
+      if (pv.stale_at) {
+        fail('preview_stale', 'Preview became stale and cannot be revived; create a new preview.');
+      }
 
       const b = balances(data);
       const avail = pv.funding_source === 'balance' ? b.balance_cents : b.bank_balance_cents;
@@ -590,8 +659,13 @@ function handleTool(ctx, data, name, args) {
         fail('preview_stale', 'Preview no longer holds (request closed, insufficient funds, or blocked).');
       }
 
-      const paymentId = nextId(data, 'payment', 'pm', new Set(data.payments.map((x) => x.payment_id)));
-      const approvalId = authorizePreview(data, pv, now, paymentId);
+      const paymentId = nextId(
+        data,
+        'payment',
+        'pm',
+        new Set([...data.payments.map((x) => x.payment_id), ...data.transfers.map((x) => x.transfer_id)])
+      );
+      const auth = authorizePreview(data, pv, now, paymentId);
 
       pv.status = 'consumed';
       pv.consumed_at = now;
@@ -612,7 +686,8 @@ function handleTool(ctx, data, name, args) {
         split_id: null,
         external_ref: pv.external_ref,
         preview_id: pv.preview_id,
-        approval_id: approvalId,
+        approval_id: auth.approval_id,
+        ...(auth.consumed_approval_ids.length > 0 ? { consumed_approval_ids: auth.consumed_approval_ids } : {}),
         source_request_id: args.request_id,
         source_event_id: null,
       };
@@ -631,6 +706,7 @@ function handleTool(ctx, data, name, args) {
         object_id: pm.payment_id,
         source_request_id: args.request_id,
       });
+      invalidateStalePreviews(data, now);
 
       const after = balances(data);
       return {
@@ -645,6 +721,7 @@ function handleTool(ctx, data, name, args) {
     }
 
     case 'palepay.splits.create': {
+      assertSafeCents(args.total_cents, 'invalid_amount', 'Split total');
       if (typeof args.title !== 'string' || args.title.trim().length < 1) {
         fail('invalid_arguments', 'Split title must not be empty.');
       }
@@ -702,9 +779,11 @@ function handleTool(ctx, data, name, args) {
           fail('invalid_arguments', 'Specify self share either via self_share_cents or in shares, not both.');
         }
         selfShareCents = args.self_share_cents || 0;
+        assertSafeCents(selfShareCents, 'invalid_amount', 'Self share', { allowZero: true });
         if (selfShareCents > 0) includeSelf = true;
         const seen = new Set();
         for (const sh of args.shares) {
+          assertSafeCents(sh.amount_cents, 'invalid_amount', 'Share amount');
           if (seen.has(sh.profile_id)) fail('invalid_arguments', 'Duplicate participant in shares: ' + sh.profile_id);
           seen.add(sh.profile_id);
           if (sh.profile_id === owner) {
@@ -717,7 +796,10 @@ function handleTool(ctx, data, name, args) {
           otherShares.push({ profile_id: sh.profile_id, amount_cents: sh.amount_cents });
         }
         if (otherShares.length === 0) fail('invalid_arguments', 'Split must include at least one other person.');
-        const sum = selfShareCents + otherShares.reduce((acc, s) => acc + s.amount_cents, 0);
+        let sum = selfShareCents;
+        for (const s of otherShares) {
+          sum = assertSafeSum(sum, s.amount_cents, 'invalid_amount', 'Split shares sum');
+        }
         if (sum !== args.total_cents) {
           fail('amounts_mismatch', 'Stated shares sum to ' + sum + ' cents, expected ' + args.total_cents + ' cents.');
         }
@@ -791,29 +873,43 @@ function handleTool(ctx, data, name, args) {
     }
 
     case 'palepay.splits.update': {
+      assertSafeCents(args.total_cents, 'invalid_amount', 'Split total');
       const sp = data.splits.find((x) => x.split_id === args.split_id);
       if (!sp) fail('not_found', 'Split not found: ' + args.split_id);
       if (sp.status !== 'open') fail('split_not_open', 'Cannot update a ' + sp.status + ' split.');
 
       const reqMap = new Map(data.requests.map((r) => [r.payment_request_id, r]));
+      const prevSnapshot = {
+        superseded_at: now,
+        updated_at: sp.updated_at,
+        total_cents: sp.total_cents,
+        self_share_cents: sp.self_share_cents,
+        note: sp.note,
+        shares: sp.shares.map((sh) => ({
+          profile_id: sh.profile_id,
+          amount_cents: sh.amount_cents,
+          payment_request_id: sh.payment_request_id,
+          note: reqMap.get(sh.payment_request_id).note,
+        })),
+      };
+      if (Array.isArray(sp.excluded_request_ids) && sp.excluded_request_ids.length > 0) {
+        prevSnapshot.excluded_request_ids = [...sp.excluded_request_ids];
+      }
+      if (Array.isArray(sp.paid_request_ids) && sp.paid_request_ids.length > 0) {
+        prevSnapshot.paid_request_ids = [...sp.paid_request_ids];
+      }
       const paidShares = [];
-      const canceledShares = [];
       const unpaidShares = [];
       for (const sh of sp.shares) {
         const rq = reqMap.get(sh.payment_request_id);
         if (rq.status === 'paid') paidShares.push({ sh, rq });
-        else if (rq.status === 'canceled') canceledShares.push({ sh, rq });
         else if (rq.status === 'open' || rq.status === 'declined') unpaidShares.push({ sh, rq });
       }
       const paidSum = paidShares.reduce((acc, x) => acc + x.sh.amount_cents, 0);
-      const canceledSum = canceledShares.reduce((acc, x) => acc + x.sh.amount_cents, 0);
       if (args.total_cents < paidSum) {
         fail('total_below_paid', 'New total (' + args.total_cents + ') is below already paid amount (' + paidSum + ').');
       }
-      if (args.total_cents < paidSum + canceledSum) {
-        fail('amounts_mismatch', 'New total (' + args.total_cents + ') is below already paid plus canceled share amounts (' + (paidSum + canceledSum) + ').');
-      }
-      const remaining = args.total_cents - paidSum - canceledSum;
+      const remaining = args.total_cents - paidSum;
       const updatedRequests = [];
 
       if (sp.mode === 'equal') {
@@ -857,8 +953,10 @@ function handleTool(ctx, data, name, args) {
           fail('invalid_arguments', 'Cannot set self_share_cents on a split created without include_self.');
         }
         const newSelf = args.self_share_cents !== undefined ? args.self_share_cents : sp.self_share_cents;
+        assertSafeCents(newSelf, 'invalid_amount', 'Self share', { allowZero: true });
         const byProfile = new Map();
         for (const s of args.shares) {
+          assertSafeCents(s.amount_cents, 'invalid_amount', 'Share amount');
           if (byProfile.has(s.profile_id)) fail('invalid_arguments', 'Duplicate participant in shares: ' + s.profile_id);
           byProfile.set(s.profile_id, s.amount_cents);
         }
@@ -870,7 +968,7 @@ function handleTool(ctx, data, name, args) {
           if (!byProfile.has(sh.profile_id)) {
             fail('amounts_mismatch', 'Missing unpaid participant in update: ' + sh.profile_id);
           }
-          unpaidSum += byProfile.get(sh.profile_id);
+          unpaidSum = assertSafeSum(unpaidSum, byProfile.get(sh.profile_id), 'invalid_amount', 'Split shares sum');
         }
         if (unpaidSum !== remaining) {
           fail('amounts_mismatch', 'Updated unpaid shares sum to ' + unpaidSum + ', expected ' + remaining + '.');
@@ -885,7 +983,16 @@ function handleTool(ctx, data, name, args) {
         }
       }
 
+      sp.history = Array.isArray(sp.history) ? [...sp.history, prevSnapshot] : [prevSnapshot];
       sp.total_cents = args.total_cents;
+      const excludedIds = sp.shares
+        .filter((sh) => reqMap.get(sh.payment_request_id).status === 'canceled')
+        .map((sh) => sh.payment_request_id);
+      if (excludedIds.length > 0) sp.excluded_request_ids = excludedIds;
+      else delete sp.excluded_request_ids;
+      const paidIds = paidShares.map((x) => x.sh.payment_request_id);
+      if (paidIds.length > 0) sp.paid_request_ids = paidIds;
+      else delete sp.paid_request_ids;
       if (args.note !== undefined) {
         if (typeof args.note !== 'string' || args.note.trim().length < 1) {
           fail('invalid_arguments', 'Note must not be empty.');
@@ -944,6 +1051,10 @@ function handleTool(ctx, data, name, args) {
       if (pm.from_profile_id !== owner && pm.to_profile_id !== owner) {
         fail('not_party', 'Only a party to the payment can change its audience.');
       }
+      if (pm.audience !== args.audience) {
+        if (!Array.isArray(pm.visibility_history)) pm.visibility_history = [];
+        pm.visibility_history.push({ superseded_at: now, audience: pm.audience });
+      }
       pm.audience = args.audience;
       return {
         data,
@@ -955,6 +1066,16 @@ function handleTool(ctx, data, name, args) {
       if (args.default_audience === undefined && args.email_notices === undefined) {
         fail('invalid_arguments', 'Specify default_audience and/or email_notices.');
       }
+      const nextAud = args.default_audience !== undefined ? args.default_audience : data.settings.default_audience;
+      const nextEmail = args.email_notices !== undefined ? args.email_notices : data.settings.email_notices;
+      if (nextAud !== data.settings.default_audience || nextEmail !== data.settings.email_notices) {
+        if (!Array.isArray(data.settings_history)) data.settings_history = [];
+        data.settings_history.push({
+          superseded_at: now,
+          default_audience: data.settings.default_audience,
+          email_notices: data.settings.email_notices,
+        });
+      }
       if (args.default_audience !== undefined) data.settings.default_audience = args.default_audience;
       if (args.email_notices !== undefined) data.settings.email_notices = args.email_notices;
       return {
@@ -965,14 +1086,16 @@ function handleTool(ctx, data, name, args) {
 
     case 'palepay.transfers.preview': {
       if (args.amount_cents < 1) fail('invalid_amount', 'Transfer amount must be positive.');
+      assertSafeCents(args.amount_cents, 'invalid_amount', 'Transfer amount');
       const fee_cents = transferFeeCents(args.amount_cents, args.speed);
       const net_cents = args.amount_cents - fee_cents;
       const b = balances(data);
       if (b.balance_cents < args.amount_cents) {
         fail('insufficient_funds', 'Insufficient PalePay balance for transfer.');
       }
+      assertSafeSum(b.bank_balance_cents, net_cents, 'invalid_amount', 'Bank balance');
       const pv = {
-        preview_id: nextId(data, 'preview', 'pv', new Set(data.previews.map((x) => x.preview_id))),
+        preview_id: nextPreviewId(data, args),
         kind: 'transfer',
         status: 'open',
         created_at: now,
@@ -999,16 +1122,25 @@ function handleTool(ctx, data, name, args) {
     case 'palepay.transfers.create': {
       const pv = data.previews.find((p) => p.preview_id === args.preview_id);
       if (!pv) fail('not_found', 'Preview not found: ' + args.preview_id);
+      assertPreviewEpoch(pv, args);
       if (pv.kind !== 'transfer') fail('invalid_preview_kind', 'Preview ' + pv.preview_id + ' is not a transfer preview.');
       if (pv.status !== 'open') fail('preview_consumed', 'Preview has already been used: ' + pv.preview_id);
+      if (pv.stale_at) {
+        fail('preview_stale', 'Preview became stale and cannot be revived; create a new preview.');
+      }
 
       const b = balances(data);
       if (b.balance_cents < pv.amount_cents) {
         fail('preview_stale', 'Preview no longer holds (insufficient PalePay balance).');
       }
 
-      const transferId = nextId(data, 'transfer', 'tr', new Set(data.transfers.map((x) => x.transfer_id)));
-      const approvalId = authorizePreview(data, pv, now, transferId);
+      const transferId = nextId(
+        data,
+        'transfer',
+        'tr',
+        new Set([...data.transfers.map((x) => x.transfer_id), ...data.payments.map((x) => x.payment_id)])
+      );
+      const auth = authorizePreview(data, pv, now, transferId);
 
       pv.status = 'consumed';
       pv.consumed_at = now;
@@ -1030,7 +1162,8 @@ function handleTool(ctx, data, name, args) {
           canceled_at: null,
           failure_reason: null,
           preview_id: pv.preview_id,
-          approval_id: approvalId,
+          approval_id: auth.approval_id,
+          ...(auth.consumed_approval_ids.length > 0 ? { consumed_approval_ids: auth.consumed_approval_ids } : {}),
           source_request_id: args.request_id,
           source_event_id: null,
         };
@@ -1078,7 +1211,8 @@ function handleTool(ctx, data, name, args) {
           canceled_at: null,
           failure_reason: null,
           preview_id: pv.preview_id,
-          approval_id: approvalId,
+          approval_id: auth.approval_id,
+          ...(auth.consumed_approval_ids.length > 0 ? { consumed_approval_ids: auth.consumed_approval_ids } : {}),
           source_request_id: args.request_id,
           source_event_id: null,
         };
@@ -1094,11 +1228,12 @@ function handleTool(ctx, data, name, args) {
         });
       }
 
+      invalidateStalePreviews(data, now);
       const after = balances(data);
       return {
         data,
         result: {
-          transfer: tr,
+          transfer: transferView(tr),
           balance_cents: after.balance_cents,
           bank_balance_cents: after.bank_balance_cents,
         },
@@ -1122,11 +1257,12 @@ function handleTool(ctx, data, name, args) {
         object_id: tr.transfer_id,
         source_request_id: args.request_id,
       });
+      invalidateStalePreviews(data, now);
       const after = balances(data);
       return {
         data,
         result: {
-          transfer: tr,
+          transfer: transferView(tr),
           balance_cents: after.balance_cents,
           bank_balance_cents: after.bank_balance_cents,
         },

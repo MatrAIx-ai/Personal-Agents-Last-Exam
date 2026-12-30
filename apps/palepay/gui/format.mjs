@@ -10,13 +10,13 @@ export function formatUsd(cents, { signed = false } = {}) {
   return `${prefix}${dollars}.${rem}`;
 }
 
-export function parseDollarsToCents(raw) {
+export function parseDollarsToCents(raw, { allowZero = false } = {}) {
   const amount = String(raw ?? '').trim().replace(/^\$\s*/, '');
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(amount)) return null;
   const cleaned = amount.replace(/,/g, '');
   const [dPart, cPart = ''] = cleaned.split('.');
   const cents = Number(dPart) * 100 + Number(cPart.padEnd(2, '0'));
-  if (!Number.isSafeInteger(cents) || cents < 1) return null;
+  if (!Number.isSafeInteger(cents) || cents < (allowZero ? 0 : 1)) return null;
   return cents;
 }
 
@@ -49,6 +49,7 @@ export function formatDateTime(iso, tz = 'America/Los_Angeles') {
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    timeZoneName: 'short',
   }).format(d);
 }
 
@@ -185,7 +186,8 @@ export function humanError(res) {
     return formatApprovalMismatch(res.message);
   }
   const map = {
-    epoch_reset: 'Account was reset — previous previews are no longer valid. Create a new preview to continue.',
+    epoch_reset: 'Account was reset — previous previews and selected recipients or participants were cleared. Reselect and create a new preview to continue.',
+    refresh_incomplete: 'Account state refresh is still pending. Wait a moment and try again.',
     stale_version: 'State changed elsewhere — refreshed to the latest version. Please try again.',
     preview_consumed: 'This preview was already used. Create a new preview to send another transaction.',
     preview_stale: 'This preview no longer holds (funds changed, request closed, or person blocked). Start a new preview.',

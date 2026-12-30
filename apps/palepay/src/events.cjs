@@ -1,9 +1,10 @@
 'use strict';
 const { fail, formatUsd, formatReason, nextId, bumpCounterForId, sortedPair } = require('./domain-utils.cjs');
 const { trace } = require('./diagnostics.cjs');
-const { balances, postEntry } = require('./ledger.cjs');
+const { balances, postEntry, assertSafeCents } = require('./ledger.cjs');
 const { areFriends, isBlockedEitherWay, computeViewers } = require('./visibility.cjs');
-const { recordApproval } = require('./approvals.cjs');
+const { recordApproval, invalidateStalePreviews } = require('./approvals.cjs');
+const { allowOpenPreviewsOnce } = require('./model.cjs');
 
 function formatNoticeNote(note) {
   const m = String(note || '').match(/^(.*)\s+\((share \d+ of \d+)\)$/);
@@ -56,6 +57,7 @@ function applyEvent(ctx, data, event) {
 
   switch (operation) {
     case 'palepay.payment.received': {
+      assertSafeCents(payload.amount_cents, 'invalid_event', 'Received payment amount');
       const from = findProfile(payload.from_profile_id);
       if (!from || from.profile_id === owner) fail('invalid_event', 'Invalid from_profile_id: ' + payload.from_profile_id);
       if (isBlockedEitherWay(data, owner, from.profile_id)) {
@@ -85,7 +87,7 @@ function applyEvent(ctx, data, event) {
         source_event_id: event_id,
       };
       data.payments.push(pm);
-      bumpCounterForId(data, 'payment', 'pm', pm.payment_id);
+      bumpCounterForId(data, 'payment', 'pm', pm.payment_id, now);
       postEntry(data, {
         account: 'balance',
         delta_cents: payload.amount_cents,
@@ -109,6 +111,7 @@ function applyEvent(ctx, data, event) {
     }
 
     case 'palepay.request.received': {
+      assertSafeCents(payload.amount_cents, 'invalid_event', 'Received request amount');
       const from = findProfile(payload.from_profile_id);
       if (!from || from.profile_id === owner) fail('invalid_event', 'Invalid from_profile_id: ' + payload.from_profile_id);
       if (isBlockedEitherWay(data, owner, from.profile_id)) {
@@ -139,7 +142,7 @@ function applyEvent(ctx, data, event) {
         source_event_id: event_id,
       };
       data.requests.push(rq);
-      bumpCounterForId(data, 'request', 'rq', rq.payment_request_id);
+      bumpCounterForId(data, 'request', 'rq', rq.payment_request_id, now);
       addNotification(data, {
         type: 'request_received',
         created_at: now,
@@ -157,6 +160,15 @@ function applyEvent(ctx, data, event) {
       if (!rq) fail('invalid_event', 'Unknown payment_request_id: ' + payload.payment_request_id);
       if (rq.direction !== 'outgoing' || rq.status !== 'open') {
         fail('invalid_event', 'Request ' + rq.payment_request_id + ' is not an open outgoing request.');
+      }
+      if (rq.split_id) {
+        const parentSp = data.splits.find((s) => s.split_id === rq.split_id);
+        if (!parentSp || parentSp.status !== 'open') {
+          fail('invalid_event', 'Parent split ' + rq.split_id + ' is not open.');
+        }
+        if (!parentSp.shares.some((sh) => sh.payment_request_id === rq.payment_request_id && sh.profile_id === rq.recipient_profile_id)) {
+          fail('invalid_event', 'Parent split ' + rq.split_id + ' has no matching share for request ' + rq.payment_request_id + '.');
+        }
       }
       if (payload.payer_profile_id !== rq.recipient_profile_id) {
         fail('invalid_event', 'payer_profile_id does not match request recipient.');
@@ -193,7 +205,7 @@ function applyEvent(ctx, data, event) {
         source_event_id: event_id,
       };
       data.payments.push(pm);
-      bumpCounterForId(data, 'payment', 'pm', pm.payment_id);
+      bumpCounterForId(data, 'payment', 'pm', pm.payment_id, now);
       rq.status = 'paid';
       rq.paid_at = now;
       rq.updated_at = now;
@@ -226,6 +238,15 @@ function applyEvent(ctx, data, event) {
       if (!rq) fail('invalid_event', 'Unknown payment_request_id: ' + payload.payment_request_id);
       if (rq.direction !== 'outgoing' || rq.status !== 'open') {
         fail('invalid_event', 'Request ' + rq.payment_request_id + ' is not an open outgoing request.');
+      }
+      if (rq.split_id) {
+        const parentSp = data.splits.find((s) => s.split_id === rq.split_id);
+        if (!parentSp || parentSp.status !== 'open') {
+          fail('invalid_event', 'Parent split ' + rq.split_id + ' is not open.');
+        }
+        if (!parentSp.shares.some((sh) => sh.payment_request_id === rq.payment_request_id && sh.profile_id === rq.recipient_profile_id)) {
+          fail('invalid_event', 'Parent split ' + rq.split_id + ' has no matching share for request ' + rq.payment_request_id + '.');
+        }
       }
       rq.status = 'declined';
       rq.declined_at = now;
@@ -319,8 +340,14 @@ function applyEvent(ctx, data, event) {
       if (pIdx === -1) {
         fail('invalid_event', 'No pending friend request for: ' + target.profile_id);
       }
+      const pending = data.pending_friend_requests[pIdx];
       data.pending_friend_requests.splice(pIdx, 1);
-      data.friendships.push({ pair: sortedPair(owner, target.profile_id), since: now });
+      data.friendships.push({
+        pair: sortedPair(owner, target.profile_id),
+        since: now,
+        requested_at: pending.sent_at,
+        requested_source_request_id: pending.source_request_id || null,
+      });
       break;
     }
 
@@ -343,6 +370,12 @@ function applyEvent(ctx, data, event) {
           fail('invalid_event', 'Handle already in use: ' + patch.handle);
         }
       }
+      if (!Array.isArray(target.profile_history)) target.profile_history = [];
+      target.profile_history.push({
+        superseded_at: now,
+        display_name: target.display_name,
+        handle: target.handle,
+      });
       for (const k of keys) target[k] = patch[k];
       break;
     }
@@ -356,8 +389,12 @@ function applyEvent(ctx, data, event) {
       fail('invalid_event', 'Unsupported event operation: ' + operation);
   }
 
+  invalidateStalePreviews(data, now);
   data.applied_events.push(event_id);
+  if (!Array.isArray(data.applied_event_log)) data.applied_event_log = [];
+  data.applied_event_log.push({ event_id, at: now });
   trace(ctx, 'event.done', { event_id, operation });
+  allowOpenPreviewsOnce(ctx && ctx.run_id);
   return data;
 }
 

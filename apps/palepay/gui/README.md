@@ -4,10 +4,27 @@ An interactive, standalone HTML/CSS/JS web interface for PalePay modeled on `ven
 
 ## Start locally
 
-From the repository root:
+From the repository root, prepare a temporary registry using `runtime/prepare.cjs` and launch the public Web Host:
 
 ```sh
-node runtime/web/server.cjs --app palepay --registry /tmp/palepay-reg.json --run palepay-web
+node -e '
+const { prepare } = require("./runtime/prepare.cjs");
+const { start } = require("./runtime/web/server.cjs");
+const prepared = prepare("apps/palepay");
+start({
+  app: "palepay",
+  registry: prepared.registry,
+  run: "palepay-web",
+  stateDir: "/tmp/palepay-state",
+  profile: "scenario",
+  port: 0,
+}).then((host) => {
+  console.log("PalePay GUI ready:", host.accessUrl);
+  const shutdown = () => host.close().finally(() => { prepared.cleanup(); process.exit(0); });
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+});
+'
 ```
 
 Or run the bundled host/browser tests directly from `apps/palepay`:

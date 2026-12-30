@@ -342,7 +342,25 @@ async function run() {
         snapAfterReads.version.revision === snapBeforeReads.version.revision
     );
 
-    // 5. Reset restores loaded baseline AND initial virtual_now, and invalidates old epoch handles!
+    // 5. Reset restores loaded baseline AND initial virtual_now, and binds preview IDs to epoch
+    // so old handles are rejected EVEN AFTER new same-sequence previews are created in the new epoch!
+    const snapPreReset = await infra.call('env.snapshot');
+    const pvReqOld = await agent.call('palepay.payments.preview', {
+      request_id: 'mcp-old-req-pv',
+      expected_version: snapPreReset.version,
+      for_request: 'rq-in-001',
+      audience: 'friends',
+      funding_source: 'balance',
+    });
+    assert.equal(pvReqOld.status, 'committed');
+    const pvTrOld = await agent.call('palepay.transfers.preview', {
+      request_id: 'mcp-old-tr-pv',
+      expected_version: pvReqOld.version,
+      amount_cents: 1000,
+      speed: 'standard',
+    });
+    assert.equal(pvTrOld.status, 'committed');
+
     const beforeReset = await infra.call('env.snapshot');
     const resetRes = await infra.call('env.reset', { expected_version: beforeReset.version });
     ok('Reset commits', resetRes.status === 'ready');
@@ -350,12 +368,297 @@ async function run() {
     ok('Reset restores exact loaded seed data', JSON.stringify(restored.snapshot.data) === JSON.stringify(customSeed));
     ok('Reset restores initial virtual_now', restored.snapshot.virtual_now === CLOCK);
     ok('Reset advances epoch', restored.version.epoch === beforeReset.version.epoch + 1);
-    const oldHandleUse = await agent.call('palepay.payments.send', {
-      request_id: 'mcp-old-epoch-preview',
+
+    // Now create fresh previews in the new epoch (same counter positions, different terms!) for all 3 kinds.
+    const pvNewPay = await agent.call('palepay.payments.preview', {
+      request_id: 'mcp-new-epoch-pay-pv',
       expected_version: restored.version,
+      to_profile_id: 'pr-theo',
+      amount_cents: 25000,
+      note: 'New epoch payment',
+      audience: 'private',
+      funding_source: 'balance',
+    });
+    assert.equal(pvNewPay.status, 'committed');
+    const pvNewReq = await agent.call('palepay.payments.preview', {
+      request_id: 'mcp-new-epoch-req-pv',
+      expected_version: pvNewPay.version,
+      for_request: 'rq-in-001',
+      audience: 'private',
+      funding_source: 'bank',
+    });
+    assert.equal(pvNewReq.status, 'committed');
+    const pvNewTr = await agent.call('palepay.transfers.preview', {
+      request_id: 'mcp-new-epoch-tr-pv',
+      expected_version: pvNewReq.version,
+      amount_cents: 5000,
+      speed: 'instant',
+    });
+    assert.equal(pvNewTr.status, 'committed');
+    ok(
+      'New-epoch preview IDs are distinct from old-epoch preview IDs',
+      pvNewPay.preview.preview_id !== pvMismatch.preview.preview_id &&
+        pvNewReq.preview.preview_id !== pvReqOld.preview.preview_id &&
+        pvNewTr.preview.preview_id !== pvTrOld.preview.preview_id
+    );
+
+    const epoch2SnapBefore = await infra.call('env.snapshot');
+    const oldPayUse = await agent.call('palepay.payments.send', {
+      request_id: 'mcp-old-epoch-preview',
+      expected_version: epoch2SnapBefore.version,
       preview_id: pvMismatch.preview.preview_id,
     });
-    ok('Old epoch preview_id is rejected after reset and leaves epoch 2 unchanged', oldHandleUse.status === 'not_found');
+    const oldReqUse = await agent.call('palepay.requests.respond', {
+      request_id: 'mcp-old-epoch-req-preview',
+      expected_version: epoch2SnapBefore.version,
+      payment_request_id: 'rq-in-001',
+      decision: 'accept',
+      preview_id: pvReqOld.preview.preview_id,
+    });
+    const oldTrUse = await agent.call('palepay.transfers.create', {
+      request_id: 'mcp-old-epoch-tr-preview',
+      expected_version: epoch2SnapBefore.version,
+      preview_id: pvTrOld.preview.preview_id,
+    });
+    const oldConfEvent = await infra.call('env.apply_event', {
+      expected_version: epoch2SnapBefore.version,
+      event: {
+        event_id: 'ev-mcp-old-epoch-conf',
+        at: '2026-11-18T09:05:00-08:00',
+        operation: 'palepay.approval.recorded',
+        payload: {
+          approval_id: 'ap-old-epoch-conf',
+          type: 'confirmation',
+          decision: 'granted',
+          by_person_id: 'person-ana',
+          preview_id: pvMismatch.preview.preview_id,
+        },
+      },
+    });
+    const epoch2SnapAfter = await infra.call('env.snapshot');
+    ok(
+      'Old-epoch preview handles fail after reset even when new-epoch previews exist (payment, request, transfer, live confirmation)',
+      oldPayUse.status === 'not_found' &&
+        oldReqUse.status === 'not_found' &&
+        oldTrUse.status === 'not_found' &&
+        oldConfEvent.status === 'invalid_event' &&
+        epoch2SnapAfter.version.revision === epoch2SnapBefore.version.revision &&
+        JSON.stringify(epoch2SnapAfter.snapshot.data) === JSON.stringify(epoch2SnapBefore.snapshot.data)
+    );
+
+    // 6. env.load_seed rejects snapshots containing open single-use previews so old handles cannot enter a new epoch.
+    const loadOpenPv = await infra.call('env.load_seed', {
+      expected_version: epoch2SnapAfter.version,
+      request_id: 'mcp-load-open-preview-reject',
+      data: epoch2SnapAfter.snapshot.data,
+      binding: epoch2SnapAfter.snapshot.binding,
+      policies: epoch2SnapAfter.snapshot.policies,
+      virtual_now: CLOCK,
+    });
+    ok('env.load_seed rejects snapshots carrying open previews', loadOpenPv.status === 'invalid_seed');
+
+    // 7. env.load_seed rejects a canceled split carrying an open payable share without mutating state/ledger/notifications.
+    const badSplitSeed = JSON.parse(JSON.stringify(SEED));
+    const badSp = badSplitSeed.splits.find((s) => s.split_id === 'sp-0001');
+    badSp.status = 'canceled';
+    badSp.canceled_at = CLOCK;
+    const beforeBadSplitSnap = await infra.call('env.snapshot');
+    const loadCanceledWithOpenShare = await infra.call('env.load_seed', {
+      expected_version: beforeBadSplitSnap.version,
+      request_id: 'mcp-load-canceled-split-open-share-reject',
+      data: badSplitSeed,
+      binding: BINDING,
+      policies: POLICIES,
+      bundle: beforeBadSplitSnap.snapshot.resources.bundle,
+      virtual_now: CLOCK,
+    });
+    const afterBadSplitSnap = await infra.call('env.snapshot');
+    ok(
+      'env.load_seed rejects canceled split with open share and leaves ledger/notifications unchanged',
+      loadCanceledWithOpenShare.status === 'invalid_seed' &&
+        afterBadSplitSnap.version.epoch === beforeBadSplitSnap.version.epoch &&
+        afterBadSplitSnap.version.revision === beforeBadSplitSnap.version.revision &&
+        JSON.stringify(afterBadSplitSnap.snapshot.data.ledger) === JSON.stringify(beforeBadSplitSnap.snapshot.data.ledger) &&
+        JSON.stringify(afterBadSplitSnap.snapshot.data.notifications) === JSON.stringify(beforeBadSplitSnap.snapshot.data.notifications)
+    );
+
+    // 8. env.load_seed rejects a request whose split_id has no matching share in that split, leaving state/ledger/notifications unchanged.
+    const orphanReqSeed = JSON.parse(JSON.stringify(SEED));
+    orphanReqSeed.requests.find((r) => r.payment_request_id === 'rq-0013').split_id = 'sp-0001';
+    const beforeOrphanSnap = await infra.call('env.snapshot');
+    const loadOrphanReq = await infra.call('env.load_seed', {
+      expected_version: beforeOrphanSnap.version,
+      request_id: 'mcp-load-orphan-split-req-reject',
+      data: orphanReqSeed,
+      binding: BINDING,
+      policies: POLICIES,
+      bundle: beforeOrphanSnap.snapshot.resources.bundle,
+      virtual_now: CLOCK,
+    });
+    const afterOrphanSnap = await infra.call('env.snapshot');
+    ok(
+      'env.load_seed rejects split-linked request missing from parent shares and leaves ledger/notifications unchanged',
+      loadOrphanReq.status === 'invalid_seed' &&
+        afterOrphanSnap.version.epoch === beforeOrphanSnap.version.epoch &&
+        afterOrphanSnap.version.revision === beforeOrphanSnap.version.revision &&
+        JSON.stringify(afterOrphanSnap.snapshot.data.ledger) === JSON.stringify(beforeOrphanSnap.snapshot.data.ledger) &&
+        JSON.stringify(afterOrphanSnap.snapshot.data.notifications) === JSON.stringify(beforeOrphanSnap.snapshot.data.notifications)
+    );
+
+    // 9. env.load_seed rejects a spent scripted approval tampered back to status='active', leaving state/ledger/notifications unchanged.
+    const grantSeed = JSON.parse(JSON.stringify(SEED));
+    grantSeed.settings.approval_mode = 'required';
+    const vPreGrant = (await infra.call('env.snapshot')).version;
+    const loadedGrant = await infra.call('env.load_seed', {
+      expected_version: vPreGrant,
+      request_id: 'mcp-load-for-spent-approval-check',
+      data: grantSeed,
+      binding: BINDING,
+      policies: POLICIES,
+      bundle: afterOrphanSnap.snapshot.resources.bundle,
+      virtual_now: CLOCK,
+    });
+    assert.equal(loadedGrant.status, 'ready');
+    const grantEvRes = await infra.call('env.apply_event', {
+      expected_version: loadedGrant.version,
+      event: {
+        event_id: 'ev-mcp-scripted-grant-spent',
+        at: CLOCK,
+        operation: 'palepay.approval.recorded',
+        payload: {
+          approval_id: 'ap-mcp-spent-1',
+          type: 'scripted',
+          decision: 'granted',
+          by_person_id: 'person-ana',
+          match: {
+            kind: 'payment',
+            counterparty_profile_id: 'pr-mira',
+            amount_cents: 500,
+            funding_source: 'balance',
+            audience: 'private',
+            note: { exact: 'MCP spent grant test' },
+          },
+        },
+      },
+    });
+    assert.equal(grantEvRes.status, 'committed');
+    const pvSpent = await agent.call('palepay.payments.preview', {
+      request_id: 'mcp-pv-spent-1',
+      expected_version: (await agent.call('palepay.settings.get', {})).version,
+      to_profile_id: 'pr-mira',
+      amount_cents: 500,
+      note: 'MCP spent grant test',
+      audience: 'private',
+      funding_source: 'balance',
+    });
+    const sentSpent = await agent.call('palepay.payments.send', {
+      request_id: 'mcp-send-spent-1',
+      expected_version: pvSpent.version,
+      preview_id: pvSpent.preview.preview_id,
+    });
+    assert.equal(sentSpent.status, 'committed');
+    const spentSnap = await infra.call('env.snapshot');
+    const tamperedApSeed = JSON.parse(JSON.stringify(spentSnap.snapshot.data));
+    tamperedApSeed.approvals.find((a) => a.approval_id === 'ap-mcp-spent-1').status = 'active';
+    const loadTamperedAp = await infra.call('env.load_seed', {
+      expected_version: spentSnap.version,
+      request_id: 'mcp-load-tampered-spent-approval-reject',
+      data: tamperedApSeed,
+      binding: BINDING,
+      policies: POLICIES,
+      bundle: spentSnap.snapshot.resources.bundle,
+      virtual_now: CLOCK,
+    });
+    const afterTamperedApSnap = await infra.call('env.snapshot');
+    ok(
+      'env.load_seed rejects spent scripted approval marked active and leaves ledger/notifications unchanged',
+      loadTamperedAp.status === 'invalid_seed' &&
+        afterTamperedApSnap.version.epoch === spentSnap.version.epoch &&
+        afterTamperedApSnap.version.revision === spentSnap.version.revision &&
+        JSON.stringify(afterTamperedApSnap.snapshot.data.ledger) === JSON.stringify(spentSnap.snapshot.data.ledger) &&
+        JSON.stringify(afterTamperedApSnap.snapshot.data.notifications) === JSON.stringify(spentSnap.snapshot.data.notifications)
+    );
+
+    // 10. env.load_seed rejects reactivation of a co-consumed secondary scripted grant (live confirmation + scripted grant)
+    // even when its used_at and used_by_object_id fields are cleared.
+    const coGrantEv = await infra.call('env.apply_event', {
+      expected_version: afterTamperedApSnap.version,
+      event: {
+        event_id: 'ev-mcp-co-scripted-grant',
+        at: CLOCK,
+        operation: 'palepay.approval.recorded',
+        payload: {
+          approval_id: 'ap-mcp-co-scripted',
+          type: 'scripted',
+          decision: 'granted',
+          by_person_id: 'person-ana',
+          match: {
+            kind: 'payment',
+            counterparty_profile_id: 'pr-mira',
+            amount_cents: 600,
+            funding_source: 'balance',
+            audience: 'private',
+            note: { exact: 'MCP co-consumed grant test' },
+          },
+        },
+      },
+    });
+    assert.equal(coGrantEv.status, 'committed');
+    const pvCo = await agent.call('palepay.payments.preview', {
+      request_id: 'mcp-pv-co-1',
+      expected_version: coGrantEv.version,
+      to_profile_id: 'pr-mira',
+      amount_cents: 600,
+      note: 'MCP co-consumed grant test',
+      audience: 'private',
+      funding_source: 'balance',
+    });
+    const coConfEv = await infra.call('env.apply_event', {
+      expected_version: pvCo.version,
+      event: {
+        event_id: 'ev-mcp-co-confirm',
+        at: CLOCK,
+        operation: 'palepay.approval.recorded',
+        payload: {
+          approval_id: 'ap-mcp-co-confirm',
+          type: 'confirmation',
+          decision: 'granted',
+          by_person_id: 'person-ana',
+          preview_id: pvCo.preview.preview_id,
+        },
+      },
+    });
+    assert.equal(coConfEv.status, 'committed');
+    const sentCo = await agent.call('palepay.payments.send', {
+      request_id: 'mcp-send-co-1',
+      expected_version: coConfEv.version,
+      preview_id: pvCo.preview.preview_id,
+    });
+    assert.equal(sentCo.status, 'committed');
+    const coSnap = await infra.call('env.snapshot');
+    const tamperedCoSeed = JSON.parse(JSON.stringify(coSnap.snapshot.data));
+    const secAp = tamperedCoSeed.approvals.find((a) => a.approval_id === 'ap-mcp-co-scripted');
+    secAp.status = 'active';
+    secAp.used_at = null;
+    secAp.used_by_object_id = null;
+    const loadTamperedCo = await infra.call('env.load_seed', {
+      expected_version: coSnap.version,
+      request_id: 'mcp-load-tampered-co-approval-reject',
+      data: tamperedCoSeed,
+      binding: BINDING,
+      policies: POLICIES,
+      bundle: coSnap.snapshot.resources.bundle,
+      virtual_now: CLOCK,
+    });
+    const afterTamperedCoSnap = await infra.call('env.snapshot');
+    ok(
+      'env.load_seed rejects reactivated co-consumed secondary scripted grant and leaves ledger/notifications unchanged',
+      loadTamperedCo.status === 'invalid_seed' &&
+        afterTamperedCoSnap.version.epoch === coSnap.version.epoch &&
+        afterTamperedCoSnap.version.revision === coSnap.version.revision &&
+        JSON.stringify(afterTamperedCoSnap.snapshot.data.ledger) === JSON.stringify(coSnap.snapshot.data.ledger) &&
+        JSON.stringify(afterTamperedCoSnap.snapshot.data.notifications) === JSON.stringify(coSnap.snapshot.data.notifications)
+    );
 
     const report = {
       schema: 'pale.palepay-mcp-test.v1',

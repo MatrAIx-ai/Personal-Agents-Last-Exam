@@ -33,10 +33,10 @@ We captured the public signed-out Venmo brand profile URL `https://venmo.com/u/v
 - **Why omitted from `gui-layout-compare` scoring:** Under `docs/gui-standard.md` §3, `gui-layout-compare` cannot score a reference page that lacks a content column, card grid, or list, and keeping an unscored pair makes the run `incomplete`. We omit `/people/<id>` from measured scoring lists while keeping the raw Venmo capture locally (verified by SHA-256 above) and committing PalePay's own `/people/pr-owen-1` screenshot [`shots-app/profile-5d45a009.jpg`](shots-app/profile-5d45a009.jpg).
 - **Qualitative visual comparison:** PalePay reproduces the centered circular avatar, bold display name, `@handle`, rounded primary blue pill CTA, and secondary outline action buttons while adding the in-scope join date, mutual-friend chips, and shared transaction history (and omitting Venmo's sign-in wall, which is out of scope).
 
-## Proposed Alternative for Reviewer Confirmation
+## Agreed Alternative (Implementation Awaiting Final Acceptance)
 
-As noted in the approved proposal's Open Questions (`proposals/environment/palepay-person-to-person-payments.md`), because all Venmo financial pages sit behind a sign-in wall, we propose the following alternative for reviewer sign-off during implementation review:
+As agreed by the reviewer on the approved proposal's Open Questions (`proposals/environment/palepay-person-to-person-payments.md`), because all Venmo financial pages sit behind a sign-in wall, PalePay uses this agreed N/A + manual comparison alternative (with final implementation acceptance pending):
 
 1. Manual qualitative review of PalePay's 8 pages against the verified Venmo Help Center documentation and PalePay's [`shots-app/profile-5d45a009.jpg`](shots-app/profile-5d45a009.jpg);
-2. 22 ordered start → action → result browser screenshots across 8 workflow sequences in [`../demos/`](../demos/index.json);
+2. 26 ordered start → action → result browser screenshots across 9 workflow sequences (`wf1`–`wf8` plus `wf9-stale-version`) in [`../demos/`](../demos/index.json);
 3. Automated real-browser Playwright suites (`tests/gui-browser.cjs` and `tests/gui-design.cjs`) verifying all 6 workflows, single-use previews, lost-response idempotent retry, `approval_required` / `approval_mismatch` refusal with zero money moved, live MCP/event refresh, reload/back/forward/direct routes, not-found routes, full 2025–2026 evaluation dataset rendering, and 390 / 768 / 1280 px responsive accessibility rules.

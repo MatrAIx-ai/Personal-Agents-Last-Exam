@@ -1,5 +1,11 @@
 {
-  "generated_at": "2026-12-30T22:22:27.303Z",
+  "generated_at": "2026-12-31T18:18:10.181Z",
+  "gui_sha256": {
+    "gui/app.js": "67391bac0f854f4388f32e748bfd60360070883120955ca154bac060e2b44517",
+    "gui/format.mjs": "01c314383965219afb93b72d3d2a63b647cc4b1eea33d91e0f6ea64f964dca44",
+    "gui/style.css": "6f40f910b9d4ecfb0ff217ec20be2ee93c9f7bdcb6a59b776c1ce3ec68c4a459",
+    "gui/index.html": "1f7ddab408c2b2379dc7ae9d1041bcd01f21954b384f1e386e1526f7c1cce81a"
+  },
   "viewport": "1280x860 (plus 390x844 and 768x1024)",
   "workflows": [
     {
@@ -59,6 +65,11 @@
           "file": "wf3-requests/03-stale-preview.png",
           "caption": "Priya request paid; Owen Park preview turns stale (preview_stale) after sender cancels, with zero funds moved.",
           "mcp": "MCP statuses: rq-in-001=paid, rq-in-002=canceled"
+        },
+        {
+          "file": "wf3-requests/04-declined-and-canceled.png",
+          "caption": "Incoming request declined and outgoing request canceled with visible confirmation banner.",
+          "mcp": "MCP statuses: rq-in-demo-decline=declined, rq-0013=canceled"
         }
       ]
     },
@@ -149,6 +160,26 @@
           "file": "wf8-responsive/02-tablet-768.png",
           "caption": "Tablet viewport (768x1024): clean 2-column rail + main layout, zero horizontal overflow.",
           "mcp": ""
+        }
+      ]
+    },
+    {
+      "workflow": "wf9-stale-version",
+      "steps": [
+        {
+          "file": "wf9-stale-version/01-draft-before-external-edit.png",
+          "caption": "User edits Tahoe ski cabin split total to $1,750.00 while another session concurrently updates the split via MCP.",
+          "mcp": ""
+        },
+        {
+          "file": "wf9-stale-version/02-stale-version-conflict.png",
+          "caption": "Save hits stale_version, refuses silent overwrite, preserves the $1,750.00 draft, and prompts \"Confirm overwrite\" naming the external $1,800.00 edit.",
+          "mcp": "Wire status=stale_version; MCP unchanged during conflict: total=180000, paid=39000"
+        },
+        {
+          "file": "wf9-stale-version/03-recovered-after-confirm.png",
+          "caption": "After confirming overwrite at the refreshed version, the split commits cleanly at $1,750.00 with Mira paid share preserved.",
+          "mcp": "MCP recovered: total=175000, paid=39000, unpaid=136000"
         }
       ]
     }

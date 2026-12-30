@@ -20,6 +20,8 @@ describe('gui/format.mjs', () => {
     assert.equal(fmt.parseDollarsToCents('38.50'), 3850);
     assert.equal(fmt.parseDollarsToCents('$1,700'), 170000);
     assert.equal(fmt.parseDollarsToCents('0.00'), null);
+    assert.equal(fmt.parseDollarsToCents('0.00', { allowZero: true }), 0);
+    assert.equal(fmt.parseDollarsToCents('0', { allowZero: true }), 0);
     assert.equal(fmt.parseDollarsToCents('abc'), null);
     for (const invalid of ['1,00', '1 2', '1$2', '3,,500', '1,23,000', '4.0,0']) assert.equal(fmt.parseDollarsToCents(invalid), null, invalid);
 
@@ -57,5 +59,12 @@ describe('gui/format.mjs', () => {
 
     const unknown = fmt.humanError({ status: 'some_unknown_code', message: 'raw internal_id pm-9999' });
     assert.ok(!/pm-9999|some_unknown_code|internal_id/.test(unknown), 'fallback must not leak raw strings: ' + unknown);
+
+    // DST fall-back disambiguation: same wall-clock 1:30 AM in America/Los_Angeles must distinguish PDT vs PST.
+    const dstBefore = fmt.formatDateTime('2025-11-02T01:30:00-07:00');
+    const dstAfter = fmt.formatDateTime('2025-11-02T01:30:00-08:00');
+    assert.match(dstBefore, /PDT/);
+    assert.match(dstAfter, /PST/);
+    assert.notEqual(dstBefore, dstAfter);
   });
 });

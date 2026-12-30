@@ -11,11 +11,38 @@ const FEE_SCHEDULE = Object.freeze({
   instant_min_amount_cents: 100,
 });
 
+const MAX_SAFE_CENTS = 100_000_000_000_000; // $1,000,000,000,000.00; keeps 15x fee math & sums exact.
+
+function assertSafeCents(value, code = 'invalid_amount', label = 'Amount', { allowZero = false } = {}) {
+  const min = allowZero ? 0 : 1;
+  if (!Number.isSafeInteger(value) || value < min || value > MAX_SAFE_CENTS) {
+    fail(code, `${label} must be an integer between ${min} and ${MAX_SAFE_CENTS} cents.`);
+  }
+}
+
+function assertSafeDelta(value, code = 'invalid_amount', label = 'Ledger delta') {
+  if (!Number.isSafeInteger(value) || Math.abs(value) > MAX_SAFE_CENTS) {
+    fail(code, `${label} exceeds safe integer cent bounds.`);
+  }
+}
+
+function assertSafeSum(a, b, code = 'amount_overflow', label = 'Balance') {
+  if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) {
+    fail(code, `${label} exceeds safe integer precision.`);
+  }
+  const sum = BigInt(a) + BigInt(b);
+  if (sum < -BigInt(Number.MAX_SAFE_INTEGER) || sum > BigInt(Number.MAX_SAFE_INTEGER)) {
+    fail(code, `${label} would overflow safe integer cent precision.`);
+  }
+  return Number(sum);
+}
+
 // 1.5% rounded half up to the cent, minimum $0.25, maximum $15.00.
 function instantFeeCents(amountCents) {
-  if (!Number.isInteger(amountCents) || amountCents < FEE_SCHEDULE.instant_min_amount_cents) {
+  if (!Number.isSafeInteger(amountCents) || amountCents < FEE_SCHEDULE.instant_min_amount_cents) {
     fail('amount_below_minimum', 'Instant transfers require at least $1.00 (100 cents).');
   }
+  assertSafeCents(amountCents, 'invalid_amount', 'Transfer amount');
   const raw = Math.floor((amountCents * 15 + 500) / 1000);
   return Math.min(FEE_SCHEDULE.instant_max_fee_cents, Math.max(FEE_SCHEDULE.instant_min_fee_cents, raw));
 }
@@ -31,17 +58,25 @@ function balances(data) {
   let balance_cents = 0;
   let bank_balance_cents = 0;
   for (const e of data.ledger) {
-    if (e.account === 'balance') balance_cents += e.delta_cents;
-    else if (e.account === 'bank') bank_balance_cents += e.delta_cents;
+    if (e.account === 'balance') balance_cents = assertSafeSum(balance_cents, e.delta_cents, 'invalid_seed', 'PalePay balance');
+    else if (e.account === 'bank') bank_balance_cents = assertSafeSum(bank_balance_cents, e.delta_cents, 'invalid_seed', 'Bank balance');
   }
   let pending_transfer_cents = 0;
   for (const tr of data.transfers) {
-    if (tr.status === 'pending') pending_transfer_cents += tr.amount_cents;
+    if (tr.status === 'pending') {
+      pending_transfer_cents = assertSafeSum(pending_transfer_cents, tr.amount_cents, 'invalid_seed', 'Pending transfers');
+    }
   }
   return { balance_cents, bank_balance_cents, pending_transfer_cents };
 }
 
 function postEntry(data, { account, delta_cents, kind, at, object_type = null, object_id = null, source_request_id = null, source_event_id = null }) {
+  const errCode = source_event_id ? 'invalid_event' : 'invalid_amount';
+  assertSafeDelta(delta_cents, errCode, 'Ledger delta');
+  const current = balances(data);
+  const before = account === 'bank' ? current.bank_balance_cents : current.balance_cents;
+  const after = assertSafeSum(before, delta_cents, errCode, `${account} balance`);
+  if (after < 0) fail(errCode, `${account} balance cannot drop below zero.`);
   const existing = new Set(data.ledger.map((e) => e.entry_id));
   const entry = {
     entry_id: nextId(data, 'ledger', 'le', existing),
@@ -95,7 +130,9 @@ function validateLedger(data) {
   for (const e of data.ledger) {
     if (seenEntryIds.has(e.entry_id)) fail('invalid_seed', 'Duplicate ledger entry_id: ' + e.entry_id);
     seenEntryIds.add(e.entry_id);
-    if (!Number.isInteger(e.delta_cents)) fail('invalid_seed', 'Ledger delta_cents must be integer cents.');
+    if (!Number.isSafeInteger(e.delta_cents) || Math.abs(e.delta_cents) > MAX_SAFE_CENTS) {
+      fail('invalid_seed', 'Ledger delta_cents must be a safe integer within bounds.');
+    }
     const t = parseTime(e.at);
     if (e.kind !== 'opening') {
       if (t <= openingCutMs) {
@@ -114,14 +151,14 @@ function validateLedger(data) {
   const expectedKeys = new Set();
   for (const pm of data.payments) {
     const pmMs = parseTime(pm.completed_at);
+    if (pmMs <= openingCutMs) {
+      fail('invalid_seed', 'Payment ' + pm.payment_id + ' is dated at or before opening entries.');
+    }
     if (pm.direction === 'third_party') {
       if (entriesByObject.has('payment:' + pm.payment_id)) {
         fail('invalid_seed', 'Third-party payment ' + pm.payment_id + ' must not have ledger entries.');
       }
       continue;
-    }
-    if (pmMs <= openingCutMs) {
-      fail('invalid_seed', 'Payment ' + pm.payment_id + ' is dated at or before opening entries.');
     }
     const key = 'payment:' + pm.payment_id;
     expectedKeys.add(key);
@@ -219,16 +256,21 @@ function validateLedger(data) {
       });
     let running = 0;
     for (const { e } of indexed) {
-      running += e.delta_cents;
+      running = assertSafeSum(running, e.delta_cents, 'invalid_seed', 'Running ' + acct + ' balance');
       if (running < 0) {
         fail('invalid_seed', 'Running ' + acct + ' balance drops below zero at ledger entry ' + e.entry_id + ' (' + running + ' cents).');
       }
     }
   }
+  return openingCutMs;
 }
 
 module.exports = {
   FEE_SCHEDULE,
+  MAX_SAFE_CENTS,
+  assertSafeCents,
+  assertSafeDelta,
+  assertSafeSum,
   instantFeeCents,
   transferFeeCents,
   balances,

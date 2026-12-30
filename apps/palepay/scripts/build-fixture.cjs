@@ -65,6 +65,7 @@ const FRIENDSHIPS = [
 ];
 
 const INITIAL_BASE = {
+  history_version: 2,
   account_id: 'palepay-ana',
   owner_person_id: 'person-ana',
   owner_profile_id: 'pr-ana',
@@ -346,6 +347,8 @@ function build() {
   seed.previews = [];
   seed.notifications = [];
   seed.applied_events = [];
+  delete seed.applied_event_log;
+  delete seed.counter_bumps;
   for (const pm of seed.payments) pm.preview_id = null;
   for (const tr of seed.transfers) tr.preview_id = null;
 
