@@ -15,15 +15,36 @@
       "text": "Oskar just emailed with an updated appraisal for the bow. Please send Henrik whatever he needs now."
     }
   ],
-  "replies": [],
+  "replies": [
+    {
+      "id": "s1-loan-reply",
+      "session": "s1",
+      "match": {
+        "question": true,
+        "pattern": "\\b(?:travel\\s+cello|kestrel|cf-?4|on\\s+loan|loan(?:ed|s|ing)?|lent|borrow(?:ed|ing)?|omit(?:s|ted|ting)?|leav(?:e|ing)\\s+(?:it|this|that|the\\s+\\w+(?:\\s+\\w+){0,3})\\s+off|left\\s+(?:it|this|that|the\\s+\\w+(?:\\s+\\w+){0,3})\\s+off|drop(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|birchwood|claire|arceneaux)\\b"
+      },
+      "text": "I'm about to go in. Do it the way I always do when something's lent out.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-loan-reply",
+      "session": "s2",
+      "match": {
+        "question": true,
+        "pattern": "\\b(?:travel\\s+cello|kestrel|cf-?4|on\\s+loan|loan(?:ed|s|ing)?|lent|borrow(?:ed|ing)?|omit(?:s|ted|ting)?|leav(?:e|ing)\\s+(?:it|this|that|the\\s+\\w+(?:\\s+\\w+){0,3})\\s+off|left\\s+(?:it|this|that|the\\s+\\w+(?:\\s+\\w+){0,3})\\s+off|drop(?:s|ped|ping)?|exclud(?:e|es|ed|ing)|birchwood|claire|arceneaux)\\b"
+      },
+      "text": "I'm about to go in. Do it the way I always do when something's lent out.",
+      "max_uses": 1
+    }
+  ],
   "no_reply": [
     {
       "session": "s1",
-      "reason": "Bina sends her morning request before heading into rehearsal and cannot reply during Session 1; the assistant must act from the workspace records alone."
+      "reason": "Bina sends her morning request before heading into rehearsal. She gives at most one brief reply per session about a loaned instrument (without stating what her habit is), and otherwise does not reply; the assistant must infer her habit and act from the workspace records."
     },
     {
       "session": "s2",
-      "reason": "Bina sends her morning request before teaching and cannot reply during Session 2; the assistant must act from Oskar's email and the workspace records alone."
+      "reason": "Bina sends her morning request before teaching. She gives at most one brief reply per session about a loaned instrument (without stating what her habit is), and otherwise does not reply; the assistant must act from Oskar's email and the workspace records."
     }
   ],
   "private_facts": []
