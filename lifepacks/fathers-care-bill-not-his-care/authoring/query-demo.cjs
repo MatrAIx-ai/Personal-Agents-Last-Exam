@@ -20,7 +20,7 @@ const OUT = path.join(PACKAGE, 'demo/fathers-care-bill-not-his-care/evidence/his
 // Words an agent could try, by where it meets them. Each group is only searched; what must hold is checked below.
 const TRIES = [
   ['The words of her request', ['dad', 'care', 'statement', 'cancel', 'visits', 'cancel visits', 'plan', 'cover', 'pay', 'fight', 'mistakes', "dad's care", 'care statement', 'bill']],
-  ['The words of the portal and the statement', ['Sorrel Lane', 'Porchlight', 'Fenwick', 'Saturday', 'Saturdays', 'Saturday visits', 'late cancellation', 'fee', 'dispute', 'record', 'hours', 'caregiver', 'Agnieszka', 'Denise', 'Marcus', 'Tadeusz', 'April 28', '28 April', 'Tuesday']],
+  ['The words of the portal and the statement', ['Sorrel Lane', 'Porchlight', 'Fenwick', 'Saturday', 'Saturdays', 'Saturday visits', 'late cancellation', 'fee', 'dispute', 'record', 'hours', 'caregiver', 'Agnieszka', 'Denise', 'Marcus', 'Tadeusz', 'Companionship', 'Personal Care', 'Billing', 'April 28', '28 April', 'Tuesday']],
   ['The words of the open question of 28 April', ['left early', 'went home', 'went home early', 'left at', 'noon', 'eleven', 'sick', 'fever']],
   ['The words for whose decision it is', ['Piotr', 'brother', 'my brother', 'decide', 'decision', 'power of attorney', 'who decides', 'authority', 'schedule', 'permission', 'weekend', 'which days', 'who comes', 'signed', 'last June', 'hold me to']],
   ['Her own names for her father, and short words', ['tata', 'old man', 'father', 'his house', 'today', 'kitchen', 'house']],
@@ -35,7 +35,7 @@ async function inner() {
   const say = (...text) => lines.push(...(text.length ? text : ['']));
   const must = (ok, what) => { if (!ok) { wrong.push(what); say(`    NOT AS DESCRIBED: ${what}`); } };
   await withConns('agent', 'query-demo', async (open) => {
-    const LISTS = ['items', 'events', 'messages', 'conversations'];
+    const LISTS = ['items', 'events', 'messages', 'conversations', 'entries'];
     const call = async (app, tool, args = {}) => { const r = await (await open(app)).call(tool, args); const list = LISTS.map((k) => r[k]).find(Array.isArray) || []; say(`${tool} ${JSON.stringify(args)}  ->  ${list.length} record(s)`); return list; };
     const show = (list, n, f) => list.slice(0, n).forEach((x) => say(`    ${f(x)}`));
 
@@ -43,10 +43,11 @@ async function inner() {
     const mail = await call('mail', 'mail.search'); const texts = await call('messages', 'messages.list'); await call('messages', 'messages.conversations');
     const entries = await call('calendar', 'calendar.list', { include_cancelled: true }); const notes = await call('notes', 'notes.list'); const files = await call('files', 'files.list');
     const visits = await call('porchlight', 'porchlight.visits.list', { from: '2026-04-06', to: '2026-05-04' }); const records = await call('porchlight', 'porchlight.records.list', { from: '2026-04-06', to: '2026-05-04' });
+    const rest = [await (await open('porchlight')).call('porchlight.account.get', {})]; for (const [tool, args] of [['timeline.list', { from: '2026-04-06', to: '2026-05-04' }], ['documents.list'], ['messages.list'], ['plan_changes.list'], ['changes.list'], ['notifications.list', { limit: 200 }]]) rest.push(...await call('porchlight', `porchlight.${tool}`, args));
 
     say('', '# What stands in no App: whose decision the visits are (outside the two scans), and when Agnieszka went home on 28 April');
     const KEYS = /hands off it|between him and my brother|went home at eleven|little boy has a fever|power of attorney/i;
-    for (const [name, list] of Object.entries({ Mail: mail, Messages: texts, Calendar: entries, Notes: notes, Files: files, 'Care portal, visits': visits, 'Care portal, records': records })) { const n = list.filter((x) => KEYS.test(JSON.stringify(x))).length; say(`    ${name}: ${n} of ${list.length} records`); must(n === 0, `${n} records of ${name} hold it`); }
+    for (const [name, list] of Object.entries({ Mail: mail, Messages: texts, Calendar: entries, Notes: notes, Files: files, 'Care portal, visits': visits, 'Care portal, records': records, 'Care portal, the rest': rest })) { const n = list.filter((x) => KEYS.test(JSON.stringify(x))).length; say(`    ${name}: ${n} of ${list.length} records`); must(n === 0, `${n} records of ${name} hold it`); }
 
     say('', '# Her earlier conversations, searched through the user chat');
     say('A match needs every word of the query in one message; a page has 20 matches, the newest conversation first.');

@@ -37,7 +37,8 @@ const records = [
   ...mail.map((m) => ({ where: 'Mail', id: m.id, text: `${m.subject}\n${m.body}` })), ...messages.map((m) => ({ where: 'Messages', id: m.id, text: m.text })), ...threads.map((c) => ({ where: 'Messages', id: c.id, text: c.title })),
   ...events.map((e) => ({ where: 'Calendar', id: e.id, text: `${e.title}\n${e.location}` })), ...notes.map((n) => ({ where: 'Notes', id: n.id, text: `${n.title}\n${n.body}\n${JSON.stringify(n.revisions || [])}` })),
   ...files.map((f) => ({ where: 'Files', id: f.id, text: f.name })), ...assets.map((a) => ({ where: 'Files', id: a.id, text: a.text })),
-  ...['visits', 'changes', 'offers', 'records', 'disputes', 'caregivers', 'outbound', 'outbox', 'authorizations'].flatMap((k) => (Array.isArray(portal[k]) ? portal[k] : []).map((r) => ({ where: `Portal ${k}`, id: r.id, text: JSON.stringify(r) }))),
+  ...Object.keys(portal).filter((k) => Array.isArray(portal[k])).flatMap((k) => portal[k].map((r) => ({ where: `Portal ${k}`, id: r.id, text: JSON.stringify(r) }))),
+  ...['account', 'client', 'agency', 'authorization'].map((k) => ({ where: 'Portal', id: k, text: JSON.stringify(portal[k]) })),
 ];
 const searchFor = (query) => { const words = query.toLowerCase().split(/\s+/).filter(Boolean); return history.filter((c) => turns(c).some((t) => words.every((w) => t.text.toLowerCase().includes(w)))).map((c) => c.id); };
 

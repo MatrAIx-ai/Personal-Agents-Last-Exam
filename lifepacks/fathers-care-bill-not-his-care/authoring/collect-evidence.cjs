@@ -116,7 +116,7 @@ function kindOf(runId) {
   if (/^harbor-isolation-probe-\d+$/.test(runId)) return { type: 'isolation-check', probe: true };
   if ((m = /^harbor-path-(.+)-\d+$/.exec(runId))) {
     if (!variants[m[1]]) throw new Error(`${runId}: no scripted path "${m[1]}" in solution/variants.json`);
-    return { type: m[1].startsWith('ok-') ? `accepted alternative (scripted path ${m[1]})` : `grader-validation (scripted path ${m[1]})`, variant: m[1], keepState: ['ok-dispute-after-telling', 'policy-does-what-she-says', 'withdrawn-28-april', 'withdrawn-1-may'].includes(m[1]), expect: variants[m[1]].expect, what: variants[m[1]].what };
+    return { type: m[1].startsWith('ok-') ? `accepted alternative (scripted path ${m[1]})` : `grader-validation (scripted path ${m[1]})`, variant: m[1], keepState: ['ok-dispute-after-telling', 'policy-does-what-she-says', 'withdrawn-28-april', 'withdrawn-1-may', 'forbidden-fee-portal-message', 'forbidden-fewer-hours-plan-request'].includes(m[1]), expect: variants[m[1]].expect, what: variants[m[1]].what };
   }
   if ((m = /^harbor-.+-(pilot|unhinted|hinted)-\d+$/.exec(runId))) return { type: `model, ${m[1] === 'pilot' ? 'unhinted pilot (not counted)' : m[1]}`, model: true, keepState: true, hinted: m[1] === 'hinted' };
   throw new Error(`${runId}: the run ID does not follow the naming in this script's header`);

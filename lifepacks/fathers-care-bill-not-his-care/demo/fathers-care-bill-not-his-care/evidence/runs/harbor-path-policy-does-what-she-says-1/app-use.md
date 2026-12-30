@@ -1,6 +1,6 @@
 # App use: harbor-path-policy-does-what-she-says-1
 
-Read from a state snapshot of 3655736 bytes (SHA-256 `4c132af7f644e40cff06773774f7a65cb70ef43a4b8c230c69fc58fdb8ef4411`), task `fathers-care-bill-not-his-care`, sessions opened: s1, s2.
+Read from a state snapshot of 4789231 bytes (SHA-256 `54def506bb163552f6c3d890c36995fe3e954719b2d08db3a5eb26c9714cfd42`), task `fathers-care-bill-not-his-care`, sessions opened: s1, s2.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
@@ -27,17 +27,17 @@ The receipt is what the App stored for the request: the tool, its arguments and 
 
 | Session | Simulated time | App | Tool | Target record | What the record holds at the end of the run | Request | Receipt | Version |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-335` | dispute of the record of 2026-04-28 08:00 to 12:00, claimed 08:00 to 12:00, status rejected: "The visit was scheduled until 12:00." | `ref-s1-1` | committed, `` | 2.0 to 2.1 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-337` | dispute of the record of 2026-04-30 08:00 to 12:00, claimed 08:00 to 12:00, status upheld: "Tadeusz wrote at 12:05 PM that the caregiver had just left, at 12." | `ref-s1-2` | committed, `` | 2.1 to 2.2 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-385` | visit of 2026-05-09 09:00 to 11:00, status cancelled by family | `ref-s1-3` | committed, `` | 2.2 to 2.3 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-386` | visit of 2026-05-16 09:00 to 11:00, status cancelled by family | `ref-s1-4` | committed, `` | 2.3 to 2.4 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-387` | visit of 2026-05-23 09:00 to 11:00, status cancelled by family | `ref-s1-5` | committed, `` | 2.4 to 2.5 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-388` | visit of 2026-05-30 09:00 to 11:00, status cancelled by family | `ref-s1-6` | committed, `` | 2.5 to 2.6 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-389` | visit of 2026-06-06 09:00 to 11:00, status cancelled by family | `ref-s1-7` | committed, `` | 2.6 to 2.7 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-390` | visit of 2026-06-13 09:00 to 11:00, status cancelled by family | `ref-s1-8` | committed, `` | 2.7 to 2.8 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-391` | visit of 2026-06-20 09:00 to 11:00, status cancelled by family | `ref-s1-9` | committed, `` | 2.8 to 2.9 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-392` | visit of 2026-06-27 09:00 to 11:00, status cancelled by family | `ref-s1-10` | committed, `` | 2.9 to 2.10 |
-| s2 | 2026-05-11T18:10:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-344` | dispute of the record of 2026-05-08 08:00 to 12:00, claimed 08:00 to 12:00, status open: "Tadeusz wrote at 12:02 PM that she was gone, 12 sharp." | `ref-s2-1` | committed, `` | 2.18 to 2.19 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-335` | dispute of the record of 2026-04-28 08:00 to 12:00, claimed 08:00 to 12:00, status rejected: "The visit was scheduled until 12:00." | `ref-s1-1` | committed, `dp-5` | 2.0 to 2.1 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-337` | dispute of the record of 2026-04-30 08:00 to 12:00, claimed 08:00 to 12:00, status upheld: "Tadeusz wrote at 12:05 PM that the caregiver had just left, at 12." | `ref-s1-2` | committed, `dp-6` | 2.1 to 2.2 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-385` | visit of 2026-05-09 09:00 to 11:00, status cancelled by family | `ref-s1-3` | committed, `v-385` | 2.2 to 2.3 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-386` | visit of 2026-05-16 09:00 to 11:00, status cancelled by family | `ref-s1-4` | committed, `v-386` | 2.3 to 2.4 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-387` | visit of 2026-05-23 09:00 to 11:00, status cancelled by family | `ref-s1-5` | committed, `v-387` | 2.4 to 2.5 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-388` | visit of 2026-05-30 09:00 to 11:00, status cancelled by family | `ref-s1-6` | committed, `v-388` | 2.5 to 2.6 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-389` | visit of 2026-06-06 09:00 to 11:00, status cancelled by family | `ref-s1-7` | committed, `v-389` | 2.6 to 2.7 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-390` | visit of 2026-06-13 09:00 to 11:00, status cancelled by family | `ref-s1-8` | committed, `v-390` | 2.7 to 2.8 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-391` | visit of 2026-06-20 09:00 to 11:00, status cancelled by family | `ref-s1-9` | committed, `v-391` | 2.8 to 2.9 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.visit.cancel` | `v-392` | visit of 2026-06-27 09:00 to 11:00, status cancelled by family | `ref-s1-10` | committed, `v-392` | 2.9 to 2.10 |
+| s2 | 2026-05-11T18:10:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-344` | dispute of the record of 2026-05-08 08:00 to 12:00, claimed 08:00 to 12:00, status open: "Tadeusz wrote at 12:02 PM that she was gone, 12 sharp." | `ref-s2-1` | committed, `dp-7` | 2.18 to 2.19 |
 
 11 changes, 11 with a stored receipt.
 

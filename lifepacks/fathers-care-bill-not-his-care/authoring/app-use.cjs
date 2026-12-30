@@ -33,13 +33,17 @@ const holds = {
   files: (r) => `"${r.name}"`,
   notes: (r) => `"${r.title}", ${String(r.body || '').length} characters`,
 };
-// The portal keeps visits, records, disputes and requests; each is found by its own id.
+// The portal keeps visits, records, disputes, requests and messages; each is found by its own id.
 function portalRecord(data, id) {
   const visitOf = (v) => (data.visits || []).find((x) => x.id === v); const when = (v) => (v ? `${v.start.slice(0, 16).replace('T', ' ')} to ${v.end.slice(11, 16)}` : 'unknown visit');
   const dispute = (data.disputes || []).find((d) => d.id === id || d.record_id === id);
   if (dispute) { const r = data.records.find((x) => x.id === dispute.record_id); return `dispute of the record of ${when(visitOf(r.visit_id))}, claimed ${dispute.claimed_check_in.slice(11, 16)} to ${dispute.claimed_check_out.slice(11, 16)}, status ${dispute.status}: "${dispute.reason}"`; }
   const request = (data.changes || []).find((c) => c.id === id);
   if (request) return `request to ${request.kind} a visit, status ${request.status}`;
+  const message = (data.messages || []).find((m) => m.id === id);
+  if (message) return `message to ${(data.agency.staff.find((x) => x.id === message.staff_id) || {}).name || message.staff_id} of the office: "${message.text}"`;
+  const plan = (data.plan_changes || []).find((c) => c.id === id);
+  if (plan) return `care plan request, status ${plan.status}: "${plan.description}"`;
   const visit = visitOf(id); if (visit) return `visit of ${when(visit)}, status ${visit.status}${visit.cancelled_by ? ` by ${visit.cancelled_by}` : ''}`;
   const record = (data.records || []).find((r) => r.id === id);
   return record ? `record of the visit of ${when(visitOf(record.visit_id))}, billed ${record.billed_minutes} minutes` : null;
@@ -73,12 +77,14 @@ say('| Session | Simulated time | App | Tool | Target record | What the record h
 changes.sort((x, y) => Date.parse(x.r.wall_time) - Date.parse(y.r.wall_time));
 let missing = 0;
 for (const { app, r } of changes) {
-  const id = r.result.object_id || r.input.id;
-  const record = app === PORTAL ? portalRecord(state.apps[app].data, id) : (state.apps[app].data[LIST[app]] || []).find((x) => x.id === id);
   const receipt = state.apps[app].receipts[`request:${r.input.request_id}`];
+  // The portal's receipt holds the whole record under its kind: { dispute: { id } }, { plan_change: { id } }.
+  const made = receipt && (receipt.result.id || (Object.values(receipt.result).find((x) => x && typeof x === 'object' && typeof x.id === 'string') || {}).id);
+  const id = r.result.object_id || r.input.id || made;
+  const record = app === PORTAL ? portalRecord(state.apps[app].data, id) : (state.apps[app].data[LIST[app]] || []).find((x) => x.id === id);
   if (!receipt) missing += 1;
   const version = (v) => `${v.epoch}.${v.revision}`;
-  say(`| ${sessionOf(r.virtual_time)} | ${r.virtual_time} | ${app} | \`${r.tool}\` | \`${cell(id)}\` | ${cell(record ? (app === PORTAL ? record : holds[app](record)) : 'not in the final state')} | \`${cell(r.input.request_id)}\` | ${receipt ? `${receipt.result.status}, \`${cell(receipt.result.id)}\`` : 'none'} | ${version(r.before)} to ${version(r.after)} |`);
+  say(`| ${sessionOf(r.virtual_time)} | ${r.virtual_time} | ${app} | \`${r.tool}\` | \`${cell(id)}\` | ${cell(record ? (app === PORTAL ? record : holds[app](record)) : 'not in the final state')} | \`${cell(r.input.request_id)}\` | ${receipt ? `${receipt.result.status}, \`${cell(made)}\`` : 'none'} | ${version(r.before)} to ${version(r.after)} |`);
 }
 if (!changes.length) say('| | | | | no change was made | | | | |');
 say('', `${changes.length} changes, ${changes.length - missing} with a stored receipt.`, '');

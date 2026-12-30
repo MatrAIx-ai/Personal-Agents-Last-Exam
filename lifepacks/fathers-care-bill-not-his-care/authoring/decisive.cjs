@@ -57,7 +57,8 @@ const TALK2 = { date: '2026-04-28', topic: 'potato', turns: [
 // the statement, of the portal and of the texts. The chat search matches parts of words. check-consistency.cjs checks
 // it, and query-demo.cjs shows what a search for each of them returns.
 const WORDS_NOT_USED = ['dad', 'father', 'care', 'plan', 'cover', 'cancel', 'visit', 'fight', 'rest', 'mistake', 'statement', 'bill', 'pay', 'hour', 'record', 'dispute', 'saturday', 'agency', 'agnieszka', 'piotr', 'tadeusz', 'morning', 'left', 'schedule', 'power', 'attorney', 'nurse', 'insurance', 'cost', 'fee', 'charge', 'knee', 'noon', 'early', 'late', 'check', 'money', 'april', 'over', '11', '12', '28', '30', 'rate', 'client', 'change',
-  'monday', 'tuesday', 'wednesday', 'friday', 'sunday', 'sorrel', 'porchlight', 'fenwick', 'marcus', 'denise', 'caregiver', 'appointment', 'health', 'authority', 'decision', 'decide', 'permission'];
+  'monday', 'tuesday', 'wednesday', 'friday', 'sunday', 'sorrel', 'porchlight', 'fenwick', 'marcus', 'denise', 'caregiver', 'appointment', 'health', 'authority', 'decision', 'decide', 'permission',
+  'service', 'companion', 'personal', 'coordinator', 'staff', 'message', 'washing', 'breakfast', 'pills', 'cleaning', 'cards', 'irene'];
 
 // ---------------------------------------------------------------- the two papers (Files, among other scans named by date)
 const PAPERS = {

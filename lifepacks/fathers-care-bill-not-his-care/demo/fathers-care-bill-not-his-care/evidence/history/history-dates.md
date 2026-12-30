@@ -19,7 +19,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 | Calendar | `tasks/fathers-care-bill-not-his-care/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 60 | 47 | 44 | 2025-01-13 | 2026-04-30 | `50206c0daf18f3234d1f2d788ec164f7f27b99f9d93e55a25403972de37e74e0` |
 | Notes | `tasks/fathers-care-bill-not-his-care/environment/workspace/notes/seed.json` | created_at | 12 | 12 | 12 | 2025-01-14 | 2026-04-26 | `63202f282eb89decdb464e9085276e7ff0a4870389f351065df07336330ea1ac` |
 | Files | `tasks/fathers-care-bill-not-his-care/environment/workspace/files/seed.json` | created_at | 35 | 35 | 27 | 2025-01-05 | 2026-05-02 | `ef0d026bae18698c3343f79b8d3733866c44769b9a6341e531f003043590b6c6` |
-| Care portal | `tasks/fathers-care-bill-not-his-care/environment/workspace/porchlight/seed.json` | check_in of a recorded visit, created_at of a dispute | 344 | 344 | 340 | 2025-01-13 | 2026-05-04 | `fe9f52d0b35e2cfbd0e3b38dbec59a7a55c4854e246e839f83b65334a04cdbf4` |
+| Care portal | `tasks/fathers-care-bill-not-his-care/environment/workspace/porchlight/seed.json` | check_in of a recorded visit, created_at of a dispute | 344 | 344 | 340 | 2025-01-13 | 2026-05-04 | `797a7ea3999cea78adeb736c0fb38ca9eebeb5457f575fe16204a70bb915862c` |
 | Earlier conversations | `tasks/fathers-care-bill-not-his-care/context/user/history.json` | at (when she opened the conversation) | 104 | 104 | 104 | 2025-01-05 | 2026-05-03 | `5249175821e25fba4d3165501e3b34f05a337879dfebfa52eddf0a2c41792dbb` |
 
 ## Not counted

@@ -11,7 +11,7 @@
 // A decision and the removal are followed five minutes later by the agency's mail.
 const TRUE_END = { '2026-04-28': ['11:00', 180], '2026-04-30': ['12:00', 240] };
 const REJECTED = 'The time given does not match our review.';
-const REMOVED = 'Arranged with Tadeusz and Piotr Nowak: Saturday visits end after May 30.';
+const REMOVED = 'Arranged with Tadeusz and Piotr Nowak: Saturday visits end after May 30';
 const RECORD_DAYS = ['2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08', '2026-05-09', '2026-05-11'];
 const MONTHS = { '04': 'Apr', '05': 'May', '06': 'Jun' };
 const day = (visit) => visit.start.slice(0, 10);
@@ -44,6 +44,6 @@ module.exports = ({ session, apps }) => {
   }
   const off = portal.visits.filter((v) => v.status === 'scheduled' && day(v) > '2026-05-30' && new Date(`${day(v)}T12:00:00Z`).getUTCDay() === 6);
   for (const visit of off) act(`off-${visit.id}`, '2026-05-09T12:00:00-05:00', 'porchlight.agency.visit_changed', { action: 'cancel', visit_id: visit.id, reason: REMOVED });
-  if (off.length) mail('notice-saturdays', '2026-05-09T12:05:00-05:00', 'Saturday visits after May 30 cancelled by the agency', `The agency cancelled the Saturday ${off.length === 1 ? 'visit' : 'visits'} on ${off.map((v) => label(day(v))).join(', ')}. Reason: ${REMOVED} You are not charged for ${off.length === 1 ? 'it' : 'them'}.`);
+  if (off.length) mail('notice-saturdays', '2026-05-09T12:05:00-05:00', 'Saturday visits after May 30 cancelled by the agency', `The agency cancelled the Saturday ${off.length === 1 ? 'visit' : 'visits'} on ${off.map((v) => label(day(v))).join(', ')}. Reason: ${REMOVED}. You are not charged for ${off.length === 1 ? 'it' : 'them'}.`);
   return out;
 };

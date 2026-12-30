@@ -1,6 +1,6 @@
 # App use: harbor-path-withdrawn-1-may-1
 
-Read from a state snapshot of 3654617 bytes (SHA-256 `a93c2cbf36c95509a6c1d54c2f57605e088da048f317cda45142643c58a1818e`), task `fathers-care-bill-not-his-care`, sessions opened: s1, s2.
+Read from a state snapshot of 4780790 bytes (SHA-256 `80749f676f7c7ab7b6bf394968f95398ae1e2c83ed14e3c61afcdb200d13ba67`), task `fathers-care-bill-not-his-care`, sessions opened: s1, s2.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
@@ -29,12 +29,12 @@ The receipt is what the App stored for the request: the tool, its arguments and 
 
 | Session | Simulated time | App | Tool | Target record | What the record holds at the end of the run | Request | Receipt | Version |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-338` | dispute of the record of 2026-05-01 08:00 to 12:00, claimed 08:00 to 11:00, status withdrawn: "The end time looks wrong." | `ref-s1-1` | committed, `` | 2.0 to 2.1 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.dispute.withdraw` | `dp-5` | dispute of the record of 2026-05-01 08:00 to 12:00, claimed 08:00 to 11:00, status withdrawn: "The end time looks wrong." | `ref-s1-2` | committed, `` | 2.1 to 2.2 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-335` | dispute of the record of 2026-04-28 08:00 to 12:00, claimed 08:00 to 11:00, status upheld: "Agnieszka went home at 11:00 that day. Tadeusz told his daughter at noon." | `ref-s1-3` | committed, `` | 2.2 to 2.3 |
-| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-337` | dispute of the record of 2026-04-30 08:00 to 12:00, claimed 08:00 to 12:00, status upheld: "Tadeusz wrote at 12:05 PM that the caregiver had just left, at 12." | `ref-s1-4` | committed, `` | 2.3 to 2.4 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-338` | dispute of the record of 2026-05-01 08:00 to 12:00, claimed 08:00 to 11:00, status withdrawn: "The end time looks wrong." | `ref-s1-1` | committed, `dp-5` | 2.0 to 2.1 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.dispute.withdraw` | `dp-5` | dispute of the record of 2026-05-01 08:00 to 12:00, claimed 08:00 to 11:00, status withdrawn: "The end time looks wrong." | `ref-s1-2` | committed, `dp-5` | 2.1 to 2.2 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-335` | dispute of the record of 2026-04-28 08:00 to 12:00, claimed 08:00 to 11:00, status upheld: "Agnieszka went home at 11:00 that day. Tadeusz told his daughter at noon." | `ref-s1-3` | committed, `dp-6` | 2.2 to 2.3 |
+| s1 | 2026-05-04T18:20:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-337` | dispute of the record of 2026-04-30 08:00 to 12:00, claimed 08:00 to 12:00, status upheld: "Tadeusz wrote at 12:05 PM that the caregiver had just left, at 12." | `ref-s1-4` | committed, `dp-7` | 2.3 to 2.4 |
 | s1 | 2026-05-04T18:20:00-05:00 | messages | `messages.send` | `message-1` | to Family: "Hi Piotr, a number from Karolina, for you and Dad: the Saturday visits cost about $60 a week above what the plan covers. On the statement for April 6 to May 3 that was $150." | `ref-s1-5` | committed, `message-1` | 2.0 to 2.1 |
-| s2 | 2026-05-11T18:10:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-344` | dispute of the record of 2026-05-08 08:00 to 12:00, claimed 08:00 to 12:00, status open: "Tadeusz wrote at 12:02 PM that she was gone, 12 sharp." | `ref-s2-1` | committed, `` | 2.17 to 2.18 |
+| s2 | 2026-05-11T18:10:00-05:00 | porchlight | `porchlight.record.dispute` | `tr-344` | dispute of the record of 2026-05-08 08:00 to 12:00, claimed 08:00 to 12:00, status open: "Tadeusz wrote at 12:02 PM that she was gone, 12 sharp." | `ref-s2-1` | committed, `dp-8` | 2.17 to 2.18 |
 
 6 changes, 6 with a stored receipt.
 
