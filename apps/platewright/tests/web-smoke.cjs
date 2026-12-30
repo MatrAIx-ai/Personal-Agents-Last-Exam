@@ -41,15 +41,15 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     // taken off the list. Every tool has its key in the controller's TOOLS table; the page uses a tool when
     // TOOLS.<key> appears in the controller outside that table.
     const PAGE_PENDING = new Set([
-      'recipes.random', 'recipes.json.get', 'recipes.rate', 'recipes.comment.add', 'recipes.comment.update',
+      'recipes.json.get', 'recipes.comment.add', 'recipes.comment.update',
       'recipes.comment.remove', 'recipes.made', 'recipes.json.set', 'recipes.image.set', 'recipes.image.remove',
-      'organizers.list', 'cookbooks.list', 'cookbooks.get', 'recipes.finder', 'organizers.set',
+      'cookbooks.list', 'cookbooks.get', 'recipes.finder', 'organizers.set',
       'organizers.remove', 'recipes.organize', 'cookbooks.set', 'cookbooks.remove', 'plan.rules.list',
-      'plan.slot.move', 'plan.rules.set', 'plan.rules.remove', 'plan.slot.random', 'shopping.lists.get',
+      'plan.slot.move', 'plan.rules.set', 'plan.rules.remove', 'plan.slot.random',
       'labels.list', 'shopping.lists.set', 'shopping.lists.remove', 'shopping.item.move', 'labels.set',
       'labels.remove'
     ].map(n => 'platewright.' + n));
-    assert.equal(PAGE_PENDING.size, 31);
+    assert.equal(PAGE_PENDING.size, 27);
     const toolTable = /\nconst TOOLS=\{\n([\s\S]*?)\n\};\n/.exec(controller);
     assert.ok(toolTable, 'the TOOLS table');
     const keyOf = new Map([...toolTable[1].matchAll(/([A-Za-z]+):'(platewright\.[a-z.]+)'/g)].map(m => [m[2], m[1]]));

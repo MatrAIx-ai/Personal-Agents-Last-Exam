@@ -495,7 +495,8 @@ async function main() {
     check('Nothing was written by the refused form (MCP read)', !(await mcp.call(P + 'recipes.search', {query: 'omelette'})).items.length);
     // ---- area: recipes-home ----
     // The recipe box's own search field, and Add Filter with the filters recipes.search takes.
-    const curryMcp = (await mcp.call(P + 'recipes.search', {query: 'curry', limit: 32})).items.map(r => r.id);
+    const homeOrder = {order_by: 'created', order_direction: 'desc'};
+    const curryMcp = (await mcp.call(P + 'recipes.search', {query: 'curry', limit: 32, ...homeOrder})).items.map(r => r.id);
     await page.locator('.pw-rsearch-input').fill('curry');
     await page.waitForFunction(n => document.querySelectorAll('.pw-rgrid .pw-rcard').length === n, curryMcp.length, WAIT).catch(() => {}); await idle();
     const curryCards = await page.locator('.pw-rgrid .pw-rcard').evaluateAll(els => els.map(e => e.dataset.recordId));
@@ -503,19 +504,28 @@ async function main() {
       await page.evaluate(() => document.activeElement?.classList.contains('pw-rsearch-input')), [curryCards, curryMcp]);
     await page.locator('.pw-rsearch-input').fill('');
     await page.waitForFunction(() => document.querySelectorAll('.pw-rgrid .pw-rcard').length === 32, null, WAIT).catch(() => {}); await idle();
-    await page.click('.pw-rsearch button:has-text("Add Filter")');
-    const filters = page.locator('dialog.pw-filterdlg[open]'); await filters.waitFor(WAIT);
-    await filters.locator('[data-filter=allergen_free] input[value="tree_nut"]').check(); await filters.locator('[data-filter=diet] input[value="vegetarian"]').check();
-    await filters.locator('input[aria-label="At most minutes in all"]').fill('40');
-    await filters.locator('button[type=submit]').click(); await idle();
+    const applyFilter = async (label, choose) => {
+      await page.getByRole('button', {name: 'Add Filter'}).click();
+      await page.getByRole('menuitem', {name: label, exact: true}).click();
+      const filters = page.getByRole('dialog', {name: label, exact: true}); await filters.waitFor(WAIT);
+      await choose(filters);
+      await filters.locator('button[type=submit]').click();
+      await filters.waitFor({state: 'detached', ...WAIT}); await idle();
+    };
+    await applyFilter('Free of allergens', d => d.locator('[data-filter=allergen_free] input[value="tree_nut"]').check());
+    await applyFilter('Diet', d => d.locator('[data-filter=diet] input[value="vegetarian"]').check());
+    await applyFilter('Total Time', d => d.locator('input[aria-label="At most minutes in all"]').fill('40'));
     const filtered = await page.locator('.pw-rgrid .pw-rcard').evaluateAll(els => els.map(e => e.dataset.recordId));
-    const filteredMcp = (await mcp.call(P + 'recipes.search', {allergen_free: ['tree_nut'], diet: ['vegetarian'], max_total_minutes: 40, limit: 32})).items.map(r => r.id);
+    const filteredMcp = (await mcp.call(P + 'recipes.search', {allergen_free: ['tree_nut'], diet: ['vegetarian'], max_total_minutes: 40, limit: 32, ...homeOrder})).items.map(r => r.id);
     check('Add Filter applies allergen-free, diet and time through recipes.search, shown as chips', filtered.length > 0 && JSON.stringify(filtered) === JSON.stringify(filteredMcp) && await page.locator('.pw-fchips .pw-chip').count() === 3, [filtered.length, filteredMcp.length]);
     await page.click('.pw-fchips button:has-text("Clear filters")'); await idle();
     check('Clear filters gives the whole box back', await page.locator('.pw-rgrid .pw-rcard').count() === 32 && await page.locator('.pw-fchips').count() === 0);
     await page.fill('.toolbar input[type=search]', 'green curry'); await idle();
-    check('Searching narrows the recipe box to matching cards, each with its picture and course label', await page.locator('.pw-rgrid .pw-rcard').count() >= 1 && await page.locator('.pw-rcard .pw-thumb').count() >= 1 &&
-      (await page.locator('.pw-rcard .tag').allInnerTexts()).every(t => ['Breakfast and brunch', 'Lunch', 'Dinner', 'Soups', 'Snacks', 'Baking and desserts'].includes(t)));
+    const greenCurry = (await mcp.call(P + 'recipes.search', {query: 'green curry', limit: 32, ...homeOrder})).items.map(r => r.id);
+    check('Searching narrows the recipe box to matching cards, each with a picture, heart, five stars and menu in place of the course label',
+      greenCurry.length > 0 && await page.locator('.pw-rgrid .pw-rcard').evaluateAll((els, ids) => els.length === ids.length && els.every((e, i) =>
+        e.dataset.recordId === ids[i] && e.querySelector('.pw-thumb img') && !e.querySelector('.tag') && e.querySelector('footer .pw-heart') &&
+        e.querySelectorAll('footer button.pw-star').length === 5 && e.querySelector('footer button[aria-haspopup=menu]')), greenCurry));
     const cards = await page.locator('.pw-rgrid .pw-rcard').count();
     await page.fill('.toolbar input[type=search]', ''); await idle();
     // The recipe box pages as Mealie's recipe home does: 32 cards, then the next page as the end comes into view.
