@@ -82,7 +82,7 @@ const CHECKS = {
   async 'F4 a double click or double tap on an opener opens one dialog'(s) {
     const res = {};
     // Plan this and Swap ingredients are items of the recipe's menu (Mealie's kebab): the menu is opened first.
-    for (const [name, where, sel, menu] of [['Plan this', '#/recipes/rec-shakshuka', '.pw-rp-menu [role=menuitem]:has-text("Plan this")', '.pw-rp-menu > button'], ['Swap ingredients', '#/recipes/rec-shakshuka', '.pw-rp-menu [role=menuitem]:has-text("Swap ingredients")', '.pw-rp-menu > button'],
+    for (const [name, where, sel, menu] of [['Plan this', '#/recipes/rec-sweet-potato-hash-egg', '.pw-rp-menu [role=menuitem]:has-text("Plan this")', '.pw-rp-menu > button'], ['Swap ingredients', '#/recipes/rec-sweet-potato-hash-egg', '.pw-rp-menu [role=menuitem]:has-text("Swap ingredients")', '.pw-rp-menu > button'],
       ['Add Filter', '#/recipes', 'button:has-text("Add Filter")'], ['Day +', '#/mealplan', '.pw-day.today .pw-add'],
       ['Change meal', '#/mealplan?week=2026-11-09&meal=2026-11-14%3Adinner', 'dialog.pw-sheet button:has-text("Change meal")']]) {
       await s.go(where); if (menu) await s.press(s.page.locator(menu)); const loc = s.page.locator(sel).first(); await loc.scrollIntoViewIfNeeded();
@@ -138,23 +138,28 @@ const CHECKS = {
   },
   async 'F7 the recipe editor does not stay open over another view after an address change'(s) {
     await s.go('#/recipes');
-    await s.go('#/recipes/rec-shakshuka?edit=true'); await sleep(800);
+    await s.go('#/recipes/rec-sweet-potato-hash-egg?edit=true'); await sleep(800);
     await s.page.evaluate(() => { location.hash = '#/archived'; }); await sleep(4000); await s.idle(); await sleep(500);
     const r = await s.page.evaluate(() => ({hash: location.hash, forms: document.querySelectorAll('section.pw-formpage').length, view: document.body.dataset.pwView}));
     return [r.hash === '#/archived' && r.forms === 0 && r.view === 'archived', r];
   },
-  async 'F8 the recipe page picture is never shown larger than its file'(s) {
+  async 'F8 the recipe page picture fills the picture box (like Mealie) and is sharp when the large file exists'(s) {
     const res = {};
-    for (const id of ['rec-chili-con-carne', 'rec-dal', 'rec-shakshuka']) {
+    const HERO = ['rec-baked-fish', 'rec-mango-shake'], SMALL = ['rec-minestrone-soup', 'rec-asparagus-lemon-sauce'], NONE = ['rec-sweet-potato-hash-egg'];
+    for (const id of [...HERO, ...SMALL, ...NONE]) {
       await s.go('#/recipes/' + id); await s.page.waitForFunction(() => { const i = document.querySelector('.pw-rhead .pw-thumb.hero img'); return i && i.complete && i.naturalWidth > 0; }, null, WAIT);
       res[id] = await s.page.evaluate(() => { const i = document.querySelector('.pw-rhead .pw-thumb.hero img'), r = i.getBoundingClientRect(), box = i.parentElement.getBoundingClientRect();
-        // object-fit: cover fills the box, so the larger side of box/natural decides the scale.
-        const fit = getComputedStyle(i).objectFit, scale = fit === 'cover' ? Math.max(box.width / i.naturalWidth, box.height / i.naturalHeight) : Math.max(r.width / i.naturalWidth, r.height / i.naturalHeight);
-        return {src: i.getAttribute('src'), natural: i.naturalWidth, shown: Math.round(r.width) + 'x' + Math.round(r.height), deviceScale: +(scale * devicePixelRatio).toFixed(2), cssScale: +scale.toFixed(2)}; });
+        const fit = getComputedStyle(i).objectFit, scale = Math.max(box.width / i.naturalWidth, box.height / i.naturalHeight);
+        // Covers the box: the image element spans the whole box (no frame, no letterbox) and object-fit is cover
+        // (an svg drawing has no intrinsic aspect issue but must still span the box).
+        const covers = Math.abs(r.width - box.width) <= 1 && Math.abs(r.height - box.height) <= 1 && box.width > 0 && box.height > 0 && (fit === 'cover' || /\.svg/.test(i.getAttribute('src')));
+        return {src: i.getAttribute('src'), fit, natural: i.naturalWidth + 'x' + i.naturalHeight, box: Math.round(box.width) + 'x' + Math.round(box.height), shown: Math.round(r.width) + 'x' + Math.round(r.height), covers, deviceScale: +(scale * devicePixelRatio).toFixed(2), cssScale: +scale.toFixed(2)}; });
     }
-    // With the large file the picture is sharp (at most 1.0 device pixel per file pixel); without one it is shown at
-    // its own size or smaller (CSS scale at most 1).
-    const ok = ['rec-chili-con-carne', 'rec-dal'].every(k => res[k].src.includes('/hero/') && res[k].deviceScale <= 1.0) && res['rec-shakshuka'].cssScale <= 1.0;
+    // Large file: covers the box and is sharp at 1280 (at most 1.0 device pixel per file pixel). At 390 (device pixel
+    // ratio 2) the same file is required to cover the box at no more than 1.0 CSS pixel per file pixel.
+    // 360 px file only: covers the box, CSS upscale at most 1.5. No photo: the drawing covers the box.
+    const ok = HERO.every(k => res[k].src.includes('/hero/') && res[k].covers && (s.phone ? res[k].cssScale <= 1.0 : res[k].deviceScale <= 1.0))
+      && SMALL.every(k => res[k].covers && res[k].cssScale <= 1.5) && NONE.every(k => res[k].src.includes('no-picture') && res[k].covers);
     return [ok, res];
   },
   async 'F9 a date with a five-digit year is stopped with words, not a schema message'(s) {
@@ -171,19 +176,19 @@ const CHECKS = {
   },
   async 'F10 a variant does not show its base recipe\'s picture'(s) {
     const res = {};
-    for (const id of ['rec-lentil-chili', 'rec-turkey-bolognese']) { await s.go('#/recipes/' + id); res[id] = await s.page.locator('.pw-rhead .pw-thumb.hero img').getAttribute('src'); }
-    await s.go('#/recipes'); const card = await s.page.locator('.pw-rcard[data-record-id="rec-lentil-chili"] img').getAttribute('src').catch(() => null);
+    for (const id of ['rec-quick-chili-with-lentils', 'rec-turkey-bolognese']) { await s.go('#/recipes/' + id); res[id] = await s.page.locator('.pw-rhead .pw-thumb.hero img').getAttribute('src'); }
+    await s.go('#/recipes'); const card = await s.page.locator('.pw-rcard[data-record-id="rec-quick-chili-with-lentils"] img').getAttribute('src').catch(() => null);
     return [Object.values(res).every(x => x.includes('no-picture')) && (card === null || card.includes('no-picture')), {...res, card}];
   },
   async 'F11 a long save shows that it is saving'(s) {
-    await s.go('#/recipes/rec-shakshuka');
+    await s.go('#/recipes/rec-sweet-potato-hash-egg');
     await s.press(s.page.locator('button[aria-label="Edit recipe"]')); await s.page.waitForSelector('section.pw-formpage', WAIT);
-    await s.page.fill('section.pw-formpage input[type=text]', 'Shakshuka with feta');
+    await s.page.fill('section.pw-formpage input[type=text]', 'Sweet potato hash with feta');
     const seen = new Set(); let on = true;
     const watch = (async () => { while (on) { seen.add(await s.page.evaluate(() => (document.querySelector('section.pw-formpage button[type=submit]')?.textContent || '') + '|' + (document.querySelector('#status')?.textContent || '')).catch(() => '')); await sleep(40); } })();
     await s.press(s.page.locator('section.pw-formpage button[type=submit]')); await s.page.waitForSelector('section.pw-formpage', {state: 'detached', ...WAIT}); on = false; await watch; await s.idle();
-    const r = (await s.mcp.call(P + 'recipes.get', {id: 'rec-shakshuka'})).recipe.title;
-    return [[...seen].some(x => /Saving/.test(x)) && r === 'Shakshuka with feta', {seen: [...seen].slice(0, 6), title: r}];
+    const r = (await s.mcp.call(P + 'recipes.get', {id: 'rec-sweet-potato-hash-egg'})).recipe.title;
+    return [[...seen].some(x => /Saving/.test(x)) && r === 'Sweet potato hash with feta', {seen: [...seen].slice(0, 6), title: r}];
   },
 };
 

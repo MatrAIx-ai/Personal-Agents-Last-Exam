@@ -5,8 +5,12 @@ function ingredientRows(recipe){
 }
 const lineNamer=recipe=>l=>recipe.lines.find(x=>x.line===l.line)?.name||ingredientName(l.ingredient_id);
 function nutritionBlock(n,missing,recipe){
- if(!n)return el('p',{class:'muted'},'Nutrition cannot be computed: no weight for '+[...new Set((missing||[]).map(lineNamer(recipe)))].join(', ')+'.');
- return el('div',{},el('table',{class:'pw-nutrition'},el('tbody',{},Object.entries(NUTRIENTS).map(([k,l])=>el('tr',{},el('td',{},cap(l)),el('td',{},String(n[k])))))),
+ // Unknown, never 0: an ingredient with no published values (FoodData Central had no honest match) or a line
+ // whose amount has no weight leaves the recipe's nutrition unknown; the page names them.
+ if(!n){const names=rows=>[...new Set(rows.map(lineNamer(recipe)))].join(', ');
+  const none=(missing||[]).filter(m=>ingredientsWithoutValues.has(m.ingredient_id)),weight=(missing||[]).filter(m=>!ingredientsWithoutValues.has(m.ingredient_id));
+  return el('p',{class:'muted pw-rp-unknown'},'Nutrition per serving is unknown: '+[none.length?'no nutrition values are published for '+names(none):'',weight.length?'no weight is known for '+names(weight):''].filter(Boolean).join('; ')+'.');}
+ return el('div',{},el('table',{class:'pw-nutrition'},el('tbody',{},Object.entries(NUTRIENTS).map(([k,l])=>el('tr',{},el('td',{},cap(l)),el('td',{},n[k]==null?'unknown':String(n[k])))))),
   el('p',{class:'pw-caption'},'Per serving, for '+plural(recipe.servings,'serving')+'.'));
 }
 
@@ -455,6 +459,10 @@ addCss(`
 .pw-lmplus{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--accent)}
 .pw-lmplus:hover{background:var(--soft)}.pw-lmplus:disabled{opacity:.45}
 .pw-rhead .right .pw-iconbar.pw-rp-buttons{top:380px;bottom:auto;gap:4px}
+/* The picture fills the right half as Mealie's does: a photograph is cropped to fill it (also a file smaller than the
+   half: no small picture inside a frame), and the fork-and-knife drawing fills its half too. */
+.pw-rhead .right>.pw-thumb.hero.native{background:#f1ece4}
+.pw-rhead .right>.pw-thumb.hero.native img,.pw-rhead .right>.pw-thumb.hero.none img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
 .pw-rp-round,body[data-app=platewright] .pw-rp-round{background:var(--info);color:#fff;box-shadow:var(--el1)}
 body[data-app=platewright] .pw-rp-round:hover{background:#285fa6}
 body[data-app=platewright] .pw-rp-round:disabled{opacity:.5;cursor:not-allowed}

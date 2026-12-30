@@ -23,6 +23,8 @@ const daysLeft=n=>n===0?'last day':n===1?'1 day left':n+' days left';
 // event edits it), so it is read once per page load. Recipe titles come from every read that carries
 // them and are read again only when a shown record names a recipe the page has not seen.
 const ingredientNames=new Map(),recipeTitles=new Map();
+// Ingredients with no published nutrition values (nutrition_per_100g null): their recipes' nutrition is unknown.
+const ingredientsWithoutValues=new Set();
 const ingredientName=id=>ingredientNames.get(id)||'an ingredient';
 const recipeTitle=id=>recipeTitles.get(id)||'a recipe';
 const learnTitles=rows=>{for(const r of rows||[])if(r?.id&&r.title&&('revision' in r||'variant_of' in r))recipeTitles.set(r.id,r.title);};
@@ -94,7 +96,11 @@ async function sendWrite(tool,args,before,sent,stay){
   for(let i=0;i<3&&!result;i++){
    const now=await readTarget(tool,args);
    const change=changeText(tool,args,before,now.record);
-   if(change)throw Object.assign(Error(change+', so nothing was saved.'),{code:'stale_version'});
+   // The page then reads again, so what it shows (and the next form) is the record as it is now and a second attempt
+   // can save; an open form keeps what was typed.
+   if(change){keepRecipe=UI.selected?.id;try{await UI.refresh(UI.selected?.id);}catch(_){}finally{keepRecipe=undefined;}
+    while(reselecting){const r=reselecting;reselecting=null;await r;}
+    throw Object.assign(Error(change+', so nothing was saved.'),{code:'stale_version'});}
    try{result=await UI.call(tool,{...clone(args),expected_version:now.version,request_id:'web-'+crypto.randomUUID()});}
    catch(e2){if(e2.code!=='stale_version')throw e2;}
   }
@@ -241,7 +247,7 @@ function allIngredients(){
   for(let o=first.items.length;o<first.total;o+=100)offsets.push(o);
   const rest=await Promise.all(offsets.map(offset=>UI.call(TOOLS.ingredients,{limit:100,offset})));
   const out=[first,...rest].flatMap(r=>r.items).sort((a,b)=>a.name.localeCompare(b.name));
-  for(const i of out)ingredientNames.set(i.id,i.name);
+  for(const i of out){ingredientNames.set(i.id,i.name);if(i.nutrition_per_100g==null)ingredientsWithoutValues.add(i.id);}
   return out;
  })().catch(e=>{ingredientTable=null;throw e;});
  return ingredientTable;

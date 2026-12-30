@@ -767,9 +767,9 @@ const CHECKS = {
     assert.equal(result.find(l => l.id === second.id).state, 'ticked');
     assert.equal(await box(first).isChecked(), false);
     assert.match((await s.status()).text, /changed elsewhere.*11/);
-    // With no refresh after the refusal, the second press also carries the old version.
-    // Only that untouched line may be retried. It must have just one new history entry.
-    assert.deepEqual(sent.slice(2), [[party.id, first.id, true], [party.id, second.id, true], [party.id, second.id, true]]);
+    // The refusal reads the list again (the page shows the record as it is now), so the second press carries the
+    // fresh version and is sent once. It must have just one new history entry.
+    assert.deepEqual(sent.slice(2), [[party.id, first.id, true], [party.id, second.id, true]]);
     assert.equal((await version(s)).revision, then.revision + 1);
     assert.deepEqual(result.find(l => l.id === first.id), stale.lines.find(l => l.id === first.id));
     assert.equal(result.find(l => l.id === second.id).history.length, second.history.length + 1);

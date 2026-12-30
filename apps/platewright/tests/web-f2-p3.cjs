@@ -8,7 +8,13 @@ const {unreadable} = require('../scripts/check-fixtures.cjs');
 const names = rows => rows.map(row => row.name);
 const ids = rows => rows.map(row => row.id);
 const title = name => name[0].toUpperCase() + name.slice(1);
-const kinds = [['category', 'categories', 'D'], ['tag', 'tags', 'q'], ['tool', 'tools', 'W']];
+// Each kind's organizer is one that a reference cookbook filters on (Weeknight: Main Dishes + Stovetop;
+// Vegetarian: the Vegetarian tag), so deleting it is refused.
+const kinds = [['category', 'categories', 'cat-main-dishes'], ['tag', 'tags', 'tag-vegetarian'], ['tool', 'tools', 'tool-stovetop']];
+// A tool the household does not have on hand (the Finder reports it missing).
+const TOOL = 'tool-grill', TOOL_NAME = 'Grill';
+// Every organizer and cookbook identifier of the reference household (none may be displayed).
+const FIXTURE_IDS = (f => ['categories', 'tags', 'kitchen_tools', 'cookbooks'].flatMap(k => f[k].map(x => x.id)))(require('../fixtures/reference.json'));
 const book = '#/cookbooks/cb-0001';
 const finder = '#/recipes/finder';
 
@@ -91,7 +97,7 @@ function controls(s) {
     assert.deepEqual(issues, [], p.url());
     const lines = (await p.locator('body').innerText()).split('\n').map(x => x.trim()).filter(Boolean);
     assert.deepEqual(lines.map(unreadable).filter(Boolean), []);
-    assert.deepEqual(lines.filter(x => /\b(?:cb|cat|tag|tool)-\d+\b/.test(x)), []);
+    assert.deepEqual(lines.filter(x => /\b(?:cb|cat|tag|tool)-\d+\b/.test(x) || FIXTURE_IDS.some(id => new RegExp('\\b' + id + '\\b').test(x))), []);
     assert.deepEqual(failures, []);
   };
   const done = async detail => { await checkPage(); return [true, detail]; };
@@ -171,7 +177,7 @@ const CHECKS = {
 
   async 'address opens, reloads, goes back and forward, including each kind of organizer'(s) {
     const {p, go, wait, grid, call, orgs, checkPage, done} = controls(s);
-    const places = [[finder + '?ing=ing-lime%2Cing-egg&tool=W&max=1', '.pw-finder-page', 'Recipe Finder'],
+    const places = [[finder + '?ing=ing-lime%2Cing-egg&tool=' + TOOL + '&max=1', '.pw-finder-page', 'Recipe Finder'],
       ['#/cookbooks', '.pw-cb-page', 'Cookbooks'], [book, '.pw-cb-grid', 'Weeknight']];
     for (const [kind, page, id] of kinds) {
       const rows = await orgs(kind, page), name = rows.find(r => r.id === id).name;
@@ -190,11 +196,12 @@ const CHECKS = {
         if (selector.startsWith('.pw-org')) assert.equal(await p.getAttribute('.pw-nav-fold', 'aria-expanded'), 'true');
         if (selector === '.pw-finder-page') {
           assert.deepEqual(await p.locator('.pw-finder-side section>div>span').allInnerTexts(),
-            ['Lime', 'Egg', 'Wok', 'Max missing ingredients: 1']);
+            ['Lime', 'Egg', TOOL_NAME, 'Max missing ingredients: 1']);
         }
         if (selector === '.pw-org-grid') {
           const [, , kind, id] = hash.split('/');
-          const r = await call('recipes.search', {[kind + '_ids']: [id]});
+          // The grid shows the first page of 32 (later pages load on demand), as in the drawer Create check.
+          const r = await call('recipes.search', {[kind + '_ids']: [id], offset: 0, limit: 32});
           assert.deepEqual(await grid(), ids(r.items));
         }
         await checkPage();
@@ -257,7 +264,7 @@ const CHECKS = {
     const image = await p.locator('.pw-finder-card').first().locator('img').first().boundingBox();
     assert.deepEqual([image.width, image.height], [125, 150]);
     const results = await p.locator('.pw-finder-results').boundingBox(), sidebar = await side.boundingBox();
-    assert.ok(s.phone ? sidebar.y + sidebar.height <= results.y : sidebar.x >= results.x + results.width);
+    assert.ok(s.phone ? sidebar.y + sidebar.height <= results.y : sidebar.x + sidebar.width <= results.x);
     await s.twice(btn('Foods', side), 30); await opened('Foods');
     const search = dialog.locator('input[type=search]');
     await search.fill('no matching food');
@@ -273,9 +280,9 @@ const CHECKS = {
     assert.deepEqual(await side.locator('section>div>span').allInnerTexts(), ['Lime', 'Egg']);
     const two = await read({ingredient_ids: ingredients});
     await control('Tools'); await opened('Tools');
-    await search.fill('Wok'); await click(dialog.getByRole('checkbox', {name: 'Wok'}));
+    await search.fill(TOOL_NAME); await click(dialog.getByRole('checkbox', {name: TOOL_NAME}));
     await submit(); await closed();
-    assert.deepEqual(await side.locator('section>div>span').allInnerTexts(), ['Lime', 'Egg', 'Wok']);
+    assert.deepEqual(await side.locator('section>div>span').allInnerTexts(), ['Lime', 'Egg', TOOL_NAME]);
     await control('Settings'); await opened('Settings');
     const boxes = dialog.locator('input[type=checkbox]'), limits = dialog.locator('input[type=number]');
     assert.deepEqual(await boxes.evaluateAll(nodes => nodes.map(n => n.checked)), [true, true, false]);
@@ -287,15 +294,15 @@ const CHECKS = {
     await limits.first().fill('50'); await limits.last().fill('0.5'); await submit(); await refused('form_check', /0 to 50.*tools/);
     assert.equal(calls('recipes.finder').length, n);
     await limits.last().fill('0'); await submit(); await closed();
-    const args = {ingredient_ids: ingredients, tool_ids: ['W'], max_missing_ingredients: 50, max_missing_tools: 0,
+    const args = {ingredient_ids: ingredients, tool_ids: [TOOL], max_missing_ingredients: 50, max_missing_tools: 0,
       use_pantry: false, use_tools_on_hand: false, include_archived: true};
-    await wait(finder + '?ing=ing-lime%2Cing-egg&tool=W&max=50&maxTools=0&pantry=0&onhand=0&archived=1');
+    await wait(finder + '?ing=ing-lime%2Cing-egg&tool=' + TOOL + '&max=50&maxTools=0&pantry=0&onhand=0&archived=1');
     await read(args);
     await control('Add Filter'); await opened('Add Filter');
     await limits.first().fill('0'); await submit(); await closed();
     assert.equal(await read({...args, max_missing_ingredients: 0}), 0);
     assert.match(await p.locator('.pw-finder-results').innerText(), /No recipes found\s+Try adding more ingredients/);
-    for (const label of ['Lime', 'Egg', 'Wok', 'Max missing ingredients: 0', 'Max missing tools: 0', 'Ignore pantry stock',
+    for (const label of ['Lime', 'Egg', TOOL_NAME, 'Max missing ingredients: 0', 'Max missing tools: 0', 'Ignore pantry stock',
       'Ignore tools on hand', 'Include archived']) {
       await control('Remove ' + label); await s.idle();
       assert.equal(await btn('Remove ' + label, side).count(), 0);
@@ -324,17 +331,17 @@ const CHECKS = {
     await name.fill('weeknight'); await description.fill('a'.repeat(501)); await submit();
     await refused('form_check', /500 characters/);
     await description.fill('Quick meals for two');
-    await select('Categories', 'D'); await select('Categories', 'L'); await select('Tags', 'q'); await select('Tools', 'W');
+    await select('Categories', 'cat-main-dishes'); await select('Categories', 'cat-soups-stews'); await select('Tags', 'tag-vegetarian'); await select('Tools', TOOL);
     for (const [, page] of kinds) await select('Match ' + page, 'all');
-    assert.deepEqual(await picks.allTextContents(), ['Dinner', 'Lunch', 'Quick', 'Wok']);
-    await click(btn('Remove Lunch', dialog));
+    assert.deepEqual(await picks.allTextContents(), ['Main Dishes', 'Soups & Stews', 'Vegetarian', TOOL_NAME]);
+    await click(btn('Remove Soups & Stews', dialog));
     await text.fill('a'.repeat(201)); await submit(); await refused('form_check', /200 characters/);
     assert.equal(calls('cookbooks.set').length, 0);
     await text.fill('lime'); await click(dialog.getByRole('checkbox', {name: 'Only favourites of me'}));
     await submit(); await refused('conflict', /already.*Weeknight/);
     assert.equal(await name.inputValue(), 'weeknight');
     assert.equal(await description.inputValue(), 'Quick meals for two');
-    assert.deepEqual(await picks.allTextContents(), ['Dinner', 'Quick', 'Wok']);
+    assert.deepEqual(await picks.allTextContents(), ['Main Dishes', 'Vegetarian', TOOL_NAME]);
     assert.equal(await text.inputValue(), 'lime');
     assert.deepEqual(await books(), initial);
     await name.fill('Table for two');
@@ -347,20 +354,20 @@ const CHECKS = {
     const created = await books(), added = created.find(b => b.name === 'Table for two');
     assert.equal(created.length, initial.length + 1);
     assert.equal(added.description, 'Quick meals for two');
-    assert.deepEqual(added.filter, {query: 'lime', category_ids: ['D'], tag_ids: ['q'], tool_ids: ['W'], require_all_categories: true,
+    assert.deepEqual(added.filter, {query: 'lime', category_ids: ['cat-main-dishes'], tag_ids: ['tag-vegetarian'], tool_ids: [TOOL], require_all_categories: true,
       require_all_tags: true, require_all_tools: true, favourites_of: (await call('household.get')).members.find(m => m.account_holder).person_id});
     await drawerMatches(created);
     const row = list.locator('[data-item-id="' + added.id + '"]'), edit = row.locator('.pw-cb-edit');
     await click(edit); await opened('Edit cookbook'); await checkPage();
     assert.equal(await name.inputValue(), added.name);
     assert.equal(await text.inputValue(), 'lime');
-    assert.deepEqual(await picks.allTextContents(), ['Dinner', 'Quick', 'Wok']);
+    assert.deepEqual(await picks.allTextContents(), ['Main Dishes', 'Vegetarian', TOOL_NAME]);
     await name.fill('Weekend lunches'); await text.fill('');
-    await select('Match tags', 'any'); await click(btn('Remove Wok', dialog)); await click(dialog.getByRole('checkbox'));
+    await select('Match tags', 'any'); await click(btn('Remove ' + TOOL_NAME, dialog)); await click(dialog.getByRole('checkbox'));
     await click('.pw-cb-delete'); await opened('Delete Table for two?');
     await click(btn('Cancel', dialog)); await p.waitForSelector('.pw-cb-dialog[open]', WAIT);
     assert.equal(await name.inputValue(), 'Weekend lunches');
-    assert.deepEqual(await picks.allTextContents(), ['Dinner', 'Quick']);
+    assert.deepEqual(await picks.allTextContents(), ['Main Dishes', 'Vegetarian']);
     await submit(); await closed();
     const edited = await books(), changed = edited.find(b => b.id === added.id);
     assert.equal(changed.name, 'Weekend lunches');
@@ -421,37 +428,42 @@ const CHECKS = {
 
   async 'a crowded position and a concurrent rename leave the saved order and move focus intact'(s) {
     const {p, go, call, calls, click, menu, checkPage, done} = controls(s);
-    // With Weeknight 1, Wok meals 2, Apple cake 3, neither side of the first swap has a legal
-    // integer position. A tie at either end would also put the two names in the wrong order.
+    // With Weeknight 1, Vegetarian 2, Veggie meals 3, Apple cake 4, neither side of the swap of Veggie meals with
+    // Vegetarian has a legal integer position: a tie at either end would put two names in the wrong order
+    // (Apple cake < Vegetarian < Veggie meals < Weeknight). The reference cookbooks sort Vegetarian < Weeknight,
+    // so the crowded pair is made below them.
     const first = await call('cookbooks.list');
-    const add = await call('cookbooks.set', {name: 'Apple cake', position: 3, expected_version: first.version, request_id: 'p3-crowded'});
+    const wok = await call('cookbooks.set', {name: 'Veggie meals', position: 3, expected_version: first.version, request_id: 'p3-crowded-veggie'});
+    assert.equal(wok.status, 'committed');
+    const mid = await call('cookbooks.list');
+    const add = await call('cookbooks.set', {name: 'Apple cake', position: 4, expected_version: mid.version, request_id: 'p3-crowded'});
     assert.equal(add.status, 'committed');
-    const before = await call('cookbooks.list'), second = before.cookbooks[1];
-    assert.deepEqual(before.cookbooks.map(b => [b.name, b.position]), [['Weeknight', 1], ['Wok meals', 2], ['Apple cake', 3]]);
+    const before = await call('cookbooks.list'), second = before.cookbooks[2];
+    assert.deepEqual(before.cookbooks.map(b => [b.name, b.position]), [['Weeknight', 1], ['Vegetarian', 2], ['Veggie meals', 3], ['Apple cake', 4]]);
     await go('#/cookbooks', '.pw-cb-row');
     const handle = p.locator('.pw-cb-row[data-item-id="' + second.id + '"] .pw-cb-move>button');
     await click(handle); await menu('Move up');
     await p.waitForSelector('#status[data-error]', WAIT);
-    assert.match((await s.status()).text, /no free position for Wok meals.*neighbouring cookbook/);
+    assert.match((await s.status()).text, /no free position for Veggie meals.*neighbouring cookbook/);
     assert.equal(calls('cookbooks.set').length, 0);
     assert.deepEqual((await call('cookbooks.list')).cookbooks, before.cookbooks);
     assert.ok(await handle.evaluate(e => e === document.activeElement));
     await checkPage();
-    const edit = await call('cookbooks.set', {id: second.id, name: 'Wok suppers', expected_version: before.version, request_id: 'p3-rename-before-move'});
+    const edit = await call('cookbooks.set', {id: second.id, name: 'Veggie suppers', expected_version: before.version, request_id: 'p3-rename-before-move'});
     assert.equal(edit.status, 'committed');
     const other = await call('cookbooks.list');
-    assert.equal(other.cookbooks[1].name, 'Wok suppers');
+    assert.equal(other.cookbooks[2].name, 'Veggie suppers');
     await p.keyboard.press('ArrowDown');
     await p.waitForFunction(() => document.querySelector('#status[data-error]')?.textContent.includes('renamed'), null, WAIT);
     await s.idle();
-    assert.match((await s.status()).text, /Wok meals was renamed to “Wok suppers”.*nothing was saved/);
+    assert.match((await s.status()).text, /Veggie meals was renamed to “Veggie suppers”.*nothing was saved/);
     assert.ok(await handle.evaluate(e => e === document.activeElement));
     assert.equal(calls('cookbooks.set').length, 1);
     const after = await call('cookbooks.list');
     assert.deepEqual(after.cookbooks, other.cookbooks);
     assert.deepEqual(after.version, other.version);
     assert.deepEqual(await p.locator('.pw-cb-row').evaluateAll(rows => rows.map(r => r.dataset.itemId)), ids(after.cookbooks));
-    return done({positions: after.cookbooks.map(b => b.position), renamed: after.cookbooks[1].name});
+    return done({positions: after.cookbooks.map(b => b.position), renamed: after.cookbooks[2].name});
   },
 
   async 'organizers grouped by initial, local search, create and rename with Enter, conflicts and counted deletion'(s) {
@@ -471,7 +483,7 @@ const CHECKS = {
       assert.equal(await p.inputValue('.toolbar input[type=search]'), '');
       await actions(linked.name, 'Delete'); await opened('Delete ' + linked.name + '?');
       assert.ok((await dialog.innerText()).includes(linked.recipe_count + ' recipes'));
-      await submit(); await refused('conflict', kind === 'category' ? /cookbook “Weeknight”/ : /cookbook “Wok meals”/);
+      await submit(); await refused('conflict', kind === 'tag' ? /cookbook “Vegetarian”/ : /cookbook “Weeknight”/);
       assert.deepEqual(await orgs(kind, page), rows);
       await p.keyboard.press('Escape'); await closed();
       assert.equal(await search.inputValue(), linked.name.toLowerCase());
@@ -497,7 +509,9 @@ const CHECKS = {
       const renamed = 'Zucchini ' + kind;
       await field.fill(renamed); await field.press('Enter'); await closed();
       assert.equal((await orgs(kind, page)).find(row => row.id === added.id).name, renamed);
-      await p.waitForFunction(y => Math.abs(scrollY - y) < 4 && document.activeElement?.matches('.pw-org-card .pw-kebab>button'), y, WAIT);
+      // The renamed card can be one line shorter than before (the card is the last on the page with 11 categories),
+      // so the place kept is the old scroll position or, when the page got shorter, the end of the page.
+      await p.waitForFunction(y => Math.abs(scrollY - Math.min(y, document.documentElement.scrollHeight - innerHeight)) < 4 && document.activeElement?.matches('.pw-org-card .pw-kebab>button'), y, WAIT);
       assert.equal(await card.locator(':focus').count(), 1);
       await checkPage();
       await actions(renamed, 'Delete'); await opened('Delete ' + renamed + '?');
@@ -547,22 +561,22 @@ const CHECKS = {
     assert.equal(latest.version.revision, after.version.revision + 2);
     assert.equal(await tool(a).isChecked(), a.on_hand);
     const status = await s.status();
-    assert.ok(status.error); assert.match(status.text, /Blender was renamed to “Kitchen blender”.*nothing was saved/);
+    assert.ok(status.error); assert.match(status.text, new RegExp(a.name.replace(/[/.*+?^${}()|[\]\\]/g, '\\$&') + ' was renamed to “Kitchen blender”.*nothing was saved'));
     return done({order: calls('organizers.set').map(c => c.name), message: status.text});
   },
 
   async 'stale organizer and cookbook dialogs retain drafts, unrelated changes retry once'(s) {
     const {p, go, call, books, orgs, click, btn, menu, opened, closed, dialog, submit, refused, done} = controls(s);
     await go('#/recipes/tags', '.pw-org-page');
-    await click(btn('Actions for Quick')); await menu('Rename'); await opened('Rename tag');
+    await click(btn('Actions for Vegetarian')); await menu('Rename'); await opened('Rename tag');
     const name = dialog.getByLabel('Name', {exact: true});
     await name.fill('Twenty minutes');
     const tags = await call('organizers.list', {kind: 'tag'});
-    const edit = await call('organizers.set', {kind: 'tag', id: 'q', name: 'Fast', expected_version: tags.version, request_id: 'p3-other-tag'});
+    const edit = await call('organizers.set', {kind: 'tag', id: 'tag-vegetarian', name: 'Fast', expected_version: tags.version, request_id: 'p3-other-tag'});
     assert.equal(edit.status, 'committed');
-    await submit(); await refused('stale_version', /Quick was renamed to “Fast”.*nothing was saved/);
+    await submit(); await refused('stale_version', /Vegetarian was renamed to “Fast”.*nothing was saved/);
     assert.equal(await name.inputValue(), 'Twenty minutes');
-    assert.equal((await orgs('tag', 'tags')).find(t => t.id === 'q').name, 'Fast');
+    assert.equal((await orgs('tag', 'tags')).find(t => t.id === 'tag-vegetarian').name, 'Fast');
     await p.keyboard.press('Escape'); await closed();
     await go('#/cookbooks', '.pw-cb-row');
     await click(btn('Edit Weeknight')); await opened('Edit cookbook');
@@ -575,7 +589,7 @@ const CHECKS = {
     assert.equal(await name.inputValue(), 'My draft');
     assert.equal((await books())[0].description, 'Changed by another cook');
     await p.keyboard.press('Escape'); await closed();
-    await click(btn('Edit Wok meals')); await opened('Edit cookbook');
+    await click(btn('Edit Vegetarian')); await opened('Edit cookbook');
     await name.fill('Hot wok');
     await s.event('pantry.changed', {items: [{ingredient_id: 'ing-egg', quantity: 6, unit: 'each'}], by: 'person-eli', note: 'Eggs used'});
     await submit(); await closed();
@@ -591,7 +605,7 @@ const CHECKS = {
     await go(book, '.pw-cb-grid');
     const read = async (order_by, order_direction) => {
       const q = new URL(p.url().replace('#/', '')).searchParams;
-      const args = {id, order_by, order_direction};
+      const args = {id, order_by, order_direction, offset: 0, limit: 32}; // the first page of 32
       if (order_by === 'random') {
         assert.match(q.get('seed'), /^[a-f0-9]{16}$/); args.seed = q.get('seed');
       }
@@ -658,12 +672,13 @@ const CHECKS = {
     const {p, go, wait, call, click, btn, grid, done} = controls(s);
     await go('#/recipes/categories', '.pw-org-page');
     const search = p.locator('.pw-org-search input');
-    await search.fill('inn');
-    const dinner = btn('Dinner, 4 recipes');
+    await search.fill('stew');
+    const soups = (await call('organizers.list', {kind: 'category'})).categories.find(c => c.id === 'cat-soups-stews');
+    const dinner = btn(soups.name + ', ' + soups.recipe_count + ' recipes');
     await click(dinner);
-    const hash = '#/recipes/category/D';
+    const hash = '#/recipes/category/cat-soups-stews';
     await wait(hash, '.pw-org-grid');
-    const matches = await call('recipes.search', {category_ids: ['D']});
+    const matches = await call('recipes.search', {category_ids: ['cat-soups-stews']});
     assert.deepEqual(await grid(), ids(matches.items));
     const card = p.locator('.pw-org-grid [data-record-id]').last();
     await card.scrollIntoViewIfNeeded();
@@ -674,7 +689,7 @@ const CHECKS = {
     await p.goBack(); await wait(hash, '.pw-org-grid');
     await p.waitForFunction(({id, at}) => document.activeElement?.closest('[data-record-id]')?.dataset.recordId === id && Math.abs(scrollY - at) < 4, {id, at}, WAIT);
     await p.goBack(); await wait('#/recipes/categories', '.pw-org-page');
-    assert.equal(await search.inputValue(), 'inn');
+    assert.equal(await search.inputValue(), 'stew');
     await p.waitForSelector('.pw-org-open:focus', WAIT);
     assert.ok(await dinner.evaluate(n => n === document.activeElement));
     return done({id, at});
@@ -803,16 +818,16 @@ const CHECKS = {
   async 'removed choices, plan rule conflict and a filter removed while a cookbook was open'(s) {
     const {p, go, click, menu, btn, dialog, opened, closed, call, submit, refused, books, checkPage, done} = controls(s);
     let current = await call('plan.rules.list');
-    const rule = await call('plan.rules.set', {day: 'tuesday', meal: 'lunch', filter: {category_ids: ['A']},
+    const rule = await call('plan.rules.set', {day: 'tuesday', meal: 'lunch', filter: {category_ids: ['cat-sandwiches']},
       expected_version: current.version, request_id: 'p3-rule'});
     assert.equal(rule.status, 'committed');
     current = await call('plan.rules.list');
-    assert.deepEqual(current.rules.find(r => r.id === rule.id).filter.category_ids, ['A']);
+    assert.deepEqual(current.rules.find(r => r.id === rule.id).filter.category_ids, ['cat-sandwiches']);
     await go('#/recipes/categories');
-    await click(btn('Actions for Baking')); await menu('Delete'); await opened('Delete Baking?');
+    await click(btn('Actions for Sandwiches')); await menu('Delete'); await opened('Delete Sandwiches?');
     assert.match(await dialog.innerText(), /1 recipe\./);
     await submit(); await refused('conflict', /meal plan rule for lunch on Tuesday/);
-    assert.ok((await call('organizers.list', {kind: 'category'})).categories.some(c => c.id === 'A'));
+    assert.ok((await call('organizers.list', {kind: 'category'})).categories.some(c => c.id === 'cat-sandwiches'));
     await p.keyboard.press('Escape'); await closed();
     const tag = await call('organizers.set', {kind: 'tag', name: 'For a party', expected_version: current.version, request_id: 'p3-other-add'});
     assert.equal(tag.status, 'committed');

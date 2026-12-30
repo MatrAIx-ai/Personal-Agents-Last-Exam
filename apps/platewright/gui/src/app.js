@@ -543,6 +543,8 @@ const daysLeft=n=>n===0?'last day':n===1?'1 day left':n+' days left';
 // event edits it), so it is read once per page load. Recipe titles come from every read that carries
 // them and are read again only when a shown record names a recipe the page has not seen.
 const ingredientNames=new Map(),recipeTitles=new Map();
+// Ingredients with no published nutrition values (nutrition_per_100g null): their recipes' nutrition is unknown.
+const ingredientsWithoutValues=new Set();
 const ingredientName=id=>ingredientNames.get(id)||'an ingredient';
 const recipeTitle=id=>recipeTitles.get(id)||'a recipe';
 const learnTitles=rows=>{for(const r of rows||[])if(r?.id&&r.title&&('revision' in r||'variant_of' in r))recipeTitles.set(r.id,r.title);};
@@ -614,7 +616,11 @@ async function sendWrite(tool,args,before,sent,stay){
   for(let i=0;i<3&&!result;i++){
    const now=await readTarget(tool,args);
    const change=changeText(tool,args,before,now.record);
-   if(change)throw Object.assign(Error(change+', so nothing was saved.'),{code:'stale_version'});
+   // The page then reads again, so what it shows (and the next form) is the record as it is now and a second attempt
+   // can save; an open form keeps what was typed.
+   if(change){keepRecipe=UI.selected?.id;try{await UI.refresh(UI.selected?.id);}catch(_){}finally{keepRecipe=undefined;}
+    while(reselecting){const r=reselecting;reselecting=null;await r;}
+    throw Object.assign(Error(change+', so nothing was saved.'),{code:'stale_version'});}
    try{result=await UI.call(tool,{...clone(args),expected_version:now.version,request_id:'web-'+crypto.randomUUID()});}
    catch(e2){if(e2.code!=='stale_version')throw e2;}
   }
@@ -761,7 +767,7 @@ function allIngredients(){
   for(let o=first.items.length;o<first.total;o+=100)offsets.push(o);
   const rest=await Promise.all(offsets.map(offset=>UI.call(TOOLS.ingredients,{limit:100,offset})));
   const out=[first,...rest].flatMap(r=>r.items).sort((a,b)=>a.name.localeCompare(b.name));
-  for(const i of out)ingredientNames.set(i.id,i.name);
+  for(const i of out){ingredientNames.set(i.id,i.name);if(i.nutrition_per_100g==null)ingredientsWithoutValues.add(i.id);}
   return out;
  })().catch(e=>{ingredientTable=null;throw e;});
  return ingredientTable;
@@ -1897,8 +1903,12 @@ function ingredientRows(recipe){
 }
 const lineNamer=recipe=>l=>recipe.lines.find(x=>x.line===l.line)?.name||ingredientName(l.ingredient_id);
 function nutritionBlock(n,missing,recipe){
- if(!n)return el('p',{class:'muted'},'Nutrition cannot be computed: no weight for '+[...new Set((missing||[]).map(lineNamer(recipe)))].join(', ')+'.');
- return el('div',{},el('table',{class:'pw-nutrition'},el('tbody',{},Object.entries(NUTRIENTS).map(([k,l])=>el('tr',{},el('td',{},cap(l)),el('td',{},String(n[k])))))),
+ // Unknown, never 0: an ingredient with no published values (FoodData Central had no honest match) or a line
+ // whose amount has no weight leaves the recipe's nutrition unknown; the page names them.
+ if(!n){const names=rows=>[...new Set(rows.map(lineNamer(recipe)))].join(', ');
+  const none=(missing||[]).filter(m=>ingredientsWithoutValues.has(m.ingredient_id)),weight=(missing||[]).filter(m=>!ingredientsWithoutValues.has(m.ingredient_id));
+  return el('p',{class:'muted pw-rp-unknown'},'Nutrition per serving is unknown: '+[none.length?'no nutrition values are published for '+names(none):'',weight.length?'no weight is known for '+names(weight):''].filter(Boolean).join('; ')+'.');}
+ return el('div',{},el('table',{class:'pw-nutrition'},el('tbody',{},Object.entries(NUTRIENTS).map(([k,l])=>el('tr',{},el('td',{},cap(l)),el('td',{},n[k]==null?'unknown':String(n[k])))))),
   el('p',{class:'pw-caption'},'Per serving, for '+plural(recipe.servings,'serving')+'.'));
 }
 
@@ -2347,6 +2357,10 @@ addCss(`
 .pw-lmplus{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--accent)}
 .pw-lmplus:hover{background:var(--soft)}.pw-lmplus:disabled{opacity:.45}
 .pw-rhead .right .pw-iconbar.pw-rp-buttons{top:380px;bottom:auto;gap:4px}
+/* The picture fills the right half as Mealie's does: a photograph is cropped to fill it (also a file smaller than the
+   half: no small picture inside a frame), and the fork-and-knife drawing fills its half too. */
+.pw-rhead .right>.pw-thumb.hero.native{background:#f1ece4}
+.pw-rhead .right>.pw-thumb.hero.native img,.pw-rhead .right>.pw-thumb.hero.none img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
 .pw-rp-round,body[data-app=platewright] .pw-rp-round{background:var(--info);color:#fff;box-shadow:var(--el1)}
 body[data-app=platewright] .pw-rp-round:hover{background:#285fa6}
 body[data-app=platewright] .pw-rp-round:disabled{opacity:.5;cursor:not-allowed}
@@ -3700,9 +3714,9 @@ body[data-app=platewright] .pw-org-dialog .form-error,body[data-app=platewright]
 body[data-app=platewright] .pw-org-dialog .fields:empty{padding:8px 0}
 body[data-app=platewright] .pw-cb-dialog[aria-busy=true] .pw-cb-delete{pointer-events:none;opacity:.5}
 
-/* Finder controls and selections are at the right of the results, above them on a phone. */
-.pw-finder-columns{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:32px;padding:0 16px}
-.pw-finder-side{grid-column:2;grid-row:1}
+/* Finder controls and selections are at the left of the results (Mealie's Recipe Finder), above them on a phone. */
+.pw-finder-columns{display:grid;grid-template-columns:232px minmax(0,1fr);gap:32px;padding:0 16px}
+.pw-finder-side{grid-column:1;grid-row:1}
 .pw-finder-controls{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;border-bottom:1px solid #ddd}
 .pw-finder-controls button{background:var(--chip);padding:0 12px;height:32px;font-size:13px;gap:5px}
 .pw-finder-controls button:last-child{background:var(--accent)}
@@ -3711,7 +3725,7 @@ body[data-app=platewright] .pw-cb-dialog[aria-busy=true] .pw-cb-delete{pointer-e
 .pw-finder-side section>div{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;font-size:15px}
 .pw-finder-side .pw-round{flex:none;color:#666}
 .pw-finder-side .pw-round .pw-icon{width:18px;height:18px}
-.pw-finder-results{grid-column:1;grid-row:1;display:grid;align-content:start;gap:14px}
+.pw-finder-results{grid-column:2;grid-row:1;display:grid;align-content:start;gap:14px}
 body[data-app=platewright] .pw-finder-results .empty{padding:8px 12px}
 .pw-finder-card{display:flex;align-items:flex-start;min-height:150px;border:0;border-radius:4px;padding:0;background:#fff;text-align:left;box-shadow:var(--el1)}
 .pw-finder-text{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;font-size:20px;min-width:0}
@@ -3726,7 +3740,7 @@ body[data-app=platewright] .pw-finder-results .empty{padding:8px 12px}
 @media(max-width:1150px){
  .pw-org-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
  .pw-org-open{gap:14px}
- .pw-finder-columns{grid-template-columns:minmax(0,1fr) 204px;gap:16px;padding:0}
+ .pw-finder-columns{grid-template-columns:204px minmax(0,1fr);gap:16px;padding:0}
 }
 @media(max-width:760px){
  .pw-org-cards,.pw-finder-columns{grid-template-columns:minmax(0,1fr)}

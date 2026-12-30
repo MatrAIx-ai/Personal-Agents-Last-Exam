@@ -15,6 +15,14 @@ const card = (s, id) => s.page.locator(CARD + '[data-record-id="' + id + '"]');
 const recipe = (s, id) => s.mcp.call(P + 'recipes.get', {id});
 const hash = s => s.page.evaluate(() => location.hash);
 const search = async (s, args = {}) => (await s.mcp.call(P + 'recipes.search', {...DEFAULT, limit: 32, ...args})).items;
+// The tool returns at most 100 rows a call; the reference household has more recipes than that.
+const searchAll = async (s, args = {}) => {
+  const rows = [];
+  for (;;) {
+    const items = await search(s, {...args, limit: 100, offset: rows.length});
+    rows.push(...items);if (items.length < 100) return rows;
+  }
+};
 const click = async (s, which) => {
   const target = typeof which === 'string' ? s.page.locator(which) : which;
   if (s.phone) await target.tap(WAIT); else await target.click(WAIT);
@@ -225,7 +233,7 @@ const CHECKS = {
     const seed = s.calls('recipes.search').at(-1).seed;
     assert.match(firstSeed, /^[0-9a-f]{16}$/);assert.match(seed, /^[0-9a-f]{16}$/);assert.notEqual(firstSeed, seed);
     await match(s, {order_by: 'random', seed});
-    const all = await search(s, {order_by: 'random', seed, limit: 100});
+    const all = await searchAll(s, {order_by: 'random', seed});
     const more = p.locator('.pw-more-recipes button');
     while (await more.count()) {
       const old = await more.getAttribute('data-next');
@@ -241,7 +249,7 @@ const CHECKS = {
 
   'paging, scroll and keyboard focus after a save and a visit': checked(async s => {
     await s.go('#/recipes?order=name&dir=asc');
-    const p = s.page, all = await search(s, {order_by: 'name', order_direction: 'asc', limit: 100});
+    const p = s.page, all = await searchAll(s, {order_by: 'name', order_direction: 'asc'});
     assert.deepEqual(await cards(s), ids(all.slice(0, 32)));
     await p.locator('.pw-more-recipes button').scrollIntoViewIfNeeded();
     const pick = all[39], selected = card(s, pick.id), heart = selected.locator('.pw-heart');
@@ -258,7 +266,8 @@ const CHECKS = {
     await focus(s, '[data-record-id="' + pick.id + '"] .pw-home-open');
     const back = await scroll();assert.ok(Math.abs(back - y) <= 4, [back, y]);
     assert.equal(await hash(s), '#/recipes?order=name&dir=asc');
-    assert.deepEqual(await cards(s), ids(all));
+    // The two pages read before the visit come back, in the tool order; the rest stay behind Load more.
+    assert.ok(all.length > 64);assert.deepEqual(await cards(s), ids(all.slice(0, 64)));
     return {y, saved, back, title: pick.title};
   }),
 
@@ -283,11 +292,12 @@ const CHECKS = {
     await minutes.fill('-2');await minutes.press('Enter');
     await time.locator('.form-error[data-code=form_check]').waitFor(WAIT);
     assert.equal(await minutes.inputValue(), '-2');assert.equal(s.calls('recipes.search').length, reads);
-    await minutes.fill('40');await minutes.press('Enter');await time.waitFor({...WAIT, state: 'detached'});
-    args.max_total_minutes = 40;await match(s, args);
+    await minutes.fill('60');await minutes.press('Enter');await time.waitFor({...WAIT, state: 'detached'});
+    args.max_total_minutes = 60;await match(s, args);
+    // The real recipes carry two keywords; 'batch' is on the curried squash stew and its chickpea variant.
     const keywords = await field(s, 'Keywords');
-    await click(s, keywords.getByLabel('quick', {exact: true}));await apply(s, keywords);
-    args.tags = ['quick'];await match(s, args);
+    await click(s, keywords.getByLabel('batch', {exact: true}));await apply(s, keywords);
+    args.tags = ['batch'];assert.ok((await match(s, args)).length > 0);
     assert.equal(await p.locator('.pw-fchips .pw-chip').count(), 4);
     await removeChip(s, 'tree nut');delete args.allergen_free;delete args.strict;
     await match(s, args);assert.ok(!('strict' in s.calls('recipes.search').at(-1)));
@@ -379,7 +389,15 @@ const CHECKS = {
   'household averages, stale ratings and a refusal ahead of a saved press': checked(async s => {
     await s.go('#/recipes');
     const rows = await search(s);
-    const average = rows.find(r => r.my_rating == null && r.rating % 1 === 0.5);
+    // In the real household the only half-star average without a rating of mine (Quick and Easy Pizza)
+    // is on a later page: load pages until its card is shown.
+    const average = (await searchAll(s)).find(r => r.my_rating == null && r.rating % 1 === 0.5);
+    const more = s.page.locator('.pw-more-recipes button');
+    while (!await card(s, average.id).count()) {
+      const old = await more.getAttribute('data-next');await more.scrollIntoViewIfNeeded();
+      await s.page.waitForFunction(n => document.querySelector('.pw-more-recipes button')?.dataset.next !== n, old, WAIT);
+    }
+    await idle(s);
     const averageStars = card(s, average.id).locator('.pw-stars');
     assert.ok(await averageStars.evaluate(e => e.classList.contains('pw-home-average')));
     assert.equal(new Set(await averageStars.locator('path').evaluateAll(es => es.map(e => e.getAttribute('d')))).size, 2);
@@ -685,6 +703,10 @@ const CHECKS = {
   }),
 
   'keyword limits keep all selections, and Clear search keeps the filter': checked(async s => {
+    // The real recipes carry only two keywords. Give one recipe ten more through the real tool so the
+    // dialog offers more than the limit of ten.
+    await submitted(s, 'recipes.update', {id: 'rec-quick-chili', patch: {tags: ['weeknight', 'one pot', 'make ahead',
+      'spicy', 'family', 'budget', 'game day', 'leftovers', 'high fibre', 'winter']}});
     await s.go('#/recipes');
     const p = s.page, d = await field(s, 'Keywords'), boxes = d.locator('input[type=checkbox]');
     const before = s.calls('recipes.search').length;

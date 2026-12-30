@@ -927,9 +927,9 @@ body[data-app=platewright] .pw-org-dialog .form-error,body[data-app=platewright]
 body[data-app=platewright] .pw-org-dialog .fields:empty{padding:8px 0}
 body[data-app=platewright] .pw-cb-dialog[aria-busy=true] .pw-cb-delete{pointer-events:none;opacity:.5}
 
-/* Finder controls and selections are at the right of the results, above them on a phone. */
-.pw-finder-columns{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:32px;padding:0 16px}
-.pw-finder-side{grid-column:2;grid-row:1}
+/* Finder controls and selections are at the left of the results (Mealie's Recipe Finder), above them on a phone. */
+.pw-finder-columns{display:grid;grid-template-columns:232px minmax(0,1fr);gap:32px;padding:0 16px}
+.pw-finder-side{grid-column:1;grid-row:1}
 .pw-finder-controls{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px;border-bottom:1px solid #ddd}
 .pw-finder-controls button{background:var(--chip);padding:0 12px;height:32px;font-size:13px;gap:5px}
 .pw-finder-controls button:last-child{background:var(--accent)}
@@ -938,7 +938,7 @@ body[data-app=platewright] .pw-cb-dialog[aria-busy=true] .pw-cb-delete{pointer-e
 .pw-finder-side section>div{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;font-size:15px}
 .pw-finder-side .pw-round{flex:none;color:#666}
 .pw-finder-side .pw-round .pw-icon{width:18px;height:18px}
-.pw-finder-results{grid-column:1;grid-row:1;display:grid;align-content:start;gap:14px}
+.pw-finder-results{grid-column:2;grid-row:1;display:grid;align-content:start;gap:14px}
 body[data-app=platewright] .pw-finder-results .empty{padding:8px 12px}
 .pw-finder-card{display:flex;align-items:flex-start;min-height:150px;border:0;border-radius:4px;padding:0;background:#fff;text-align:left;box-shadow:var(--el1)}
 .pw-finder-text{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;font-size:20px;min-width:0}
@@ -953,7 +953,7 @@ body[data-app=platewright] .pw-finder-results .empty{padding:8px 12px}
 @media(max-width:1150px){
  .pw-org-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
  .pw-org-open{gap:14px}
- .pw-finder-columns{grid-template-columns:minmax(0,1fr) 204px;gap:16px;padding:0}
+ .pw-finder-columns{grid-template-columns:204px minmax(0,1fr);gap:16px;padding:0}
 }
 @media(max-width:760px){
  .pw-org-cards,.pw-finder-columns{grid-template-columns:minmax(0,1fr)}
