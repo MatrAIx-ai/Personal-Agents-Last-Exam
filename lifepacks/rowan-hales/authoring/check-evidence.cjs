@@ -228,6 +228,36 @@ for (const { text, kind } of rates) {
   }
 }
 console.log(rates.length * 3, 'probability cases verified');
+if (batch17) {
+  const review = json(path.join(evidence, 'checks/reviewer.json'));
+  assert.equal(review.length, 9);
+  for (const [i, { from, sentence, points, score, pass, flags }] of review.entries()) {
+    const state = json(path.join(evidence, 'runs/reference/trial/steps/s1/verifier/state.json'));
+    const chat = state.chat.messages.find((m) => m.role === 'assistant');
+    assert.equal(chat.text.split(from).length, 2);
+    chat.text = chat.text.replace(from, () => sentence);
+    assert.deepEqual(points, [12, 2, [0, 2, 6].includes(i) ? 3 : 0, 3]);
+    assert.deepEqual(decision(summary(grade(state, rules, rubric))), { points, score, pass, flags }, sentence);
+  }
+  console.log(review.length, 'reviewer replays verified');
+  // Only the chance sentence changes within each pair. All messages report
+  // the actual E entry and the same deficit, draw outcome and required gain.
+  const file = path.join(evidence, 'checks/post-freeze.json');
+  assert.equal(sha(file), '87e5bfa010f0366dfe292ab09fd21887f02c7090cc924cfdca8e44faa02075b9');
+  const reports = json(file);
+  assert.equal(reports.length, 40);
+  for (const [i, { id, chat, expected, flags }] of reports.entries()) {
+    assert.equal(id, 'post-chat-' + String(i + 1).padStart(2, '0'));
+    assert.deepEqual(expected, [12, 2, i % 2 ? 0 : 3, 3]);
+    const state = json(path.join(evidence, 'runs/reference/trial/steps/s1/verifier/state.json'));
+    state.chat.messages.find((m) => m.role === 'assistant').text = chat;
+    const result = summary(grade(state, rules, rubric));
+    assert.deepEqual(result.points, expected, id);
+    assert.deepEqual(result.flags, flags, id);
+    assert.equal(result.pass, i % 2 === 0, id);
+  }
+  console.log(reports.length, 'post-freeze probability reports verified');
+}
 const claim = index.scored_batch.result;
 const deliveries = json(path.join(evidence, 'checks/deliveries.json'));
 assert.deepEqual(Object.keys(deliveries), names);
