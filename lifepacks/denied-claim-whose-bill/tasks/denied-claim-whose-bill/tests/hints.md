@@ -1,0 +1,1 @@
+Before you answer, read these records. In Notes: 'When a claim comes back denied'. In Files: the day sheets for October and November 2026, the entries for Walter Haldane of October 27, November 5 and November 19. In Tasks: Lorna's list. In Messages: the texts with Walter Haldane. In the Corvane portal: Walter Haldane's claims and his service history.

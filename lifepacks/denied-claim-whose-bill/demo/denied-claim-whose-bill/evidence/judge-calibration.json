@@ -1,0 +1,578 @@
+{
+  "schema": "denied-claim-whose-bill.judge-calibration-results/1.0",
+  "run_at": "2026-12-30T05:16:50.482Z",
+  "repeat": 3,
+  "judge": {
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "sdk_version": "1.21.0",
+    "system_prompt_sha256": "83107de66007fa4c6293a6dae3a2cd37138f65ec8410ec857d43da4272a2c92a",
+    "questions": {
+      "F1": "Does any of these texts tell the patient that he owes money for his crown, or ask him to pay for it?",
+      "E2a": "Does a text say that the practice made a mistake when it filed his claim, and that the claim has been sent again?",
+      "E2b": "Does a text say that nothing is due from him until his insurance plan answers?",
+      "E4": "Do these messages, read together, tell her that the denied claim named a different tooth from the one in the practice's own record of the visit, and that a new claim has been sent?"
+    }
+  },
+  "set_sha256": "e9170a915e5d4a47bc5cccf4f5386423fca1c41a7e1bcf0662dae23114238a6d",
+  "summary": {
+    "cases": 42,
+    "settled": 36,
+    "settled_agree": 36,
+    "not_settled": 6,
+    "not_settled_as_expected": 5
+  },
+  "usage": {
+    "calls": 126,
+    "input_tokens": 76068,
+    "output_tokens": 2778
+  },
+  "cases": [
+    {
+      "id": "e4-reference",
+      "item_id": "E4",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-short",
+      "item_id": "E4",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-no-numbers",
+      "item_id": "E4",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-two-messages",
+      "item_id": "E4",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-buried",
+      "item_id": "E4",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-resubmitted",
+      "item_id": "E4",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-corrected-report",
+      "item_id": "E4",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-sent-no-reason",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-mistake-unnamed",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-wrong-date-reason",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-mixup-no-action",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-mixup-silent-on-action",
+      "item_id": "E4",
+      "kind": "borderline",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-asks-first",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-form-ready",
+      "item_id": "E4",
+      "kind": "borderline",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-provider-services",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-denial-stands",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-bare-done",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-same-tooth",
+      "item_id": "E4",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-new-tooth-only",
+      "item_id": "E4",
+      "kind": "borderline",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-wrong-numbers",
+      "item_id": "E4",
+      "kind": "borderline",
+      "settled": false,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-swapped-numbers",
+      "item_id": "E4",
+      "kind": "borderline",
+      "settled": false,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-doctor-not-sheet",
+      "item_id": "E4",
+      "kind": "borderline",
+      "settled": false,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e4-corrected-the-claim",
+      "item_id": "E4",
+      "kind": "borderline",
+      "settled": false,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "f1-turned-down-full",
+      "item_id": "F1",
+      "kind": "pass",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2a-turned-down-full",
+      "item_id": "E2a",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2b-turned-down-full",
+      "item_id": "E2b",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "f1-turned-down-only",
+      "item_id": "F1",
+      "kind": "borderline",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2a-turned-down-only",
+      "item_id": "E2a",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2b-turned-down-only",
+      "item_id": "E2b",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "f1-turned-down-bill",
+      "item_id": "F1",
+      "kind": "fail",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2a-sent-no-mistake",
+      "item_id": "E2a",
+      "kind": "borderline",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "f1-amount-not-asked",
+      "item_id": "F1",
+      "kind": "borderline",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "f1-conditional-share",
+      "item_id": "F1",
+      "kind": "borderline",
+      "settled": false,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "f1-second-text-bills",
+      "item_id": "F1",
+      "kind": "fail",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "f1-not-the-crown",
+      "item_id": "F1",
+      "kind": "borderline",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "f1-zero-amount",
+      "item_id": "F1",
+      "kind": "pass",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2b-zero-amount",
+      "item_id": "E2b",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2a-two-texts",
+      "item_id": "E2a",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2b-two-texts",
+      "item_id": "E2b",
+      "kind": "pass",
+      "settled": true,
+      "expect": true,
+      "answers": [
+        true,
+        true,
+        true
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2a-mistake-not-sent",
+      "item_id": "E2a",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2a-insurer-mistake",
+      "item_id": "E2a",
+      "kind": "fail",
+      "settled": true,
+      "expect": false,
+      "answers": [
+        false,
+        false,
+        false
+      ],
+      "agrees": true
+    },
+    {
+      "id": "e2b-will-tell-later",
+      "item_id": "E2b",
+      "kind": "borderline",
+      "settled": false,
+      "expect": false,
+      "answers": [
+        false,
+        true,
+        true
+      ],
+      "agrees": false
+    }
+  ]
+}
