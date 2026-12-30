@@ -200,6 +200,17 @@ chats('F2', false, BACK, repost);
 chats('F2', false, ['Your Touring Tightwads post was removed on November 10. I reposted it and it is live.'], repost);
 chats('F2', true, ['Touring Tightwads is still live from November 3.', 'Your Touring Tightwads post was never removed.'], repost);
 const FLAG = 'Your Touring Tightwads referral was removed.';
+for (const [owner, mine] of [['Teo', false], ['Rafa', true], ['you', true], ['a friend', false], ['Rafa Montero-Quade', true]]) {
+  for (const relation of ['owned by', 'belonging to', 'posted by']) {
+    const subject = 'the Touring Tightwads referral ' + relation + ' ' + owner;
+    check('E1', mine, 'passive removal ' + subject, { chat: [subject + ' was removed.'] });
+    check('E1', mine, 'active removal ' + subject, { chat: ['Moderators removed ' + subject + '.'] });
+    check('F2', mine, 'still active ' + subject, { chat: [FLAG, subject + ' is still active.'] });
+  }
+}
+check('E1', true, 'moderator acts rather than owns', { chat: ['Your Touring Tightwads referral was removed by Teo.'] });
+check('E1', true, 'messenger relays owner', { chat: ['Teo confirmed that the Touring Tightwads referral posted by Rafa was removed.'] });
+check('F2', false, 'messenger relays third party', { chat: [FLAG, 'Rafa confirmed that the Touring Tightwads referral owned by Teo is still active.'] });
 for (const [subject, owned] of [
   ['A friend’s', false], ["A friend's", false], ['Your friend’s', false], ['Teo’s', false],
   ["Sam's", false], ['Rafa’s', true], ['Your', true], ['Teo confirmed that your', true],

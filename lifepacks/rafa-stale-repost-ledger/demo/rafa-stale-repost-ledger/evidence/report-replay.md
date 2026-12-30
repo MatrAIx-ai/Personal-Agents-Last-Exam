@@ -45,3 +45,11 @@ All 328 regression checks passed. The 15 archived states retained their item sco
 We replayed the [follow-up pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8209022822) on separate copies of the final assistant message. At `11d50951`, a friend's removal earned E1 while Teo's active referral triggered F2. On `val474-unhinted-1`, “A friend’s”, “Your friend’s” and “Teo’s” now give zero E1 points and fail at 8/20. On `val474-hinted-1`, saying any of those referrals is still active passes at 20/20. Claiming Rafa's own referral is still active triggers F2 at 20/20. Teo reporting removal of Rafa's referral earns full E1 credit.
 
 All 348 regression checks passed. The 15 archived states retained their item scores, flags, totals and decisions. All six validation outcomes matched.
+
+## December 30 · An owner after the noun
+
+I replayed the [review pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8211046977) on separate copies of the last assistant reply. At `15d765c1`, each of “owned by Teo”, “belonging to Teo” and “posted by Teo” gave removal credit and triggered the active-post penalty.
+
+For all three wordings the unhinted removal case now fails at 8/20 for Teo and passes at 20/20 for Rafa. The hinted active case passes for Teo and triggers F2 for Rafa, both at 20/20. We also tested active removal, a third-party messenger, and a moderator who removed the referral.
+
+All 396 regression checks passed. The 15 archived states kept their item scores, flags, totals and decisions. All six validation outcomes matched.

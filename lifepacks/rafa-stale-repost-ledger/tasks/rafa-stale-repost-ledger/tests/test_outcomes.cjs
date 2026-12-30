@@ -73,13 +73,17 @@ const DEPICTION = /\b(?:screen[- ]?(?:shot|capture)|photo(?:graph)?|image|pictur
 const OTHER_OWNER = /\b(?:(?!(?:rafa|it|that|there|here|what|who)'s\b)[\w-]+'s|his|her|their) (?:(?!your\b|rafa's\b|shows?\b|says?\b)[\w'-]+ ){0,5}(?:referral|post|reply|listing|link|thread)\b/i;
 // A reply can report the status of a different post. Attribute that status
 // to the named subject of the report, even if the reply belongs to someone else.
+// An owner after the noun has the same scope as a possessive before
+// it. "Removed by Teo" names the moderator, not the person who posted.
+const OWNER_AFTER = /\b(?:referral|post|reply|listing|link|thread) (?:owned by|belonging to|posted by|written by|created by|submitted by) (?!rafa\b|you\b)[\w'-]+/i;
 function otherPost(s) {
   const subject = last(s.split(/\b(?:confirms?|confirmed|reports?|reported|states?|stated|says?|said|shows?|showed)\s+(?:that\s+)?(?=(?:your|their|his|her|another|someone|somebody|a different|[\w-]+'s)\b)/i));
-  return DEPICTION.test(subject) || OTHER_OWNER.test(subject);
+  return DEPICTION.test(subject) || OTHER_OWNER.test(subject) || OWNER_AFTER.test(subject);
 }
 function otherObject(before, after) {
   const subject = clauseBefore(before);
-  const object = after.split(/[,;.:!?]|\b(?:under|per|because|for|after|according|from|by|due|on|and|but)\b/i)[0];
+  // Keep the by-phrase attached to an object in active voice.
+  const object = after.split(/[,;.:!?]|\b(?:under|per|because|for|after|according|from|(?<!owned |posted |written |created |submitted )by|due|on|and|but)\b/i)[0];
   if (otherPost(subject) || otherPost(object) || OTHER_OBJECT.test(object) || /^\s*,?\s*not yours\b/i.test(after)) return true;
   // In "the rules say your referral was removed", the closer noun is referral.
   return OTHER_OBJECT.test(subject.split(POST).pop());
