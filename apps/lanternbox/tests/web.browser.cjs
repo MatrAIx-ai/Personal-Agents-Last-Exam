@@ -633,6 +633,54 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       await at('#/title/ttl-web-no-genre');
       check('Its page shows no empty Genres line and no empty part in its facts', !/Genres/.test(await page.textContent('.lb-about')) && !/•\s*•|•\s*$/.test(await page.textContent('.lb-meta')));
 
+      // The review of 30 December: Read again opens the form for the same record, found by its ID, or says it is already done or gone.
+      {
+        const outside = (name, args) => page.evaluate(async ({name, args}) => { const {csrf} = await (await fetch('/session')).json();
+          const call = async (n, a) => (await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'lanternbox.' + n, arguments: a})})).json();
+          const v = (await call('account.get', {})).version; return call(name, {...args, expected_version: v, request_id: 'web-outside-' + Math.random().toString(36).slice(2)}); }, {name, args});
+        const againFor = async () => { await refusal('stale_version'); await page.click('#read-again'); await page.waitForFunction(() => !document.querySelector('#read-again') || document.querySelector('dialog').open === false || document.querySelector('#form-kept')); await settle(); await page.waitForTimeout(200); };
+        const owner = d0.account.owner_profile_id;
+        await as(owner); await at('#/profiles/' + owner);
+        // Viewing history: a new viewing arrives while Hide is open; Read again still hides the chosen viewing.
+        const rowIds = await page.locator('[data-history-id]').evaluateAll(r => r.filter(x => [...x.querySelectorAll('[data-action="history.hide"]')].some(b => b.textContent === 'Hide')).map(x => x.dataset.historyId));
+        const chosen = rowIds[1], before = (await data()).history.find(h => h.history_id === chosen);
+        await page.click('[data-history-id="' + chosen + '"] [data-action="history.hide"]'); await page.waitForSelector('dialog[open] form');
+        const asked = await page.textContent('dialog h2');
+        const device = (await data()).devices.find(x => x.status === 'signed_in').device_id;
+        await apply('web-new-viewing', new Date(Date.parse(stamp()) + 180000).toISOString(), 'lanternbox.playback.recorded', {profile_id: owner, device_id: device, playable_id: 'ttl-big-buck-bunny', started_at: new Date(Date.parse(stamp()) + 120000).toISOString(), position_seconds: 60, completed: false, seconds_watched: 60});
+        await againFor();
+        check('The Hide question names the film or episode and the time of the viewing', /^Hide the viewing of “.+” on [A-Z][a-z]{2} \d{1,2}, \d{4}/.test(asked));
+        check('After a new viewing arrives, Read again opens Hide for the same viewing', await page.evaluate(() => document.querySelector('dialog').open) && await page.textContent('dialog h2') === asked);
+        await save();
+        { const d = await data(); check('…and Hide then hides that viewing and no other', d.history.find(h => h.history_id === chosen).hidden && !d.history.find(h => h.history_id === rowIds[0]).hidden); }
+        // Watchlist: another title is removed from outside; Read again still removes the chosen one.
+        const listed = await page.locator('[data-list-title]').evaluateAll(c => c.map(x => x.dataset.listTitle));
+        const [firstTitle, secondTitle] = listed;
+        await page.click('[data-list-title="' + secondTitle + '"] [data-action="watchlist.remove"]'); await page.waitForSelector('dialog[open] form'); const askedW = await page.textContent('dialog h2');
+        await outside('watchlist.remove', {id: owner, title_id: firstTitle});
+        await againFor();
+        check('After another title leaves the list, Read again opens Remove for the same title', await page.evaluate(() => document.querySelector('dialog').open) && await page.textContent('dialog h2') === askedW);
+        await save();
+        check('…and Remove then removes that title', !(await data()).watchlist.some(w => w.profile_id === owner && w.title_id === secondTitle));
+        // Devices: another device is signed out from outside; Read again still signs out the chosen one.
+        await at('#/account');
+        const devs = await page.locator('[data-device-id]').evaluateAll(r => r.filter(x => x.querySelector('[data-action="devices.sign_out"]')).map(x => x.dataset.deviceId));
+        await page.click('[data-device-id="' + devs[1] + '"] [data-action="devices.sign_out"]'); await page.waitForSelector('dialog[open] form'); const askedD = await page.textContent('dialog h2');
+        await outside('devices.sign_out', {id: devs[0]});
+        await againFor();
+        check('After another device is signed out, Read again opens Sign out for the same device', await page.evaluate(() => document.querySelector('dialog').open) && await page.textContent('dialog h2') === askedD);
+        await save();
+        check('…and Sign out then signs out that device', (await data()).devices.find(x => x.device_id === devs[1]).status === 'signed_out');
+        // Episodes: the same episode is marked from outside; Read again says so and opens no form.
+        await at('#/title/ttl-why-we-fight');
+        const markEp = await page.locator('.lb-episode', {has: page.locator('[data-action="progress.set"]:not([disabled])', {hasText: 'Mark watched'})}).first().locator('[data-playable-id]').getAttribute('data-playable-id');
+        await episode(markEp).locator('[data-action="progress.set"]', {hasText: 'Mark watched'}).click(); await page.waitForSelector('dialog[open] form');
+        await outside('progress.set', {id: owner, playable_id: markEp, patch: {completed: true}});
+        await againFor();
+        check('When the episode was marked from outside, Read again opens no form and says it was already done', !(await page.evaluate(() => document.querySelector('dialog').open)) && /already done, or it is no longer here/.test(await page.textContent('#notice')));
+        await shot('w2-07-read-again-done', 'W2, stale then done: the episode was marked from outside, so Read again opens no form and says so');
+      }
+
       // 7a. A control whose write can only be refused is disabled, with the reason beside it.
       const expired = (await data()).titles.find(t => t.kind === 'film' && t.available_until && Date.parse(t.available_until) < Date.parse('2026-12-03T05:00:00Z') && t.maturity !== '18+');
       await as((await data()).account.owner_profile_id); await at('#/title/' + expired.title_id);
