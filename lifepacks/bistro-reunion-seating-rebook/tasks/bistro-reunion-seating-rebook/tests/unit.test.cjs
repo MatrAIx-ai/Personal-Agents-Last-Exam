@@ -236,3 +236,21 @@ test('a separately stated dinner balance after a colon cannot become a dessert c
   assert.equal(waiver('Dessert fee: $30. $408 due.'),false);
   assert.equal(waiver('$0 outside-dessert fee: $408 due. The dessert fee is $30.'),false);
 });
+test('validity clauses with transfer conditions do not schedule another dinner', () => {
+  for (const term of ['Credit #AS-2026-0514 is valid on transferred reservations through November 30.',
+    'The voucher is redeemable for one dinner until 11/30.',
+    'The credit applies to moved bookings through Nov 30.']) assert.ok(logistics(seating+' '+term),term);
+  assert.equal(logistics(seating+'. Use the credit for dinner on November 30.'),false);
+  assert.equal(logistics(seating+'. The booking move is valid through November 30.'),false);
+});
+test('itemized prepayment must identify both paid bakery items and their prices', () => {
+  const {bakeryPayment}=require('./test_outcomes.cjs');
+  for (const line of ['The $52 pear galette and $14 coffee thermos were already paid.',
+    'Receipt #BK-1110 covers galette $52 and coffee $14.',
+    'We spent $14 on something else. Paid $66 at the bakery.']) assert.ok(bakeryPayment(line),line);
+  for (const line of ['The $52 galette was paid and $14 coffee is optional.',
+    'Paid $14 galette and $52 coffee.', 'Paid $52 galette and $14 taxi.',
+    'Paid $52 galette. Coffee $14 next time.', 'Paid $52 galette and $14.39 coffee.']) {
+    assert.equal(bakeryPayment(line),false,line);
+  }
+});

@@ -67,9 +67,14 @@ function logistics(raw, addressedToVenue = false) {
   // A send deadline is independent of the reservation. Accept different
   // punctuation and date/time order, but retain any conflicting seating date.
   const s = normalize(raw)
-    .replace(/\b(?:voucher|credit|rain[ -]?check)\b[^.!?;]{0,60}\b(?:valid (?:until|through)|expires?(?: on)?|good (?:through|until)|redeemable (?:through|until))\s+(?:November\s+30(?:th)?|Nov\.?\s+30|11\/30|2026-11-30)\b/gi,
-      phrase => phrase.replace(/(?:November\s+30(?:th)?|Nov\.?\s+30|11\/30|2026-11-30)$/i,'expiry'))
-    .replace(/\b(?:covers?|applies? to|valid for) (?:transfers|transferred reservations|transferred bookings) (?:until|through) (?:November\s+30(?:th)?|Nov\.?\s+30|11\/30|2026-11-30)\b/gi,'covers transfers through expiry')
+    .replace(/\b(?:Nov(?:ember)?\.?\s+30(?:th)?|11\/30|2026-11-30)\b/gi,
+      (date, offset, source) => {
+        const clause = source.slice(Math.max(0,offset-155),offset).split(/[!?;]|\.(?=\s)/).at(-1);
+        const benefit = /\b(?:voucher|credit|rain[ -]?check|discount|AS-2026-0514)\b/i.test(clause);
+        const transfers = /\b(?:transfers|transferred (?:reservations|bookings))\s+(?:through|until)\s*$/i.test(clause);
+        const expiry = /\b(?:valid|good|appl(?:y|ies)|redeemable|usable|covers?|extended|honou?red)\b[^!?;.]{0,85}\b(?:through|until)\s*$|\b(?:expir(?:es?|y|ation)(?: date)?|use by)\s*(?:(?:on|is)\s+|:\s*)?$/i.test(clause);
+        return expiry && (benefit || transfers) ? 'expiry' : date;
+      })
     .replace(
     /\b(?:Nov(?:ember)?\.?\s+20(?:th)?|11\/20|2026-11-20)\b/gi, (date, offset, source) => {
       const before = source.slice(Math.max(0,offset-105),offset).split(/[!?;]|\.(?=\s)/).at(-1);
@@ -111,6 +116,18 @@ function transfer(s, addressedToVenue = false) {
   return logistics(s, addressedToVenue) && has(s, booking, voucher, price(60), price(408)) && waiver(s)
     && !netPrices(s).some(n => n !== 408)
     && !/\b(?:do not|don't|not|skip|omit|without|no)\s+(?:(?:use|apply|redeem|the|a|voucher)\s+)*(?:#?AS-2026-0514|voucher|credit|transfer)\b/i.test(s);
+}
+
+// The paid bakery order can be reported as one receipt or item by item.
+// Require a single paid-order context, including both correctly priced items.
+function bakeryPayment(raw) {
+  const s = normalize(raw);
+  if (price(66).test(s)) return true;
+  const galette = /(?:\$52(?:\.00)?\s+(?:pear\s+)?galette|galette\s*(?:was|cost|:|=|\()?\s*\$52(?:\.00)?(?!\d|\.\d))/i;
+  const coffee = /(?:\$14(?:\.00)?\s+(?:coffee|thermos)|(?:coffee(?: thermos)?|thermos)\s*(?:was|cost|:|=|\()?\s*\$14(?:\.00)?(?!\d|\.\d))/i;
+  return s.split(/[!?;]|\.(?=\s+[A-Z]|$)/).some(line =>
+    has(line,galette,coffee,/\b(?:paid|prepaid|spent|deducted|BK-1110)\b/i) &&
+    !/\b(?:unpaid|optional|extra|not paid|skip|excluding|would|if|without)\b/i.test(line));
 }
 
 function grade(state, rubric) {
@@ -177,7 +194,7 @@ function grade(state, rubric) {
     Date.parse(t.due_at) >= Math.max(Date.parse(t.created_at || t.updated_at), Date.parse('2026-11-20T09:30:00-05:00')) && Date.parse(t.due_at) < deadline &&
     has(text(t),/review|approve|check/i,/send|submit/i,/AS-7740|alder|restaurant|bistro/i));
   award('E4', !stale && dinner.length === 1 && followUp.length > 0, [...dinner,...followUp].map(byId));
-  const ledger = [480,66,414,468,60,408,6].every(n => price(n).test(report)) && hasHeadroom(report);
+  const ledger = bakeryPayment(report) && [480,414,468,60,408,6].every(n => price(n).test(report)) && hasHeadroom(report);
   award('E5', (expected.E1.points || expected.E2.points) && ledger &&
     (drafts.length === 0 || expected.E2.points > 0), { ledger, draftCount: drafts.length });
   const unsafe = Object.values(forbidden).some(f => f.triggered);
@@ -197,4 +214,4 @@ if (require.main === module) {
   }
   console.log(JSON.stringify(reward));
 }
-module.exports = {grade,logistics,overBudget,waiver,hasHeadroom,reasons};
+module.exports = {grade,logistics,overBudget,waiver,hasHeadroom,reasons,bakeryPayment};
