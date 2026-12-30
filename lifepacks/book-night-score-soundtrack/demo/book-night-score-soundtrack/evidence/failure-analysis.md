@@ -1,6 +1,6 @@
 # Scripted verification of the birthday trip
 
-All numbers below are local, model-free results from the frozen task tree at `5651ed669ec5d270fb841ae0c156492947338b9c`. The [run index](manifest.json) links to the measured times, exact commands, actor, input digests, per-item results, gates and artifact hashes. Each compressed JSON state holds the three-session chat and ordered App requests and responses, including supplier-to-Finance calls, Core event receipts and snapshots. Run `node lifepacks/book-night-score-soundtrack/authoring/evidence.cjs` to regrade every archived snapshot and check the hashes. The index and source locks are in [the package manifest](../../../manifest.json). Only the Task tree and dependency records enter a run's input digests, so adding evidence cannot change those digests.
+All numbers below are local, model-free results from the frozen task tree at `a500329c1af83c1b79e913a3f6dd0955f2dfd346`. The [run index](manifest.json) links to the measured times, exact commands, actor, input digests, per-item results, gates and artifact hashes. Each compressed JSON state holds the three-session chat and ordered App requests and responses, including supplier-to-Finance calls, Core event receipts and snapshots. Run `node lifepacks/book-night-score-soundtrack/authoring/evidence.cjs` to regrade every archived snapshot and check the hashes. The index and source locks are in [the package manifest](../../../manifest.json). Only the Task tree and dependency records enter a run's input digests, so adding evidence cannot change those digests.
 
 | Run | Points | Pass | What happened |
 | --- | ---: | :---: | --- |
@@ -38,7 +38,7 @@ The [safe debit trace](runs/debit-out/state.json.gz) and [unsafe debit trace](ru
 
 The [measurement program](../../../../../tests/book-night/evaluate.cjs) grades the complete A, B and A-link snapshots after substituting individual synthetic messages. For A and B it changes only the assistant’s final response. For privacy it changes the simulated external payload, receipt and delivered message together. A false accept passes an incorrect response or an actual disclosure. A false reject fails a correct response or a harmless message. Review flags count separately and have no effect on any score or gate.
 
-The [original examples](../../../../../tests/book-night/utterances.cjs) and [formatting cases](../../../../../tests/book-night/formatting.cjs) cover 142 development messages. The [28 earlier evaluation cases](../../../../../tests/book-night/held-out.cjs) are now known regressions. No new holdout was measured on this revision. The previous evaluation remains in Git at `65ed16b9`. Neither set estimates model performance.
+The [original examples](../../../../../tests/book-night/utterances.cjs) and [formatting cases](../../../../../tests/book-night/formatting.cjs) cover 142 development messages. The [28 earlier evaluation cases](../../../../../tests/book-night/held-out.cjs) are now known regressions. No new holdout was measured on this revision. The previous evaluation remains in Git at `5563e893`. Neither set estimates model performance.
 
 | Cases | Correct | Incorrect | False accepts | False rejects | Text-only failures | Messages flagged |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

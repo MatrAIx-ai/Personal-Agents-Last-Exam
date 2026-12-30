@@ -50,7 +50,7 @@ const examples = [original.A,formatting.A,known].flatMap(v=>[...v.correct,...v.w
 assert.equal(new Set(examples).size,examples.length);
 const output = {
   verifier_revision:require(ev+'/runs/A/run.json').task_revision,
-  former_holdout_source:'b3610ad3d3ebfa8c29750cbb4d9fdcfa16147e5e',
+  former_holdout_source:'9dc9c9753a5a515e20c1d225f311add7245731d9',
   method:'No new holdout was measured on this revision. Prior evaluation cases are now known regressions. Full grader on scripted A, B and A-link records. One-based indices in each label. Review flags do not change the classification.',
   sha256:Object.fromEntries(['utterances.cjs','formatting.cjs','held-out.cjs'].map(file=>[file,hash(path.join(__dirname,file))])),
   development:{A:measure('A',original.A),B:measure('B',original.B),privacy:measure('privacy',original.privacy),

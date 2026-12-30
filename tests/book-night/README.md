@@ -1,6 +1,6 @@
 # Local validation for task 645
 
-Recorded December 29, 2026. The [package](../../lifepacks/book-night-score-soundtrack/README.md) pins the local travel adapter at `206d6c7ce71d70fc46fbe9c0b0605bceebcd088d`. The [19 scripted replays](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/manifest.json) ran on the task tree at `5651ed669ec5d270fb841ae0c156492947338b9c`. Each record contains the command, elapsed time, input hashes and exact revisions. The package manifest matches **164 files**.
+Recorded December 29, 2026. The [package](../../lifepacks/book-night-score-soundtrack/README.md) pins the local travel adapter at `a346ec7ebfc4caa56ed2016c363182cde29b7844`. The [19 scripted replays](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/manifest.json) ran on the task tree at `a500329c1af83c1b79e913a3f6dd0955f2dfd346`. Each record contains the command, elapsed time, input hashes and exact revisions. The package manifest matches **164 files**.
 
 ## Reproduce the task checks
 
@@ -52,7 +52,7 @@ node scripts/travel-adapter/build.cjs "$task" .artifacts/dec29-clean A
 node scripts/lifepack/local-run.cjs .artifacts/dec29-clean --agent oracle --keep | tee .artifacts/dec29-clean.log
 node tests/book-night/compare.cjs "$(sed -n 's/^kept: //p' .artifacts/dec29-clean.log)"
 git diff --exit-code pr/645 -- proposals/task/book-night-score-soundtrack.md
-git diff --exit-code 62b60f2c -- "$task/instruction.md" "$task/tests/rubrics.yaml" "$task/tests/hints.md" "$task/tests/communication.cjs"
+git diff --exit-code cf3359bb -- "$task/instruction.md" "$task/tests/rubrics.yaml" "$task/tests/hints.md" "$task/tests/communication.cjs"
 git diff --check origin/main..HEAD
 ```
 
