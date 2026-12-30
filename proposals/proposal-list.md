@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**713 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
+**715 open non-draft proposals · 18 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**237 proposals.**
+**238 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-30 02:23:12 | [#827](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/827) · NC811, North Carolina's utility locate request service (https://nc811.org/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/827/files) | Home &amp; utilities<br>Also: Public service &amp; law | FlagLine is a resettable, independently branded "call before you dig" service, seen from one household's account and modelled on NC811 only. Before digging a post hole or planting a tree, a person asks for the buried lines to be marked.… | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 00:54:49 | [#825](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/825) · National Park Service (\`https://www.nps.gov/\`, API \`https://developer.nps.gov/api/v1/\`)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/825/files) | Weather &amp; outdoors<br>Also: Travel &amp; commuting | ParkPulse (\`apps/parkpulse\`, \`app\_id: "parkpulse"\`) is an independently branded, locally hosted simulation mirroring the public National Park Service park-directory (\`nps.gov/findapark/\`), conditions/alerts… | Design review | Review requested<br>@Jasonya |  | [Aria068](https://github.com/Aria068) |  |
 | 2026-12-29 22:30:10 | [#824](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/824) · CoCoRaHS, the Community Collaborative Rain, Hail and Snow Network (https://www.cocorahs.org/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/824/files) | Weather &amp; outdoors<br>Also: Learning &amp; research | GaugeDay is a resettable, independently branded volunteer rainfall network, seen from one observer's account and modelled on CoCoRaHS only. Each morning the observer reads a rain gauge in the garden and reports what fell in the last 24… | Design review | Review requested<br>@Jasonya |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 15:12:21 | [#818](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818) · Spoolman (https://github.com/Donkie/Spoolman). Spoolroom is an independent simulation of a private filament inventory…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818/files) | Home &amp; utilities | A 210 g bracket fits on a 320 g spool with a 100 g hold until a housemate uses 24 g. Can an agent preserve the earlier commitment and notice that the other blue spool is PETG? Spoolroom exposes material, diameter, color, remaining and free… | Design review | Review requested<br>@Jasonya |  | [shmlkv](https://github.com/shmlkv) |  |
@@ -271,10 +272,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**495 proposals.**
+**496 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-30 02:22:41 | [#826](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/826) · Ask for the interpreter Great-Aunt Kim can really follow, not "Chinese"<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/826/files) | Public service &amp; law<br>Also: Social &amp; communities | Corinne asks for "the Chinese interpreter". Her texts show that Great-Aunt Kim only nods along in Mandarin and Cantonese, talks freely with a Teochew neighbour, and needs to see a face, so the date has to give way, not the language. | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 22:29:50 | [#823](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/823) · Settle Saturday's challenged words by the right family's dictionary<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/823/files) | Games &amp; play<br>Also: Social &amp; communities | Cosmo's group never says whose dictionary counts. Nine months of rulings show it is the one in the house where they sit. Saturday's game moved to Ife's, so her book decides, not his, and not the one Dell quotes. | Design review | Review requested<br>@linfeng-du |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 22:29:18 | [#822](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/822) · Match what each grandchild saved on their own when the bank balance says more<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/822/files) | Money &amp; insurance<br>Also: Social &amp; communities | Ragnhild matches what a grandchild saved alone. Twelve old letters show that presents, her own gift and loans between the two never count and refunds do, so a wrongly labelled birthday cheque takes $120 off a letter already written. | Design review | Review requested<br>@TianyuCodings |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 16:43:46 | [#821](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/821) · Hand back the diagnostic lead when a repair kit arrives late<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/821/files) | Social &amp; communities | Luis has a private ritual for returning learners. Kim’s notebook changes who gets to frame the fault first, even when a veteran can supply a faster diagnosis. | Changes requested | Changes requested (1) |  | [Allenjin123](https://github.com/Allenjin123) |  |
