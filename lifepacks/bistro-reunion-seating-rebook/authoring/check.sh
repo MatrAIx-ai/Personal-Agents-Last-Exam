@@ -1,6 +1,8 @@
 #!/bin/bash
 # Run the model-free check from any working directory. Each invocation gets fresh builds and jobs.
 set -euo pipefail
+# Container processes run as another UID. The mktemp parent stays private.
+umask 022
 cd "$(dirname "$0")/../../.."
 id=bistro-reunion-seating-rebook
 p=lifepacks/$id
@@ -19,6 +21,9 @@ for kind in normal hinted probe; do
     node scripts/lifepack/to-harbor.cjs "$t" --out "$out/$kind/$id" "--$kind"
   fi
 done
+# The source checkout may have been created under umask 077. Adjust only
+# copies staged for the oracle, never the agent workspace or source checkout.
+chmod -R a+rX "$out/normal/$id"/steps/*/solution/reference
 node scripts/lifepack/local-run.cjs "$out/normal/$id" --check | tee "$out/local.txt"
 if [ "$#" -eq 0 ]; then exit 0; fi
 if [ "$#" -ne 1 ] || [ "$1" != --containers ]; then

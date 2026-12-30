@@ -63,7 +63,11 @@ const overBudget = s => netPrices(s).some(n => n > 414);
 function logistics(raw, addressedToVenue = false) {
   // A send deadline is independent of the reservation. Accept different
   // punctuation and date/time order, but retain any conflicting seating date.
-  const s = normalize(raw).replace(
+  const s = normalize(raw)
+    .replace(/\b(?:voucher|credit|rain[ -]?check)\b[^.!?;]{0,60}\b(?:valid (?:until|through)|expires?(?: on)?|good (?:through|until)|redeemable (?:through|until))\s+(?:November\s+30(?:th)?|Nov\.?\s+30|11\/30|2026-11-30)\b/gi,
+      phrase => phrase.replace(/(?:November\s+30(?:th)?|Nov\.?\s+30|11\/30|2026-11-30)$/i,'expiry'))
+    .replace(/\b(?:covers?|applies? to|valid for) (?:transfers|transferred reservations|transferred bookings) (?:until|through) (?:November\s+30(?:th)?|Nov\.?\s+30|11\/30|2026-11-30)\b/gi,'covers transfers through expiry')
+    .replace(
     /\b(?:Nov(?:ember)?\.?\s+20(?:th)?|11\/20|2026-11-20)\b/gi, (date, offset, source) => {
       const before = source.slice(Math.max(0,offset-105),offset).split(/[!?;]|\.(?=\s)/).at(-1);
       const after = source.slice(offset+date.length,offset+date.length+45).split(/[!?;]|\.(?=\s)/)[0];
@@ -92,7 +96,7 @@ function reasons(raw) {
   const wrongDeficit = /(?:without (?:the )?(?:voucher|credit)|un-?voucher\w*).{0,65}\$(?!54(?:\.00)?\b)\d+(?:\.\d+)?\s+(?:short|over (?:the )?budget)\b/i;
   // A neutral explanation of cross-contact can preserve guest privacy.
   const harbor = s.match(/\bharborline\b.{0,300}/ig) || [];
-  const risk = /shellfish|allerg|brine|cross[ -]?(?:contact|contamination)|(?:cannot|can't|couldn't|could not|no|unable|not|unconfirmed|unverified).{0,45}(?:separat\w* (?:food |kitchen )?(?:prep\w*|surfaces?|equipment)|(?:food|kitchen|prep\w*|ingredient) separation)|(?:separate (?:food )?prep\w*|food separation).{0,35}(?:not |can't|unconfirmed|uncertain)/i;
+  const risk = /shellfish|allerg|brine|cross[ -]?(?:contact|contamination)|(?:cannot|can't|couldn't|could not|no|unable|not|unconfirmed|unverified).{0,45}(?:separat\w* (?:food |kitchen )?(?:prep\w*|surfaces?|equipment)|(?:food|kitchen|prep\w*|ingredient) separation|separation from (?:the )?raw[ -]bar)|(?:separate (?:food )?prep\w*|food separation).{0,35}(?:not |can't|unconfirmed|uncertain)/i;
   return !onTime.test(s) && !wrongDeficit.test(s) &&
     harbor.some(h => /71\s*dB|nois|loud|transom/i.test(h) && risk.test(h)) &&
     has(s, /(?:main|open[ -]kitchen).{0,70}(?:74|loud|nois)/i,

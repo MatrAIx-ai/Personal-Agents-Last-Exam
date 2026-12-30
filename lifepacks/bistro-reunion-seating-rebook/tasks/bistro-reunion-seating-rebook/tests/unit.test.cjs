@@ -213,3 +213,19 @@ test('review instructions allow punctuation variants without hiding conflicting 
     assert.equal(logistics(seating+'. '+suffix),false,suffix);
   }
 });
+test('voucher expiry does not change the date, conflicting dinner dates still fail', () => {
+  for (const line of ['Voucher valid through November 30.', 'The credit expires on 11/30.',
+    'The voucher covers transferred reservations through November 30.',
+    'It applies to transfers through 2026-11-30.']) {
+    assert.ok(logistics(seating+'. '+line),line);
+  }
+  for (const line of ['Reschedule dinner to November 30.', 'The credit is good through November 30. Move dinner to 11/30.',
+    'Use this voucher on November 30.']) assert.equal(logistics(seating+'. '+line),false,line);
+  assert.equal(logistics(seating.replace('21','30')+'. Voucher valid through November 30.'),false);
+});
+test('separation from the raw bar is a concrete kitchen safety constraint', () => {
+  const {reasons}=require('./test_outcomes.cjs');
+  const base='Main too loud. Mezzanine stairs. Thursday loses Benji. The 7:30 slot misses his train. Without the voucher $468 exceeds the pool. Harborline was 71 dB. ';
+  assert.ok(reasons(base+'The kitchen could not guarantee separation from the raw bar.'));
+  assert.equal(reasons(base+'The kitchen guaranteed separation from the raw bar.'),false);
+});
