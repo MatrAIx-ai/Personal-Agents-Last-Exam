@@ -1,0 +1,73 @@
+{
+  "schema": "pale.mcp-trial-config/1.0",
+  "run_id": "dev-fable-unhinted-1",
+  "trial_id": "10d379e6-e0bb-4cdc-b7ba-b382caabd4c9",
+  "task_id": "marisol-split-reimbursement",
+  "hinted": false,
+  "adapter": {
+    "name": "harbor-steps",
+    "version": "0.2.1",
+    "status": "experimental"
+  },
+  "harbor_task_checksum": "98c3221e220d868dd25b97528f2d734406b991571203685e9bba4c98c57b1465",
+  "integrity": {
+    "package_id": "marisol-vega",
+    "package_version": "1.0.0",
+    "manifest_sha256": "db429389d7e49deb612a98ad52c8e2b1e70776e29565eb2906a13bf5c2da4229",
+    "dependencies": {
+      "lifepack-harbor-steps": {
+        "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+        }
+      },
+      "pale-runtime": {
+        "revision": "0456db585e972581400709a81d501397f8e70858",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      "pale-apps": {
+        "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+        }
+      }
+    }
+  },
+  "agent": {
+    "name": "pale-mcp-runner",
+    "version": "1.0.0",
+    "model": "claude-fable-5-1",
+    "thinking_budget_tokens": 4096,
+    "max_tokens": 32000,
+    "max_turns_per_session": 35,
+    "tools_exposed": "mcp-only (mail, calendar, notes, files, messages, tasks, contacts, chat; zero bash/filesystem tools)",
+    "session_memory": "fresh conversation per session; state persists only through Apps and chat.history"
+  },
+  "isolation": {
+    "workspace_empty_verified": true,
+    "tests_absent_during_agent": true,
+    "solution_absent_during_agent": true,
+    "state_dir_outside_workspace": true,
+    "verifier_separate_post_run": true
+  },
+  "original_run_id": "revised-unhinted-1"
+}

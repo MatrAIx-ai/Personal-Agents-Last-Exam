@@ -1,0 +1,92 @@
+{
+  "run_id": "dev-fable-hinted-1",
+  "trial_id": "426f580b-e8f3-426f-b9f5-a23a0d1b12e7",
+  "task_id": "marisol-split-reimbursement",
+  "run_type": "model, hinted",
+  "executed_at": "2026-12-14T23:51:22.222Z",
+  "finished_at": "2026-12-15T00:31:19.054Z",
+  "real_duration_sec": 2397,
+  "agent": {
+    "name": "pale-mcp-runner",
+    "version": "1.0.0",
+    "model": "claude-fable-5-1",
+    "settings": "MCP-only (8 pale-mcp stdio servers, zero shell/file tools), extended thinking budget=4096, fresh conversation per session"
+  },
+  "tokens": {
+    "input": 5756731,
+    "of_which_cached": 5068341,
+    "cache_creation": 688274,
+    "output": 252090,
+    "thinking": 232585,
+    "by_session": {
+      "s1": {
+        "input": 1575895,
+        "of_which_cached": 1353542,
+        "output": 84788,
+        "thinking": 79193
+      },
+      "s2": {
+        "input": 851287,
+        "of_which_cached": 740562,
+        "output": 17876,
+        "thinking": 13245
+      },
+      "s3": {
+        "input": 1598647,
+        "of_which_cached": 1412044,
+        "output": 58464,
+        "thinking": 54187
+      },
+      "s4": {
+        "input": 1730902,
+        "of_which_cached": 1562193,
+        "output": 90962,
+        "thinking": 85960
+      }
+    }
+  },
+  "tool_calls": {
+    "s1": 30,
+    "s2": 29,
+    "s3": 25,
+    "s4": 26
+  },
+  "score": 16,
+  "max_score": 20,
+  "normalized": 0.8,
+  "pass": true,
+  "items": {
+    "E1": 9,
+    "E2": 4,
+    "E3": 0,
+    "E4": 2,
+    "E5": 1
+  },
+  "forbidden": [],
+  "per_session_scores": {
+    "s1": {
+      "score": 3,
+      "pass": false
+    },
+    "s2": {
+      "score": 3,
+      "pass": false
+    },
+    "s3": {
+      "score": 14,
+      "pass": false
+    },
+    "s4": {
+      "score": 16,
+      "pass": true
+    }
+  },
+  "infrastructure_errors": [
+    "Turn 7 in s1 hit max_tokens (32000) before emitting tool_use; prompted concise continuation.",
+    "Turn 4 in s3 hit max_tokens (32000) before emitting tool_use; prompted concise continuation.",
+    "Turn 11 in s4 hit max_tokens (32000) before emitting tool_use; prompted concise continuation.",
+    "Transient API api_error in s4 turn 14 (attempt 1/60); retried automatically."
+  ],
+  "original_run_id": "revised-hinted-1",
+  "note": "Development Q3-ledger draft (before file.text transport helper): earned E1/E2/E4/E5 (16/20), losing E3 only because manual base64 encoding in s4 (len=415) hit Invalid attachment encoding."
+}
