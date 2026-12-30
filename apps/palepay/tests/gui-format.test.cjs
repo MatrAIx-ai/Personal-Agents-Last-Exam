@@ -43,6 +43,7 @@ describe('gui/format.mjs', () => {
     assert.equal(fmt.initials('Owen Park'), 'OP');
     assert.match(fmt.avatarColorClass('pr-owen-1'), /^av-tone-[0-7]$/);
     assert.match(fmt.humanError({ status: 'preview_stale' }), /no longer holds/i);
+    assert.match(fmt.humanError({ status: 'epoch_reset' }), /reset.*new preview/i);
 
     const mismatch = fmt.humanError({
       status: 'approval_mismatch',

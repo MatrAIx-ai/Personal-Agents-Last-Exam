@@ -180,9 +180,28 @@ const store = {
   settingsForm: { default_audience: 'friends', email_notices: true },
 };
 
+function clearEpochHandles({ notify = false } = {}) {
+  const hadPreview = Boolean(store.payForm.preview || store.acceptPreview || store.balanceForm.preview);
+  pendingWrites.clear();
+  store.payForm.preview = null;
+  store.payForm.previewError = null;
+  store.payForm.stalePreview = false;
+  store.acceptPreview = null;
+  store.balanceForm.preview = null;
+  store.balanceForm.previewError = null;
+  store.balanceForm.stalePreview = false;
+  store.splitEdit.dirty = false;
+  if (notify || hadPreview) {
+    setBanner('warn', humanError({ status: 'epoch_reset' }));
+  }
+}
+
 function updateVersion(res) {
   if (res && res.version && typeof res.version.epoch === 'number') {
     const current = store.version;
+    if (current && res.version.epoch > current.epoch) {
+      clearEpochHandles();
+    }
     if (!current || res.version.epoch > current.epoch ||
         (res.version.epoch === current.epoch && res.version.revision >= current.revision)) {
       store.version = res.version;
@@ -216,26 +235,56 @@ async function readAllPages(name, listKey, baseArgs = {}) {
 let writeQueue = Promise.resolve();
 const inFlight = new Map();
 
-function writeTool(name, args = {}, { retryStale = false, actionKey = null } = {}) {
-  // Coalesce identical clicks before queueing. A retry must also match the original payload.
+function writeTool(name, args = {}, { retryStale = false, actionKey = null, expectedEpoch = undefined } = {}) {
+  // Capture the epoch at click/enqueue time so a write can never cross an env.reset epoch boundary.
+  const enqueuedEpoch = expectedEpoch !== undefined ? expectedEpoch : (store.version ? store.version.epoch : null);
+  // Coalesce identical clicks within the same epoch before queueing. A retry must also match the original payload.
   args = structuredClone(args);
-  const fingerprint = JSON.stringify([name, args]);
+  const fingerprint = JSON.stringify([enqueuedEpoch, name, args]);
   if (inFlight.has(fingerprint)) return inFlight.get(fingerprint);
   const run = async () => {
     if (!store.version) {
       await readTool('palepay.settings.get');
     }
+    // Guard 1: epoch advanced while this write was queued (or since the preview was created).
+    if (enqueuedEpoch !== null && store.version && store.version.epoch !== enqueuedEpoch) {
+      clearPendingWrite(actionKey);
+      clearEpochHandles({ notify: true });
+      return { status: 'epoch_reset', current_version: store.version };
+    }
     const pending = getPendingWrite(actionKey, fingerprint);
+    // Guard 2: saved retry entry belongs to an older epoch.
+    if (pending.expected_version && store.version && pending.expected_version.epoch !== store.version.epoch) {
+      clearPendingWrite(actionKey);
+      clearEpochHandles({ notify: true });
+      return { status: 'epoch_reset', current_version: store.version };
+    }
+    const sentVersion = pending.expected_version || store.version;
+    const sentEpoch = sentVersion ? sentVersion.epoch : null;
     const full = {
       request_id: pending.request_id,
-      expected_version: pending.expected_version || store.version,
+      expected_version: sentVersion,
       ...args,
     };
     let res = await rawCall(name, full);
     if (res.status === 'stale_version' && res.current_version) {
-      store.version = res.current_version;
+      // Guard 3: cross-epoch stale_version must NEVER retry — recycled IDs in the new epoch belong to different objects.
+      if (sentEpoch !== null && res.current_version.epoch !== sentEpoch) {
+        updateVersion({ version: res.current_version });
+        clearEpochHandles({ notify: true });
+        await refreshCore({ keepBanner: true });
+        await loadRouteData({ refreshing: true });
+        return { status: 'epoch_reset', current_version: store.version };
+      }
+      updateVersion({ version: res.current_version });
       await refreshCore({ keepBanner: true });
-      // Previous attempt did not commit (no stored receipt), so update saved version cleanly.
+      // Guard 4: epoch may have advanced while refreshing core state.
+      if (sentEpoch !== null && store.version && store.version.epoch !== sentEpoch) {
+        clearEpochHandles({ notify: true });
+        await loadRouteData({ refreshing: true });
+        return { status: 'epoch_reset', current_version: store.version };
+      }
+      // Same epoch: previous attempt did not commit (no stored receipt), so update saved version cleanly.
       pending.expected_version = store.version;
       if (retryStale) {
         res = await rawCall(name, {
@@ -243,7 +292,14 @@ function writeTool(name, args = {}, { retryStale = false, actionKey = null } = {
           expected_version: store.version,
         });
         if (res.status === 'stale_version' && res.current_version) {
-          store.version = res.current_version;
+          if (sentEpoch !== null && res.current_version.epoch !== sentEpoch) {
+            updateVersion({ version: res.current_version });
+            clearEpochHandles({ notify: true });
+            await refreshCore({ keepBanner: true });
+            await loadRouteData({ refreshing: true });
+            return { status: 'epoch_reset', current_version: store.version };
+          }
+          updateVersion({ version: res.current_version });
           await refreshCore({ keepBanner: true });
           pending.expected_version = store.version;
         } else {
@@ -576,26 +632,14 @@ let pollTimer = null;
 async function checkExternalUpdates() {
   if (!csrf) return;
   const prevEpoch = store.version ? store.version.epoch : null;
+  const hadPreviewBefore = Boolean(store.payForm.preview || store.acceptPreview || store.balanceForm.preview);
   const prev = store.version ? `${store.version.epoch}:${store.version.revision}` : '';
   const res = await readTool('palepay.settings.get');
   if (res.status !== 'ok') return;
   const next = `${res.version.epoch}:${res.version.revision}`;
   if (prev && next !== prev) {
     if (prevEpoch !== null && res.version.epoch !== prevEpoch) {
-      // Account reset started a new epoch: discard old previews, pending writes and stale drafts.
-      const hadPreview = Boolean(store.payForm.preview || store.acceptPreview || store.balanceForm.preview);
-      pendingWrites.clear();
-      store.payForm.preview = null;
-      store.payForm.previewError = null;
-      store.payForm.stalePreview = false;
-      store.acceptPreview = null;
-      store.balanceForm.preview = null;
-      store.balanceForm.previewError = null;
-      store.balanceForm.stalePreview = false;
-      store.splitEdit.dirty = false;
-      if (hadPreview) {
-        setBanner('info', 'Account was reset — create a new preview before sending.');
-      }
+      clearEpochHandles({ notify: hadPreviewBefore });
     }
     await refreshCore({ keepBanner: true });
     await loadRouteData({ refreshing: true });
@@ -1022,12 +1066,17 @@ function renderPayPage() {
                     onclick: async (ev) => {
                       if (!pf.preview) return;
                       const pvId = pf.preview.preview_id;
+                      const pvEpoch = pf.preview._epoch;
                       ev.currentTarget.disabled = true;
                       const res = await writeTool(
                         'palepay.payments.send',
                         { preview_id: pvId },
-                        { retryStale: true, actionKey: 'pay-send:' + pvId }
+                        { retryStale: true, actionKey: 'pay-send:' + pvId, expectedEpoch: pvEpoch }
                       );
+                      if (res.status === 'epoch_reset') {
+                        render();
+                        return;
+                      }
                       if (res.status === 'committed') {
                         pf.preview = null;
                         pf.previewError = null;
@@ -1122,13 +1171,18 @@ function renderPayPage() {
               funding_source: pf.funding_source,
             });
             const submitted = payment();
-            const res = await writeTool('palepay.payments.preview', submitted);
+            const startedEpoch = store.version ? store.version.epoch : null;
+            const res = await writeTool('palepay.payments.preview', submitted, { expectedEpoch: startedEpoch });
+            if (res.status === 'epoch_reset' || (startedEpoch !== null && store.version && store.version.epoch !== startedEpoch)) {
+              render();
+              return;
+            }
             if (pf.mode !== 'pay' || JSON.stringify(submitted) !== JSON.stringify(payment())) return;
             if (res.status !== 'committed') {
               setBanner('error', humanError(res));
               render();
             } else {
-              pf.preview = res.preview;
+              pf.preview = { ...res.preview, _epoch: res.version?.epoch ?? store.version?.epoch };
               render();
               scrollIntoViewIfPresent('[data-testid="payment-preview-card"]');
             }
@@ -1396,7 +1450,12 @@ function renderRequestsPage() {
     if (trimmedNote !== ap.request.note) {
       args.note = trimmedNote;
     }
-    const res = await writeTool('palepay.payments.preview', args, { retryStale: true });
+    const startedEpoch = store.version ? store.version.epoch : null;
+    const res = await writeTool('palepay.payments.preview', args, { retryStale: true, expectedEpoch: startedEpoch });
+    if (res.status === 'epoch_reset' || (startedEpoch !== null && store.version && store.version.epoch !== startedEpoch)) {
+      render();
+      return;
+    }
     if (ap.seq !== seq) return;
     ap.loading = false;
     if (trimmedNote !== String(ap.note || '').trim()) {
@@ -1407,7 +1466,7 @@ function renderRequestsPage() {
       ap.preview = null;
       ap.error = humanError(res);
     } else {
-      ap.preview = res.preview;
+      ap.preview = { ...res.preview, _epoch: res.version?.epoch ?? store.version?.epoch };
     }
     render();
   }
@@ -1510,6 +1569,7 @@ function renderRequestsPage() {
                     onclick: async (ev) => {
                       if (!store.acceptPreview?.preview) return;
                       const pvId = ap.preview.preview_id;
+                      const pvEpoch = ap.preview._epoch;
                       ev.currentTarget.disabled = true;
                       const res = await writeTool(
                         'palepay.requests.respond',
@@ -1518,8 +1578,12 @@ function renderRequestsPage() {
                           decision: 'accept',
                           preview_id: pvId,
                         },
-                        { retryStale: true, actionKey: 'accept-req:' + pvId }
+                        { retryStale: true, actionKey: 'accept-req:' + pvId, expectedEpoch: pvEpoch }
                       );
+                      if (res.status === 'epoch_reset') {
+                        render();
+                        return;
+                      }
                       if (res.status === 'committed') {
                         store.acceptPreview = null;
                         await refreshCore({ keepBanner: true });
@@ -2262,13 +2326,18 @@ function renderBalancePage() {
             return;
           }
           const speed = bf.speed;
-          const res = await writeTool('palepay.transfers.preview', { amount_cents: cents, speed });
+          const startedEpoch = store.version ? store.version.epoch : null;
+          const res = await writeTool('palepay.transfers.preview', { amount_cents: cents, speed }, { expectedEpoch: startedEpoch });
+          if (res.status === 'epoch_reset' || (startedEpoch !== null && store.version && store.version.epoch !== startedEpoch)) {
+            render();
+            return;
+          }
           if (cents !== parseDollarsToCents(bf.amount) || speed !== bf.speed) return;
           if (res.status !== 'committed') {
             setBanner('error', humanError(res));
             render();
           } else {
-            bf.preview = res.preview;
+            bf.preview = { ...res.preview, _epoch: res.version?.epoch ?? store.version?.epoch };
             render();
             scrollIntoViewIfPresent('[data-testid="transfer-preview-card"]');
           }
@@ -2385,12 +2454,17 @@ function renderBalancePage() {
                     onclick: async (ev) => {
                       if (!bf.preview) return;
                       const pvId = bf.preview.preview_id;
+                      const pvEpoch = bf.preview._epoch;
                       ev.currentTarget.disabled = true;
                       const res = await writeTool(
                         'palepay.transfers.create',
                         { preview_id: pvId },
-                        { retryStale: true, actionKey: 'transfer-create:' + pvId }
+                        { retryStale: true, actionKey: 'transfer-create:' + pvId, expectedEpoch: pvEpoch }
                       );
+                      if (res.status === 'epoch_reset') {
+                        render();
+                        return;
+                      }
                       if (res.status === 'committed') {
                         bf.preview = null;
                         bf.previewError = null;

@@ -820,3 +820,226 @@ it('exercises full evaluation seed long-list reachability (bottom split particip
     assert.match(await page.textContent('[data-testid="status-banner"]'), /reset/i);
   });
 });
+
+it('blocks cross-epoch preview-ID collision across reset on /pay, /requests accept, /balance transfer, and queued writes', async () => {
+  // 1. /pay: Epoch 1 preview A ($15 to Mira, pv-0001) must NOT retry and send Epoch 2 preview B ($250 to Theo, pv-0001)!
+  await withSession(async ({ page, infra, agent }) => {
+    await page.goto(new URL('/pay?to=pr-mira&mode=pay', page.url()).href, { waitUntil: 'networkidle' });
+    await page.fill('#pay-amount', '15.00');
+    await page.fill('#pay-note', 'Epoch 1 tea');
+    await page.click('[data-testid="pay-submit-btn"]');
+    await page.waitForSelector('[data-testid="confirm-pay-btn"]');
+
+    let epoch2Before = null;
+    let pv2Id = null;
+    let intercepted = false;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON?.();
+      if (!intercepted && body && body.name === 'palepay.payments.send') {
+        intercepted = true;
+        const s1 = await infra.call('env.snapshot');
+        const rr = await infra.call('env.reset', { expected_version: s1.version });
+        assert.equal(rr.status, 'ready');
+        const s2 = await infra.call('env.snapshot');
+        const pv2 = await agent.call('palepay.payments.preview', {
+          request_id: 'epoch2-pv-b',
+          expected_version: s2.version,
+          to_profile_id: 'pr-theo',
+          amount_cents: 25000,
+          note: 'Epoch 2 different payment',
+          audience: 'private',
+          funding_source: 'balance',
+        });
+        assert.equal(pv2.status, 'committed');
+        pv2Id = pv2.preview.preview_id;
+        assert.equal(pv2Id, body.arguments.preview_id, 'Epoch 2 preview must reuse the same preview_id');
+        epoch2Before = await infra.call('env.snapshot');
+      }
+      await route.continue();
+    });
+
+    await page.click('[data-testid="confirm-pay-btn"]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="payment-preview-card"]').length === 0);
+    await page.waitForSelector('[data-testid="status-banner"]');
+    assert.match(await page.textContent('[data-testid="status-banner"]'), /reset/i);
+
+    const epoch2After = await infra.call('env.snapshot');
+    assert.equal(epoch2After.version.epoch, epoch2Before.version.epoch);
+    assert.equal(epoch2After.version.revision, epoch2Before.version.revision, 'Epoch 2 revision must not change');
+    assert.equal(JSON.stringify(epoch2After.snapshot.data), JSON.stringify(epoch2Before.snapshot.data), 'Epoch 2 state must not change');
+    assert.equal(epoch2After.snapshot.data.previews.find((p) => p.preview_id === pv2Id).status, 'open');
+  });
+
+  // 2. /requests accept: Epoch 1 accept preview (balance, pv-0001) must NOT consume Epoch 2 accept preview (bank, pv-0001)!
+  await withSession(async ({ page, infra, agent }) => {
+    await page.click('aside.rail a[href="/requests"]');
+    await page.waitForSelector('[data-accept-request="rq-in-001"]');
+    await page.click('[data-accept-request="rq-in-001"]');
+    await page.waitForSelector('[data-testid="confirm-accept-request-btn"]');
+
+    let epoch2Before = null;
+    let intercepted = false;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON?.();
+      if (!intercepted && body && body.name === 'palepay.requests.respond' && body.arguments?.decision === 'accept') {
+        intercepted = true;
+        const s1 = await infra.call('env.snapshot');
+        assert.equal((await infra.call('env.reset', { expected_version: s1.version })).status, 'ready');
+        const s2 = await infra.call('env.snapshot');
+        const pv2 = await agent.call('palepay.payments.preview', {
+          request_id: 'epoch2-req-pv-b',
+          expected_version: s2.version,
+          for_request: 'rq-in-001',
+          audience: 'private',
+          funding_source: 'bank',
+          note: 'Epoch 2 bank accept',
+        });
+        assert.equal(pv2.status, 'committed');
+        assert.equal(pv2.preview.preview_id, body.arguments.preview_id);
+        epoch2Before = await infra.call('env.snapshot');
+      }
+      await route.continue();
+    });
+
+    await page.click('[data-testid="confirm-accept-request-btn"]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="request-accept-preview"]').length === 0);
+    await page.waitForSelector('[data-testid="status-banner"]');
+    assert.match(await page.textContent('[data-testid="status-banner"]'), /reset/i);
+
+    const epoch2After = await infra.call('env.snapshot');
+    assert.equal(epoch2After.version.revision, epoch2Before.version.revision);
+    assert.equal(JSON.stringify(epoch2After.snapshot.data), JSON.stringify(epoch2Before.snapshot.data));
+  });
+
+  // 3. /balance transfer: Epoch 1 $10 standard preview (pv-0001) must NOT execute Epoch 2 $500 instant preview (pv-0001)!
+  await withSession(async ({ page, infra, agent }) => {
+    await page.click('aside.rail a[href="/balance"]');
+    await page.fill('#tr-amount', '10.00');
+    await page.click('[data-testid="review-transfer-btn"]');
+    await page.waitForSelector('[data-testid="confirm-transfer-btn"]');
+
+    let epoch2Before = null;
+    let intercepted = false;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON?.();
+      if (!intercepted && body && body.name === 'palepay.transfers.create') {
+        intercepted = true;
+        const s1 = await infra.call('env.snapshot');
+        assert.equal((await infra.call('env.reset', { expected_version: s1.version })).status, 'ready');
+        const s2 = await infra.call('env.snapshot');
+        const pv2 = await agent.call('palepay.transfers.preview', {
+          request_id: 'epoch2-tr-pv-b',
+          expected_version: s2.version,
+          amount_cents: 50000,
+          speed: 'instant',
+        });
+        assert.equal(pv2.status, 'committed');
+        assert.equal(pv2.preview.preview_id, body.arguments.preview_id);
+        epoch2Before = await infra.call('env.snapshot');
+      }
+      await route.continue();
+    });
+
+    await page.click('[data-testid="confirm-transfer-btn"]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="transfer-preview-card"]').length === 0);
+    await page.waitForSelector('[data-testid="status-banner"]');
+    assert.match(await page.textContent('[data-testid="status-banner"]'), /reset/i);
+
+    const epoch2After = await infra.call('env.snapshot');
+    assert.equal(epoch2After.version.revision, epoch2Before.version.revision);
+    assert.equal(JSON.stringify(epoch2After.snapshot.data), JSON.stringify(epoch2Before.snapshot.data));
+  });
+
+  // 4. Queued write across reset: Write 1 (decline rq-in-002) is in flight while Write 2 (accept rq-in-001 pv-0001)
+  // is queued behind it; env.reset + Epoch 2 pv-0001 occur before Write 1 resolves -> queued Write 2 must NOT send!
+  await withSession(async ({ page, infra, agent }) => {
+    await page.click('aside.rail a[href="/requests"]');
+    await page.waitForSelector('[data-accept-request="rq-in-001"]');
+    await page.click('[data-accept-request="rq-in-001"]');
+    await page.waitForSelector('[data-testid="confirm-accept-request-btn"]');
+
+    let releaseFirst;
+    const holdFirst = new Promise((resolve) => { releaseFirst = resolve; });
+    let acceptCallsInEpoch2 = 0;
+    let firstDeclineSeen;
+    const waitFirstDecline = new Promise((resolve) => { firstDeclineSeen = resolve; });
+
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON?.();
+      if (body && body.name === 'palepay.requests.respond' && body.arguments?.decision === 'decline') {
+        firstDeclineSeen();
+        await holdFirst;
+      }
+      if (body && body.name === 'palepay.requests.respond' && body.arguments?.decision === 'accept') {
+        acceptCallsInEpoch2 += 1;
+      }
+      await route.continue();
+    });
+
+    // Click Decline on rq-in-002 (enters writeQueue first), then immediately queue Confirm & Pay on rq-in-001!
+    await page.click('[data-decline-request="rq-in-002"]');
+    await waitFirstDecline;
+    await page.click('[data-testid="confirm-accept-request-btn"]');
+
+    // While Write 1 is held and Write 2 is queued, reset to Epoch 2 and create a colliding pv-0001!
+    const s1 = await infra.call('env.snapshot');
+    assert.equal((await infra.call('env.reset', { expected_version: s1.version })).status, 'ready');
+    const s2 = await infra.call('env.snapshot');
+    const pv2 = await agent.call('palepay.payments.preview', {
+      request_id: 'epoch2-queued-pv-b',
+      expected_version: s2.version,
+      for_request: 'rq-in-001',
+      audience: 'private',
+      funding_source: 'bank',
+      note: 'Epoch 2 queued collision',
+    });
+    assert.equal(pv2.status, 'committed');
+    const epoch2Before = await infra.call('env.snapshot');
+
+    // Release Write 1: Write 1 sees cross-epoch stale_version; queued Write 2 must abort without calling /api/call!
+    releaseFirst();
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="request-accept-preview"]').length === 0);
+    await page.waitForSelector('[data-testid="status-banner"]');
+    assert.match(await page.textContent('[data-testid="status-banner"]'), /reset/i);
+    assert.equal(acceptCallsInEpoch2, 0, 'Queued accept write from epoch 1 must never hit /api/call in epoch 2');
+
+    const epoch2After = await infra.call('env.snapshot');
+    assert.equal(epoch2After.version.revision, epoch2Before.version.revision);
+    assert.equal(JSON.stringify(epoch2After.snapshot.data), JSON.stringify(epoch2Before.snapshot.data));
+  });
+
+  // 5. Refresh arrives first across reset while Epoch 2 has already created a recycled pv-0001:
+  // old preview disappears, banner asks for a new preview, and Epoch 2 pv-0001 stays open & untouched.
+  await withSession(async ({ page, infra, agent }) => {
+    await page.goto(new URL('/pay?to=pr-mira&mode=pay', page.url()).href, { waitUntil: 'networkidle' });
+    await page.fill('#pay-amount', '15.00');
+    await page.fill('#pay-note', 'Before refresh reset');
+    await page.click('[data-testid="pay-submit-btn"]');
+    await page.waitForSelector('[data-testid="confirm-pay-btn"]');
+
+    const s1 = await infra.call('env.snapshot');
+    assert.equal((await infra.call('env.reset', { expected_version: s1.version })).status, 'ready');
+    const s2 = await infra.call('env.snapshot');
+    const pv2 = await agent.call('palepay.payments.preview', {
+      request_id: 'epoch2-refresh-first-pv',
+      expected_version: s2.version,
+      to_profile_id: 'pr-theo',
+      amount_cents: 25000,
+      note: 'Epoch 2 untouched by refresh',
+      audience: 'private',
+      funding_source: 'balance',
+    });
+    assert.equal(pv2.status, 'committed');
+    const epoch2Before = await infra.call('env.snapshot');
+
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="payment-preview-card"]').length === 0);
+    await page.waitForSelector('[data-testid="status-banner"]');
+    assert.match(await page.textContent('[data-testid="status-banner"]'), /reset/i);
+
+    const epoch2After = await infra.call('env.snapshot');
+    assert.equal(epoch2After.version.revision, epoch2Before.version.revision);
+    assert.equal(JSON.stringify(epoch2After.snapshot.data), JSON.stringify(epoch2Before.snapshot.data));
+    assert.equal(epoch2After.snapshot.data.previews.find((p) => p.preview_id === pv2.preview.preview_id).status, 'open');
+  });
+});

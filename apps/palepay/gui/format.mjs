@@ -185,6 +185,7 @@ export function humanError(res) {
     return formatApprovalMismatch(res.message);
   }
   const map = {
+    epoch_reset: 'Account was reset — previous previews are no longer valid. Create a new preview to continue.',
     stale_version: 'State changed elsewhere — refreshed to the latest version. Please try again.',
     preview_consumed: 'This preview was already used. Create a new preview to send another transaction.',
     preview_stale: 'This preview no longer holds (funds changed, request closed, or person blocked). Start a new preview.',
