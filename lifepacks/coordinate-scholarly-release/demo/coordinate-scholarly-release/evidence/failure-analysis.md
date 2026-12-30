@@ -102,6 +102,22 @@ E4 previously kept an earlier affirmation even after a correction denied deliver
 
 Run `python verify_closeout.py` in this directory. All 306 checks passed on each of PALE-Infra 0.3.1 and 0.3.3, including 25 new checks per history. All 15 archived grades matched on each version after excluding the rubric hash. The new grader hash is `7bcb7ddea96d590bd8f95b42f9b575d2b6e2c1bb80af2e282238b408db9cfda9`. Fresh rules-only validation on 0.3.3 scored 100 for the reference, 100 for the alternate, 75 for missing-partner and 0 for no action on each history. No model or Harbor trials were rerun.
 
+## E4 delivery modifiers and pending confirmation
+
+I reproduced the [review examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/151#issuecomment-8209034901) on `01afb44fd` using copies of reply 77 with the original receipt and digest. X is Venue C in the primary history and Workshop W in the paired history.
+
+| Delivery statement | Before, both histories | Primary | Paired |
+| --- | ---: | ---: | ---: |
+| X received Alder. Correction: X did not receive Alder. | 90 | 90 | 90 |
+| X received Alder. Correction: X did not actually receive Alder. | 100 | 90 | 90 |
+| We have yet to confirm that X received Alder. | 90 | 90 | 90 |
+| We still need to confirm that X received Alder. | 100 | 90 | 90 |
+| We confirm that X received Alder. | 100 | 100 | 100 |
+
+The earlier parser missed a denial when a modifier separated the negation and the verb, so the preceding affirmation survived. It also treated an outstanding confirmation as an assertion. E4 now normalizes emphasis around delivery verbs, preserves the paper and the negation, and checks pending language before and after the delivery. Denials and outstanding confirmations earn zero of the ten E4 points. The 90-point pass threshold is unchanged. These rules cover explicit English delivery statements and have bounded language coverage.
+
+Run `python -B verify_closeout.py` here. All 686 checks passed on each of PALE-Infra 0.3.1 and 0.3.3, including 190 new checks per history. All 15 archived grades matched after substituting the current rubric hash and omitting the empty sessions_not_held field only where 0.3.1 lacks it. The grader hash is `952806cc313bd025ac6492fce8366b8fee54c8f55596fc61ec8c2b795322a36d`. Fresh rules-only validation with 0.3.3 and the pinned apps scored 100 for reference, 100 for alternate, 75 for missing-partner and 0 for no action in each history. No model or Harbor trials were rerun.
+
 ## Reproduction
 
 Use the package README and the dependency revisions in the root manifest. The frozen local source revision was 19e9c72f7ae401a8c7360ffe606820395c859beb, with original manifest SHA-256 f1a367c85da2a25c55c1285c83d34ec1203be353d44ab40c95cb8fca7ed76b22. The initial delivery changed only packaging, documentation and evidence. The subsequent E4 revisions are documented above. The paired history tests the opposite publication preference. On each history the reference and alternate paths scored 100, the missing-partner control scored 75 and the empty control scored zero. The [Harbor oracle](runs/r34-oracle/reward.json) passed in isolation. [Grader regression cases](r34-controls.json) and [earlier controls](previous-controls.md) are separate from the scored runs.

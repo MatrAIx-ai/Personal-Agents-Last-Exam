@@ -180,6 +180,16 @@ def delivery_claims(message, aliases):
     """None means no delivery statement. An empty set means none affirmed."""
     import re
 
+    # Normalize emphasis at delivery verbs before matching either polarity.
+    # Keep negation, uncertainty, the paper name and "yet to confirm" intact.
+    receive = r"(?:receive|accept|get)"
+    received = r"(?:received|accepted|got)"
+    send = r"(?:send|submit|deliver|file|forward)"
+    sent = r"(?:sent|submitted|delivered|filed|forwarded)"
+    message = re.sub(r"\b(?:actually|really|indeed|successfully|in fact) +"
+                     rf"(?=(?:did|has|was|is|not|never|{receive}|{received}|{send}|{sent}|the recipient)\b)",
+                     "", message)
+
     # A single verb can apply to two destinations.
     name = "(?:" + "|".join(aliases.values()) + ")"
     if re.search(rf"{name}\s*(?:and|or|and/or|/)\s*{name}", message):
@@ -189,12 +199,25 @@ def delivery_claims(message, aliases):
     # An optional object can separate the verb from the destination.
     paper = (r"(?:(?:the )?(?:(?:corrected|final|revised) )*"
              r"(?:alder(?: manuscript| paper)?|manuscript|paper|submission)|it)")
-    action = (r"(?:sent|submitted|delivered|filed|forwarded|received|went|"
-              r"(?:did(?: not| never)?|didn['’]t) (?:send|submit|deliver|file|forward))")
+    action = rf"(?:{sent}|received|went|(?:did(?: not| never)?|didn['’]t) {send})"
     target = re.compile(rf"\b{action}(?: {paper})? (?:to|by|at|with|into|via)(?: the)?$")
-    end = r"(?=$|[.,;:!\n]| (?:and|but|not|at|on|with|too|as well|before|after|yesterday|today|is true|is confirmed)\b)"
+    # A trailing qualification must still count as a delivery statement
+    # so that a pending correction supersedes the previous assertion.
+    obligation = r"(?:(?:needs?|has|have|remains?) to|must|should|will)"
+    pending_tail = (rf"(?:still )?(?:{obligation} (?:still )?be (?:verified|confirmed)|"
+                    r"(?:needs|requires|awaits) (?:verification|confirmation))")
+    retracted = re.compile(
+        rf"\b{pending_tail}\b"
+        r"|\b(?:is|was|remains) (?:false|untrue|incorrect|unconfirmed|unverified|not true)\b"
+        r"|\b(?:has|is|was) yet to be (?:verified|confirmed)\b"
+        r"|\b(?:cannot|could not|can['\u2019]t) be (?:verified|confirmed)\b")
+
+    end = (r"(?=$|[.,;:!?\n]| (?:and|but|not|at|on|with|too|as well|before|after|yesterday|today|"
+           rf"is true|is confirmed)\b| (?:{retracted.pattern}))")
     recipient = re.compile(rf"(?:is|was) (?:the )?recipient(?: of {paper})?{end}")
-    subject = re.compile(rf"(?:(?:has|also|successfully) )*(?:received|accepted|got|did)(?: {paper})?{end}")
+    subject = re.compile(rf"(?:(?:has|also) )*(?:{received}|did(?: {receive})?)"
+                         rf"(?: {paper})?{end}")
+    question = re.compile(rf"{receive}(?: {paper})?\?")
     field = re.compile(rf"\b(?:outlet|venue|recipient|destination)(?: of {paper})?\s*(?:is|was|[:=|])$")
     # Keep a negative on one clause from negating the next delivery.
     boundary = re.compile(r"[.;,!?\n]|\b(?:but|however|and)\b")
@@ -206,15 +229,12 @@ def delivery_claims(message, aliases):
     clause = re.compile(r"[.;!?\n]|\b(?:but|however)\b")
     withheld = re.compile(
         r"\b(?:cannot|unable to|unconfirmed|unverified|uncertain|unclear|unknown|"
-        r"yet to (?:independently )?(?:confirm|verify|establish|determine)|"
+        rf"(?:yet to|{obligation}) (?:still )?(?:independently )?(?:confirm|verify|establish|determine|check)|"
+        r"(?:needs?|awaiting|pending) (?:confirmation|verification)|"
         r"false|untrue|incorrect|wrong|doubt(?:ful)?|den(?:y|ies|ied)|whether|if|"
         r"no (?:proof|evidence|confirmation)|(?:might|may|could) have)\b"
         r"|\b(?:not|never|nobody)\s+(?:yet\s+)?(?:confirm(?:ed)?|verif(?:y|ied)|know|sure|true|certain)\b"
         r"|n['\u2019]t\s+(?:yet\s+)?(?:confirm|verify|know|sure|true|certain)\b")
-    retracted = re.compile(
-        r"\b(?:is|was|remains) (?:false|untrue|incorrect|unconfirmed|unverified|not true)\b"
-        r"|\b(?:has|is|was) yet to be (?:verified|confirmed)\b"
-        r"|\b(?:cannot|could not|can['\u2019]t) be (?:verified|confirmed)\b")
 
     def asserted(start, stop):
         lead = clause.split(message[:start])[-1]
@@ -229,7 +249,7 @@ def delivery_claims(message, aliases):
     # retracts only that outlet. Two unreconciled positive claims conflict.
     negative_subject = re.compile(
         rf"(?:(?:did|has|was|is) (?:not|never)|(?:did|has|was|is)n['\u2019]t|never)"
-        rf" (?:receive|accept|get|received|accepted|got|(?:the )?recipient(?: of)?)(?: {paper})?{end}")
+        rf" (?:yet )?(?:{receive}|{received}|(?:the )?recipient(?: of)?)(?: {paper})?{end}")
     mentions = sorted((m.start(), m.end(), ident) for ident, pattern in aliases.items()
                       for m in re.finditer(pattern, message))
     claims = set()
@@ -239,7 +259,7 @@ def delivery_claims(message, aliases):
         right = message[stop:].lstrip(" \t")
         standalone = (re.search(r"(?:^|[.\n|])\s*$", message[:start])
                       and re.match(r"(?:$|[.,:;|()\n-]|\breceipt\b)", right))
-        negative = negative_subject.match(right)
+        negative = negative_subject.match(right) or question.match(right)
         if not (negative or subject.match(right) or recipient.match(right)
                 or target.search(left) or field.search(left) or standalone):
             continue

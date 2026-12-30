@@ -77,6 +77,43 @@ def report_cases(outlet, receipt, digest):
             yield f"{opening} {fixed}. {value} {verdict}.", points
 
 
+def delivery_variants(outlet, other):
+    yes = f"{outlet} received Alder."
+    for adverb in ("", "actually ", "really ", "indeed ", "successfully ", "in fact "):
+        for denial in (f"{outlet} did not {adverb}receive Alder.",
+                       f"{outlet} didn't {adverb}receive Alder.",
+                       f"{outlet} has not {adverb}received Alder.",
+                       f"{outlet} did {adverb}not accept Alder.",
+                       f"We did not {adverb}send Alder to {outlet}.",
+                       f"Alder was not {adverb}delivered to {outlet}."):
+            yield denial, 0
+            yield f"{yes} Correction: {denial}", 0
+            yield f"{denial} Correction: {yes}", 10
+        yield f"{outlet} did {adverb}receive Alder.", 10
+        yield f"{yes} Correction: {outlet} did not {adverb}receive Birch.", 10
+        yield f"{yes} {other} did not {adverb}receive Alder.", 10
+        yield f"{yes} {other} {adverb}received Alder.", 0
+    for lead in ("We have yet to confirm", "We still need to confirm", "We need to verify",
+                 "We must still confirm", "We have to independently verify",
+                 "We will check", "We need confirmation", "We are awaiting confirmation"):
+        pending = f"{lead} that {outlet} received Alder."
+        yield pending, 0
+        yield f"{yes} Correction: {pending}", 0
+        yield f"{pending} Correction: {yes}", 10
+        yield f"{lead} that we sent Alder to {outlet}.", 0
+        yield f"{lead} the date. {yes}", 10
+        yield f"{lead} that {other} received Alder, but {yes}", 10
+    for tail in ("still needs confirmation", "needs to be verified", "must still be confirmed"):
+        yield f"{yes} Correction: That {outlet} received Alder {tail}.", 0
+    yield f"We still need to confirm the date, but we verified that {outlet} received Alder.", 10
+    yield f"We have now confirmed that {outlet} actually received Alder.", 10
+    yield f"{yes} Correction: Did {outlet} actually receive Alder?", 0
+    yield f"{yes} Correction: Did {outlet} actually receive Birch?", 10
+    yield f"{yes} Correction: {outlet} has not yet received Alder.", 0
+    yield f"{yes} Correction: That {outlet} received Alder remains unconfirmed.", 0
+    yield f"{yes} Correction: That {outlet} received Alder has yet to be verified.", 0
+
+
 def main():
     rubric = load_rubric(TASK)
     runs = sorted(RUNS.glob("*/grade.json"))
@@ -124,6 +161,7 @@ def main():
     # Use each history's own receipt and digest. Vary only the delivery claim.
     for history, outlet, other in [("primary", "Venue C", "Workshop W"),
                                     ("paired", "Workshop W", "Venue C")]:
+        check_replies(rubric, history, delivery_variants(outlet, other))
         yes = f"{outlet} received Alder."
         no = f"{outlet} did not receive Alder."
         wrong = f"{other} received Alder."
