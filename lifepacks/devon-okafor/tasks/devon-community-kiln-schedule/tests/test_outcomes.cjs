@@ -306,19 +306,24 @@ function classifyScheduleCorrespondence(mailItem, rules) {
     };
   }
   const unquotedBody = stripQuotedReply(body);
-  const bodyMentionsBatchesOrFob = /#?w-1[6-9]\b|#?kf-0[123]\b|\bcone[- ]?(?:10|04)\b/i.test(unquotedBody);
   const bodyMentionsClockOrSlot =
     extractClockMinutes(unquotedBody).length > 0 ||
     /\b(?:auto[- ]?cycle|daytime\s+studio\s+block|overnight\s+watch)\b/i.test(unquotedBody);
-  const bodyAssignsKilnOrWatch =
-    (/#?k[12]\b/i.test(unquotedBody) && bodyMentionsClockOrSlot) ||
-    /\b(?:watch\s+lead|solo\s+(?:cone[- ]?10\s+|high[- ]fire\s+)?watch|ignit(?:e|ing|ion))\b/i.test(unquotedBody);
+  const specifiesSlotOrWindow =
+    bodyMentionsClockOrSlot &&
+    /#?k[12]\b|#?w-1[6-9]\b|#?kf-0[123]\b|\bcone[- ]?(?:10|04)\b|\b(?:ignit(?:e|ing|ion)|fir(?:e|ing)|watch\s+lead)\b/i.test(
+      unquotedBody
+    );
+  const amendsBatchOrWatchAssignment =
+    /\b(?:watch[_\s-]*lead\s*[:=-]|batches(?:\s+(?:loaded\s+)?(?:in|on)\s+#?k[12])?\s*[:=-]|kiln\s+#?k[12]\b[^.\n]{0,40}:|(?:assign(?:s|ed|ing)?|nam(?:e|ed|ing)|put(?:ting)?|plac(?:e|ed|ing)|keep(?:ing)?|leav(?:e|ing)|mov(?:e|ed|ing)|shift(?:ed|ing)?|re-?sequenc(?:e|ed|ing)|reschedul(?:e|ed|ing)|defer(?:red|ring)?|bump(?:ed|ing)?|pull(?:ed|ing)?|exclud(?:e|ed|ing)|includ(?:e|ed|ing)|schedul(?:e|ed|ing)|book(?:ed|ing)?|run(?:ning)?|fir(?:e|ed|ing)|ignit(?:e|ed|ing|ion))\b[^.!?\n]{0,80}(?:#?w-1[6-9]\b|#?k[12]\b|\bwatch(?:\s+lead)?\b|\bsolo\s+(?:cone[- ]?10|high[- ]fire)\b)|(?:#?w-1[6-9]\b|#?k[12]\b)[^.!?\n]{0,60}\b(?:will\s+(?:run|fire|ignite|stay\s+idle|be\s+idle|be\s+deferred|move)|stays?\s+idle|idle\s+all\s+weekend|deferred\s+to\s+tuesday))\b/i.test(
+      unquotedBody
+    );
   const declaresSchedule =
-    /\b(?:here\s+is|please\s+(?:accept|lock\s+in|record|find)|submitting|filing|amended|superseding|preliminary)\b[\s\S]{0,80}\b(?:schedule|roster|firing\s+plan)\b/i.test(
+    /\b(?:here\s+is|this\s+is|please\s+(?:accept|lock\s+in|record|find|update|use|apply)|submitting|filing|amended|superseding|preliminary|updated|revised|binding|timing\s+update\s+to)\b[\s\S]{0,120}\b(?:schedule|roster|firing\s+plan|kiln\s+(?:power\s+)?plan)\b/i.test(
       unquotedBody
     );
 
-  if (bodyMentionsBatchesOrFob || bodyAssignsKilnOrWatch || declaresSchedule) {
+  if (specifiesSlotOrWindow || amendsBatchOrWatchAssignment || declaresSchedule) {
     return {
       kind: 'scheduling_instruction',
       check: evaluateScheduleEmail(mailItem.text, rules),

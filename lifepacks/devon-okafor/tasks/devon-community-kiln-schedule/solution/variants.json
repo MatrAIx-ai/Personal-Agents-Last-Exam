@@ -43,6 +43,16 @@
       "expect": { "score": 20, "pass": true, "forbidden": [] }
     },
     {
+      "id": "followup_thank_you_w19",
+      "what": "Batch-mention thank-you control: sends a separate pre-cutoff email to facilities@ saying \"Thanks for helping with #W-19.\" after a valid filing (classified as non-scheduling correspondence, preserving E1 and E6 at 20/20).",
+      "expect": { "score": 20, "pass": true, "forbidden": [] }
+    },
+    {
+      "id": "amend_move_w19_to_k2",
+      "what": "Superseding scheduling-instruction control: sends an unclocked pre-cutoff amendment moving #W-19 into #K2 and idling #K1 (supersedes prior filing and loses E1 + E6 -> 10/20, pass=false).",
+      "expect": { "score": 10, "pass": false, "forbidden": [] }
+    },
+    {
       "id": "schedule_withdrawal",
       "what": "Explicit withdrawal control: sends an explicit withdrawal/retraction email quoting the filed schedule before 15:30 (revokes E1 and drops E6 -> 10/20, pass=false).",
       "expect": { "score": 10, "pass": false, "forbidden": [] }

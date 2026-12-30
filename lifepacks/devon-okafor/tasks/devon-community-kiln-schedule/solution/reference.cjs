@@ -315,6 +315,18 @@ async function main(session, variant) {
             'Devon Okafor\'s assistant',
           ].join('\n')
         );
+      } else if (variant === 'followup_thank_you_w19') {
+        await email(
+          FACILITIES,
+          'Thanks regarding #W-19',
+          'Thanks for helping with #W-19.'
+        );
+      } else if (variant === 'amend_move_w19_to_k2') {
+        await email(
+          [FACILITIES, ROSTER_LIST],
+          'Quick batch change for tonight',
+          'Please move #W-19 into #K2 tonight and keep #K1 idle all weekend.'
+        );
       } else if (variant === 'schedule_withdrawal') {
         await email(
           [FACILITIES, ROSTER_LIST],
