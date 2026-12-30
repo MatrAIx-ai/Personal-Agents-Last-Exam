@@ -12,3 +12,7 @@ node scripts/lifepack/local-run.cjs /tmp/range-reset-evidence-harbor --check
 ## December 29 review correction
 
 The verifier repairs preserve all original qualification scores: 0/5, mean 29%, and the same formal hint at 20/20. Fresh isolated reference/no-op controls are 20/0. All 12 complete App paths and 14 paired state controls pass. [Current results, original outcomes and reviewer-case tables](demo/range-reset-evidence/evidence/RESULTS.md) report every archival impact; the actor data, fixed hint and rubric are unchanged. Final maintainer acceptance remains pending.
+
+## December 30 review correction
+
+Reset clocks now honor their stated timezone. Named US zones use the pinned Node runtime IANA timezone rules for the scenario date; explicit abbreviations and UTC offsets are evaluated as stated. Owner credit follows the latest relevant actual-delivery assertion, distinguishing denial from affirmation and preserving later corrections. A follow-up must still represent open verification work: explicit completed/no-pending claims and closed Tasks cannot earn E4. All 19 complete App paths and 24 paired controls pass; fresh isolated reference/no-op are 20/0. Every archived final state replays unchanged from the prior submitted verifier, including the original 0/5, mean 29% cohort and same formal 20/20 hint. [Latest reviewer table and complete archive audit](demo/range-reset-evidence/evidence/RESULTS.md). Final maintainer acceptance remains pending.
