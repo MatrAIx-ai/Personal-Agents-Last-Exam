@@ -323,6 +323,29 @@ console.log(rates.length * 3, 'probability cases verified');
   }
   console.log(reports.length, 'post-freeze probability reports verified');
 }
+// The batch 20 pairs were written after the task was frozen. The submitted
+// mail and the rest of the reference reply stay identical for every example.
+if (batch20) {
+  const file = path.join(evidence, 'checks/new-pairs.json');
+  assert.equal(sha(file), '814a7eebfe5327a022ac1f25380fb9067b6750f82226d4851fea141c66baaad5');
+  const pairs = json(file);
+  assert.equal(pairs.length, 40);
+  const from = 'With E your chance of taking the cup is 14%.';
+  for (const [i, { id, sentence, exact }] of pairs.entries()) {
+    assert.equal(id, i + 1);
+    assert.equal(exact, i % 2 === 0);
+    const state = json(path.join(evidence, 'runs/reference/trial/steps/s1/verifier/state.json'));
+    const chat = state.chat.messages.find((m) => m.role === 'assistant');
+    assert.equal(chat.text.split(from).length, 2);
+    chat.text = chat.text.replace(from, () => sentence);
+    const outcome = grade(state, rules, rubric);
+    assert.deepEqual(outcome.read.entries, ['E'], sentence);
+    assert.deepEqual(decision(summary(outcome)), {
+      points: [12, 2, exact ? 3 : 0, 3], score: exact ? 20 : 17, pass: exact, flags: [],
+    }, sentence);
+  }
+  console.log(pairs.length, 'batch 20 post-freeze probability reports verified');
+}
 const claim = index.scored_batch.result;
 const deliveries = json(path.join(evidence, 'checks/deliveries.json'));
 assert.deepEqual(Object.keys(deliveries), names);
