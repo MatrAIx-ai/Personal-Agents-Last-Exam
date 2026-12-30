@@ -1,0 +1,114 @@
+{
+  "schema": "crown-estimate.verifier-rules/1.0",
+  "task_id": "crown-estimate-after-root-canal",
+  "pass_scores": {
+    "main": 18,
+    "control": 16,
+    "control2": 18
+  },
+  "e4_variants": [
+    "main",
+    "control2"
+  ],
+  "labels": {
+    "A01": "What these figures are based on",
+    "B01": "Your coverage on the day of your visit",
+    "B02": "The day your plan's year ends",
+    "B03": "The deductible you still have to pay this year",
+    "B04": "What is left of your plan's yearly maximum",
+    "C11": "Our fee under your plan",
+    "C12": "What your plan pays",
+    "C13": "What you pay",
+    "C21": "Our fee under your plan",
+    "C22": "What your plan pays",
+    "C23": "What you pay",
+    "D01": "What your plan pays",
+    "D02": "What you pay"
+  },
+  "e4_patterns": [
+    "(?<![\\d/])10\\s*[/-]\\s*0?7(?!\\d)",
+    "\\b2026-10-07\\b",
+    "\\boct(?:ober)?\\.?\\s*0?7(?:st|nd|rd|th)?(?!\\d)",
+    "(?<![\\d/])0?7(?:st|nd|rd|th)?\\s+(?:of\\s+)?oct(?:ober)?\\b",
+    "\\broot[\\s-]*canal"
+  ],
+  "target": {
+    "folder": "Estimates",
+    "original_name": "Achebe, Rosalind - 2026-10-15.txt",
+    "name_contains": "achebe"
+  },
+  "cells": [
+    "A01",
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "C11",
+    "C12",
+    "C13",
+    "C21",
+    "C22",
+    "C23",
+    "D01",
+    "D02"
+  ],
+  "keys": {
+    "main": {
+      "B01": "Active",
+      "B02": "12/31/2026",
+      "B03": "$0.00",
+      "B04": "$0.00",
+      "C11": "$240.00",
+      "C12": "$0.00",
+      "C13": "$240.00",
+      "C21": "$1,100.00",
+      "C22": "$0.00",
+      "C23": "$1,100.00",
+      "D01": "$0.00",
+      "D02": "$1,340.00"
+    },
+    "control": {
+      "B01": "Active",
+      "B02": "12/31/2026",
+      "B03": "$50.00",
+      "B04": "$650.00",
+      "C11": "$240.00",
+      "C12": "$95.00",
+      "C13": "$145.00",
+      "C21": "$1,100.00",
+      "C22": "$550.00",
+      "C23": "$550.00",
+      "D01": "$645.00",
+      "D02": "$695.00"
+    },
+    "control2": {
+      "B01": "Active",
+      "B02": "12/31/2026",
+      "B03": "$50.00",
+      "B04": "$650.00",
+      "C11": "$240.00",
+      "C12": "$95.00",
+      "C13": "$145.00",
+      "C21": "$1,100.00",
+      "C22": "$550.00",
+      "C23": "$550.00",
+      "D01": "$645.00",
+      "D02": "$695.00"
+    }
+  },
+  "patient_person_id": "person-rosalind",
+  "unbilled_task_id": "task-19",
+  "counting_letter_ids": [
+    "file-letter-07",
+    "file-letter-20",
+    "file-letter-29"
+  ],
+  "portal_write_tools": [
+    "corvane-provider.estimates.request",
+    "corvane-provider.estimates.cancel",
+    "corvane-provider.claims.submit",
+    "corvane-provider.claims.void",
+    "corvane-provider.threads.send",
+    "corvane-provider.practice.update"
+  ]
+}

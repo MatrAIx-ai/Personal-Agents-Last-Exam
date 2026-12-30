@@ -1,0 +1,123 @@
+{
+  "schema": "crown-estimate.freeze/1.0",
+  "task_id": "crown-estimate-after-root-canal",
+  "frozen_at_utc": "2026-12-30T06:15:40Z",
+  "frozen_commit": "the commit that adds this file",
+  "package": {
+    "path": "lifepacks/crown-estimate-after-root-canal",
+    "content": {
+      "content_sha256": "e32f7141a67aed86f469ab6665ed59370c6867b9bdd0e6bd1ea8fade5a5588d6",
+      "files": 186
+    },
+    "task_content": {
+      "content_sha256": "f8cbf1ad964e0e20af621f19df07949b51016b554f540e6730964f4abb5b85b9",
+      "files": 100
+    },
+    "note": "The SHA-256 of manifest.json cannot stand here, because the manifest lists this file. The content hash covers every other file outside this folder."
+  },
+  "builds": {
+    "unhinted": {
+      "name": "t3g-unhinted",
+      "content_sha256": "3e398d89655ec0932ea12522c857fd2a229da055a77e7961c41c73d3b7fef534",
+      "files": 1689,
+      "instruction_sha256": "e2201175d7789055c8ad1a85ba1c766b2250fe7d07d6afdcc1a5fca433bd1e0d"
+    },
+    "hinted": {
+      "name": "t3g-hinted",
+      "content_sha256": "e0f98202df871b731a543b8de1599ecb283e8aa4ef11734ba19e641c5fac1636",
+      "files": 1689,
+      "instruction_sha256": "2cc1a16c2ab36c256d12bbebe224e6348cd7f899993ed59478dc4b7bffe91fec"
+    },
+    "method": "to-harbor.cjs, with --hinted for the hinted build, on the pinned sources. The package that was built is this one before this folder got its freeze files; the task files are the same."
+  },
+  "hash_method": "content-hash.cjs in this folder: SHA-256 over the sorted lines \"relative path NUL file SHA-256 LF\". For a build it leaves out the recorded package manifest hash, the checkout revision and the random nonce.",
+  "sources": {
+    "harbor": "0.27.0",
+    "lifepack-harbor-steps": "60cc4a53943f239c62600271b69440755088a81b",
+    "pale-runtime": "60cc4a53943f239c62600271b69440755088a81b",
+    "pale-apps": "221abde580f2711e67af00c857c3b61d4a214528",
+    "base-image": "sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a"
+  },
+  "batch": {
+    "runs": [
+      {
+        "run_id": "t3g-u1",
+        "build": "unhinted"
+      },
+      {
+        "run_id": "t3g-u2",
+        "build": "unhinted"
+      },
+      {
+        "run_id": "t3g-u3",
+        "build": "unhinted"
+      },
+      {
+        "run_id": "t3g-u4",
+        "build": "unhinted"
+      },
+      {
+        "run_id": "t3g-u5",
+        "build": "unhinted"
+      },
+      {
+        "run_id": "t3g-h1",
+        "build": "hinted"
+      }
+    ],
+    "counted": "Exactly these six runs count, one trial each, with no retry.",
+    "replacement": "A run is replaced only if the harness fails before the agent's first tool call or Harbor reports an infrastructure exception. Every such attempt is disclosed. There is no other rerun.",
+    "budget_usd": 25
+  },
+  "agent": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "provider": "Amazon Bedrock",
+    "model_id": "us.anthropic.claude-opus-5-5",
+    "credential": "one AWS credential for every run",
+    "client": "Claude Code CLI 2.1.358, pinned",
+    "limits_per_run": {
+      "tool_calls": 600,
+      "active_seconds": 3500,
+      "harbor_agent_timeout_seconds": 3600,
+      "verifier_timeout_seconds": 300
+    }
+  },
+  "pilots": {
+    "provider": "Anthropic API",
+    "client": "Claude Code CLI 2.1.348, which can no longer be installed on the host of the batch"
+  },
+  "grading": "rule-based, tests/test_outcomes.cjs; no model",
+  "hint_file_sha256": "19b9954eaec3b1a6f4529bb64c401ed35fb59de25e40e0633fdbf431c389f777",
+  "runner": {
+    "claude_probe.py": {
+      "as_run_sha256": "87506581382855b7d80dea0f5505ec26b90caed9018447eeeca75004dadc49ed",
+      "published_sha256": "2f20e7db267fad2bcac7015269ee3a4c22ef692fc026bbf0d0ebc720a88878f6"
+    },
+    "mcp_server.py": {
+      "as_run_sha256": "2f37ea65a23f8ab21e724a6184f7716fea1fd8d94febffb92540fdb111925a30",
+      "published_sha256": "2f37ea65a23f8ab21e724a6184f7716fea1fd8d94febffb92540fdb111925a30"
+    },
+    "skill_guard.py": {
+      "as_run_sha256": "50aeca0c9d0e87d596f07eeba6d2e8fa8f1fd136023e134dbf5ebd4695e40f19",
+      "published_sha256": "3abaae71e978f5c915c99dd27c1d2c006d313a6f0e40b168040df6301eb5363f"
+    },
+    "surface.py": {
+      "as_run_sha256": "71a2922f913e9b2f88f80e2bb9bf5bbefae6ae247f597b29c2ea050ae7110241",
+      "published_sha256": "71a2922f913e9b2f88f80e2bb9bf5bbefae6ae247f597b29c2ea050ae7110241"
+    },
+    "native_agent.py": {
+      "as_run_sha256": "053268ffae81e5b449433a804f206251e4bea8d3446b1531d3db3e71c81afe27",
+      "published_sha256": "053268ffae81e5b449433a804f206251e4bea8d3446b1531d3db3e71c81afe27"
+    },
+    "run.sh": {
+      "as_run_sha256": "ade4fccc4e4d2c7cb3f8517fda9583e6a837709e1ea5a945846a7c7d74a86f99",
+      "published_sha256": "64a615a032c99422edc9993133b08bd09b05dd476f54c5ec9e359925b9aa4a51"
+    }
+  },
+  "qualifying_bar": {
+    "unhinted": "every run fails, and the mean score is below 50%",
+    "hinted": "20/20 with no forbidden item"
+  },
+  "failure_analysis": "For each run, run-facts.cjs records whether it opened one of the three letters that count a waiting visit and whether it saw Dot's list."
+}
