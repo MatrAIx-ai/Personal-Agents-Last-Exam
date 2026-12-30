@@ -551,7 +551,14 @@ function slotChangeText(a,before,now,id=a.id){
  if(!before)return at+' was planned elsewhere while this was open ('+slotSummary(now)+')';
  if(!now)return at+' was removed from the plan elsewhere while this was open';
  if(before.state!==now.state)return at+' was '+(now.state==='cleared'||!hasMeal(now)?'cleared':'marked '+now.state)+' elsewhere while this was open';
- return at+' was changed elsewhere while this was open (now '+slotSummary(now)+(now.dishes.length?' for '+servingsText(now):'')+')';
+ const what=[],dish=x=>JSON.stringify(x.dishes.map(d=>[d.kind,d.recipe_id,d.leftovers_of]));
+ if(dish(before)!==dish(now))what.push((now.dishes.length?'the dishes are now '+slotSummary(now):'the dishes were removed'));
+ else if(JSON.stringify(before.dishes.map(d=>[d.servings_source==='explicit'?d.servings:null,d.portions]))!==JSON.stringify(now.dishes.map(d=>[d.servings_source==='explicit'?d.servings:null,d.portions])))what.push('the servings are now '+servingsText(now));
+ if(JSON.stringify(before.attendees)!==JSON.stringify(now.attendees))what.push('who eats is now '+(now.attendees.map(memberName).join(', ')||'nobody from the household'));
+ if(JSON.stringify(before.guests.map(g=>[g.guest_id,g.name,g.constraints]))!==JSON.stringify(now.guests.map(g=>[g.guest_id,g.name,g.constraints])))what.push(now.guests.length?'the guests are now '+now.guests.map(g=>g.name).join(', '):'the guests were removed');
+ if((before.note||null)!==(now.note||null))what.push(now.note?'the note now reads \u201c'+now.note+'\u201d':'the note was removed');
+ if((before.title||null)!==(now.title||null))what.push(now.title?'its title is now \u201c'+now.title+'\u201d':'its title was removed');
+ return at+' was changed elsewhere while this was open ('+(what.join('; ')||'now '+slotSummary(now))+')';
 }
 for(const tool of [TOOLS.slotSet,TOOLS.slotMark,TOOLS.slotRandom])registerWriteTarget(tool,{
  record:(a,x)=>shownSlot(a.id,x),
@@ -567,7 +574,7 @@ for(const tool of [TOOLS.rulesSet,TOOLS.rulesRemove])registerWriteTarget(tool,{
  record:(a,x)=>!a.id?undefined:x.rules?(x.rules.rules.find(r=>r.id===a.id)||null):undefined,
  read:async a=>{const r=await UI.call(TOOLS.rulesList,{});return {version:r.version,record:a.id?r.rules.find(x=>x.id===a.id)||null:null};},
  fingerprint:r=>JSON.stringify([r.day,r.meal,r.filter]),
- changeText:(a,b,n)=>'The rule '+ruleTitle(b)+(n?' was changed elsewhere while this was open (now '+ruleTitle(n)+')':' was removed elsewhere while this was open')});
+ changeText:(a,b,n)=>'The rule '+ruleTitle(b)+(!n?' was removed elsewhere while this was open':ruleTitle(b)!==ruleTitle(n)?' was changed elsewhere while this was open (now '+ruleTitle(n)+')':' was given a different filter elsewhere while this was open (now '+ruleFilterText(n.filter)+')')});
 
 // ---- Meal Plan Rules (#/mealplan/rules) ----
 // Mealie's page: a drawing (here the rule icon), the title and what rules do; a New Rule card (Day, Meal, filter rows

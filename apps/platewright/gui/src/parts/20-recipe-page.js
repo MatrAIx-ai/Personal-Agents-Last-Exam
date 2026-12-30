@@ -32,12 +32,12 @@ function recipeWrite(r,tool,args,opts={}){
 // How write() compares the record each of these tools changes when a write is refused for a stale version.
 const selectedRecipe=a=>UI.selected?.id===a.id?UI.selected:undefined;
 const readRecipe=async id=>{const x=await UI.call(TOOLS.recipe,{id});return {version:x.version,record:x.recipe};};
-const recipeChanged=(a,before,now)=>before.state!==now.state?now.title+' was '+(now.state==='archived'?'archived':'restored')+' elsewhere while this was open':now.title+' was edited elsewhere while this was open (it is now revision '+now.revision+')';
+const recipeChanged=(a,before,now)=>recipeChangeText(before,now);
 // recipes.rate: one write target for the cards and this page (10-recipes-home.js, homeRateTarget).
 const commentOf=id=>{const c=(UI.selected?.comments||[]).find(x=>x.id===id);return c?{...c,recipe_id:UI.selected.id}:undefined;};
 const readComment=async a=>{const rid=commentOf(a.id)?.recipe_id||UI.selected?.id;const x=await readRecipe(rid);return {version:x.version,record:x.record.comments.find(c=>c.id===a.id)||null};};
 for(const tool of [TOOLS.commentUpdate,TOOLS.commentRemove])registerWriteTarget(tool,{record:a=>commentOf(a.id),read:readComment,
- fingerprint:c=>JSON.stringify([c.text,c.updated_at]),changeText:(a,b,n)=>!n?'The comment was deleted elsewhere while this was open':'The comment was edited elsewhere while this was open'});
+ fingerprint:c=>JSON.stringify([c.text,c.updated_at]),changeText:(a,b,n)=>!n?'The comment was deleted elsewhere while this was open':'The comment was edited elsewhere while this was open (it now reads \u201c'+(n.text.length>80?n.text.slice(0,79)+'\u2026':n.text)+'\u201d)'});
 registerWriteTarget(TOOLS.commentAdd,{record:()=>undefined,read:async a=>({version:(await readRecipe(a.id)).version,record:null})});
 registerWriteTarget(TOOLS.made,{record:()=>undefined,read:async a=>({version:(await readRecipe(a.id)).version,record:null})});
 for(const tool of [TOOLS.jsonSet,TOOLS.organize])registerWriteTarget(tool,{record:selectedRecipe,read:a=>readRecipe(a.id),
@@ -368,6 +368,7 @@ async function recipeEditor(r){
     el('section',{class:'main','data-steps':''},el('h3',{},'Instructions'),stepsBox)),
    el('label',{class:'field'},el('span',{},'Original URL'),url)].filter(Boolean);
  const wrap=el('div',{class:'pw-rp-formfields'},...formFields);
+ const opener=focusMemo(document.activeElement);
  const d=formDialog({since,title:r?'Edit recipe':'New recipe',tool:r?TOOLS.update:TOOLS.create,submitLabel:r?'Save changes':'Save recipe',note:r?'Saving adds a revision; earlier revisions stay readable.':null,
   page:true,head,onClose:()=>{if(r){routeEdit=false;scheduleSync();}},
   fields:[wrap,jsonView],
@@ -395,7 +396,7 @@ async function recipeEditor(r){
  },{class:'pw-rp-json-toggle','aria-pressed':'false',disabled:!has(TOOLS.jsonGet)||!has(TOOLS.jsonSet)});
  const archive=has(TOOLS.update)?button([icon('archive-arrow-down',{size:18}),el('span',{},'Archive')],()=>confirmDialog('Archive '+r.title+'?',TOOLS.update,{id:r.id,patch:{archived:true}},'It stays readable and stays in past plans.',()=>{const p=document.querySelector('.pw-formpage');if(p){p.dataset.left='1';p.close();}recipeOpen=true;routeEdit=false;return UI.navigate('archived');},'Archive recipe'),{class:'pw-rp-archive'}):null;
  d.querySelector('.pw-editbar .form-actions').prepend(...[archive,jsonBtn].filter(Boolean));
- const finish=async x=>{d.dataset.left='1';d.dataset.saved='1';d.close();recipeOpen=true;routeEdit=false;await UI.select(r.id);document.body.dataset.pwRecipe='open';scheduleSync();announce(x);};
+ const finish=async x=>{d.dataset.left='1';d.dataset.saved='1';d.close();recipeOpen=true;routeEdit=false;await UI.select(r.id);document.body.dataset.pwRecipe='open';scheduleSync();announce(x);restoreFocus(opener);};
  d.addEventListener('submit',async e=>{
   e.preventDefault();e.stopPropagation();if(submit.disabled)return;error.textContent='';delete error.dataset.code;
   const label=submit.textContent;submit.disabled=true;submit.textContent='Saving…';d.setAttribute('aria-busy','true');
@@ -411,7 +412,7 @@ async function recipeEditor(r){
     await write(TOOLS.update,args,{silent:true});contentSaved=true;}
    if(orgChanged){try{await write(TOOLS.organize,{id:r.id,...o},{silent:true});}
     catch(x){throw Object.assign(Error(contentSaved&&Object.keys(patch).length?'Saved the recipe; categories not saved: '+x.message:x.message),{code:x.code});}}
-   await finish('Saved: Save changes.');
+   await finish('Saved: the changes to '+(v.title||r.title)+'.');
   }catch(x){if(d.isConnected){error.textContent=x.message;error.dataset.code=x.code||'request_failed';}}
   finally{submit.disabled=false;submit.textContent=label;d.removeAttribute('aria-busy');}
  },true);
@@ -429,13 +430,13 @@ async function variantDialog(r){
  const title=textInput('',{placeholder:'Default: names the swaps'}),out=el('div',{class:'pw-verdicts'});
  const swaps=()=>choices.filter(c=>c.value()).map(c=>({ingredient_id:c.l.ingredient_id,line:c.l.line,rule_id:c.value()}));
  const previewBtn=button('Preview',async()=>{
-  if(!swaps().length)throw Error('Choose at least one swap.');
+  if(!swaps().length)throw Object.assign(Error('Choose at least one swap.'),{code:'form_check'});
   const p=await UI.call(TOOLS.preview,{id:r.id,swaps:swaps(),...(title.value.trim()?{title:title.value.trim()}:{})});
   out.replaceChildren(el('strong',{},p.title),...p.check.map((v,i)=>el('div',{},el('span',{},v.name),el('span',{class:'pw-warn '+p.base_check[i].verdict},VERDICT[p.base_check[i].verdict]),'→',el('span',{class:'pw-warn '+v.verdict},VERDICT[v.verdict]))));
  });
  formDialog({since,title:'Swap ingredients in '+r.title,tool:TOOLS.variant,submitLabel:'Save as a variant',note:'A variant is a recipe of its own that records what was swapped. Preview shows exactly what will be saved and how it checks for the household today.',
   fields:[...(choices.length?choices.map(c=>c.node):[el('p',{class:'muted'},'No substitution rule applies to this recipe.')]),field('Variant title',title),previewBtn,out],
-  build:()=>{if(!swaps().length)throw Error('Choose at least one swap.');return {id:r.id,swaps:swaps(),...(title.value.trim()?{title:title.value.trim()}:{})};},
+  build:()=>{if(!swaps().length)throw Object.assign(Error('Choose at least one swap.'),{code:'form_check'});return {id:r.id,swaps:swaps(),...(title.value.trim()?{title:title.value.trim()}:{})};},
   after:x=>{recipeOpen=true;return UI.navigate('recipes').then(()=>UI.select(x.id)).then(()=>{document.body.dataset.pwRecipe='open';});}});
 }
 // Layout of the recipe page and editor (class prefix pw-rp-; rules for the earlier pw-rhead, pw-lastmade, pw-iconbar

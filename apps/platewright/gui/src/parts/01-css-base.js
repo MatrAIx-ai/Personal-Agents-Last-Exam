@@ -470,7 +470,10 @@ dialog[data-operation="platewright.plan.slot.mark"]{max-width:720px!important}
  .pw-act>.pw-thumb{width:96px;height:120px}
  body[data-app=platewright] .metadata-line{grid-template-columns:110px minmax(0,1fr);gap:10px}
  dialog.pw-sheet article{padding:12px 16px 20px}
- .pw-overview{grid-template-columns:96px minmax(0,1fr)}.pw-overview>.pw-thumb{width:96px}
+ /* On a phone the meal a dialog records stands as a band over its facts: the picture a strip at the top, the facts the
+    full width (beside a picture column the values wrapped a word a line). */
+ .pw-overview{grid-template-columns:minmax(0,1fr)}.pw-overview>.pw-thumb{width:100%;height:84px;min-height:0}
+ .pw-overview .metadata-line{grid-template-columns:96px minmax(0,1fr)}
 }
 `;
 try{const sheet=new CSSStyleSheet();sheet.replaceSync(CSS);document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];}catch(e){/* shared styles still apply */}

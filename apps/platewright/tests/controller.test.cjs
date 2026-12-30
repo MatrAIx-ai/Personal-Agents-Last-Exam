@@ -70,13 +70,17 @@ test('the pictures are the ledger\'s Commons photographs of reference recipes, v
     total += p.bytes.length;
   }
   assert.ok(total <= 1200000, 'pictures together ' + total + ' bytes');
-  // The recipe page's larger pictures: 800 px squares made from the same sources (never enlarged from the 360 px
-  // files), each beside its small picture, at most 130,000 bytes each and 5,200,000 together.
+  // The recipe page's larger pictures: squares made from the same originals (never enlarged): 800 px, or the
+  // original's shorter side when that is smaller; one for every small picture, at most 130,000 bytes each and
+  // 5,200,000 together.
+  const originals = new Map(require('../contribution/pictures.json').pictures.map(p => [p.recipe_id, p]));
   let big = 0;
+  assert.deepEqual(heroes().map(p => p.id).sort(), [...ids].sort(), 'every picture has its recipe-page size');
   for (const p of heroes()) {
     assert.ok(ids.has(p.id), p.id + ': a large picture without its small one');
-    const {width, height} = jpegSize(p.bytes);
-    assert.ok(width === 800 && height === 800, `hero ${p.id}: ${width}x${height}`);
+    const {width, height} = jpegSize(p.bytes), o = originals.get(p.id).original;
+    const side = Math.min(800, o.width, o.height);
+    assert.ok(width === side && height === side, `hero ${p.id}: ${width}x${height}, expected ${side}`);
     assert.ok(p.bytes.length <= 130000, `hero ${p.id}: ${p.bytes.length} bytes`);
     big += p.bytes.length;
   }

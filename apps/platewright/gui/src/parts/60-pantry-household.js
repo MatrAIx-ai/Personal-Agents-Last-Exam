@@ -130,10 +130,10 @@ async function constraintDialog(m,c){
  };
  kind.addEventListener('change',draw);draw();if(c)kind.disabled=true;
  const from=dateInput(c?.effective_from),to=dateInput(c?.expires_on),note=textInput(c?.note||'',{required:true,placeholder:'Where this came from'});
- formDialog({title:(c?'Change ':'Add a need for ')+m.display_name,tool:TOOLS.constraintSet,submitLabel:'Save',
+ formDialog({title:c?'Change '+m.display_name+'\u2019s need':'Add a need for '+m.display_name,tool:TOOLS.constraintSet,submitLabel:'Save',
   note:'The check applies a need from its start date to its end date, on the date of each meal.',
   fields:[field('Kind',kind),target,el('div',{class:'pw-inline'},el('label',{},'From',from),el('label',{},'Until',to)),field('Note',note)],
-  build:()=>({id:m.person_id,constraint:{...(c?{id:c.id}:{}),kind:kind.value,...read(),effective_from:from.value||(c?null:undefined),expires_on:to.value||null,note:note.value.trim()}}),
+  build:()=>({id:m.person_id,constraint:{...(c?{id:c.id}:{}),kind:kind.value,...read(),...(from.value||c?{effective_from:from.value||null}:{}),expires_on:to.value||null,note:note.value.trim()}}),
   after:()=>{focus.household=m.person_id;}});
 }
 function endDialog(m,c){

@@ -504,14 +504,22 @@ const CHECKS = {
       assert.equal(await card.locator('b').count(), 0);
       await card.scrollIntoViewIfNeeded();
       await actions(entered, 'Rename'); await opened('Rename ' + kind);
-      const y = await p.evaluate(() => scrollY);
+      const place = () => card.evaluate(c => ({y: scrollY, page: document.documentElement.scrollHeight, card: c.getBoundingClientRect().height, top: c.getBoundingClientRect().top + scrollY}));
+      const was = await place();
       assert.equal(await field.inputValue(), entered);
       const renamed = 'Zucchini ' + kind;
       await field.fill(renamed); await field.press('Enter'); await closed();
       assert.equal((await orgs(kind, page)).find(row => row.id === added.id).name, renamed);
-      // The renamed card can be one line shorter than before (the card is the last on the page with 11 categories),
-      // so the place kept is the old scroll position or, when the page got shorter, the end of the page.
-      await p.waitForFunction(y => Math.abs(scrollY - Math.min(y, document.documentElement.scrollHeight - innerHeight)) < 4 && document.activeElement?.matches('.pw-org-card .pw-kebab>button'), y, WAIT);
+      // The place in the list is kept: the scroll position is the same and the card has not moved. The renamed card
+      // can be one line shorter (it is the last card on the page with 11 categories); when the page got shorter than
+      // the old position allows, the page ends at its foot, and the check then requires that the page got shorter by
+      // exactly what the card lost (nothing else moved), that the card stands where it stood, and that it is in view.
+      await p.waitForFunction(() => document.activeElement?.matches('.pw-org-card .pw-kebab>button'), null, WAIT);
+      await p.waitForFunction(y => { const max = document.documentElement.scrollHeight - innerHeight; return Math.abs(scrollY - Math.min(y, max)) < 4; }, was.y, WAIT);
+      const now = await place(), max = now.page - await p.evaluate(() => innerHeight);
+      const kept = max >= was.y ? Math.abs(now.y - was.y) < 4
+        : Math.abs((was.page - now.page) - (was.card - now.card)) <= 2 && Math.abs(now.y - max) < 4 && now.top + now.card <= now.y + await p.evaluate(() => innerHeight) && now.top >= now.y;
+      assert.ok(kept && Math.abs(now.top - was.top) < 4, 'place kept ' + JSON.stringify({was, now, max}));
       assert.equal(await card.locator(':focus').count(), 1);
       await checkPage();
       await actions(renamed, 'Delete'); await opened('Delete ' + renamed + '?');

@@ -158,7 +158,9 @@ async function readTarget(tool,a){
 function fingerprint(tool,r){
  if(r==null)return null;
  {const w=WRITE_TARGETS.get(tool);if(w?.fingerprint)return w.fingerprint(r);}
- if(tool===TOOLS.update||tool===TOOLS.variant)return JSON.stringify([r.revision,r.state]);
+ if(tool===TOOLS.update)return JSON.stringify([r.revision,r.state]);
+ // A variant copies the ingredients and servings; a change elsewhere to the description or steps does not stop it.
+ if(tool===TOOLS.variant)return JSON.stringify([r.state,r.servings,r.lines]);
  if(tool===TOOLS.slotSet||tool===TOOLS.slotMark)return JSON.stringify([r.state,r.dishes.map(d=>[d.kind,d.recipe_id,d.servings_source==='explicit'?d.servings:null,d.leftovers_of,d.portions]),
   r.attendees,r.guests.map(g=>[g.guest_id,g.name,g.constraints]),r.note||null]);
  if(tool===TOOLS.pantrySet)return JSON.stringify([r.state,r.quantity,r.unit,r.use_by||null]);
@@ -169,15 +171,8 @@ function fingerprint(tool,r){
 function changeText(tool,a,before,now){
  if(before===undefined||fingerprint(tool,before)===fingerprint(tool,now))return null;
  {const w=WRITE_TARGETS.get(tool);if(w?.changeText)return w.changeText(a,before,now);}
- if(tool===TOOLS.update||tool===TOOLS.variant){
-  if(before.state!==now.state)return now.title+' was '+(now.state==='archived'?'archived':'restored')+' elsewhere while this was open';
-  return now.title+' was edited elsewhere while this was open (it is now revision '+now.revision+')';
- }
- if(tool===TOOLS.slotSet||tool===TOOLS.slotMark){const at=slotLabel(a.id);
-  if(!before)return at+' was planned elsewhere while this was open ('+slotSummary(now)+')';
-  if(!now)return at+' was removed from the plan elsewhere while this was open';
-  if(before.state!==now.state)return at+' was '+(now.state==='cleared'||!now.dishes.length?'cleared':'marked '+now.state)+' elsewhere while this was open';
-  return at+' was changed elsewhere while this was open (now '+slotSummary(now)+' for '+servingsText(now)+')';}
+ if(tool===TOOLS.update||tool===TOOLS.variant)return recipeChangeText(before,now);
+ if(tool===TOOLS.slotSet||tool===TOOLS.slotMark)return slotChangeText(a,before,now);
  if(tool===TOOLS.pantrySet){const name=(now||before).name;
   if(!before)return name+' was added to the pantry elsewhere while this was open ('+qty(now.quantity,now.unit)+')';
   if(now.state==='out'&&before.state!=='out')return name+' was marked used up elsewhere while this was open';
@@ -189,7 +184,32 @@ function changeText(tool,a,before,now){
  const who=memberName(a.id),what=constraintText(before).replace(/^./,x=>x.toLowerCase());
  if(!now)return who+'\u2019s need ('+what+') was removed elsewhere while this was open';
  if(now.ended_at&&!before.ended_at)return who+'\u2019s need ('+what+') was ended elsewhere while this was open';
- return who+'\u2019s need ('+what+') was changed elsewhere while this was open';
+ const parts=[];
+ if(constraintText(before)!==constraintText(now))parts.push('it is now: '+constraintText(now).replace(/^./,x=>x.toLowerCase()));
+ if((before.effective_from||null)!==(now.effective_from||null))parts.push(now.effective_from?'it now starts on '+fullDate(now.effective_from):'it no longer has a start date');
+ if((before.expires_on||null)!==(now.expires_on||null))parts.push(now.expires_on?'it now ends on '+fullDate(now.expires_on):'it no longer has an end date');
+ if((before.note||'')!==(now.note||''))parts.push(now.note?'its note now reads \u201c'+now.note+'\u201d':'its note was removed');
+ return who+'\u2019s need ('+what+') was changed elsewhere while this was open'+(parts.length?' ('+parts.join('; ')+')':'');
+}
+// What changed in a recipe, named field by field (the title, the description, the ingredients, ...), never by revision.
+const RECIPE_FIELDS=[['title','title'],['description','description'],['servings','servings'],['yield_text','yield'],['lines','ingredients'],
+ ['steps','steps'],['method_tags','methods'],['tags','tags'],['active_minutes','active time'],['total_minutes','total time'],['original_url','original URL'],
+ ['category_ids','categories'],['tag_ids','tags'],['tool_ids','tools'],['image','photo']];
+function recipeFieldsChanged(before,now){
+ const out=[];
+ for(const [k,label] of RECIPE_FIELDS){const a=k==='image'?before.image?.sha256:before[k],b=k==='image'?now.image?.sha256:now[k];
+  if(a===undefined&&b===undefined)continue;
+  if(JSON.stringify(a??null)!==JSON.stringify(b??null)&&!out.includes(label))out.push(label);}
+ return out;
+}
+const listWords=xs=>xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' and '+xs.at(-1);
+function recipeChangeText(before,now){
+ const name=before.title||now.title;
+ if(before.state!==now.state)return name+' was '+(now.state==='archived'?'archived':'restored')+' elsewhere while this was open';
+ const fields=recipeFieldsChanged(before,now);
+ if(fields.includes('title')&&fields.length===1)return name+' was renamed to \u201c'+now.title+'\u201d elsewhere while this was open';
+ if(!fields.length)return name+' was changed elsewhere while this was open';
+ return 'The '+listWords(fields)+' of '+name+(fields.length>1?' were':' was')+' changed elsewhere while this was open';
 }
 const rerender=()=>UI.navigate(UI.section);
 const show=(section,key,id)=>{if(PAGE_KEYS[section]&&section===UI.section&&document.body.dataset.pwDetail!=='open'){listScroll=window.scrollY;listScrollFor=section;}focus[key]=id;return UI.navigate(section);};
@@ -204,7 +224,7 @@ function checks(options,chosen){const box=el('div',{class:'pw-checks'});for(cons
 // Recipe pictures: page assets keyed by recipe ID (not business data; no tool returns them), served by the
 // Host as same-origin files from the App's declared static root (gui/public/, which holds only the pictures and the page illustrations, so gui/public/pictures/<id>.jpg is
 // /pictures/<id>.jpg). The build lists which recipes have a picture (360 px) and which also have the larger one the
-// recipe page shows (pictures/hero/<id>.jpg, 800 px). A recipe shows only its own picture: a variant changes what is
+// recipe page shows (pictures/hero/<id>.jpg, 800 px or the original's shorter side when smaller). A recipe shows only its own picture: a variant changes what is
 // on the plate (a meatless chili, a turkey bolognese), so it shows the drawing, as any recipe without a picture.
 const PICTURES=new Set(),HERO=new Set(); // filled in by scripts/build-controller.cjs
 function pictureUrl(id,large){
@@ -344,22 +364,31 @@ function formDialog({title,tool,fields=[],build,submitLabel,note,after,danger,pa
   event.preventDefault();if(submit.disabled)return;error.textContent='';delete error.dataset.code;submit.disabled=true;
   // While the write runs the button says so and the form is marked busy (a save can take a few seconds).
   const label=submit.textContent;submit.textContent='Saving…';d.setAttribute('aria-busy','true');
+  // A problem found before anything is sent (build, the schema) is the form's own check.
+  let sent=false;
   try{const args=await build();const problem=schemaProblem(schemas.get(tool),args);if(problem)throw Object.assign(Error(problem),{code:'form_check'});
-   const result=await write(tool,args,{before,silent:true});saved=true;d.dataset.saved='1';d.close();onClose?.();announce('Saved: '+(submitLabel||title).replace(/\?$/,'')+'.');await after?.(result);
+   sent=true;const result=await write(tool,args,{before,silent:true});saved=true;d.dataset.saved='1';d.close();onClose?.();announce(savedText(title,submitLabel));await after?.(result);
    restoreFocus(returnTo);}
-  catch(e){error.textContent=e.message;error.dataset.code=e.code||'request_failed';}
+  catch(e){error.textContent=e.message;error.dataset.code=e.code||(sent?'request_failed':'form_check');}
   finally{submit.disabled=false;submit.textContent=label;d.removeAttribute('aria-busy');}
  });
  if(head)d.append(head);
  d.append(form);
  if(page){
-  d.close=()=>{if(!d.isConnected)return;d.remove();if(!document.querySelector('.pw-formpage'))delete document.body.dataset.pwForm;if(!saved){onClose?.();if(!d.dataset.left)rerender().catch(e=>UI.error(e));}};
+  d.close=()=>{if(!d.isConnected)return;d.remove();if(!document.querySelector('.pw-formpage'))delete document.body.dataset.pwForm;if(!saved){onClose?.();if(!d.dataset.left)rerender().then(()=>restoreFocus(returnTo)).catch(e=>UI.error(e));}};
   d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();d.close();}});
   sheetDone();for(const f of document.querySelectorAll('.pw-formpage')){f.dataset.left='1';f.close();}
   const main=document.querySelector('.app-main');main.insertBefore(d,main.querySelector('.workspace'));document.body.dataset.pwForm='1';window.scrollTo(0,0);
   d.querySelector('input:not([disabled]),select,textarea')?.focus();
  }else{d.addEventListener('close',()=>{d.remove();if(!saved&&!d.dataset.replaced)onCancel?.();});document.body.append(d);d.showModal();}
  return d;
+}
+// The words after a save: the button's own words when they name the action ("Saved: Archive recipe."), the form's
+// title when the button only says save ("Save", "Save changes": "Saved: Edit recipe." would repeat nothing useful).
+function savedText(title,label){
+ const l=(label||'').replace(/\?$/,'').trim();
+ if(l&&!/^save( changes| it)?$/i.test(l))return 'Saved: '+l+'.';
+ return 'Saved: '+String(title).replace(/\?$/,'')+'.';
 }
 // A confirmation names the record in its title ("Archive Shakshuka?") and the action on its button.
 const confirmDialog=(title,tool,args,note,after,submitLabel,danger=true)=>formDialog({title,tool,note,build:()=>args,after,submitLabel:submitLabel||title,danger});
@@ -376,7 +405,7 @@ let sheet=null,listScroll=0,listScrollFor=null;
 const nameOf=e=>e?(e.getAttribute('aria-label')||e.textContent||'').trim():'';
 function focusMemo(e){
  if(!e||e===document.body||!e.closest?.('#app'))return null;
- const holder=e.closest('[data-slot-id],[data-line-id],[data-item-id],[data-record-id],[data-person-id]');
+ const holder=e.closest('[data-slot-id],[data-line-id],[data-item-id],[data-record-id],[data-person-id],[data-constraint-id]');
  return {node:e,tag:e.tagName,name:nameOf(e),holder:holder?[...holder.attributes].filter(a=>a.name.startsWith('data-')&&a.name.endsWith('-id')).map(a=>'['+a.name+'="'+window.CSS.escape(a.value)+'"]').join(''):null};
 }
 function findFocus(m){
@@ -384,7 +413,9 @@ function findFocus(m){
  const shown=e=>e.getClientRects().length&&!e.disabled&&!e.closest('[hidden],dialog:not([open])');
  if(m){const pool=[...document.querySelectorAll('#app '+m.tag.toLowerCase())].filter(shown);
   const same=pool.filter(e=>nameOf(e)===m.name);
-  const inHolder=m.holder?same.find(e=>e.closest(m.holder))||[...document.querySelectorAll('#app '+m.holder)].find(shown):null;
+  // The same control in the same record; else the record itself when it takes the focus, else its first control.
+  const focusable=e=>e&&(e.matches('button,a[href],input,select,textarea,[tabindex]')?e:[...e.querySelectorAll('button,a[href],input,select,textarea')].find(shown));
+  const inHolder=m.holder?same.find(e=>e.closest(m.holder))||focusable([...document.querySelectorAll('#app '+m.holder)].find(shown)):null;
   if(inHolder||same.length===1)return inHolder||same[0];}
  const h=[...document.querySelectorAll('#app .pw-page h2,#app .pw-rhead h2,#app .pw-title h2,#app .pw-pane h2,#app .pw-pane h3')].find(shown);
  if(h&&!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');

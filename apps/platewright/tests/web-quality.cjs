@@ -145,8 +145,10 @@ const CHECKS = {
   },
   async 'F8 the recipe page picture fills the picture box (like Mealie) and is sharp when the large file exists'(s) {
     const res = {};
-    const HERO = ['rec-baked-fish', 'rec-mango-shake'], SMALL = ['rec-minestrone-soup', 'rec-asparagus-lemon-sauce'], NONE = ['rec-sweet-potato-hash-egg'];
-    for (const id of [...HERO, ...SMALL, ...NONE]) {
+    // Every photograph has its recipe-page size (two are smaller than 800 px because their originals are: the
+    // asparagus 486 px, the minestrone 640 px); none is enlarged.
+    const HERO = ['rec-baked-fish', 'rec-mango-shake', 'rec-minestrone-soup', 'rec-asparagus-lemon-sauce'], NONE = ['rec-sweet-potato-hash-egg'];
+    for (const id of [...HERO, ...NONE]) {
       await s.go('#/recipes/' + id); await s.page.waitForFunction(() => { const i = document.querySelector('.pw-rhead .pw-thumb.hero img'); return i && i.complete && i.naturalWidth > 0; }, null, WAIT);
       res[id] = await s.page.evaluate(() => { const i = document.querySelector('.pw-rhead .pw-thumb.hero img'), r = i.getBoundingClientRect(), box = i.parentElement.getBoundingClientRect();
         const fit = getComputedStyle(i).objectFit, scale = Math.max(box.width / i.naturalWidth, box.height / i.naturalHeight);
@@ -155,11 +157,10 @@ const CHECKS = {
         const covers = Math.abs(r.width - box.width) <= 1 && Math.abs(r.height - box.height) <= 1 && box.width > 0 && box.height > 0 && (fit === 'cover' || /\.svg/.test(i.getAttribute('src')));
         return {src: i.getAttribute('src'), fit, natural: i.naturalWidth + 'x' + i.naturalHeight, box: Math.round(box.width) + 'x' + Math.round(box.height), shown: Math.round(r.width) + 'x' + Math.round(r.height), covers, deviceScale: +(scale * devicePixelRatio).toFixed(2), cssScale: +scale.toFixed(2)}; });
     }
-    // Large file: covers the box and is sharp at 1280 (at most 1.0 device pixel per file pixel). At 390 (device pixel
-    // ratio 2) the same file is required to cover the box at no more than 1.0 CSS pixel per file pixel.
-    // 360 px file only: covers the box, CSS upscale at most 1.5. No photo: the drawing covers the box.
+    // A photo covers the box and is never enlarged: at 1280 at most 1.0 device pixel per file pixel; at 390 (device
+    // pixel ratio 2) at most 1.0 CSS pixel per file pixel. No photo: the drawing covers the box.
     const ok = HERO.every(k => res[k].src.includes('/hero/') && res[k].covers && (s.phone ? res[k].cssScale <= 1.0 : res[k].deviceScale <= 1.0))
-      && SMALL.every(k => res[k].covers && res[k].cssScale <= 1.5) && NONE.every(k => res[k].src.includes('no-picture') && res[k].covers);
+      && NONE.every(k => res[k].src.includes('no-picture') && res[k].covers);
     return [ok, res];
   },
   async 'F9 a date with a five-digit year is stopped with words, not a schema message'(s) {

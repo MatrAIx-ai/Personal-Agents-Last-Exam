@@ -563,10 +563,22 @@ async function main() {
     let allActive = 0;
     for (let offset = 0, more = true; more; offset += 100) { const n = (await mcp.call(P + 'recipes.search', {limit: 100, offset})).items.length; allActive += n; more = n === 100; }
     const firstPage = await page.locator('.pw-rgrid .pw-rcard').count();
-    // The button goes when the page loads the next recipes by itself, so a scroll that finds none is fine.
-    for (let i = 0; i < 6 && await page.locator('.pw-more-recipes button').count(); i++) { await page.locator('.pw-more-recipes button').scrollIntoViewIfNeeded({timeout: 5000}).catch(() => {}); await page.waitForTimeout(800); }
+    // Each scroll to the end loads exactly the next page (32 cards, the last page the rest), added after the cards
+    // already shown, which stay where they were; when the last page is in, the Load more button goes.
+    const steps = [];
+    for (let shown = firstPage; shown < allActive && steps.length < 8;) {
+      const last = page.locator('.pw-rgrid .pw-rcard').nth(shown - 1), lastId = await last.getAttribute('data-record-id');
+      await page.locator('.pw-more-recipes button').scrollIntoViewIfNeeded();
+      const want = shown + Math.min(32, allActive - shown);
+      await page.waitForFunction(n => document.querySelectorAll('.pw-rgrid .pw-rcard').length >= n, want, WAIT); await idle();
+      const after = await page.evaluate(({lastId, shown}) => { const els = [...document.querySelectorAll('.pw-rgrid .pw-rcard')];
+        return {count: els.length, sameAt: els[shown - 1]?.dataset.recordId === lastId, notTop: scrollY > 0}; }, {lastId, shown});
+      steps.push({from: shown, ...after}); shown = after.count;
+      if (after.count !== want || !after.sameAt || !after.notTop) break;
+    }
     const loaded = await page.locator('.pw-rgrid .pw-rcard').evaluateAll(els => els.map(e => e.dataset.recordId));
-    check('The recipe box loads 32 cards, then further pages (offset / next_offset) as the end of the grid is reached, every recipe once', firstPage === 32 && loaded.length === allActive && new Set(loaded).size === allActive, [firstPage, loaded.length, allActive]);
+    const gone = await page.locator('.pw-more-recipes button').count() === 0;
+    check('The recipe box loads 32 cards, then further pages (offset / next_offset) as the end of the grid is reached, every recipe once', firstPage === 32 && loaded.length === allActive && new Set(loaded).size === allActive && gone && steps.every(x => x.sameAt && x.notTop), [firstPage, loaded.length, allActive, steps]);
     await page.evaluate(() => window.scrollTo(0, 0));
     const across = await page.locator('.pw-rgrid .pw-rcard').evaluateAll(els => els.slice(0, 4).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }));
     check('Recipe cards are three across at 1280 px, about 300 px wide, the picture on top', across.length === 4 && across[0][0] === across[2][0] && across[3][0] > across[0][0] && across[0][1] >= 280 && across[0][1] <= 340 && (await box(page.locator('.pw-rcard .pw-thumb').first())).h >= 180, [across, cards]);
