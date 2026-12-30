@@ -15,6 +15,7 @@ const heldOut = {
   after:'fa322a2ce4caa679e836bdb45a5d045507adbe27',
   second:'4ec319600532d98b58a95fc83ee41cf745d94041',
   final:'7a7b73ffd2cf9128760850af195c36752b6959e4',
+  reviewed:'0186fa33fa511987c5feaf860f30347c829b4afc',
 };
 const sha = bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const [destination,original,...batches] = process.argv.slice(2).map(p=>path.resolve(p));

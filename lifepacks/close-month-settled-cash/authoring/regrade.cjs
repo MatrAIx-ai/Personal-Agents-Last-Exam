@@ -138,7 +138,7 @@ try {
   }
   // Replay frozen inputs, including both intermediate results. This
   // verifies reproducibility without replacing any of the initial reports.
-  assert.deepEqual(Object.keys(index.held_out_graders),['before','after','second','final']);
+  assert.deepEqual(Object.keys(index.held_out_graders),['before','after','second','final','reviewed']);
   for (const [label,commit] of Object.entries(index.held_out_graders)) {
     git('merge-base','--is-ancestor',commit,'HEAD');
     const file=path.join(temp,'held-out-'+label+'.cjs');
@@ -151,7 +151,7 @@ try {
     assert.deepEqual(result,report('held-out-'+label+'.json'));
     console.log('held-out',label,JSON.stringify(result.counts));
   }
-  assert.deepEqual(from(index.held_out_graders.final,task+'/tests/chat.cjs'),
+  assert.deepEqual(from(index.held_out_graders.reviewed,task+'/tests/chat.cjs'),
     fs.readFileSync(path.join(root,task,'tests/chat.cjs')));
   for (const s of Object.values(report('history.json').sources))
     assert.equal(sha(fs.readFileSync(path.join(root,task,s.file))),s.sha256);
