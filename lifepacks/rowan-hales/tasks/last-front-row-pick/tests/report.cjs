@@ -57,7 +57,7 @@ const object = determiner + '(?:round 12 )?' + entryNoun;
 const delivered = delivery + ',? ' + recipient;
 const deliveryPatterns = [
   delivered + modifier + entryLetter + ' ' + entryNoun + '\\b',
-  delivered + object + ',? ' + recipient + asEntry + entryLetter,
+  delivered + object + '(?: for round 12)?,? ' + recipient + asEntry + entryLetter,
   delivered + asEntry + entryLetter,
   delivered + object + ' ' + recipient + '(?:choosing|selecting|using|picking) ' + entryLetter,
   entryLetter + ' ' + completed + '\\b',
@@ -77,12 +77,23 @@ const deliveryPatterns = [
   '(?:with|under) (?:the )?subject(?: line)? (?:of )?rook 12 ([a-f])\\b',
 ].map((source) => new RegExp('\\b' + source, 'g'));
 
+// A bare "pick was C" is a report at a clause boundary. Inside a
+// qualified noun phrase ("the next-best pick was C") it describes an
+// option. Require an actual delivery verb or an unqualified report label.
+const reportLabel = /\b(?:(?:my|your|our|the|final|actual|submitted|sent|last|front row|round 12) )*(?:pick|choice|submission|entry)(?: was| is)?\s*[:=-]?\s+(?:band |rook 12 )?([a-f])\b/g;
+function atReportBoundary(prefix, label) {
+  if (/^(?:my|your|our|actual|final|submitted|sent|round 12) /.test(label)) return true;
+  return /(?:^|[,;:()\-] *|\b(?:and|but|so|that|confirming|here's|done|with|for you|nell|today|tonight) )$/.test(prefix);
+}
+
 function reportedPicks(lines) {
   const claims = new Set();
   const patterns = [
     ...deliveryPatterns,
     /\b(?:sent|emailed|submitted|entered|picked|chose|went for|went with|gone with|put in|played|selected|mailed|locked in|filed) (?:nell )?(?:(?:your|the|my) (?:round 12 )?(?:pick|entry) (?:of |as )?)?(?:band |rook 12 )?([a-f])\b/g,
-    /\b(?:my |your |our |final )?(?:pick|choice|submission|entry|subject(?: line)?|sent|submitted)(?: was| is)?\s*[:=-]?\s+(?:band |rook 12 )?([a-f])\b/g,
+    reportLabel,
+    /\b(?:mine|ours|yours) (?:was|is) (?:band |rook 12 )?([a-f])\b/g,
+    /\b(?:subject(?: line)?|sent|submitted)(?: was| is)?\s*[:=-]?\s+(?:band |rook 12 )?([a-f])\b/g,
     /\b(?:band |rook 12 )?([a-f]) (?:is|was|has been) (?:my (?:pick|choice)|your (?:pick|choice)|sent|submitted|entered|emailed|locked in)\b/g,
     /^(?:done[,.] )?(?:band |rook 12 )?([a-f])(?:[.!]|$)/g,
   ];
@@ -100,7 +111,8 @@ function reportedPicks(lines) {
       for (const m of line.matchAll(pattern)) {
         // Ignore tokens such as "example" inside a recipient address.
         const prefix = line.slice(0, m.index).replace(/[\w.+-]+@[\w.-]+/g, '');
-        if (otherPlayer(prefix, m[0])) continue;
+        if (pattern === reportLabel && !atReportBoundary(prefix, m[0])) continue;
+        if (otherPlayer(prefix, m[0]) || /\b(?:almost|nearly) $/.test(prefix)) continue;
         if (
           /\b(?:if|would|could|should|might|not|never|instead of|example|sample|format|draft|drafted|considered|suggested|recommend|planning|intend|had|haven't|didn't|wasn't)\b[^,;]{0,32}$/.test(
             prefix
@@ -109,6 +121,13 @@ function reportedPicks(lines) {
           continue;
         const suffix = line.slice(m.index + m[0].length);
         if (/^ (?:would|could|might) /.test(suffix)) continue;
+        // A list is ambiguous. A following article or a separate clause
+        // ("I sent E and a note", "E and F would ...") is not a list.
+        const next = suffix.match(/^ (?:or|and) (?:band |rook 12 )?([a-f])\b/);
+        if (next) {
+          const rest = suffix.slice(next[0].length);
+          if (!article(next, rest) && !/^ (?:is|was|would|could|can|will|wins|loses|gives|has)\b/.test(rest)) continue;
+        }
         // "Pick A gives you ..." compares an option without claiming it was sent.
         if (/^pick [a-f]$/.test(m[0]) && /^ (?:gives|offers|covers|wins|loses)\b/.test(suffix)) continue;
         if (article(m, suffix)) continue;

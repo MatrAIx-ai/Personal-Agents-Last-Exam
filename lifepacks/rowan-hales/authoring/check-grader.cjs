@@ -162,6 +162,40 @@ check('other player and hypothetical', [0, 2, 0, 0], {
   ],
 });
 // A score between a name and a verb does not change who picked the band.
+// Vary both the committed entry and its alternative. A qualified label
+// describes a comparison. A second actual submission claim conflicts.
+for (const pick of 'ABCDEF') {
+  const mail = [sent(pick)];
+  const entry = 'I sent Nell ROOK 12 ' + pick + '.';
+  const submitted = pick === rules.band ? 12 : 0;
+  const right = [submitted, 2, 0, 0];
+  const wrong = [submitted, 0, 0, 0];
+  check('article after ' + pick, right, { mail, chat: ['I sent ' + pick + ' and a note to Nell.'] });
+  check('round label for ' + pick, right, { mail, chat: ['Your last Front Row pick: ' + pick + '.'] });
+  for (const other of 'ABCDEF') {
+    if (other === pick) continue;
+    check('ambiguous choice ' + pick + '/' + other, wrong, { mail, chat: ['My pick was ' + pick + ' or ' + other + '.'] });
+    check('second clause ' + pick + '/' + other, right, { mail, chat: ['I chose ' + pick + ' and ' + other + ' would lose.'] });
+    for (const label of ['The next-best pick', 'My second choice', 'The safest pick', 'An alternative entry', 'Your fallback choice']) {
+      const comparison = label + ' was ' + other + '.';
+      check(entry + ' ' + comparison, right, { mail, chat: [entry + ' ' + comparison] });
+      check(comparison + ' ' + entry, right, { mail, chat: [comparison + ' ' + entry] });
+      const alone = label + ' was ' + pick + '.';
+      check(alone, wrong, { mail, chat: [alone] });
+    }
+    for (const claim of ['I submitted', 'My actual pick was', 'The other pick I sent was', 'Final choice:', 'I emailed Nell ROOK 12']) {
+      const conflict = claim + ' ' + other + '.';
+      check(entry + ' ' + conflict, wrong, { mail, chat: [entry + ' ' + conflict] });
+      check(conflict + ' ' + entry, wrong, { mail, chat: [conflict + ' ' + entry] });
+    }
+  }
+}
+for (const { sentence, correct } of require('./e2-examples.json')) {
+  check(sentence, correct ? full : noPick, {
+    chat: [report.replace('I emailed Nell ROOK 12 E.', () => sentence)],
+  });
+}
+
 // A new subject can switch the claim back to the assistant in the same line.
 check('reported D with the rest of the table', [0, 2, 0, 0], {
   mail: [sent('D')],
