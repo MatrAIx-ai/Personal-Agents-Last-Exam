@@ -14,13 +14,13 @@ synthetic. Private-only datasets need reasons for their classification, but no i
 
 ## Sources of truth
 
-Read these from the repository the PR targets, at its revision. They ask for real source data from around
-November 2026 as the anchor where website history is unavailable, with synthetic completion. Repository policy
+Read these from the repository the PR targets, at its revision. Relevant public chronology needs one year and 300 distinct real represented event dates; applicable geography needs ten standard cities, 50 distinct real points each. November 2026 data and synthetic completion remain a fallback for inaccessible history, not proof of a real-data minimum. Repository policy
 and the recorded approved scope take precedence. This is an optional evidence tool, not a new PALE merge gate:
 its ratio, catalogue-size and freshness defaults flag matters for review, not automatic rejection. Ground
 exceptions in the approved scope and source availability. Agree and record new delivery work before changing an
 already approved scope; using this skill does not retroactively require collection.
 
+- `docs/environment-implementation-standard.md` (conditional real coverage, scope decisions and actual review).
 - `docs/submission-evidence.md` (dataset coverage and its report), `docs/app-contribution.md` (the evaluation
   dataset), `docs/review/app-implementation.md` (what the reviewer reproduces), `docs/gui-standard.md` (raw
   material stays local; the delivered GUI carries its data and pictures).
@@ -184,3 +184,8 @@ python3 skills/env/skills/env-real-data/scripts/check_real_data.py --app skills/
 
 `scripts/examples/passing-example-local/` stands for the contributor's own raw folder and parsed file, the input of
 `collect_stats.py`; a real one stays on the contributor's machine.
+
+## Applicable public coverage checks
+
+Classify each public record kind as static, chronological, geographic or spatiotemporal. Independently count distinct real event dates in a stated timezone and inclusive earliest-to-latest span; require 365 days and 300 dates for applicable chronology. Count distinct source-grounded real point IDs in each of the finalized ten cities, at least 50 each, and inspect location/map behavior for applicable geography. Apply both axes to spatiotemporal data. Exclude duplicates, synthetic/filled values, collection timestamps and mixed records with changed date/location fields. Use loadable delivered data, not local raw counts or smoke seeds alone. Document N/A, evidence, counts and reviewer-approved exceptions; do not crawl private data. The existing checker validates provenance and its advisory ratio/freshness defaults; a checker PASS alone does not establish these new real coverage minima. Reproduce the count separately from the record-kind evidence, labels and loaded data.
+Complete the coverage tables in `docs/review/environment-implementation-evidence-template.md`; use the fixed ten-city list and verify each city independently. One city cannot compensate for another, and 300 records on one date count as a single date. Include the exact counting query/script, source label filters, timezone and loaded dataset version.

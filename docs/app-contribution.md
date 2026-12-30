@@ -15,6 +15,7 @@ The public checkout now contains the same local Core and Messaging implementatio
 - [App implementation acceptance checklist](review/app-implementation-checklist.md): scope, public delivery, actual GUI/MCP workflows and evidence required for acceptance.
 - [Submission evidence](submission-evidence.md): reference/implemented GUI comparisons, ordered workflow screenshots, real dependency demonstrations and historical-date coverage.
 - [GUI standard](gui-standard.md): design baseline, layout comparison reports and interaction checks for Apps with GUI in scope.
+- [Environment implementation and review standard](environment-implementation-standard.md): reference fidelity, applicable real-data minima and actual browser self-check/review.
 
 Keep the reference Mail and Calendar under `examples/apps/`. New contributed Apps go under `apps/<app-id>/`, subject to maintainer scope/location review. Personal and external Apps use the same package contract. Do not copy an existing receiving App into your package to implement an integration.
 
@@ -116,7 +117,7 @@ The public local host writes `<state-dir>/<run>/<app>.debug.jsonl`. Reset retain
 
 `fixtures/` holds small reusable examples, not a complete evaluation task. A Task can supply different historical records using the same seed schema. Store asset bytes under `assets/`, associate them by ID, and describe MIME, integrity, parent objects and provenance in the catalog. UI images and content attachments are distinct uses.
 
-Deliver evaluation data covering **2025-01-01 through 2026-12-31**, with working loading/retrieval and meaningful date fields. When earlier website data cannot be retrieved, use real data from around November 2026 and synthesize missing periods with clear provenance. Report monthly/source coverage and real versus synthetic portions under the [Environment data requirements](submission-evidence.md#3-environment-dataset-coverage). Small smoke fixtures are valid for local tests but do not substitute for the full delivery dataset. Individual Tasks can select shorter histories; 300 distinct dates is a Task recommendation, not an App minimum.
+Deliver evaluation data covering **2025-01-01 through 2026-12-31**, with working loading/retrieval and meaningful date fields. When earlier website data cannot be retrieved, use real data from around November 2026 and synthesize missing periods with clear provenance. Report monthly/source coverage and real versus synthetic portions under the [Environment data requirements](submission-evidence.md#3-environment-dataset-coverage). Small smoke fixtures are valid for local tests but do not substitute for the full delivery dataset. Applicable public chronology requires one year and 300 distinct real dates; applicable geography requires ten standard cities with 50 distinct real points each. See the [Environment implementation and review standard](environment-implementation-standard.md); synthetic fills do not count and scope exceptions require explicit agreement. Individual Tasks can select shorter histories; the Task recommendation remains separate.
 
 The reference profile supports PDF, UTF-8 text, ICS, PNG/JPEG, MP3/WAV, MP4 and JSON in local bundles of at most 64 assets / 1 MiB. Attachment operations accept up to eight files per call. File storage and format checks do not perform OCR. New App resource-access mappings require platform review; unknown mappings deny access rather than trusting App-supplied authorization code.
 
@@ -161,3 +162,5 @@ Maintainers reproduce essential outcomes and review business usefulness, GUI beh
 ## File-bearing workflows
 
 See [attachment implementation and verification](app-attachments.md) for the receiver-owned contract, `ctx.assets` interface, Mail/Calendar tools, runnable example and the exact proposal fields to fill. Run `npm run example:attachments` from the repository root.
+
+Use the [Environment implementation evidence and review template](review/environment-implementation-evidence-template.md) before submitting and during reviewer reproduction; it provides the same checklist verdicts and evidence format as the existing acceptance checklist.

@@ -2,7 +2,7 @@
 
 Review a plan for useful, reusable App behavior. Working implementation or completed Agent rollouts are not prerequisites at this stage. The repository's [contribution process](../../CONTRIBUTING.md#review-and-implementation) governs approval: a maintainer records the approved scope and commit; implementation continues in the same PR.
 
-Use the [submission evidence contract](../submission-evidence.md) to review planned GUI comparisons/sequences, real dependency demonstrations with business/MCP tests, and Environment data covering 2025-01-01 through 2026-12-31. Plan real November 2026 source data and synthetic completion where older website history is unavailable. Ask for sources, methods, coverage, outcomes and owners here; completed screenshots/data/reports follow implementation. The Task recommendation of 300 dates is not an Environment threshold. Record agreed additions to older approved scopes.
+Use the [submission evidence contract](../submission-evidence.md) to review planned GUI comparisons/sequences, real dependency demonstrations with business/MCP tests, and Environment data covering 2025-01-01 through 2026-12-31. Plan real November 2026 source data and synthetic completion where older website history is unavailable. Ask for sources, methods, coverage, outcomes and owners here; completed screenshots/data/reports follow implementation. Plan applicable one-year/300-real-date temporal and ten-city/50-real-point geographic coverage under the [Environment implementation and review standard](../environment-implementation-standard.md). The Task recommendation is separate. Record agreed additions to older approved scopes.
 
 ## Review baseline
 
@@ -79,6 +79,6 @@ Separate:
 
 For each core workflow, write a precondition → action/event → expected business outcome → relevant failure/control example. Record source, finding, consequence, requested change and follow-up evidence. Existing author questions are acknowledged as open decisions, not misrepresented as omissions.
 
-Recommend ready for scope approval, needs design changes, or insufficient evidence. The recommendation does not itself approve or merge. Review subsequent scope changes during implementation against the original approved plan. Do not invent numeric proposal thresholds or reuse Task three-model/difficulty requirements as Environment proposal gates.
+Recommend ready for scope approval, needs design changes, or insufficient evidence. The recommendation does not itself approve or merge. Review subsequent scope changes during implementation against the original approved plan. Do not invent numeric thresholds beyond published Environment standards or reuse Task three-model/difficulty requirements as Environment proposal gates.
 
 After implementation, apply the separate [App acceptance review](app-implementation.md).

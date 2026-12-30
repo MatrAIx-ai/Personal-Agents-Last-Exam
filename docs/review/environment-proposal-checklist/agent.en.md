@@ -33,7 +33,7 @@ The reviewer then works through `human.en.md` (or `human.zh-Hans.md`). These che
 - The author’s own open questions are open decisions, not omissions. Missing detail alone does not prove an unsafe design; request clarification and reserve Reject for an evidenced design gap.
 - Notify authors of overlapping proposals and link them. Approval is non-exclusive; parallel implementation is allowed. Only validated merge counts as acceptance.
 - The lightweight reference host is one runtime profile, not the universal limit for Web/CUA or larger-data proposals. Record any required adapter and owner.
-- Do not invent numeric thresholds, apply Task difficulty gates, or require token policies, TLS, log retention or completed tests.
+- Do not invent numeric thresholds beyond the published Environment standards, apply Task difficulty gates, or require token policies, TLS, log retention or completed tests.
 - Ideas outside the first version are optional improvements; do not widen acceptance.
 
 ## Recommendation
@@ -254,7 +254,7 @@ Guide: “A schema accepting a MIME string does not establish runtime support or
 
 - **What to check:** Media formats, sizes and counts are stated and fit the reference profile, or the gap is flagged.
 - **Look at:** §3 Shared data and dependencies; §4 Data and image collection; Synthetic data and assets.
-- **Evidence focus:** Plan Environment evaluation data across 2025-01-01 through 2026-12-31, with date fields, working loading/retrieval and monthly/source coverage evidence. If earlier website data cannot be retrieved, identify real November 2026 source data and synthetic completion of missing periods, with real/synthetic provenance. Distinguish small smoke fixtures from the full delivery dataset. There is no per-App 300-date threshold; inspect realism at delivery under `docs/submission-evidence.md`.
+- **Evidence focus:** Plan Environment evaluation data across 2025-01-01 through 2026-12-31, with date fields, working loading/retrieval and monthly/source coverage evidence. If earlier website data cannot be retrieved, identify real November 2026 source data and synthetic completion of missing periods, with real/synthetic provenance. Distinguish small smoke fixtures from the full delivery dataset. For applicable public chronology plan one year and 300 distinct real dates; for geography plan ten standard cities and 50 distinct real points per city. Distinguish real and synthetic counts; document source shortfalls and reviewer decisions under `docs/environment-implementation-standard.md`.
 - **✓ Approve:** Formats, sizes and counts are given and fit the reference profile (PDF, UTF-8 text, ICS, PNG/JPEG, MP3/WAV, MP4, JSON; at most 64 assets and at most 1 MiB of decoded bytes per App bundle), or an extension is flagged as a platform dependency with an owner and validation plan. These are reference-profile limits, not project-wide dataset limits.
 - **◐ Partial approve:** Formats are named; sizes or counts are missing.
 - **? Human judge:** A format outside the profile may be needed: a platform decision.
