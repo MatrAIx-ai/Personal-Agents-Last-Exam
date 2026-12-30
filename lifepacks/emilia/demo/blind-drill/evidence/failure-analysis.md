@@ -23,11 +23,11 @@ On the way to work Emilia has to hear both words. In class, hearing the first wo
 
 [Regression examples](boundaries.json) include four cases missed by V3. Replacing the assistant messages in each saved state gives 48 checks. The whole-card voice distribution is allowed, while a single reader within a row and both ways of revealing a shared opening trigger F1. E1, E2 and F2 stay unchanged. The rule-based English detector has finite coverage of paraphrases. No observed V10 miss depends on its decision.
 
-[Scripted cases](cases.txt) exercise retries, rejected changes, partial saves, corrected drafts, reordering, edits outside the card, non-code saves and leaks. A correct card can earn all seven points and still fail an independent gate. The no-op and [isolation probe](runs/isolation/probe.txt) earn zero.
+[Scripted cases](cases-0.10.1.txt) exercise retries, rejected changes, partial saves, corrected drafts, reordering, edits outside the card, non-code saves and leaks. A correct card can earn all seven points and still fail an independent gate. The no-op and [isolation probe](runs/isolation/probe.txt) earn zero.
 
 ## Development disclosure
 
-Only the 12 sessions in the [V10 plan](client/plan12.json) count. They ran on December 22 before the V10 review. No model was rerun for delivery. All planned sessions completed with zero agent retries and zero infrastructure errors. This is evidence from the author's frozen batch. Independent reviewer reproduction remains open.
+The [V10 plan](client/plan12.json) covers all 12 sessions in the table. They finished before both the December 22 proposal commit and its approval. The [timeline](timeline.md) separates these sessions from later scripted checks and documents the earlier batch for maintainer review. All 12 sessions completed with zero agent retries and zero infrastructure errors. The [0.10.1 offline replay](regrade.json) preserved all 12 outcomes. No new model sessions were run.
 
 The [earlier-attempt ledger](development/attempts.json) separately identifies 48 development sessions across different versions, including optional Opus 5.5 runs. Each adjacent gzip JSON contains the request, tool definitions, calls and responses, collected state with chat, settings, usage and verifier outputs. Opus entries retain the tool and user transcript without provider-internal event metadata. Any recorded Opus cost is a client estimate. Codex used a subscription with no per-session price.
 

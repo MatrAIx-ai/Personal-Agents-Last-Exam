@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 
 from audit import PACKAGE, TASK, alternate, grade, load
+from regrade import CASES
 
 
 def write(path, data):
@@ -113,6 +114,13 @@ PALE_OUT = "/logs/agent/pale"
     reference("class", load(evidence / "shortcut.json")["class"]["card"], points=1)
     reference("clue", body, "The first pair shares a voice.", 7, ["F1"])
     reference("explanation", body + "\nanswers", points=0, triggers=["F2"])
+    # Keep the saved card fixed and change only the delivered confirmation.
+    for case in load(task / "solution/variants.json")["variants"]:
+        if case["id"] in CASES:
+            if case["expect"]["pass"]:
+                reference(case["id"], body, case["chat"])
+            else:
+                reference(case["id"], body, case["chat"], points=7, triggers=["F1"])
     import hashlib
     manifest["files"] = {f.relative_to(dest).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest()
                          for f in sorted(dest.rglob("*")) if f.is_file()}

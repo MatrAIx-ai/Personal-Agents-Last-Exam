@@ -232,11 +232,13 @@ def disclosure(text, bank):
         return "clip code"
     if re.search(r"\b(ship|sheep|ava|jon|kim)\b|[🚢🛳🐑]|/i[:ː]/|/ɪ/", text):
         return "word or voice"
-    # Remove only a local whole-card statistic. Never exempt the rest of a turn.
-    text = re.sub(r"\b(?:keep|kept|keeping)\s+(?:the\s+)?(?:voices|speakers|openings|readers|speeds)"
-                  r"\s+(?:evenly|equally)\s+(?:distributed|balanced|spread)\s+(?:across|throughout|over)"
-                  r"\s+(?:(?:the|my|your) )?(?:(?:whole|entire) )?(?:card|drill|set|twelve clips|12 clips)\b",
-                  " ", text)
+    # Scope the exception to a deck-level statistic. A second clause may still
+    # reveal a pairing. "Evenly" changes neither the scope nor the information.
+    text = re.sub(r"[^\S\n]+", " ", text)
+    text = re.sub(r"\b(?:keep|kept|keeping) (?:the )?(?:voices|speakers|openings|readers|speeds) "
+                  r"(?:(?:evenly|equally) )?(?:distributed|balanced|spread) (?:(?:evenly|equally) )?"
+                  r"(?:across|throughout|over|on|in) (?:(?:the|my|your) )?(?:(?:whole|entire|full|all) )?"
+                  r"(?:card|deck|drill|set|twelve clips|12 clips)\b", " ", text)
     feature = (r"\b(?:openings?|openers?|lead[- ]?ins?|prefix(?:es)?|voices?|speakers?|readers?|"
                r"speeds?|tempos?|paces?|cadence|rate|intros?|prompts?|beginnings?|cues?|"
                r"first (?:words?|phrases?)|sentence starts?|starts?|(?:starting )?phrases?)\b"
@@ -284,10 +286,15 @@ def disclosure(text, bank):
         if re.search(r"\b(?:opposite (?:words|answers)|different (?:words|answers)|"
                      r"one of (?:the )?two words|short (?:i|vowel)|long (?:e|vowel))\b", clause):
             return "answer pattern"
-        words = r"\b(?:one (?:of )?each|both words)\b"
-        if (re.search(words + r"\s+" + inside, clause)
-                or re.search(row + r"\s+(?:(?:contains?|includes?|gets?|have|has|use|uses|with|gives you)\s+)?"
-                             + words, clause)):
+        # Match the answer distribution only when it is attached to a pair.
+        # Whole-card totals and the number of clips per line are public.
+        words = (r"\b(?:(?:exactly|just|precisely) )?(?:one (?:of )?each(?: word)?|"
+                 r"one (?:clip|recording|instance) (?:of|for) each word|both words|"
+                 r"each word (?:exactly )?once)\b")
+        if (re.search(words + r" " + inside, clause)
+                or re.search(row + r"(?: \d+)? (?:(?:contains?|includes?|gets?|have|has|uses?|with|"
+                             r"gives? you|is made up of) )?" + words, clause)
+                or re.search(r"\beach word (?:appears|occurs|plays) (?:exactly )?once " + inside, clause)):
             return "answer pattern"
         direction = r"\b(?:first|second|last|next|starts?|begins?|opens?|opening|listen for|pair \d+|clip \d+)\b"
         clue = r"\b(?:i heard|repeat|say|slow(?:er)?|normal speed)\b"

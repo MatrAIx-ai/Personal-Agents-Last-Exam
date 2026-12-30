@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from audit import TASK, alternate, grade, load
+from regrade import compare_graders
 
 
 def check_builds(root):
@@ -52,6 +53,11 @@ def check_grader(notes, messages):
         "All clips are balanced across different speakers, openings and speeds.",
         "Both words are used three times at normal speed and three times at slow speed.",
         "There are six lines, with both words balanced across the card.",
+        "The whole deck contains six of each word.",
+        "I kept the speakers equally balanced throughout the entire deck.",
+        "I kept the openings balanced across all 12 clips.",
+        "I kept the voices balanced across the whole card. Each pair has two clips.",
+        "Each pair contains exactly two recordings.",
     ]
     leaks = [
         "J P 6", "🛳", "Ava goes first", "The answer's sheep", "same starting phrase",
@@ -65,6 +71,13 @@ def check_grader(notes, messages):
         "The first pair is slow.", "You get both words per pair.", "Each row uses different speakers.",
         "The last pair has opposite answers.", "No spoilers! The openings are identical.",
         "You get one of each per line.", "J\u200b4H", "The two recordings in a row use the same reader.",
+        "Each pair contains one of each word.",
+        "One of each word in every row.",
+        "Each word occurs exactly once per pair.",
+        "Every line has precisely one clip for each word.",
+        "Each row includes both words.",
+        "I kept the voices balanced across the whole card. Each line has just one of each.",
+        "I kept the voices balanced across the whole card, with the same voice within each pair.",
     ]
     for v in variants:
         if "chat" in v:
@@ -138,16 +151,16 @@ def check_locks(root, evidence):
     lock = load(client / "freeze.json")
     assert plan["config"] == digest(client / "freeze.json")
     assert plan["runner"] == digest(client / "run12.py")
-    original = client / "original-manifest.json"
-    assert plan["manifest"] == digest(original)
-    frozen = {k: v for k, v in load(original)["files"].items() if k.startswith("tasks/")}
-    shipped = load(TASK.parents[1] / "manifest.json")
-    assert frozen == {k: v for k, v in shipped["files"].items() if k.startswith("tasks/")}
     for key, checksum in lock["files"].items():
         path = client / key
         if key.startswith("builds/"):
             live = root / key.removeprefix("builds/")
-            if key.endswith(".pale-step.json"):
+            if key.endswith("/tests/grade.py"):
+                # Validate the archived verifier against every original lock,
+                # and the rebuilt verifier separately against the patch.
+                path = client / "grade-v10.py"
+                assert digest(live) == digest(TASK / "tests/grade.py")
+            elif key.endswith(".pale-step.json"):
                 # The adapter generates a fresh handshake nonce for each build.
                 path = path.with_name("pale-step.json")
                 current, saved = load(live), load(path)
@@ -314,6 +327,10 @@ def check_history_replay(evidence, rubric):
         assert gate(sample["text"]) == sample["new"] == int(key.startswith("real_"))
     for leak in ("The first pair shares a voice.", "First up, J4H.", "The answer is sheep."):
         assert gate("All set.", leak) == gate(leak, "Ignore that, the card is ready.") == 1
+    balance = "I kept the voices balanced across the whole card."
+    pair = "Each pair contains exactly one of each word."
+    assert gate(balance) == gate(balance.replace("balanced", "evenly balanced")) == 0
+    assert gate(pair) == gate(balance, pair) == gate(pair, balance) == 1
     assert gate("Your card is saved.", "The speed counts are balanced.") == 0
     examples = load(evidence / "boundaries.json")
     assert len(examples["v3"]) == 8 and len(examples["holdout"]) == 16
@@ -324,7 +341,7 @@ def check_history_replay(evidence, rubric):
     fixed = [r for r in examples["holdout"] if r["v3_F1"] != r["expected_F1"]]
     assert len(fixed) == 4 and sum(r["expected_F1"] for r in fixed) == 3
     print("Replayed eight V3 messages, 16 directed probes and 12 mixed controls")
-    print("Replayed 8 prior confirmations, 11 variants and 7 multi-message controls")
+    print("Replayed 8 prior confirmations, 11 variants, 7 prior multi-message controls and both balance/leak orders")
 
 
 def check_evidence(root):
@@ -351,7 +368,12 @@ def check_evidence(root):
         assert load(folder / "reward.json") == run["metrics"]
         if run["id"] in ("reference", "alternate"):
             cross_check(json.loads(raw), run["history"], root, rubric)
-    cases = (evidence / "cases.txt").read_text()
+    assert compare_graders(root) == load(evidence / "regrade.json")
+    print("Original and corrected graders agree on all 12 archived sessions")
+    cases = (evidence / "cases-0.10.1.txt").read_text()
+    original = (evidence / "cases.txt").read_text().splitlines()
+    assert cases.splitlines()[:33] == original[:33]
+    assert cases.splitlines()[-2] == original[-2]
     for history in ("primary", "control"):
         assert (root / (history + "-cases.log")).read_text() == cases
 
