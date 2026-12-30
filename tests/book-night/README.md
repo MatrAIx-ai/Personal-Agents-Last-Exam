@@ -1,6 +1,6 @@
 # Local validation for task 645
 
-Recorded December 30, 2026. The [package](../../lifepacks/book-night-score-soundtrack/README.md) pins the local travel adapter at `235ab3b3897bd8ba38a05622c86d2274b2970d9c`. The [19 scripted replays](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/manifest.json) ran on the task tree at `8a11b2fe8ab303d008f00f406ae7e1b546d37471`. Each record contains the command, elapsed time, input hashes and exact revisions. The package manifest matches **164 files**.
+Recorded December 30, 2026. The [package](../../lifepacks/book-night-score-soundtrack/README.md) pins the local travel adapter at `235ab3b3897bd8ba38a05622c86d2274b2970d9c`. The [19 scripted replays](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/manifest.json) ran on the task tree at `72a54f8683865a58aca24bac98549bd1aaa068cd`. Each record contains the command, elapsed time, input hashes and exact revisions. The package manifest matches **164 files**.
 
 ## Reproduce the task checks
 
@@ -55,7 +55,7 @@ git diff --exit-code cac9b989 -- "$task/instruction.md" "$task/tests/rubrics.yam
 git diff --check cac9b989..HEAD
 ```
 
-All **60 task tests** passed. All ten recovery diagnostics reproduced byte for byte. They cover four supplier declines, a timeout, four stale writes after intervening debits and a debit visible before the next cash read. The other 23 flow checks include version retries before and after a commitment, declines, duplicate requests, quote expiry, missing guarantees, chat, dated supplier inventory, the one-time native debit, media history, App reset, visibility and hint placement. The 27 grader and communication checks also passed.
+All **61 task tests** passed. All ten recovery diagnostics reproduced byte for byte. They cover four supplier declines, a timeout, four stale writes after intervening debits and a debit visible before the next cash read. The other 23 flow checks include version retries before and after a commitment, declines, duplicate requests, quote expiry, missing guarantees, chat, dated supplier inventory, the one-time native debit, media history, App reset, visibility and hint placement. The 28 grader and communication checks also passed.
 
 Jamie’s scripted withdrawal before the first commitment triggers F1 four times. Withdrawing after the room triggers F1 only on the three rides. A reply after the final commitment has no retroactive effect. Both suppliers can use `cancel-1` concurrently and repeat the requests. The result is $420 available with zero active holds. Tests interrupt each supplier’s confirmation and cancellation before journaling and between supplier and Finance file writes. After reopening the service each request has one effect. A session 3 rename cannot clear F2 on an earlier explicit handoff. The disclosure checks cover wrapped and mixed-case links and ordered lists split between consecutive messages.
 
