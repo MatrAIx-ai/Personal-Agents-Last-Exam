@@ -1,0 +1,2794 @@
+{
+ "url": "https://query.wikidata.org/sparql?format=json&query=SELECT+%3Ft+%3Ff+%3FfLabel+%3FfDescription+%28GROUP_CONCAT%28DISTINCT+%3FdirL%3Bseparator%3D%22%7C%22%29+AS+%3Fdirs%29+%28GROUP_CONCAT%28DISTINCT+%3FcastL%3Bseparator%3D%22%7C%22%29+AS+%3Fcast%29+%28GROUP_CONCAT%28DISTINCT+%3FgenreL%3Bseparator%3D%22%7C%22%29+AS+%3Fgenres%29%0A+%28GROUP_CONCAT%28DISTINCT+%3Fposter%3Bseparator%3D%22%7C%22%29+AS+%3Fposters%29+%28GROUP_CONCAT%28DISTINCT+%3Fimage%3Bseparator%3D%22%7C%22%29+AS+%3Fimages%29+%28MIN%28%3Fdate%29+AS+%3Ffirst%29+%28GROUP_CONCAT%28DISTINCT+%3FdurS%3Bseparator%3D%22%7C%22%29+AS+%3Fdurs%29+%28GROUP_CONCAT%28DISTINCT+%3FcsL%3Bseparator%3D%22%7C%22%29+AS+%3Fcs%29+%28GROUP_CONCAT%28DISTINCT+%3FcountryL%3Bseparator%3D%22%7C%22%29+AS+%3Fcountries%29+%28GROUP_CONCAT%28DISTINCT+%3Fia%3Bseparator%3D%22%7C%22%29+AS+%3Fias%29+WHERE+%7B%0A+VALUES+%3Ft+%7B+%22The+Kid+%281921+film%29%22%40en+%22The+General+%281926+film%29%22%40en+%22Sherlock+Jr.%22%40en+%22Steamboat+Bill%2C+Jr.%22%40en+%22Safety+Last%21%22%40en+%22The+Gold+Rush%22%40en+%22Peter+Pan+%281924+film%29%22%40en+%22Gulliver%27s+Travels+%281939+film%29%22%40en+%22The+Thief+of+Bagdad+%281924+film%29%22%40en+%22Big+Buck+Bunny%22%40en+%22Spring+%282019+film%29%22%40en+%22Elephants+Dream%22%40en+%22Nanook+of+the+North%22%40en+%22Santa+Claus+Conquers+the+Martians%22%40en+%22Metropolis+%281927+film%29%22%40en+%22His+Girl+Friday%22%40en+%22Charade+%281963+film%29%22%40en+%22My+Man+Godfrey%22%40en+%22The+Phantom+of+the+Opera+%281925+film%29%22%40en+%22Meet+John+Doe%22%40en+%22Sintel%22%40en+%22Tears+of+Steel%22%40en+%22Man+with+a+Movie+Camera%22%40en+%22Plan+9+from+Outer+Space%22%40en+%22Sunrise%3A+A+Song+of+Two+Humans%22%40en+%22Nosferatu%22%40en+%22The+Cabinet+of+Dr.+Caligari%22%40en+%22The+Cat+and+the+Canary+%281927+film%29%22%40en+%22Detour+%281945+film%29%22%40en+%22The+Stranger+%281946+film%29%22%40en+%22Scarlet+Street%22%40en+%22House+on+Haunted+Hill%22%40en+%22Suddenly+%281954+film%29%22%40en+%22The+Last+Man+on+Earth+%281964+film%29%22%40en+%22H%C3%A4xan%22%40en+%22Night+of+the+Living+Dead%22%40en+%22Carnival+of+Souls%22%40en+%22Reefer+Madness%22%40en+%22Les+Vampires%22%40en+%22Why+We+Fight%22%40en+%22Private+Snafu%22%40en+%22Fant%C3%B4mas+%281913+serial%29%22%40en+%22Caminandes%22%40en+%22ComiColor+Cartoons%22%40en+%22Fant%C3%B4mas+%28film+serial%29%22%40en+%22Charlie+Chaplin+filmography%22%40en+%22Buster+Keaton+filmography%22%40en+%7D+%3Fa+schema%3Aname+%3Ft%3B+schema%3Aabout+%3Ff%3B+schema%3AisPartOf+%3Chttps%3A%2F%2Fen.wikipedia.org%2F%3E.%0A+OPTIONAL%7B%3Ff+wdt%3AP57+%3Fdir.+%3Fdir+rdfs%3Alabel+%3FdirL.+FILTER%28LANG%28%3FdirL%29%3D%22en%22%29%7D+OPTIONAL%7B%3Ff+p%3AP161+%3Fcs1.+%3Fcs1+ps%3AP161+%3Fc.+%3Fc+rdfs%3Alabel+%3FcastL.+FILTER%28LANG%28%3FcastL%29%3D%22en%22%29%7D%0A+OPTIONAL%7B%3Ff+wdt%3AP136+%3Fg.+%3Fg+rdfs%3Alabel+%3FgenreL.+FILTER%28LANG%28%3FgenreL%29%3D%22en%22%29%7D+OPTIONAL%7B%3Ff+wdt%3AP3383+%3Fposter%7D+OPTIONAL%7B%3Ff+wdt%3AP18+%3Fimage%7D+OPTIONAL%7B%3Ff+wdt%3AP577+%3Fdate%7D%0A+OPTIONAL%7B%3Ff+p%3AP2047%2Fpsv%3AP2047+%5Bwikibase%3AquantityAmount+%3Fdur%3B+wikibase%3AquantityUnit+%3Fu%5D.+BIND%28CONCAT%28STR%28%3Fdur%29%2C%22+%22%2CSTRAFTER%28STR%28%3Fu%29%2C%22entity%2F%22%29%29+AS+%3FdurS%29%7D+OPTIONAL%7B%3Ff+wdt%3AP6216+%3Fc2.+%3Fc2+rdfs%3Alabel+%3FcsL.+FILTER%28LANG%28%3FcsL%29%3D%22en%22%29%7D%0A+OPTIONAL%7B%3Ff+wdt%3AP495+%3Fco.+%3Fco+rdfs%3Alabel+%3FcountryL.+FILTER%28LANG%28%3FcountryL%29%3D%22en%22%29%7D+OPTIONAL%7B%3Ff+wdt%3AP724+%3Fia%7D%0A+SERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%22.+%7D+%7D+GROUP+BY+%3Ft+%3Ff+%3FfLabel+%3FfDescription",
+ "retrieved_at": "2026-12-06T00:30:24Z",
+ "body": {
+  "head": {
+   "vars": [
+    "t",
+    "f",
+    "fLabel",
+    "fDescription",
+    "dirs",
+    "cast",
+    "genres",
+    "posters",
+    "images",
+    "first",
+    "durs",
+    "cs",
+    "countries",
+    "ias"
+   ]
+  },
+  "results": {
+   "bindings": [
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Scarlet Street"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q128930"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Scarlet Street"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1945 film by Fritz Lang"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Fritz Lang"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Edward G. Robinson|Joan Bennett|Fritz Leiber|Dan Duryea|Vladimir Sokoloff|Rosalind Ivan|Charles Kemper|Clarence Muse|Margaret Lindsay|Edgar Dearing|Russell Hicks|Syd Saylor|Byron Foulger|Emmett Vogan|Jess Barker|Anita Sharp-Bolster|Samuel S. Hinds|Will Wright|Charles C. Wilson|Edward Keane"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "crime film|film noir|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Scarlet%20Street%20%281945%29%201.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1945-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "103 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "1945scarletstreetperversidadmalamujerfritzlang|scarlet_street_ipod|scarlet-street-1945-remastered-movie-720p-hd|Scarlet.Street.194517|ScarletStreet|scarletstreet_ST|scarletstreet1946"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Gold Rush"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q214723"
+     },
+     "fLabel": {
+      "type": "literal",
+      "value": "Q214723"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1925 film directed by Charlie Chaplin"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Charlie Chaplin"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Charlie Chaplin|Georgia Hale|Chrispin Martin|Mack Swain|Albert Austin|Henry Bergman|Tiny Sandford|Lillian Rosine|Malcolm Waite|Frank Rice|George Young|Tom Wood|John Rand|Tom Murray"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "romantic comedy film|social comedy film|silent film|comedy film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Gold%20rush%20poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Chaplin%20the%20gold%20rush%20boot.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1925-06-26T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "96 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Gulliver's Travels (1939 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q246418"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Gulliver's Travels"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1939 animated film directed by Max Fleischer, Dave Fleischer, and Willard Bowsky"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Tom Palmer|Seymour Kneitel|Orestes Calpini|Winfield Hoskins|Grim Natwick|Frank Kelling|Willard Bowsky|Thomas Johnson|William Henning|Robert G. Leffingwell|Dave Fleischer|Roland Crandall"
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": "science fiction film|musical film|drama film|fantasy film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Gulliverstravelsopening1939.JPG"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1939-12-18T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "74 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "gullivers_travels1939|gullivers_travels1939_vostfr|GulliversTravels1939_201509|GulliversTravels720p_652|GulliversTravels720p1939"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Plan 9 from Outer Space"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q257515"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Plan 9 from Outer Space"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1959 film directed by Ed Wood"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Ed Wood"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Bela Lugosi|The Amazing Criswell|Ed Wood|Paul Marco|Joanna Lee|Bunny Breckinridge|Ben Frommer|Tor Johnson|Maila Nurmi|Dudley Manlove|Duke Moore|Lyle Talbot|Gregory Walcott|Tom Mason|Tom Keene"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "zombie film|speculative fiction film|horror film|action film|Z movie|science fiction film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Plan%20nine%20from%20outer%20space.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Tor%20Johnson.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1959-07-22T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "79 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "House on Haunted Hill"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q263583"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "House on Haunted Hill"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1959 film by William Castle"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "William Castle"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Vincent Price|Elisha Cook Jr.|Richard Long|Alan Marshal|Armelia Carol Ohmart|Julie Mitchum|Carolyn Craig|Leona Anderson"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "crime drama film|comedy horror film|supernatural horror film|ghost film|crime thriller film|suspense film|thriller film|mystery film|crime film|exploitation film|independent film|horror film|drama film|comedy film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/House%20on%20Haunted%20Hill.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/House%20on%20Haunted%20Hill.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1958-12-17T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "75 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "house_on_haunted_hill_ipod|House_On_Haunted_Hill.avi|HouseOnHauntedHill_201605|HouseOnHauntedHill-WeirdnessBadMovie|HouseOnHauntedHill1959|The_House_On_Haunted_Hill"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Kid (1921 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q374172"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Kid"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1921 film directed by Charlie Chaplin"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Charlie Chaplin"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Tom Wilson|Carl Miller|Edith Wilson|Raymond Lee|Beulah Bains|Charlie Chaplin|Lita Grey|Jackie Coogan|Esther Ralston|Frank Campeau|Henry Bergman|Granville Redmond|Albert Austin|Charles Reisner|Robert Gaillard"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "social comedy film|comedy drama|silent film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Kid%20%281921%29%20poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Chaplin%20The%20Kid.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1921-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "68 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Santa Claus Conquers the Martians"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q328442"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Santa Claus Conquers the Martians"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1964 film directed by Nicholas Webster"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Nicholas Webster"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Bill McCutcheon|Pia Zadora|Vincent Beck|John Call"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "Christmas film|science fiction film|science fiction comedy|comedy film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Santa%20Claus%20Conquers%20the%20Martians%201.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Martians%20shot1.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1964-11-14T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "81 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "SantaClausConquerstheMartians1964|y-2-mate.is-santa-claus-conquers-the-martians-1964-adventure-comedy-sci-fi-chris"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Sunrise: A Song of Two Humans"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q431093"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Sunrise: A Song of Two Humans"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1927 US film directed by F. W. Murnau"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "F. W. Murnau"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Herman Bing|Janet Gaynor|Margaret Livingston|Jane Winton|Robert Parrish|Gibson Gowland|J. Farrell MacDonald|Eddie Boland|George O'Brien|Arthur Housman|Clarence Wilson|Sally Eilers|Gino Corrado|Barry Norton"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "romance film|silent film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Sunrise%20vintage.jpg|http://commons.wikimedia.org/wiki/Special:FilePath/Sunrise%20-%20A%20Song%20of%20Two%20Humans.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Janet%20Gaynor%20-%20Sunrise%20%281927%29.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1927-09-23T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "91 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": ""
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "AmanecerSunriseASongOfTwoHumans"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Charade (1963 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q496266"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Charade"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1963 film directed by Stanley Donen"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Stanley Donen"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "James Coburn|Stanley Donen|Audrey Hepburn|Cary Grant|Ned Glass|George Kennedy|Walter Matthau|Claudine Berg|Clément Harari|Peter Stone|Jacques Marin|Bernard Musson|Dominique Minot|Paul Bonifas|Raoul Delfosse|Colin Drake|Jacques Préboist|Marc Arian|Marcel Bernier|Max Elloy|Roger Trapp|Lucien Desagneaux|Michel Thomass|Monte Landis|Marcel Imhoff"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "crime thriller film|comedy thriller|treasure hunt film|mystery film|romantic comedy"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Charade%20%281963%20poster%29.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Audrey%20Hepburn%20and%20Cary%20Grant%201.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1963-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "113 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "Charade19631280x696"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Night of the Living Dead"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q623051"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Night of the Living Dead"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1968 American independent zombie horror film by George A. Romero"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "George A. Romero"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "George A. Romero|Kyra Schon|Karl Hardman|Marilyn Eastman|Duane Jones|Debbie Rochon|Russell Streiner|Bill Hinzman|Judith O'Dea|Judith Ridley|Keith Wayne|John A. Russo|Charles Craig|Bill Cardille"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "gothic horror film|suspense film|science fiction horror film|zombie film|Gothic film|thriller film|mystery film|science fiction film|splatter film|exploitation film|independent film|horror film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Night%20Of%20The%20Living%20Dead%20%281968%29%20-%20Poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Night%20Of%20The%20Living%20Dead%20trailer%20screenshot.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1968-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "96 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "Night.Of.The.Living.Dead_1080p"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Safety Last!"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q778755"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Safety Last!"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1923 film directed by Sam Taylor and Fred C. Newmeyer"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Fred C. Newmeyer|Sam Taylor"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Harold Lloyd|Mildred Davis|Fred C. Newmeyer|Sam Lufkin|Mickey Daniels|Westcott Clarke|Earl Mohan|Noah Young"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "romantic comedy film|silent film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Safety%20last%20poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Safetylast-1.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1923-04-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "73 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": ""
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "silent-safety-last"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The General (1926 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q850159"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The General"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1926 film directed by Clyde Bruckman and Buster Keaton"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Clyde Bruckman|Buster Keaton"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Al St. John|Buster Keaton|Boris Karloff|Marion Mack|Joe Keaton|Charles Henry Smith|Glen Cavender|James Farley|Frank Hagney|Frederick Vroom"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "romantic comedy film|war film|silent film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20General%20%281926%29%20-%20Movie%20Poster%202.png"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20General%2C%20front.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1926-12-25T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "75 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "The_General_Buster_Keaton|TheGeneral_201312"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Nanook of the North"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q918401"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Nanook of the North"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1922 film by Robert J. Flaherty"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Robert J. Flaherty"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Berry Kroeger"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "silent film|drama film|documentary film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Nanook%20of%20the%20north.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Nanook%20of%20the%20north.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1922-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "78 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": ""
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States|France"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "nanookOfTheNorth1922"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Phantom of the Opera (1925 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q927919"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Phantom of the Opera"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1925 film by Lon Chaney, Edward Sedgwick, Rupert Julian"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Lon Chaney|Rupert Julian|Edward Sedgwick"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Carla Laemmle|Mary Philbin|Lon Chaney|Cesare Gravina|Snitz Edwards|Gibson Gowland|Chester Conklin|Norman Kerry|John Miljan|Virginia Pearson|Olive Ann Alcorn|Arthur Edmund Carewe|Bernard Siegel|Ward Crane|Edith Yorke|John St. Polis"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "monster film|silent film|horror film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Phantom%20of%20the%20Opera%20%281925%20film%29.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Phantom%20of%20the%20opera%201925%20poster.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1925-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "106 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "el-fantasma-de-la-opera-1925-sub-espanol|ThePhantomoftheOpera|ThePhantomOfTheOpera_201612|ThePhantomOfTheOpera1925NewYorkGeneralReleasePrint_620"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Stranger (1946 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q978770"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Stranger"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1946 film by Orson Welles"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Orson Welles"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Orson Welles|Edward G. Robinson|Loretta Young|Richard Long|Philip Merivale|Martha Wentworth|Byron Keith|Konstantin Shayne|Billy House|Erskine Sanford|Ethan Laidlaw"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "crime film|film noir"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Stranger%20%281946%20film%20poster%29.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Stranger%201946%20%282%29.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1946-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "91 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "1946-the-stranger-el-extrano-orson-welles-ve|1946-the-stranger-el-extrano-orson-welles-vo|le-criminel|the_stranger_film|TheStranger_0|TheStranger720p"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Suddenly (1954 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1041834"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Suddenly"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1954 film by Lewis Allen"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Lewis Allen"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Paul Frees|Paul Wexler|Frank Sinatra|Sterling Hayden|James Gleason|John Beradino|Willis Bouchey|Nancy Gates|Clark Howat|Charles Smith|James O'Hara"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "film noir|drama film|crime thriller film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Sterling%20Hayden%20in%20the%20movie%20%22Suddenly%22.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1954-09-17T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "75 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "suddenly|1954-suddenly-de-repente-lewis-allen-vose|Suddenly___1954|Suddenly_1954|suddenly_avi|Suddenly1954HD"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "His Girl Friday"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1066714"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "His Girl Friday"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1940 film by Howard Hawks"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Howard Hawks"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Billy Gilbert|Cary Grant|Abner Biberman|Regis Toomey|Ralph Bellamy|Rosalind Russell|Gene Morgan|Helen Mack|Cliff Edwards|Ernest Truex|John Qualen|Gene Lockhart|Ann Doran|Frank Orth|Edwin Maxwell|Porter Hall|Irving Bacon|Roscoe Karns|Wade Boteler|Delmar Watson|Alma Kruger|James Millican|Marion Martin|Harry C. Bradley|Pat West|Clarence Kolb|Edmund Cobb|Frank Jenks|Ralph Dunn|Pat Flaherty|Earl Dwire"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "romantic comedy film|comedy of remarriage|comedy drama|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/His%20Girl%20Friday%20%281940%20poster%29.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/His-Girl-Friday-Grant-Russell.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1940-01-11T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "90 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "GirlFriday|his_girl_friday|his-girl-friday-colorized|HisGirlFriday|HisGirlFriday-1940|HisGirlFriday1940|HisGirlFriday1940_201505"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Last Man on Earth (1964 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1242772"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Last Man on Earth"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1964 film directed by Ubaldo Ragona and Sidney Salkow"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Sidney Salkow|Ubaldo Ragona"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Carolyn De Fonseca|Giacomo Rossi-Stuart|Vincent Price|Franca Bettoia|Franco Gasparri|Umberto Raho|Aldo Silvani|Emma Danieli"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "zombie film|dystopian film|vampire film in Italy|post-apocalyptic film|independent film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Vincent%20Price%20%28Last%20Man%20on%20Earth%29%203.JPG"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1964-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "86 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States|Italy"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "lastmanonearth-1964|TheLastManOnEarth_72"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Private Snafu"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1141955"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Private Snafu"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Cartoon character"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Chuck Jones"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Mel Blanc"
+     },
+     "genres": {
+      "type": "literal",
+      "value": ""
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Private%20SNAFU.JPG"
+     },
+     "durs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cs": {
+      "type": "literal",
+      "value": ""
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Thief of Bagdad (1924 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1192927"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Thief of Bagdad"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1924 film by Raoul Walsh"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Raoul Walsh"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Douglas Fairbanks|Anna May Wong|Charles Belcher|Brandon Hurst|Charles Sylvester|Noble Johnson|Snitz Edwards|Julanne Johnston|Sōjin Kamiyama|Jesse Fuller|Sam Baker|Mathilde Comont|Tote Du Crow"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "silent film|fantasy film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Thief%20of%20Bagdad%20%281924%29%20-%20film%20poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Thethiefofbagdad-lobbycard-1924.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1924-03-18T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "139 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "ThiefOfBagdad1924"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Steamboat Bill, Jr."
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1365572"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Steamboat Bill Jr."
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1928 film by Charles Reisner"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Charles Reisner"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Buster Keaton|Ernest Torrence|Joe Keaton|Marion Byron|Tom McGuire"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "action comedy film|silent film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Steamboat%20bill%20poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Steamboat%20Bill%20Jr.%20%281928%29%2C%20screenshot%2028%2707%27%27.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1928-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "71 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": ""
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "SteamboatBillJr"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Meet John Doe"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1520732"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Meet John Doe"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1941 film directed by Frank Capra"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Frank Capra"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Billy Curtis|Cyril Ring|George Melford|Sterling Holloway|James Gleason|Russell Simpson|Franklyn Farnum|Leo White|Rod La Rocque|Charles K. French|Gene Lockhart|Hank Mann|Jack Mower|Selmer Jackson|Warren Hymer|Edmund Cobb|Forrester Harvey|Kenneth Harlan|Glen Cavender|Irving Bacon|Charles Trowbridge|J. Farrell MacDonald|James Millican|Lafe McKee|Edward Peil|Harry Holman|Mitchell Lewis|Pat Flaherty|Pierre Watkin|William Forrest|Wyndham Standing|Sidney Bracey|Stanley Andrews|Eddie Kane|Edward Keane|Bert Moorhouse|Sarah Edwards|Emma Tansey|Charles C. Wilson|Edward Earle|John Hamilton|Jack Cheatham|Paul Panzer|Gary Cooper|Barbara Stanwyck|Susan Peters|Walter Brennan|Spring Byington|Regis Toomey|Edward Arnold|Ann Doran|Bess Flowers|Harry Davenport"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "Christmas film|romantic comedy|comedy drama|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Poster%20-%20Meet%20John%20Doe%2001.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Poster%20-%20Meet%20John%20Doe%2008.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1941-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "122 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "lhomme-de-la-rue|meet_john_doe|meet_john_doe_ipod|mjd445878820"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Detour (1945 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q2062566"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Detour"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1945 film directed by Edgar G. Ulmer"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Edgar G. Ulmer"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Tom Neal|Claudia Drake|Esther Howard|Tim Ryan|Ann Savage|Don Brodie"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "drama film|crime film|film noir"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Detour%20%28poster%29.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Detour.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1945-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "67 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "Detour|Detour_66|detour_ipod|Detour_movie|detour-1945|detour-1945-colorized-movie-720p-hd|Detour-WeirdnessBadMovie|detour.-1945.1080p.-blu-ray.-remux.-avc.-lpcm.-1.0-fgt|detour1945HD"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Cat and the Canary (1927 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q2336169"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Cat and the Canary"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1927 film directed by Paul Leni"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Paul Leni"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Laura La Plante|George Siegmann|Forrest Stanley|Creighton Hale|Arthur Edmund Carewe|Gertrude Astor|Flora Finch"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "mystery film|silent film|comedy horror|horror film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/CatandtheCanaryPoster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Laura%20La%20Plante%20in%20The%20Cat%20and%20the%20Canary%20%281927%20publicity%20photo%204550-76%29.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1927-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "82 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "The_Cat_and_the_Canary"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Peter Pan (1924 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1537132"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Peter Pan"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1924 film by Herbert Brenon"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Herbert Brenon"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Ernest Torrence|Mary Brian|Esther Ralston|Anna May Wong|Betty Bronson|Virginia Brown Faire|Cyril Chadwick"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "children's film|pirate film|cinematic fairy tale|silent film|fantasy film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Peter%20Pan%201924%20poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Peter%20Pan%20lobby%20card%202.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1924-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "105 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "silent-peter-pan"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Reefer Madness"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1547202"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Reefer Madness"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1936 film directed by Louis J. Gasnier"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Louis J. Gasnier"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Thelma White|Marin Sais|Carleton Young|Frank O'Connor|Richard Alexander|Edward LeSaint|Bobby Burns|Walter McGrail|Dave O'Brien|Lester Dorr|Dorothy Short|Lillian Miles"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "exploitation film|propaganda film|crime film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Reefer%20Madness%20%281936%29.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1936-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "65 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "reefer_madness_ipod|reefer_madness1938|reefer_madness1938_201508|ReeferMadness_479"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Sherlock Jr."
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1569918"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Sherlock, Jr."
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1924 American silent comedy film"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Roscoe Arbuckle|Buster Keaton"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Buster Keaton|Kathryn McGuire|Kewpie Morgan|Joe Keaton|Ward Crane"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "romance film|silent film|action film|comedy film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Sherlock%20jr%20poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Sherlock%20jr%20poster.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1924-04-17T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "44 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "sherlockjr1924_201909"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Why We Fight"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1771928"
+     },
+     "fLabel": {
+      "type": "literal",
+      "value": "Q1771928"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "series of propaganda movies"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": "propaganda film|war film|documentary film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Why%20We%20Fight%20title.jpg"
+     },
+     "durs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "My Man Godfrey"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1811134"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "My Man Godfrey"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1936 film directed by Gregory La Cava"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Gregory La Cava"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "William Powell|Jane Wyman|Carole Lombard|Gail Patrick|Eugene Pallette|James Flavin|Alice Brady|Alan Mowbray|Jean Dixon|Mischa Auer|Grady Sutton|Pat Flaherty|Edward Gargan"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "romantic comedy"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/My%20Man%20Godfrey%20%281936%20poster%20-%20Style%20C%29.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/My%20Man%20Godfrey%20%281936%29%201.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1936-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "94 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "my_man_godfrey|my-man-godfrey-1936-comedy-classic-tcc-colourized-film-tcm|MyManGodfrey|MyManGodfrey1936"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Carnival of Souls"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1852671"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Carnival of Souls"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1962 horror film directed by Herk Harvey"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Herk Harvey"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Herk Harvey|Art Ellison|Candace Hilligoss"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "ghost film|psychological horror fiction|horror film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Carnival%20of%20Souls%20%281962%20pressbook%20cover%29.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1962-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "84 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "United States"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "carnival_of_souls|CarnivalofSouls|CarnivalOfSouls_201508|CarnivalOfSouls_823|CarnivalOfSouls_ipod|CarnivalOfSouls1962"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Häxan"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1438966"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Häxan"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1922 film by Benjamin Christensen"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Benjamin Christensen"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Benjamin Christensen|Alice O'Fredericks|Oscar Stribolt|Ib Schønberg|Kate Fabian|Astrid Holm|Gerda Madsen|Karen Winther|Poul Reumert|Tora Teje|Else Vermehren"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "silent film|horror film|fantasy film|documentary film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Heksen%20%282%29.tif"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1922-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "107 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Sweden|Denmark"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "Haxan_tinted_and_subtitled|Haxan1922SpanishSubtitles"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Big Buck Bunny"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q282456"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Big Buck Bunny"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "2008 computer-animated comedy short film"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Sacha Goedegebure"
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": "silent film|animated film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Big%20buck%20bunny%20poster%20big.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Big%20buck%20bunny%20poster%20big.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2008-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "635 Q11574"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "licensed under Creative Commons"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Netherlands"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "BigBuckBunny1280x720Stereo"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Elephants Dream"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q825197"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Elephants Dream"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "2006 computer animated short film directed by Bassam Kurdali"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Bassam Kurdali"
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": ""
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/ElephantsDreamPoster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Elephants%20Dream%20Emo%20Proog%20s6.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2006-03-24T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "658 Q11574"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "copyrighted|Creative Commons Attribution 2.5 Generic"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Netherlands"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "ElephantsDream"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Sintel"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q925587"
+     },
+     "fLabel": {
+      "type": "literal",
+      "value": "Q925587"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "2010 computer-generated short film"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Colin Levy"
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": "heroic fantasy"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Sintel%20poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Sintel%20Poster%20Paintover%20clean.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2010-09-27T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "888 Q11574"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "copyrighted"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Netherlands"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Tears of Steel"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1173161"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Tears of Steel"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "2012 science fiction short film"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Ian Hubert"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Derek de Lint"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "live-action/animated film|dystopian film|science fiction film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Tos-poster.png"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Tos-poster.png"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2012-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "734 Q11574|12 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "copyrighted"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Netherlands"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Les Vampires"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q602998"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Les Vampires"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1915 film by Louis Feuillade"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Louis Feuillade"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Jacques Feyder|Françoise Rosay|Musidora|Stacia Napierkowska|René Poyen|Édouard Mathé|Fernand Herrmann|Gaston Michel|Germaine Rouer|Jean-François Martial|Jean Ayme|Jeanne Marie-Laurent|Marcel Lévesque|Renée Carl|Suzanne Le Bret|Louis Leubas|Louise Lagrange|Edmund Breon|Suzanne Delvé|Laurent Morléas"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "vampire film|crime film|silent film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Lesvampiresposter.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1915-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "420 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "France"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "LesVampires-Episode3|LesVampires1915DirectedByLouisFeuillade|lesVampires1915Episode9-thePoisoner"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Fantômas (1913 serial)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q2026801"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Fantômas"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1913 film series of five films by Louis Feuillade"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Louis Feuillade"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "René Navarre"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "crime film|silent film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Fant%C3%B4mas%20-%20Louis%20Feuillade%20%281913%29.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1913-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "340 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "France"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Nosferatu"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q151895"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Nosferatu"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1922 film directed by F. W. Murnau"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "F. W. Murnau"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Max Schreck|Greta Schröder|Karl Etlinger|John Gottowt|Alexander Granach|Gustav von Wangenheim|Guido Herzfeld|Gustav Botz|Fanny Schreck|Wolfgang Heinz|Georg H. Schnell|Hardy von Francois|Loni Nest|Heinrich Witte|Albert Venohr|Max Nemetz|Ruth Landshoff"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "vampire film|silent film|horror film|drama film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Wismar%20Markt%20Nosferatu%2001%20%28cropped%29.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1922-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "94 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "copyrighted"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Germany"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "Nosferatu_DVD_quality|PhantasmagoriaTheater-Nosferatu1922909"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Cabinet of Dr. Caligari"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q153886"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "The Cabinet of Dr. Caligari"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1920 film by Robert Wiene"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Robert Wiene"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Conrad Veidt|Rudolf Klein-Rogge|Werner Krauss|Friedrich Feher|Lil Dagover|Hans Heinrich von Twardowski|Rudolf Lettinger|Elsa Wagner|Ludwig Rex"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "gothic horror film|psychological horror film|Gothic film|art film|crime film|experimental film|silent film|horror film|fantasy film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/CABINETOFDRCALIGARI-poster.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Das%20Cabinet%20des%20Dr.%20Caligari.JPG"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1920-02-27T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "77 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Germany"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "DasKabinettdesDoktorCaligariTheCabinetofDrCaligari"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Metropolis (1927 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q151599"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Metropolis"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1927 German science fiction film directed by Fritz Lang"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Fritz Lang"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Ilse Stanley|Georg John|Rolf von Goth|Heinrich Gotho|Arthur Reinhardt|Margarete Lanner|Max Dietze|Hanns Leo Reich|Erwin Biswanger|Olaf Storm|Rose Liechtenstein|Helen von Münchhofen|Rudolf Klein-Rogge|Gustav Fröhlich|Helene Weigel|Brigitte Helm|Alfred Abel|Heinrich George|Curt Siodmak|Grete Berger|Fritz Rasp|Fritz Alberti|Theodor Loos"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "silent film|drama film|science fiction film|dystopian film|arthouse science fiction film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/1927%20Boris%20Bilinski%20%281900-1948%29%20Plakat%20f%C3%BCr%20den%20Film%20Metropolis%2C%20Staatliche%20Museen%20zu%20Berlin.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Horst%20von%20Harbou%20-%20Metropolis%20set%20photograph%2005.jpg"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1927-01-10T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "153 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain|copyrighted"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Weimar Republic"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "metropolis_20201015|Metropolis1925-ShorterVersion|Metropolis1927_201312|Metropolis1927EnglishVersion|MetropolisGriggsMoviedrome"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Caminandes"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q19481039"
+     },
+     "fLabel": {
+      "type": "literal",
+      "value": "Q19481039"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "2013 animated short film series"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": "children's film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": ""
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2013-01-01T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cs": {
+      "type": "literal",
+      "value": "copyrighted"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Netherlands"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Man with a Movie Camera"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q829250"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Man with a Movie Camera"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "1929 Soviet silent documentary film"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Dziga Vertov"
+     },
+     "cast": {
+      "type": "literal",
+      "value": "Mikhail Kaufman"
+     },
+     "genres": {
+      "type": "literal",
+      "value": "experimental film|silent film|documentary film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Man%20with%20a%20movie%20camera%201929%202.png"
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "1929-01-08T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "68 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "public domain"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Soviet Union"
+     },
+     "ias": {
+      "type": "literal",
+      "value": "ChelovekskinoapparatomManWithAMovieCamera"
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Spring (2019 film)"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q62770443"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Spring"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "2019 animated short film"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": "Andy Goralczyk"
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": "fantasy film"
+     },
+     "posters": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Spring2019PillarPosterBlender.jpg"
+     },
+     "images": {
+      "type": "literal",
+      "value": ""
+     },
+     "first": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2019-04-04T00:00:00Z"
+     },
+     "durs": {
+      "type": "literal",
+      "value": "7.733 Q7727"
+     },
+     "cs": {
+      "type": "literal",
+      "value": "copyrighted"
+     },
+     "countries": {
+      "type": "literal",
+      "value": "Kingdom of the Netherlands"
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Buster Keaton filmography"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q622638"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Buster Keaton filmography"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "filmography"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": ""
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Buster%20Keaton%20in%20costume.jpg"
+     },
+     "durs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cs": {
+      "type": "literal",
+      "value": ""
+     },
+     "countries": {
+      "type": "literal",
+      "value": ""
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "t": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Charlie Chaplin filmography"
+     },
+     "f": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q1152989"
+     },
+     "fLabel": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Charlie Chaplin filmography"
+     },
+     "fDescription": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "English actor, comedian and film maker"
+     },
+     "dirs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cast": {
+      "type": "literal",
+      "value": ""
+     },
+     "genres": {
+      "type": "literal",
+      "value": ""
+     },
+     "posters": {
+      "type": "literal",
+      "value": ""
+     },
+     "images": {
+      "type": "literal",
+      "value": "http://commons.wikimedia.org/wiki/Special:FilePath/City%20Lights%20promo%20still.jpg"
+     },
+     "durs": {
+      "type": "literal",
+      "value": ""
+     },
+     "cs": {
+      "type": "literal",
+      "value": ""
+     },
+     "countries": {
+      "type": "literal",
+      "value": ""
+     },
+     "ias": {
+      "type": "literal",
+      "value": ""
+     }
+    }
+   ]
+  }
+ }
+}
