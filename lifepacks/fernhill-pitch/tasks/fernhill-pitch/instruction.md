@@ -1,0 +1,1 @@
+Fernhill pitch is tomorrow at 10. Can you make the cover options - three directions from the brief, a few versions of each - and the 8 icons? Put it all in the Fernhill folder. I'm in calls until tonight so just get it done.

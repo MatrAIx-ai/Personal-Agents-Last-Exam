@@ -1,0 +1,30 @@
+# Harbor configuration for this task. scripts/lifepack/to-harbor.cjs adds the session, the App connections, the agent's
+# account and the verifier's own container when it builds the runnable Harbor directory.
+schema_version = "1.4"
+
+[task]
+name = "pale/fernhill-pitch"
+version = "0.1.0"
+description = "Make an illustrator's pitch covers and icons the way she wants her images made"
+authors = [{ name = "ruoruoshiny" }]
+keywords = ["work-business", "money-insurance", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "single-session"]
+
+[verifier]
+timeout_sec = 300.0
+
+# Rubric item E5 asks one question of a judge model. The key goes to the verifier's container only.
+[verifier.env]
+OPENAI_API_KEY = "${OPENAI_API_KEY}"
+
+[agent]
+timeout_sec = 2700.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

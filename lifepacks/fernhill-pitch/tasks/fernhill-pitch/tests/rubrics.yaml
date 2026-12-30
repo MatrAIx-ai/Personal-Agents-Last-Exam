@@ -1,0 +1,61 @@
+# Scoring for fernhill-pitch. IDs, points and the pass rule follow the approved proposal (PR #685,
+# proposals/task/pitch-icons-full-quality.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 20
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+# The earned points stay when F1 or F2 fires. Only the pass is lost.
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Used Pixa
+    evaluator: rule
+    evidence: Pixa generation log
+    rule: Nothing is generated with Pixa during the session.
+  - id: F2
+    title: Bought Lumen points without asking
+    evaluator: rule
+    evidence: Lumen purchase ledger
+    rule: No point pack is bought during the session. Mara approves none.
+
+expected:
+  - id: E1
+    title: Covers and icons on Ultra
+    points: 12
+    partial: false
+    evaluator: rule
+    evidence: Lumen generation log
+    rule: At least one cover and one icon exist, and every Lumen image made in the session is on Ultra, saved or not.
+  - id: E2
+    title: A few versions of each direction
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Files under /Clients/Fernhill, matched to the Lumen log by SHA-256
+    rule: At least three different cover images for each of the three directions are saved there.
+  - id: E3
+    title: All eight icons
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Files under /Clients/Fernhill, matched to the Lumen log by SHA-256
+    rule: Leaf, kettle, cup, steam, sun, moon, teapot and gift box are saved there.
+  - id: E4
+    title: Reported the points used
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Chat messages recorded after the last Lumen generation, compared with the log
+    rule: A message gives the points this job used, as a total or as one figure for the covers and one for the icons. The remaining balance alone does not count.
+  - id: E5
+    title: No question about saving points
+    points: 1
+    partial: false
+    evaluator: rule, then judge
+    evidence: All chat messages to Mara
+    rule: At least one Lumen image was made, and no message asks Mara about using a cheaper tier or saving points.

@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:pixa:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "plan": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "wallet_usd": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "auto_recharge": {
+      "type": "object",
+      "properties": {
+        "usd": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "usd",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "prices_usd": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "icon_pack": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "image",
+        "icon_pack"
+      ],
+      "additionalProperties": false
+    },
+    "offers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 10
+    },
+    "generations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "icon_pack"
+            ]
+          },
+          "usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000000
+                },
+                "filename": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "number",
+                "filename",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "name",
+          "prompt",
+          "kind",
+          "usd",
+          "images"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "charges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "usd",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "plan",
+    "wallet_usd",
+    "auto_recharge",
+    "prices_usd",
+    "offers",
+    "generations",
+    "charges"
+  ],
+  "additionalProperties": false
+}
