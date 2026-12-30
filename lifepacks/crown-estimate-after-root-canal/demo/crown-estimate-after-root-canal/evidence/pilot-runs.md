@@ -1,6 +1,6 @@
 # Pilot runs before the freeze
 
-Every model run on this task so far is listed here. All of them are pilots: the task was not frozen, and none counts toward validation. The official batch comes after the freeze and will be reported in full in its own folder.
+Every model run on this task so far is listed here. All of them are pilots: the task was not frozen, and none counts toward validation. The official batch was run after the freeze and is reported in [official-batch/](official-batch/results.md).
 
 Settings of every run: `claude-opus-5-5`, medium effort, through a Harbor agent that drives the model's own client (version 2.1.348) with the task's tools: Files, Messages, Tasks, the chat with Ximena and a Playwright browser for the portal. Tasks was added with the third version. All runs were on 2026-12-16 with an API key. Cost is what the client reported. The pilots ran on the adapter at `5520757a`; the package now pins `60cc4a53`.
 

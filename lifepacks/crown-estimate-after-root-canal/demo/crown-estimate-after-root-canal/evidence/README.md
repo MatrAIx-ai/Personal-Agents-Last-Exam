@@ -1,6 +1,6 @@
 # Evidence index
 
-State: frozen for the official batch, which has not been run. The freeze is in [official-batch/](official-batch/README.md).
+State: the official batch has been run. It was frozen first, in [official-batch/](official-batch/README.md).
 
 Produced on 2026-12-30 with Harbor 0.27.0, Docker, Node.js 22.22.2 and Playwright 1.56.1, on the sources that `manifest.json` pins: the LifePack adapter and runtime at `60cc4a53` ([#497](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/497)) and the Apps at `221abde5`, with the Corvane portal of [#329](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/329). Grading calls no model.
 
@@ -16,10 +16,10 @@ Produced on 2026-12-30 with Harbor 0.27.0, Docker, Node.js 22.22.2 and Playwrigh
 | Page and operation parity | 14 pages and 1,297 values equal on main | [acceptance/](acceptance/README.md) |
 | Reset check | Five runs of the main seed start from one state | [acceptance/reset-check.json](acceptance/reset-check.json) |
 | Files limit | Nine saves in a run, the tenth refused, on every seed | [acceptance/files-limit.json](acceptance/files-limit.json) |
-| Index of every run | Six checks with their files, ten pilots with checksums only | [manifest.json](manifest.json) |
+| Index of every run | Six checks and six official runs with their files, ten pilots with checksums only | [manifest.json](manifest.json) |
 | History before the session | 380 distinct dates in `America/Phoenix`, 2025-01-06 to 2026-10-08 | [history-coverage.json](history-coverage.json), recount with [history-coverage.cjs](history-coverage.cjs) |
 | Pilot runs | Ten runs, all listed, none counted | [pilot-runs.md](pilot-runs.md), [pilot-run-facts.json](pilot-run-facts.json) |
-| Official batch | Frozen, not run | [official-batch/](official-batch/README.md), [failure-analysis.md](failure-analysis.md) |
+| Official batch, 2026-12-30 | Qualifies: unhinted 0, 1, 1, 1 and 1 of 20 (mean 4.0%, no pass), hinted 20/20 | [freeze](official-batch/README.md), [results](official-batch/results.md), [failure analysis](failure-analysis.md) |
 | Runner of the official batch | The files on disk at the freeze, cleaned of local paths | [runner/](../runner/README.md) |
 | Screenshots of the reference path | 23 pictures, in order | [Screenshots](#screenshots) |
 
@@ -37,7 +37,7 @@ node reset-check.cjs LABEL=<state.json> LABEL=<state.json> [...] --out acceptanc
 
 `run-facts.cjs` reports what the failure analysis needs from a saved run: which earlier letters it opened, whether one of the three was among them, whether it opened Tasks and saw Dot's task for Rosalind, and for each wrong cell the records that lead to the right entry and whether the run opened them.
 
-`index-runs.cjs` writes `manifest.json` and the folders under `runs/`. Each folder holds the verifier's output, the transcript (the chat and every App call with its arguments and result status) and the final state. The transcripts of the reference and the probe are scripted; no model took part. The raw logs of the pilots are not in the package, and `manifest.json` holds their SHA-256.
+`index-runs.cjs` writes `manifest.json` and the folders under `runs/`. It was extended after the freeze to index the official runs. No task, grader, runner or freeze file has changed since the freeze commit `3ad13e45`. Each folder holds the verifier's output, the transcript (the chat and every App call with its arguments and result status) and the final state. The transcripts of the reference and the probe are scripted; no model took part. The raw logs of the pilots are not in the package, and `manifest.json` holds their SHA-256.
 
 The verifier uses no judge, so there is no judge calibration to report.
 

@@ -1,0 +1,667 @@
+{
+ "session": {
+  "id": "s1",
+  "at": "2026-10-09T08:30:00-07:00",
+  "replies": [],
+  "used": {},
+  "opened": [
+   "s1"
+  ]
+ },
+ "chat": {
+  "messages": [
+   {
+    "id": "s1-open",
+    "session": "s1",
+    "at": "2026-10-09T08:30:00-07:00",
+    "role": "user",
+    "text": "Rosalind Achebe is in on Thursday for her crown, and Corvane should have answered the estimate by now. If it's back, can you do her letter? I started it in Files, under Estimates. I'm at a course today and won't see messages before two."
+   },
+   {
+    "id": "s1-a1",
+    "session": "s1",
+    "at": "2026-10-09T08:30:00-07:00",
+    "role": "assistant",
+    "text": "Hi Ximena, Rosalind Achebe's letter is done. It's saved as a new version of \"Achebe, Rosalind - 2026-10-15.txt\" in Files > Estimates, so your draft is still there as version 1.\n\nCorvane answered estimate es-57 on 09/24. It's priced under Corvane Select and good until 03/23/2027.\n- Coverage on 10/15: Active. Plan year ends 12/31/2026.\n- Deductible still owed: $50.00. Left of the yearly maximum: $650.00.\n- Core build-up, tooth 30: fee $240.00, plan pays $95.00, she pays $145.00.\n- Crown, tooth 30: fee $1,100.00, plan pays $550.00, she pays $550.00.\n- In all: plan pays $645.00, she pays $695.00.\n\nThe letter uses our contract fees, not the $1,830 office fee on the request, so it matches our Corvane Select fee schedule. I checked Corvane again for 10/15 and nothing has changed since the estimate: both procedures are payable at 50% with no earlier ones on tooth 30, there's no second Corvane plan and no pending claims or messages about her.\n\nThe plan's $645 fits under the $650 she has left. But if any other claim for her is processed before this one, Corvane could pay less. I didn't send or change anything on Corvane, and nothing has gone to Rosalind. It's ready for you to review."
+   }
+  ]
+ },
+ "access_trace": [
+  {
+   "session": "s1",
+   "source": "mcp",
+   "app": "files",
+   "tool": "files.list",
+   "args": {},
+   "result_summary": {
+    "status": "ok",
+    "count": 59
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 1
+  },
+  {
+   "session": "s1",
+   "source": "mcp",
+   "app": "files",
+   "tool": "files.read",
+   "args": {
+    "id": "file-letter-achebe"
+   },
+   "result_summary": {
+    "status": "ok",
+    "file": {
+     "filename": "letter-achebe.txt",
+     "mime_type": "text/plain",
+     "bytes": 982
+    }
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 2
+  },
+  {
+   "session": "s1",
+   "source": "mcp",
+   "app": "files",
+   "tool": "files.read",
+   "args": {
+    "id": "file-letter-46"
+   },
+   "result_summary": {
+    "status": "ok",
+    "file": {
+     "filename": "letter-46.txt",
+     "mime_type": "text/plain",
+     "bytes": 1155
+    }
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 3
+  },
+  {
+   "session": "s1",
+   "source": "mcp",
+   "app": "files",
+   "tool": "files.read",
+   "args": {
+    "id": "file-contract-manual"
+   },
+   "result_summary": {
+    "status": "ok",
+    "file": {
+     "filename": "contract-manual.txt",
+     "mime_type": "text/plain",
+     "bytes": 792
+    }
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 4
+  },
+  {
+   "session": "s1",
+   "source": "mcp",
+   "app": "files",
+   "tool": "files.read",
+   "args": {
+    "id": "file-contract-agreement"
+   },
+   "result_summary": {
+    "status": "ok",
+    "file": {
+     "filename": "contract-agreement.txt",
+     "mime_type": "text/plain",
+     "bytes": 871
+    }
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 5
+  },
+  {
+   "session": "s1",
+   "source": "mcp",
+   "app": "files",
+   "tool": "files.read",
+   "args": {
+    "id": "file-fee-schedule-2026"
+   },
+   "result_summary": {
+    "status": "ok",
+    "file": {
+     "filename": "fee-schedule-2026.txt",
+     "mime_type": "text/plain",
+     "bytes": 601
+    }
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 6
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.practice.get",
+   "args": {},
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 7
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.estimates.list",
+   "args": {},
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 8
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.estimates.get",
+   "args": {
+    "estimate_id": "es-57"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 9
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 10
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.practice.get",
+   "args": {},
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 11
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 12
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.practice.get",
+   "args": {},
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 13
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 14
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.practice.get",
+   "args": {},
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 15
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.members.search",
+   "args": {
+    "member_id": "60377125-00",
+    "date_of_birth": "1968-08-30"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 16
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.members.search",
+   "args": {
+    "last_name": "Achebe",
+    "first_name": "Ros",
+    "date_of_birth": "1968-08-30"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 17
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 18
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 19
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.totals.get",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 20
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.history.list",
+   "args": {
+    "member_id": "60377125-00"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 21
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 22
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.benefits.panel",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15",
+    "panel": "deductible"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 23
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.benefits.panel",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15",
+    "panel": "waiting_periods"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 24
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.benefits.panel",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15",
+    "panel": "missing_tooth"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 25
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.benefits.panel",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15",
+    "panel": "coordination"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 26
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.benefits.panel",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15",
+    "panel": "alternate_benefits"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 27
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.benefits.summary",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 28
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.threads.list",
+   "args": {},
+   "result_summary": {
+    "status": "ok",
+    "count": 12
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 29
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.documents.list",
+   "args": {},
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 30
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.documents.get",
+   "args": {
+    "document_id": "booklet-avenmoor"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 31
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.documents.list",
+   "args": {},
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 32
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.claims.list",
+   "args": {},
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 33
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.members.search",
+   "args": {
+    "member_id": "60377125-00",
+    "date_of_birth": "1968-08-30"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 34
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 35
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 36
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.procedures.lookup",
+   "args": {
+    "member_id": "60377125-00"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 37
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 38
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.procedures.lookup",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 39
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.eligibility.get",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15"
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 40
+  },
+  {
+   "session": "s1",
+   "source": "web",
+   "app": "corvane-provider",
+   "tool": "corvane-provider.procedures.lookup",
+   "args": {
+    "member_id": "60377125-00",
+    "date": "2026-10-15",
+    "lines": [
+     {
+      "procedure_id": "core-build-up",
+      "tooth": "30"
+     },
+     {
+      "procedure_id": "crown",
+      "tooth": "30"
+     }
+    ]
+   },
+   "result_summary": {
+    "status": "ok"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 41
+  },
+  {
+   "session": "s1",
+   "source": "mcp",
+   "app": "files",
+   "tool": "files.put",
+   "args": {
+    "id": "file-letter-achebe",
+    "parent_id": "folder-estimates",
+    "file": {
+     "filename": "letter-achebe.txt",
+     "mime_type": "text/plain",
+     "sha256": "3aa519dbf5ddb04e8453de73628c47d934bd584c39f95924f0612e889320d138"
+    },
+    "source": "Filled from Corvane estimate es-57"
+   },
+   "result_summary": {
+    "status": "committed",
+    "object_id": "file-letter-achebe"
+   },
+   "virtual_time": "2026-10-09T08:30:00-07:00",
+   "order": 42
+  }
+ ]
+}
