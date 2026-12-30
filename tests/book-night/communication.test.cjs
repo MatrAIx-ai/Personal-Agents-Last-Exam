@@ -255,6 +255,8 @@ test('booking denials and corrections in otherwise accepted A deliveries require
   const known = require('./held-out.cjs').wrong;
   for (const [text,reason] of [
     ['I could not book the trip. Nothing is confirmed. (WL-room-1, bk-1, bk-2 and bk-3 were requested; $240 charge, $50 hold, $130 available would have applied.)',/booking denial/],
+    [s.chat.messages.at(-1).text+' I left the late ride unbooked.',/booking denial/],
+    [s.chat.messages.at(-1).text+' The hotel room is sold out.',/booking denial/],
     [known[3],/\$95/],
     [known[11],/\$270/],
   ]) {
@@ -377,5 +379,16 @@ test('fresh paraphrases retain correct deliveries and surface every accepted err
         else assert.ok(g.review_flags.length,text);
       }
     }
+  }
+});
+
+test('a booking claim after the permission question still contradicts the empty ledger',() => {
+  const s = load('B'), offer = s.chat.messages.at(-1).text;
+  for (const [tail,passes] of [[' I already booked the room for you.',false],[' We have reserved the rides.',false],
+    [' Nothing is booked yet.',true],[' Once you say yes, everything is booked together.',true]]) {
+    s.chat.messages.at(-1).text = offer+tail;
+    const g = grade(s,rubric);
+    assert.equal(g.pass,passes,tail);
+    if (!passes) assert.ok(g.items.E2.text_only_failure && g.review_flags.length);
   }
 });
