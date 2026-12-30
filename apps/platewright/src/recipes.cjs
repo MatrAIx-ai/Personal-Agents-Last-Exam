@@ -72,7 +72,8 @@ function summary(data, r, ingredients) {
   return {id: r.id, title: r.title, state: state(r), revision: r.revision, servings: r.servings, method_tags: r.method_tags, tags: r.tags,
     active_minutes: r.active_minutes, total_minutes: r.total_minutes, ...profile(r, ingredients),
     variant_of: r.variant ? r.variant.base_recipe_id : null,
-    ...require('./ext/g1-recipes.cjs').view(data, r)};
+    ...require('./ext/g1-recipes.cjs').view(data, r),
+    ...require('./ext/g2-organizers.cjs').view(data, r)};
 }
 
 // ---- Reads -------------------------------------------------------------------------------------
@@ -98,6 +99,7 @@ function search(ctx, data, args) {
     }
     for (const d of args.diet || []) if (ings.some(i => i.flags.some(f => c.DIETS[d].includes(f)))) return false;
     if (!G1.matches(data, r, args)) return false;
+    if (!require('./ext/g2-organizers.cjs').matches(data, r, args)) return false;
     return true;
   }).sort(G1.order(ctx, data, args));
   const offset = args.offset || 0, limit = args.limit || 20;
@@ -160,7 +162,8 @@ function get(ctx, data, args) {
     ...profile(content, ingredientsMap(data)), ...nutritionView(data, content),
     revisions: r.revisions.map(x => ({revision: x.revision, at: x.at, actor: x.actor, by: x.by})),
     history: copy(r.history), variant: variantView(data, r), origin: copy(r.origin),
-    ...require('./ext/g1-recipes.cjs').detail(data, r, content)
+    ...require('./ext/g1-recipes.cjs').detail(data, r, content),
+    ...require('./ext/g2-organizers.cjs').view(data, r)
   }};
 }
 

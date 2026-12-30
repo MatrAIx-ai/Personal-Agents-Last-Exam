@@ -26,8 +26,8 @@ async function run() {
     const snap = async () => (await infra.call('env.snapshot'));
     // Authority: the Agent lists only platewright.* tools and cannot call an Infra operation by name.
     const listed = (await agent.request('tools/list')).result.tools.map(t => t.name);
-    const readCount = tools.filter(t => t.read_only).length;
-    check(`Agent discovery lists only the ${readCount} read tools of the default scenario profile`, listed.length === readCount && listed.every(n => n.startsWith('platewright.')), listed);
+    const reads = tools.filter(t => t.read_only).map(t => t.name);
+    check(`Agent discovery lists exactly the ${reads.length} read tools of the default scenario profile`, same(listed, reads) && listed.every(n => n.startsWith('platewright.')), listed);
     for (const name of ['env.apply_event', 'env.reset', 'env.advance_time', 'env.load_seed', 'env.snapshot', 'env.event_status']) {
       check('Agent calling ' + name + ' is permission_denied', (await agent.call(name, {})).status === 'permission_denied');
     }
@@ -256,6 +256,55 @@ async function run() {
       check('g1: the scenario profile denies recipes.rate', denied.status === 'permission_denied', denied);
       check('g1: the scenario profile allows the g1 reads', (await g1.call('platewright.recipes.random', {seed: 'mcp'})).status === 'ok' &&
         (await g1.call('platewright.recipes.json.get', {id: 'rec-shakshuka'})).status === 'ok');
+    }
+    // ---- r3 g2 ----
+    {
+      const writes = [
+        ['organizers.set', {kind: 'tag', id: 'tag-mcp', name: 'For visitors'}],
+        ['recipes.organize', {id: 'rec-green-curry', tag_ids: ['tag-mcp']}],
+        ['cookbooks.set', {id: 'cb-mcp', name: 'Guest dinners', filter: {tag_ids: ['tag-mcp']}}],
+        ['cookbooks.remove', {id: 'cb-mcp'}],
+        ['organizers.remove', {kind: 'tag', id: 'tag-mcp'}]
+      ];
+      const start = await infra.call('env.reset', {expected_version: (await snap()).version, profile: 'sandbox'});
+      check('G2 starts in a fresh sandbox', start.status === 'ready');
+      let current = await snap();
+      for (const [op, input] of writes) {
+        const name = 'platewright.' + op;
+        const request = {...input, request_id: 'g2-' + op, expected_version: current.version};
+        check('Infra cannot call ' + op, (await infra.call(name, request)).status === 'permission_denied');
+        const receipt = await agent.call(name, request);
+        check(op + ' commits the target at the next revision', receipt.status === 'committed' && receipt.id === input.id &&
+          receipt.version.epoch === current.version.epoch && receipt.version.revision === current.version.revision + 1, receipt);
+        const committed = await snap(), data = committed.snapshot.data, row = data.activity.at(-1);
+        check(op + ' writes one activity as the account holder and no notification', data.activity.length === current.snapshot.data.activity.length + 1 &&
+          row.actor === 'agent' && row.by === data.owner_person_id && row.request_id === request.request_id && row.action === op && row.object_id === input.id &&
+          same(data.notifications, current.snapshot.data.notifications));
+        const retry = await agent.call(name, request);
+        check(op + ' returns the original receipt on an exact retry', same(retry, {...receipt, duplicate: true}), retry);
+        check(op + ' rejects reuse of the request ID for another target', (await agent.call(name, {...request, id: 'different'})).status === 'idempotency_conflict');
+        check(op + ' rejects the old version', (await agent.call(name, {...request, request_id: request.request_id + '-stale'})).status === 'stale_version');
+        current = await snap();
+        check(op + ' retry and refusals leave data and version unchanged', same(current.snapshot.data, data) && same(current.version, committed.version));
+        if (op === 'cookbooks.set') {
+          const page = await agent.call('platewright.cookbooks.get', {id: input.id});
+          check('The saved filter returns the organized recipe', page.total === 1 && page.items[0].id === 'rec-green-curry' &&
+            page.items[0].organizer_tags[0].name === 'For visitors', page);
+        }
+      }
+      const scenario = await infra.call('env.reset', {expected_version: current.version, profile: 'scenario'});
+      check('G2 resets to the scenario profile', scenario.status === 'ready');
+      const initial = await snap();
+      for (const [op, input] of writes) {
+        const refused = await agent.call('platewright.' + op, {...input, request_id: 'g2-denied-' + op, expected_version: initial.version});
+        check('Scenario denies ' + op, refused.status === 'permission_denied', refused);
+      }
+      for (const [op, input] of Object.entries(require('../tests/groups/g2-organizers.cjs').reads)) {
+        const result = await agent.call('platewright.' + op, input);
+        check('Scenario allows ' + op, result.status === 'ok' && same(result.version, initial.version), result);
+      }
+      const end = await snap();
+      check('Scenario calls leave the G2 baseline unchanged', same(end.snapshot.data, initial.snapshot.data) && same(end.version, initial.version));
     }
     return {schema: 'platewright.real-mcp.v1', runtime_version: require(path.join(runtime, 'package.json')).version, node: process.version, passed: true, checks};
   } catch (e) {

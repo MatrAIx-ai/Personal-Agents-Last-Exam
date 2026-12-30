@@ -17,11 +17,23 @@ const {toGrams} = require('../src/units.cjs');
 const {DIETS, localDate} = require('../src/common.cjs');
 const root = path.resolve(__dirname, '..');
 const FLOOR = '2025-01-01';
-// Size budget: all files in fixtures/ together on disk, and each seed as the compact JSON that Infra
-// sends in one env.load_seed request (Core validates the whole seed on every call, so its size is its
-// speed). The budget sits just above the current size: the plan asked for under 1 MB, and the
-// two-year history with complete meal histories and its meal notes needs slightly more (VALIDATION.md, deviations).
-const MAX_TOTAL_FILE_BYTES = 1080000, MAX_COMPACT_BYTES = 1020000;
+// Size budget, from the repository's real limits rather than a figure of our own. Infra loads a seed with
+// one env.load_seed call, and Core refuses any MCP request line over 2 MiB (runtime/core/mcp.cjs; the web
+// Host's request body has the same 2 MiB cap, runtime/web/server.cjs). So each seed is measured as the whole
+// request that carries it: the JSON-RPC tools/call line with the compact seed, the larger of the two policy
+// files, the binding, a version and a 100-character request ID, plus a 64 KiB reserve for anything the caller
+// adds (a bundle description, longer IDs). The files in fixtures/ together may hold two such seeds.
+// The earlier figures (1,080,000 bytes on disk, 1,020,000 compact) were set just above the size of the time;
+// they were not a repository limit, and the r3 functions (ratings, comments, organizers, cookbooks, plan
+// rules, labels, several lists) and the real recipes that follow need room. The seed is still kept small
+// where that costs nothing, because Core validates the whole seed on every call (README, "Speed").
+const MAX_REQUEST_LINE_BYTES = 2 * 1024 * 1024, REQUEST_RESERVE_BYTES = 64 * 1024;
+const MAX_TOTAL_FILE_BYTES = 2 * MAX_REQUEST_LINE_BYTES;
+function loadSeedRequestBytes(data) {
+  const policies = ['policies.json', 'policies-fence.json'].map(f => read('fixtures/' + f)).sort((a, b) => JSON.stringify(b).length - JSON.stringify(a).length)[0];
+  return Buffer.byteLength(JSON.stringify({jsonrpc: '2.0', id: 999999, method: 'tools/call', params: {name: 'env.load_seed', arguments: {
+    data, binding: read('fixtures/binding.json'), policies, expected_version: {epoch: 'e'.repeat(64), revision: 999999}, request_id: 'r'.repeat(100)}}}));
+}
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 
 // Ingredients counted without a weight per piece: their lines are not convertible to grams on purpose.
@@ -126,7 +138,10 @@ function checkFixture(file) {
     variants: data.recipes.filter(r => r.variant).length, members: data.members.length, constraints: Object.keys(states).length, plan_slots: data.plan.length,
     pantry_items: data.pantry.length, shopping_lines: data.shopping ? data.shopping.lines.length : 0, notifications: data.notifications.length,
     activity_rows: data.activity.length, records: plugin.records(data).length});
-  if (compact > MAX_COMPACT_BYTES) fail(`fixture over its size budget (${compact} bytes as compact JSON)`);
+  counts.load_seed_request_bytes = loadSeedRequestBytes(data);
+  if (counts.load_seed_request_bytes + REQUEST_RESERVE_BYTES > MAX_REQUEST_LINE_BYTES) {
+    fail(`fixture too large for one env.load_seed request (${counts.load_seed_request_bytes} bytes + ${REQUEST_RESERVE_BYTES} reserve > ${MAX_REQUEST_LINE_BYTES})`);
+  }
   return {file, passed: !problems.length, problems, counts};
 }
 

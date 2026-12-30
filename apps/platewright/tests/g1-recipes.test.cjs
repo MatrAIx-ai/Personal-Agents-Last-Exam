@@ -233,7 +233,8 @@ test('JSON editing: json.get gives the editable fields; json.set is recipes.upda
   const f = fixture({seed: REF, logging: false});
   const g = f.call(P + 'recipes.json.get', {id: 'rec-banana-bread'});
   const value = JSON.parse(g.json);
-  assert.deepEqual(Object.keys(value), ['title', 'description', 'yield_text', 'original_url', 'servings', 'lines', 'method_tags', 'steps', 'tags', 'active_minutes', 'total_minutes']);
+  assert.deepEqual(Object.keys(value), ['title', 'description', 'yield_text', 'original_url', 'servings', 'lines', 'method_tags', 'steps', 'tags', 'active_minutes', 'total_minutes',
+    'category_ids', 'tag_ids', 'tool_ids']);
   assert.equal(g.revision, REF.recipes.find(r => r.id === 'rec-banana-bread').revision);
   // Sent back unchanged: the same refusal as recipes.update.
   assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-banana-bread', json: g.json}), 'invalid_arguments');

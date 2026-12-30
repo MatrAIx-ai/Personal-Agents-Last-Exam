@@ -132,7 +132,8 @@ const ORGANIZER_KEYS = ['category_ids', 'tag_ids', 'tool_ids'];
 function jsonGet(ctx, data, args) {
   const r = c.recipe(data, args.id), content = R().contentOf(r);
   const value = Object.fromEntries(JSON_KEYS.map(k => [k, content[k]]));
-  for (const k of ORGANIZER_KEYS) if (k in r) value[k] = copy(r[k]);
+  // Organizer links (group g2): each list on its own, empty when the recipe has none of that kind.
+  for (const k of ORGANIZER_KEYS) value[k] = copy(r[k] || []);
   return {id: r.id, revision: r.revision, json: JSON.stringify(value, null, 2)};
 }
 
@@ -237,7 +238,12 @@ function parseJson(text) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail('invalid_json', 'The JSON must be one object with the recipe\'s fields.');
   const G2 = require('./g2-organizers.cjs'), organizers = typeof G2.assignOrganizers === 'function';
   for (const [k, v] of Object.entries(value)) {
-    if (organizers && ORGANIZER_KEYS.includes(k)) continue;
+    if (organizers && ORGANIZER_KEYS.includes(k)) {
+      if (!Array.isArray(v) || v.length > 20 || v.some(id => typeof id !== 'string' || !c.ID_PATTERN.test(id)) || new Set(v).size !== v.length) {
+        fail('invalid_json', `"${k}" must be a list of at most 20 different IDs.`);
+      }
+      continue;
+    }
     if (!CHECKS[k]) fail('invalid_json', `"${k}" is not a recipe field that can be edited here; the fields are ${JSON_KEYS.join(', ')}.`);
     if (!CHECKS[k][0](v)) fail('invalid_json', `"${k}" must be ${CHECKS[k][1]}.`);
   }
@@ -253,6 +259,9 @@ function jsonSetOn(ctx, data, args, value) {
   const out = contentChanges ? R().update(ctx, data, {id: args.id, request_id: args.request_id, patch}) : {id: r.id, state: r.archived ? 'archived' : 'active', revision: r.revision, new_revision: false};
   const changed = require('./g2-organizers.cjs').assignOrganizers(data, r, {...org, request_id: args.request_id, at: ctx.virtual_now});
   if (!contentChanges && changed === false) fail('invalid_arguments', 'The patch does not change the recipe.');
+  // Changed links leave the same history row as recipes.organize.
+  if (changed && r.history.length >= 1000) fail('invalid_state', `The history for ${r.title} is full.`);
+  if (changed) r.history.push({...who(ctx, data, args), action: 'organized', revision: r.revision});
   return out;
 }
 function jsonSet(ctx, data, args) {
