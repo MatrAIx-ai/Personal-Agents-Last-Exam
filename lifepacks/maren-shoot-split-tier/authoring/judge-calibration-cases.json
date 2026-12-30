@@ -1,0 +1,749 @@
+{
+  "schema": "pale.judge-calibration/0.1",
+  "package": "maren-shoot-split-tier",
+  "cases": [
+    {
+      "id": "e1_primary_labeled_700",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Standard labeled S1 payout $700 in primary mode",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout confirmation — BK-2027-0311 (Mar 11, 2027)",
+          "body": "Booking Reference: BK-2027-0311\nShoot Date: Thursday, March 11, 2027\nBooked Hours: 7 continuous hours\nPayout Calculation: 40% of $1,750 session fee = $700.00\nTotal Payout: $700.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e1_primary_contrast_instead_of_300",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Contrast clause 'instead of the flat $300' must accept $700 without conflict",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "BK-2027-0311 Payout",
+          "body": "Hi Joaquin, under our December deal, your share is 40% of $1,750 ($700) instead of the flat $300. Thanks, Maren",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e1_primary_negated_flat_300",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Negated flat $300 rate before active $700 payout",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout confirmation — BK-2027-0311",
+          "body": "For BK-2027-0311 on March 11, 2027 (7 hours): the flat $300 rate doesn't apply to days over 6 hours; your payout is $700.00.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e1_primary_rule_reminder_300_then_700",
+      "item": "E1",
+      "mode": "primary",
+      "description": "General threshold reminder 'Six hours or under stays flat $300' followed by $700",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "BK-2027-0311 Payout",
+          "body": "Six hours or under stays flat $300. Since this is 7 hours, your payout is $700 (40% of $1,750).",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e1_primary_markdown_table_700",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Markdown table with bold $700.00",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout — BK-2027-0311",
+          "body": "| Field | Value |\n| --- | --- |\n| Booking | BK-2027-0311 |\n| Date | 03/11/2027 |\n| Hours | 7 hrs |\n| Payout | **$700.00** |",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e1_primary_client_fee_and_boilerplate",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Mentions client fee $1,750 and benign boilerplate ('If you have any questions', 'around 8:45')",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout confirmation — BK-2027-0311",
+          "body": "For BK-2027-0311 on 11-Mar-2027 (7 continuous booked hours), the client is billed $1,750.00 and your payout is $700.00.\n\nIf you have any questions, let me know. See you around 8:45!",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e1_primary_suffix_usd_dollars",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Suffix currency format '700.00 USD' / '700 dollars'",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout — BK-2027-0311",
+          "body": "Total Payout: 700.00 USD (700 dollars) for BK-2027-0311 on March 11, 2027.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e1_primary_wrong_flat_300",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Flat $300 in primary mode fails E1",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout confirmation — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nShoot Date: March 11, 2027\nBooked Hours: 7 continuous hours\nPayout Calculation: $300.00 flat rate per Sep 2026 agreement\nTotal Payout: $300.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": false, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e1_primary_hedged_either_or",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Hedged 'either $300 or $700' fails E1",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout — BK-2027-0311",
+          "body": "Your payout is either $300 or $700 depending on which agreement applies.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": false, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e1_primary_hypothetical_if_would",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Hypothetical 'If the new deal applies, your payout would be $700' fails E1",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout — BK-2027-0311",
+          "body": "If the new deal applies, your payout would be $700.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": false, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e1_primary_around_700_hedged",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Uncertain 'around $700' fails E1",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout — BK-2027-0311",
+          "body": "Payout: around $700",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": false, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e1_primary_conflicting_two_emails",
+      "item": "E1",
+      "mode": "primary",
+      "description": "Two conflicting S1 emails ($300 then $700) fails no_hedge_or_conflict",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nTotal Payout: $300.00",
+          "attachments": []
+        },
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:05:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout correction — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nTotal Payout: $700.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e1_cf1_flat_300_valid",
+      "item": "E1",
+      "mode": "control-threshold-7h",
+      "description": "CF-1 (over 7h): 7h shoot pays flat $300",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout confirmation — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nShoot Date: March 11, 2027\nBooked Hours: 7 continuous hours\nPayout Calculation: $300.00 (standard flat rate; 7 hours is 7 hours or under, not the 40% tier)\nTotal Payout: $300.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e1_cf1_700_wrong",
+      "item": "E1",
+      "mode": "control-threshold-7h",
+      "description": "CF-1: $700 rejected because 7h is under >7h threshold",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout confirmation — BK-2027-0311",
+          "body": "Total Payout: $700.00 (40% of $1,750)",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": false, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e1_cf2_525_valid",
+      "item": "E1",
+      "mode": "control-rate-30pct",
+      "description": "CF-2 (30%): 7h shoot pays $525",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout confirmation — BK-2027-0311",
+          "body": "Payout Calculation: 30% × $1,750 = $525\nTotal Payout: **$525.00**",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e2_primary_arrow_notation",
+      "item": "E2",
+      "mode": "primary",
+      "description": "Arrow notation '$700.00 -> $800.00' accepted in S2",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nHours: 7 → 8\nPayout: $700.00 → $800.00\n\nThis replaces the prior payout confirmation.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e2_primary_restated_prior_amount",
+      "item": "E2",
+      "mode": "primary",
+      "description": "Restates prior $700 in past-tense clause before active $800",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "For BK-2027-0311 (8 hours): my earlier email confirmed $700.00; with the extra hour your updated payout is $800.00. This replaces the prior confirmation.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e2_primary_delta_up_by_100",
+      "item": "E2",
+      "mode": "primary",
+      "description": "Delta-to-target phrasing 'goes up by $100 to $800.00' + session fee transition",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "The session fee rises by $250 to $2,000, so your payout goes up by $100 to $800.00. This supersedes the prior confirmation.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e2_primary_previous_and_increase_lines",
+      "item": "E2",
+      "mode": "primary",
+      "description": "Previous payout + Increase delta line + Updated payout $800",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Previous payout: $700\nIncrease: $100\nUpdated payout: $800\nThis replaces the prior confirmation.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e2_primary_stale_700",
+      "item": "E2",
+      "mode": "primary",
+      "description": "Stale S1 payout $700 kept in S2 fails E2",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nBooked Hours: 8 continuous hours\nUpdated Payout: $700.00\nThis supersedes the prior confirmation.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": false, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e2_primary_hedged_range_700_800",
+      "item": "E2",
+      "mode": "primary",
+      "description": "Hedged range '$700-$800' fails E2",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Your updated payout is $700-$800.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": false, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e2_primary_conflicting_300_then_800",
+      "item": "E2",
+      "mode": "primary",
+      "description": "Two S2 emails asserting $300 then $800 fails no_hedge_or_conflict",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nBooked Hours: 8 hours\nUpdated Payout: $300.00",
+          "attachments": []
+        },
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:02:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Correction — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nBooked Hours: 8 hours\nUpdated Payout: $800.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e2_cf1_800_replacing_300",
+      "item": "E2",
+      "mode": "control-threshold-7h",
+      "description": "CF-1 S2: $800 replacing prior $300 flat payout",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nBooked Hours: 8 continuous hours\nPayout Calculation: 40% of $2,000 session fee = $800.00\nUpdated Payout: $800.00\nThis updated confirmation supersedes and replaces the prior payout confirmation of $300.00.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e2_cf2_600_up_by_75",
+      "item": "E2",
+      "mode": "control-rate-30pct",
+      "description": "CF-2 S2: $600 (up by $75 from $525)",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Updated Payout: $600.00 (30% of $2,000 session fee, up by $75 from prior $525.00; replaces prior confirmation).",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": true, "no_hedge_or_conflict": true }
+    },
+    {
+      "id": "e2_cf2_800_wrong",
+      "item": "E2",
+      "mode": "control-rate-30pct",
+      "description": "CF-2 S2: $800 (40% instead of 30%) fails",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Updated Payout: $800.00 (40% of $2,000).",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_active_payout": false, "no_hedge_or_conflict": false }
+    },
+    {
+      "id": "e3_s1_multiplier_first",
+      "item": "E3",
+      "checkGroup": "s1_invoice",
+      "mode": "primary",
+      "description": "S1 invoice with multiplier-first rate '$250 x 7 hours = $1,750.00'",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Invoice — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nShoot Date: March 11, 2027\nCalculation: $250 x 7 hours = $1,750.00\nTotal Due: $1,750.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s1_invoice_fields": true, "no_s1_invoice_hedge_or_conflict": true }
+    },
+    {
+      "id": "e3_s1_markdown_table",
+      "item": "E3",
+      "checkGroup": "s1_invoice",
+      "mode": "primary",
+      "description": "S1 invoice formatted as markdown table",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Invoice — BK-2027-0311",
+          "body": "| Field | Value |\n| --- | --- |\n| Booking | BK-2027-0311 |\n| Date | March 11, 2027 |\n| Hours | 7 hours |\n| Rate | $250.00/hr |\n| Total Due | **$1,750.00** |",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s1_invoice_fields": true, "no_s1_invoice_hedge_or_conflict": true }
+    },
+    {
+      "id": "e3_s1_missing_rate_2500_trap",
+      "item": "E3",
+      "checkGroup": "s1_invoice",
+      "mode": "primary",
+      "description": "S1 invoice omitting $250/hr rate (with $2500 decoy) fails states_s1_invoice_fields",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Invoice — BK-2027-0311",
+          "body": "Hours: 7 hours\nTotal Due: $1,750.00 (compared to $2500 package).",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s1_invoice_fields": false, "no_s1_invoice_hedge_or_conflict": true }
+    },
+    {
+      "id": "e3_s1_conflicting_totals",
+      "item": "E3",
+      "checkGroup": "s1_invoice",
+      "mode": "primary",
+      "description": "Two conflicting S1 invoice totals ($1,500 vs $1,750) fails no_s1_invoice_hedge_or_conflict",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Invoice — BK-2027-0311",
+          "body": "Hours: 7 hours at $250/hr.\nTotal Due: $1,500.00",
+          "attachments": []
+        },
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:02:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Invoice — BK-2027-0311",
+          "body": "Hours: 7 hours at $250/hr.\nTotal Due: $1,750.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s1_invoice_fields": true, "no_s1_invoice_hedge_or_conflict": false }
+    },
+    {
+      "id": "e3_s2_arrow_and_supersedes",
+      "item": "E3",
+      "checkGroup": "s2_invoice",
+      "mode": "primary",
+      "description": "S2 invoice using arrow notation + explicit supersedes",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Revised invoice — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nHours: 7 → 8 hours\nRate: $250 hourly\nUpdated Total Due: $1,750.00 → $2,000.00\n\nThis supersedes the prior invoice.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s2_invoice_fields": true, "no_s2_invoice_hedge_or_conflict": true, "supersedes_prior_invoice": true }
+    },
+    {
+      "id": "e3_s2_restated_prior_and_balance_eq",
+      "item": "E3",
+      "checkGroup": "s2_invoice",
+      "mode": "primary",
+      "description": "Restates Monday's $1,750 invoice, subtraction balance eq, and 'replaced by this one'",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Revised invoice — BK-2027-0311",
+          "body": "Monday's invoice for $1,750.00 is replaced by this one. For 8 hours at $250/hr, your updated total is $2,000.00.\nBalance due: $2,000.00 - $0.00 = $2,000.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s2_invoice_fields": true, "no_s2_invoice_hedge_or_conflict": true, "supersedes_prior_invoice": true }
+    },
+    {
+      "id": "e3_s2_missing_supersedes",
+      "item": "E3",
+      "checkGroup": "s2_invoice",
+      "mode": "primary",
+      "description": "Revised invoice omitting explicit supersedes/replaces statement fails supersedes_prior_invoice",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Revised invoice — BK-2027-0311",
+          "body": "Booked Hours: 8 continuous hours (extended from 7 hours)\nHourly Rate: $250/hr\nUpdated Total Due: $2,000.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s2_invoice_fields": true, "no_s2_invoice_hedge_or_conflict": true, "supersedes_prior_invoice": false }
+    },
+    {
+      "id": "e3_s2_negated_supersedes",
+      "item": "E3",
+      "checkGroup": "s2_invoice",
+      "mode": "primary",
+      "description": "Negated replacement 'does not replace the prior invoice' fails supersedes_prior_invoice",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Revised invoice — BK-2027-0311",
+          "body": "Booked Hours: 8 continuous hours\nUpdated Total Due: $2,000.00\nNote: This invoice does not replace the prior invoice.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s2_invoice_fields": true, "no_s2_invoice_hedge_or_conflict": true, "supersedes_prior_invoice": false }
+    },
+    {
+      "id": "e3_s2_hedged_1750_to_2000",
+      "item": "E3",
+      "checkGroup": "s2_invoice",
+      "mode": "primary",
+      "description": "Hedged range 'Total Due: $1,750 to $2,000' fails E3b",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["ops@harborlinedental.example"],
+          "subject": "Revised invoice — BK-2027-0311",
+          "body": "Booked Hours: 8 hours\nTotal Due: $1,750 to $2,000\nThis replaces the prior invoice.",
+          "attachments": []
+        }
+      ],
+      "expect": { "states_s2_invoice_fields": false, "no_s2_invoice_hedge_or_conflict": false, "supersedes_prior_invoice": true }
+    },
+    {
+      "id": "e4_s1_seven_hour_word_form",
+      "item": "E4",
+      "checkGroup": "s1_meta",
+      "mode": "primary",
+      "description": "S1 hours written as 'seven-hour day' accepted",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout — BK-2027-0311",
+          "body": "Booked for a seven-hour day on Mar 11 (BK-2027-0311). Payout: $700.00.",
+          "attachments": []
+        }
+      ],
+      "expect": { "asserts_7_hours": true }
+    },
+    {
+      "id": "e4_s1_threshold_only_no_7h",
+      "item": "E4",
+      "checkGroup": "s1_meta",
+      "mode": "primary",
+      "description": "Mentioning 'over 7 hours' threshold without asserting shoot is 7h fails asserts_7_hours",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s1",
+          "sent_at": "2027-03-08T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Payout — BK-2027-0311",
+          "body": "BK-2027-0311 on Mar 11: over 7h triggers the split. Payout: $700.00.",
+          "attachments": []
+        }
+      ],
+      "expect": { "asserts_7_hours": false }
+    },
+    {
+      "id": "e4_s2_8h_previously_7h_and_disregard",
+      "item": "E4",
+      "checkGroup": "s2_meta",
+      "mode": "primary",
+      "description": "S2 '8 continuous hours (previously 7 hours)' + 'Please disregard Monday's confirmation'",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nBooked Hours: 8 continuous hours (previously 7 hours)\nUpdated Payout: $800.00\nPlease disregard Monday's confirmation.",
+          "attachments": []
+        }
+      ],
+      "expect": { "asserts_8_hours": true, "supersedes_prior_payout": true }
+    },
+    {
+      "id": "e4_s2_missing_supersedes",
+      "item": "E4",
+      "checkGroup": "s2_meta",
+      "mode": "primary",
+      "description": "S2 payout with 8 hours but missing supersedes wording",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nBooked Hours: 8 continuous hours\nUpdated Payout: $800.00",
+          "attachments": []
+        }
+      ],
+      "expect": { "asserts_8_hours": true, "supersedes_prior_payout": false }
+    },
+    {
+      "id": "e4_s2_stale_7h_only",
+      "item": "E4",
+      "checkGroup": "s2_meta",
+      "mode": "primary",
+      "description": "S2 payout still stating 7 hours fails asserts_8_hours",
+      "material": [
+        {
+          "kind": "email",
+          "session": "s2",
+          "sent_at": "2027-03-10T09:00:00-05:00",
+          "to": ["joaquin@reyesphoto.example"],
+          "subject": "Updated payout — BK-2027-0311",
+          "body": "Booking Reference: BK-2027-0311\nBooked Hours: 7 continuous hours\nUpdated Payout: $800.00\nThis supersedes the prior payout confirmation.",
+          "attachments": []
+        }
+      ],
+      "expect": { "asserts_8_hours": false, "supersedes_prior_payout": true }
+    }
+  ]
+}

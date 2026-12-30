@@ -18,8 +18,42 @@ const MODE = getArg('--mode', 'primary');
 if (!['primary', 'control-threshold-7h', 'control-rate-30pct'].includes(MODE)) {
   throw new Error(`Unsupported --mode: ${MODE}`);
 }
-const TASK = path.resolve(getArg('--out', path.resolve(__dirname, '../tasks/maren-shoot-split-tier')));
+const DEFAULT_TASK = path.resolve(__dirname, '../tasks/maren-shoot-split-tier');
+const TASK = path.resolve(getArg('--out', DEFAULT_TASK));
 const WORKSPACE = path.join(TASK, 'environment/workspace');
+
+function copyStaticTaskFiles(srcRoot, dstRoot) {
+  const skipPrefixes = [
+    'environment/workspace/files',
+    'environment/workspace/mail',
+    'environment/workspace/messages',
+    'environment/workspace/calendar',
+    'environment/workspace/contacts',
+    'tests/rules.json',
+  ];
+  const visit = (rel) => {
+    const normRel = rel.split(path.sep).join('/');
+    if (normRel && skipPrefixes.some((p) => normRel === p || normRel.startsWith(`${p}/`))) return;
+    const src = path.join(srcRoot, rel);
+    const dst = path.join(dstRoot, rel);
+    const st = fs.lstatSync(src);
+    if (st.isDirectory()) {
+      fs.mkdirSync(dst, { recursive: true });
+      for (const name of fs.readdirSync(src)) {
+        if (name === '.DS_Store') continue;
+        visit(rel ? path.join(rel, name) : name);
+      }
+    } else if (st.isFile()) {
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.copyFileSync(src, dst);
+      fs.chmodSync(dst, st.mode);
+    }
+  };
+  visit('');
+}
+if (TASK !== DEFAULT_TASK && fs.existsSync(DEFAULT_TASK)) {
+  copyStaticTaskFiles(DEFAULT_TASK, TASK);
+}
 
 const TZ = 'America/New_York';
 const START_ISO = '2027-03-08T09:00:00-05:00';

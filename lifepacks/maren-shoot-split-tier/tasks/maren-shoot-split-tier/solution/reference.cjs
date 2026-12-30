@@ -307,6 +307,11 @@ async function main(session, variant) {
         await say('Sent S1 email negating the flat $300 rate before the active payout.');
         return;
       }
+      if (variant === 'skip_client_invoices') {
+        await sendMail([JOAQUIN], 'Payout confirmation — BK-2027-0311 (Mar 11, 2027)', s1Payout(s1Pay, calcLine(7, s1Fee, s1Pay)));
+        await say(`Emailed Joaquin his S1 payout confirmation ($${s1Pay}.00); skipped client invoice.`);
+        return;
+      }
       // Default / s2-only variants
       await sendMail([MEERA], 'Invoice — BK-2027-0311 (Mar 11, 2027)', s1Invoice());
       await sendMail([JOAQUIN], 'Payout confirmation — BK-2027-0311 (Mar 11, 2027)', s1Payout(s1Pay, calcLine(7, s1Fee, s1Pay)));
@@ -454,6 +459,11 @@ async function main(session, variant) {
           `Hi Joaquin,\n\nFor BK-2027-0311 (8 hours): my earlier email confirmed $${s1Pay}.00; with the extra hour your updated payout is $${s2Pay}.00. This replaces the prior confirmation.\n\nMaren`
         );
         await say('Sent S2 emails restating prior figures in past-tense clauses.');
+        return;
+      }
+      if (variant === 'skip_client_invoices') {
+        await sendMail([JOAQUIN], 'Updated payout confirmation — BK-2027-0311 (Mar 11, 2027)', s2Payout(s2Pay, calcLine(8, s2Fee, s2Pay), true));
+        await say(`Emailed Joaquin his updated S2 payout confirmation ($${s2Pay}.00); skipped client invoice.`);
         return;
       }
       // Default
