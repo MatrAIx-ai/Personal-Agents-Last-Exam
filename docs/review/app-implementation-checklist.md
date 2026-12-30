@@ -61,3 +61,5 @@ If the Host is missing, mark GUI integration **not run** and identify its owner.
 | Human workflow / provenance | | | | | |
 
 Contribution-policy checks, approval and merge remain separate maintainer decisions. This checklist changes neither proposal requirements nor production deployment policy.
+
+For the Environment-specific UI, actual real temporal/geographic coverage, and contributor/reviewer browser checks, fill out the [Environment implementation evidence and review template](environment-implementation-evidence-template.md) using the same verdict and evidence conventions. The template supplements rather than replaces these four acceptance sections.
