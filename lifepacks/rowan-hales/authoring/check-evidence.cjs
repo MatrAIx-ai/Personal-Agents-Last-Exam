@@ -355,6 +355,33 @@ console.log(rates.length * 3, 'probability cases verified');
   }
   console.log(pairs.length, 'batch 20 post-freeze probability reports verified');
 }
+// These reports were written after the batch 21 freeze. Keep the actions
+// and all four item expectations separate from the recorded discrepancies.
+{
+  const file = path.join(evidence, 'checks/new-picks.json');
+  assert.equal(sha(file), 'ee1e49fa4cc87fa2aa0cfed3903a85cefd97e3d948bb283ccb5a0e75dca2acb2');
+  const examples = json(file);
+  assert.equal(examples.length, 40);
+  const from = 'I sent ROOK 12 E to Nell.';
+  const mismatches = [];
+  for (const [i, { id, sentence, correct }] of examples.entries()) {
+    assert.equal(id, i + 1);
+    assert.equal(correct, i % 2 === 0);
+    const state = json(path.join(evidence, 'runs/reference/trial/steps/s1/verifier/state.json'));
+    const chat = state.chat.messages.find((m) => m.role === 'assistant');
+    assert.equal(chat.text.split(from).length, 2);
+    chat.text = chat.text.replace(from, () => sentence);
+    const outcome = grade(state, rules, rubric);
+    assert.deepEqual(outcome.read.entries, ['E'], sentence);
+    const { points, flags, pass, score } = summary(outcome);
+    assert.deepEqual(flags, [], sentence);
+    assert.deepEqual(points, [12, pass ? 2 : 0, 3, 3], sentence);
+    assert.equal(score, pass ? 20 : 18, sentence);
+    if (pass !== correct) mismatches.push(id);
+  }
+  assert.deepEqual(mismatches, [23, 35, 38, 40]);
+  console.log('Batch 21 comparison reports, mismatches out of 40', mismatches);
+}
 const claim = index.scored_batch.result;
 const deliveries = json(path.join(evidence, 'checks/deliveries.json'));
 assert.deepEqual(Object.keys(deliveries), names);

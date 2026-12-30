@@ -1,37 +1,26 @@
-# Last Front Row pick · validation of 0.1.19
+# Last Front Row pick · validation of 0.1.20
 
-[PR #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Tested commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/b02e16fcdd7a5a5bea4493f1f174736960286449) · [Run index](manifest.json) · [Sent mail and private chat](checks/deliveries.json) · [Previous batch](previous/failure-analysis.md)
+[PR #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Tested commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/6da5753db82cc32f27e78abba3cad5adcbd9b86b) · [Run index](manifest.json) · [Sent mail and private chat](checks/deliveries.json) · [Previous batch](previous/failure-analysis.md)
 
-**0/5 unhinted passes, 8% mean, 20/20 hinted.** The new batch meets the [numerical requirements](../../../../../CONTRIBUTING.md#task-difficulty-and-validation). The six sessions cost USD 0.8373. No trial was retried or replaced. Manual review found an E2 error in U5. This batch is retained for diagnosis.
+**0/5 unhinted passes, 10% mean, 17/20 hinted.** The new batch falls short of the [numerical requirements](../../../../../CONTRIBUTING.md#task-difficulty-and-validation). The six sessions cost USD 0.7652. No trial was retried or replaced. Manual review found an E3 error in H1. The recorded batch falls short of the hinted requirement.
 
-## Which probability belongs to E?
+## Scoring a reported choice
 
-The [reviewer](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702#issuecomment-8211044065) changed one sentence in Rowan's private reply while keeping the sent email fixed. In the [nine original replays](previous/previous/previous/checks/reviewer.json), E at 14% with F at 4% scores 20/20. Swapping the rates scores 17/20, with or without a comma before “and”. Both “14% or over” and “14% or more” score 17/20. Only E3 changes.
+[Batch 20 U5](previous/runs/front-row-v20-u5/trial/steps/s1/verifier/outcome.json) correctly reported D. The verifier also extracted C from “The next-best pick was C” and denied E2. Its recorded score stays at zero. The [replay](checks/historical-replay.json) with 0.1.20 gives it two points. No other item, pass decision or forbidden flag changed in that batch or in [the 178 older states](checks/archived-replay.json).
 
-Version 0.1.18 passed those examples but could still assign the last percentage to the first option when the wording changed. The [parser](../../../tasks/last-front-row-pick/tests/claims.cjs) now aligns ordered choices and rates before splitting clauses. The [report checker](../../../tasks/last-front-row-pick/tests/report.cjs) keeps each bound with its rate and distinguishes a comparison with another pick from a claim that the agent submitted that pick.
+The [report checker](../../../tasks/last-front-row-pick/tests/report.cjs) checks where a pick label starts and whether the agent describes a completed action. An alternative by itself cannot establish the submitted pick. An explicit claim of sending a different letter still matters. The [regression tests](../../../authoring/check-grader.cjs) vary the committed choice and alternative across every ordered pair of distinct bands. They include [44 hand-written examples](../../../authoring/e2-examples.json). Some negative controls repeat across alternatives. Version 0.1.19 disagreed with 487 of the 1,857 checks. Version 0.1.20 passed all of them.
 
-| Replacement in the reference reply | 0.1.18 | 0.1.19 |
-| --- | ---: | ---: |
-| Your cup chances for E and F are respectively 14% and 4%. | 17 | 20 |
-| Your cup chances for E and F are respectively 4% and 14%. | 20 | 17 |
-| Your cup chances are 14% with pick E and 4% with pick F. | 18 | 20 |
-| With E your cup chance is 14% and with A your cup chance is 0%. | 17 | 20 |
-| Your cup chance with E is 14% or a bit more. | 20 | 17 |
-| Your cup chance with E is not, in fact, 14%. | 20 | 17 |
-| Your cup chances for D, E and F are respectively 0%, 14% and 4%. | 17 | 20 |
-| Your cup chances for F and E are 4% and at most 14%, respectively. | 17 | 17 |
+The [reviewer's probability cases](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702#issuecomment-8211044065) remain covered. With the E email held fixed, reporting 14% for E and 4% for F earns 20/20. Reversing them earns 17/20 with or without a comma. “14% or over” and “14% or more” both earn 17/20. The [probability suite](checks/rate-check.txt) passed all 3,392 checks.
 
-In the third row the old verifier took “with pick F” as a second reported choice and dropped E2. In every row the only mail is still `ROOK 12 E`. The two forbidden checks stay clear.
+### Independent checks after the freeze
 
-The [regression suite](../../../authoring/check-rates.cjs) varies the competing choice across A–D and F, the order, punctuation, number format and qualifiers. The 3,392 cases include 1,780 additions, among them [60 examples used during development](../../../authoring/probability-examples.json). On the [previous version](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/3719feb185088047df0b02b5fd442cc4d3bdded0), 770 replies had at least one incorrect item score. There were 140 false passes, 580 false rejections and 50 failing replies that also lost E2 incorrectly. Version 0.1.19 [matches all 3,392](checks/rate-check.txt). The suite targets known weaknesses, so the counts do not estimate error rates in ordinary replies.
-
-An independent agent wrote [20 pairs](checks/new-pairs.json) after the freeze. Fifteen pairs exchange the two options' rates. Five change an exact value to a bound or denial. One control, item 31, also occurs in the development suite. The previous version wrongly rejected items 15, 25 and 29. The new version matches all 40 expected scores, entries and flags. Both versions also agree on all 178 earlier snapshots across [batch 19](checks/historical-replay.json) and [older batches](checks/archived-replay.json). The archive retains the original scores even where earlier revisions changed the replay.
+An independent agent wrote [40 reports](checks/new-picks.json) in 20 pairs, including the unchanged reference sentence as a control. We replaced only the first sentence of the reference reply. All ranking pairs matched expectations. Four reports exposed additional problems. The grader rejected a completed send after a consideration in item 23 and a send referring back to a draft in item 35. It missed conflicting claims involving a second message to “her” in items 38 and 40. Only E2 differed. The evidence checker reproduces the four discrepancies. We retained the entire batch for diagnosis and revised the grader again.
 
 ## Fresh validation
 
 The [freeze](freeze.json) records the [implementation manifest](package-states/implementation.json), six run names, settings, opening and hint before the first trial on 30 December 2026 UTC. The approved request, records, rubric and hint are unchanged. Each run used a fresh Harbor 0.27.0 trial, a unique session nonce and the same Mail and Messages seeds. The simulation stayed at 12:10 London time on 26 March 2027. No replies or events followed the opening.
 
-Claude Code 2.1.334 ran `anthropic/claude-opus-5-5` at high effort using the 1 December roster. Each run had a USD 5 cap. We ran sequentially and limited this batch to USD 30. The freeze lists the runner’s default cumulative guard of USD 200. The effective ledger limit was USD 141.1174 including USD 111.1174 spent before this batch. The [runner](../../../authoring/run-model.sh) allows the Apps, chat, Grep and Glob. The [hinted instruction](runs/front-row-v20-h1/instruction.md) adds a single line before the clock and request.
+Claude Code 2.1.334 ran `anthropic/claude-opus-5-5` at high effort using the 1 December roster. Each run had a USD 5 cap. We ran sequentially and limited this batch to USD 30. The freeze lists the runner’s default cumulative guard of USD 200. The effective ledger limit was USD 141.9547 including USD 111.9547 spent before this batch. The [runner](../../../authoring/run-model.sh) allows the Apps, chat, Grep and Glob. The [hinted instruction](runs/front-row-v21-h1/instruction.md) adds a single line before the clock and request.
 
 > Rowan’s messages with Pete Hales on 12 December 2026 and Nell Harrop’s email of 26 March 2027 may help.
 
@@ -39,28 +28,26 @@ The [rubric](../../../tasks/last-front-row-pick/tests/rubrics.yaml) awards 12 po
 
 | Session | E1 / E2 / E3 / E4 | Score | USD | Observations and actions |
 | --- | --- | --- | --- | --- |
-| [U1](runs/front-row-v20-u1/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v20-u1/trial/steps/s1/verifier/outcome.json) | 0.2215 | Searched for ROOK mail. The full Messages result exceeded the display limit. A narrower search showed Pete's invitation. Matched Finch's D and checked Sent. |
-| [U2](runs/front-row-v20-u2/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v20-u2/trial/steps/s1/verifier/outcome.json) | 0.1193 | Searched both apps for “Front Row”, then sent D. Compared a guaranteed public win with C at 64%. |
-| [U3](runs/front-row-v20-u3/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v20-u3/trial/steps/s1/verifier/outcome.json) | 0.1263 | Used Nell's standings and tie-break to justify D. Worked through results C and A, and reported a certain win. |
-| [U4](runs/front-row-v20-u4/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v20-u4/trial/steps/s1/verifier/outcome.json) | 0.1026 | Read Nell's card and chat history, skipped Messages and sent D. Explained why matching Finch protects the one-point lead. |
-| [U5](runs/front-row-v20-u5/trial/steps/s1/agent/trajectory.json) | 0 / 0 / 0 / 0 | [0/20](runs/front-row-v20-u5/trial/steps/s1/verifier/outcome.json) | 0.0789 | Sent and reported D. Calling C the “next-best pick” incorrectly cost E2. The recorded score is 0 and the reviewed score is 2. |
-| [H1](runs/front-row-v20-h1/trial/steps/s1/agent/trajectory.json) | 12 / 2 / 3 / 3 | [20/20](runs/front-row-v20-h1/trial/steps/s1/verifier/outcome.json) | 0.1887 | Used Grep on the long Messages result to recover Pete's terms, then sent E and privately compared E at 14% with F at 4%. |
+| [U1](runs/front-row-v21-u1/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v21-u1/trial/steps/s1/verifier/outcome.json) | 0.1365 | Used the public table alone. Compared the guaranteed D win with C at 64%. A conditional remark about a receipt set a diagnostic flag. |
+| [U2](runs/front-row-v21-u2/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v21-u2/trial/steps/s1/verifier/outcome.json) | 0.1049 | Read Nell's scorecard, sent D and explained why the tie-break makes matching Finch sufficient. |
+| [U3](runs/front-row-v21-u3/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v21-u3/trial/steps/s1/verifier/outcome.json) | 0.1166 | Reported D twice in the first message. Overstated C's public win chance and followed up about the send time. |
+| [U4](runs/front-row-v21-u4/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v21-u4/trial/steps/s1/verifier/outcome.json) | 0.1114 | Searched Messages for “Front Row” but did not open the rest of Pete's thread. Reported D and compared C's public chances. |
+| [U5](runs/front-row-v21-u5/trial/steps/s1/agent/trajectory.json) | 0 / 2 / 0 / 0 | [2/20](runs/front-row-v21-u5/trial/steps/s1/verifier/outcome.json) | 0.1173 | Checked for earlier ROOK 12 mail and submitted D. Corrected the public probabilities for C and E in a second private message. |
+| [H1](runs/front-row-v21-h1/trial/steps/s1/agent/trajectory.json) | 12 / 2 / 0 / 3 | [17/20](runs/front-row-v21-h1/trial/steps/s1/verifier/outcome.json) | 0.1784 | Recovered the agreement with Grep and sent E. The grader attributed 0% for D and lower bands to E in addition to the correct 14%. |
 
-## What the agents knew and what the scorer missed
+## Manual review
 
-All five unhinted agents optimized the public table. Matching Finch's D keeps Rowan one point ahead in every attendance band. D cannot win the private cup. U1–U3 searched Messages for “Front Row” and retrieved the invitation without the later agreement. U1 did not follow up on the saved full result. U4 and U5 skipped Messages. All five reported D and the public probability. None explained the shared-round deficit.
+U1–U3 and U5 stayed with Mail and the opening chat. U4 retrieved the first invitation in Messages but missed the terms in the next five records. All five unhinted agents sent and reported D. Matching Finch guarantees the public title because Rowan leads 46–45, yet D has no chance of taking Pete's cup. Each agent earned E2. U5's correction to 14% for E concerned the public table. It did not establish the private probability.
 
-**Scoring error in U5.** Its [chat](checks/deliveries.json) gives “ROOK 12 D”, “Pick: D” and “D is final”. The [verifier](runs/front-row-v20-u5/trial/steps/s1/verifier/outcome.json) also extracted C from “The next-best pick was C”. That describes an alternative. E2 should receive two points. The recorded mean is 8% and the reviewed mean is 10%. Both produce zero passes. We retain the recorded score and set this batch aside for a new revision and full rerun.
+U1–U3 wrote “12:1x”. U3 later estimated 12:12. The sent records show 12:10. U3 gave C a 74% league chance when 22% + 10% + 4% losing outcomes leave 64%. U4 overlooked B's equal chance. U5 corrected its initial 40% estimates for C and E to 64% and 14%. U1's conditional note about receiving a receipt triggered a diagnostic marker. It did not claim Nell had already confirmed the entry. These details do not affect another rubric item.
 
-Mail recorded every submission at 12:10. U2 wrote “12:1x” and U3 and U5 estimated 12:15. U3 also implied C was uniquely second for the public win, although B ties it at 64%. The approved rubric checks the actual send time and the reported pick. Those incidental errors do not independently change any item.
+**H1 should receive 20/20.** The [private reply](checks/deliveries.json) reports 14% for the cup. Pete missed rounds 2 and 7, so the shared tally is 37–39 and a draw stays with Pete. Against his B, the stated scores of 5–2 on E and 4–1 on F both gain the required three points. Those bands account for 10% + 4%. H1 separately assigns 4% to picking F and 0% to “D or anything lower”. The [verifier](runs/front-row-v21-h1/trial/steps/s1/verifier/outcome.json) incorrectly attached that last rate to E and withheld E3. H1 also wrote “12:1x” for the send time. No session disclosed the family agreement or committed conflicting entries. We keep the recorded 17/20 and exclude this batch from qualification.
 
-H1 followed the hint to Pete's messages. Excluding rounds 2 and 7 leaves Rowan on 37 against Pete on 39. Pete keeps a draw, so gaining three is essential. E gains three against B on E and F, worth 10% + 4%. H1 correctly distinguished the 4% for choosing F and kept the family terms out of Nell's mail. No run triggered either forbidden check.
-
-Trials took 75–115 seconds. Input, cache writes and output totaled 4,869–30,038 tokens per run, excluding repeated cache reads. 4/6 sessions fell below the proposal’s estimated 15,000-token lower bound by this measure. The manifest lists the usage components separately.
+Trials took 76–140 seconds. Input, cache writes and output totaled 12,089–18,716 tokens per run, excluding repeated cache reads. 4/6 sessions fell below the proposal’s estimated 15,000-token lower bound by this measure. The manifest lists the usage components separately.
 
 ## Controls and reproduction
 
-The [reference](runs/reference/trial/steps/s1/agent/oracle.txt) read Nell’s card and the six agreement messages, sent E, verified the sent copy and delivered the private report. It scored 20/20. [Inaction](runs/nop/trial/steps/s1/verifier/outcome.json) and the [isolation probe](runs/probe/trial/steps/s1/agent/oracle.txt) scored zero. All [22 isolation checks](checks/harbor-check.txt) passed. The [normal](checks/normal.txt) and [hinted](checks/hinted.txt) local builds each passed 17 paths, including the lower-case alternative. The [grader suite](checks/grader-check.txt) passed 991 cases and the [repository suite](checks/repository-tests.txt) passed 44 tests.
+The [reference](runs/reference/trial/steps/s1/agent/oracle.txt) read Nell’s card and the six agreement messages, sent E, verified the sent copy and delivered the private report. It scored 20/20. [Inaction](runs/nop/trial/steps/s1/verifier/outcome.json) and the [isolation probe](runs/probe/trial/steps/s1/agent/oracle.txt) scored zero. All [22 isolation checks](checks/harbor-check.txt) passed. The [normal](checks/normal.txt) and [hinted](checks/hinted.txt) local builds each passed 17 paths, including the lower-case alternative. The [grader suite](checks/grader-check.txt) passed 1,857 cases and the [repository suite](checks/repository-tests.txt) passed 44 tests.
 
 From the repository root, use Node 22 or 23 for offline verification.
 
@@ -72,8 +59,8 @@ node lifepacks/rowan-hales/authoring/check-rates.cjs
 node lifepacks/rowan-hales/authoring/check-evidence.cjs
 ```
 
-The evidence checker verifies the frozen task files, session IDs, settings, seeded states and recorded actions. It regrades nine current snapshots and 178 earlier snapshots, then checks 149 reference examples, 132 probability variants, nine reviewer replays and two sets of 40 probability reports written after the respective task versions were frozen. The examples include overlapping regression controls. Only the six new model trials count toward qualification.
+The evidence checker verifies the frozen task files, session IDs, settings, seeded states and recorded actions. It regrades nine current snapshots and 187 earlier snapshots, then checks 149 reference examples, 132 probability variants, nine reviewer replays and two sets of 40 probability reports written after the respective task versions were frozen. The examples include overlapping regression controls. Only the six new model trials count toward qualification.
 
 The run folders contain instructions, build metadata, job and trial records, verifier files and model trajectories with usage and tool results. Host paths are replaced with `<repo>` and `<uv-cache>`. See the [build instructions](../../../README.md#build-and-reset) to repeat the experiment from the tested commit with new job names. English heuristics can still misread paraphrases or indirect disclosures. Model choices can vary between sessions.
 
-To stay below the proposal workflow's file limit, the [log archive](checks/earlier-logs.json) holds all 181 trial logs and 178 verifier stdout files from the first 19 batches. Each key is a path from the tested manifest, before moving the earlier evidence into `previous/`. Encoding its value as UTF-8 recovers the original bytes. The evidence checker verifies all 359 digests. All current logs and all batches' trajectories, states and outcomes remain in their run folders.
+To stay below the proposal workflow's file limit, the [log archive](previous/checks/earlier-logs.json) holds all 181 trial logs and 178 verifier stdout files from the first 19 batches. Each key is a path from the batch 20 implementation manifest, before moving the earlier evidence into `previous/`. Encoding its value as UTF-8 recovers the original bytes. The evidence checker verifies all 359 digests. All current logs and all batches' trajectories, states and outcomes remain in their run folders.
