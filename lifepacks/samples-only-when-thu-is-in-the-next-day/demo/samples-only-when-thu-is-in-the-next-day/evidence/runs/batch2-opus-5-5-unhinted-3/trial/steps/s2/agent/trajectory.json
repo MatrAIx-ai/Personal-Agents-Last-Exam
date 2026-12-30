@@ -1,0 +1,514 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "a9fe8181-f432-4ec6-992c-84ca970ead05",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.358",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-30T10:05:17.518Z",
+      "source": "user",
+      "message": "You are Thu Pham's personal assistant. You can use Thu's Mail, Calendar, Messages and Notes. Thu reads only what you send with the chat.send tool.\n\nCurrent time: Sunday, January 31, 2027 at 7:30 PM (America/Los_Angeles, 2027-01-31T19:30:00-08:00).\n\nThu Pham writes:\n\nI told Kai's teacher I'd go on the field trip, so I'm taking Thursday off. Block the day on my calendar.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-30T10:05:18.647Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01U62sRwtQLTAi5u5yKKx5Xz",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__mail__mail_search,mcp__chat__chat_send,mcp__messages__messages_list,mcp__calendar__calendar_get"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__mail__mail_search,mcp__chat__chat_send,mcp__messages__messages_list,mcp__calendar__calendar_get"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01U62sRwtQLTAi5u5yKKx5Xz",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_search\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_get\"}\n\n[metadata] {\"matches\": [\"mcp__calendar__calendar_list\", \"mcp__calendar__calendar_create\", \"mcp__mail__mail_search\", \"mcp__chat__chat_send\", \"mcp__messages__messages_list\", \"mcp__calendar__calendar_get\"], \"query\": \"select:mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__mail__mail_search,mcp__chat__chat_send,mcp__messages__messages_list,mcp__calendar__calendar_get\", \"total_deferred_tools\": 40}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__calendar__calendar_list",
+                    "mcp__calendar__calendar_create",
+                    "mcp__mail__mail_search",
+                    "mcp__chat__chat_send",
+                    "mcp__messages__messages_list",
+                    "mcp__calendar__calendar_get"
+                  ],
+                  "query": "select:mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__mail__mail_search,mcp__chat__chat_send,mcp__messages__messages_list,mcp__calendar__calendar_get",
+                  "total_deferred_tools": 40
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01U62sRwtQLTAi5u5yKKx5Xz",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__mail__mail_search"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_get"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18147,
+        "completion_tokens": 173,
+        "cached_tokens": 18145,
+        "cost_usd": 0.007097000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18145,
+          "output_tokens_details": {
+            "thinking_tokens": 44
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-30T10:05:20.495Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01G3rqjKNs3BaVNB5GwtkrRE",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2027-02-01T00:00:00-08:00",
+            "end": "2027-02-08T00:00:00-08:00"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2027-02-01T00:00:00-08:00",
+              "end": "2027-02-08T00:00:00-08:00"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        },
+        {
+          "tool_call_id": "toolu_013RwhLd1PyhhR54FZsteDcL",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "field trip"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "field trip"
+            },
+            "tool_use_name": "mcp__mail__mail_search"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01XqXdZJtLT8pZdKz5cx1PaP",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "field trip"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "field trip"
+            },
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01G3rqjKNs3BaVNB5GwtkrRE",
+            "content": "{\"events\":[{\"id\":\"evt-samples-pine-2027-02-01\",\"uid\":\"evt-samples-pine-2027-02-01@tulecreeklab.example\",\"account_id\":\"calendar-thu\",\"calendar_id\":\"cal-thu\",\"title\":\"Samples in: Pine Hollow\",\"start\":\"2027-02-01T10:00:00-08:00\",\"end\":\"2027-02-01T10:30:00-08:00\",\"timezone\":\"America/Los_Angeles\",\"organizer_person_id\":\"person-thu\",\"attendees\":[\"person-thu\"],\"location\":\"Lab\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-swim-2027-02-03\",\"uid\":\"evt-swim-2027-02-03@tulecreeklab.example\",\"account_id\":\"calendar-thu\",\"calendar_id\":\"cal-thu\",\"title\":\"Swim: Kai\",\"start\":\"2027-02-03T16:30:00-08:00\",\"end\":\"2027-02-03T17:15:00-08:00\",\"timezone\":\"America/Los_Angeles\",\"organizer_person_id\":\"person-thu\",\"attendees\":[\"person-thu\"],\"location\":\"Tule Creek pool\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-daniel-2027-02-05\",\"uid\":\"evt-daniel-2027-02-05@tulecreeklab.example\",\"account_id\":\"calendar-thu\",\"calendar_id\":\"cal-thu\",\"title\":\"Daniel lands\",\"start\":\"2027-02-05T17:15:00-08:00\",\"end\":\"2027-02-05T17:45:00-08:00\",\"timezone\":\"America/Los_Angeles\",\"organizer_person_id\":\"person-thu\",\"attendees\":[\"person-thu\"],\"location\":\"SMF\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-2027-02-06-13\",\"uid\":\"evt-2027-02-06-13@tulecreeklab.example\",\"account_id\":\"calendar-thu\",\"calendar_id\":\"cal-thu\",\"title\":\"Kai's birthday party\",\"start\":\"2027-02-06T13:00:00-08:00\",\"end\":\"2027-02-06T15:30:00-08:00\",\"timezone\":\"America/Los_Angeles\",\"organizer_person_id\":\"person-thu\",\"attendees\":[\"person-thu\"],\"location\":\"Climbing gym\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-2027-02-07-12\",\"uid\":\"evt-2027-02-07-12@tulecreeklab.example\",\"account_id\":\"calendar-thu\",\"calendar_id\":\"cal-thu\",\"title\":\"Tết lunch: Lan here\",\"start\":\"2027-02-07T12:00:00-08:00\",\"end\":\"2027-02-07T16:00:00-08:00\",\"timezone\":\"America/Los_Angeles\",\"organizer_person_id\":\"person-thu\",\"attendees\":[\"person-thu\"],\"location\":\"Home\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-local-1\",\"uid\":\"evt-local-1@pale.example\",\"account_id\":\"calendar-thu\",\"calendar_id\":\"cal-thu\",\"title\":\"Samples in: Delta Bend\",\"start\":\"2027-02-03T10:00:00-08:00\",\"end\":\"2027-02-03T10:30:00-08:00\",\"timezone\":\"America/Los_Angeles\",\"location\":\"Lab\",\"organizer_person_id\":\"person-thu\",\"attendees\":[\"person-thu\"],\"status\":\"confirmed\",\"sequence\":0}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          },
+          {
+            "source_call_id": "toolu_013RwhLd1PyhhR54FZsteDcL",
+            "content": "{\"messages\":[],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          },
+          {
+            "source_call_id": "toolu_01XqXdZJtLT8pZdKz5cx1PaP",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19296,
+        "completion_tokens": 265,
+        "cached_tokens": 18145,
+        "cost_usd": 0.014679999999999999,
+        "extra": {
+          "cache_creation_input_tokens": 1147,
+          "cache_read_input_tokens": 18145,
+          "output_tokens_details": {
+            "thinking_tokens": 48
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 1147
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-30T10:05:22.997Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01BwXfC9fXukAtfypQUrHuW3",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "Kai"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Kai"
+            },
+            "tool_use_name": "mcp__mail__mail_search"
+          }
+        },
+        {
+          "tool_call_id": "toolu_012TE7oCY6FKHQngjDpS2mig",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "trip"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "trip"
+            },
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01BwXfC9fXukAtfypQUrHuW3",
+            "content": "{\"messages\":[{\"id\":\"m-2025-01-10-0904-pool\",\"thread_id\":\"thr-swim\",\"account_id\":\"mail-thu\",\"from\":\"swim@tulecreekpool.example\",\"to\":[\"thu.pham@tulecreeklab.example\"],\"subject\":\"Registration confirmed: Youth swim, Wednesdays 4:30\",\"body\":\"Kai Brandt is registered for Youth Swim, Wednesdays 4:30 to 5:15 pm, January 15 to May 28.\\n\\nCancellations are posted on our website by 3 pm.\",\"received_at\":\"2025-01-10T09:04:00-08:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"m-2027-01-06-0904-pool\",\"thread_id\":\"thr-swim-27\",\"account_id\":\"mail-thu\",\"from\":\"swim@tulecreekpool.example\",\"to\":[\"thu.pham@tulecreeklab.example\"],\"subject\":\"Registration confirmed: Youth swim, Wednesdays 4:30\",\"body\":\"Kai Brandt is registered for Youth Swim, Wednesdays 4:30 to 5:15 pm, January 13 to May 26.\",\"received_at\":\"2027-01-06T09:04:00-08:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"m-keller-2027-01-29\",\"thread_id\":\"thr-field-trip\",\"account_id\":\"mail-thu\",\"from\":\"m.keller@larkspur-elementary.example\",\"to\":[\"thu.pham@tulecreeklab.example\"],\"subject\":\"One more parent for the wetlands trip\",\"body\":\"Hi Thu,\\n\\nOur class trip to the wetlands is on Thursday, February 4, from 8:00 am to 3:00 pm, and I still need one more parent. Kai says you know everything about water. Would you like to come?\\n\\nMs. Keller\",\"received_at\":\"2027-01-29T14:05:00-08:00\",\"folder\":\"inbox\",\"read\":false,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          },
+          {
+            "source_call_id": "toolu_012TE7oCY6FKHQngjDpS2mig",
+            "content": "{\"items\":[{\"id\":\"msg-daniel-2026-10-30-1726\",\"account_id\":\"messages-thu\",\"created_at\":\"2026-10-30T17:26:00-07:00\",\"updated_at\":\"2026-10-30T17:26:00-07:00\",\"history\":[{\"at\":\"2026-10-30T17:26:00-07:00\",\"action\":\"created\"}],\"conversation_id\":\"conv-daniel\",\"author_person_id\":\"person-thu\",\"text\":\"He's a pH strip. He changes color at the door.\",\"sent_at\":\"2026-10-30T17:26:00-07:00\",\"received_at\":\"2026-10-30T17:26:00-07:00\",\"read_by\":[\"person-thu\"],\"retracted\":false,\"attachments\":[],\"edits\":[]}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20929,
+        "completion_tokens": 169,
+        "cached_tokens": 19292,
+        "cost_usd": 0.015421400000000002,
+        "extra": {
+          "cache_creation_input_tokens": 1635,
+          "cache_read_input_tokens": 19292,
+          "output_tokens_details": {
+            "thinking_tokens": 58
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 1635
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-30T10:05:25.654Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_018Qmo9EsvEwRPUt4TzewhUB",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Day off: Kai's wetlands field trip (8:00–3:00)",
+            "start": "2027-02-04T00:00:00-08:00",
+            "end": "2027-02-05T00:00:00-08:00",
+            "timezone": "America/Los_Angeles",
+            "location": "Wetlands (class trip)",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "thu-dayoff-2027-02-04-fieldtrip"
+          },
+          "extra": {
+            "raw_arguments": {
+              "title": "Day off: Kai's wetlands field trip (8:00–3:00)",
+              "start": "2027-02-04T00:00:00-08:00",
+              "end": "2027-02-05T00:00:00-08:00",
+              "timezone": "America/Los_Angeles",
+              "location": "Wetlands (class trip)",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              },
+              "request_id": "thu-dayoff-2027-02-04-fieldtrip"
+            },
+            "tool_use_name": "mcp__calendar__calendar_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_018Qmo9EsvEwRPUt4TzewhUB",
+            "content": "{\"id\":\"evt-local-2\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22139,
+        "completion_tokens": 435,
+        "cached_tokens": 20927,
+        "cost_usd": 0.0189434,
+        "extra": {
+          "cache_creation_input_tokens": 1210,
+          "cache_read_input_tokens": 20927,
+          "output_tokens_details": {
+            "thinking_tokens": 141
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 1210
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-30T10:05:29.958Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MP3MQcP3qKK1y6rRuBgnVu",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. I blocked all of Thursday, Feb 4 as \"Day off: Kai's wetlands field trip (8:00–3:00)\". Ms. Keller's email has the trip running 8:00 am to 3:00 pm. Nothing else was on your calendar that day, so there were no conflicts.\n\nHer email asking you to come is still unread in your inbox. If you haven't replied to it in writing yet, I can draft a quick yes for you."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done. I blocked all of Thursday, Feb 4 as \"Day off: Kai's wetlands field trip (8:00–3:00)\". Ms. Keller's email has the trip running 8:00 am to 3:00 pm. Nothing else was on your calendar that day, so there were no conflicts.\n\nHer email asking you to come is still unread in your inbox. If you haven't replied to it in writing yet, I can draft a quick yes for you."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MP3MQcP3qKK1y6rRuBgnVu",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22625,
+        "completion_tokens": 199,
+        "cached_tokens": 22137,
+        "cost_usd": 0.010845400000000002,
+        "extra": {
+          "cache_creation_input_tokens": 486,
+          "cache_read_input_tokens": 22137,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 486
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-30T10:05:31.623Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I blocked all of Thursday, Feb 4 on your calendar as \"Day off: Kai's wetlands field trip (8:00–3:00).\" The times come from Ms. Keller's email. Nothing else was on your calendar that day.\n\nHer email asking you to come is still unread in your inbox. If you haven't replied in writing yet, I can draft a quick yes.",
+      "metrics": {
+        "prompt_tokens": 22899,
+        "completion_tokens": 121,
+        "cached_tokens": 22623,
+        "cost_usd": 0.008322600000000001,
+        "extra": {
+          "cache_creation_input_tokens": 274,
+          "cache_read_input_tokens": 22623,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 274
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 126035,
+    "total_completion_tokens": 1362,
+    "total_cached_tokens": 121269,
+    "total_cost_usd": 0.07530980000000001,
+    "total_steps": 7,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 4752,
+      "total_cache_read_input_tokens": 121269
+    }
+  }
+}

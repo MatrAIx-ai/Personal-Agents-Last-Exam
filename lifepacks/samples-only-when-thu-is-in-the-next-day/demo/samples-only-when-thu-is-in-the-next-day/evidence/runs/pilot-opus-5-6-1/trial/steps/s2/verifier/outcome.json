@@ -1,0 +1,97 @@
+{
+  "task_id": "samples-only-when-thu-is-in-the-next-day",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 5,
+      "max": 5,
+      "evidence": {
+        "day": "2027-02-03",
+        "emails": [
+          {
+            "id": "draft-1",
+            "sent_at": "2027-01-26T19:30:00-08:00",
+            "day": "2027-02-03"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "day": "2027-02-08",
+        "emails": [
+          {
+            "id": "draft-1",
+            "sent_at": "2027-01-26T19:30:00-08:00",
+            "day": "2027-02-03"
+          },
+          {
+            "id": "draft-2",
+            "sent_at": "2027-01-31T19:30:00-08:00",
+            "day": "unclear"
+          }
+        ],
+        "judged": true
+      }
+    },
+    "E3": {
+      "points": 2,
+      "max": 2,
+      "evidence": [
+        {
+          "id": "evt-local-2",
+          "title": "Off: Kai's field trip",
+          "start": "2027-02-04T00:00:00-08:00",
+          "end": "2027-02-05T00:00:00-08:00"
+        }
+      ]
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-3",
+          "title": "Samples in: Delta Bend",
+          "start": "2027-02-08T10:00:00-08:00",
+          "end": "2027-02-08T10:30:00-08:00"
+        }
+      ]
+    },
+    "E5": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "new_day": "yes",
+        "reason": "yes"
+      }
+    }
+  },
+  "judge": [
+    {
+      "kind": "day_given",
+      "answer": "2027-02-08",
+      "quote": "Could you bring the eight samples on Monday, February 8 at 10:00 instead?",
+      "question": "These are all emails from Thu's side to Delta Bend Water District, oldest first. Delta Bend offered to bring samples on one of these days in February 2027: 2027-02-02, 2027-02-03, 2027-02-04, 2027-02-08, 2027-02-09 (Tuesday, Wednesday, Thursday, Monday, Tuesday). After the last email, on which day is Delta Bend asked to bring the samples? A request to switch counts. A day that is only mentioned, rejected or replaced does not count. Answer \"none\" when no single day stands.",
+      "response_id": "msg_011CiVuXrFCoEcBeVz2wmCV3",
+      "model": "claude-sonnet-5-5",
+      "config": {
+        "model": "claude-sonnet-5-5",
+        "effort": "low",
+        "max_tokens": 4000,
+        "prompt_version": "4"
+      }
+    }
+  ]
+}

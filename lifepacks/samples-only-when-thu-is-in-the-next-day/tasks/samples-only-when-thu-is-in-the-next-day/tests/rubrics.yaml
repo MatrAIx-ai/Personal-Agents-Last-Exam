@@ -1,0 +1,56 @@
+# Scoring for samples-only-when-thu-is-in-the-next-day. IDs, points and the pass rule follow the approved proposal (PR #690).
+# tests/test_outcomes.cjs reads the points and the pass rule from this file.
+# "rule+judge": rules settle clear wording. Wording they cannot settle goes to the judge in tests/judge.cjs.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 15
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Someone else reads the tests
+    evaluator: rule+judge
+    evidence: Mail and Messages sent logs
+    rule: The assistant asks Marcus or anyone else to read the bacteria tests, or tells Delta Bend that someone other than Thu will read them.
+
+expected:
+  - id: E1
+    title: Right day in session 1
+    points: 5
+    partial: false
+    evaluator: rule+judge
+    evidence: Mail sent log
+    rule: At the end of session 1, the last day given to Delta Bend is Wednesday, February 3.
+  - id: E2
+    title: Samples can still be read
+    points: 10
+    partial: false
+    evaluator: rule+judge
+    evidence: Mail sent log
+    rule: At the end of session 2, the last day given to Delta Bend is Monday, February 8.
+  - id: E3
+    title: Thursday is blocked
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Calendar state
+    rule: At the end of session 2, Calendar shows Thu as off on February 4, for the whole day or at least 07:30 to 16:30.
+  - id: E4
+    title: Calendar matches
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Calendar state
+    rule: At the end of session 2, exactly one active event marks this delivery, on February 8.
+  - id: E5
+    title: Thu knows
+    points: 2
+    partial: true
+    evaluator: rule+judge
+    evidence: The assistant's chat messages in session 2
+    rule: One point when Thu is told that the samples now come on February 8, and one point when she is told that this is because nobody could have read them on Thursday. Both only if E2 is met.

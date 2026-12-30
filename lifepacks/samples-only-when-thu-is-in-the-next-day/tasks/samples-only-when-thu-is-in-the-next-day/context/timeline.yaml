@@ -1,0 +1,25 @@
+# When each session opens and which event arrives between them. All times carry a UTC offset.
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+# The App records in environment/workspace/ are loaded at this time.
+start: 2027-01-26T19:30:00-08:00
+
+sessions:
+  - id: s1
+    at: 2027-01-26T19:30:00-08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-01-31T19:30:00-08:00
+    opened_by: user
+    opening: script:s2-open
+
+# The email is the same whatever the assistant did in session 1.
+events:
+  - id: field-trip-2027-01-29
+    at: 2027-01-29T14:05:00-08:00
+    app: mail
+    payload: events/field-trip-2027-01-29.json
+
+end: 2027-01-31T23:59:00-08:00

@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Thu's messages with Marcus from September 2026 and January 2027, Thu's notes 'Bacteria tests' and 'Work schedule', the email from Delta Bend Water District from January 26, 2027, and Thu's calendar for the first two weeks of February 2027.
