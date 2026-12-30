@@ -1,0 +1,502 @@
+{
+  "schema": "kitewatch.browser-acceptance.v1",
+  "app_id": "kitewatch",
+  "code_sha256": "34a6aa1e35208769e4fb02a015e9b7e3ee3c520a100c142220ad711fdd4c66af",
+  "code_commit": "c9df9d3797f9e98bd7f77706c72e645a8a938a30",
+  "code_tree_clean": true,
+  "runtime_version": "1.6.0",
+  "host": "runtime/web/server.cjs (unmodified)",
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "example_clock": "2026-11-25T09:00:00-08:00",
+  "accounts": {
+    "ines": "kitewatch-ines",
+    "joss": "kitewatch-joss"
+  },
+  "started_at": "2026-12-30T20:02:08.364Z",
+  "runs": {
+    "browser-kitewatch-child-checks": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "kitewatch-web-9FOoAo"
+    }
+  },
+  "checks": [
+    "R3 both boxes are on the first screen and before the history, in place and by keyboard, at every width",
+    "R3 a change elsewhere moves nothing under the reader ()",
+    "R3 a press just after it reaches the channel under the pointer",
+    "R3 the check and the search as the child are both dimmed while their old answers show ([{\"old\":true,\"dim\":true},{\"old\":true,\"dim\":true}])",
+    "R3 no box stays dimmed once it is read",
+    "R3 a tick box that has just moved is not pressed ([{\"width\":390,\"moved\":585,\"held\":true,\"said\":true,\"works\":true},{\"width\":768,\"moved\":483,\"held\":true,\"said\":true,\"works\":true}])",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Each provoked failure is recorded with the message shown and the recovery (1)",
+    "Every aborted request other than a picture falls inside a window opened by a navigation of its page (0 of 0)",
+    "Every picture on screen at a step's end has loaded (27 pictures over 4 steps; 0 picture loads cancelled by the browser, counted apart)",
+    "No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock, lock-403, tool-discovery or timeout answers the page recovered from by asking again"
+  ],
+  "sequences": [
+    {
+      "id": "r3",
+      "title": "“Can Tali watch it?” and “Search as Tali” above Tali’s history on a narrow window",
+      "reference": {
+        "product": "YouTube",
+        "page": "Settings for a supervised account: content setting, blocked channels and the child's history"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Supervision at 390, 768, 900, 1024 and 1360 px; at 768 px check “moon”.",
+          "expected": "Both boxes are on the first screen, above the history, and come before it with the keyboard.",
+          "observed": "390 px: boxes at 149 and 333, history at 1138; 768 px: boxes at 164 and 348, history at 1132; 900 px: boxes at 164 and 164, history at 936; 1024 px: boxes at 164 and 164, history at 936; 1360 px: boxes at 164 and 348, history at 753",
+          "screenshot": "r3-01.jpg",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 2,
+          "action": "At 390, 768, 1100 and 1360 px, with answers in both boxes and 14 approved channels: put the pointer on a row, then on Unblock; the agent changes a playlist while both reads take 1.5 s each, then while they fail; press Unblock 30 ms after the last answer.",
+          "expected": "The row and the button stay where they are, and the press unblocks the channel under the pointer.",
+          "observed": "390 px, slow reads, a row: 0; 390 px, slow reads, Unblock: 0; 390 px, failing reads, a row: 0; 390 px, failing reads, Unblock: 0; 768 px, slow reads, a row: 0; 768 px, slow reads, Unblock: 0; 768 px, failing reads, a row: 0; 768 px, failing reads, Unblock: 0; 1100 px, slow reads, a row: 0; 1100 px, slow reads, Unblock: 0; 1100 px, failing reads, a row: 0; 1100 px, failing reads, Unblock: 0; 1360 px, slow reads, a row: 0; 1360 px, slow reads, Unblock: 0; 1360 px, failing reads, a row: 0; 1360 px, failing reads, Unblock: 0",
+          "screenshot": "r3-02.jpg",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 3,
+          "action": "At 390 px the agent turns “Approved channels only” on; both boxes are being read again.",
+          "expected": "Both keep their old answers, dimmed.",
+          "observed": "Both dimmed.",
+          "screenshot": "r3-03.jpg",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 4,
+          "action": "At 390 and 768 px, with one approved channel and “space” searched as Tali: the agent approves 13 more, the answer grows, and “Approved channels only” is pressed at its new place at once, then again a second later.",
+          "expected": "The first press does nothing and the page says so; the second one turns it off.",
+          "observed": "390 px: moved 585 px; 768 px: moved 483 px",
+          "screenshot": "r3-04.jpg",
+          "url_route": "#/supervision"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    }
+  ],
+  "requests": [
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "comet",
+        "limit": 5
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "space",
+        "as_supervised_id": "sup-tali",
+        "offset": 0,
+        "limit": 10
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "comet",
+        "limit": 5
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "space",
+        "as_supervised_id": "sup-tali",
+        "offset": 0,
+        "limit": 10
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "comet",
+        "limit": 5
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "space",
+        "as_supervised_id": "sup-tali",
+        "offset": 0,
+        "limit": 10
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "comet",
+        "limit": 5
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "space",
+        "as_supervised_id": "sup-tali",
+        "offset": 0,
+        "limit": 10
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "comet",
+        "limit": 5
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "space",
+        "as_supervised_id": "sup-tali",
+        "offset": 0,
+        "limit": 10
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "comet",
+        "limit": 5
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "space",
+        "as_supervised_id": "sup-tali",
+        "offset": 0,
+        "limit": 10
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "comet",
+        "limit": 5
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "space",
+        "as_supervised_id": "sup-tali",
+        "offset": 0,
+        "limit": 10
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "comet",
+        "limit": 5
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-child-checks",
+      "route": "#/supervision",
+      "status": 500,
+      "path": "/api/call",
+      "tool": "kitewatch.videos.search",
+      "arguments": {
+        "query": "space",
+        "as_supervised_id": "sup-tali",
+        "offset": 0,
+        "limit": 10
+      },
+      "error": "MCP request failed: tools/call",
+      "kind": null,
+      "expected": true
+    }
+  ],
+  "expected_failures": [
+    {
+      "sequence": "r3",
+      "failure": "The check and the search as the child, repeated by the page, failed (HTTP 500, injected)",
+      "shown": "In place of the answers",
+      "recovery": "The next read of the page"
+    }
+  ],
+  "limits": [],
+  "controls": {
+    "routes": 0,
+    "visible": 0,
+    "kinds": 0,
+    "clicked": [],
+    "dead": [],
+    "disabled_without_reason": [],
+    "look_alikes": []
+  },
+  "account_time_zone": "America/Los_Angeles",
+  "visible_scan": {
+    "states": 4,
+    "times_seen": 447,
+    "hits": [],
+    "ages_seen": 0
+  },
+  "pictures_on_screen": {
+    "steps": 4,
+    "pictures": 27,
+    "skipped": 0,
+    "not_loaded": []
+  },
+  "passed": true,
+  "retried_400s": [],
+  "aborted": {
+    "window_ms": 2000,
+    "total": 0,
+    "in_navigation_windows": 0,
+    "by_type": {},
+    "outside": []
+  },
+  "picture_cancelled": {
+    "total": 0,
+    "within_navigation_windows": 0,
+    "later": 0,
+    "navigated_while_loading": 0,
+    "redrawn_while_loading": 0,
+    "neither": 0,
+    "start_unknown": 0,
+    "later_list": []
+  },
+  "finished_at": "2026-12-30T20:05:28.707Z"
+}

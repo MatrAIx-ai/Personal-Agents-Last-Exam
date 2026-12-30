@@ -1,0 +1,127 @@
+{
+  "schema": "kitewatch.browser-acceptance.v1",
+  "app_id": "kitewatch",
+  "code_sha256": "34a6aa1e35208769e4fb02a015e9b7e3ee3c520a100c142220ad711fdd4c66af",
+  "code_commit": "c9df9d3797f9e98bd7f77706c72e645a8a938a30",
+  "code_tree_clean": true,
+  "runtime_version": "1.6.0",
+  "host": "runtime/web/server.cjs (unmodified)",
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "example_clock": "2026-11-25T09:00:00-08:00",
+  "accounts": {
+    "ines": "kitewatch-ines",
+    "joss": "kitewatch-joss"
+  },
+  "started_at": "2026-12-30T19:57:00.770Z",
+  "runs": {
+    "browser-kitewatch-widths-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "kitewatch-web-ffSdEX"
+    },
+    "browser-kitewatch-widths-joss": {
+      "account": "joss",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "kitewatch-web-tctlcL"
+    }
+  },
+  "checks": [
+    "R1 ines: rows are readable at every width",
+    "R1 joss: rows are readable at every width",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Each provoked failure is recorded with the message shown and the recovery (0)",
+    "Every aborted request other than a picture falls inside a window opened by a navigation of its page (0 of 0)",
+    "Every picture on screen at a step's end has loaded (24 pictures over 2 steps; 0 picture loads cancelled by the browser, counted apart)",
+    "No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock, lock-403, tool-discovery or timeout answers the page recovered from by asking again"
+  ],
+  "sequences": [
+    {
+      "id": "r1",
+      "title": "Rows stay readable at every width from 320 to 1440 px",
+      "reference": {
+        "product": "YouTube",
+        "page": "Playlists, Watch Later and a playlist page; the Save to playlist dialog"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Ines: open 8 pages with rows, each at 38 widths from 320 to 1440 px.",
+          "expected": "No title is squeezed to a few letters a line, no button wraps or leaves its row, and no page is wider than the window.",
+          "observed": "8 pages at 38 widths: nothing squeezed, cut or outside its row.",
+          "screenshot": "r1-01.jpg",
+          "url_route": "#/playlist/pl-ines-watch-later"
+        },
+        {
+          "n": 2,
+          "action": "Joss: open 6 pages with rows, each at 38 widths from 320 to 1440 px.",
+          "expected": "No title is squeezed to a few letters a line, no button wraps or leaves its row, and no page is wider than the window.",
+          "observed": "6 pages at 38 widths: nothing squeezed, cut or outside its row.",
+          "screenshot": "r1-02.jpg",
+          "url_route": "#/playlist/pl-joss-watch-later"
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "requests": [],
+  "expected_failures": [],
+  "limits": [],
+  "controls": {
+    "routes": 0,
+    "visible": 0,
+    "kinds": 0,
+    "clicked": [],
+    "dead": [],
+    "disabled_without_reason": [],
+    "look_alikes": []
+  },
+  "account_time_zone": "America/Los_Angeles",
+  "visible_scan": {
+    "states": 2,
+    "times_seen": 0,
+    "hits": [],
+    "ages_seen": 27
+  },
+  "pictures_on_screen": {
+    "steps": 2,
+    "pictures": 24,
+    "skipped": 0,
+    "not_loaded": []
+  },
+  "passed": true,
+  "retried_400s": [],
+  "aborted": {
+    "window_ms": 2000,
+    "total": 0,
+    "in_navigation_windows": 0,
+    "by_type": {},
+    "outside": []
+  },
+  "picture_cancelled": {
+    "total": 0,
+    "within_navigation_windows": 0,
+    "later": 0,
+    "navigated_while_loading": 0,
+    "redrawn_while_loading": 0,
+    "neither": 0,
+    "start_unknown": 0,
+    "later_list": []
+  },
+  "finished_at": "2026-12-30T19:58:00.970Z"
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": "pale.asset-catalog.v1",
+  "catalog_id": "kitewatch-assets",
+  "app_id": "kitewatch",
+  "dataset_ref": "dataset.json",
+  "assets": [],
+  "extensions": [
+    {
+      "namespace": "kitewatch.pictures",
+      "version": "1",
+      "required": false,
+      "data": {
+        "folder": "gui/public/img",
+        "index": "gui/public/img/index.json",
+        "credits": "gui/public/img/credits.json",
+        "collector": "dev/collect-pictures.cjs",
+        "checker": "dev/check-pictures.cjs",
+        "media_type": "image/jpeg",
+        "served": "from the page's public folder (contribution/gui.json pale.web public \"gui/public\") at /img/ on the Web Host",
+        "kinds": [
+          "video thumbnail (v/)",
+          "channel picture (c/)",
+          "person picture (p/)",
+          "chapter frame: the video's picture cropped by a CSS class, no file"
+        ],
+        "provenance": "each video's picture is a frame of that video (its Wikimedia Commons file) or its creator's PeerTube thumbnail, under the video's own licence and author; an organisation's channel picture is the photograph its Wikidata item names (P18), a PeerTube channel's a frame of its own video; commenter pictures are Commons photographs of places and objects; credits.json names the source page, author, licence and collection date of every file, and the page lists them under Picture credits",
+        "licenses": "CC0, public domain, CC BY, CC BY-SA; no NC, ND or GFDL files",
+        "license": "each file under its own licence (credits.json); the App code is MIT",
+        "not_assets": "web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG"
+      }
+    }
+  ]
+}

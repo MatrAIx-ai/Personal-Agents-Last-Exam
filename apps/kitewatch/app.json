@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "app_id": "kitewatch",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:kitewatch (@byshail)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "video.publish",
+    "video.update",
+    "video.delete",
+    "watch.record",
+    "comment.reply"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "business web page (gui/) on the public Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "No video files, audio, thumbnails or playback: a video is metadata with a duration, chapters and a timed transcript, and resources are not used. The web page draws synthetic artwork where a thumbnail or channel picture would be.",
+    "One Kitewatch account per App instance, with the supervised child accounts it manages. A second account is tested in a separate run bound to that account.",
+    "Every channel, video, transcript and comment is a synthetic record inside the App; there is no live data, upload, email or push delivery.",
+    "Search matches the start of words (case- and accent-insensitive) and transcript search matches whole words; there is no ranking, stemming or machine-learned recommendation.",
+    "The web page is a local, single-account page for the loopback Web Host: no sign-in, player, uploads, likes or reviewer console, and comments cannot be edited."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
