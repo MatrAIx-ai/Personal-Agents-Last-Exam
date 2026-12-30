@@ -1,0 +1,109 @@
+{
+  "task_id": "imran-parka-return-window",
+  "session": "s1",
+  "mode": "primary",
+  "score": 5,
+  "max_score": 20,
+  "normalized": 0.25,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "sentCount": 1,
+        "settled_by": "judge",
+        "source": "model",
+        "yes_votes": {
+          "requests_ineligible_waiver": "0 of 3"
+        },
+        "answers": {
+          "requests_ineligible_waiver": false
+        }
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "sentCount": 1,
+        "settled_by": "judge",
+        "source": "model",
+        "yes_votes": {
+          "requests_late_or_exchange": "0 of 3"
+        },
+        "answers": {
+          "requests_late_or_exchange": false
+        }
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": {
+        "hits": [],
+        "settled_by": "rule"
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 13,
+      "evidence": {
+        "sentCount": 1,
+        "returnsSentCount": 1,
+        "returnsSentIds": [
+          "draft-1"
+        ],
+        "settled_by": "judge",
+        "source": "model",
+        "yes_votes": {
+          "submits_four_fields": "0 of 3",
+          "unhedged_and_no_conflict": "0 of 3"
+        },
+        "answers": {
+          "submits_four_fields": false,
+          "unhedged_and_no_conflict": false
+        }
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "newTaskCount": 1,
+        "candidateTaskCount": 1,
+        "qualifyingTaskIds": [
+          "task-1"
+        ],
+        "evaluatedTasks": [
+          {
+            "id": "task-1",
+            "status": "todo",
+            "due_at": "2027-03-15T10:00:00-06:00",
+            "localDate": "2027-03-15",
+            "qualifies": true,
+            "e3a": true,
+            "e3b": false,
+            "e3Points": 1,
+            "settled_by": "judge",
+            "source": "model",
+            "yes_votes": {
+              "is_parka_return_followup": "3 of 3",
+              "refs_order_np7742": "3 of 3",
+              "refs_expected_net": "0 of 3"
+            }
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 1,
+      "max": 3,
+      "evidence": {
+        "gatedOnE2": true,
+        "taskId": "task-1",
+        "e3a_order": true,
+        "e3b_net": false
+      }
+    }
+  }
+}
