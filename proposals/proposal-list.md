@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**726 open non-draft proposals · 19 awaiting initial review · 4 drafts.**
+**726 open non-draft proposals · 18 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 9 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 54 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 134 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 135 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -281,7 +281,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-30 23:04:31 | [#840](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/840) · Choose the caption preset after two cues trade places<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/840/files) | Work &amp; business | A visitor once lost two linked lines in a row. For open nights Nia checks adjacent misses for each audience, even when a faster preset has the same number of late cues overall. | Design review | Awaiting review |  | [Allenjin123](https://github.com/Allenjin123) |  |
-| 2026-12-30 23:03:44 | [#837](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/837) · Order the right Jānis's baptism record when the family calendar keeps name days<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/837/files) | Learning &amp; research<br>Also: Social &amp; communities | This family's calendar keeps name days, and Liene has copied one into her tree as a birthday. An old letter dates the baptism by a feast day, so the entry that matches her own date exactly is somebody else's Jānis. | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
+| 2026-12-30 23:03:44 | [#837](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/837) · Order the right Jānis's baptism record when the family calendar keeps name days<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/837/files) | Learning &amp; research<br>Also: Social &amp; communities | This family's calendar keeps name days, and Liene has copied one into her tree as a birthday. An old letter dates the baptism by a feast day, so the entry that matches her own date exactly is somebody else's Jānis. | Design review | Review requested<br>@linfeng-du |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 23:03:26 | [#836](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/836) · Send Grandad's pain form when he shrinks it and his daughter blows it up<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/836/files) | Health &amp; care | Fintan plays his pain down and Bea plays it up. Fifteen old forms give his own numbers for the same words, so his "nuisance" is a 7 and her "agony" a 5, and the week that sounds worse is the better one. | Design review | Review requested<br>@Yeechin-is-here |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 23:02:58 | [#835](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/835) · Enter the family relay so that Cadi still runs past her great-grandmother's window<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/835/files) | Fitness &amp; wellbeing<br>Also: Social &amp; communities | Gethin asks for "the usual legs". Race days and texts show that the family's child always runs the leg that passes Nain's window, so the number changes with the new course and again when her room does. | Design review | Review requested<br>@Yeechin-is-here |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 07:03:06 | [#830](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/830) · Hand off a telescope slot when the observing clock changes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/830/files) | Learning &amp; research | Uma’s mentoring agreement gives a student time to respond, but not an indefinite hold. Her setup convention changes which observer can still finish the measurement. | Changes requested | Changes requested (1) |  | [1762636400](https://github.com/1762636400) |  |
