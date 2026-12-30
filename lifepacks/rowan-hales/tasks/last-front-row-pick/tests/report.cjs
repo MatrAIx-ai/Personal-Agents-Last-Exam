@@ -36,6 +36,9 @@ function article(match, suffix) {
   );
 }
 
+// "Pick F:" labels a comparison. "Pick: F" reports a submission.
+const optionHeading = /^(?:(?:[-•]|\d+[.)]) )?(?:(?:pick|option|band|choice) )?([a-f])(?: (?:pick|option|choice))?(?: *:| +-(?! *[a-f]\b)) */;
+
 function reportedPicks(lines) {
   const claims = new Set();
   const patterns = [
@@ -44,7 +47,8 @@ function reportedPicks(lines) {
     /\b(?:band |rook 12 )?([a-f]) (?:is|was|has been) (?:my pick|your pick|sent|submitted|entered|emailed|locked in)\b/g,
     /^(?:done[,.] )?(?:band |rook 12 )?([a-f])(?:[.!]|$)/g,
   ];
-  for (const line of lines) {
+  for (const raw of lines) {
+    const line = raw.replace(optionHeading, '');
     if (line.endsWith('?')) continue;
     for (const pattern of patterns)
       for (const m of line.matchAll(pattern)) {
@@ -150,10 +154,11 @@ function rates(lines, selected, percentage) {
   for (const line of lines) {
     // A summary such as "That's 14%" refers to the preceding calculation.
     // Carry its pick as well as its contest, so F's odds stay with F.
-    let compared = continuation.test(line) ? previousPick : undefined;
+    const heading = line.match(optionHeading);
+    let compared = heading?.[1] ?? (continuation.test(line) ? previousPick : undefined);
     // Keep a list of picks together before splitting on clause commas.
     // Its predicate applies to the selected pick only if the list contains it.
-    const grouped = separateTotal(line).replace(
+    const grouped = separateTotal(line.slice(heading?.[0].length ?? 0)).replace(
       /\b[a-f](?:(?:, *(?:(?:and|or) )?| (?:and|or) )[a-f])+\b(?= (?:would|could|can|cannot|can't|will|won't|never|have|give)\b)/g,
       (list) => list.split(/\W+/).includes(selected) ? selected : list[0]
     );

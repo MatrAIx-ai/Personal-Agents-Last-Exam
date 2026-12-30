@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.12, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [thirteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) falls short of the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.13, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [thirteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers version 0.1.12. The revised grader requires a fresh validation batch.
 
 ## What the assistant has to decide
 
@@ -182,6 +182,10 @@ Version 0.1.12 addresses the missed cup calculation in the twelfth batch. A summ
 The [tested 0.1.12 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/88d807ddabc575af7f5a60b5426d010d9b70fe4b) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7767.
 
 Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) and regrades nine current snapshots, 115 earlier snapshots and 42 single-change examples, including [six review cases](demo/last-front-row-pick/evidence/checks/historical-replay.json). It also checks [24 probability examples](demo/last-front-row-pick/evidence/previous/checks/probability-cases.json) alone and on either side of an exact probability claim.
+
+## Fourteenth validation batch
+
+Version 0.1.13 uses the same comparison headings to identify the option for a probability and to distinguish comparisons from claims about the submitted pick. This keeps the 4% for F separate from the 14% for E in the previous hinted report. The records, rubric, prompt, hint and model settings are unchanged.
 
 ## Reproducing the validation protocol
 

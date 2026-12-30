@@ -293,6 +293,19 @@ check('an inclusive bound alone is insufficient', noOdds, {
 check('headline then cup calculation', full, {
   chat: [rateClaim('Chance of winning: 14%. ' + winningBands + " That's 14%.")],
 });
+// A comparison heading names the option, even when its winning band differs.
+for (const label of ['- F pick:', '• Pick F:', 'F:', 'Option F —', 'Band F:']) {
+  const alternative = label + " You only win the cup on F. That's 4%.";
+  for (const claim of [exactRate + '\n' + alternative, alternative + '\n' + exactRate])
+    check('separate alternative ' + label, full, { chat: [rateClaim(claim)] });
+  check('no credit from ' + label, noOdds, { chat: [rateClaim(alternative.replace('4%', '14%'))] });
+  const chosen = label.replace('F', 'E') + " You win the cup on E or F. That's 4%.";
+  check('selected option still conflicts ' + label, noOdds, { chat: [rateClaim(exactRate + '\n' + chosen)] });
+}
+check('two alternative headings', full, {
+  chat: [rateClaim("- E pick: You win the cup on E or F. That's 14%.\n- F pick: You only win on F. That's 4%.")],
+});
+check('explicit pick still conflicts', noPick, { chat: [report + ' Pick: F.'] });
 const marginClaim = (text) => report.replace('at least three.', text + '.');
 for (const breakdown of [
   "Willow's estimate for E is 10%, plus 4% for F",
