@@ -35,15 +35,9 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     const page = await (await fetch(host.url + '/')).text(), controller = await (await fetch(host.url + '/app.js')).text();
     assert.match(page, /<title>Platewright/);
     assert.match(page, /src="\/app.js"/);
-    // The 31 tools added on review (2026-12-30) reach the page in the page stage, which follows the
-    // integration of their business logic. Until then they are listed here, and the check is exact both
-    // ways: every other tool is used by the controller, and a listed tool that the page starts to use must be
-    // taken off the list. Every tool has its key in the controller's TOOLS table; the page uses a tool when
-    // TOOLS.<key> appears in the controller outside that table.
-    const PAGE_PENDING = new Set([
-
-    ].map(n => 'platewright.' + n));
-    assert.equal(PAGE_PENDING.size, 0);
+    // The page uses every one of the 53 tools: each tool has its key in the controller's TOOLS table, and the
+    // page uses a tool when TOOLS.<key> appears in the controller outside that table.
+    assert.equal(tools.length, 53, 'the App has 53 tools');
     const toolTable = /\nconst TOOLS=\{\n([\s\S]*?)\n\};\n/.exec(controller);
     assert.ok(toolTable, 'the TOOLS table');
     const keyOf = new Map([...toolTable[1].matchAll(/([A-Za-z]+):'(platewright\.[a-z.]+)'/g)].map(m => [m[2], m[1]]));
@@ -53,8 +47,7 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
       const key = keyOf.get(t.name);
       assert.ok(key, t.name + ' has a key in TOOLS');
       const used = new RegExp('\\bTOOLS\\.' + key + '\\b').test(outside);
-      if (PAGE_PENDING.has(t.name)) assert.ok(!used, t.name + ' is used by the page: take it off PAGE_PENDING');
-      else assert.ok(used, 'the controller covers ' + t.name);
+      assert.ok(used, 'the page uses ' + t.name);
     }
     for (const view of ['Recipes', 'Meal Planner', 'Shopping Lists', 'Timeline', 'Archived recipes', 'Pantry', 'Household']) assert.ok(controller.includes("'" + view + "'"), view);
     assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|eval\(|new Function|document\.write/.test(controller), 'the controller never turns data into markup or code');
