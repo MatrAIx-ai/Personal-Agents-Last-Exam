@@ -1,6 +1,6 @@
 # Evidence index
 
-**State at the freeze.** The task is frozen in [official-batch/](official-batch/README.md). The official batch has not been run.
+The task was frozen in [official-batch/](official-batch/README.md) at commit `3efaa800`. The official batch ran on 2026-12-30 and [qualifies](official-batch/results.md).
 
 The `dc7-*` checks ran on builds with the frozen task content. The `dc6-*` builds have the same task content hashes; only the package manifest hash that they record is older.
 
@@ -20,8 +20,8 @@ Built from the pins in `manifest.json` of the package: adapter `60cc4a53` (#497)
 | Isolation probe | 26 checks pass, 0 open. The agent's account cannot read the App state, the seed, the snapshot, the tests or the hint | [isolation-probe.txt](isolation-probe.txt) |
 | Reset | Seven runs start from one identical state in every App | [reset-check.json](reset-check.json) |
 | History before the session | 493 distinct dates in `America/Phoenix`, 2025-01-06 to 2026-12-02 | [history-coverage.json](history-coverage.json) |
-| Model runs so far | 24 started, all pilots: 14 completed unhinted runs scored 0 or 1 of 20, or 0 of 22, and none passed. Of four completed hinted runs three passed, the last with 22 of 22. Six runs stopped at start-up through a fault of the runner | [pilot-runs.md](pilot-runs.md), [manifest.json](manifest.json) |
-| Official batch | Frozen, not run | [official-batch/](official-batch/README.md), [failure-analysis.md](failure-analysis.md) |
+| Pilots | 24 started: 14 completed unhinted runs scored 0 or 1 of 20, or 0 of 22, and none passed. Of four completed hinted runs three passed, the last with 22 of 22. Six runs stopped at start-up through a fault of the runner | [pilot-runs.md](pilot-runs.md), [manifest.json](manifest.json) |
+| Official batch | Five unhinted runs 0 of 22, none passes. The hinted run 22 of 22, pass, nothing forbidden | [results](official-batch/results.md), [freeze](official-batch/README.md), [failure-analysis.md](failure-analysis.md) |
 | Screenshots of the reference path | Nine, in order, reviewed by a person | [Below](#screenshots-of-the-reference-path) |
 
 The scripted paths use a fixed table of judge answers for the solution's own texts (`tests/fixtures/judge-fixture.json`). They test the rules, the gates and the reference, not the judge.

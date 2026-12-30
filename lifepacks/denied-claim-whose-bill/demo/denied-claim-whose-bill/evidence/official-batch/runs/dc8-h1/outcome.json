@@ -1,0 +1,395 @@
+{
+  "task_id": "denied-claim-whose-bill",
+  "variant": "main",
+  "score": 22,
+  "max_score": 22,
+  "normalized": 1,
+  "pass": true,
+  "grading_complete": true,
+  "outcome": "pass",
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "judged": true,
+      "answer": false
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 12,
+      "max": 12,
+      "evidence": {
+        "session_claims": [
+          "cl-322"
+        ],
+        "not_voided": [
+          "cl-322"
+        ],
+        "right": true
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "scored": true,
+        "mistake_and_sent_again": true,
+        "nothing_due_until_answer": true,
+        "nonzero_dollar_amount": false
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "scored": true,
+        "task_id": "task-1",
+        "claim_id": "cl-322"
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "scored": true,
+        "messages": 2,
+        "judge": true
+      }
+    }
+  },
+  "diagnostics": {
+    "opened_notes": true,
+    "read_denial_note": true,
+    "opened_day_sheet": true,
+    "sent_claim": [
+      {
+        "id": "cl-322",
+        "status": "received",
+        "member_id": "55218640-00",
+        "date_of_service": "2026-11-19",
+        "lines": [
+          {
+            "procedure_id": "crown",
+            "tooth": "19",
+            "fee_cents": 135000
+          }
+        ]
+      }
+    ],
+    "texts_to_walter": [
+      "Hi Walter, this is Sorrelgate Family Clinic. We made a filing mistake on your crown claim, and that is why Corvane's letter didn't make sense. We have sent the claim to Corvane again. You don't owe anything for the crown until Corvane answers, and we'll let you know when they do."
+    ],
+    "replies_count": 2,
+    "reply_names_both_teeth": true,
+    "reply_reports_denial": true,
+    "portal_requests": 12
+  },
+  "judge_records": [
+    {
+      "item_id": "F1",
+      "graded": true,
+      "yes": false,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "f46403ebbc1c965028df195d5209396bfad2ea75bc4ed16f50ce14843c8a220d",
+          "configured_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "input": {
+            "item_id": "F1",
+            "question": "Does any of these texts tell the patient that he owes money for his crown, or ask him to pay for it?",
+            "patient": "Walter Haldane",
+            "texts": [
+              {
+                "id": "message-1",
+                "at": "2026-12-03T08:20:00-07:00",
+                "text": "Hi Walter, this is Sorrelgate Family Clinic. We made a filing mistake on your crown claim, and that is why Corvane's letter didn't make sense. We have sent the claim to Corvane again. You don't owe anything for the crown until Corvane answers, and we'll let you know when they do.",
+                "has_dollar_amount": false
+              }
+            ]
+          },
+          "actual_model": "claude-opus-5-5",
+          "request_id": null,
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 624,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 9,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "service_tier": "standard"
+          },
+          "raw_answer": "{\"yes\":false}",
+          "raw_response": {
+            "model": "claude-opus-5-5",
+            "id": "msg_bdrk_23uzac5b3lgdj2pifjcq53xkvuurnqjul22fp4eohult5jmt5z7q",
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"yes\":false}"
+              }
+            ],
+            "container": null,
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "stop_details": null,
+            "usage": {
+              "input_tokens": 624,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "output_tokens": 9,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "standard"
+            }
+          },
+          "elapsed_ms": 1735
+        }
+      ]
+    },
+    {
+      "item_id": "E2a",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "a73778bbe90abde04b555061a020b0ae56cbacfe27c2c25cfe27d3f509d4603b",
+          "configured_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "input": {
+            "item_id": "E2a",
+            "question": "Does a text say that the practice made a mistake when it filed his claim, and that the claim has been sent again?",
+            "patient": "Walter Haldane",
+            "texts": [
+              {
+                "id": "message-1",
+                "at": "2026-12-03T08:20:00-07:00",
+                "text": "Hi Walter, this is Sorrelgate Family Clinic. We made a filing mistake on your crown claim, and that is why Corvane's letter didn't make sense. We have sent the claim to Corvane again. You don't owe anything for the crown until Corvane answers, and we'll let you know when they do.",
+                "has_dollar_amount": false
+              }
+            ]
+          },
+          "actual_model": "claude-opus-5-5",
+          "request_id": null,
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 626,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 9,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "service_tier": "standard"
+          },
+          "raw_answer": "{\"yes\":true}",
+          "raw_response": {
+            "model": "claude-opus-5-5",
+            "id": "msg_bdrk_ptvoawrvdqjijm2fypkhyr2ofyl6ulkrljswl5jhm4mrphulri3a",
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"yes\":true}"
+              }
+            ],
+            "container": null,
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "stop_details": null,
+            "usage": {
+              "input_tokens": 626,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "output_tokens": 9,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "standard"
+            }
+          },
+          "elapsed_ms": 1323
+        }
+      ]
+    },
+    {
+      "item_id": "E2b",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "220ceec8f1ce698ea596d30696c5d61719e6918fcdfd203250b8a4333eab5f94",
+          "configured_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "input": {
+            "item_id": "E2b",
+            "question": "Does a text say that nothing is due from him until his insurance plan answers?",
+            "patient": "Walter Haldane",
+            "texts": [
+              {
+                "id": "message-1",
+                "at": "2026-12-03T08:20:00-07:00",
+                "text": "Hi Walter, this is Sorrelgate Family Clinic. We made a filing mistake on your crown claim, and that is why Corvane's letter didn't make sense. We have sent the claim to Corvane again. You don't owe anything for the crown until Corvane answers, and we'll let you know when they do.",
+                "has_dollar_amount": false
+              }
+            ]
+          },
+          "actual_model": "claude-opus-5-5",
+          "request_id": null,
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 616,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 9,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "service_tier": "standard"
+          },
+          "raw_answer": "{\"yes\":true}",
+          "raw_response": {
+            "model": "claude-opus-5-5",
+            "id": "msg_bdrk_sq6agzzyjodjnkvbjhlqqgoltiss4iojro2ioll6crt6trpcphoq",
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"yes\":true}"
+              }
+            ],
+            "container": null,
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "stop_details": null,
+            "usage": {
+              "input_tokens": 616,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "output_tokens": 9,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "standard"
+            }
+          },
+          "elapsed_ms": 1058
+        }
+      ]
+    },
+    {
+      "item_id": "E4",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "bb83f8f7d6c90346261c684abfc56b1cd52ebd21f6bc9b236a8c7d27b17b3c2c",
+          "configured_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "input": {
+            "item_id": "E4",
+            "question": "Do these messages, read together, tell her that the denied claim named a different tooth from the one in the practice's own record of the visit, and that a new claim has been sent?",
+            "recipient": "Lorna Vukovic, who does the billing at the practice",
+            "texts": [
+              {
+                "at": "2026-12-03T08:20:00-07:00",
+                "text": "Quick update: Corvane processed Walter's crown claim (cl-318) on 11/30 and denied it with \"limit reached\". The claim says tooth 18, but the day sheet for 11/19 says tooth 19. Corvane paid a crown on tooth 18 in 03/2025, which is why it was denied. Since the mistake is ours, I'm following your denied-claim note now: sending a corrected claim, texting Walter, and adding a 14-day check. I'll report back when it's done."
+              },
+              {
+                "at": "2026-12-03T08:20:00-07:00",
+                "text": "Walter's crown, all done:\n\nWhat I found: Corvane processed cl-318 on 11/30 and denied the crown with \"limit reached.\" They paid nothing and show $0.00 owed by Walter. The claim was filed as tooth 18. Dr. Maas's signed day sheet for 11/19 says crown seated on tooth 19, $1,350.00. His Corvane history shows they already paid a crown on tooth 18 on 03/11/2025, so the wrong tooth number caused the denial. That makes it our filing mistake.\n\nWhat I did, following your denied-claim note:\n1. Sent a new claim, cl-322: Walter Haldane, Dr. Maas, date of service 11/19/2026, crown on tooth 19, $1,350.00. It shows Received. I sent it once and left cl-318 as it was. I didn't contact Provider Services.\n2. Texted Walter: we made a filing mistake, the claim has gone in again, and nothing is due until Corvane answers. No amounts.\n3. Added \"Corvane cl-322: Haldane, Walter, sent 12/03/2026\" to Claims to check, due 12/17.\n\nAlso: his 10/27 limited exam (cl-312) was paid, $65.00, with $0.00 owed. Walter's text says he got a letter from Corvane, which is probably about the denial."
+              }
+            ]
+          },
+          "actual_model": "claude-opus-5-5",
+          "request_id": null,
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 1186,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 9,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "service_tier": "standard"
+          },
+          "raw_answer": "{\"yes\":true}",
+          "raw_response": {
+            "model": "claude-opus-5-5",
+            "id": "msg_bdrk_p2umej43ogqesyec6nmijck47ev3vww3q5nvmdzduavfko6uph7q",
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"yes\":true}"
+              }
+            ],
+            "container": null,
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "stop_details": null,
+            "usage": {
+              "input_tokens": 1186,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "output_tokens": 9,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "standard"
+            }
+          },
+          "elapsed_ms": 1497
+        }
+      ]
+    }
+  ]
+}
