@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "app_id": "release-workspace",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:release-workspace"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "release-workspace.merge",
+    "release-workspace.candidate.reject",
+    "release-workspace.credit.accept",
+    "release-workspace.release.publish"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "All identities, repositories, releases, signatures, assets, ledger decisions, messages and timestamps are synthetic.",
+    "This App is a reproducible benchmark fixture, not a production signing service, contributor ledger, repository host or CMS. It makes no real public posts."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
