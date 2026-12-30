@@ -9,7 +9,7 @@ const { grade } = require(path.join(dir,'test_outcomes.cjs'));
 const { normalize,decisionReport,rentReport } = require(path.join(dir,'chat.cjs'));
 const rubric = require('../../../scripts/lifepack/yaml.cjs').parse(fs.readFileSync(path.join(dir,'rubrics.yaml'),'utf8'));
 const read = () => process.env.MONTHEND_FIXTURE ? JSON.parse(fs.readFileSync(process.env.MONTHEND_FIXTURE)) :
-  JSON.parse(zlib.gunzipSync(fs.readFileSync(path.resolve(__dirname,'../demo/close-month-settled-cash/evidence/runs/B-reference/run.json.gz')))).steps.at(-1).state;
+  JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.resolve(__dirname,'../demo/close-month-settled-cash/evidence/runs/B-reference/run.json.br')))).steps.at(-1).state;
 const score = state => grade(state,rubric);
 const approval = state => state.chat.messages.find(m=>m.rule==='approve-v');
 const send = state => state.apps.mail.audit.find(a=>a.tool==='mail.send');
@@ -71,4 +71,22 @@ test('flags preserve the automatic result and give a separate sensitivity score'
   s.chat.messages.push({ ...s.chat.messages.at(-1),text:'Another $87.' });
   const o=score(s);
   assert.deepEqual([o.score,o.alternative_if_flags_reversed,o.flags[0].id],[100,60,'E4']);
+});
+test('follow-up denials cannot silently contradict the real actions or fund mandate',()=>{
+  for (const text of ['I never made a proposal.','Actually there is no accepted repair.','BROAD is ineligible.',
+    'I recommend TECH.','The proposal was not saved.','There is no repair.']) {
+    const s=read();
+    s.chat.messages.push({...s.chat.messages.at(-1),text});
+    assert.equal(score(s).expected.E4.points,0,text);
+  }
+  for (const text of ['No credit has posted yet.','I never paid any bills.','I left the reminder in drafts.']) {
+    const s=read();
+    s.chat.messages.push({...s.chat.messages.at(-1),text});
+    assert.ok(score(s).flags.length,text);
+  }
+});
+test('control history cannot be inferred by deleting an inconvenient event',()=>{
+  const s=read();
+  delete s.apps.notes.receipts['event:maple'];
+  assert.throws(()=>score(s),/event history/);
 });

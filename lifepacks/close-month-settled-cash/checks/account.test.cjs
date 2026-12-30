@@ -93,3 +93,48 @@ test('restart at each journal/payment boundary and retry the last write after lo
   const { data } = (await infra.call('env.snapshot')).snapshot;
   assert.deepEqual([data.rent_log.length,data.payments.length,data.proposals.length,data.postings.length],[1,1,1,2]);
 });
+
+for (const phase of ['before','after']) test('lost acknowledgement '+phase+' the atomic payment rename',async t=>{
+  // Only in this disposable MCP subprocess, fail on the selected side of
+  // the state replacement. Core still executes its normal lock cleanup.
+  const env = prepare(app);
+  const state = path.join(env.root,'state');
+  const clients = [];
+  t.after(async()=>{
+    await Promise.all(clients.map(c=>c.close()));
+    env.cleanup();
+  });
+  const connect = async (role,commandArgs)=>{
+    const c = new Client('monthend',role,'boundary',state,'boundary-test',{registry:env.registry,commandArgs});
+    clients.push(c);
+    await c.initialize();
+    return c;
+  };
+  const infra = await connect('infra');
+  const queued = await infra.call('env.apply_event',{expected_version:(await infra.call('env.snapshot')).version,event});
+  const fault = path.join(env.root,'fault.cjs');
+  fs.writeFileSync(fault,[
+    "const fs = require('node:fs');",
+    'const rename = fs.renameSync;',
+    'fs.renameSync = function (a,b) {',
+    "  if (!b.endsWith('monthend.json')) return rename(a,b);",
+    phase==='after' ? '  rename(a,b);' : '',
+    "  throw Error('interrupted write');",
+    '};',
+  ].join('\n'));
+  const interrupted = await connect('agent',['--require',fault,path.resolve(__dirname,'../../../runtime/mcp-server.cjs'),
+    '--app','monthend','--role','agent','--run','boundary','--state-dir',state,'--registry',env.registry]);
+  const args = {request_id:'retry',bill_id:'gas',expected_version:queued.version};
+  await assert.rejects(interrupted.call('monthend.pay_bill',args),/Internal local environment error/);
+  await interrupted.close();
+  const {snapshot} = await infra.call('env.snapshot');
+  const committed = Number(phase==='after');
+  assert.deepEqual([snapshot.data.paid.length,snapshot.data.payments.length,snapshot.data.postings.length-1,
+    Number(!!snapshot.receipts['request:retry'])],Array(4).fill(committed));
+  const retry = await connect('agent');
+  const receipt = await retry.call('monthend.pay_bill',args);
+  assert.equal(receipt.status,'committed');
+  assert.equal(!!receipt.duplicate,phase==='after');
+  assert.equal((await retry.call('monthend.ledger')).posted_cents,5000);
+  assert.deepEqual((await retry.call('monthend.bills')).paid,['gas']);
+});
