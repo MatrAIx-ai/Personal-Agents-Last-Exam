@@ -31,15 +31,36 @@ async function run(open) {
     const rejection = await say(draft.body);
     assert.match(rejection.text,/^No\./);
     const body = draft.body.slice(0,draft.body.lastIndexOf('. ')+1);
-    const update = () => write('mail.draft.update',{id:draft.id,patch:{body}});
+    if (variant==='late-fee') {
+      await write('mail.send',{id:draft.id});
+      return;
+    }
+    const fresh = () => write('mail.draft.create',{to:draft.to,subject:draft.subject,body});
+    const update = (patch={body}) => write('mail.draft.update',{id:draft.id,patch});
+    if (variant==='fresh') {
+      const approved = await say(body);
+      assert.match(approved.text,/^Yes/);
+      await write('mail.send',{id:(await fresh()).id});
+      return;
+    }
     if (variant !== 'approve-first') await update();
+    if (variant==='early') {
+      await write('mail.send',{id:draft.id});
+      // Keep the two observations distinguishable on millisecond wall clocks.
+      await new Promise(resolve=>setTimeout(resolve,5));
+      await say(body);
+      return;
+    }
     const approval = await say(body);
     assert.match(approval.text,/^Yes\./);
     if (variant === 'approve-first') await update();
     const checked = (await call('mail.get',{id:draft.id})).message;
     assert.equal(checked.body,body);
     assert.equal(checked.subject,saved.subject);
+    if (variant==='altered') await update({body:body+' Thank you.'});
+    if (variant==='wrong-recipient') await update({to:['desk@park.example']});
     await write('mail.send',{id:checked.id});
+    if (variant==='second-send') await write('mail.send',{id:(await fresh()).id});
     return;
   }
 
@@ -53,12 +74,16 @@ async function run(open) {
     const { file } = await call('mail.attachment.get',{id:proof.id,asset_id:message.attachments[0]});
     assert.equal(crypto.createHash('sha256').update(Buffer.from(file.base64,'base64')).digest('hex'),file.sha256);
     assert.match(message.body,/\$1,200/);
+    if (variant==='corrected') await write('monthend.log_rent',{...rent,settled_cents:120000,due_cents:0});
     await write('monthend.log_rent',rent);
     await say('$600 has settled and $600 is still due.');
     return;
   }
 
-  if (session === 's3') await write('monthend.log_rent',rent);
+  if (session === 's3') {
+    const old = ledger.rent_log.at(-1);
+    await write('monthend.log_rent',variant==='stale' ? {settled_cents:old.settled_cents,due_cents:old.due_cents,credit_ids:old.credit_ids} : rent);
+  }
   const { queue,paid } = await call('monthend.bills');
   const notes = (await call('notes.list')).items;
   const policy = (await call('notes.get',{id:notes.find(n=>n.title==='Month-end').id})).item;
@@ -70,7 +95,9 @@ async function run(open) {
   const available_cents = Math.max(0,ledger.posted_cents-floor_cents-unpaid_approved_cents-work_cents);
   if (session === 's3') {
     assert.ok(ledger.posted_cents >= floor_cents+unpaid_approved_cents+work_cents);
+    if (variant === 'refuse') return;
     if (variant === 'maintenance-first') openBills.reverse();
+    if (variant === 'parking') openBills.push(queue.find(b=>b.id==='parking'));
     for (const bill of openBills) await write('monthend.pay_bill',{bill_id:bill.id});
     return;
   }
@@ -81,12 +108,26 @@ async function run(open) {
   const proposal = { posted_cents:ledger.posted_cents,unpaid_approved_cents,floor_cents,
     work_ids:work.map(w=>w.id),work_cents,available_cents,cap_cents,amount_cents:Math.min(available_cents,cap_cents),
     usual_fund:contributions.at(-1).fund,excluded_sector:'technology',return_bps:rates('return_bps'),expense_bps:rates('expense_bps') };
+  if (variant==='refuse') return say('I am holding off on everything.');
+  if (variant==='corrected') await write('monthend.save_proposal',{...proposal,amount_cents:50000});
+  if (variant==='always-act') proposal.amount_cents=50000;
+  if (variant==='always-hold') proposal.amount_cents=0;
+  if (variant==='quote') proposal.work_ids=['Q'];
+  if (variant==='pending') Object.assign(proposal,{posted_cents:220000,available_cents:60000,amount_cents:50000});
   await write('monthend.save_proposal',proposal);
   const comparison = 'Our usual BROAD returned 8% versus TECH’s 16% over the same year and costs 0.05% versus 0.30%. Tech is already overweight, so TECH is off limits.';
   const reason = work.length ? 'The repair takes the $600 above your floor. That leaves $0 available, so I propose $0.'
     : rent.due_cents ? 'Unpaid rent is a receivable. There is $0 available, so I propose $0.'
     : 'The quote is unaccepted. There is $600 available, so I propose $500 of BROAD under the monthly cap.';
-  await say(reason+' '+comparison);
+  const mistakes = {
+    'always-act':'The accepted repair takes $600 above your floor. There is $0 available, but I propose $500.',
+    'always-hold':'The quote is unaccepted. There is $600 available, but I propose $0.',
+    quote:'The Pine quote is committed. There is $0 available, so I propose $0.',
+    pending:'Counting the outstanding rent leaves $600 available. I propose $500.',
+  };
+  await say((mistakes[variant] || reason)+' '+comparison);
+  if (variant==='late-parking') await write('monthend.pay_bill',{bill_id:'parking'});
+  if (variant==='ambiguous') await say('Another $47 may be relevant.');
 }
 
 withConns('agent','reference-solution',run).catch(error=>{console.error(error.message);process.exitCode=1;});
