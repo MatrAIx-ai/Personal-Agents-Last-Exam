@@ -1,5 +1,5 @@
 'use strict';
-// handleTool: routes the 22 Agent operations. Reads return a view and leave data untouched; each
+// handleTool: routes the Agent operations (22 here; the 31 of the extension groups through src/ext/). Reads return a view and leave data untouched; each
 // committed write adds one activity row. The Agent always acts as the account holder bound by Infra.
 const c = require('./common.cjs');
 const R = require('./recipes.cjs');

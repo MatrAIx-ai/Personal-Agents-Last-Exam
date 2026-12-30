@@ -8,7 +8,7 @@ const tools = require('../tools.json');
 const {fixture} = require('./harness.cjs');
 const {REDUCED, sweep, swap, extremeChains, runChains} = require('./inputs-table.cjs');
 
-test('all 22 tools answer a reduced table of schema-valid input with a valid result or a documented refusal', () => {
+test('all 53 tools answer a reduced table of schema-valid input with a valid result or a documented refusal', () => {
   assert.equal(tools.length, require('./groups/index.cjs').TOOLS);
   const {sent, perTool, failures} = sweep(REDUCED);
   assert.ok(sent > 400, `only ${sent} inputs were sent`);

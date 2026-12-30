@@ -1,6 +1,6 @@
 'use strict';
 // The input tables behind tests/inputs.test.cjs (business suite) and tests/inputs.deep.test.cjs
-// (deep suite). Every one of the 22 tools answers every schema-valid input built here either with a
+// (deep suite). Every one of the 53 tools answers every schema-valid input built here either with a
 // result that passes the harness's checks (the tool's output schema, the seed schema and validateSeed
 // on the data a write commits) or with a refusal carrying one of the App's documented error codes.
 // Anything else is a failure: a thrown error without a code (Core's internal_error), a harness
