@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**718 open non-draft proposals · 15 awaiting initial review · 4 drafts.**
+**719 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**238 proposals.**
+**239 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-30 16:44:55 | [#833](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/833) · GradLeave, a fictional graduate leave portal modeled on the CUHK Graduate School online leave system.<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/833/files) | Learning &amp; research | A graduate student can request permission to be away for a conference or research visit and check exactly which days the school has approved. One trip may cross a fellowship boundary. A partial approval, a revised invitation or a pending… | Design review | Awaiting review |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
 | 2026-12-30 02:23:12 | [#827](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/827) · NC811, North Carolina's utility locate request service (https://nc811.org/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/827/files) | Home &amp; utilities<br>Also: Public service &amp; law | FlagLine is a resettable, independently branded "call before you dig" service, seen from one household's account and modelled on NC811 only. Before digging a post hole or planting a tree, a person asks for the buried lines to be marked.… | Design review | Review requested<br>@Jasonya |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 00:54:49 | [#825](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/825) · National Park Service (\`https://www.nps.gov/\`, API \`https://developer.nps.gov/api/v1/\`)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/825/files) | Weather &amp; outdoors<br>Also: Travel &amp; commuting | ParkPulse (\`apps/parkpulse\`, \`app\_id: "parkpulse"\`) is an independently branded, locally hosted simulation mirroring the public National Park Service park-directory (\`nps.gov/findapark/\`), conditions/alerts… | Design review | Review requested<br>@Jasonya |  | [Aria068](https://github.com/Aria068) |  |
 | 2026-12-29 22:30:10 | [#824](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/824) · CoCoRaHS, the Community Collaborative Rain, Hail and Snow Network (https://www.cocorahs.org/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/824/files) | Weather &amp; outdoors<br>Also: Learning &amp; research | GaugeDay is a resettable, independently branded volunteer rainfall network, seen from one observer's account and modelled on CoCoRaHS only. Each morning the observer reads a rain gauge in the garden and reports what fell in the last 24… | Design review | Review requested<br>@Jasonya |  | [Jerry391](https://github.com/Jerry391) |  |
