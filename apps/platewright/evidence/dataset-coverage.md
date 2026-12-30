@@ -108,12 +108,12 @@ The recipes (title, servings, ingredient lines, steps, description, yield, sourc
 | `fixtures/minimal.json` | 56,047 | `818efa760067aecf4c554b900273c33a4a2d087e2bb277cd544b238f6ead097e` |
 | `fixtures/policies-fence.json` | 3,078 | `d3c7231db974eaed2d014a168932c40d91124223ba6f282d3c6ec4ffe0961d6c` |
 | `fixtures/policies.json` | 2,859 | `6c5064febfa7f986777b81e5870a461f81869d265c7ea28b46cc3e88be7ec951` |
-| `fixtures/reference.json` | 1,552,977 | `60deaf6caa346f509bc843bd7823c953acab92c0ba47804f54b7cb5c4dfd7c82` |
+| `fixtures/reference.json` | 1,553,046 | `3a976463ccd7bd51196cb347bca6cb269e9b9a25dd4508c083cdd564a5cdd4d9` |
 | `scripts/history.cjs` | 28,344 | `571e767c91b153c2f286d71d60d9d867beb16ec4038bb6901892df7ffe8a1c66` |
 | `scripts/build-fixtures.cjs` | 40,421 | `5cfab90aa402c92b1f370676d7fdedcb3d632a4e32014e3f8cca44d7911179fb` |
 | `scripts/fixture-data.cjs` | 41,762 | `d5b62b7bc73257b133abfdb02a273398215ca6c7c0a62c7d87d3b734e1b781a0` |
 | `scripts/real-data/recipes.json` | 417,454 | `f5f335ac1020dd493f22d530ec494bf2bb04e0ec589b74e6dd46716893cf8f34` |
-| `scripts/real-data/ingredients.json` | 369,510 | `8afff523dfb67fcf291350f426203f34b642362a464a7303bc81f58295c26d5b` |
+| `scripts/real-data/ingredients.json` | 369,579 | `39fb94d7fc960abc493deea7094bac5d461f62d59d8a024596e83076473604bf` |
 | `scripts/fixture-ext/g1-recipes.cjs` | 3,540 | `74d6177b76ebd4c956d2c4ad5c87e277d8b5af95ca99e2098b0d71ed8b5e8e69` |
 | `scripts/fixture-ext/g2-organizers.cjs` | 4,198 | `338156e0dd3a83ac1c8d185f502510550ae66444a47339aa1feffc490c22ba0c` |
 | `scripts/fixture-ext/g3-planner.cjs` | 1,468 | `d464cf926a3b07d16cede2a8d9c0cdfbf56409f24780702f047e5cfd552f39dc` |

@@ -102,15 +102,28 @@ APP_CATEGORY = dict(APP_CATEGORY)
 
 def load_fdc(real):
     """Food category and household measures (portions) of every FDC food in the two bulk downloads."""
-    cats, portions, names = {}, {}, {}
+    cats, portions, names, nutrients = {}, {}, {}, {}
     for name, key in [('FoodData_Central_foundation_food_json_2026-10-29.zip', 'FoundationFoods'), ('FoodData_Central_sr_legacy_food_json_2018-04.zip', 'SRLegacyFoods')]:
         z = zipfile.ZipFile(os.path.join(real, 'fdc', name))
         data = json.load(z.open(z.namelist()[0]))
         for x in data[key]:
             cats[x['fdcId']] = (x.get('foodCategory') or {}).get('description')
             names[x['fdcId']] = x['description']
+            got = {}
+            for n in x.get('foodNutrients', []):
+                num = (n.get('nutrient') or {}).get('number')
+                if 'amount' in n and num not in got: got[num] = n['amount']
+            nutrients[x['fdcId']] = got
             portions[x['fdcId']] = [{'amount': p.get('amount') or 1, 'g': p['gramWeight'], 'modifier': p.get('modifier') or (p.get('measureUnit') or {}).get('name') or ''} for p in x.get('foodPortions', [])]
-    return cats, portions, names
+    return cats, portions, names, nutrients
+
+# The five values per 100 g, copied unrounded from the FDC record: energy is nutrient 208 (kcal), else the Atwater
+# specific (958) or general (957) energy where a Foundation record has no 208; protein 203, carbohydrate by
+# difference 205, total fat 204, sodium 307.
+def fdc_values(got):
+    kcal = next((got[k] for k in ('208', '958', '957') if k in got), None)
+    out = {'kcal': kcal, 'protein_g': got.get('203'), 'carbs_g': got.get('205'), 'fat_g': got.get('204'), 'sodium_mg': got.get('307')}
+    return None if any(v is None for v in out.values()) else out
 
 # Conversions the App needs (a line in cups needs a density, a counted line a weight per piece) where the matched
 # FDC record has no such household measure: the measure of the same food in another FDC record (SR Legacy), or an
@@ -267,7 +280,7 @@ def main(real):
     recipes = [json.loads(l) for l in open(os.path.join(P, 'recipes.jsonl'), encoding='utf-8')]
     fdc_rows = [json.loads(l) for l in open(os.path.join(P, 'ingredients-fdc.jsonl'), encoding='utf-8')]
     pictures = {r['recipe_id']: r for r in map(json.loads, open(os.path.join(P, 'pictures.jsonl'), encoding='utf-8'))}
-    cats, fdc_portions, fdc_names = load_fdc(real)
+    cats, fdc_portions, fdc_names, fdc_nutrients = load_fdc(real)
 
     # Rows by (normalised name, state, recipe id) of the published names; fixture rows keep their IDs.
     by_key, ids, rows, water, same = {}, set(), [], None, {}
@@ -356,6 +369,10 @@ def main(real):
         u = used.get(rid, {'units': set(), 'counted': 0, 'size_words': set()})
         old = x.get('fixture_old') or {}
         values = x.get('values_per_100g')
+        if values is not None and x.get('fdc_id') in fdc_nutrients:
+            exact = fdc_values(fdc_nutrients[x['fdc_id']])
+            if exact is None: raise SystemExit('FDC %s lacks one of the five values' % x['fdc_id'])
+            values = exact
         portions = x.get('portions') or []
         fdc_cat = cats.get(x.get('fdc_id'))
         name = x['name'] if x['name_source'].get('fixture_id') else x['_name']
