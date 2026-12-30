@@ -1,10 +1,10 @@
 # Bellnote GUI workflow sequences
 
-Captured by `node tests/web-evidence.cjs --optimize` (`npm run evidence:gui`) on the real shared Web Host. Run `bellnote-evidence` (profile `sandbox`, fresh from `fixtures/reference.json` at Tuesday, November 17, 2026 07:00 America/Los_Angeles), account bellnote-maya (Maya Chen, synthetic); Chromium 141.0.7390.37 (headless, Playwright); runtime/web/server.cjs 1.6.0; Node v22.23.1. Viewports 1280x900 (sequences) and 390x844 (phone frames); every image is the full page at that width (the viewport is grown to the page height for the capture, so the phone's fixed bottom bar and an open dialog appear where they belong). 104 checks passed during the capture, including one per frame that no record ID, `null`, `undefined` or `NaN` is visible. App files digest (sha256 over 17 files: page, controller, tools, reference fixture and `src/`): `535fde6a3c76ad34…`.
+Captured by `node tests/web-evidence.cjs --optimize` (`npm run evidence:gui`) on the real shared Web Host. Run `bellnote-evidence` (profile `sandbox`, fresh from `fixtures/reference.json` at Tuesday, November 17, 2026 07:00 America/Los_Angeles), account bellnote-maya (Maya Chen, synthetic); Chromium 141.0.7390.37 (headless, Playwright); runtime/web/server.cjs 1.6.0; Node v22.23.1. Viewports 1280x900 (sequences) and 390x844 (phone frames); every image is the full page at that width (the viewport is grown to the page height for the capture, so the phone's fixed bottom bar and an open dialog appear where they belong). 104 checks passed during the capture, including one per frame that no record ID, `null`, `undefined` or `NaN` is visible. App files digest (sha256 over 17 files: page, controller, tools, reference fixture and `src/`): `2d6211aa295bcec5…`.
 
 Each write is confirmed by a separate Agent MCP client on the same run ("MCP" column: tool, record, state, Core version `{epoch, revision}`), and each workflow's outcome is checked again after a page reload. "Browser test" names the check in `tests/web-browser.cjs` that covers the same path. Frames are numbered in the order they were taken.
 
-Delivered App commit: `2a8b5fd660ef59642de4512809a14585247649d0` (the checkout the frames were captured from; the App files digest above identifies the page, controller, tools, fixture and `src/`).
+Delivered App commit: `246402719116e5834160155ad49808ce2b779ff6` (the checkout the frames were captured from; the App files digest above identifies the page, controller, tools, fixture and `src/`).
 
 ## Core interactions: from the start state to the saved result
 

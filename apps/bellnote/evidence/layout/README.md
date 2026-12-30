@@ -68,12 +68,13 @@ structure where RosarioSIS's parent pages differ, keeping Bellnote's name, colou
 ## Pairs, before and after
 
 Before: the run of 2026-12-29 10:10–10:12 on the page of commit ce8270b (the submitted report). After: this run, on the
-page of commit 2a8b5fd (2026-12-29 18:35–18:38). The submitted head before that (45e6d58) scored 0.41 over 9 on the
+page of commit 2464027 (2026-12-29 19:00–19:03; the top row came in 2a8b5fd, and 2464027 only changes how its
+Refresh button is made). The submitted head before that (45e6d58) scored 0.41 over 9 on the
 desktop and 0.63 over 1 on the phone.
 
 | Pair | Bellnote state | Reference page (`https://www.rosariosis.org/demonstration/Modules.php?modname=` …) | Before | After |
 | --- | --- | --- | --- | --- |
-| b01-home | Home at the start | `misc/Portal.php` | 0.43 | 0.73 |
+| b01-home | Home at the start | `misc/Portal.php` | 0.43 | 0.74 |
 | b02-attendance | Attendance, Theo (status now, then the month calendar) | `Attendance/DailySummary.php` | 0.40 | 0.51 |
 | b08-pickup | Pickup, Theo | `Students/Student.php&category_id=3&student_id=1` | 0.41 | 0.48 |
 | b11-way-home | Pickup after June Park was added and Wednesday changed to Rosa | `Students/Student.php&category_id=3&address_id=1` | 0.40 | 0.48 |
@@ -152,7 +153,7 @@ Every row named here is from [layout-compare.txt](layout-compare.txt) and
   and the people who may collect, the lunch statement, the payments of the school year). Removing them would remove
   required information. The demo's lunch statement is also empty ("No transactions were found." at both widths); its
   "rows" on b14 are the student and Original View bands.
-- **Home rows (b01 `list row height 244` vs `32`, `cells per row 6` vs `1`).** Bellnote's Home sections are full-width
+- **Home rows (b01 `list row height 244` vs `53`, `cells per row 6` vs `1`).** Bellnote's Home sections are full-width
   blocks of one kind, which the tool counts as list rows; RosarioSIS's largest list on its first page is short table
   rows with one cell.
 - **Content width on the child pages (b02, b08, b11, b12, b14: 1190–1210 vs 696–887).** With the menu read as a
@@ -164,11 +165,11 @@ Every row named here is from [layout-compare.txt](layout-compare.txt) and
 
 ## How it was measured
 
-- **Capture:** 2026-12-29, 18:35:43–18:37:35 America/Los_Angeles, all four sides in one run (desktop reference
-  18:35:43–18:36:10, desktop Bellnote –18:36:43, phone reference –18:37:04, phone Bellnote –18:37:35). The demo's
+- **Capture:** 2026-12-29, 19:00:49–19:02:42 America/Los_Angeles, all four sides in one run (desktop reference
+  19:00:49–19:01:16, desktop Bellnote –19:01:49, phone reference –19:02:11, phone Bellnote –19:02:42). The demo's
   sidebar date read Wednesday December 30 2026 and its school year 2026-2027.
-- **App:** `apps/bellnote` at commit 2a8b5fd ("Bellnote page: a top row across the window above the menu and the page,
-  as the RosarioSIS parent portal …"), the final page commit; later commits change only documentation and
+- **App:** `apps/bellnote` at commit 2464027 ("Bellnote page: the top row's Refresh calls the Host's refresh itself …",
+  after 2a8b5fd "Bellnote page: a top row across the window above the menu and the page …"), the final page commit; later commits change only documentation and
   evidence. Bellnote's URLs in the facts files carry the view address (`#view=…`).
 - **Host:** the shared Web Host `runtime/web/server.cjs` of this branch (merged with upstream main 43bb3f3), on
   Node 22.23.1, run `bellnote-layout`, profile `sandbox`, a fresh temporary state directory from

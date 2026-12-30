@@ -16,7 +16,7 @@ product and source URL, the Bellnote commit, frame and viewport, and for pairs 2
 - Each file's source URL, product version and capture date are in the row of the same number in
   [../reference-pairs.md](../reference-pairs.md): 2026-11-30 (America/Los_Angeles) for most pairs, and 2026-12-29 for
   pair 2 (RosarioSIS Daily Summary) and pairs 21–23 (taken from the layout run of that day) and pairs 24–25. The Bellnote
-  halves are the frames of the page at commit 2a8b5fd ([../gui/sequences.json](../gui/sequences.json)).
+  halves are the frames of the page at commit 2464027 ([../gui/sequences.json](../gui/sequences.json)).
 - `02-attendance-calendar.jpg` and `19-phone-more.jpg` are the composites of the earlier pairing (the school calendar
   for pair 2, and the bottom bar's More sheet for pair 19, which the page no longer has); they are kept for the record
   and are not part of the current pairs.
