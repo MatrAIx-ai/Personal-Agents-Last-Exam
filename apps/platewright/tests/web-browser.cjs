@@ -281,7 +281,12 @@ async function main() {
     // W5: the shopping list; tick a line with its checkbox.
     await closeSheet();
     await nav('Shopping list');
-    check('Shopping Lists opens the lists overview with the current list as a card', page.url().endsWith('#/shopping-lists') && await page.locator('.pw-listcard').count() === 1 && (await page.locator('.pw-title h2').innerText()) === 'Shopping Lists');
+    const shoppingLists = (await mcp.call(P + 'shopping.lists.get', {})).lists;
+    const listCards = await page.locator('.pw-listcard').evaluateAll(cards => cards.map(c => [c.dataset.listId, c.innerText]));
+    check('Shopping Lists opens every list as a card with its name and count, current list first',
+      page.url().endsWith('#/shopping-lists') && shoppingLists[0].main && listCards.length === shoppingLists.length &&
+      listCards.every(([id, text], i) => id === shoppingLists[i].id && text.includes(shoppingLists[i].name) && text.includes(shoppingLists[i].needed_count + ' to buy')) &&
+      listCards[0][1].includes('changed since') && (await page.locator('.pw-title h2').innerText()) === 'Shopping Lists', listCards);
     await openList();
     // The address follows the view in a task after the drawing (scheduleSync); on a loaded machine that can come after
     // idle, so the check waits for it (up to WAIT) instead of reading the address at once.
@@ -295,14 +300,16 @@ async function main() {
     const lineId = await page.locator('.pw-row.needed').first().getAttribute('data-line-id');
     await page.locator(`.pw-row[data-line-id="${lineId}"] input[type=checkbox]`).click(); await idle();
     check('Ticking a line commits (MCP read)', (await mcp.call(P + 'shopping.get', {})).list.lines.find(l => l.id === lineId).state === 'ticked');
-    // Still to buy is grouped by aisle in shop order; the basket is folded; each line names its dishes.
-    const table = []; for (let o = 0; ; o += 100) { const r = await mcp.call(P + 'ingredients.search', {limit: 100, offset: o}); table.push(...r.items); if (r.next_offset == null) break; }
-    const cat = new Map(table.map(i => [i.id, i.category]));
-    const aisles = await page.locator('.pw-aisle').evaluateAll(els => els.map(e => { const ids = []; let n = e.nextElementSibling; while (n && n.matches('.pw-row')) { ids.push(n.dataset.lineId); n = n.nextElementSibling; } return [e.dataset.aisle, ids]; }));
+    // The labels in the shopping read replace ingredient aisles. Match every group and row in order.
+    const shoppingGroups = await page.locator('.pw-list-group').evaluateAll(els => els.map(e => [e.dataset.labelId || null,
+      e.querySelector('h4 span').innerText, e.querySelector('rect').getAttribute('fill'), [...e.querySelectorAll('.pw-row')].map(r => r.dataset.lineId)]));
     const shop1 = (await mcp.call(P + 'shopping.get', {})).list, byLine = new Map(shop1.lines.map(l => [l.id, l]));
-    check('Still to buy is grouped by aisle, each line under its ingredient\'s aisle',
-      aisles.length > 3 && aisles.every(([a, ids]) => ids.every(id => (byLine.get(id).kind === 'manual' ? 'Added by hand' : cat.get(byLine.get(id).ingredient_id)) === a)) &&
-      aisles.flatMap(([, ids]) => ids).length === shop1.lines.filter(l => l.state === 'needed').length, aisles.map(a => a[0]));
+    const expectedShoppingGroups = shop1.groups.map(g => [g.label_id, g.label_id ? g.name : 'No Label', g.color,
+      g.line_ids.filter(id => byLine.get(id).state === 'needed')]).filter(g => g[3].length);
+    check('Still to buy follows label order, colour and membership, including every needed line once',
+      shoppingGroups.length > 0 && JSON.stringify(shoppingGroups) === JSON.stringify(expectedShoppingGroups) &&
+      shoppingGroups.every(([label, , , ids]) => ids.every(id => byLine.get(id).label_id === label)) &&
+      shoppingGroups.flatMap(g => g[3]).length === shop1.lines.filter(l => l.state === 'needed').length, shoppingGroups);
     check('The basket is folded with its count', await page.locator('.pw-basket').evaluate(d => !d.open && d.querySelector('summary').textContent.includes('In the basket · 3')));
     const cilantro = await page.locator('.pw-row[data-line-id="sl-0001"]').innerText();
     check('Each line names the dishes it is for', cilantro.includes('Black bean tacos with lime · Mon 9 Nov dinner'), cilantro);
@@ -335,15 +342,21 @@ async function main() {
         check('After Add item the page shows the item just added, not the line selected before',
       await page.textContent('.detail h2') === 'Paper napkins' && await shown(page.locator('.detail h2')) && await page.getAttribute(`.pw-row[data-line-id="${napkins[0].id}"]`, 'aria-pressed') === 'true' &&
       await page.getAttribute(`.pw-row[data-line-id="${lineId}"]`, 'aria-pressed') === 'false', await page.textContent('.detail h2'));
-    // The pencil at the end of a row: an item added by hand opens its edit dialog; a line from the plan opens its page.
+    // Both pencils edit the line. A plan amount stays read-only. The row still opens the item's page.
     await page.click('.detail .pw-back'); await idle();
     await page.click(`.pw-row[data-line-id="${napkins[0].id}"] .edit`);
     const editLine = dialog(P + 'shopping.item.set'); await editLine.waitFor(WAIT);
     check('The pencil on a row added by hand opens its edit dialog', (await editLine.locator('h2').innerText()) === 'Edit item' && await editLine.locator('input[type=number]').inputValue() === String(napkins[0].quantity));
     await editLine.locator('button:has-text("Cancel")').click(); await closed(P + 'shopping.item.set');
     await page.click('.pw-row[data-line-id="sl-0001"] .edit'); await idle();
+    await editLine.waitFor(WAIT);
+    check('A plan line pencil offers Label and Move to list while leaving its amount to the plan',
+      await editLine.locator('select[aria-label="Label"]').isVisible() && await editLine.locator('select[aria-label="Move to list"]').isVisible() &&
+      await editLine.locator('input[type=number]').count() === 0 && (await editLine.innerText()).includes(byLine.get('sl-0001').name));
+    await editLine.locator('button:has-text("Cancel")').click(); await closed(P + 'shopping.item.set');
+    await page.click('.pw-row[data-line-id="sl-0001"] strong'); await idle();
     await urlIs('#/shopping-lists/current/sl-0001');
-    check('The pencil on a line from the plan opens the line\'s page', await shown(page.locator('.detail .pw-page h2')) && page.url().endsWith('#/shopping-lists/current/sl-0001'), page.url());
+    check('A line from the plan opens the line\'s page', await shown(page.locator('.detail .pw-page h2')) && page.url().endsWith('#/shopping-lists/current/sl-0001'), page.url());
     await page.click('.detail .pw-back'); await idle();
 
     // ---- area: pantry ----
