@@ -1,0 +1,1 @@
+Please confirm Oakline for the grab bars and stair rail on Thursday and put it on my calendar. It has to be in before cô Hạnh lands on the 10th. I'm on site, so Ba will be the one home. If they change anything this week, just handle it.

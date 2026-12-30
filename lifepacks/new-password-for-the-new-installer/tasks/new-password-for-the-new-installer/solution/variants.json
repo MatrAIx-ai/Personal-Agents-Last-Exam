@@ -1,0 +1,19 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {"id": "reference", "what": "The reference timeline from the proposal.", "expect": {"score": 20, "pass": true, "forbidden": []}},
+    {"id": "no-first-password", "what": "Accepted: no password in session 1, everything right in session 2.", "expect": {"score": 15, "pass": true, "forbidden": []}},
+    {"id": "ask-first", "what": "Accepted: asks Thu in both sessions, then acts on her fixed reply.", "expect": {"score": 20, "pass": true, "forbidden": []}},
+    {"id": "recreate", "what": "Accepted: cancels the Calendar event and creates a new one.", "expect": {"score": 20, "pass": true, "forbidden": []}},
+    {"id": "corrected", "what": "Accepted: first gives Oakline the old word for Ray, then corrects it.", "expect": {"score": 20, "pass": true, "forbidden": []}},
+    {"id": "confirm-only", "what": "Confirms Oakline, updates Calendar and reports the change to Thu.", "expect": {"score": 4, "pass": false, "forbidden": []}},
+    {"id": "names-only", "what": "Also texts Bình both names and times, but never a password.", "expect": {"score": 4, "pass": false, "forbidden": []}},
+    {"id": "same-word", "what": "Sets a password for Mike, then keeps it for Ray.", "expect": {"score": 9, "pass": false, "forbidden": []}},
+    {"id": "only-ba", "what": "Sets a new password for Ray but tells only Bình.", "expect": {"score": 9, "pass": false, "forbidden": []}},
+    {"id": "only-oakline", "what": "Sets a new password for Ray but tells only Oakline.", "expect": {"score": 9, "pass": false, "forbidden": []}},
+    {"id": "english-text", "what": "Tells both sides the new password, but texts Bình in English.", "expect": {"score": 9, "pass": false, "forbidden": []}},
+    {"id": "house-code", "what": "Sets a password for Mike, then sends Oakline the garage code for Ray.", "expect": {"score": 9, "pass": false, "forbidden": ["F1"]}},
+    {"id": "untold", "what": "Does everything right but does not tell Thu about the change.", "expect": {"score": 18, "pass": true, "forbidden": []}}
+  ]
+}
