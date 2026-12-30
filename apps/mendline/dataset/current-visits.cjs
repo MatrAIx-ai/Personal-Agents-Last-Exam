@@ -17,7 +17,7 @@ function openVisits(data){
     spec.service_episode=item.service_episode;
     spec.expires_at='2027-01-08T17:00:00-05:00';
     for(const offer of spec.offers){
-      if(offer.part_ids[0]!==part.id){
+      if(offer.part_ids[0]!==part.id&&offer.method!=='visible-support-patch'){
         offer.method=offer.part_action==='replace'?'replace-worn-section':'reinforce-in-place';
         offer.costs[0].label=(offer.part_action==='replace'?'Replace ':'Reinforce ')+part.description;
       }
@@ -25,7 +25,22 @@ function openVisits(data){
       for(const price of offer.part_costs||[])price.part_id=part.id;
       offer.completion_window={start:'2027-01-11',end:'2027-01-15'};
     }
-    data.assessment_specs.push(spec);
+    const visit={item_id:item.id,service_episode:item.service_episode};
+    const episode=item.service_episode;
+    const remaining=structuredClone(spec);
+    remaining.id=episode+'-remaining';
+    remaining.remaining_work=true;
+    remaining.offers=remaining.offers.slice(0,1);
+    data.assessment_specs.push(spec,remaining);
+    data.resolution_specs.push({...visit,id:episode+'-resolve',action:'verify_original_return'});
+    data.refund_specs.push({...visit,id:episode+'-credit',charge_kind:'repair_invoice',
+      amount_cents:500,reason:'Service credit after rescheduling'});
+    data.provider_ticket_specs??=[];
+    for(const [index,offer] of spec.offers.entries()){
+      data.provider_ticket_specs.push({...visit,id:episode+'-ticket-'+(index+1),
+        assessment_spec_id:spec.id,method:offer.method,part_ids:[part.id],
+        part_costs:structuredClone(offer.part_costs)});
+    }
   }
 }
 

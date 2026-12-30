@@ -15,7 +15,7 @@ Open the [work-shirt quilt](screenshots/ruth-item-1.png) or browse [all 48 captu
 | Cam | 24 | 767861 | 280715 |
 | Devin | 24 | 797858 | 250718 |
 | Lee | 24 | 790283 | 258293 |
-| Ruth | 24 | 814145 | 234431 |
+| Ruth | 24 | 889609 | 158967 |
 
 The shared limit is 1048576 bytes per account. Run the following from the app directory with Playwright and Chrome available.
 

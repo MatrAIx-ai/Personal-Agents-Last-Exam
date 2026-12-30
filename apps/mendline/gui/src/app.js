@@ -559,7 +559,7 @@ function draftFields(){
   const fields=new Map();
   for(const field of content.querySelectorAll('form input,form select,form textarea')){
     if(field.form===intakeDraft||['file','password','hidden'].includes(field.type))continue;
-    const key=JSON.stringify([field.closest('[data-quote-id]')?.dataset.quoteId,field.form.querySelector('h3')?.textContent,field.name,field.getAttribute('aria-label')]);
+    const key=JSON.stringify([renderedJob,field.closest('[data-quote-id]')?.dataset.quoteId,field.form.querySelector('h3')?.textContent,field.name,field.getAttribute('aria-label')]);
     fields.set(key,fields.has(key)?null:field);
   }
   return fields;
@@ -567,8 +567,7 @@ function draftFields(){
 const drafts=new Map();
 let renderedJob;
 function render(){
-  if(renderedJob!==selected||!jobs.some(j=>j.id===selected))drafts.clear();
-  else for(const [key,field] of draftFields()){
+  for(const [key,field] of draftFields()){
     if(!field)continue;
     if(field.form===submitting)drafts.delete(key);
     else if(field.dataset.edited)drafts.set(key,field.multiple?Array.from(field.selectedOptions,o=>o.value):field.type==='checkbox'?field.checked:field.value);

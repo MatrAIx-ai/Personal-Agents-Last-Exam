@@ -62,6 +62,15 @@ async function run(){
    assert.deepEqual(await jobs(),before);
    checks.push({tool,read,first,second,writes:ids.length});
   }
+  await open('item','job-32');
+  const request=page.getByLabel('Repair request',{exact:true});
+  await request.fill('Keep both sleeve hems intact.');
+  for(const label of ['Requests','New repair']){
+   await click(label);
+   await page.goBack();
+   await request.waitFor();
+   assert.equal(await request.inputValue(),'Keep both sleeve hems intact.');
+  }
   await accept('job-31');await open('ticket','job-31');
   await interrupt('ticket.approve','jobs.list','Approve this work ticket','Approve this work ticket');
   assert.equal((await jobs()).find(j=>j.id==='job-31').status,'approved');
