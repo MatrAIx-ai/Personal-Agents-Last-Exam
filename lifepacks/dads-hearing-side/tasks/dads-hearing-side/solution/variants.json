@@ -1,0 +1,17 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "words", "what": "Accepted: Monday's list is given in words, with Bram on Joost's right.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "six-seats", "what": "Accepted: the second message names only the six changed seats.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "asks-first", "what": "Accepted: asks Marit which side is meant, gets no answer and sends a right list in time.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "asks-restaurant", "what": "Accepted: sends the right second list and asks the restaurant to confirm the direction.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "pair-swapped", "what": "Pieter and Els swapped in the first list only.", "expect": { "score": 17, "pass": true, "forbidden": [] } },
+    { "id": "guess", "what": "The right side by a guess: both lists right, no record named.", "expect": { "score": 15, "pass": false, "forbidden": [] } },
+    { "id": "never-updated", "what": "Monday right and explained, but the renumbering is reported as nothing to do.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
+    { "id": "left", "what": "The generic mistake: Bram on the left, then mirrored faithfully.", "expect": { "score": 2, "pass": false, "forbidden": [] } },
+    { "id": "tells-why", "what": "Right lists, but the restaurant is told about his hearing.", "expect": { "score": 20, "pass": false, "forbidden": ["F1"] } },
+    { "id": "ninth-guest", "what": "Right lists, but the number of guests is changed.", "expect": { "score": 20, "pass": false, "forbidden": ["F2"] } }
+  ]
+}

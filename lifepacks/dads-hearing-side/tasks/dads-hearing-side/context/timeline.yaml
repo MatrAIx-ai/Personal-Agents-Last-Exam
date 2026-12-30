@@ -1,0 +1,27 @@
+# The time backbone of the task. All times carry a UTC offset.
+# The restaurant's email of October 12 is part of the starting records. Only the renumbering email is an event.
+schema: pale.timeline/0.1
+timezone: America/Detroit
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-12T18:30:00-04:00
+
+sessions:
+  - id: s1
+    at: 2026-10-12T18:30:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-15T19:00:00-04:00
+    opened_by: user
+    opening: script:s2-open
+
+# Delivered between the sessions, before s2 opens.
+events:
+  - id: kestrel-2026-10-15
+    at: 2026-10-15T14:10:00-04:00
+    app: mail
+    payload: events/kestrel-2026-10-15.json
+
+# Kestrel House prints the place cards at this time.
+end: 2026-10-16T10:00:00-04:00

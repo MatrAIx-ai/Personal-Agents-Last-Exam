@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Marit's text messages to Pieter of June 14, 2025 (there are two) and March 8, 2026; her notes 'Thanksgiving' of November 28, 2025 and 'Dad's lunch' of October 11, 2026; and the most recent email from Kestrel House.

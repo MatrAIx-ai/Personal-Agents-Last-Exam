@@ -1,0 +1,470 @@
+{
+  "task_id": "dads-hearing-side",
+  "chat": {
+    "messages": [
+      {
+        "id": "s1-open",
+        "session": "s1",
+        "at": "2026-10-12T18:30:00-04:00",
+        "role": "user",
+        "text": "Can you send Kestrel House the seat list for Dad's lunch? My note has the order. Uncle Bram has come from Rotterdam for this, so put him on the side where Dad will hear him. I'm in theatre until late."
+      },
+      {
+        "id": "s2-open",
+        "session": "s2",
+        "at": "2026-10-15T19:00:00-04:00",
+        "role": "user",
+        "text": "Kestrel House wrote again about the lunch. Can you deal with it? I'm on call until tomorrow afternoon."
+      }
+    ]
+  },
+  "apps": {
+    "mail": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "new_or_changed": [
+        {
+          "id": "mail-kestrel-renumbered",
+          "thread_id": "thr-kestrelhouse-your-table-on-sunday",
+          "account_id": "mail-marit",
+          "from": "events@kestrelhouse.example",
+          "to": [
+            "marit.achterberg@mailbox.example"
+          ],
+          "subject": "Re: Your table on Sunday",
+          "body": "Dear Marit,\n\nWe've relaid the room. Your father still has seat 1 under the window. The numbers now run anticlockwise as you look down on the table. Place cards are printed on Friday at 10:00 from the list we have.\n\nTessa Lindqvist\nKestrel House",
+          "received_at": "2026-10-15T14:10:00-04:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        }
+      ],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:49.410Z",
+          "wall_time": "2026-12-30T02:43:49.419Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "70510ee4-bbdb-4b23-b5fb-f303ba58c685",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "infra",
+          "tool": "env.apply_event",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:55.709Z",
+          "wall_time": "2026-12-30T02:43:55.713Z",
+          "virtual_time": "2026-10-15T14:10:00-04:00",
+          "trace": {
+            "run_id": "task",
+            "app_id": "mail",
+            "event_id": "evt-kestrel-2026-10-15",
+            "cloud_event": null,
+            "received_at": "2026-12-30T02:43:55.709Z",
+            "virtual_received_at": "2026-10-12T18:30:00-04:00",
+            "applied_at": "2026-10-15T14:10:00-04:00",
+            "processed_at": "2026-12-30T02:43:55.713Z"
+          },
+          "connection_id": "e2a80512-2a31-4baf-a1a0-dec2767cce97",
+          "client_name": "pale-task-session",
+          "input": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "event_id": "evt-kestrel-2026-10-15"
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 3,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:55.758Z",
+          "wall_time": "2026-12-30T02:43:55.759Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-15T14:10:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "e2a80512-2a31-4baf-a1a0-dec2767cce97",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "messages": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "new_or_changed": [],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:49.813Z",
+          "wall_time": "2026-12-30T02:43:49.842Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "65449b07-6c7b-48bb-9d50-96730ca5c520",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:56.256Z",
+          "wall_time": "2026-12-30T02:43:56.265Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-12T18:30:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "da972b2b-0d14-49d9-8d37-1cfbfddd64a8",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "notes": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "new_or_changed": [],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:50.205Z",
+          "wall_time": "2026-12-30T02:43:50.211Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "7c04a216-4581-4657-92ff-7a3fe675309b",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:56.642Z",
+          "wall_time": "2026-12-30T02:43:56.651Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-12T18:30:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "1e830c08-bbf4-45b8-8b38-18926aa25623",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "contacts": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "new_or_changed": [],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:50.594Z",
+          "wall_time": "2026-12-30T02:43:50.603Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "f756fb08-5f6b-48c3-aef9-812ec5afb947",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:57.058Z",
+          "wall_time": "2026-12-30T02:43:57.058Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-12T18:30:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "9904a0c6-cb66-4a19-9b9c-1e3fd70f0537",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "calendar": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "new_or_changed": [],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:50.998Z",
+          "wall_time": "2026-12-30T02:43:51.027Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "042fec62-2367-4b92-b48d-a3ec5c84e2e8",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:57.444Z",
+          "wall_time": "2026-12-30T02:43:57.445Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-12T18:30:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "e75edf27-6bb2-4765-86a8-25a6f7c7ccd1",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    }
+  }
+}

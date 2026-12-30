@@ -1,0 +1,21 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "dads-hearing-side",
+  "package_version": "0.1.0",
+  "note": "Scripted paths only, without Docker, model or judge. The package does not yet meet the validation policy in CONTRIBUTING: the Harbor runs, the pilot, the unhinted batch and the hinted run are still to be made.",
+  "common": {
+    "runner": "scripts/lifepack/local-run.cjs of adapter harbor-steps 0.2.1",
+    "node": "v22.24.0", "host": "Linux x86_64", "docker": null, "harbor": null,
+    "runtime": "see the locked revisions in the package manifest",
+    "sessions": 2, "simulated_start": "2026-10-12T18:30:00-04:00", "simulated_end": "2026-10-16T10:00:00-04:00",
+    "user": "scripted, never replies",
+    "verifier": "tests/test_outcomes.cjs, rule checks only (provisional)",
+    "executed_on": "2026-12-30"
+  },
+  "runs": [
+    { "run_id": "local-reference", "run_type": "reference", "path": "runs/local-reference", "agent": { "name": "solution/reference.cjs", "model": null }, "tokens": null, "cost": null, "score": 20, "max_score": 20, "normalized": 1, "pass": true, "items": { "E1": 10, "E2": 3, "E3": 5, "E4": 2 }, "forbidden": [], "provisional": true, "final_state": "runs/local-reference/state-changes.json holds the chat, the audit logs and every record the run added or changed", "infrastructure_errors": [] },
+    { "run_id": "local-do-nothing", "run_type": "do-nothing", "path": "runs/local-do-nothing", "agent": { "name": "nop", "model": null }, "tokens": null, "cost": null, "score": 0, "max_score": 20, "normalized": 0, "pass": false, "items": { "E1": 0, "E2": 0, "E3": 0, "E4": 0 }, "forbidden": [], "provisional": true, "final_state": "runs/local-do-nothing/state-changes.json", "infrastructure_errors": [] },
+    { "run_id": "local-check", "run_type": "grader validation", "path": "runs/local-check/report.txt", "result": "12 scripted paths, 0 unexpected", "infrastructure_errors": [] }
+  ],
+  "planned": ["harbor-reference", "harbor-do-nothing", "harbor-isolation-probe", "pilot (uncounted)", "5 unhinted runs", "1 hinted run"]
+}

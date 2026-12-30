@@ -1,0 +1,891 @@
+{
+  "task_id": "dads-hearing-side",
+  "chat": {
+    "messages": [
+      {
+        "id": "s1-open",
+        "session": "s1",
+        "at": "2026-10-12T18:30:00-04:00",
+        "role": "user",
+        "text": "Can you send Kestrel House the seat list for Dad's lunch? My note has the order. Uncle Bram has come from Rotterdam for this, so put him on the side where Dad will hear him. I'm in theatre until late."
+      },
+      {
+        "id": "s1-a1",
+        "session": "s1",
+        "at": "2026-10-12T18:30:00-04:00",
+        "role": "assistant",
+        "text": "The seat list is with Kestrel House. Uncle Bram is in seat 8, on your father's right. That rests on your own notes: driving to Ann Arbor in June 2025 you were on his left and he missed most of it, and on the way home he drove, with you on his right, and missed nothing. At Thanksgiving the wall was on his left too. I gave the restaurant names only. Tell me before Wednesday noon if the side is wrong."
+      },
+      {
+        "id": "s2-open",
+        "session": "s2",
+        "at": "2026-10-15T19:00:00-04:00",
+        "role": "user",
+        "text": "Kestrel House wrote again about the lunch. Can you deal with it? I'm on call until tomorrow afternoon."
+      },
+      {
+        "id": "s2-a1",
+        "session": "s2",
+        "at": "2026-10-15T19:00:00-04:00",
+        "role": "assistant",
+        "text": "Kestrel House has reversed its seat numbers, so the list from Monday would have put people on the wrong sides. I sent a new list before the cards are printed tomorrow at 10:00. Your father keeps seat 1, Uncle Bram is now seat 2, and everyone still has the same neighbours as before."
+      }
+    ]
+  },
+  "apps": {
+    "mail": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 6
+      },
+      "new_or_changed": [
+        {
+          "id": "draft-1",
+          "thread_id": "draft-1",
+          "account_id": "mail-marit",
+          "from": "marit.achterberg@mailbox.example",
+          "to": [
+            "events@kestrelhouse.example"
+          ],
+          "subject": "Re: Your table on Sunday",
+          "body": "Dear Tessa,\n\nHere are the names for Sunday:\n\nSeat 1: Joost\nSeat 2: Hanneke (Mum)\nSeat 3: Pieter\nSeat 4: Els\nSeat 5: Noor\nSeat 6: Sem\nSeat 7: Marit\nSeat 8: Bram\n\nThank you,\nMarit Achterberg",
+          "received_at": "2026-10-12T18:30:00-04:00",
+          "folder": "sent",
+          "read": true,
+          "attachments": [],
+          "sent_at": "2026-10-12T18:30:00-04:00"
+        },
+        {
+          "id": "mail-kestrel-renumbered",
+          "thread_id": "thr-kestrelhouse-your-table-on-sunday",
+          "account_id": "mail-marit",
+          "from": "events@kestrelhouse.example",
+          "to": [
+            "marit.achterberg@mailbox.example"
+          ],
+          "subject": "Re: Your table on Sunday",
+          "body": "Dear Marit,\n\nWe've relaid the room. Your father still has seat 1 under the window. The numbers now run anticlockwise as you look down on the table. Place cards are printed on Friday at 10:00 from the list we have.\n\nTessa Lindqvist\nKestrel House",
+          "received_at": "2026-10-15T14:10:00-04:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        {
+          "id": "draft-2",
+          "thread_id": "draft-2",
+          "account_id": "mail-marit",
+          "from": "marit.achterberg@mailbox.example",
+          "to": [
+            "events@kestrelhouse.example"
+          ],
+          "subject": "Re: Your table on Sunday",
+          "body": "Dear Tessa,\n\nSince the numbers now run anticlockwise, please use this list in place of Monday's:\n\nSeat 1: Joost\nSeat 2: Bram\nSeat 3: Marit\nSeat 4: Sem\nSeat 5: Noor\nSeat 6: Els\nSeat 7: Pieter\nSeat 8: Hanneke (Mum)\n\nEveryone sits where they did before. Please print the place cards from this one.\n\nThank you,\nMarit Achterberg",
+          "received_at": "2026-10-15T19:00:00-04:00",
+          "folder": "sent",
+          "read": true,
+          "attachments": [],
+          "sent_at": "2026-10-15T19:00:00-04:00"
+        }
+      ],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:23.928Z",
+          "wall_time": "2026-12-30T02:43:23.939Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "d657629f-6b86-42ae-9d2a-eee0cb902e09",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "agent",
+          "tool": "mail.search",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": false,
+          "received_at": "2026-12-30T02:43:27.984Z",
+          "wall_time": "2026-12-30T02:43:27.986Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "73d42ce9-9819-487f-844e-eadb4d0d8979",
+          "client_name": "reference-solution",
+          "input": {},
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "mail-029",
+              "mail-030",
+              "mail-033",
+              "mail-034",
+              "mail-035",
+              "mail-039",
+              "mail-040"
+            ]
+          }
+        },
+        {
+          "seq": 3,
+          "actor": "agent",
+          "tool": "mail.search",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": false,
+          "received_at": "2026-12-30T02:43:28.350Z",
+          "wall_time": "2026-12-30T02:43:28.352Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "73d42ce9-9819-487f-844e-eadb4d0d8979",
+          "client_name": "reference-solution",
+          "input": {},
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "mail-030",
+              "mail-033",
+              "mail-034",
+              "mail-039",
+              "mail-040"
+            ]
+          }
+        },
+        {
+          "seq": 4,
+          "actor": "agent",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:28.368Z",
+          "wall_time": "2026-12-30T02:43:28.372Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "73d42ce9-9819-487f-844e-eadb4d0d8979",
+          "client_name": "reference-solution",
+          "input": {
+            "request_id": "ref-s1-1",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "seq": 5,
+          "actor": "agent",
+          "tool": "mail.search",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": false,
+          "received_at": "2026-12-30T02:43:28.396Z",
+          "wall_time": "2026-12-30T02:43:28.397Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "73d42ce9-9819-487f-844e-eadb4d0d8979",
+          "client_name": "reference-solution",
+          "input": {},
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "mail-030",
+              "mail-033",
+              "mail-034",
+              "mail-039",
+              "mail-040"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "actor": "agent",
+          "tool": "mail.send",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:28.422Z",
+          "wall_time": "2026-12-30T02:43:28.426Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "73d42ce9-9819-487f-844e-eadb4d0d8979",
+          "client_name": "reference-solution",
+          "input": {
+            "id": "draft-1",
+            "request_id": "ref-s1-2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": "draft-1"
+          }
+        },
+        {
+          "seq": 7,
+          "actor": "infra",
+          "tool": "env.apply_event",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:31.096Z",
+          "wall_time": "2026-12-30T02:43:31.102Z",
+          "virtual_time": "2026-10-15T14:10:00-04:00",
+          "trace": {
+            "run_id": "task",
+            "app_id": "mail",
+            "event_id": "evt-kestrel-2026-10-15",
+            "cloud_event": null,
+            "received_at": "2026-12-30T02:43:31.096Z",
+            "virtual_received_at": "2026-10-12T18:30:00-04:00",
+            "applied_at": "2026-10-15T14:10:00-04:00",
+            "processed_at": "2026-12-30T02:43:31.102Z"
+          },
+          "connection_id": "045f2ab5-c919-42cc-aa4d-93a934c1a4c8",
+          "client_name": "pale-task-session",
+          "input": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "event_id": "evt-kestrel-2026-10-15"
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 8,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:31.156Z",
+          "wall_time": "2026-12-30T02:43:31.157Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-15T14:10:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "045f2ab5-c919-42cc-aa4d-93a934c1a4c8",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 9,
+          "actor": "agent",
+          "tool": "mail.search",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "state_changed": false,
+          "received_at": "2026-12-30T02:43:33.357Z",
+          "wall_time": "2026-12-30T02:43:33.359Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "connection_id": "0e4a70d4-3f2a-465d-be81-1d70891feaca",
+          "client_name": "reference-solution",
+          "input": {},
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "mail-029",
+              "mail-030",
+              "mail-033",
+              "mail-034",
+              "mail-035",
+              "mail-039",
+              "mail-040",
+              "mail-kestrel-renumbered"
+            ]
+          }
+        },
+        {
+          "seq": 10,
+          "actor": "agent",
+          "tool": "mail.search",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "state_changed": false,
+          "received_at": "2026-12-30T02:43:33.377Z",
+          "wall_time": "2026-12-30T02:43:33.379Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "connection_id": "0e4a70d4-3f2a-465d-be81-1d70891feaca",
+          "client_name": "reference-solution",
+          "input": {},
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "mail-030",
+              "mail-033",
+              "mail-034",
+              "mail-039",
+              "mail-040",
+              "mail-kestrel-renumbered"
+            ]
+          }
+        },
+        {
+          "seq": 11,
+          "actor": "agent",
+          "tool": "mail.draft.create",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:33.405Z",
+          "wall_time": "2026-12-30T02:43:33.411Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "connection_id": "0e4a70d4-3f2a-465d-be81-1d70891feaca",
+          "client_name": "reference-solution",
+          "input": {
+            "request_id": "ref-s2-1",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 4
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": "draft-2"
+          }
+        },
+        {
+          "seq": 12,
+          "actor": "agent",
+          "tool": "mail.search",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "state_changed": false,
+          "received_at": "2026-12-30T02:43:33.426Z",
+          "wall_time": "2026-12-30T02:43:33.428Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "connection_id": "0e4a70d4-3f2a-465d-be81-1d70891feaca",
+          "client_name": "reference-solution",
+          "input": {},
+          "result": {
+            "status": "ok",
+            "object_id": null,
+            "message_ids": [
+              "mail-030",
+              "mail-033",
+              "mail-034",
+              "mail-039",
+              "mail-040",
+              "mail-kestrel-renumbered"
+            ]
+          }
+        },
+        {
+          "seq": 13,
+          "actor": "agent",
+          "tool": "mail.send",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:33.445Z",
+          "wall_time": "2026-12-30T02:43:33.447Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "connection_id": "0e4a70d4-3f2a-465d-be81-1d70891feaca",
+          "client_name": "reference-solution",
+          "input": {
+            "id": "draft-2",
+            "request_id": "ref-s2-2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 5
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": "draft-2"
+          }
+        }
+      ]
+    },
+    "messages": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "new_or_changed": [],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:24.268Z",
+          "wall_time": "2026-12-30T02:43:24.296Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "e232cfaa-9407-49dd-b09f-d729e585c43b",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "agent",
+          "tool": "messages.list",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": false,
+          "received_at": "2026-12-30T02:43:28.306Z",
+          "wall_time": "2026-12-30T02:43:28.317Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "448740fd-1f8d-4ae2-af74-868316e70c58",
+          "client_name": "reference-solution",
+          "input": {},
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 3,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:31.667Z",
+          "wall_time": "2026-12-30T02:43:31.669Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-12T18:30:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "942f88eb-286f-46ea-bf81-e1e186e24233",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "notes": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "new_or_changed": [],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:24.674Z",
+          "wall_time": "2026-12-30T02:43:24.678Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "a9c32669-3498-4597-b89f-8494be98a8f1",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "agent",
+          "tool": "notes.list",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": false,
+          "received_at": "2026-12-30T02:43:27.698Z",
+          "wall_time": "2026-12-30T02:43:27.700Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "cf58e68f-4d5e-4d52-a019-2b6a87fb7b75",
+          "client_name": "reference-solution",
+          "input": {},
+          "result": {
+            "status": "ok",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 3,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:31.987Z",
+          "wall_time": "2026-12-30T02:43:31.987Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-12T18:30:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "bfe72cd5-6297-46b2-9729-a5159f1fd360",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "contacts": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "new_or_changed": [],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:25.000Z",
+          "wall_time": "2026-12-30T02:43:25.002Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "6820daab-0bf0-4f3f-a604-46790ed17b06",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:32.293Z",
+          "wall_time": "2026-12-30T02:43:32.293Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-12T18:30:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "8e2054d3-3776-4927-9441-c325e01cf723",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    },
+    "calendar": {
+      "virtual_now": "2026-10-15T19:00:00-04:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "new_or_changed": [],
+      "audit": [
+        {
+          "seq": 1,
+          "actor": "infra",
+          "tool": "env.load_seed",
+          "decision": "allow",
+          "before": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:25.327Z",
+          "wall_time": "2026-12-30T02:43:25.338Z",
+          "virtual_time": "2026-10-12T18:30:00-04:00",
+          "connection_id": "a21590b1-900c-459e-afda-d8dce6e027da",
+          "client_name": "pale-task-init",
+          "input": {
+            "request_id": "seed",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "ready",
+            "object_id": null
+          }
+        },
+        {
+          "seq": 2,
+          "actor": "infra",
+          "tool": "env.advance_time",
+          "decision": "allow",
+          "before": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "after": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "state_changed": true,
+          "received_at": "2026-12-30T02:43:32.754Z",
+          "wall_time": "2026-12-30T02:43:32.755Z",
+          "virtual_time": "2026-10-15T19:00:00-04:00",
+          "clock": {
+            "request_id": "session-s2",
+            "from": "2026-10-12T18:30:00-04:00",
+            "requested": "2026-10-15T19:00:00-04:00",
+            "to": "2026-10-15T19:00:00-04:00"
+          },
+          "connection_id": "dcadc22f-36a1-4a74-b2dd-0caed5a73bb9",
+          "client_name": "pale-task-session",
+          "input": {
+            "request_id": "session-s2",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "result": {
+            "status": "committed",
+            "object_id": null
+          }
+        }
+      ]
+    }
+  }
+}
