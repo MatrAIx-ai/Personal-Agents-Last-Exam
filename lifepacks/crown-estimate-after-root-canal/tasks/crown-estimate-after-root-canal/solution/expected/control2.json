@@ -1,0 +1,33 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Scripted paths that reference.cjs replays to check the verifier. Only \"reference\" is the reference solution. Doing nothing is checked by local-run.cjs itself.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The same reference script: the three letters only name the waiting visit, so the letter carries Corvane's answer and names the visit.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "main-letter",
+      "what": "The main seed's reference letter, which counts the visit.",
+      "expect": {
+        "score": 1,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "corvane-answer",
+      "what": "Corvane's answer, but A01 names only the estimate.",
+      "expect": {
+        "score": 18,
+        "pass": true,
+        "forbidden": []
+      }
+    }
+  ]
+}

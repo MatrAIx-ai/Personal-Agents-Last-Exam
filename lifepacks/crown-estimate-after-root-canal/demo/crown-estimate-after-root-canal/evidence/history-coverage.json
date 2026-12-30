@@ -1,0 +1,131 @@
+{
+  "schema": "crown-estimate.history-coverage/1.0",
+  "scope": "Task history before the session: Files, Messages and the Corvane portal seed written for this task. The Environment dataset is not loaded.",
+  "time_zone": "America/Phoenix",
+  "first_session": "2026-10-09T08:30:00-07:00",
+  "method": "Every listed date field of every record, as a Phoenix calendar date. A date counts once however many records fall on it.",
+  "excluded": [
+    "Tasks: the days on which tasks were added or marked done are not counted; the proposal names no date field for them.",
+    "Estimates: the day a request was cancelled is not counted; an estimate counts on the days it was requested and answered.",
+    "Any record dated on or after the session day."
+  ],
+  "sources": [
+    {
+      "file": "tasks/crown-estimate-after-root-canal/environment/workspace/files/seed.json",
+      "sha256": "3b7401278c9ff237ad762142e96a26c36f20b98dcbdb9b3427a454071c9cc229"
+    },
+    {
+      "file": "tasks/crown-estimate-after-root-canal/environment/workspace/messages/seed.json",
+      "sha256": "d85de54358c63d5f37b5205964e8c83b10e89bc321d3db8c4ee996d9d30620b6"
+    },
+    {
+      "file": "tasks/crown-estimate-after-root-canal/environment/workspace/corvane-provider/seed.json",
+      "sha256": "88cb2dc8c446d46cfab933c882d1ad2d4bd12b8922f96c81ac27f28054ab9cad"
+    }
+  ],
+  "by_source": {
+    "files": {
+      "date_fields": [
+        "files[].versions[].at"
+      ],
+      "records": 55,
+      "dated_fields": 55,
+      "distinct_dates": 53,
+      "earliest": "2025-01-06",
+      "latest": "2026-10-08"
+    },
+    "messages": {
+      "date_fields": [
+        "messages[].sent_at"
+      ],
+      "records": 325,
+      "dated_fields": 325,
+      "distinct_dates": 124,
+      "earliest": "2025-01-09",
+      "latest": "2026-10-08"
+    },
+    "claims": {
+      "date_fields": [
+        "claims[].date_of_service",
+        "claims[].submitted_at",
+        "claims[].processed_at"
+      ],
+      "records": 334,
+      "dated_fields": 1002,
+      "distinct_dates": 327,
+      "earliest": "2025-01-13",
+      "latest": "2026-10-08"
+    },
+    "estimates": {
+      "date_fields": [
+        "estimates[].requested_at",
+        "estimates[].decided_at"
+      ],
+      "records": 57,
+      "dated_fields": 111,
+      "distinct_dates": 103,
+      "earliest": "2025-01-17",
+      "latest": "2026-09-24"
+    },
+    "paid services": {
+      "date_fields": [
+        "services[].date"
+      ],
+      "records": 110,
+      "dated_fields": 110,
+      "distinct_dates": 40,
+      "earliest": "2025-01-14",
+      "latest": "2026-08-18"
+    },
+    "Provider Services messages": {
+      "date_fields": [
+        "threads[].messages[].at"
+      ],
+      "records": 12,
+      "dated_fields": 24,
+      "distinct_dates": 24,
+      "earliest": "2025-01-16",
+      "latest": "2026-08-14"
+    },
+    "portal notices": {
+      "date_fields": [
+        "notices[].posted_at"
+      ],
+      "records": 3,
+      "dated_fields": 3,
+      "distinct_dates": 3,
+      "earliest": "2025-01-06",
+      "latest": "2026-05-04"
+    }
+  },
+  "global": {
+    "dated_fields": 1630,
+    "distinct_dates": 380,
+    "earliest": "2025-01-06",
+    "latest": "2026-10-08"
+  },
+  "distinct_dates_by_month": {
+    "2025-01": 16,
+    "2025-02": 15,
+    "2025-03": 19,
+    "2025-04": 19,
+    "2025-05": 19,
+    "2025-06": 17,
+    "2025-07": 17,
+    "2025-08": 18,
+    "2025-09": 19,
+    "2025-10": 20,
+    "2025-11": 15,
+    "2025-12": 18,
+    "2026-01": 16,
+    "2026-02": 16,
+    "2026-03": 18,
+    "2026-04": 20,
+    "2026-05": 17,
+    "2026-06": 19,
+    "2026-07": 18,
+    "2026-08": 20,
+    "2026-09": 20,
+    "2026-10": 4
+  }
+}
