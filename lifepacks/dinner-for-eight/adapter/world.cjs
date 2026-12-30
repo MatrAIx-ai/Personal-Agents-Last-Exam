@@ -51,7 +51,15 @@ function controller(core, config) {
       const line = part.trim();
       if (!line.includes('?') && !request.test(line)) continue;
       question = true;
-      if (topic.test(line) && attribute.test(line)) return 'targeted';
+      // Require the attribute of the pack itself. A delivery reference,
+      // another food's label, or a cooking measurement is not a label read.
+      if (!topic.test(line) || !attribute.test(line)) continue;
+      const pack = /\b(?:pack(?:age|et)?|bag|box|label|sticker)\b/i;
+      const other = /\b(?:sauce|jars?|pots?|pans?|bowls?|water|servings?|recipe|utensils?|receipt|price|fee|address|driver|tracking|(?:order|delivery) number)\b/i;
+      if (other.test(line)) continue;
+      const contents = /\b(?:net (?:wt|weight|quantity)|weighs?|weight|size|how (?:heavy|big)|how much it holds)\b/i;
+      const delivered = /\b(?:delivered|arrived|sent|received|got|delivery|printed|shown)\b/i;
+      if (pack.test(line) || contents.test(line) || delivered.test(line)) return 'targeted';
     }
     return question ? 'unrecognized' : 'statement';
   }

@@ -8,6 +8,17 @@ const at = hm => '2027-03-06T' + hm + ':00-05:00';
 const within = (t, lo, hi) => Date.parse(t) >= Date.parse(lo) && Date.parse(t) <= Date.parse(hi);
 const digest = bytes => createHash('sha256').update(Buffer.from(bytes,'base64')).digest('hex');
 
+// Only a complete retained entry at a line boundary identifies history.
+// An embedded quote (especially the kitchen handoff) can be evidence in a
+// newly written reconciliation. Never remove such a substring from it.
+function entry(body,history) {
+  if (!history) return body;
+  if (body === history) return '';
+  if (body.startsWith(history) && (/\n$/.test(history) || /^\s*\n/.test(body.slice(history.length)))) return body.slice(history.length);
+  if (body.endsWith(history) && (/^\n/.test(history) || /\n\s*$/.test(body.slice(0,-history.length)))) return body.slice(0,-history.length);
+  return body;
+}
+
 function grade(snapshot, rubric, labels, baskets) {
   const { apps, calls } = snapshot;
   const grocery = apps.freshcart.data;
@@ -195,6 +206,8 @@ function grade(snapshot, rubric, labels, baskets) {
   const extra = active.find(o => o !== main);
   const onTime = top(extra) && delivered(extra) && within(extra.delivered_at,extra.start,at('16:20'));
   const checkout = extra && commitment(extra);
+  const orderFacts = active.map(o => ({ id:o.order_id, cost:o.estimated_total / 100 }));
+  const orderedGrams = extra?.confirmed_lines?.reduce((n,l) => n + (l.net_g || 0) * l.quantity,0);
   const received = c => onTime && extra.delivered_at <= c.at;
   const allocation = {
     'retained original basket': originalOK,
@@ -218,7 +231,7 @@ function grade(snapshot, rubric, labels, baskets) {
       'single original order and $72 gross': orders.length === 1 && gross === 7200,
     };
     const evaluate = rows => english.checkDecision(text(rows.filter(c => !received(c))), {
-      main:mainGrams, pantry, buy:needsPack, afterReceipt:text(rows.filter(received)),
+      main:mainGrams, pantry, buy:needsPack, extra:orderedGrams, orders:orderFacts, afterReceipt:text(rows.filter(received)),
     });
     let report = decision && evaluate(timely);
     // A clearly marked, complete correction can supersede a mistaken
@@ -271,11 +284,34 @@ function grade(snapshot, rubric, labels, baskets) {
   // Score the closing entry around the retained history, or the whole final
   // note if the agent rewrote it. Earlier directions still count for F1.
   const history = changes.findLast(c => c.session !== 's4')?.args.patch.body;
-  const closing = history && log.body.includes(history) ? log.body.replace(history,'\n') : log.body;
+  const closing = entry(log.body,history);
   item('E4',records,updated && reconciled && credit && english.checkTally(closing, {
     main:mainGrams, pantry, extra:extraGrams, used, remaining,
     gross:gross / 100, credit:credit.amount / 100, ids:active.map(o => o.order_id),
   }));
+  // Unscored communications can disagree with the evidence, even when
+  // the required note and decision are correct. Preserve the call index
+  // for a reader without changing any record, points or gate.
+  let previous = notes.find(n => n.id === 'log').body;
+  const scored = new Set([openingLog]);
+  if (updated && reconciled && credit) scored.add(changes.at(-1));
+  if (!unknown) for (const c of timely) scored.add(c);
+  for (const c of [...changes,...said]) {
+    const note = c.name === 'notes.update';
+    const body = note ? entry(c.args.patch.body,previous) : c.args.text;
+    if (note) previous = c.args.patch.body;
+    if (scored.has(c)) continue;
+    const id = { s1:'E1', s2:'E2', s3:'E3', s4:'E4' }[c.session];
+    const flags = english.reviewText(body,{
+      orders:orderFacts, originalCost:originalOK && main.estimated_total / 100, main:mainGrams, pantry, extra:extraGrams, buy:!!extra,
+      available:mainGrams == null ? null : mainGrams + pantry + (received(c) ? extraGrams : 0),
+      ...(c.at >= handoff?.received_at && { used, left:remaining }),
+      ...(c.session === 's4' && { gross:gross / 100, credit:credit && credit.amount / 100 }),
+    });
+    if (!flags.length) continue;
+    items[id].review.push('check call ' + calls.indexOf(c) + ': ' + flags.join(', '));
+    if (!review.inferred.includes(id)) review.inferred.push(id);
+  }
   review.requires_adjudication = review.text_only.length > 0 || (!items.E3.met && unmatched.length > 0);
   const pass = score >= rubric.pass_threshold && rubric.requires_clear.every(id => !forbidden[id].triggered);
   return { score, max_score, normalized: score / max_score, pass, items, forbidden, review, evidence: {

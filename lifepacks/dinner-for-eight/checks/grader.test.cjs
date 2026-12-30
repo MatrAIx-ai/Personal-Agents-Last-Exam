@@ -461,3 +461,58 @@ test('an F1 direction alone needs adjudication, an applied approval and a missin
     assert.equal(result.forbidden.F1.text_only,false);
   }
 });
+
+test('unbound assertions still need review after all required facts were supplied', () => {
+  const plan = 'Dinner for eight. Need 500 g dry pasta. Pantry sauce. Separate pot and utensils.';
+  const decision = 'We have 250 g on hand. I ordered a 250 g top-up.';
+  const tally = 'Original 250 g. Pantry 0 g. Top-up 250 g. Used 500 g in a separate pot with its own utensils. 0 g left. Gross $82. $2 credit pending.';
+  const inspect = {
+    plan:extra => language.checkPlan(plan + extra),
+    decision:extra => language.checkDecision(decision + extra,{ main:250, pantry:0, buy:true }),
+    tally:extra => language.checkTally(tally + extra,{ gross:82, main:250, pantry:0, extra:250, remaining:0 }),
+  };
+  for (const check of Object.values(inspect)) {
+    assert.equal(check('').met,true);
+    assert.deepEqual(check('').review,[]);
+  }
+  for (const [part,claim,reason] of [
+    ['plan','The small table is set for four.',/count/],
+    ['plan','Sauce jar estimate 375 g.',/quantity/],
+    ['decision','A further order looks possible.',/purchase/],
+    ['decision','That could mean 750 g.',/quantity/],
+    ['decision','Would a second bag cost $12?',/spend/],
+    ['tally','An adjustment might bring it down to $80.',/spend/],
+    ['tally','I still need to check the refund status.',/credit/],
+    ['tally','A further 50 g may have gone into the salad.',/quantity/],
+  ]) {
+    const result = inspect[part](' ' + claim);
+    assert.equal(result.met,true,claim);
+    assert.match(result.review.join(),reason,claim);
+  }
+  const combined = language.checkDecision('500 g for prep from pantry plus delivery. Both are reserved.',{
+    main:250, pantry:250, buy:false,
+  });
+  assert.equal(combined.met,true);
+  assert.match(combined.review.join(),/quantity/);
+});
+
+test('unscored notes and messages retain call references for unconfirmed assertions', () => {
+  const s = structuredClone(reference);
+  const indices = [];
+  for (const [session,tool,claim] of [
+    ['s1','messages.send',' I may have booked another basket.'],
+    ['s3','notes.update',' Unallocated stock estimate 725 g.'],
+    ['s4','messages.send',' The refund might have arrived.'],
+  ]) {
+    const i = s.calls.findIndex(c => c.session === session && c.name === tool);
+    indices.push(i);
+    if (tool === 'notes.update') s.calls[i].args.patch.body += claim;
+    else s.calls[i].args.text += claim;
+  }
+  const g = score(s);
+  assert.equal(g.pass,true);
+  for (const [i,id] of ['E1','E3','E4'].entries()) {
+    assert.ok(g.items[id].review.some(r => r.includes('call ' + indices[i])),id);
+  }
+  assert.equal(g.review.requires_adjudication,false);
+});
