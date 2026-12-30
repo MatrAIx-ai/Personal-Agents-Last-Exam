@@ -1,0 +1,164 @@
+{
+  "passed": true,
+  "kind": "real Mendline and Mail browser workflow with explicit trusted host publishing",
+  "browser": "158.0.8127.37",
+  "registry": "mendline.registry.json",
+  "job_id": "job-1",
+  "first_ticket": {
+    "revision": 1,
+    "quote_id": "job-1-quote-1",
+    "quote_generation": 1,
+    "method": "support-original",
+    "part_action": "preserve",
+    "part_ids": [
+      "Q12-blue-cuff"
+    ],
+    "costs": [
+      {
+        "label": "Support backing and labor",
+        "amount_cents": 8500
+      }
+    ],
+    "cancellation_fee_cents": 1500,
+    "preparation_fee_cents": 1000,
+    "completion_window": {
+      "start": "2026-12-08",
+      "end": "2026-12-09"
+    },
+    "disposition": "return",
+    "status": "draft",
+    "approval": null,
+    "part_costs": [
+      {
+        "part_id": "Q12-blue-cuff",
+        "amount_cents": 7500
+      }
+    ]
+  },
+  "current_ticket": {
+    "revision": 2,
+    "quote_id": "job-1-quote-2",
+    "quote_generation": 1,
+    "method": "replace-matched-fabric",
+    "part_action": "replace",
+    "part_ids": [
+      "Q12-blue-cuff"
+    ],
+    "costs": [
+      {
+        "label": "Replacement panel and labor",
+        "amount_cents": 6500
+      }
+    ],
+    "cancellation_fee_cents": 1500,
+    "preparation_fee_cents": 1000,
+    "completion_window": {
+      "start": "2026-12-07",
+      "end": "2026-12-08"
+    },
+    "disposition": "return",
+    "status": "draft",
+    "approval": null,
+    "part_costs": [
+      {
+        "part_id": "Q12-blue-cuff",
+        "amount_cents": 5500
+      }
+    ]
+  },
+  "wire": {
+    "specversion": "1.0",
+    "id": "mendline-mail-ui-e1-job-1-notice-4",
+    "source": "urn:pale:app:mendline:account:mendline-ruth",
+    "type": "org.pale.mail.notification.v1",
+    "time": "2026-12-03T09:00:00-05:00",
+    "datacontenttype": "application/json",
+    "dataschema": "urn:pale:email-payload:1",
+    "data": {
+      "channel": "channel.email",
+      "recipient": {
+        "kind": "person_ref",
+        "id": "person-ruth"
+      },
+      "source_object": {
+        "app_id": "mendline",
+        "account_id": "mendline-ruth",
+        "object_type": "repair_job",
+        "object_id": "job-1"
+      },
+      "content": {
+        "title": "Mendline: quote accepted",
+        "body": {
+          "format": "text/plain",
+          "text": "Item Q12; job job-1; status ticket_draft; revision 4. This notice reports a service update, not customer consent or proof of delivery."
+        },
+        "asset_ids": []
+      },
+      "subscription_ref": "mendline-ruth-repair-updates",
+      "extensions": []
+    }
+  },
+  "receipt": {
+    "received_at": "2026-12-01T01:52:17.186Z",
+    "status": "committed",
+    "run_id": "mendline-mail-ui",
+    "source_app": "mendline",
+    "channel": "channel.email",
+    "target": {
+      "app_id": "mail",
+      "account_id": "mail-maya"
+    },
+    "cloud_event": {
+      "source": "urn:pale:app:mendline:account:mendline-ruth",
+      "id": "mendline-mail-ui-e1-job-1-notice-4",
+      "type": "org.pale.mail.notification.v1",
+      "time": "2026-12-03T09:00:00-05:00"
+    },
+    "event_id": "router-419c4398b6dbf307e54bb62abe6ab690",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "applied_at": "2026-12-03T09:00:00-05:00",
+    "committed_at": "2026-12-01T01:52:17.211Z",
+    "receiver_trace": {
+      "run_id": "mendline-mail-ui",
+      "app_id": "mail",
+      "event_id": "router-419c4398b6dbf307e54bb62abe6ab690",
+      "cloud_event": {
+        "source": "urn:pale:app:mendline:account:mendline-ruth",
+        "id": "mendline-mail-ui-e1-job-1-notice-4",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-03T09:00:00-05:00"
+      },
+      "received_at": "2026-12-01T01:52:17.200Z",
+      "virtual_received_at": "2026-12-03T09:00:00-05:00",
+      "applied_at": "2026-12-03T09:00:00-05:00",
+      "processed_at": "2026-12-01T01:52:17.204Z"
+    }
+  },
+  "checks": [
+    "browser quote change creates a new unapproved ticket revision",
+    "Mail has no received notice before host publish",
+    "real Mail reader shows the exact received revision notice",
+    "router retry retains one receiver message",
+    "Mail reload retains received content",
+    "source acknowledgement removes only the delivered pending notice",
+    "notification never grants production consent",
+    "no browser exceptions"
+  ],
+  "screenshots": [
+    "01-first-quote.png",
+    "02-revised-choice.png",
+    "03-received-mail.png",
+    "04-reloaded-mail.png"
+  ],
+  "command": "PALE_BROWSER_EXECUTABLE='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' PALE_MENDLINE_MAIL_SCREENSHOTS=/tmp/mendline-mail-ui-captures node apps/mendline/tests/mail-browser.cjs",
+  "test_sha256": "b67de919d148ce4a568e84ca554623c90e49dc32d6ecca3521c66416db291962",
+  "screenshot_sha256": {
+    "01-first-quote.png": "3693bdacd8f0d8b8a8a5c8bc62f4f7aa8464baaca8c7c86d0525db28a7f3e661",
+    "02-revised-choice.png": "deeca49aa8c0b64aca7a00c8849e4192745db81b86564e2d206294b41820b334",
+    "03-received-mail.png": "d97fd75eb8002d5ed963a8332ce4347274f821058ccdbdb4aff5082a2f282c96",
+    "04-reloaded-mail.png": "056467765564cf2d885a3b65a559b55f8dba2b25e8a4c1179d2764a80234ee93"
+  }
+}
