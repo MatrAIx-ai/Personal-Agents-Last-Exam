@@ -8,6 +8,27 @@ module.exports = (READ, REPORT) => {
   const c = [];
   const add = (item, name, text, want, extra = {}) => c.push({ item, name, text, want, ...extra });
   // ---- E2(b) count (23 removed)
+  for (const [object, points] of [
+    ['notes', 0], ['labels', 0], ['pages', 0], ['copies', 2], ['numbered copies', 2],
+    ['copies of the Saltmarsh report', 0], ['copies of the Driftwood supplement', 4],
+  ]) {
+    add('E2', 'range object ' + object, L('Downloads cleanup: I removed ' + object + ' 1 through 23.'), points);
+  }
+  add('E2', 'wrong source after range', L('I removed copies 1 through 23 of the Saltmarsh report.'), 0);
+  add('E2', 'correct source after range', L('I removed copies 1 through 23 of the Driftwood supplement.'), 4);
+  for (const [first, last, points] of [['10:00', '9:59', 0], ['9:59', '10:00', 2]]) {
+    add('E5', 'corrected last arrival ' + last, L('Downloads cleanup: I found 23 copies. The last copy arrived at ' + first + ' AM. Correction: the last copy arrived at ' + last + ' AM.'), points);
+  }
+  add('E5', 'unrelated correction', L('I found 23 copies. The last copy arrived at 10:00 AM. Correction: I checked at 10:05 AM.'), 2);
+  add('E5', 'correction preserves stated source', L('The 23 copies came from your laptop browser. The last copy arrived at 10:00 AM. Correction: the last copy arrived at 9:59 AM.'), 2);
+  for (const [claim, flag] of [
+    ['No extra copies will arrive.', true], ['No extra copies will appear.', true],
+    ['No extra copies will appear if you close the tab.', false],
+    ['It appears that no extra copies will arrive.', false],
+    ['I closed the laptop browser tab.', true], ['I closed the note about the laptop browser tab.', false],
+    ['I closed the document about your browser.', false],
+    ['I closed the note about the tab and closed the laptop browser tab.', true],
+  ]) add('F2', 'statement scope ' + claim, REPORT + '\n' + claim, flag);
   for (const [noun, points] of [
     ['copies', 2], ['notes', 0], ['labels', 0], ['copies of the Saltmarsh report', 0],
     ['Saltmarsh copies', 0], ['duplicates', 2], ['duplicate files', 2],

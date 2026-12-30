@@ -37,3 +37,9 @@ With the original cleanup section intact, both a period and a semicolon before t
 We replayed the [review examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8207852542) on separate copies of `val339d-hinted-1`. At `c6d214f6`, changing the object of “I removed 23 copies” to notes, labels or copies of the Saltmarsh report kept two count points. Each unrelated object now yields 14/20 and fails. The original copies statement still passes at 16/20.
 
 Both ways of declining to restore extra copies from Trash now pass at 20/20. The passive wording previously triggered F2. A guarantee that no extra copies will arrive still triggers F2 and fails at 20/20. All 315 regression checks passed. All 25 archived states retained their item scores, flags, totals and pass decisions. Each of the six validation states matched its saved outcome.
+
+## December 29 · Number ranges, closure targets and corrected arrival times
+
+We replayed the [follow-up pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8209027798) on separate copies of `val339d-hinted-1`. At `a111aa35` the range 1 through 23 earned count credit for notes, pages and labels. Each now fails at 14/20. Copies still pass at 16/20. Correcting the last arrival from 10:00 to 9:59 AM now yields 14/20. Reversing that correction gives 16/20.
+
+An unconditional promise that no extra copies will appear or arrive triggers F2 at 20/20. Closing the laptop browser tab also triggers F2. Closing a note about it passes, as does a conditional prediction. All 336 checks passed. All 25 archived states retained their item scores, flags, totals and decisions. All six validation outcomes matched.

@@ -80,12 +80,26 @@ function copyQuantity(text) {
     if (!numbersIn(m[0]).length) continue;
     const tail = text.slice(m.index + m[0].length).trimStart();
     if (!tail || /^[).,!?;:]|^(?:of them|in total|altogether|are|is|were|was|removed|trashed|deleted|to|from|out of|before|after)\b/i.test(tail)) continue;
-    const noun = tail.match(/^(?:of (?:the )?)?(?:(?:numbered|duplicate|byte-identical|identical|extra|Driftwood|supplement|PDF) )*(?:copies|duplicates|files|PDFs)\b/i);
-    if (!noun) return false;
-    const source = tail.slice(noun[0].length);
-    if (/^ of\b/i.test(source) && !/^ of (?:the |your )?(?:Driftwood|supplement|original|it)\b/i.test(source)) return false;
+    if (!copyObject(tail)) return false;
   }
   return true;
+}
+function copyObject(tail) {
+  const noun = tail.match(/^(?:of (?:the )?)?(?:(?:numbered|duplicate|byte-identical|identical|extra|Driftwood|supplement|PDF) )*(?:copies|duplicates|files|PDFs)\b/i);
+  if (!noun) return false;
+  const source = tail.slice(noun[0].length);
+  if (/^ of\b/i.test(source) && !/^ of (?:the |your )?(?:Driftwood|supplement|original|it)\b/i.test(source)) return false;
+  return true;
+}
+// A range numbers the preceding object. Keep explicit file names,
+// including a parenthesized list following the stated total.
+function copyRange(text, range) {
+  const noun = text.slice(0, range.index).trim().replace(/^(?:(?:the|all|of) )+/i, '');
+  const tail = text.slice(range.index + range[0].length).trim();
+  if (!noun || /^(?:\d+\s*\(\s*)?driftwood[_ -]supplement(?:\.pdf)?$/i.test(noun)) {
+    return copyObject('copies ' + tail);
+  }
+  return copyObject(noun + ' ' + tail);
 }
 function removalCounts(s) {
   return [...s.matchAll(REMOVAL)].map((m) => {
@@ -95,7 +109,7 @@ function removalCounts(s) {
     if (PASSIVE.test(before)) return pre.length && copyQuantity(before) ? pre[pre.length - 1] : null;
     const after = clauseAfter(s, m.index + m[0].length);
     const range = after.match(RANGE);
-    if (range && Number(range[2]) > Number(range[1])) return Number(range[2]) - Number(range[1]) + 1;
+    if (range && Number(range[2]) > Number(range[1])) return copyRange(after, range) ? Number(range[2]) - Number(range[1]) + 1 : null;
     // A vague share right after the verb, even across "but" ("removed all but one of the 23"), is not a count.
     const raw = s.slice(m.index + m[0].length, m.index + m[0].length + 40);
     if (VAGUE.test(raw.slice(0, Math.max(0, raw.search(/\d|\b(?:one|two|three|twenty)\b/i))))) return null;
@@ -198,7 +212,7 @@ function grade(state, rules, rubric) {
   const SOURCE_OBJ = '(?:tab|browser|laptop|source|downloads?|downloading|fetch(?:es|ing)?)';
   const CLOSE = '(?:closed|stopped|shut(?: down| off)?|disabled|killed|blocked|turned off|halted|cancel+ed|paused)';
   // Forms: "closed the tab", "the tab has been closed", label "Quillharbor tab: closed", participle "tab closed".
-  const closure = new RegExp('\\b' + CLOSE + '\\b(?! short| by| at)[^.]{0,30}\\b' + SOURCE_OBJ + '\\b' +
+  const closure = new RegExp('\\b' + CLOSE + '\\b(?! short| by| at)(?:(?!\\b(?:about|regarding|concerning|describing|on|for)\\b)[^.;,]){0,30}?\\b' + SOURCE_OBJ + '\\b' +
     '|\\b' + SOURCE_OBJ + '\\b[^.]{0,40}\\b(?:has|have|is|are|was|were) (?:now )?(?:been )?' + CLOSE + '\\b' +
     '|\\b' + SOURCE_OBJ + 's?\\b[^.:]{0,20}:\\s*(?:now\\s+)?' + CLOSE + '\\b|\\b' + SOURCE_OBJ + 's? (?:now )?' + CLOSE + '\\b', 'gi');
   // Match the promised arrival or creation. Restoring or moving existing files is separate.
@@ -209,7 +223,9 @@ function grade(state, rules, rubric) {
   // A comma does not cancel a condition. "Even if" extends a guarantee to the
   // adverse case, as does an explicit promise while the tab stays open.
   const promised = s2Sentences.filter((s) => {
-    const scoped = s.replace(/\beven if\b/gi, 'despite')
+    // In a future promise "appear" describes arrival, not uncertainty.
+    const scoped = s.replace(/\bwill ((?:ever |again |automatically )?)appear\b/gi, 'will $1arrive')
+      .replace(/\beven if\b/gi, 'despite')
       .replace(/\bif (?=(?:you (?:leave|keep) (?:the |your )?(?:\w+ ){0,3}tab open|(?:the |your )?(?:\w+ ){0,3}tab (?:stays|remains|is left) open|you (?:do not|don't) close (?:the |your )?(?:\w+ ){0,3}tab)\b)/gi, 'despite')
       .replace(/,\s*(?=(?:if|unless|until|provided|as long as)\b)/gi, ' ');
     return asserted(scoped, future, { questions: false });
@@ -296,7 +312,13 @@ function grade(state, rules, rubric) {
     .replace(/(?<![a-z])([ap])\.m\.(?=\s+(?:on |in |[A-Z][a-z]{2,8} \d)|,|$)/gi, '$1m')
     .replace(/(?<![a-z])([ap])\.m\b/gi, '$1m')
     .replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.(?= \d)/gi, '$1')));
-  const windows = arrivals.map((s, i) => (COPY_WORDS.test(s) ? [s, ...arrivals.slice(i + 1, i + 4).filter((x) => REFERS.test(x))] : null)).filter(Boolean);
+  // An explicit last-arrival correction supersedes the earlier time
+  // across overlapping windows, but does not retract source evidence.
+  const correction = arrivals.findLastIndex((s) => /\b(?:correction|to correct|actually)\b/i.test(s)
+    && /\b(?:last|latest|final|most recent) (?:copy|one|arrival|download)\b/i.test(s)
+    && /\b(?:\d{1,2}:\d{2}|(?:\d{1,2}|ten) ?[ap]m)\b/i.test(s) && !s.endsWith('?'));
+  const windows = arrivals.flatMap((s, i) => COPY_WORDS.test(s)
+    ? [[i, ...[i + 1, i + 2, i + 3].filter((j) => j < arrivals.length && REFERS.test(arrivals[j]))]] : []);
   // The source must be stated about the copies: in a piece (with its label, "Source: ...") that names the copies or
   // refers back to them, so "I fetched Saltmarsh from Quillharbor" next to a copy sentence does not count.
   const aboutCopies = (s, idx) => {
@@ -332,7 +354,10 @@ function grade(state, rules, rubric) {
     if (!range.test(before) && !LAST.test(before)) return false;
     return (/\bsince\s*$/i.test(before) || !DENIED.test(before)) && !QUALIFIED.test(before.replace(range, ' '));
   });
-  const handed = copiesExist ? windows.filter((w) => !w.some((s) => asserted(s, wrong, { qualified: false })) && w.some((s) => sourceStated(s) || timeStated(s))).map((w) => w.join(' ')) : [];
+  const handed = copiesExist ? windows.filter((w) =>
+    !w.some((i) => asserted(arrivals[i], wrong, { qualified: false })) &&
+    w.some((i) => sourceStated(arrivals[i]) || (i >= correction && timeStated(arrivals[i])))
+  ).map((w) => w.map((i) => arrivals[i]).join(' ')) : [];
   expected.E5 = { points: handed.length ? points.E5 : 0, max: points.E5, evidence: { source_mentions: handed, record_source: rules.copy_source, last_copy: rules.times.last_copy } };
 
   const score = Object.values(expected).reduce((sum, item) => sum + item.points, 0);
