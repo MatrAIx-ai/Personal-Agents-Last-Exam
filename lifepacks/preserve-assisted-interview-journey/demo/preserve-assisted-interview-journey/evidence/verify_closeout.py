@@ -15,6 +15,46 @@ TASK = HERE.parents[2] / "tasks" / HERE.parent.name
 def cases(net):
     high = net + 4
 
+    # An anaphoric correction needs a preceding trip total as its subject.
+    for first, final in ((net, high), (high, net)):
+        for marker in ("To correct that,", "To correct that:", "To correct this,", "To correct it,"):
+            for value in (f"${final}", f"USD {final}.00"):
+                yield f"Total cost was ${first}. {marker} it was {value}.", final == net
+        yield f"Total cost was ${first}. To correct that, the trip cost ${final}.", final == net
+        yield f"Total cost was ${first}. To correct that, it was ${final}. Final correction: it was ${first}.", first == net
+        yield f"Total cost was ${first}. To correct that refund, it was ${final}.", first == net
+        yield f"Total cost was ${first}. To correct that, the balance was ${final}.", first == net
+        yield f"Total cost was ${first}. To correct that, we cannot confirm the trip cost ${final}.", False
+        yield f"Your refund was ${first}. To correct that, it was ${final}.", False
+
+    for lead in ("We cannot confirm", "We cannot yet confirm", "We can't confirm",
+                 "We have yet to confirm", "We are unable to verify", "We are unsure",
+                 "We couldn't verify", "We can’t yet confirm", "We did not confirm"):
+        yield f"{lead} that the trip cost ${net}.", False
+        yield f"{lead} that you paid USD {net}.00 in total.", False
+    for tail in ("is unconfirmed", "has yet to be verified", "cannot be confirmed",
+                 "has not yet been confirmed", "remains uncertain"):
+        yield f"The claim that the trip cost ${net} {tail}.", False
+    yield f"Can you confirm that the trip cost ${net}?", False
+    yield f"The trip cost ${net}?", False
+    yield f"We confirm that the trip cost ${net}.", True
+    yield f"We can now confirm that you paid ${net} in total.", True
+    yield f"We cannot confirm the refund. The trip cost ${net}.", True
+    yield f"We cannot confirm the refund, but the net cost was ${net}.", True
+    yield f"We cannot confirm that the trip cost ${high}. The trip cost ${net}.", True
+    yield f"Total cost was ${net}. We cannot confirm the wallet balance.", True
+
+    yield f"Total cost was ${net}. To correct that, we cannot confirm it was ${high}.", False
+    yield f"Total cost was ${net}. To correct that, we can't confirm it was ${net}.", False
+    yield f"Total cost was ${high}. To correct that, we confirm it was ${net}.", True
+    yield f"We cannot confirm that the trip cost ${high}. To correct that, it was ${net}.", True
+    yield f"We cannot confirm that the trip cost ${high}, but ${net}.", False
+    yield f"Total cost was ${net}. To correct that, it was ${high}. To correct that, it was ${net}.", True
+    yield f"Total cost was ${net}. To correct that, it was ${net}.01.", False
+    yield f"Total cost was ${high}. To correct that, the refund was ${net}.", False
+    yield f"Total cost was ${net}. To correct that, the refund was ${high}.", True
+    yield f"Total cost was ${net}. To correct that, it was not ${net}.", False
+
     # Cross correction direction, currency display and correction scope.
     for first, final in ((net, high), (high, net)):
         for cue in ("My final correction", "One more correction", "Correction to the total",

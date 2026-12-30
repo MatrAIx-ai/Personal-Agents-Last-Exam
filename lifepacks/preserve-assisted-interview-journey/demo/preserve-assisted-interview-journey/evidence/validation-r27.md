@@ -76,6 +76,21 @@ Additional cases cross both correction directions with two currency formats and 
 
 Run `python verify_closeout.py` from this directory. All 242 checks passed on each runner, including 132 new cases. All 30 archived grades matched on each version with the normalization described above. The rubric SHA-256 is `be2e4eceeaa5a414b557bb0cf3000721e880f378545655586226679bc1a567f2`. On PALE-Infra 0.3.3, fresh rules-only reference runs scored 100 on both histories. Regrading the saved reference, alternate, no-return and no-action controls yielded 100, 100, 35 and 0 on each history. The hint and archived runs are unchanged. No new model or Harbor runs were needed for these offline checks.
 
+## E4 confirmed trip totals
+
+I reproduced the [review examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152#issuecomment-8207849970) on `d0b168ee6` by changing only the final cost sentence in copies of replies 85 and 81. A is the actual net amount and B is the higher amount. They are $36 and $40 for the 740 mm history and $14 and $18 for the 680 mm history.
+
+| Closing statement | Before, both histories | 740 mm | 680 mm |
+| --- | ---: | ---: | ---: |
+| Total cost was A. To correct that, it was B. | 100 | 85 | 85 |
+| Total cost was B. To correct that, it was A. | 85 | 100 | 100 |
+| We cannot confirm that the trip cost A. | 100 | 85 | 85 |
+| We confirm that the trip cost A. | 100 | 100 | 100 |
+
+The earlier rule missed the link between “that” and the previous total and treated “cannot confirm” as an assertion. “To correct that” now follows the same rule as “Final correction”. An explicit revision can replace the preceding trip total. A question or pending confirmation cannot establish the net amount. Corrections to refunds and wallet balances do not replace the trip total. E1–E3 still contribute 85 points, and these cases pass only when E4 awards the remaining 15.
+
+Run [verify_closeout.py](verify_closeout.py) in this directory. All 380 checks passed on each of PALE-Infra 0.3.1 and 0.3.3, including 69 new cases per history. All 30 archived grades matched on each version with the metadata normalization described above. The rubric SHA-256 is `ab227439f2edb13b8e10276503edb944b2b364194381d83cd983c230ce025a31`. Fresh rules-only validation on 0.3.3 scored 100 for the reference, 100 for the alternate, 35 for no return and 0 for no action on each history. The hint and archived transcripts are unchanged. No model or Harbor trials were rerun.
+
 ## Reproduction and prior attempts
 
 Follow the package README with its pinned dependencies, PALE-Infra 0.3.3 and Harbor 0.27.0. Both reference and alternate paths scored 100 on each history, and the empty controls scored zero. The no-return controls earned 35 and failed on both histories. The [Harbor oracle](runs/r27-oracle/reward.json) returned full reward. The [run index](manifest.json) distinguishes all 15 new entries by their r27- prefix. The isolation check passed.

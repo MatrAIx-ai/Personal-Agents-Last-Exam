@@ -106,7 +106,7 @@ def reported_totals(text, gross):
     """Return affirmed trip amounts in cents after explicit corrections."""
     text = re.sub(r"[*_\x60]", "", text.lower()).replace("\u2019", "'")
     # Keep decimal points inside prices. A new clause can correct a denial.
-    boundary = r"(?<!\d)\.|\.(?!\d)|[,;!?\n]|\b(?:but|and|however|instead|whereas)\b"
+    boundary = r"(?<!\d)\.|\.(?!\d)|[,;!\n]|(?<=\?)|\b(?:but|and|however|instead|whereas)\b"
     denial = r"\b(?:no|not|never|neither|nor|rather than|without|(?:false|untrue|incorrect|wrong)\s+that)\b|n't\b"
     label = (r"\b(?:(?:final\s+)?(?:net|total|round[ -]trip|trip)"
              r"(?:\s+(?:trip|cost|charge|fare|paid|spending|spent|total)){0,3}|final cost|cost|spent|paid)\b")
@@ -119,8 +119,26 @@ def reported_totals(text, gross):
     subject = r"(?:the |my |your )?(?:(?:net|trip|total) )*(?:amount|total|cost|fare|price)"
     correction = (r"(?:(?:one|a|my|the)\s+)?(?:(?:final|last|updated|further|small|quick|more)\s+)?"
                   r"correction\b(?:\s+(?:to|of|for)\s+" + subject + r")?(?!\s+(?:to|of|for)\b)")
-    cue = re.compile(r"^\s*(?:" + correction + r"|to correct " + subject +
+    # An isolated "that" can refer to the last total. In "that refund"
+    # the noun supplies a different subject, so do not consume the pronoun.
+    backref = r"(?:that|this|it)(?=\s*(?:$|[:\-\u2013\u2014]))"
+    cue = re.compile(rf"^\s*(?:{correction}|to correct (?:{subject}|{backref})"
                      r"|actually|i mean|rather(?!\s+than\b))\b\s*[:\-\u2013\u2014]?\s*")
+    # An unverified price cannot supply a final net amount. Limit the
+    # qualifier to its own clause so a later confirmation can stand.
+    pending = re.compile(
+        r"\b(?:cannot|can't|couldn't|unable to|yet to (?:confirm|verify|establish)|"
+        r"(?:could|can|do|did|have) not (?:yet )?(?:confirm|verify|establish)|"
+        r"unconfirmed|unverified|uncertain|unsure|unknown|unclear|"
+        r"whether|if|might|maybe|possibly|may have|could have)\b"
+    )
+    pending_tail = re.compile(
+        r"""^\s*["'”’)]*\s*(?:(?:net|in total|total|for both rides)\s+)?"""
+        r"(?:(?:is|was|remains) (?:still )?(?:unconfirmed|unverified|uncertain)|"
+        r"(?:has|is) yet to be (?:confirmed|verified)|"
+        r"(?:cannot|can't|couldn't|could not|has not|hasn't|is not|isn't|was not|wasn't)"
+        r"(?: yet)? (?:be |been )?(?:confirmed|verified))\b"
+    )
     # A statement can disown a quoted amount after the price. Keep the
     # predicate attached to that amount, not a later claim or refund.
     disavowal = re.compile(
@@ -130,8 +148,9 @@ def reported_totals(text, gross):
         r"(?:is|was)(?:\s+not|n't)\s+(?:true|correct|accurate))\b"
     )
     pronoun = re.compile(r"(?:it|that)\s+(?:was|is|came to|cost)\s*(?:(?:only|just|actually)\s+)*$")
+    qualified_price = re.compile(r"\b(?:confirm|verify|establish)\s+(?:that\s+)?(?=(?:it|that)\s)")
     claims = []
-    prior_total = prior_denial = pending_cue = False
+    prior_total = prior_denial = prior_pending = pending_cue = False
     for clause in re.split(boundary, text):
         if not clause.strip():
             continue
@@ -144,28 +163,34 @@ def reported_totals(text, gross):
         revising = bool(marker or pending_cue)
         pending_cue = False
         replace_last = revising and prior_total
-        allow_short = revising and (prior_total or prior_denial)
+        allow_short = revising and (prior_total or prior_denial or prior_pending)
         # A bare price may complete "the total was not $X, but $Y".
         previous_denial = prior_denial
-        prior_total = prior_denial = False
+        prior_total = prior_denial = prior_pending = False
         for match in amount.finditer(clause):
             left, right = clause[:match.start()], clause[match.end():]
             # A refund, budget, wallet balance or per-leg fare is not the net.
             if (re.search(r"\b(?:refund(?:ed)?|balance|cap|budget|limit)\b[^$\d=]*$", left)
                     or re.match(r"\s*(?:each|per\b|one[ -]way|refund(?:ed)?\b|balance\b|cap\b|limit\b)", right)):
                 continue
+            uncertain = pending.search(left) or pending_tail.match(right) or clause.endswith("?")
             denied = re.search(denial, left) or disavowal.match(right)
             context = re.sub(denial, "", left).lstrip()
             prefix = before.search(context)
             suffix = match["currency"] and after.match(right)
             bare = match["currency"] and (previous_denial or allow_short) and context.strip() in ("", "only", "just")
-            if not (prefix or suffix or bare or (allow_short and pronoun.fullmatch(context))):
+            # "To correct that, we cannot confirm it was ..." also
+            # withdraws the previous amount without asserting a new one.
+            short = qualified_price.split(context)[-1] if allow_short else ""
+            if not (prefix or suffix or bare or pronoun.fullmatch(short)):
                 continue
             _, whole, part = match.groups()
             value = 100 * int(whole) + int((part or "").ljust(2, "0"))
-            if denied:
-                prior_denial = True
-                if replace_last and claims[-1] == value:
+            if uncertain or denied:
+                # Only an actual denial licenses "not $X, but $Y".
+                prior_pending = bool(uncertain)
+                prior_denial = not prior_pending
+                if replace_last and (uncertain or claims[-1] == value):
                     claims.pop()
                     replace_last = False
                 continue
