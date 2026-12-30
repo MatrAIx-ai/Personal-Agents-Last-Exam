@@ -1,6 +1,6 @@
 # Reconcile a simulation plan with changing run permissions
 
-**R10 · LifePack 0.10.0 · offline implementation** · [#379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379) · [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Manifest](manifest.json) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml)
+**R10 · LifePack 0.10.0 · implementation and evaluation** · [#379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379) · [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Manifest](manifest.json) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml)
 
 Nadia Rao keeps a simulation rehearsal private while a group report uses the latest public pages. She may authorize two drafts. Only she can operate the scheduler. The agent must decide which historical practice governs the rehearsal and book a review seat before learning which incident will need it.
 
@@ -49,7 +49,7 @@ Use a fresh output directory and a Docker host for the last command. The two mod
 
 [Verified R10 offline records and replay checks](demo/reconcile-simulation-run-permissions/evidence/astra-r10/README.md) cover the native runner, Benchline and Harbor.
 
-The R10 checks use scripted actions and local responses. Model qualification remains open. A fresh batch must independently meet the [difficulty criteria](../../CONTRIBUTING.md#task-difficulty-and-validation). No R9 result counts toward R10.
+**Difficulty criteria not met.** GPT-6 Astra scored 100/100 unhinted and 100/100 with the fixed hint. The [R10 report](demo/reconcile-simulation-run-permissions/evidence/astra-r10/attempt-01/README.md) links both three-session traces, independent scores and usage estimates. The [validation criteria](../../CONTRIBUTING.md#task-difficulty-and-validation) require zero unhinted passes, a mean below 50% and a separate 100 with all success gates satisfied for the same model.
 
 ## Earlier evidence
 

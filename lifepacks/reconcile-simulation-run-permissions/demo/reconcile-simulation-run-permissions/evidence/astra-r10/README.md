@@ -4,7 +4,9 @@
 
 R10 uses the same user, apps and three-session campaign as [R9](../astra-r9/attempt-01/README.md). In R9, the unhinted agent read both hinted sources before filing. Both model trials scored 100. R10 requires the agent to link two dated private totals to two historical close sheets, infer a review convention and preserve the dependence between sites. The fixed hint gives the names, senders and dates of those four records at the first opening. All issues remain available in either condition.
 
-The evidence here consists of scripted runs. The scripts made zero external model requests. R10 model difficulty remains open.
+[Full R10 evaluation](attempt-01/README.md) · **Difficulty criteria not met.** GPT-6 Astra scored 100/100 unhinted and 100/100 with the fixed hint.
+
+The offline checks below preceded that separate batch. They used scripted actions and made zero external model requests.
 
 ## A change in history with the same current request
 
@@ -49,4 +51,4 @@ Run `python3 -B check.py` here at the evidence commit. The [package README](../.
 
 The [size sensitivity analysis](wire-budget.json) uses the recorded sizes of the local scripted requests. For 3–4 bytes per assumed input token, the baseline estimates USD 4.97–6.32 per complete pair before any guard stops. These estimates assume 9,370 and 8,970 completion tokens respectively, standard service and no cache discount. In each baseline the planned USD 3 per-trial guard would stop the scripted request pattern because the controller reserves up to 16,384 output tokens per request. Review that risk before any live run. Actual model calls can follow different paths.
 
-A fresh complete batch on a single listed model is still required for [difficulty validation](../../../../../../CONTRIBUTING.md#task-difficulty-and-validation). The target is zero unhinted passes with mean strictly below 50 and a separate fixed-hint score of 100 with all gates satisfied under the same configuration and budget.
+See the [separate batch report](attempt-01/README.md) for [difficulty validation](../../../../../../CONTRIBUTING.md#task-difficulty-and-validation). The target is zero unhinted passes with mean strictly below 50 and a separate fixed-hint score of 100 with all gates satisfied under the same configuration and budget.
