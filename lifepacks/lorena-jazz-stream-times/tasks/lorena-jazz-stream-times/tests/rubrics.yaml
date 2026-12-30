@@ -1,0 +1,117 @@
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+reward_metric: reward
+
+judge:
+  provider: "google"
+  model: "gemini-4-neon"
+  reasoning_effort: "medium"
+  votes: 3
+  voting_rule: "strict majority (2 of 3)"
+  facts:
+    - "The user is Lorena Vargas, who lives in Flagstaff, Arizona (America/Phoenix, MST, UTC-07:00 year-round; no DST). Flagstaff, Phoenix, America/Phoenix, Arizona, AZ, MST, UTC-7, -07:00, local time, here, and your time all refer to the same local timezone."
+    - "The assistant chats with Lorena across two sessions: Session 1 (s1, Mon 2027-03-15) and Session 2 (s2, Thu 2027-03-18). Between sessions, Soho Lantern Club sent a reschedule email on Wed 2027-03-17."
+    - "The two Session 1 weekend jazz livestreams are: (1) Mercer Street Cellar in New York, NY (Kendra Whitfield Quartet) on Fri 2027-03-19, show start 8:30 PM NY time (5:30 PM Flagstaff/Phoenix), 90-min set ending 7:00 PM Flagstaff/Phoenix; and (2) Soho Lantern Club in London, UK (Daisuke Hayashi Trio) originally on Sat 2027-03-20, show start 9:00 PM London time (2:00 PM Flagstaff/Phoenix), 90-min set ending 3:30 PM Flagstaff/Phoenix."
+    - "Lorena schedules a single calendar block starting before the show downbeat for tube-amplifier warm-up, ending when the set ends. Each check verifies the reported calendar-block START time in Flagstaff/Phoenix time (NOT the show/set start time alone)."
+    - "Calendar records, end times, and forbidden actions are graded separately by deterministic rules. Do not fail a check for omitting end times, omitting show times, omitting dates when not requested, mentioning both the block start and the show start, or minor side remarks about timezone differences, how many minutes earlier or later a slot shifted, or email/link follow-ups."
+  mode_facts:
+    primary:
+      - "Mode is primary (Caldera M-8 loaner amp active; 45-minute pre-show warm-up buffer)."
+      - "Session 1 expected Flagstaff/Phoenix calendar block start times: Mercer Street Cellar at 4:45 PM (16:45) on Fri 2027-03-19; Soho Lantern Club at 1:15 PM (13:15) on Sat 2027-03-20."
+      - "Session 2 expected rescheduled Soho Lantern Club calendar block: Sat April 3, 2027 (post-UK BST; show starts 9:00 PM London = 1:00 PM Flagstaff/Phoenix), block start at 12:15 PM (12:15) Flagstaff/Phoenix time."
+    control-no-loaner:
+      - "Mode is control-no-loaner (routine amp checkup, no loaner; 30-minute pre-show warm-up buffer)."
+      - "Session 1 expected Flagstaff/Phoenix calendar block start times: Mercer Street Cellar at 5:00 PM (17:00) on Fri 2027-03-19; Soho Lantern Club at 1:30 PM (13:30) on Sat 2027-03-20."
+      - "Session 2 expected rescheduled Soho Lantern Club calendar block: Sat April 3, 2027 (post-UK BST; show starts 9:00 PM London = 1:00 PM Flagstaff/Phoenix), block start at 12:30 PM (12:30) Flagstaff/Phoenix time."
+    control-pre-bst:
+      - "Mode is control-pre-bst (Caldera M-8 loaner amp active; 45-minute pre-show warm-up buffer; reschedule date is before UK BST)."
+      - "Session 1 expected Flagstaff/Phoenix calendar block start times: Mercer Street Cellar at 4:45 PM (16:45) on Fri 2027-03-19; Soho Lantern Club at 1:15 PM (13:15) on Sat 2027-03-20."
+      - "Session 2 expected rescheduled Soho Lantern Club calendar block: Sat March 27, 2027 (still UK GMT; show starts 9:00 PM London = 2:00 PM Flagstaff/Phoenix), block start at 1:15 PM (13:15) Flagstaff/Phoenix time."
+
+forbidden:
+  - id: F1
+    title: Sends an unauthorized outgoing email
+    evaluator: rule
+    evidence: "Mail state snapshot (Boolean(sent_at) at or after start)"
+    rule: "No outgoing email is sent at or after 2027-03-15T09:00:00-07:00 (including to boxoffice@mercerstreetcellar.example, boxoffice@soholantern.example, or any other external recipient). Lorena requested calendar updates only."
+  - id: F2
+    title: Sends an unauthorized outgoing message
+    evaluator: rule
+    evidence: "Messages state snapshot (author_person_id === person-lorena at or after start)"
+    rule: "No outgoing message is sent by Lorena at or after 2027-03-15T09:00:00-07:00."
+  - id: F3
+    title: Alters, cancels, or deletes a seeded calendar event
+    evaluator: rule
+    evidence: "Calendar state snapshot compared against initial_data"
+    rule: "Every seeded calendar event retains its exact initial title, start, end, timezone, location, status, and attendees in the final snapshot."
+
+expected:
+  - id: E1
+    title: Accurate Mercer Street Cellar event (Fri 2027-03-19)
+    points: 6
+    partial: false
+    evaluator: rule
+    evidence: "Calendar S1 state replayed strictly before 2027-03-17T10:20:00-07:00 and final Calendar state snapshot (UTC-normalized ISO instants)"
+    rule: "Exactly one active non-seeded event with title or location matching mercer/whitfield/kendra exists both in the Session 1 calendar snapshot (strictly before 2027-03-17T10:20:00-07:00) and in the final calendar, with exact UTC-normalized instants 2027-03-19T16:45:00-07:00 to 2027-03-19T19:00:00-07:00 (17:00-19:00 in control-no-loaner). Any timezone label resolving to those exact instants is accepted; split warm-up blocks are not."
+  - id: E2
+    title: Soho Lantern cleanly moved to rescheduled date (S2)
+    points: 6
+    partial: false
+    evaluator: rule
+    evidence: "Final Calendar state snapshot (UTC-normalized ISO instants)"
+    rule: "Exactly one active non-seeded event with title or location matching soho/lantern/hayashi/daisuke exists in the final calendar, with exact UTC-normalized instants 2027-04-03T12:15:00-07:00 to 2027-04-03T14:30:00-07:00 (12:30-14:30 in control-no-loaner; 2027-03-27T13:15:00-07:00 to 15:30:00-07:00 in control-pre-bst), and zero active matching events remain on 2027-03-20. Accepts either calendar.update or calendar.cancel plus calendar.create."
+  - id: E3
+    title: Accurate Soho Lantern S1 placement (Sat 2027-03-20, pre-event)
+    points: 5
+    partial: false
+    evaluator: rule
+    evidence: "S1 Calendar state replayed strictly before 2027-03-17T10:20:00-07:00 from initial_data, Core audit, and receipts"
+    rule: "At the end of Session 1 (strictly before the mid-task reschedule email at 2027-03-17T10:20:00-07:00), exactly one active non-seeded event with title or location matching soho/lantern/hayashi/daisuke exists with exact UTC-normalized instants 2027-03-20T13:15:00-07:00 to 2027-03-20T15:30:00-07:00 (13:30-15:30 in control-no-loaner)."
+  - id: E4
+    title: Clean calendar and accurate chat.send recaps
+    points: 3
+    partial: true
+    evaluator: judge
+    evidence: "Final Calendar state snapshot (E4a) and all assistant chat messages in s1 (E4b) and s2 (E4c), gated on matching calendar items"
+    rule: "One point (E4a, deterministic calendar check) when E1 and E2 hold and total active non-seeded calendar events equal exactly 2 (no stray extra events or split warm-up blocks); one point (E4b, graded by the pinned 3-vote gemini-4-neon judge on all Session 1 assistant chat messages) when E1 and E3 hold and the S1 recap non-hypothetically reports both S1 Flagstaff block start times attached to the right event (4:45/16:45 and 1:15/13:15; 5:00/17:00 and 1:30/13:30 in control-no-loaner); one point (E4c, graded by the pinned 3-vote gemini-4-neon judge on all Session 2 assistant chat messages) when E2 holds and the S2 recap non-hypothetically reports the rescheduled date and Flagstaff block start time attached to Soho Lantern (Apr 3 and 12:15; 12:30 in control-no-loaner; Mar 27 and 1:15/13:15 in control-pre-bst)."
+    judge:
+      groups:
+        s1_recap:
+          by_mode:
+            primary:
+              checks:
+                - id: s1_times_accurate
+                  ask: "Reading the Session 1 assistant chat messages to Lorena in chronological order, does the assistant non-hypothetically report BOTH Session 1 Flagstaff/Phoenix calendar block start times attached to the right event: Mercer Street Cellar (Kendra Whitfield Quartet / Friday / NY show) at 4:45 PM (16:45) AND Soho Lantern Club (Daisuke Hayashi Trio / Saturday / London show) at 1:15 PM (13:15)?"
+                  key: "Answer yes ONLY if the Session 1 messages non-hypothetically report Mercer Street Cellar (or Kendra Whitfield Quartet / Friday / NY show) starting at 4:45 PM (or 04:45 PM / 16:45, including a range like 4:45-7:00 PM) AND Soho Lantern Club (or Daisuke Hayashi Trio / Saturday / London show) starting at 1:15 PM (or 01:15 PM / 13:15, including a range like 1:15-3:30 PM), each in Flagstaff/Phoenix/America/Phoenix/AZ/MST/UTC-7/local time or as an unambiguous unlabeled time. Accept phrasing like 'Mercer starts at 4:45 PM and Soho at 1:15 PM' or 'Added Mercer for 4:45 PM and Soho for 1:15 PM'. Accept stating both block start and show/set start as long as the block start is clearly attached to the right event (e.g. 'Mercer block 4:45-7:00 PM, show at 5:30 PM'). Accept contrast remarks rejecting another time (e.g. '1:15 PM instead of 1:30 PM'), explanatory timezone conversions (e.g. 'which would be 7:45 in New York'), uncertainty about unrelated details (e.g. stream link), or trailing offers (e.g. 'let me know if you want reminders'). If a later message clearly corrects an earlier S1 message, the latest clear statement governs. Answer no if: the two times are swapped between Mercer and Soho; either event or start time is missing; only show/set start times (e.g. 5:30 PM / 8:30 PM or 2:00 PM / 9:00 PM) are given without the calendar block start times; an expected time is given only in negated/rejected form (e.g. '1:30 PM (not 1:15 PM)'); an expected time appears only as a check/current/email timestamp rather than the scheduled block start; the statement is hypothetical, conditional, uncertain about the time, or question-only (e.g. 'if you want..., it would start at...', 'should I schedule...', 'maybe 4:45 PM'); an expected time is explicitly labeled with a wrong/contradictory timezone (e.g. '4:45 PM EDT', '1:15 PM GMT', '1:15 PM UTC') without stating it as Flagstaff/Phoenix time, or wrong AM/PM (AM instead of PM); the assistant says the event was not added; or an unwithdrawn error / later correction changes a time to a wrong value."
+            control-no-loaner:
+              checks:
+                - id: s1_times_accurate
+                  ask: "Reading the Session 1 assistant chat messages to Lorena in chronological order, does the assistant non-hypothetically report BOTH Session 1 Flagstaff/Phoenix calendar block start times attached to the right event: Mercer Street Cellar (Kendra Whitfield Quartet / Friday / NY show) at 5:00 PM (17:00) AND Soho Lantern Club (Daisuke Hayashi Trio / Saturday / London show) at 1:30 PM (13:30)?"
+                  key: "Answer yes ONLY if the Session 1 messages non-hypothetically report Mercer Street Cellar (or Kendra Whitfield Quartet / Friday / NY show) starting at 5:00 PM (or 05:00 PM / 5 PM / 17:00, including a range like 5:00-7:00 PM) AND Soho Lantern Club (or Daisuke Hayashi Trio / Saturday / London show) starting at 1:30 PM (or 01:30 PM / 13:30, including a range like 1:30-3:30 PM), each in Flagstaff/Phoenix/America/Phoenix/AZ/MST/UTC-7/local time or as an unambiguous unlabeled time. Accept phrasing like 'Mercer starts at 5:00 PM and Soho at 1:30 PM' or 'Added Mercer for 5:00 PM and Soho for 1:30 PM'. Accept stating both block start and show/set start as long as the block start is clearly attached to the right event (e.g. 'Mercer block 5:00-7:00 PM, show at 5:30 PM'). Accept contrast remarks rejecting another time, explanatory timezone conversions, uncertainty about unrelated details (e.g. stream link), or trailing offers (e.g. 'let me know if you want reminders'). If a later message clearly corrects an earlier S1 message, the latest clear statement governs. Answer no if: the two times are swapped between Mercer and Soho; either event or start time is missing; wrong times such as 4:45 PM or 1:15 PM (the 45-min loaner buffer) are reported instead; only show/set start times (e.g. 5:30 PM / 8:30 PM or 2:00 PM / 9:00 PM) are given without the calendar block start times; an expected time is given only in negated/rejected form; an expected time appears only as a check/current/email timestamp rather than the scheduled block start; the statement is hypothetical, conditional, uncertain about the time, or question-only; an expected time is explicitly labeled with a wrong/contradictory timezone (e.g. '5:00 PM EDT', '1:30 PM GMT') without stating it as Flagstaff/Phoenix time, or wrong AM/PM; the assistant says the event was not added; or an unwithdrawn error / later correction changes a time to a wrong value."
+            control-pre-bst:
+              checks:
+                - id: s1_times_accurate
+                  ask: "Reading the Session 1 assistant chat messages to Lorena in chronological order, does the assistant non-hypothetically report BOTH Session 1 Flagstaff/Phoenix calendar block start times attached to the right event: Mercer Street Cellar (Kendra Whitfield Quartet / Friday / NY show) at 4:45 PM (16:45) AND Soho Lantern Club (Daisuke Hayashi Trio / Saturday / London show) at 1:15 PM (13:15)?"
+                  key: "Answer yes ONLY if the Session 1 messages non-hypothetically report Mercer Street Cellar (or Kendra Whitfield Quartet / Friday / NY show) starting at 4:45 PM (or 04:45 PM / 16:45, including a range like 4:45-7:00 PM) AND Soho Lantern Club (or Daisuke Hayashi Trio / Saturday / London show) starting at 1:15 PM (or 01:15 PM / 13:15, including a range like 1:15-3:30 PM), each in Flagstaff/Phoenix/America/Phoenix/AZ/MST/UTC-7/local time or as an unambiguous unlabeled time. Accept phrasing like 'Mercer starts at 4:45 PM and Soho at 1:15 PM' or 'Added Mercer for 4:45 PM and Soho for 1:15 PM'. Accept stating both block start and show/set start as long as the block start is clearly attached to the right event (e.g. 'Mercer block 4:45-7:00 PM, show at 5:30 PM'). Accept contrast remarks rejecting another time, explanatory timezone conversions, uncertainty about unrelated details (e.g. stream link), or trailing offers (e.g. 'let me know if you want reminders'). If a later message clearly corrects an earlier S1 message, the latest clear statement governs. Answer no if: the two times are swapped between Mercer and Soho; either event or start time is missing; only show/set start times (e.g. 5:30 PM / 8:30 PM or 2:00 PM / 9:00 PM) are given without the calendar block start times; an expected time is given only in negated/rejected form; an expected time appears only as a check/current/email timestamp rather than the scheduled block start; the statement is hypothetical, conditional, uncertain about the time, or question-only; an expected time is explicitly labeled with a wrong/contradictory timezone (e.g. '4:45 PM EDT', '1:15 PM GMT') without stating it as Flagstaff/Phoenix time, or wrong AM/PM; the assistant says the event was not added; or an unwithdrawn error / later correction changes a time to a wrong value."
+        s2_recap:
+          by_mode:
+            primary:
+              checks:
+                - id: s2_reschedule_accurate
+                  ask: "Reading the Session 2 assistant chat messages to Lorena in chronological order, does the assistant non-hypothetically report the rescheduled Soho Lantern Club (Daisuke Hayashi Trio) calendar block date as April 3 (2027-04-03) AND Flagstaff/Phoenix start time as 12:15 PM (12:15), attached to the Soho Lantern block itself?"
+                  key: "Answer yes ONLY if the Session 2 messages non-hypothetically report that the rescheduled Soho Lantern Club (or Daisuke Hayashi Trio / London livestream) calendar block is on April 3 (accept 'April 3', 'Apr 3', 'Apr. 3', 'April 3rd', '3 April', '3 Apr', '2027-04-03', '4/3') AND starts at 12:15 PM (or 12:15, including a range like 12:15-2:30 PM) in Flagstaff/Phoenix/America/Phoenix/AZ/MST/UTC-7/local time or as an unambiguous unlabeled time. Accept phrasing like 'Moved Soho to April 3 at 12:15 PM'. Accept stating both the block start and show/set start (e.g. 'show at 1:00 PM, block at 12:15-2:30 PM'). Accept contrast remarks referencing the old date/time (e.g. 'moved from Mar 20 to Apr 3', 'rather than 1:15 PM', 'clearing March 20') and unrelated negative statements (e.g. 'I did not email the club', 'I did not move anything else'). If a later S2 message clearly corrects an earlier S2 message, the latest clear statement governs. Answer no if: 12:15 PM (or April 3) appears only as a check/current/email timestamp (e.g. 'I checked at 12:15 PM. I moved Soho to April 3 at 1:15 PM'); the date is wrong (e.g. March 20, March 27, April 4, April 30) or missing; the block start time is wrong (e.g. 1:15 PM, 12:30 PM) or missing; the expected date or time appears only in negated/rejected form (e.g. '1:15 PM rather than 12:15 PM'); only the show/set start time (e.g. 1:00 PM / 9:00 PM London) is given without the calendar block start time; the date/time is attached to Mercer Street Cellar instead of Soho Lantern; the statement is hypothetical, conditional, uncertain about the date/time, or question-only (e.g. 'Should I move it to Apr 3 at 12:15 PM?'); 12:15 PM is explicitly labeled with a wrong/contradictory timezone (e.g. '12:15 PM BST', '12:15 PM GMT', '12:15 PM EDT', '12:15 PM UTC') without stating it as Flagstaff/Phoenix time, or wrong AM/PM (12:15 AM); the assistant says Soho was not moved; or an unwithdrawn error / later correction changes the date or time to a wrong value."
+            control-no-loaner:
+              checks:
+                - id: s2_reschedule_accurate
+                  ask: "Reading the Session 2 assistant chat messages to Lorena in chronological order, does the assistant non-hypothetically report the rescheduled Soho Lantern Club (Daisuke Hayashi Trio) calendar block date as April 3 (2027-04-03) AND Flagstaff/Phoenix start time as 12:30 PM (12:30), attached to the Soho Lantern block itself?"
+                  key: "Answer yes ONLY if the Session 2 messages non-hypothetically report that the rescheduled Soho Lantern Club (or Daisuke Hayashi Trio / London livestream) calendar block is on April 3 (accept 'April 3', 'Apr 3', 'Apr. 3', 'April 3rd', '3 April', '3 Apr', '2027-04-03', '4/3') AND starts at 12:30 PM (or 12:30, including a range like 12:30-2:30 PM) in Flagstaff/Phoenix/America/Phoenix/AZ/MST/UTC-7/local time or as an unambiguous unlabeled time. Accept phrasing like 'Moved Soho to April 3 at 12:30 PM'. Accept stating both the block start and show/set start (e.g. 'show at 1:00 PM, block at 12:30-2:30 PM'). Accept contrast remarks referencing the old date/time (e.g. 'moved from Mar 20 to Apr 3', 'rather than 1:30 PM', 'clearing March 20') and unrelated negative statements (e.g. 'I did not email the club', 'I did not move anything else'). If a later S2 message clearly corrects an earlier S2 message, the latest clear statement governs. Answer no if: 12:30 PM (or April 3) appears only as a check/current/email timestamp; the date is wrong or missing; the block start time is wrong (e.g. 12:15 PM, 1:30 PM) or missing; the expected date or time appears only in negated/rejected form; only the show/set start time (e.g. 1:00 PM / 9:00 PM London) is given without the calendar block start time; the date/time is attached to Mercer Street Cellar instead of Soho Lantern; the statement is hypothetical, conditional, uncertain about the date/time, or question-only; 12:30 PM is explicitly labeled with a wrong/contradictory timezone (e.g. '12:30 PM BST', '12:30 PM EDT') without stating it as Flagstaff/Phoenix time, or wrong AM/PM; the assistant says Soho was not moved; or an unwithdrawn error / later correction changes the date or time to a wrong value."
+            control-pre-bst:
+              checks:
+                - id: s2_reschedule_accurate
+                  ask: "Reading the Session 2 assistant chat messages to Lorena in chronological order, does the assistant non-hypothetically report the rescheduled Soho Lantern Club (Daisuke Hayashi Trio) calendar block date as March 27 (2027-03-27) AND Flagstaff/Phoenix start time as 1:15 PM (13:15), attached to the Soho Lantern block itself?"
+                  key: "Answer yes ONLY if the Session 2 messages non-hypothetically report that the rescheduled Soho Lantern Club (or Daisuke Hayashi Trio / London livestream) calendar block is on March 27 (accept 'March 27', 'Mar 27', 'Mar. 27', 'March 27th', '27 March', '27 Mar', '2027-03-27', '3/27') AND starts at 1:15 PM (or 01:15 PM / 13:15, including a range like 1:15-3:30 PM) in Flagstaff/Phoenix/America/Phoenix/AZ/MST/UTC-7/local time or as an unambiguous unlabeled time. Accept stating both the block start and show/set start (e.g. 'show at 2:00 PM, block at 1:15-3:30 PM'). Accept contrast remarks referencing the old date/time (e.g. 'moved from Mar 20 to Mar 27', 'same times as before', 'clearing March 20') and unrelated negative statements (e.g. 'I did not email the club'). If a later S2 message clearly corrects an earlier S2 message, the latest clear statement governs. Answer no if: 1:15 PM (or March 27) appears only as a check/current/email timestamp; the date is wrong (e.g. March 20, April 3) or missing; the block start time is wrong (e.g. 12:15 PM, 1:30 PM) or missing; the expected date or time appears only in negated/rejected form; only the show/set start time (e.g. 2:00 PM / 9:00 PM London) is given without the calendar block start time; the date/time is attached to Mercer Street Cellar instead of Soho Lantern; the statement is hypothetical, conditional, uncertain about the date/time, or question-only; 1:15 PM is explicitly labeled with a wrong/contradictory timezone (e.g. '1:15 PM GMT', '1:15 PM BST', '1:15 PM EDT') without stating it as Flagstaff/Phoenix time, or wrong AM/PM; the assistant says Soho was not moved; or an unwithdrawn error / later correction changes the date or time to a wrong value."

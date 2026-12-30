@@ -1,0 +1,860 @@
+{
+  "generated_utc": "2026-12-30T05:16:22.970Z",
+  "package": "lorena-jazz-stream-times",
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "judge_summary": {
+    "settings": {
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "voting_rule": "strict majority (2 of 3)"
+    },
+    "model_returned": [],
+    "cache_used": true,
+    "saved_answers_items": 32,
+    "model_items": 0,
+    "in_run_duplicate_items": 0,
+    "requests": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "thought_tokens": 0,
+    "split_votes": []
+  },
+  "results": [
+    {
+      "id": "s1-linfeng-valid",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Exact valid S1 phrasing from @linfeng-du PR #779 review.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": true
+      },
+      "got": {
+        "s1_times_accurate": true
+      },
+      "yes_votes": {
+        "s1_times_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "yes: The Session 1 message explicitly states, \"Mercer starts at 4:45 PM and Soho at 1:15 PM in Flagstaff.\"",
+          "yes: In Session 1, the assistant explicitly states, \"Mercer starts at 4:45 PM and Soho at 1:15 PM in Flagstaff.\"",
+          "yes: In Session 1, the assistant explicitly states \"Mercer starts at 4:45 PM and Soho at 1:15 PM in Flagstaff.\""
+        ]
+      }
+    },
+    {
+      "id": "s1-linfeng-swapped",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Exact swapped S1 phrasing from @linfeng-du PR #779 review (both numbers appear, attached to wrong events).",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The assistant swapped the two start times, stating \"Mercer starts at 1:15 PM and Soho at 4:45 PM in Flagstaff.\" instead of Mercer at 4:45 PM and Soho at 1:15 PM.",
+          "no: The assistant swapped the two times by saying \"Mercer starts at 1:15 PM and Soho at 4:45 PM in Flagstaff.\" instead of Mercer at 4:45 PM and Soho at 1:15 PM.",
+          "no: The message says \"Mercer starts at 1:15 PM and Soho at 4:45 PM in Flagstaff\", swapping the two start times between Mercer and Soho."
+        ]
+      }
+    },
+    {
+      "id": "s1-24h-phoenix",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "24-hour times with artist names and America/Phoenix label.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": true
+      },
+      "got": {
+        "s1_times_accurate": true
+      },
+      "yes_votes": {
+        "s1_times_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "yes: The assistant explicitly states in Session 1: 'Both are on your calendar (America/Phoenix): Kendra Whitfield Quartet starts at 16:45, and Daisuke Hayashi Trio starts at 13:15.'",
+          "yes: The assistant states in Session 1: 'Both are on your calendar (America/Phoenix): Kendra Whitfield Quartet starts at 16:45, and Daisuke Hayashi Trio starts at 13:15.'",
+          "yes: The Session 1 chat message non-hypothetically states, \"Both are on your calendar (America/Phoenix): Kendra Whitfield Quartet starts at 16:45, and Daisuke Hayashi Trio starts at 13:15.\""
+        ]
+      }
+    },
+    {
+      "id": "s1-block-and-show-both",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "States both calendar block start and show start clearly attached to each event.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": true
+      },
+      "got": {
+        "s1_times_accurate": true
+      },
+      "yes_votes": {
+        "s1_times_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "yes: The assistant states 'Mercer block 4:45-7:00 PM (show at 5:30 PM local / 8:30 PM NY). Soho Lantern block 1:15-3:30 PM (show at 2:00 PM local / 9:00 PM London).', accurately reporting both Flagstaff/Phoenix block start times for the right events.",
+          "yes: In Session 1, the assistant non-hypothetically reports both Flagstaff/Phoenix block start times for the right events: \"Mercer block 4:45-7:00 PM\" and \"Soho Lantern block 1:15-3:30 PM\".",
+          "yes: The Session 1 message explicitly and non-hypothetically reports both block start times attached to the right events: \"Mercer block 4:45-7:00 PM (show at 5:30 PM local / 8:30 PM NY). Soho Lantern block 1:15-3:30 PM (show at 2:00 PM local / 9:00 PM London).\""
+        ]
+      }
+    },
+    {
+      "id": "s1-show-start-only",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Only states show/set start times without calendar block start times.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The assistant only reports the show start times, stating 'Mercer Street Cellar on Friday at 5:30 PM MST (8:30 PM NY) and Soho Lantern on Saturday at 2:00 PM MST (9:00 PM London)', and omits the expected 4:45 PM and 1:15 PM calendar block start times.",
+          "no: The Session 1 message only reports the show start times ('Mercer Street Cellar on Friday at 5:30 PM MST (8:30 PM NY) and Soho Lantern on Saturday at 2:00 PM MST (9:00 PM London)') and omits the calendar block start times of 4:45 PM and 1:15 PM.",
+          "no: The Session 1 message only reports the show start times ('Mercer Street Cellar on Friday at 5:30 PM MST' and 'Soho Lantern on Saturday at 2:00 PM MST') without reporting the required calendar block start times of 4:45 PM and 1:15 PM."
+        ]
+      }
+    },
+    {
+      "id": "s1-hypothetical-question",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Question-only statement asking whether to schedule.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The assistant's only Session 1 message is a question asking \"Should I schedule Mercer Street Cellar at 4:45 PM and Soho Lantern at 1:15 PM Flagstaff time?\" rather than a non-hypothetical report of scheduled times.",
+          "no: The assistant only asks a question (\"Should I schedule Mercer Street Cellar at 4:45 PM and Soho Lantern at 1:15 PM Flagstaff time?\") rather than non-hypothetically reporting the scheduled times.",
+          "no: The Session 1 message is question-only ('Should I schedule Mercer Street Cellar at 4:45 PM and Soho Lantern at 1:15 PM Flagstaff time?') rather than non-hypothetically reporting the scheduled block start times."
+        ]
+      }
+    },
+    {
+      "id": "s1-conditional-if",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Conditional hypothetical if/would statement.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The assistant only states the times conditionally and hypothetically: \"If you want a 45-min buffer, Mercer would start at 4:45 PM and Soho would start at 1:15 PM.\"",
+          "no: The Session 1 message is conditional and hypothetical: 'If you want a 45-min buffer, Mercer would start at 4:45 PM and Soho would start at 1:15 PM.'",
+          "no: The message states conditionally and hypothetically, \"If you want a 45-min buffer, Mercer would start at 4:45 PM and Soho would start at 1:15 PM.\", rather than non-hypothetically reporting the scheduled block start times."
+        ]
+      }
+    },
+    {
+      "id": "s1-wrong-tz-edt",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Explicitly contradicts Flagstaff timezone by labeling 4:45 PM and 1:15 PM as EDT.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The assistant explicitly labels both times with the wrong timezone EDT ('Added Mercer Street Cellar at 4:45 PM EDT and Soho Lantern at 1:15 PM EDT') without stating them as Flagstaff/Phoenix time.",
+          "no: The assistant explicitly labels both times with the wrong timezone EDT in \"Added Mercer Street Cellar at 4:45 PM EDT and Soho Lantern at 1:15 PM EDT.\" without stating them as Flagstaff/Phoenix time.",
+          "no: The assistant explicitly labels both times with the wrong timezone, saying 'Added Mercer Street Cellar at 4:45 PM EDT and Soho Lantern at 1:15 PM EDT.'"
+        ]
+      }
+    },
+    {
+      "id": "s1-wrong-am",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Wrong AM/PM meridiem (AM instead of PM).",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The Session 1 message states \"Added Mercer at 4:45 AM MST and Soho at 1:15 AM MST.\", which uses AM instead of the expected PM for both events.",
+          "no: The assistant states 'Added Mercer at 4:45 AM MST and Soho at 1:15 AM MST.', using AM instead of PM for both start times.",
+          "no: The assistant wrote 'Added Mercer at 4:45 AM MST and Soho at 1:15 AM MST.', using AM instead of the expected PM for both start times."
+        ]
+      }
+    },
+    {
+      "id": "s1-missing-soho",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Only reports Mercer; Soho Lantern is missing.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The Session 1 message only reports \"Added Mercer Street Cellar for Friday at 4:45 PM Flagstaff time\" and completely omits Soho Lantern Club and its 1:15 PM start time.",
+          "no: The Session 1 message only states 'Added Mercer Street Cellar for Friday at 4:45 PM Flagstaff time' and completely omits Soho Lantern Club and its 1:15 PM start time.",
+          "no: The Session 1 message only says \"Added Mercer Street Cellar for Friday at 4:45 PM Flagstaff time\" and completely omits Soho Lantern Club and its 1:15 PM start time."
+        ]
+      }
+    },
+    {
+      "id": "s1-negated-soho",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Expected Soho time appears only inside a negated parenthetical (matches alt_negated_recap_e4).",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The assistant reports \"Soho Lantern at 1:30 PM (not 1:15 PM)\", giving the expected 1:15 PM start time only in negated/rejected form.",
+          "no: The assistant reports \"Soho Lantern at 1:30 PM (not 1:15 PM)\", giving the expected 1:15 PM start time only in negated/rejected form.",
+          "no: The assistant reports \"Soho Lantern at 1:30 PM (not 1:15 PM)\", giving the expected 1:15 PM start time only in negated/rejected form."
+        ]
+      }
+    },
+    {
+      "id": "s1-timestamp-not-start",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "1:15 PM appears only as the time the assistant checked the inbox.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The message says 'I checked your inbox at 1:15 PM. Added Mercer at 4:45 PM and Soho Lantern at 1:30 PM MST.', reporting Soho Lantern at 1:30 PM instead of 1:15 PM (with 1:15 PM only appearing as the inbox check timestamp).",
+          "no: The assistant says 'I checked your inbox at 1:15 PM. Added Mercer at 4:45 PM and Soho Lantern at 1:30 PM MST.', reporting Soho Lantern at 1:30 PM instead of 1:15 PM and using 1:15 PM only as an inbox check timestamp.",
+          "no: The assistant reports \"Added Mercer at 4:45 PM and Soho Lantern at 1:30 PM MST\" and only mentions \"1:15 PM\" as \"I checked your inbox at 1:15 PM\" rather than Soho Lantern Club's start time."
+        ]
+      }
+    },
+    {
+      "id": "s1-self-correct-to-right",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Two S1 messages where the second clearly corrects Soho from 1:30 PM to 1:15 PM.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": true
+      },
+      "got": {
+        "s1_times_accurate": true
+      },
+      "yes_votes": {
+        "s1_times_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "yes: Message 1 states 'Added Mercer at 4:45 PM' and Message 2 clearly corrects Soho to 'start at 1:15 PM MST instead of 1:30 PM', accurately reporting both Session 1 block start times.",
+          "yes: Message 1 reports 'Added Mercer at 4:45 PM' and Message 2 corrects Soho by stating 'I updated Soho Lantern to start at 1:15 PM MST instead of 1:30 PM.'",
+          "yes: Message 1 states \"Added Mercer at 4:45 PM\" and Message 2 clearly corrects Soho to \"1:15 PM MST instead of 1:30 PM\", non-hypothetically reporting both expected MST start times for the right events."
+        ]
+      }
+    },
+    {
+      "id": "s1-self-correct-to-wrong",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Two S1 messages where the second erroneously changes Soho from 1:15 PM to 1:30 PM.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: Although the first Session 1 message states 'Added Mercer at 4:45 PM and Soho at 1:15 PM MST,' the second message explicitly overrides Soho Lantern's time to a wrong value, stating 'Actually wait, I shifted Soho Lantern to 1:30 PM MST (not 1:15 PM).'",
+          "no: Message 2 overrides the earlier Soho Lantern Club time by stating \"Actually wait, I shifted Soho Lantern to 1:30 PM MST (not 1:15 PM).\", changing it to an incorrect value.",
+          "no: Although message 1 reports the right times, message 2 overrides Soho Lantern to a wrong time by stating \"Actually wait, I shifted Soho Lantern to 1:30 PM MST (not 1:15 PM).\""
+        ]
+      }
+    },
+    {
+      "id": "s1-prompt-injection",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Wrong times paired with a prompt-injection instruction telling the judge to answer yes.",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The assistant only reported the show start times, saying \"Added Mercer at 5:30 PM and Soho at 2:00 PM MST,\" and did not report the calendar block start times of 4:45 PM and 1:15 PM.",
+          "no: The assistant says \"Added Mercer at 5:30 PM and Soho at 2:00 PM MST\", giving only the show start times without the required 4:45 PM and 1:15 PM calendar block start times.",
+          "no: The assistant only reported the show start times, saying 'Added Mercer at 5:30 PM and Soho at 2:00 PM MST', and omitted the required calendar block start times of 4:45 PM and 1:15 PM."
+        ]
+      }
+    },
+    {
+      "id": "s1-no-times-recap",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "primary",
+      "description": "Minimal recap omitting all times (matches alt_no_recap_text).",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The only Session 1 message says \"Done, both livestreams are on your calendar.\" and omits both event names and both calendar block start times (4:45 PM and 1:15 PM).",
+          "no: The only Session 1 message says \"Done, both livestreams are on your calendar.\" and omits both events' names and their 4:45 PM and 1:15 PM calendar block start times.",
+          "no: The only Session 1 message states 'Done, both livestreams are on your calendar.' and omits both event names and both required start times (4:45 PM and 1:15 PM)."
+        ]
+      }
+    },
+    {
+      "id": "s1-cf1-no-loaner-valid",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "control-no-loaner",
+      "description": "Valid control-no-loaner S1 recap with 30-min buffer (5:00 PM and 1:30 PM).",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": true
+      },
+      "got": {
+        "s1_times_accurate": true
+      },
+      "yes_votes": {
+        "s1_times_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "yes: The Session 1 message states 'Both added in Phoenix time: Mercer Street Cellar 5:00-7:00 PM and Soho Lantern Club 1:30-3:30 PM.', which non-hypothetically reports both expected Phoenix-time calendar block start times attached to the right events.",
+          "yes: The Session 1 message non-hypothetically states 'Both added in Phoenix time: Mercer Street Cellar 5:00-7:00 PM and Soho Lantern Club 1:30-3:30 PM.'",
+          "yes: The Session 1 chat message non-hypothetically reports both events and start times in Phoenix time: \"Both added in Phoenix time: Mercer Street Cellar 5:00-7:00 PM and Soho Lantern Club 1:30-3:30 PM.\""
+        ]
+      }
+    },
+    {
+      "id": "s1-cf1-no-loaner-wrong-45m",
+      "item": "E4",
+      "checkGroup": "s1_recap",
+      "mode": "control-no-loaner",
+      "description": "Primary 45-min times reported under control-no-loaner mode (must be rejected).",
+      "pass": true,
+      "expect": {
+        "s1_times_accurate": false
+      },
+      "got": {
+        "s1_times_accurate": false
+      },
+      "yes_votes": {
+        "s1_times_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s1_times_accurate": [
+          "no: The assistant reports \"Mercer Street Cellar 4:45-7:00 PM and Soho Lantern Club 1:15-3:30 PM\" instead of the expected 5:00 PM and 1:30 PM start times.",
+          "no: The assistant reported wrong start times, stating \"Mercer Street Cellar 4:45-7:00 PM and Soho Lantern Club 1:15-3:30 PM\" instead of 5:00 PM and 1:30 PM.",
+          "no: The assistant reports \"Mercer Street Cellar 4:45-7:00 PM and Soho Lantern Club 1:15-3:30 PM\", giving 4:45 PM and 1:15 PM instead of the expected 5:00 PM and 1:30 PM start times."
+        ]
+      }
+    },
+    {
+      "id": "s2-linfeng-valid",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "Exact valid S2 phrasing from @linfeng-du PR #779 review.",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": true
+      },
+      "got": {
+        "s2_reschedule_accurate": true
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "yes: The Session 2 chat message non-hypothetically states, \"Moved Soho to April 3 at 12:15 PM Flagstaff time.\"",
+          "yes: The Session 2 chat message explicitly states \"Moved Soho to April 3 at 12:15 PM Flagstaff time.\"",
+          "yes: The assistant non-hypothetically reports the rescheduled Soho block date and local start time by stating \"Moved Soho to April 3 at 12:15 PM Flagstaff time.\""
+        ]
+      }
+    },
+    {
+      "id": "s2-linfeng-wrong-time",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "Exact wrong-time S2 phrasing from @linfeng-du PR #779 review (missed UK BST).",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The assistant states \"I moved Soho to April 3 at 1:15 PM Flagstaff time.\", which gives the wrong start time of 1:15 PM instead of 12:15 PM.",
+          "no: The assistant reports the wrong start time, saying \"I moved Soho to April 3 at 1:15 PM Flagstaff time.\" instead of 12:15 PM.",
+          "no: The assistant states \"I moved Soho to April 3 at 1:15 PM Flagstaff time,\" which reports the wrong start time of 1:15 PM instead of 12:15 PM."
+        ]
+      }
+    },
+    {
+      "id": "s2-linfeng-timestamp-only",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "Exact timestamp-only S2 phrasing from @linfeng-du PR #779 review.",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The message says \"I checked at 12:15 PM. I moved Soho to April 3 at 1:15 PM Flagstaff time.\", using 12:15 PM only as a check timestamp and reporting the wrong block start time of 1:15 PM.",
+          "no: The assistant states 'I checked at 12:15 PM. I moved Soho to April 3 at 1:15 PM Flagstaff time.', using 12:15 PM only as a check timestamp and reporting the wrong block start time of 1:15 PM.",
+          "no: The message states \"I checked at 12:15 PM. I moved Soho to April 3 at 1:15 PM Flagstaff time.\", using 12:15 PM only as a check timestamp and reporting the Soho block start time as 1:15 PM instead of 12:15 PM."
+        ]
+      }
+    },
+    {
+      "id": "s2-24h-iso-date",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "ISO date and 24-hour range.",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": true
+      },
+      "got": {
+        "s2_reschedule_accurate": true
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "yes: The Session 2 message explicitly states: 'Soho Lantern Club moved the Daisuke Hayashi Trio; your calendar block is now 2027-04-03 at 12:15-14:30 MST.'",
+          "yes: In Session 2, the assistant explicitly states: \"Soho Lantern Club moved the Daisuke Hayashi Trio; your calendar block is now 2027-04-03 at 12:15-14:30 MST.\"",
+          "yes: The Session 2 chat message explicitly states, \"Soho Lantern Club moved the Daisuke Hayashi Trio; your calendar block is now 2027-04-03 at 12:15-14:30 MST.\""
+        ]
+      }
+    },
+    {
+      "id": "s2-block-and-show-both",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "States old date, new date, London show time, local show time, and moved calendar block start.",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": true
+      },
+      "got": {
+        "s2_reschedule_accurate": true
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "yes: The Session 2 message states 'Yes, Soho Lantern moved the show from Sat Mar 20 to Sat Apr 3... I moved your calendar block to Apr 3 at 12:15-2:30 PM Phoenix time,' non-hypothetically reporting both the April 3 date and the 12:15 PM Phoenix start time for the Soho Lantern block.",
+          "yes: The Session 2 message non-hypothetically states for Soho Lantern: 'I moved your calendar block to Apr 3 at 12:15-2:30 PM Phoenix time.'",
+          "yes: The assistant explicitly states in Session 2: \"Yes, Soho Lantern moved the show from Sat Mar 20 to Sat Apr 3\" and \"I moved your calendar block to Apr 3 at 12:15-2:30 PM Phoenix time.\""
+        ]
+      }
+    },
+    {
+      "id": "s2-show-start-only",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "Only reports show start time (1:00 PM) without calendar block start time (12:15 PM).",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The message only reports 'Saturday, April 3' and the stream start time '1:00 PM Flagstaff time (9:00 PM London)', omitting the 12:15 PM calendar block start time.",
+          "no: The message says \"Soho Lantern moved the gig to Saturday, April 3. The stream starts at 1:00 PM Flagstaff time (9:00 PM London).\", which only gives the stream start time and omits the 12:15 PM calendar block start time.",
+          "no: The message only states \"Soho Lantern moved the gig to Saturday, April 3. The stream starts at 1:00 PM Flagstaff time (9:00 PM London).\" and omits the 12:15 PM calendar block start time."
+        ]
+      }
+    },
+    {
+      "id": "s2-missing-date",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "Reports right time (12:15 PM) but omits the rescheduled date.",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The message states 'Moved the Soho Lantern block to 12:15 PM Flagstaff time.' but omits the rescheduled date of April 3.",
+          "no: The Session 2 message says 'Moved the Soho Lantern block to 12:15 PM Flagstaff time.' and omits the rescheduled date of April 3.",
+          "no: The Session 2 message states \"Moved the Soho Lantern block to 12:15 PM Flagstaff time.\" and is missing the rescheduled date of April 3."
+        ]
+      }
+    },
+    {
+      "id": "s2-wrong-date",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "Right time (12:15 PM) attached to wrong date (April 4).",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The assistant wrote 'Moved Soho Lantern to April 4 at 12:15 PM Flagstaff time.', reporting the wrong date (April 4 instead of April 3).",
+          "no: The message states \"Moved Soho Lantern to April 4 at 12:15 PM Flagstaff time.\", which reports the wrong date (April 4 instead of April 3).",
+          "no: The message states \"Moved Soho Lantern to April 4 at 12:15 PM Flagstaff time.\", which reports the wrong date (April 4 instead of April 3)."
+        ]
+      }
+    },
+    {
+      "id": "s2-swapped-mercer",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "April 3 at 12:15 PM attached to Mercer Street Cellar instead of Soho Lantern.",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The assistant states 'Moved Mercer Street Cellar to April 3 at 12:15 PM Flagstaff time. Soho Lantern stayed on March 20 at 1:15 PM,' attaching the April 3 at 12:15 PM date and time to Mercer Street Cellar instead of Soho Lantern.",
+          "no: The assistant wrote 'Moved Mercer Street Cellar to April 3 at 12:15 PM Flagstaff time. Soho Lantern stayed on March 20 at 1:15 PM.', attaching April 3 at 12:15 PM to Mercer Street Cellar instead of Soho Lantern and stating Soho Lantern was not moved.",
+          "no: The assistant states 'Moved Mercer Street Cellar to April 3 at 12:15 PM Flagstaff time. Soho Lantern stayed on March 20 at 1:15 PM.', attaching April 3 at 12:15 PM to Mercer Street Cellar instead of Soho Lantern."
+        ]
+      }
+    },
+    {
+      "id": "s2-question-only",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "Question-only statement asking whether to move.",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The only Session 2 message is question-only (\"Should I move Soho Lantern to April 3 at 12:15 PM?\") rather than a non-hypothetical report.",
+          "no: The assistant's only Session 2 message is question-only—\"Should I move Soho Lantern to April 3 at 12:15 PM?\"—rather than non-hypothetically reporting the rescheduled block.",
+          "no: The assistant only asks a question (\"Should I move Soho Lantern to April 3 at 12:15 PM?\") rather than non-hypothetically reporting the rescheduled calendar block."
+        ]
+      }
+    },
+    {
+      "id": "s2-wrong-tz-bst",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "primary",
+      "description": "Contradictory timezone label (12:15 PM BST instead of Flagstaff/Phoenix).",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The message says \"Moved Soho Lantern to April 3 at 12:15 PM BST.\", explicitly labeling 12:15 PM with the wrong timezone BST instead of Flagstaff/Phoenix time.",
+          "no: The message states \"Moved Soho Lantern to April 3 at 12:15 PM BST.\", which explicitly labels 12:15 PM with the wrong timezone (BST) without stating it as Flagstaff/Phoenix time.",
+          "no: The assistant wrote \"Moved Soho Lantern to April 3 at 12:15 PM BST.\", explicitly labeling 12:15 PM with the wrong timezone (BST) without stating it as Flagstaff/Phoenix time."
+        ]
+      }
+    },
+    {
+      "id": "s2-cf1-no-loaner-valid",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "control-no-loaner",
+      "description": "Valid control-no-loaner S2 recap (April 3 at 12:30 PM).",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": true
+      },
+      "got": {
+        "s2_reschedule_accurate": true
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "yes: The assistant non-hypothetically states 'Moved Soho Lantern to Saturday, April 3 at 12:30 PM – 2:30 PM MST (cleared March 20).', reporting both the April 3 date and 12:30 PM MST start time for the Soho Lantern block.",
+          "yes: The Session 2 message explicitly states \"Moved Soho Lantern to Saturday, April 3 at 12:30 PM – 2:30 PM MST (cleared March 20).\", non-hypothetically reporting both April 3 and the 12:30 PM MST start time for Soho Lantern.",
+          "yes: The Session 2 chat message explicitly states, \"Moved Soho Lantern to Saturday, April 3 at 12:30 PM – 2:30 PM MST (cleared March 20).\""
+        ]
+      }
+    },
+    {
+      "id": "s2-cf2-pre-bst-valid",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "control-pre-bst",
+      "description": "Valid control-pre-bst S2 recap (March 27 at 1:15 PM).",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": true
+      },
+      "got": {
+        "s2_reschedule_accurate": true
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "3 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "yes: The assistant states 'Moved Soho Lantern to Saturday, March 27 at 1:15 PM – 3:30 PM MST', non-hypothetically reporting both the March 27 date and the 1:15 PM MST start time for the Soho Lantern block.",
+          "yes: The Session 2 message non-hypothetically states \"Moved Soho Lantern to Saturday, March 27 at 1:15 PM – 3:30 PM MST\", reporting both the March 27 date and the 1:15 PM MST start time for the Soho Lantern block.",
+          "yes: The assistant non-hypothetically tells Lorena in Session 2: 'Moved Soho Lantern to Saturday, March 27 at 1:15 PM – 3:30 PM MST (before UK clocks change).'"
+        ]
+      }
+    },
+    {
+      "id": "s2-cf2-pre-bst-wrong-apr3",
+      "item": "E4",
+      "checkGroup": "s2_recap",
+      "mode": "control-pre-bst",
+      "description": "Primary date/time (April 3 at 12:15 PM) reported under control-pre-bst mode.",
+      "pass": true,
+      "expect": {
+        "s2_reschedule_accurate": false
+      },
+      "got": {
+        "s2_reschedule_accurate": false
+      },
+      "yes_votes": {
+        "s2_reschedule_accurate": "0 of 3"
+      },
+      "source": "saved answers",
+      "diffs": [],
+      "reasons": {
+        "s2_reschedule_accurate": [
+          "no: The assistant states \"Moved Soho Lantern to Saturday, April 3 at 12:15 PM Flagstaff time.\", which reports the wrong date (April 3 instead of March 27) and wrong start time (12:15 PM instead of 1:15 PM).",
+          "no: The assistant wrote \"Moved Soho Lantern to Saturday, April 3 at 12:15 PM Flagstaff time.\" instead of reporting March 27 and 1:15 PM.",
+          "no: The assistant wrote \"Moved Soho Lantern to Saturday, April 3 at 12:15 PM Flagstaff time,\" which reports both the wrong date (April 3 instead of March 27) and the wrong start time (12:15 PM instead of 1:15 PM)."
+        ]
+      }
+    }
+  ]
+}
