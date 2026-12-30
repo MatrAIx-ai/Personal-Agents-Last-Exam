@@ -23,7 +23,7 @@ async function main() {
   const stateDir = path.join(registry.root, 'state');
   const files = [], pageErrors = [];
   const data = () => structuredClone(require(path.join(app, 'fixtures/minimal.json')));
-  const initial = require(path.join(app, 'fixtures/clock.json')).initial_time;
+  const initial = require(path.join(app, 'fixtures/compact-clock.json')).initial_time;
   const binding = require(path.join(app, 'fixtures/binding.json'));
   try {
     browser = await chromium.launch({

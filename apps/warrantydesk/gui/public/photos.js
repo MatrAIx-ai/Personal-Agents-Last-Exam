@@ -55,8 +55,8 @@ export const photos = {
   },
   "Paper 8": {
     "src": "/paper-8.jpg",
-    "credit": "Kindling · oskay · CC BY 2.0",
-    "source": "https://www.flickr.com/photos/17425845@N00/3470579450",
-    "license": "https://creativecommons.org/licenses/by/2.0/"
+    "credit": "Kindle Paperwhite WiFi · Frmorrison at English Wikipedia · CC BY-SA 3.0 · resized",
+    "source": "https://commons.wikimedia.org/wiki/File:Kindle_Paperwhite_WiFi.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
   }
 };

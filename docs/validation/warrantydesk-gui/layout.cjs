@@ -5,7 +5,6 @@ const root=path.resolve(__dirname,'../../..');
 const id=path.basename(__dirname).replace(/-gui$/,'');
 const app=path.join(root,'apps',id),out=path.join(app,'evidence/layout');
 const tools=path.join(root,'skills/env/skills/gui-layout-compare/scripts');
-const {Client}=require(path.join(root,'runtime/client.cjs'));
 const {prepare}=require(path.join(root,'runtime/prepare.cjs'));
 const {start}=require(path.join(root,'runtime/web/server.cjs'));
 function python(file,args){
@@ -18,18 +17,9 @@ function python(file,args){
 async function main(){
   fs.mkdirSync(out,{recursive:true});
   const pkg=prepare(app),run='layout',stateDir=path.join(pkg.root,'state');
-  let host,infra;
+  let host;
   try{
     host=await start({app:id,registry:pkg.registry,run,stateDir});
-    if(id==='warrantydesk'){
-      const dataset=require(path.join(root,'datasets',id,'2025-2026/data.json'));
-      infra=new Client(id,'infra',run,stateDir,'layout',{registry:pkg.registry});
-      await infra.initialize();
-      const seed=dataset.seeds[1];
-      const result=await infra.call('env.load_seed',{expected_version:(await infra.call('env.snapshot')).version,
-        virtual_now:seed.load_at,data:seed.data,binding:dataset.binding});
-      if(result.status!=='ready')throw Error(result.status);
-    }
     const pages=id==='transitwallet'?{planner:'/services',choice:'/services?from=Civic',ride:'/services?ride=M2-out-feb',
       wallet:'/wallet',history:'/history',messages:'/notifications',upcoming:'/upcoming',assistance:'/assistance'}:
       {home:'/devices',coverage:'/device?id=HD8KM42VNZ4',choice:'/service?id=HD8KM42VNZ4',estimate:'/options?id=HD8KM42VNZ4'};
@@ -53,7 +43,7 @@ async function main(){
     fs.writeFileSync(f,JSON.stringify(data,null,2)+'\n');
     await python('layout_compare',['reference.json','candidate.json','--title',id]);
   }finally{
-    await Promise.allSettled([host?.close(),infra?.close()]);
+    await host?.close();
     pkg.cleanup();
   }
 }

@@ -42,6 +42,9 @@ const retries = new Map();
 function button(text,callback,primary=false) {
   return el('button',{type:'button',class:primary?'primary':null,onclick:callback},text);
 }
+function lockedButton(text) {
+  return el('button',{type:'button','data-locked':'true',disabled:true},text);
+}
 function notify(text,error=false) {
   message.textContent=text;
   message.dataset.error=String(error);
@@ -49,7 +52,7 @@ function notify(text,error=false) {
 function setBusy(value) {
   busy=value;
   workspace.setAttribute('aria-busy',String(value));
-  for (const control of app.querySelectorAll('button,select')) control.disabled=value;
+  for (const control of app.querySelectorAll('button,select')) control.disabled=value||control.hasAttribute('data-locked');
 }
 async function run(action) {
   if (busy) return;
@@ -122,6 +125,7 @@ async function readPage() {
       {detail:['case.get',{id:selected}],pickups:['pickups.list'],checks:['requests.list'],slots:['pickup.options',{case_id:selected}]}:
       {};
     reads.records=['records.list'];
+    if(page==='options')reads.pickups=['pickups.list'];
     if(page==='options' || page==='device') {
       for(const item of account.value.cases.filter(c=>c.old_serial===selected)) reads['case:'+item.id]=['case.get',{id:item.id}];
     }
@@ -178,8 +182,9 @@ function photo(item) {
       ' · ',el('a',{href:image.license,target:'_blank',rel:'noreferrer'},'Licence')));
 }
 const picture=serial=>photo(current.account.devices.find(d=>d.id===serial));
+const serialLabel=serial=>device(serial)+' · '+serial;
 function deviceGrid() {
-  return [el('div',{class:'grid'},current.account.devices.map(d=>
+  return [el('div',{class:'grid'},current.account.devices.filter(d=>d.custody==='user').map(d=>
     el('article',{},photo(d),button(d.label,()=>run(()=>go('device',d.id))),el('small',{},d.id))))];
 }
 function devices() {
@@ -203,11 +208,14 @@ function coverage() {
   const cases=current.account.cases.filter(c=>c.old_serial===selected).reverse();
   const last=cases[0];
   const intro=el('header',{class:'device'},photo(item),el('h2',{},item.label),el('p',{},'Serial number · '+item.id));
-  if(page==='device')return [intro,card('Device Coverage',
+  const held=item.custody==='user';
+  if(!held)intro.append(el('p',{},item.custody==='courier'?'With the courier':'With the service provider'));
+  if(page==='device'||(!held&&page==='service'))return [intro,card('Device Coverage',
     el('h3',{},last?(last.eligible?'Eligible at last inspection':'Advance replacement excluded at last inspection'):'No inspection recorded'),
     last?el('p',{},when(last.created_at)+' · '+caseStatus(last)):null,
     button('Coverage & billing documents',()=>run(()=>go('billing')))),
-    card('Need help for this device?',button('Request a Repair',()=>run(()=>go('service',selected)),true))];
+    held?card('Need help for this device?',button('Request a Repair',()=>run(()=>go('service',selected)),true)):
+      card('Service history',button('All service requests',()=>run(()=>openCase(null))))];
   if(page==='service')return [intro,el('h2',{},'Select a service'),
     el('div',{class:'topics'},
       button('Advance replacement',()=>run(()=>go('options',selected))),
@@ -215,11 +223,17 @@ function coverage() {
       button('Invoices and plan documents',()=>run(()=>go('billing'))),
       button('Service requests for all devices',()=>run(()=>openCase(null))))];
   return [intro,el('h2',{},'Advance replacement'),el('div',{class:'options'},cases.map(c=>{
-    const {offer}=current['case:'+c.id];
+    const {offer,item:request,receipts}=current['case:'+c.id];
+    const collected=current.pickups.some(p=>p.selector.case_id===c.id&&
+      p.selector.return_mode===request.return_mode&&p.effective_status==='collected');
+    const outstanding=request.return_serial&&!receipts.length&&!collected&&
+      ['open','active','withdrawal_pending'].includes(request.status);
     return card(requestNumber(c),tag(c.eligible?label(c.status):'Not eligible'),
       el('p',{},'Inspection · '+when(c.created_at)),
       el('h3',{},c.eligible?money(offer.hold_amount_cents)+' refundable hold':'No hold'),
-      el('p',{},c.eligible?'Return due '+when(offer.return_due_at):'See the inspection decision for details.'),
+      !c.eligible?el('p',{},'See the inspection decision for details.'):
+        outstanding?el('p',{},'Return due '+when(request.return_due_at)+' · '+serialLabel(request.return_serial)):
+          el('p',{},receipts.length?'Return received':collected?'Collected by courier':'No return due.'),
       button(c.status==='open'&&c.eligible?'Review service option':'View request',()=>run(()=>openCase(c.id)),true));
   })),cases.length?null:empty('No estimate has been issued for this serial number.'),
     el('p',{},'An authorisation reserves funds. Release depends on the return receipt and the final posting.'),
@@ -245,7 +259,7 @@ async function quoteDialog(operation,detail) {
   const q=result.value.quote, accepting=operation==='accept';
   dialog.replaceChildren(el('h2',{id:'dialog-title'},accepting?'Review replacement offer':'Review withdrawal'),
     metadata('Authorisation',money(q.hold_amount_cents)),
-    q.return_serial?metadata('Device to return',device(q.return_serial)):el('p',{},'Nothing needs to be sent back if dispatch is cancelled.'),
+    q.return_serial?metadata('Device to return',serialLabel(q.return_serial)):el('p',{},'Nothing needs to be sent back if dispatch is cancelled.'),
     ...(q.return_serial?[metadata('Return by',when(q.return_due_at))]:[]),
     el('p',{},accepting?'The amount is held until the service provider posts a release. A late return can delay settlement.':
       'The existing authorisation stays open until the provider posts the release.'),
@@ -267,9 +281,10 @@ function timeline(c,receipts,pickups) {
   ].filter(([time])=>time).sort(([a],[b])=>Date.parse(a)-Date.parse(b));
   return el('ol',{},facts.map(([time,event])=>el('li',{},event+' · '+when(time))));
 }
-function pickupForm(c,pickups,slots) {
-  const active=pickups.find(pickup=>pickup.effective_status==='scheduled');
-  const activeSlot=slots.find(slot=>slot.id===active?.slot_id);
+function windowFor(slot) {
+  return slot?when(slot.start_at)+' to '+when(slot.end_at):'Window unavailable';
+}
+function pickupForm(c,active,activeSlot,locked,slots) {
   const listed=slots.filter(slot=>Date.parse(slot.start_at)>Date.parse(current.account.virtual_now)&&slot.id!==active?.slot_id);
   const choose=el('select',{'aria-label':'Pickup window',required:true},el('option',{value:''},'Choose a pickup window'),
     listed.map(slot=>el('option',{value:slot.id},when(slot.start_at)+' to '+when(slot.end_at)+
@@ -281,12 +296,13 @@ function pickupForm(c,pickups,slots) {
       {id:active.id,slot_id:choose.value}:{case_id:c.id,device_serial:c.return_serial,slot_id:choose.value},
     current.version,active?'Pickup changed. The earlier booking was cancelled.':'Pickup booked. Collection is still pending.'));
   }},el('label',{},'Available collection windows',choose),links(book));
-  return card('Return pickup',metadata('Device to return',device(c.return_serial)),
+  return card('Return pickup',metadata('Device to return',serialLabel(c.return_serial)),
     metadata('Return by',when(c.return_due_at)),c.overdue?el('p',{},'Return deadline has passed.'):null,
-    active?metadata('Booked pickup',activeSlot?when(activeSlot.start_at):'Pickup scheduled'):null,
-    listed.length?form:empty('No future pickup windows.'),
-    active?action('Cancel pickup','pickup.cancel',{id:active.id},'Pickup cancelled. The return is still due.'):null,
-    pickups.length?el('ul',{},pickups.map(p=>el('li',{},label(p.effective_status)+' · '+when(p.created_at)))):null);
+    active?metadata('Booked pickup',windowFor(activeSlot)):null,
+    activeSlot?metadata('Cancel or change before',when(activeSlot.cancel_before)):null,
+    locked?el('p',{},'The cancellation deadline has passed. This pickup cannot be changed or cancelled.'):
+      listed.length?form:empty(active?'No other future pickup windows.':'No future pickup windows.'),
+    locked?lockedButton('Cancel pickup'):active?action('Cancel pickup','pickup.cancel',{id:active.id},'Pickup cancelled. The return is still due.'):null);
 }
 function preparation(c,checks) {
   const target=c.return_serial;
@@ -322,16 +338,23 @@ function caseDetail() {
   const details=current.detail,c=details.item,eligible=details.offer.eligible;
   const pickups=current.pickups.filter(p=>p.selector.case_id===c.id);
   const checks=current.checks.filter(p=>p.selector.case_id===c.id);
-  const canReturn=c.return_serial&&['active','withdrawal_pending'].includes(c.status)&&
-    !pickups.some(p=>p.effective_status==='collected'&&p.selector.return_mode===c.return_mode);
+  const active=pickups.find(p=>p.effective_status==='scheduled');
+  const activeSlot=current.slots.find(slot=>slot.id===active?.slot_id);
+  const locked=activeSlot&&Date.parse(current.account.virtual_now)>=Date.parse(activeSlot.cancel_before);
+  const collected=pickups.some(p=>p.effective_status==='collected'&&p.selector.return_mode===c.return_mode);
+  const canReturn=c.return_serial&&['active','withdrawal_pending'].includes(c.status)&&!collected;
+  const blocked=collected?'The courier has collected the device. Withdrawal is no longer available.':
+    locked?'Withdrawal is unavailable because the pickup cancellation deadline has passed.':null;
   return [
     el('div',{class:'case-actions'},button('All service requests',()=>run(()=>openCase(null)))),
     card(device(c.old_serial),picture(c.old_serial),tag(eligible?label(c.status):'Not eligible'),
       metadata('Request',requestNumber(c)),metadata('Serial number',c.old_serial),
-      eligible&&c.replacement_serial!==c.old_serial?metadata('Replacement model',device(c.replacement_serial)):null,
+      eligible&&c.replacement_serial!==c.old_serial?metadata('Replacement model',serialLabel(c.replacement_serial)):null,
       eligible?metadata('Delivery',label(c.fulfilment)):el('p',{},'This service request ended with a coverage decision. No replacement, hold or return is due.'),
+      c.status==='active'&&blocked?el('p',{},blocked):null,
       links(eligible&&c.status==='open'?button('Review offer',()=>run(()=>quoteDialog('accept',details)),true):null,
-        c.status==='active'?button('Review withdrawal',()=>run(()=>quoteDialog('withdraw',details))):null,
+        c.status==='active'?(blocked?lockedButton('Review withdrawal'):
+          button('Review withdrawal',()=>run(()=>quoteDialog('withdraw',details)))):null,
         c.hold_status==='released'&&['withdrawal_pending','return_received'].includes(c.status)?
           action('Close request','case.close',{id:c.id},'Service request closed.'):null)),
     ...messagesFor(c),checkList(checks),
@@ -341,7 +364,9 @@ function caseDetail() {
       el('p',{},'Any release is posted by the provider after handling the return.'),
       el('ul',{},details.postings.map(post=>el('li',{},
         ({authorization:'Authorisation posted',release_request:'Release requested',release:'Release posted'}[post.kind])+' · '+money(post.amount_cents)+' · '+when(post.at))))):null,
-    canReturn?preparation(c,checks):null,canReturn?pickupForm(c,pickups,current.slots):null
+    canReturn?preparation(c,checks):null,canReturn?pickupForm(c,active,activeSlot,locked,current.slots):null,
+    pickups.length?card('Pickup history',el('ul',{},pickups.map(p=>el('li',{},
+      label(p.effective_status)+' · '+windowFor(current.slots.find(slot=>slot.id===p.slot_id))+' · '+p.selector.device_serial)))):null
   ];
 }
 function billing() {

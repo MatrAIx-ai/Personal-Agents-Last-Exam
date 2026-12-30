@@ -22,9 +22,9 @@ async function main(){
  async function schedule(slot='slot-26',serial='OLD-17'){const r=await write('pickup.schedule',{case_id:'case-1',device_serial:serial,slot_id:slot});eq('Real pickup schedules '+serial,r.status,'committed');return r.value.item;}
  const home=await snap();
  eq('Default history belongs to Maya',home.snapshot.data.account_id,'warranty-maya');
- eq('Full support archive at startup',home.snapshot.data.records.length,62);
+ eq('Full support archive at startup',home.snapshot.data.records.length,63);
  eq('Compact service workflow loads',(await infra.call('env.load_seed',{expected_version:home.version,request_id:'compact-start',
-   data:require('../fixtures/minimal.json'),binding:require('../fixtures/binding.json'),virtual_now:require('../fixtures/clock.json').initial_time})).status,'ready');
+   data:require('../fixtures/minimal.json'),binding:require('../fixtures/binding.json'),virtual_now:require('../fixtures/compact-clock.json').initial_time})).status,'ready');
  scope=await actorScope(infra);
  const initial=(await snap()).snapshot.data;
  eq('16 actual Agent business tools',(await agent.request('tools/list')).result.tools.length,16);

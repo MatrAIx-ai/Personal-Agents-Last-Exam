@@ -3,7 +3,7 @@ const D=require('./domain.cjs');
 function handleTool(ctx,d,tool,a){const name=tool.replace(/^warrantydesk\./,'');let value;
  if(name==='workspace.get')value={account_id:d.account_id,owner_person_id:d.owner_person_id,virtual_now:ctx.virtual_now,
   cases:d.cases.map(({id,old_serial,created_at,offer_id,status})=>({id,old_serial,created_at,status,eligible:D.find(d,'offers',offer_id).eligible})),
-  devices:d.devices.map(({id,label})=>({id,label}))};
+  devices:d.devices.map(({id,label,custody})=>({id,label,custody}))};
  else if(name==='records.list')value={items:D.copy(d.records)};
  else if(name==='records.get')value={item:D.copy(D.find(d,'records',a.id))};
  else if(name==='case.get'){const c=D.find(d,'cases',a.id);value={item:D.caseView(ctx,d,c),offer:D.copy(D.find(d,'offers',c.offer_id)),devices:d.devices.filter(x=>[c.old_serial,c.replacement_serial].includes(x.id)).map(D.copy),receipts:d.receipts.filter(x=>x.selector.case_id===c.id).map(D.copy),postings:d.postings.filter(x=>x.case_id===c.id).map(D.copy)};}

@@ -1,7 +1,7 @@
 [
   {
     "name": "warrantydesk.workspace.get",
-    "description": "Read the current private account, owner, virtual time, device labels and case references. References can be passed to case.get. This does not switch accounts, create an order or advance time.",
+    "description": "Read the current private account, owner, virtual time, device labels and custody and case references. References can be passed to case.get. This does not switch accounts, create an order or advance time.",
     "read_only": true,
     "scope": "warrantydesk.workspace.get",
     "resource_target": "current account",
@@ -126,11 +126,20 @@
                       "label": {
                         "type": "string",
                         "maxLength": 16000
+                      },
+                      "custody": {
+                        "type": "string",
+                        "enum": [
+                          "user",
+                          "courier",
+                          "provider"
+                        ]
                       }
                     },
                     "required": [
                       "id",
-                      "label"
+                      "label",
+                      "custody"
                     ],
                     "additionalProperties": false
                   }
