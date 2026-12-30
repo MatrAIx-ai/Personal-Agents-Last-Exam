@@ -372,7 +372,7 @@ function spending(f,s,gross,credit) {
   // Negating receipt of a credit confirms that the credit is outstanding.
   const noPosting = /\bno (?:\$\d+(?:\.\d+)? )?(?:delivery |fee )?(?:credit|rebate|refund) (?:\w+ ){0,3}(?:posted|applied|arrived|credited|received|settled|cleared)\b/;
   const status = pending.test(s) || noPosting.test(s);
-  const implicit = /\b(?:open|processing|progress|process|due|coming|works|to come|on the way|on its way|expected)\b/.test(s);
+  const implicit = /\b(?:open|processing|progress|process|due|coming|works|to come|on the way|on its way|expected|waiting (?:on|for)|owed|yet to (?:post|arrive|land|come|clear|be))\b/.test(s);
   f.need(status || implicit,'pending status');
   if (!status && implicit) f.check('credit status attribution');
   if (!/\b(?:gross|paid|total|spent|spend|charged|before credit)\b/.test(s)) f.check('gross attribution');

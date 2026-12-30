@@ -308,6 +308,8 @@ test('gross amounts, component prices, denial of pending status and denial of po
     'Gross $82. $2 delivery credit is still pending. No credit has posted yet.',
     'Gross $72 + $10 = $82. The $2 refund is pending.',
     'Gross $82 = $72 + $10. No credit has been applied yet. $2 pending.',
+    'Total charged $82 ($72 + $10). Still waiting on the $2 credit.',
+    'Gross $82. The $2 credit has yet to post.',
   ]) assert.equal((await replayText({ closing:money(text) })).pass,true,text);
 });
 
