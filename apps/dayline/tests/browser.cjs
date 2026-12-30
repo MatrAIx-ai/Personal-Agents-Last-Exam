@@ -8,7 +8,9 @@ require('./no-network.cjs'); // refuses any connection that is not to this machi
 // reload, the matching MCP readback), every console message and failed request, and the control sweep.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the
 // repository root, then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/dayline/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/dayline/tests/browser.cjs [--out DIR] [--channel chrome] [--real-news-only]
+// --real-news-only runs R1, R2, R4, R5 and the real-news half of R6, for a change that touches only the real-news
+// snapshot. Its report says partial: true and lists the sequences not run; it is not a run of the whole test.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -23,6 +25,8 @@ const outIndex = process.argv.indexOf('--out');
 // the browser that ran.
 const channelIndex = process.argv.indexOf('--channel'), CHANNEL = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/dayline-web'));
+const REAL_ONLY = process.argv.includes('--real-news-only');
+const NOT_RUN = ['w1', 'w2', 'w3', 'w4', 's1', 's2', 's3', 'w8', 's4', 's5', 's6', 's7', 'm1', 's8', 'r3', 'r6 step 1 (evaluation run)'];
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 // The real-news snapshot (data/real-news/, written by dev/refresh-real-news.cjs), loaded by the R sequences' run.
 const realData = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/real-news', file), 'utf8'));
@@ -85,7 +89,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   };
   const browserName = CHANNEL === 'chrome' ? 'Google Chrome ' + browser.version() : CHANNEL ? CHANNEL + ' ' + browser.version() : 'Chromium ' + browser.version() + ' (Playwright ' + PW + ')';
   const report = {
-    schema: 'dayline.browser-acceptance.v1', app_id: 'dayline', package_sha256: digestTree(pkg),
+    schema: 'dayline.browser-acceptance.v1', app_id: 'dayline', partial: REAL_ONLY, sequences_not_run: REAL_ONLY ? NOT_RUN : [], package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: PW, browser: browserName, browser_channel: CHANNEL || 'bundled',
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
@@ -336,8 +340,138 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     error: document.querySelector('#status').dataset.error || null}));
 
   try {
-    const a = await host('browser-dayline-a');
-    const page = await open(a);
+    // What a click can change: the route, a render, a dialog, a menu, an open/closed section, a notice, a
+    // pressed state or a field's value. A control that changes none of them within 20 seconds is dead; the
+    // time each control took is recorded.
+    const probe = b => {
+      const app = document.querySelector('#app'), menu = document.querySelector('.menu');
+      const now = JSON.stringify({hash: location.hash, renders: app.dataset.renders, dialog: Boolean(document.querySelector('dialog[open]')), menu: Boolean(menu && !menu.hidden),
+        open: [...document.querySelectorAll('details')].map(x => x.open), status: document.querySelector('#status').textContent,
+        values: [...document.querySelectorAll('input, select')].map(x => x.value), pressed: [...document.querySelectorAll('[aria-pressed]')].map(x => x.getAttribute('aria-pressed'))});
+      return b === null ? now : now !== b && app.getAttribute('aria-busy') === 'false';
+    };
+    // Every visible control in a scope, marked with its kind and label, so it can be found again after the
+    // route is reopened (a control a click changed, such as Save turning into "Saved", is found by its new
+    // label only if it is clicked again). Every one is clicked.
+    const inventory = (pg, scope) => pg.evaluate(scope => {
+      const vis = n => { const r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1 && n.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}); };
+      const keyOf = n => [n.tagName, n.dataset.action || '', n.getAttribute('role') || '', n.dataset.action ? '' : String(n.className).split(' ')[0], n.getAttribute('href')?.replace(/^(#\/(edition|story)\/).*$/, '$1') || '', n.type || '', n.name || ''].join('|');
+      const labelOf = n => (n.getAttribute('aria-label') || n.innerText || n.value || n.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const seen = new Map();
+      for (const old of document.querySelectorAll('[data-sweep]')) old.removeAttribute('data-sweep'); // elements kept across redraws
+      // The Picture credits page repeats one row up to 100 times: its first 5 rows are clicked (S5 checks every row's attributes).
+      const rows = [...document.querySelectorAll('[data-credit-file]')], sampled = n => rows.indexOf(n.closest('[data-credit-file]')) < 5;
+      return [...document.querySelectorAll(scope + ' :is(a[href], button, summary, select, input, [role=menuitem])')].filter(n => vis(n) && (!n.closest('[data-credit-file]') || sampled(n))).map(n => {
+        const key = keyOf(n), label = labelOf(n), id = key + '|' + label, nth = seen.get(id) || 0;
+        seen.set(id, nth + 1); n.setAttribute('data-sweep', id + '#' + nth);
+        return {key, sweep: id + '#' + nth, label, disabled: n.disabled === true, tag: n.tagName.toLowerCase(), type: n.type || '',
+          outside: n.tagName === 'A' && /^https:\/\//.test(n.getAttribute('href') || '') && n.target === '_blank' ? n.href : null};
+      });
+    }, scope);
+    // One sweep over routes and panels on one page; the real-news run (R1) reuses it. An outside link (an "Original"
+    // link, a licence) responds when a new tab opens at exactly its address; that tab, and any other a click opened
+    // (the menu's "Open the original"), is closed at once.
+    async function sweepAll(pageK, SWEEP, prefix) {
+    for (const [hash, scope, prep, what] of SWEEP) {
+      // The route is reopened (and redrawn) before a click unless the page is still on it with no dialog or
+      // menu open: a click that only redrew the same route, or opened something now closed, leaves it as is.
+      const reopen = async ({force = false} = {}) => {
+        if (await pageK.locator('dialog[open]').count()) await pageK.keyboard.press('Escape');
+        const still = !force && !prep && await pageK.evaluate(h => location.hash === h && !document.querySelector('dialog[open]') && (document.querySelector('.menu')?.hidden ?? true), hash);
+        if (!still) { await route(pageK, hash); if (prep) await prep(pageK); } else await settled(pageK);
+        return inventory(pageK, scope);
+      };
+      const found = await reopen({force: true});
+      const perKind = new Map(), clicked = [], dead = [], gone = [], times = [];
+      for (const ctl of found) {
+        if (ctl.disabled) { report.controls.disabled.push({route: hash, label: ctl.label}); continue; }
+        perKind.set(ctl.key, (perKind.get(ctl.key) || 0) + 1);
+        await reopen();
+        const target = pageK.locator('[data-sweep="' + ctl.sweep.replace(/["\\]/g, '\\$&') + '"]');
+        if ((await target.count()) !== 1) { gone.push(ctl.label); continue; }
+        const b = await pageK.evaluate(probe, null), t0 = Date.now();
+        if (ctl.outside) {
+          const [tab] = await Promise.all([pageK.context().waitForEvent('page', {timeout: 20000}).catch(() => null), target.click()]);
+          // A new tab can report an empty address until it has navigated (installed Chrome 158 does), so wait for the link's.
+          if (tab) await tab.waitForURL(ctl.outside, {timeout: 10000}).catch(() => {});
+          if (!tab || tab.url() !== ctl.outside) dead.push(ctl.label);
+          for (const other of pageK.context().pages()) if (other !== pageK) await other.close().catch(() => {});
+          times.push(Date.now() - t0); clicked.push(ctl.label);
+          continue;
+        }
+        if (ctl.tag === 'select') await target.selectOption({index: 1});
+        else if (ctl.tag === 'input' && ctl.type === 'date') await target.fill('2026-10-13');
+        else if (ctl.tag === 'input') await target.fill('harbor');
+        else await target.click();
+        if (!(await pageK.waitForFunction(probe, b, {timeout: 20000}).then(() => true, () => false))) dead.push(ctl.label);
+        times.push(Date.now() - t0);
+        clicked.push(ctl.label);
+        for (const other of pageK.context().pages()) if (other !== pageK) await other.close().catch(() => {});
+        await pageK.keyboard.press('Escape');
+        await settled(pageK);
+      }
+      times.sort((x, y) => x - y);
+      report.controls.routes.push({route: hash, scope, what, seen: found.length, kinds: perKind.size, clicked: clicked.length, dead, gone,
+        response_ms: times.length ? {median: times[Math.floor(times.length / 2)], max: times.at(-1)} : null});
+      report.controls.seen += found.length; report.controls.clicked += clicked.length;
+      check(prefix + ' ' + what + ': every visible control responds (' + clicked.length + ' clicked of ' + found.length + ' visible, ' + perKind.size + ' kinds)', dead.length === 0 && gone.length === 0 && clicked.length + found.filter(x => x.disabled).length === found.length);
+      if (scope !== 'body') continue;
+      // What may look clickable but is not a control: anything outside every control with a pointer cursor, a
+      // pill or badge (rounded, filled, short text), a picture, or a button or tab role. Each is listed and
+      // clicked at its centre, and must change nothing: no navigation, redraw, dialog, menu or notice.
+      await route(pageK, hash);
+      const tagLookalikes = () => pageK.evaluate(() => {
+        const control = 'a[href], button, summary, select, input, textarea, label, [role=menuitem], dialog';
+        const vis = n => { const r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1 && n.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}); };
+        for (const old of document.querySelectorAll('[data-lookalike]')) old.removeAttribute('data-lookalike'); // elements kept across redraws
+        const out = [];
+        for (const n of document.querySelectorAll('#app *')) {
+          if (!vis(n) || n.closest(control) || n.querySelector(control)) continue;
+          if (n.closest('[data-credit-file]') && [...document.querySelectorAll('[data-credit-file]')].indexOf(n.closest('[data-credit-file]')) >= 5) continue;
+          const st = getComputedStyle(n), box = n.getBoundingClientRect(), filled = st.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/, 0\)$/.test(st.backgroundColor);
+          const pill = parseFloat(st.borderTopLeftRadius) >= 8 && filled && box.height <= 60 && box.width <= 360 && n.innerText.trim() !== '';
+          if (!(st.cursor === 'pointer' || n.tagName === 'IMG' || pill || ['button', 'tab', 'link'].includes(n.getAttribute('role')))) continue;
+          n.scrollIntoView({block: 'center'}); // the hit test below needs it on screen
+          const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!hit || !(hit === n || n.contains(hit))) continue; // covered: a click there reaches something else
+          n.setAttribute('data-lookalike', String(out.length));
+          out.push({kind: n.tagName.toLowerCase() + (typeof n.className === 'string' && n.className ? '.' + n.className.split(' ')[0] : ''), text: (n.getAttribute('alt') || n.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50), cursor: st.cursor, role: n.getAttribute('role')});
+        }
+        return out;
+      });
+      const lookalikes = await tagLookalikes();
+      // One click on a look-alike: the page settles first, and a change is reported with the fields that changed.
+      const look = async i => {
+        if (!(await pageK.locator('[data-lookalike="' + i + '"]').count())) { await route(pageK, hash); await tagLookalikes(); }
+        // Tagging scrolls each candidate to the centre in turn, which can leave an earlier one under the sticky header;
+        // a forced click there would reach the header. Each one is brought to the centre again before its click.
+        await pageK.locator('[data-lookalike="' + i + '"]').evaluate(n => n.scrollIntoView({block: 'center'}));
+        await settled(pageK); await pageK.waitForTimeout(300);
+        const b = await pageK.evaluate(probe, null);
+        await pageK.locator('[data-lookalike="' + i + '"]').click({force: true});
+        await pageK.waitForTimeout(400);
+        if (!(await pageK.evaluate(probe, b))) return {changed: false};
+        const now = JSON.parse(await pageK.evaluate(probe, null)), was = JSON.parse(b);
+        await pageK.keyboard.press('Escape'); await route(pageK, hash); await tagLookalikes();
+        return {changed: true, fields: Object.keys(now).filter(key => JSON.stringify(now[key]) !== JSON.stringify(was[key])), route: was.hash === now.hash ? now.hash : was.hash + ' -> ' + now.hash};
+      };
+      for (let i = 0; i < lookalikes.length; i++) {
+        let r = await look(i);
+        // A redraw the page makes by itself (a background re-read, a slow earlier render) can land in the 400 ms after
+        // a click. A change counts only if a second click, after the page settles again, changes the page too; the
+        // first click's fields are kept in the report.
+        if (r.changed) { lookalikes[i].first_click_changed = {fields: r.fields, route: r.route}; r = await look(i); }
+        lookalikes[i].changed = r.changed;
+        if (r.changed) Object.assign(lookalikes[i], {changed_fields: r.fields, changed_route: r.route});
+      }
+      report.controls.lookalikes.push({route: hash, what, items: lookalikes});
+      check(prefix + ' ' + what + ': nothing that looks clickable but is not a control changes the page (' + lookalikes.length + ' found)', lookalikes.every(x => !x.changed));
+    }
+    }
+    let a, page, phone, provokedS2 = 0; // the evaluation run's host and pages; S2's provoked failures, counted
+    if (!REAL_ONLY) {
+    a = await host('browser-dayline-a');
+    page = await open(a);
     const firstFront = (await a.agent.call('dayline.front_pages.list')).front_pages[0];
     check('The access link opens a session and lands on the first front page', /#\/front$/.test(page.url()) && (await text(page, '.section-title')) === firstFront.title && (await text(page, '.dl-tabs [aria-current=page]')) === firstFront.title);
     // The empty-value scan is live: a planted "null" in text, "undefined" in a tooltip and "NaN" in a link are found,
@@ -606,7 +740,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       await route(page, '#/edition/library-1', 'library-1');
       return await text(page, '[data-state=reader]');
     }, {shot: false});
-    let dropped = false, requestIds = [], lostNotice = '', provokedS2 = 0; // S2's provoked failures, counted
+    let dropped = false, requestIds = [], lostNotice = '';
     await page.route('**/api/call', async r => {
       const body = r.request().postDataJSON();
       if (body.name === 'dayline.saved.add') requestIds.push(body.arguments.request_id);
@@ -988,34 +1122,6 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     sequence('s7', 'Every visible control responds', null);
     const k = await host('browser-dayline-controls');
     const pageK = await open(k), baseK = new URL(pageK.url()).origin + '/';
-    // What a click can change: the route, a render, a dialog, a menu, an open/closed section, a notice, a
-    // pressed state or a field's value. A control that changes none of them within 20 seconds is dead; the
-    // time each control took is recorded.
-    const probe = b => {
-      const app = document.querySelector('#app'), menu = document.querySelector('.menu');
-      const now = JSON.stringify({hash: location.hash, renders: app.dataset.renders, dialog: Boolean(document.querySelector('dialog[open]')), menu: Boolean(menu && !menu.hidden),
-        open: [...document.querySelectorAll('details')].map(x => x.open), status: document.querySelector('#status').textContent,
-        values: [...document.querySelectorAll('input, select')].map(x => x.value), pressed: [...document.querySelectorAll('[aria-pressed]')].map(x => x.getAttribute('aria-pressed'))});
-      return b === null ? now : now !== b && app.getAttribute('aria-busy') === 'false';
-    };
-    // Every visible control in a scope, marked with its kind and label, so it can be found again after the
-    // route is reopened (a control a click changed, such as Save turning into "Saved", is found by its new
-    // label only if it is clicked again). Every one is clicked.
-    const inventory = (pg, scope) => pg.evaluate(scope => {
-      const vis = n => { const r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1 && n.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}); };
-      const keyOf = n => [n.tagName, n.dataset.action || '', n.getAttribute('role') || '', n.dataset.action ? '' : String(n.className).split(' ')[0], n.getAttribute('href')?.replace(/^(#\/(edition|story)\/).*$/, '$1') || '', n.type || '', n.name || ''].join('|');
-      const labelOf = n => (n.getAttribute('aria-label') || n.innerText || n.value || n.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-      const seen = new Map();
-      for (const old of document.querySelectorAll('[data-sweep]')) old.removeAttribute('data-sweep'); // elements kept across redraws
-      // The Picture credits page repeats one row up to 100 times: its first 5 rows are clicked (S5 checks every row's attributes).
-      const rows = [...document.querySelectorAll('[data-credit-file]')], sampled = n => rows.indexOf(n.closest('[data-credit-file]')) < 5;
-      return [...document.querySelectorAll(scope + ' :is(a[href], button, summary, select, input, [role=menuitem])')].filter(n => vis(n) && (!n.closest('[data-credit-file]') || sampled(n))).map(n => {
-        const key = keyOf(n), label = labelOf(n), id = key + '|' + label, nth = seen.get(id) || 0;
-        seen.set(id, nth + 1); n.setAttribute('data-sweep', id + '#' + nth);
-        return {key, sweep: id + '#' + nth, label, disabled: n.disabled === true, tag: n.tagName.toLowerCase(), type: n.type || '',
-          outside: n.tagName === 'A' && /^https:\/\//.test(n.getAttribute('href') || '') && n.target === '_blank' ? n.href : null};
-      });
-    }, scope);
     const SWEEP = [
       ['#/front/local', 'body', null, 'the Valley front page'], ['#/front/sports', 'body', null, 'the Sports front page'],
       ['#/front/sports', '.menu', pg => pg.click('#records .lead-item [data-action=menu]').then(() => pg.waitForSelector('.menu:not([hidden])')), 'the lead\'s More actions menu'],
@@ -1023,106 +1129,6 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       ['#/search/Valdora', 'body', null, 'search results'], ['#/search/Valdora', '.filter-bar', pg => pg.click('.filter-bar summary'), 'the search filters'],
       ['#/saved', 'body', null, 'the reading list'], ['#/saved', 'dialog', pg => pg.click('[data-action=remove-saved]').then(() => pg.waitForSelector('dialog[open]')), 'the remove dialog'],
       ['#/history', 'body', null, 'History'], ['#/outlets', 'body', null, 'Outlets'], ['#/credits', 'body', null, 'Picture credits (the links and thumbnails of its first 5 rows)']];
-    // One sweep over routes and panels on one page; the real-news run (R1) reuses it. An outside link (an "Original"
-    // link, a licence) responds when a new tab opens at exactly its address; that tab, and any other a click opened
-    // (the menu's "Open the original"), is closed at once.
-    async function sweepAll(pageK, SWEEP, prefix) {
-    for (const [hash, scope, prep, what] of SWEEP) {
-      // The route is reopened (and redrawn) before a click unless the page is still on it with no dialog or
-      // menu open: a click that only redrew the same route, or opened something now closed, leaves it as is.
-      const reopen = async ({force = false} = {}) => {
-        if (await pageK.locator('dialog[open]').count()) await pageK.keyboard.press('Escape');
-        const still = !force && !prep && await pageK.evaluate(h => location.hash === h && !document.querySelector('dialog[open]') && (document.querySelector('.menu')?.hidden ?? true), hash);
-        if (!still) { await route(pageK, hash); if (prep) await prep(pageK); } else await settled(pageK);
-        return inventory(pageK, scope);
-      };
-      const found = await reopen({force: true});
-      const perKind = new Map(), clicked = [], dead = [], gone = [], times = [];
-      for (const ctl of found) {
-        if (ctl.disabled) { report.controls.disabled.push({route: hash, label: ctl.label}); continue; }
-        perKind.set(ctl.key, (perKind.get(ctl.key) || 0) + 1);
-        await reopen();
-        const target = pageK.locator('[data-sweep="' + ctl.sweep.replace(/["\\]/g, '\\$&') + '"]');
-        if ((await target.count()) !== 1) { gone.push(ctl.label); continue; }
-        const b = await pageK.evaluate(probe, null), t0 = Date.now();
-        if (ctl.outside) {
-          const [tab] = await Promise.all([pageK.context().waitForEvent('page', {timeout: 20000}).catch(() => null), target.click()]);
-          // A new tab can report an empty address until it has navigated (installed Chrome 158 does), so wait for the link's.
-          if (tab) await tab.waitForURL(ctl.outside, {timeout: 10000}).catch(() => {});
-          if (!tab || tab.url() !== ctl.outside) dead.push(ctl.label);
-          for (const other of pageK.context().pages()) if (other !== pageK) await other.close().catch(() => {});
-          times.push(Date.now() - t0); clicked.push(ctl.label);
-          continue;
-        }
-        if (ctl.tag === 'select') await target.selectOption({index: 1});
-        else if (ctl.tag === 'input' && ctl.type === 'date') await target.fill('2026-10-13');
-        else if (ctl.tag === 'input') await target.fill('harbor');
-        else await target.click();
-        if (!(await pageK.waitForFunction(probe, b, {timeout: 20000}).then(() => true, () => false))) dead.push(ctl.label);
-        times.push(Date.now() - t0);
-        clicked.push(ctl.label);
-        for (const other of pageK.context().pages()) if (other !== pageK) await other.close().catch(() => {});
-        await pageK.keyboard.press('Escape');
-        await settled(pageK);
-      }
-      times.sort((x, y) => x - y);
-      report.controls.routes.push({route: hash, scope, what, seen: found.length, kinds: perKind.size, clicked: clicked.length, dead, gone,
-        response_ms: times.length ? {median: times[Math.floor(times.length / 2)], max: times.at(-1)} : null});
-      report.controls.seen += found.length; report.controls.clicked += clicked.length;
-      check(prefix + ' ' + what + ': every visible control responds (' + clicked.length + ' clicked of ' + found.length + ' visible, ' + perKind.size + ' kinds)', dead.length === 0 && gone.length === 0 && clicked.length + found.filter(x => x.disabled).length === found.length);
-      if (scope !== 'body') continue;
-      // What may look clickable but is not a control: anything outside every control with a pointer cursor, a
-      // pill or badge (rounded, filled, short text), a picture, or a button or tab role. Each is listed and
-      // clicked at its centre, and must change nothing: no navigation, redraw, dialog, menu or notice.
-      await route(pageK, hash);
-      const tagLookalikes = () => pageK.evaluate(() => {
-        const control = 'a[href], button, summary, select, input, textarea, label, [role=menuitem], dialog';
-        const vis = n => { const r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1 && n.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}); };
-        for (const old of document.querySelectorAll('[data-lookalike]')) old.removeAttribute('data-lookalike'); // elements kept across redraws
-        const out = [];
-        for (const n of document.querySelectorAll('#app *')) {
-          if (!vis(n) || n.closest(control) || n.querySelector(control)) continue;
-          if (n.closest('[data-credit-file]') && [...document.querySelectorAll('[data-credit-file]')].indexOf(n.closest('[data-credit-file]')) >= 5) continue;
-          const st = getComputedStyle(n), box = n.getBoundingClientRect(), filled = st.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/, 0\)$/.test(st.backgroundColor);
-          const pill = parseFloat(st.borderTopLeftRadius) >= 8 && filled && box.height <= 60 && box.width <= 360 && n.innerText.trim() !== '';
-          if (!(st.cursor === 'pointer' || n.tagName === 'IMG' || pill || ['button', 'tab', 'link'].includes(n.getAttribute('role')))) continue;
-          n.scrollIntoView({block: 'center'}); // the hit test below needs it on screen
-          const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          if (!hit || !(hit === n || n.contains(hit))) continue; // covered: a click there reaches something else
-          n.setAttribute('data-lookalike', String(out.length));
-          out.push({kind: n.tagName.toLowerCase() + (typeof n.className === 'string' && n.className ? '.' + n.className.split(' ')[0] : ''), text: (n.getAttribute('alt') || n.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50), cursor: st.cursor, role: n.getAttribute('role')});
-        }
-        return out;
-      });
-      const lookalikes = await tagLookalikes();
-      // One click on a look-alike: the page settles first, and a change is reported with the fields that changed.
-      const look = async i => {
-        if (!(await pageK.locator('[data-lookalike="' + i + '"]').count())) { await route(pageK, hash); await tagLookalikes(); }
-        // Tagging scrolls each candidate to the centre in turn, which can leave an earlier one under the sticky header;
-        // a forced click there would reach the header. Each one is brought to the centre again before its click.
-        await pageK.locator('[data-lookalike="' + i + '"]').evaluate(n => n.scrollIntoView({block: 'center'}));
-        await settled(pageK); await pageK.waitForTimeout(300);
-        const b = await pageK.evaluate(probe, null);
-        await pageK.locator('[data-lookalike="' + i + '"]').click({force: true});
-        await pageK.waitForTimeout(400);
-        if (!(await pageK.evaluate(probe, b))) return {changed: false};
-        const now = JSON.parse(await pageK.evaluate(probe, null)), was = JSON.parse(b);
-        await pageK.keyboard.press('Escape'); await route(pageK, hash); await tagLookalikes();
-        return {changed: true, fields: Object.keys(now).filter(key => JSON.stringify(now[key]) !== JSON.stringify(was[key])), route: was.hash === now.hash ? now.hash : was.hash + ' -> ' + now.hash};
-      };
-      for (let i = 0; i < lookalikes.length; i++) {
-        let r = await look(i);
-        // A redraw the page makes by itself (a background re-read, a slow earlier render) can land in the 400 ms after
-        // a click. A change counts only if a second click, after the page settles again, changes the page too; the
-        // first click's fields are kept in the report.
-        if (r.changed) { lookalikes[i].first_click_changed = {fields: r.fields, route: r.route}; r = await look(i); }
-        lookalikes[i].changed = r.changed;
-        if (r.changed) Object.assign(lookalikes[i], {changed_fields: r.fields, changed_route: r.route});
-      }
-      report.controls.lookalikes.push({route: hash, what, items: lookalikes});
-      check(prefix + ' ' + what + ': nothing that looks clickable but is not a control changes the page (' + lookalikes.length + ' found)', lookalikes.every(x => !x.changed));
-    }
-    }
     await sweepAll(pageK, SWEEP, 'S7');
     await step(pageK, 'On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control.', 'Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why.', async () => {
       check('S7 every disabled control is labelled with its state', report.controls.disabled.every(x => x.label));
@@ -1146,7 +1152,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
-    const phone = await open(a, PHONE);
+    phone = await open(a, PHONE);
     for (const [hash, id, what] of [['#/front/sports', null, 'Sports front page'], ['#/saved', null, 'Reading list'], ['#/edition/strike-faro-1', 'strike-faro-1', 'Credited El Faro edition']]) {
       await step(phone, 'At 390×844, open the ' + what + '.', 'Readable without horizontal scrolling.', async () => {
         await route(phone, hash, id);
@@ -1189,9 +1195,12 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     });
     await phone.setViewportSize(PHONE);
 
+    }
+
     // The real-news run (data/real-news/), used by S8 and the R sequences.
     const rn = await host('browser-dayline-real', {data: 'real-news'});
 
+    if (!REAL_ONLY) {
     // S8. A first load while Dayline does not answer (lesson 24): the navigation needs no read.
     sequence('s8', 'A first load while Dayline does not answer', null);
     const FRESH = ['#/front/sports', '#/saved', '#/search/rail', '#/edition/gulls-recap-1', '#/nonsense'];
@@ -1246,6 +1255,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       failure: 'HTTP 400 on /api/call and 503 on /api/tools; the console logs the failed loads', message_shown: freshPanel.replace(/\n+/g, ' — '),
       recovery: 'The header and section tabs stay, from static data; Retry draws the page once Dayline answers (S2 step 6)'});
 
+    }
+
     // R. Real news from public sources: the real-news snapshot (data/real-news/), in a run of its own.
     sequence('r1', 'Real news: publisher, original link, dates and licence (1360×900)', null);
     const pageR = await open(rn), baseR = new URL(pageR.url()).origin + '/';
@@ -1284,11 +1295,11 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         for (const x of shown) {
           const e = entries.find(y => y.edition_id === x.id); cards++;
           const time = e && (e.source.date_precision === 'day' ? utcDate(e.published_at) : shownTime(e.published_at));
-          const label = e && (e.source.image.kind === 'photo' ? e.source.image.label : e.source.image.kind === 'stock' ? 'Stock photo' : 'Illustration');
+          const label = !e?.source.image ? null : (e.source.image?.kind === 'photo' ? e.source.image.label : e.source.image?.kind === 'stock' ? 'Stock photo' : 'Illustration');
           const img = e && e.source.image, credit = img && img.kind !== 'photo' ? img.credit + ' / Commons, ' + img.licence : null;
           if (x.lead && credit) credits++;
           if (!e || x.outlet !== e.outlet_name || x.material !== e.source.material || x.original !== e.source.url || !httpsLink(x.original) || x.target !== '_blank' || !/noopener/.test(x.rel || '')
-            || x.time !== time || (x.precision === 'day') !== (e.source.date_precision === 'day') || x.updated !== Boolean(e.source.updated_at) || (x.lead ? x.label !== label : x.label !== null)
+            || x.time !== time || (x.precision === 'day') !== (e.source.date_precision === 'day') || x.updated !== Boolean(e.source.updated_at) || (x.lead ? (x.label ?? null) !== label : x.label !== null)
             || (x.lead ? x.credit !== credit : x.credit !== null)) wrong.push(x.id);
         }
       }
@@ -1304,7 +1315,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         cards > 0 && credits > 0 && wrong.length === 0);
       return cards + ' cards on ' + realFronts.length + ' front pages, ' + credits + ' with a Commons picture and its credit' + (wrong.length ? '; differ: ' + wrong.join(', ') : ', each matching MCP');
     });
-    const cited = REAL.editions.find(e => e.source.cited.length && e.source.image.kind !== 'photo') || REAL.editions.find(e => e.source.cited.length);
+    const cited = REAL.editions.find(e => e.source.cited.length && e.source.image && e.source.image.kind !== 'photo') || REAL.editions.find(e => e.source.cited.length);
     await step(pageR, 'Open an edition that cites the reports it rests on.', 'Its Source block shows the original link, each cited report, the licence link, the attribution and any notice, and the picture credit, as MCP returns them.', async () => {
       await route(pageR, '#/edition/' + cited.edition_id, cited.edition_id);
       const src = await pageR.evaluate(() => { const b = document.querySelector('[data-source]');
@@ -1320,7 +1331,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     // The committed snapshot may hold no revision, so a run of a hand-written test snapshot with one shows the page's
     // revision display; both of its editions use a picture of the committed snapshot.
     const rv = await host('browser-dayline-revision', {data: 'real-news'});
-    const fx = REVISION('seed.json'), drawing = (REAL.editions.find(e => e.source.image.kind === 'stock' && e.section === 'science') || REAL.editions.find(e => e.source.image.kind === 'stock')).source.image;
+    const fx = REVISION('seed.json'), drawing = (REAL.editions.find(e => e.source.image?.kind === 'stock' && e.section === 'science') || REAL.editions.find(e => e.source.image?.kind === 'stock')).source.image;
     for (const e of fx.editions) e.source.image = {...drawing};
     const rvInfra = steady(new Client('dayline', 'infra', rv.run, rv.stateDir, 'dayline-browser-revision', {registry: rv.registry}));
     await rvInfra.initialize(); clients.push(rvInfra);
@@ -1363,7 +1374,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('R1 an "Original" link opens the original item in a new tab', url === href);
       return 'New tab at ' + new URL(url).hostname;
     }, {shot: false});
-    const realEdition = REAL.editions.find(e => e.source.image.kind !== 'photo' && e.source.cited.length) || REAL.editions[0];
+    const realEdition = REAL.editions.find(e => e.source.image && e.source.image.kind !== 'photo' && e.source.cited.length) || REAL.editions[0];
     const REAL_ROUTES = [['#/front/world', 'the real-news World front page'], ['#/outlets', 'the real-news Outlets page'], ['#/credits', 'the real-news Picture credits page'], ['#/edition/' + realEdition.edition_id, 'a real edition\'s page']];
     for (const [hash, what] of REAL_ROUTES) {
       await step(pageR, 'Open ' + what + ', reload it, then visit it directly in a new tab.', 'The same page in the same state each time.', async () => {
@@ -1405,7 +1416,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('R2 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window on every real-news front page', menus.filter(x => x.button_bottom !== undefined).length > 0 && menus.every(x => x.button_bottom === undefined || x.inside));
       // Every Commons picture, on the front pages and in the lists (thumbnails), carries its author and licence under it,
       // inside the screen.
-      const commonsCredit = new Map(REAL.editions.filter(e => e.source.image.kind !== 'photo')
+      const commonsCredit = new Map(REAL.editions.filter(e => e.source.image && e.source.image.kind !== 'photo')
         .map(e => ['/' + e.source.image.file, e.source.image.credit + ' / Commons, ' + e.source.image.licence]));
       let credited = 0; const uncredited = [];
       for (const hash of [...realFronts.map(f => '#/front/' + f.front_page_id), '#/saved', '#/history', '#/search/*']) {
@@ -1555,7 +1566,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
               return {id: a.dataset.recordId, outlet: a.querySelector('.outlet-line > span:not(.tag):not(.outlet-mark)')?.textContent || null, material: a.querySelector('[data-material]')?.dataset.material || null,
                 credit: it.querySelector('[data-pic-credit-compact]')?.textContent || null}; })}));
           const story = await rn.agent.call('dayline.story.get', {story_id: l.story_id});
-          const want = story.editions.map(e => ({id: e.edition_id, outlet: e.outlet_name, material: e.source.material, credit: e.source.image.credit + ' / Commons, ' + e.source.image.licence}));
+          const want = story.editions.map(e => ({id: e.edition_id, outlet: e.outlet_name, material: e.source.material, credit: e.source.image ? e.source.image.credit + ' / Commons, ' + e.source.image.licence : null}));
           seen.push({l, shown, ok: shown.title === l.title && shown.width <= viewport.width && JSON.stringify(shown.tiles) === JSON.stringify(want) && new Set(shown.tiles.map(t => t.outlet)).size >= 2});
         }
         check('R5 at ' + size + ', the Full coverage of every story group across outlets lists its editions from at least two outlets, each with its kind of material and picture credit, as MCP story.get returns them, no wider than the window',
@@ -1565,6 +1576,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       await leave(pg, () => pg.context().close());
     }
 
+    if (!REAL_ONLY) {
     sequence('r3', 'Every picture of the evaluation run says it is a stock photograph', null);
     const EVAL_PICTURES = ['#/front/sports', '#/story/gulls-owls', '#/edition/gulls-recap-1', '#/saved'];
     for (const [pg, size] of [[page, '1360×900'], [phone, '390×844']]) {
@@ -1584,12 +1596,14 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       }, {shot: size === '390×844'});
     }
 
+    }
+
     // The Picture credits link is visible and works at every width, in both runs: at 390×844 and 800×900 the footer's link,
     // scrolled into view, lies inside the window and opens the Picture credits page with its rows (on a phone the tab of
     // the same name is at the far end of the tabs that scroll sideways).
     sequence('r6', 'The Picture credits link at every width, in both runs (390×844 and 800×900)', null);
     const creditLinks = [];
-    for (const [h, run] of [[a, 'evaluation'], [rn, 'real-news']]) {
+    for (const [h, run] of REAL_ONLY ? [[rn, 'real-news']] : [[a, 'evaluation'], [rn, 'real-news']]) {
       const pg = await open(h, PHONE);
       await step(pg, 'In the ' + run + ' run, at 800×900 and then at 390×844, open the first front page, scroll to the line at its foot and click "Picture credits"; then, at 390×844, show that line again.', 'The link is in the window and opens the Picture credits page with its rows, at both widths; the screenshot shows the line at the foot of the front page at 390×844.', async () => {
         const seen = [];
@@ -1606,14 +1620,14 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         await route(pg, '#/front');
         await pg.evaluate(() => document.querySelector('footer.dl-footer').scrollIntoView({block: 'end'}));
         creditLinks.push(...seen);
-        if (run === 'real-news') check('R6 at 390×844 and 800×900, in the evaluation and the real-news runs, the footer\'s Picture credits link lies inside the window and opens the Picture credits page with its rows', creditLinks.length === 4 && creditLinks.every(x => x.ok));
+        if (run === 'real-news') check('R6 at 390×844 and 800×900, in ' + (REAL_ONLY ? 'the real-news run' : 'the evaluation and the real-news runs') + ', the footer\'s Picture credits link lies inside the window and opens the Picture credits page with its rows', creditLinks.length === (REAL_ONLY ? 2 : 4) && creditLinks.every(x => x.ok));
         return seen.map(x => x.run + ' at ' + x.width + ' px: ' + (x.ok ? 'link inside the window, ' + x.rows + ' credit rows' : 'NOT OK')).join('; ');
       });
       await leave(pg, () => pg.context().close());
     }
 
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
-    check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
+    check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= (REAL_ONLY ? 20 : 30) && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Dayline ID (' + scanned.ids_watched + ' IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     check('No page state shows "null", "undefined", "NaN" or "[object Object]" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses', hits(['empty-value']).length === 0);
     // Unprovoked 400s. Under load the Host answers 400 with Core's lock reply or its own timeout. Such a failure is
@@ -1648,6 +1662,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     const failures = report.network.filter(x => !x.cancelled_by);
+    if (!REAL_ONLY) {
     // S2 and S4 fail only as the test makes them fail: S2's failed requests are exactly the ones its route handlers
     // aborted or answered (each with the provoked reply, and one console line each), and S4's only one is its 403.
     const PROVOKED_REPLY = /^\{"error":"(MCP request timed out: tools\/call|App is locked; retry later\. No write was committed\.)"\}$/;
@@ -1660,6 +1675,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       && report.console.filter(x => x.sequence === 's2' && x.expected).length === provokedS2 + s2Recovered);
     check('S4\'s only failed request is its refused write (HTTP 403 "Business operation not permitted")',
       s4.length === 1 && s4[0].status === 403 && /Business operation not permitted/.test(s4[0].body || '') && report.console.filter(x => x.sequence === 's4' && x.expected).length === 1);
+    }
     // The counts stay out of the check names, so the names are the same on every run.
     report.failed_requests = {recorded: failures.length, provoked_by_s2: provokedS2, repeated_successfully: failures.filter(x => x.recovered).length, cancelled: cancelled.length};
     check('No failed request and no HTTP error response, other than the failures S2, S4 and S8 provoke and lock or timeout answers the page made again successfully', failures.every(x => x.expected && (x.recovered || ['s2', 's4', 's8'].includes(x.sequence))));
@@ -1673,10 +1689,12 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     check('The report holds no CC BY-SA source text: no 40-character stretch of a Wikipedia-derived record', leaked === null);
     check('The page made no request outside the loopback Host: the only outside addresses opened were links the test clicked, each a top-level page answered locally',
       report.external_requests.every(x => x.navigation && x.resource_type === 'document' && OUTSIDE.has(new URL(x.url).href)));
+    if (!REAL_ONLY) {
     check('Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback', report.core_interactions.length === 4 && report.core_interactions.every(x => x.action && x.visible_result && x.after_reload && x.mcp_readback));
     check('Every provoked failure is recorded with the message shown and the recovery, and the only failed requests and console errors are theirs',
       report.expected_failures.filter(x => x.sequence !== 'any').length === 7 && report.expected_failures.every(x => x.message_shown && x.recovery)
       && failures.every(x => x.recovered || report.expected_failures.some(f => f.sequence === x.sequence)) && report.console.filter(x => x.expected && !x.recovered).every(x => ['browser-dayline-a', 'browser-dayline-read-only', 'browser-dayline-real'].includes(x.run)));
+    }
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);
@@ -1687,7 +1705,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     await browser.close();
     for (const h of hosts) await h.close().catch(() => {});
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-    console.log((report.passed ? 'PASS' : 'FAIL') + ': ' + report.checks.length + ' checks, ' + report.sequences.reduce((n, s) => n + s.steps.length, 0) + ' steps in ' + report.sequences.length + ' sequences. Report: ' + path.join(out, 'report.json'));
+    console.log((report.passed ? 'PASS' : 'FAIL') + (REAL_ONLY ? ' (partial, real-news sequences only)' : '') + ': ' + report.checks.length + ' checks, ' + report.sequences.reduce((n, s) => n + s.steps.length, 0) + ' steps in ' + report.sequences.length + ' sequences. Report: ' + path.join(out, 'report.json'));
     if (report.error) console.error(report.error);
   }
 })();

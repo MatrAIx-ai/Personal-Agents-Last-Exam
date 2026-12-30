@@ -1,6 +1,6 @@
 # Real-news snapshot: sources, licences and credits
 
-Collected 2026-12-11T20:36:15Z by `dev/refresh-real-news.cjs`. Loaded only by `node examples/web.cjs --data real-news`. Dayline's code is under the MIT licence; **the records below keep their own licences, and the MIT licence does not apply to them.**
+Collected 2026-12-11T20:36:15Z by `dev/refresh-real-news.cjs`, with article pages added 2026-12-29T23:38:02Z by `dev/import-real-news.cjs`. Loaded only by `node examples/web.cjs --data real-news`. Dayline's code is under the MIT licence; **the records below keep their own licences, and the MIT licence does not apply to them.**
 
 ## Wikipedia Current events
 
@@ -31,6 +31,18 @@ Collected 2026-12-11T20:36:15Z by `dev/refresh-real-news.cjs`. Loaded only by `n
 - Source: https://globalvoices.org/ (feed: https://globalvoices.org/feed/)
 - Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
 - Credit: Reporting by Global Voices authors, credited by name, under CC BY 3.0.
+
+## Wikinews
+
+- Source: https://en.wikinews.org/wiki/Main_Page
+- Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Credit: Articles by Wikinews contributors, under CC BY 4.0; each item links its article and the reports it cites.
+
+## GOV.UK
+
+- Source: https://www.gov.uk/search/news-and-communications
+- Licence: Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
+- Credit: Contains public sector information licensed under the Open Government Licence v3.0; each item names the department that published it, and the minister where its page does.
 
 ## Share-alike
 
@@ -155,6 +167,26 @@ Editions of different outlets that report the same event are grouped by hand in 
 - **2026 Taiwanese local elections** (`link-2026-taiwanese-local-elections`, checked 2026-12-13): `global-voices-05dde26440`, `wikipedia-current-events-512a0ff7a7`, `wikipedia-current-events-e7f84333a3`. The same event: Taiwan's local elections of 28 November 2026. The Global Voices post (published 11 December) is about the Taipei mayoral campaign of Puma Shen in those elections and says they were held on November 28; the two Wikipedia Current events items of 28 November are filed under the article 2026 Taiwanese local elections, one on the vote and one on its result. Checked by reading the post and the day page.
 - **Roman Space Telescope's first images** (`link-roman-telescope-first-images`, checked 2026-12-14): `nasa-2f3d2103e4`, `wikipedia-current-events-c404d55d68`. The same event: NASA's unveiling of the Roman Space Telescope's first images on 7 December 2026. NASA's news release of that day (RELEASE26-101) announces the images; the Wikipedia Current events item of 7 December, filed under NASA, reports their release. NASA's feed no longer lists the release, so it is read by its address. Checked by reading the release and the day page. Read by its address: https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/.
 - **SpaceX Crew-9 returns to Earth** (`link-spacex-crew-9-return`, checked 2026-12-14): `nasa-a9cee95191`, `wikipedia-current-events-9f810989e8`. The same event: the splashdown of NASA's SpaceX Crew-9 off Florida on 18 March 2025, bringing home NASA astronauts Nick Hague, Suni Williams and Butch Wilmore and a Roscosmos cosmonaut. NASA's news release of that day reports the splashdown; the archive's Wikipedia Current events item of 18 March 2025 reports the two astronauts' return after nine months on the station. Checked by reading the release and the day page. Read by its address: https://www.nasa.gov/news-release/welcome-home-nasas-spacex-crew-9-back-on-earth-after-science-mission/.
+- **M23 advance on Goma, January 2025** (`link-goma-january-2025`, checked 2026-12-29): `global-voices-533795496c`, `gov-uk-1d4f7fea82`, `gov-uk-65d1de3ed0`, `wikipedia-current-events-e97bcb0b86`. The same event: the M23 rebels' advance on and capture of Goma, eastern Democratic Republic of the Congo, in the last days of January 2025. The Wikipedia item of 25 January reports peacekeepers killed in that fighting; the UK statements of 26 and 30 January respond to the advance and to the occupation of Goma; the Global Voices article (22 February) is about civilians caught in it, from the night of 26 to 27 January when Goma fell.
+- **Myanmar earthquake, March 2025** (`link-myanmar-earthquake-march-2025`, checked 2026-12-29): `global-voices-8fe84bb50f`, `gov-uk-0f40c1dcc8`. The same event: the magnitude 7.7 earthquake in central Myanmar on 28 March 2025. The UK government item announces aid after it; the Global Voices article reports the rescue effort under the junta.
+- **Death of Pope Francis** (`link-pope-francis-death`, checked 2026-12-29): `global-voices-70becf8b29`, `global-voices-8b5c6ac9e8`, `gov-uk-8c379d684c`, `wikinews-c32ad684ef`. The same event: the death of Pope Francis on 21 April 2025. Wikinews reports it, the UK Prime Minister's statement responds to it, and the two Global Voices articles report how people in the Philippines and the Caribbean received the news.
+- **Trinidad and Tobago general election, 2025** (`link-trinidad-and-tobago-election-2025`, checked 2026-12-29): `global-voices-f269b55a8b`, `wikinews-174ee32f72`. The same event: the United National Congress's win in Trinidad and Tobago's general election of 28 April 2025. Global Voices reports the result; Wikinews reports the new government that followed from it.
+- **Crash of Air India flight AI171** (`link-air-india-flight-171`, checked 2026-12-29): `gov-uk-089ef9da92`, `wikinews-522ba2808e`. The same event: the crash of Air India flight AI171, a Boeing 787, in Ahmedabad on 12 June 2025. Wikinews reports the crash; the UK Air Accidents Investigation Branch announces its team for the investigation of it.
+- **US strikes on Iranian nuclear sites, June 2025** (`link-us-strikes-iran-nuclear-sites`, checked 2026-12-29): `gov-uk-d0b38d11ad`, `wikinews-7fec8b6ef9`. The same event: the US strikes on the Iranian nuclear sites at Fordow, Natanz and Isfahan in the night of 21 to 22 June 2025. Wikinews reports the strikes; the UK statement was made to the UN Security Council on 22 June in response to them.
+- **UK plan to lower the voting age to 16** (`link-uk-voting-age-16`, checked 2026-12-29): `gov-uk-428bc5086e`, `wikinews-265ddb4ed2`. The same event: the UK government's announcement of 17 July 2025 that the voting age will be lowered to 16. The government item is the announcement; Wikinews reports it.
+- **UK online age checks begin** (`link-uk-online-age-checks`, checked 2026-12-29): `gov-uk-87e8e13ec1`, `wikipedia-current-events-9e29cf7b71`. The same event: the UK's online child-safety duties taking effect on 25 July 2025. The government item explains what changes that day; the Wikipedia item of 25 July reports websites starting the age checks.
+- **Pakistan floods, August 2025** (`link-pakistan-floods-2025`, checked 2026-12-29): `global-voices-87c8dd05e2`, `gov-uk-990705fea8`. The same event: the monsoon floods in Pakistan in August 2025. The UK government item announces aid for them; the Global Voices article reports the floods and their causes.
+- **Jair Bolsonaro sentenced over coup plot** (`link-bolsonaro-sentenced`, checked 2026-12-29): `global-voices-ff28cd3252`, `wikinews-1a19f2f60d`. The same event: the Brazilian Supreme Court's conviction and sentencing of Jair Bolsonaro on 11 September 2025. Both articles report the ruling.
+- **Hurricane Melissa** (`link-hurricane-melissa`, checked 2026-12-29): `global-voices-76446fc414`, `gov-uk-a045d173db`. The same event: Hurricane Melissa, which struck Jamaica in late October 2025. The Global Voices article reports the storm's approach; the UK government item reports the medical team sent in its aftermath.
+- **MI6 chief's first public speech** (`link-mi6-chief-first-speech`, checked 2026-12-29): `gov-uk-567f8a3bde`, `wikinews-c25dade99d`. The same event: the first public speech of MI6 chief Blaise Metreweli on 15 December 2025. The UK government item announces the speech; Wikinews reports it.
+- **Bondi Beach attack** (`link-bondi-beach-attack`, checked 2026-12-29): `global-voices-34cf78a601`, `gov-uk-ce57682328`. The same event: the attack on a Hanukkah celebration at Bondi Beach, Sydney, on 14 December 2025. The Global Voices article reports the attack and the response to it; the UK government item tells those affected by it about compensation.
+- **Tarique Rahman's return to Bangladesh** (`link-tarique-rahman-return`, checked 2026-12-29): `global-voices-13f509cdda`, `wikinews-6f57532b70`. The same event: Tarique Rahman's return to Bangladesh after about 17 years in exile. Wikinews reports the arrival; the Global Voices article explains what it means. The two give different days for it (25 December and 8 January), each kept as published.
+- **US capture of Nicolás Maduro** (`link-maduro-captured`, checked 2026-12-29): `global-voices-0eba77bebd`, `global-voices-576a9036bd`, `wikinews-179dbf9e0e`. The same event: the US operation in Caracas on 3 January 2026 in which Nicolás Maduro was captured. Wikinews reports the capture, one Global Voices article is an account of that night in Caracas and the other reports what followed.
+- **Jimmy Lai sentenced to 20 years** (`link-jimmy-lai-sentenced`, checked 2026-12-29): `global-voices-91d8a03895`, `gov-uk-f1c4b245b1`. The same event: the 20-year sentence given to Jimmy Lai in Hong Kong on 9 February 2026. Global Voices reports the sentence; the UK Foreign Secretary's statement responds to it.
+- **Fourth anniversary of Russia's full-scale invasion of Ukraine** (`link-ukraine-invasion-fourth-anniversary`, checked 2026-12-29): `global-voices-46b5cf27d0`, `gov-uk-9739991f27`. The same event: the fourth anniversary of Russia's full-scale invasion of Ukraine, 24 February 2026. The UK statement to the OSCE and the Global Voices article both mark that day.
+- **Meningitis outbreak in Kent** (`link-kent-meningitis-outbreak`, checked 2026-12-29): `gov-uk-65e75d833b`, `wikipedia-current-events-8392a3e595`. The same event: the meningococcal outbreak in Kent, England, in March 2026 and the vaccination that answered it. The Wikipedia item of 18 March reports the vaccination starting at the University of Kent; the UK government item reports the offer being widened.
+- **Strikes on the United Arab Emirates, May 2026** (`link-strikes-on-uae-may-2026`, checked 2026-12-29): `gov-uk-dc9776c70d`, `wikipedia-current-events-9f8e0ff45c`. The same event: the strikes on the United Arab Emirates on 4 May 2026. The Wikipedia item of that day reports a strike on an energy facility in Fujairah; the UK Prime Minister's statement condemns the drone and missile strikes of that day.
+- **Venezuela earthquakes, June 2026** (`link-venezuela-earthquakes-june-2026`, checked 2026-12-29): `global-voices-4fac1997c7`, `global-voices-7871d130ce`, `gov-uk-d5316ef403`, `gov-uk-d5bb03f4d3`. The same event: the two earthquakes that struck Venezuela on 24 June 2026. The UK government items announce a rescue team and explain how to donate; the Global Voices articles report the relief effort and why the damage was so great.
 
 ## Reviews
 
@@ -228,3 +260,17 @@ Licences checked on the file and item pages (2026-12-04T00:02:27Z):
 - 5 original links cleaned of markup or tracking parameters (utm_*) their feed left in them
 - 1 item (global-voices-a5cacb9806): text tidied: a stray full stop after a sentence, or spaces inside square brackets
 - 1 item (global-voices-cfe467e66c): dated by the time its page states, in place of its feed's midnight placeholder; text tidied: a stray full stop after a sentence, or spaces inside square brackets
+
+### 2026-12-29: article pages added to the archive
+
+- 161 article pages added (Federal Reserve Board 23, Global Voices 46, Wikinews 46, GOV.UK 46), chosen in dev/real-news-imports.json; each page's address, reading time and SHA-256 are in refresh-report.json (reviews, imported)
+- 152 of them carry the opening of their article only, and say so in their attribution
+- no picture was downloaded for them: they are shown without one
+
+Licences checked on the file and item pages (2026-12-29):
+
+- Wikinews (en.wikinews.org): CC BY 4.0. "All material published on Wikinews after December 16, 2024 is licensed under the terms of the Creative Commons Attribution 4.0 License"; each article page read states it.
+- Global Voices (globalvoices.org): CC BY 3.0. "Unless otherwise stated, all content created by Global Voices is published under a Creative Commons Attribution-Only license"; each article page read states it, and its credits and text were checked for partner content.
+- GOV.UK: Open Government Licence v3.0. "You can reproduce content published on GOV.UK under the OGL as long as you follow the licence’s conditions."
+- Federal Reserve Board (www.federalreserve.gov): Public domain. "Unless otherwise indicated, information on Board's website is in the public domain and may be copied and distributed without permission. Please cite to the Board as the source of the information."
+- NASA (www.nasa.gov, sti.nasa.gov): no new item taken: NASA's media guidelines name "images, audio, video, and media files", not the text of its releases.

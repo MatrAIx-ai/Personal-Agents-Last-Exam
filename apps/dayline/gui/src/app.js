@@ -380,7 +380,7 @@ function dayStart(date) {
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 // A place is a name: the real-news run's countries are written as names ("United States"), the evaluation run's invented
 // places as before ("Harbor city").
-const PLACES = {'united-states': 'United States'};
+const PLACES = {'united-states': 'United States', 'united-kingdom': 'United Kingdom'};
 const place = id => PLACES[id] || label(id);
 const language = code => code === 'en' ? 'English' : code === 'es' ? 'Spanish' : String(code).toUpperCase();
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
@@ -452,9 +452,12 @@ function badge(id, name, size = '') {
 // what kind of material it is and the licence of its text and picture. The page shows them as given. It links outward
 // only through "Original" links, which open in a new tab. Its kind of material is named on every card and on its page:
 // a Wikipedia Current events item is a summary of the reports it cites, not reporting of its own; an agency item is the
-// agency's press release; a Global Voices item is its authors' own reporting.
-const MATERIAL = {reporting: 'Original reporting', press_release: 'Press release', encyclopedia_summary: 'Summary of cited reports'};
-// A Wikipedia item is dated by its portal day, a calendar day in UTC: it is shown as that date, with no time.
+// agency's press release; a Global Voices item is its authors' own reporting; a Wikinews item is its contributors' own
+// reporting or, for most, an article they wrote from the reports it cites.
+const MATERIAL = {reporting: 'Original reporting', press_release: 'Press release', encyclopedia_summary: 'Summary of cited reports', news_summary: 'Summary of cited reports'};
+const isSummary = s => s.material === 'encyclopedia_summary' || s.material === 'news_summary';
+// An item dated by its day only (a Wikipedia item by its portal day, a Wikinews item by its publication date) is a
+// calendar day in UTC: it is shown as that date, with no time.
 const utcDay = new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'});
 const dayEl = iso => el('time', {datetime: iso.slice(0, 10), 'data-precision': 'day'}, utcDay.format(Date.parse(iso)));
 // A real item's card shows its full time: the run's clock is the snapshot's, so "3 hours ago" would soon be wrong.
@@ -464,15 +467,22 @@ const outside = (href, text, attrs = {}) => el('a', {href, target: '_blank', rel
   text, el('span', {'aria-hidden': 'true'}, ' ↗'));
 function materialLabel(s) {
   const cited = s.cited.map(c => c.publisher);
-  return MATERIAL[s.material] + (s.material === 'encyclopedia_summary' && cited.length ? ': ' + cited.slice(0, 2).join(', ') + (cited.length > 2 ? ' and others' : '') : '');
+  return MATERIAL[s.material] + (isSummary(s) && cited.length ? ': ' + cited.slice(0, 2).join(', ') + (cited.length > 2 ? ' and others' : '') : '');
 }
 // What the edition is, said once under its byline: a summary links each report it rests on.
 function materialNote(e) {
   const s = e.source, tag = el('span', {class: 'tag source-tag', 'data-material': s.material}, MATERIAL[s.material]);
+  const reports = () => s.cited.flatMap((c, i) => [i ? (i === s.cited.length - 1 ? ' and ' : ', ') : null, outside(c.url, c.publisher, {'data-cited-note': ''})]);
   if (s.material === 'encyclopedia_summary') return el('p', {class: 'material-note', 'data-material-note': ''}, tag,
-    s.cited.length ? ['Wikipedia contributors summarise ', ...s.cited.flatMap((c, i) => [i ? (i === s.cited.length - 1 ? ' and ' : ', ') : null, outside(c.url, c.publisher, {'data-cited-note': ''})]), '; Wikipedia did not report this itself.']
+    s.cited.length ? ['Wikipedia contributors summarise ', ...reports(), '; Wikipedia did not report this itself.']
       : 'Wikipedia contributors summarise the reports cited on the day page.');
-  return el('p', {class: 'material-note', 'data-material-note': ''}, tag, s.material === 'press_release' ? e.outlet_name + '\u2019s own announcement.' : 'Written by ' + e.outlet_name + ' authors.');
+  if (s.material === 'news_summary' && s.cited.length) return el('p', {class: 'material-note', 'data-material-note': ''}, tag,
+    e.outlet_name, ' contributors wrote this from material published by ', ...reports(), '.');
+  // An outlet's own reporting that also draws on others' reports says so.
+  if (s.material === 'reporting' && s.cited.length) return el('p', {class: 'material-note', 'data-material-note': ''}, tag,
+    'Written by ', e.outlet_name, ' authors, who also cite ', ...reports(), '.');
+  return el('p', {class: 'material-note', 'data-material-note': ''}, tag, s.material === 'press_release' ? e.outlet_name + '\u2019s own announcement.'
+    : s.material === 'news_summary' ? e.outlet_name + ' contributors wrote this from the reports its original page cites.' : 'Written by ' + e.outlet_name + ' authors.');
 }
 // Every page ends with one short line, so the picture credits are a link away at every width (on a phone the Picture
 // credits tab is at the far end of the tabs that scroll sideways): Picture credits, and in the real-news run first its

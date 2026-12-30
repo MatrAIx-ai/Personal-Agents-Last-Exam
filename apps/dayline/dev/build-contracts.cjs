@@ -25,7 +25,9 @@ const editionFields = {
 // Provenance of a record collected from a public source (the real-news snapshot, data/real-news/). Optional: the
 // fixtures and the evaluation dataset carry none, and an edition.publish event cannot add one.
 const URL = {type: 'string', pattern: '^https://[^\\s]+$', maxLength: 2000};
-const MATERIAL = {enum: ['reporting', 'press_release', 'encyclopedia_summary']};
+// What an item is: an outlet's own reporting, a press release, an encyclopedia's summary of the reports it cites, or a
+// news article written from the reports it cites.
+const MATERIAL = {enum: ['reporting', 'press_release', 'encyclopedia_summary', 'news_summary']};
 const IMAGE = obj({file: {type: 'string', pattern: '^real/[a-z0-9-]+\\.(jpg|png|webp)$'}, kind: {enum: ['photo', 'stock', 'illustration']},
   label: text(200), credit: text(500), licence: text(100), licence_url: nullable(URL), source_url: nullable(URL)});
 const SOURCE = obj({material: MATERIAL, url: URL, cited: arr(obj({publisher: text(200), url: URL}), 5),
@@ -149,9 +151,9 @@ const catalog = {
       license: 'each photograph under its own licence (credits.json); the App code is MIT (LICENSE carves the photographs out)',
       why_not_assets: 'Runtime assets are capped at 64 files and 1 MiB per bundle and Dayline declares no resources capability, so the pictures are page files, not catalog assets.'}},
     {namespace: 'dayline.real_news_pictures', version: '1', required: false, data: {
-      description: 'Pictures of the real-news snapshot (data/real-news/), shown only in the real-news run: agency photos, Wikimedia Commons graphics shown as illustrations, and for every other edition a Commons stock photograph of an object of its section. Each picture has a sidecar <name>.json beside it naming its kind, label, credit, licence, licence URL, source and sha256. The Web Host serves them from gui/public/real.',
+      description: 'Pictures of the real-news snapshot (data/real-news/), shown only in the real-news run: agency photos, Wikimedia Commons graphics shown as illustrations, and for every other edition a Commons stock photograph of an object of its section; the article pages added by dev/import-real-news.cjs have none. Each picture has a sidecar <name>.json beside it naming its kind, label, credit, licence, licence URL, source and sha256. The Web Host serves them from gui/public/real.',
       folder: 'gui/public/real', sidecars: 'gui/public/real/<name>.json', writer: 'dev/refresh-real-news.cjs (agency photos and Commons graphics); dev/collect-pictures.cjs (stock photographs)',
-      files: {stock_photographs: stock, other: realSeed.editions.length - stock}, mime_types: ['image/jpeg', 'image/png', 'image/webp'],
+      files: {stock_photographs: stock, other: realSeed.editions.filter(e => e.source.image).length - stock}, mime_types: ['image/jpeg', 'image/png', 'image/webp'],
       provenance: 'Agency photos are kept only when the agency\'s feed credits the agency (works of the U.S. government, public domain under 17 U.S.C. §105). Wikimedia Commons graphics are kept only when their licence is CC0, public domain, CC BY or CC BY-SA, their author is named, they carry no restriction and they are not photographs as far as the refresh can tell. Stock photographs come from dev/collect-pictures.cjs under the same licences, are labelled "Stock photo" with the author and licence under the picture, and are never presented as a picture of the reported event. Nothing is drawn. Files declined in review are listed in dev/real-news-sources.json (blocked_commons_files).',
       licence: 'Per picture, as its sidecar and credits.json state; the package\'s MIT licence does not cover them.',
       limits: {downloaded_pictures: 25, downloaded_bytes: 4194304, note: 'apply to what the refresh downloads; stock photographs are collected by dev/collect-pictures.cjs, are at most 400 KiB each, and are outside these limits'},

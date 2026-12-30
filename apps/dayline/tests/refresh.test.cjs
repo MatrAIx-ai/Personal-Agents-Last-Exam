@@ -517,3 +517,119 @@ test('tidies a stray full stop and spaces inside brackets, drops tracking parame
   const review = JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8')).reviews.at(-1);
   assert.ok(review.summary.some(l => l.includes(gvEd.edition_id) && /midnight placeholder/.test(l)));
 });
+
+// ---------- dev/import-real-news.cjs: article pages read earlier, from hand-written pages in each site's markup ----------
+const GV_PAGE = ({by = 'Ada Example', credit = 'Written by', body = '', licence = true}) => "<html><head><meta property='article:published_time' content='2025-03-04T09:10:11+0000' /></head><body>"
+  + "<h2 class='screen-title post-title'>An example headline</h2><span class='credit-label'>" + credit + "</span><a href='https://globalvoices.org/author/ada/' class='user-link'>" + by + "</a><div class='post-date'></div>"
+  + "<div class='post post-1 type-post category-english category-politics'><div class='entry-container'><div class='entry'>" + body + '</div></div></div>'
+  + (licence ? "<a href='https://creativecommons.org/licenses/by/3.0/'>CC</a>" : '') + '</body></html>';
+const PARA = 'This is the first paragraph of a hand-written example article, long enough to stand as an opening of its own.';
+test('an imported article gives its opening paragraphs word for word, without captions, notes or a press office line, and says it is an excerpt', () => {
+  const {readPage, attribution} = require('../dev/import-real-news.cjs'), url = 'https://globalvoices.org/2025/03/04/an-example/';
+  const read = html => readPage(url, {html, time: '2026-12-29T00:00:00Z', sha256: 'x', bytes: 1});
+  const caption = '<div class="wp-caption"><p class="wp-caption-text">A caption. Fair use.</p></div>';
+  const p = read(GV_PAGE({body: '<p>' + caption + PARA.replace('example article', '<a href="https://example.org/">example</a> article') + '</p><p>Personal archive. Used with permission.</p><p>A second paragraph.</p><blockquote>A quotation.</blockquote><p>A third.</p>'}));
+  assert.equal(p.why, null);
+  assert.equal(p.text, PARA + ' A second paragraph.');
+  assert.equal(p.more, true);
+  assert.deepEqual([p.byline, p.section, new Date(p.published).toISOString()], ['Ada Example', 'politics', '2025-03-04T09:10:11.000Z']);
+  assert.match(attribution(p.src, p), /^By Ada Example for Global Voices, under CC BY 3\.0\. Changes: HTML removed; excerpt: the opening of the article only\.$/);
+  const whole = read(GV_PAGE({body: '<p>' + PARA + '</p>'}));
+  assert.equal(whole.more, false);
+  assert.doesNotMatch(attribution(whole.src, whole), /excerpt/);
+  // Refused: partner text, an outside outlet or no name in the byline, no licence on the page, a translation without its translator.
+  for (const [page, why] of [[{body: '<p>' + PARA + '</p><p>This article was republished under a partnership agreement.</p>'}, /partner/], [{by: 'Vlast.kz', body: '<p>' + PARA + '</p>'}, /outside organisation|not a named person/],
+    [{by: 'Guest Contributor', body: '<p>' + PARA + '</p>'}, /no author to credit/], [{licence: false, body: '<p>' + PARA + '</p>'}, /does not state CC BY/], [{credit: 'Written (Español) by', body: '<p>' + PARA + '</p>'}, /names no translator/]])
+    assert.match(read(GV_PAGE(page)).why, why);
+  // The "By …" line above the text names the author, whoever posted the article; support it names stays in the credit.
+  const line = read(GV_PAGE({by: 'Global Voices Central & Eastern Europe', body: '<p>By <a href="https://example.org/">Bea Example</a></p><p>' + PARA + '</p>'}));
+  assert.deepEqual([line.why, line.byline, line.text], [null, 'Bea Example', PARA]);
+  const guest = read(GV_PAGE({by: 'Guest Contributor', body: '<p>Editor’s note: ' + PARA.repeat(3) + '</p><p>By Bea Example with support from the Example Fund.</p><p>' + PARA + '</p>'}));
+  assert.deepEqual([guest.why, guest.byline, guest.text], [null, 'Bea Example', PARA]);
+  assert.match(attribution(guest.src, guest), /^By Bea Example, with support from the Example Fund, for Global Voices, under CC BY 3\.0\./);
+  assert.equal(read(GV_PAGE({body: '<p>By Monday the roads had reopened.</p><p>' + PARA + '</p>'})).byline, 'Ada Example');
+  // Partner content, however the page words it; the same words about something else in the article are only text.
+  for (const says of ['This series is produced in collaboration with the Example Association/Example.art.', 'This story is published in partnership with an example group.', 'This article was produced with an example group.', 'This essay was co-published with Example Weekly.'])
+    assert.match(read(GV_PAGE({body: '<p>' + says + '</p><p>' + PARA + '</p>'})).why, /names another publisher/, says);
+  assert.equal(read(GV_PAGE({body: '<p>' + PARA + '</p><p>The council repaired the bridge in collaboration with its neighbours.</p>'})).why, null);
+  const fed = 'https://www.federalreserve.gov/newsevents/pressreleases/orders20250304a.htm', page = '<div id="article"><p class="article__time">March 4, 2025</p><h3 class="title">Example approval</h3><p class="releaseTime">For release at 4:00 p.m. EST</p>'
+    + '<div class="col-xs-12 col-sm-8 col-md-8"><p>' + PARA + '</p><p>For media inquiries, please email a@example.org.</p></div></div>';
+  const f = readPage(fed, {html: page, time: '2026-12-29T00:00:00Z', sha256: 'x', bytes: 1});
+  assert.deepEqual([f.why, f.text, new Date(f.published).toISOString()], [null, PARA, '2025-03-04T21:00:00.000Z']);
+});
+test('a Wikinews article written from other outlets\' work is a news_summary that links what it cites; one filed as original reporting stays reporting', () => {
+  const {readPage, attribution} = require('../dev/import-real-news.cjs'), url = 'https://en.wikinews.org/wiki/An_example';
+  const cite = (u, pub) => '<li><span class="sourceTemplate"><a href="' + u + '">Title</a> <i>' + pub + '</i></span></li>';
+  const page = ({cats = [], body = '<p>' + PARA + '</p>', cites = 2} = {}) => '<h1 id="firstHeading">An example</h1><div class="mw-parser-output"><p><span id="publishDate" title="2025-03-04"></span></p>' + body
+    + '<h2 id="Sources">Sources</h2><ul>' + Array.from({length: cites}, (_, i) => cite('https://paper' + i + '.example/a', 'Paper ' + i)).join('') + '</ul></div>'
+    + '<div id="catlinks">' + ['Published', ...cats].map(c => '<a title="Category:' + c + '">x</a>').join('') + '</div><a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>';
+  const read = o => readPage(url, {html: page(o), time: '2026-12-29T00:00:00Z', sha256: 'x', bytes: 1});
+  const p = read();
+  assert.deepEqual([p.why, p.text, p.original, p.src.material], [null, PARA, false, 'news_summary']);
+  assert.deepEqual(p.cited, [{publisher: 'Paper 0', url: 'https://paper0.example/a'}, {publisher: 'Paper 1', url: 'https://paper1.example/a'}]);
+  assert.equal(attribution(p.src, p), 'By Wikinews contributors, under CC BY 4.0. Changes: wiki markup removed.');
+  assert.equal(read({cats: ['Original reporting']}).original, true);
+  const many = read({cites: 7});
+  assert.match(attribution(many.src, many), / The article lists 7 sources; 5 are linked here\.$/);
+  // A correction notice is named in the credit; one that says the article breaks a policy, copied its source or lost a claim refuses it.
+  const notice = (text, cats = ['Corrected articles']) => read({cats, body: '<div style="border: none">' + text + '</div><p>' + PARA + '</p>'});
+  const fixed = notice('<b>Correction</b> — May 1, 2025<br>The headline gave the wrong number.');
+  assert.deepEqual([fixed.why, fixed.text], [null, PARA]);
+  assert.equal(attribution(fixed.src, fixed), 'By Wikinews contributors, under CC BY 4.0. Changes: wiki markup removed. The source carries a correction notice (May 1, 2025).');
+  for (const text of ['Correction — May 1, 2025 The article does not comply with our sourcing policy.', 'Correction — May 1, 2025 It included copyrighted material copied from a source.', 'Correction — May 1, 2025 It included statements not supported by the cited sources.',
+    'Correction — May 1, 2025 These statements have been removed.', 'N.B.: Some sources were paywalled, contrary to Wikinews sourcing policy.'])
+    assert.match(notice(text).why, /its own notice says/, text);
+  assert.match(notice('Correction — May 1, 2025 The article says "hand-written example." It was typed.').why, /still shows what its correction notice names/);
+  assert.match(read({cats: ['Corrected articles']}).why, /notice was not found/);
+  // The hidden name of a missing picture is removed; a broken link left in the text refuses the article.
+  assert.equal(read({body: '<p><span style="display:none"><span>File:Example.jpg</span></span>' + PARA + '</p>'}).text, PARA);
+  assert.match(read({body: '<p>' + PARA + ' An Example notice|Example Notice.</p>'}).why, /wiki markup/);
+});
+test('a later refresh keeps an imported article unchanged, whatever its age, and asks its source nothing about it', async () => {
+  const dir = tmp(), out = outIn(dir), first = await run({out});
+  const real = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data/real-news/seed.json'), 'utf8')), {IMPORTS, importId} = require('../dev/refresh-real-news.cjs');
+  const ids = new Set(IMPORTS.items.map(importId)), found = real.editions.find(e => ids.has(e.edition_id) && e.outlet_id === 'global-voices' && e.story_id === e.edition_id);
+  const kept = {...found, added_at: NOW, source: {...found.source, refreshed_at: NOW}};   // as if read at this test's clock
+  assert.ok(Date.parse(kept.published_at) < Date.parse(NOW) - 30 * 86400000, 'older than the recent window');
+  const previous = {...first.seed, stories: [...first.seed.stories, real.stories.find(s => s.story_id === kept.story_id)], editions: [...first.seed.editions, kept]};
+  const second = await run({now: LATER, previous, out});
+  assert.deepEqual(second.seed.editions.find(e => e.edition_id === kept.edition_id), kept);
+  assert.equal(second.requests.some(r => r.url === kept.source.url), false);
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+test('the snapshot limit never drops an imported or linked article: with the whole snapshot and a full day of new items, only other old items go', async () => {
+  const real = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data/real-news/seed.json'), 'utf8')), {IMPORTS, importId} = require('../dev/refresh-real-news.cjs');
+  const kept = new Set([...IMPORTS.items.map(importId), ...CONFIG.story_links.flatMap(l => l.editions)]);
+  assert.ok(IMPORTS.items.length > 100 && [...kept].every(id => real.editions.some(e => e.edition_id === id)));
+  const base = fakeFetch(), items = Array.from({length: 30}, (_, i) => '* New item ' + i + ' of a full day. ([https://news.example.org/full-' + i + ' Example News])').join('\n');
+  const fetch = async (url, options) => {
+    const u = new URL(url), page = u.searchParams.get('page');
+    if (u.hostname !== 'en.wikipedia.org' || u.searchParams.get('action') !== 'parse' || !/2027 January 5$/.test(page)) return base.fetch(url, options);
+    const b = Buffer.from(JSON.stringify({parse: {title: page, pageid: 1, revid: 9, wikitext: "{{Current events|content=\n'''Sports'''\n" + items + '\n}}'}}));
+    return {ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length)};
+  };
+  const later = () => refresh({fetch, now: '2027-01-05T12:00:00Z', days: 1, previous: real, out: {data: path.resolve(__dirname, '../data/real-news'), pictures: path.resolve(__dirname, '../gui/public/real')}, dryRun: true, interval: 0, contact: 'https://example.org/contact'});
+  const limit = CONFIG.limits.editions;
+  try {
+    CONFIG.limits.editions = real.editions.length;   // no room for the new items: something has to go
+    const r = await later(), ids = new Set(r.seed.editions.map(e => e.edition_id));
+    assert.equal(r.seed.editions.filter(e => e.headline.startsWith('New item')).length, 30, 'the new items came in');
+    assert.ok(r.report.dropped.some(d => d.reason === 'over the snapshot limits'), 'the limit was reached');
+    assert.deepEqual([...kept].filter(id => !ids.has(id)), [], 'every imported or linked article is still there');
+    assert.ok(r.seed.editions.length <= CONFIG.limits.editions);
+    CONFIG.limits.editions = kept.size - 1;
+    await assert.rejects(later(), /imported and linked articles alone need \d+ editions, over the limit of \d+/);
+  } finally { CONFIG.limits.editions = limit; }
+});
+test('the import reads only pages in the raw folder whose bytes still match their logged hash', () => {
+  const {rawPages} = require('../dev/import-real-news.cjs'), dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dayline-raw-')), url = 'https://globalvoices.org/2025/03/04/an-example/';
+  try {
+    fs.writeFileSync(path.join(dir, 'a.bin'), 'page');
+    fs.writeFileSync(path.join(dir, 'log.jsonl'), JSON.stringify({url, status: 200, time: '2026-12-29T00:00:00Z', bytes: 4, file: 'a.bin', sha256: require('node:crypto').createHash('sha256').update('page').digest('hex')}) + '\n');
+    const page = rawPages(dir);
+    assert.equal(page(url).html, 'page');
+    assert.throws(() => page(url + 'other/'), /not in the raw folder/);
+    fs.writeFileSync(path.join(dir, 'a.bin'), 'changed');
+    assert.throws(() => page(url), /changed since it was read/);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});

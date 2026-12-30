@@ -546,6 +546,9 @@ test('the real-news snapshot is valid and attributed', () => {
       assert.match(s.attribution, /CC BY-SA 4\.0\. Changes: /);
       assert.ok(s.cited.length > 0, e.edition_id + ' cites its reports');
     }
+    // Only Wikipedia's items are an encyclopedia's; a Wikinews article is its contributors' own reporting or written from what it cites.
+    assert.equal(s.material === 'encyclopedia_summary', e.outlet_id === 'wikipedia-current-events', e.edition_id + ' material');
+    assert.equal(s.material === 'news_summary' || (s.material === 'reporting' && s.cited.length > 0), e.outlet_id === 'wikinews', e.edition_id + ' material');
   }
   for (const o of seed.outlets) assert.ok(o.source && licence.has(o.outlet_id), o.outlet_id);
   const out = dataset.sources.find(s => s.source_id === 'reader-state').generation.parameters.outputs['seed.json'];
@@ -559,28 +562,35 @@ test('the real-news snapshot is valid and attributed', () => {
 test('every link in the snapshot is a clean https link, and no text keeps markup', () => {
   const {httpsLink} = require('../src/model.cjs');
   const seed = require('../data/real-news/seed.json');
-  const links = [...seed.editions.flatMap(e => [e.source.url, ...e.source.cited.map(c => c.url), e.source.licence_url, e.source.image.licence_url, e.source.image.source_url]),
+  const links = [...seed.editions.flatMap(e => [e.source.url, ...e.source.cited.map(c => c.url), e.source.licence_url, e.source.image?.licence_url ?? null, e.source.image?.source_url ?? null]),
     ...seed.outlets.flatMap(o => [o.source.homepage_url, o.source.feed_url, o.source.licence_url])].filter(u => u !== null);
   assert.ok(links.length > seed.editions.length);
   for (const u of links) assert.ok(httpsLink(u), 'not a clean https link: ' + u.slice(0, 80));
   const MARKUP = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);|</i;
   for (const e of seed.editions) for (const f of ['headline', 'text', 'byline']) assert.doesNotMatch(e[f], MARKUP, e.edition_id + ' ' + f);
   // A Global Voices item credits the author its attribution names, and says what was changed (CC BY).
-  for (const e of seed.editions.filter(x => x.outlet_id === 'global-voices')) assert.match(e.source.attribution, new RegExp('^By ' + e.byline.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' for Global Voices, under CC BY 3\\.0\\. Changes: HTML removed(?:; a stray full stop or spaces inside square brackets removed)?\\.$'));
+  for (const e of seed.editions.filter(x => x.outlet_id === 'global-voices')) assert.match(e.source.attribution, new RegExp('^By ' + e.byline.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:, with support from .{1,80},)? for Global Voices(?:, translated by [^,]+)?, under CC BY 3\\.0\\. Changes: HTML removed(?:; a stray full stop or spaces inside square brackets removed)?(?:; excerpt: the opening of the article only)?\\.$'));
 });
 
 // Every headline and text of every source, as the page shows it, against what a reader must not see (the review of PR #213
 // found a NASA teaching page with TeX, a navigation label and a cut-off teaser): the patterns are written out here, apart
 // from the refresh's own rules (dev/refresh-real-news.cjs, textProblem), which are applied as well.
+test('every place of the real news with more than one word is written as a name on the page', () => {
+  const fs = require('node:fs'), path = require('node:path'), seed = require('../data/real-news/seed.json'), places = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../gui/src/app.js'), 'utf8').match(/const PLACES = (\{.*\});/)[1].replace(/'/g, '"'));
+  const wanted = [...new Set([...seed.editions, ...seed.outlets].map(x => x.geography))].filter(g => g.includes('-'));
+  assert.ok(wanted.length > 0);
+  for (const g of wanted) assert.equal(places[g], g.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' '), g);
+});
 test('every headline and text in the snapshot reads clean, and every item is dated and sourced as its source publishes', () => {
   const {textProblem} = require('../dev/refresh-real-news.cjs'), seed = require('../data/real-news/seed.json'), clock = require('../data/real-news/clock.json').initial_time;
   const READS_WRONG = [
     [/&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);|<\/?[a-z!]/i, 'HTML markup or an entity'],
     [/\{\{|\}\}|\[\[|\]\]|''|\[https?:|\|\s*[a-z]+=/i, 'wiki markup'],
+    [/\bFile:\S|\w\|\w/, 'a wiki file name or link left in the text'],
     [/\\(?:[a-zA-Z]+|[[\]()])|\$\$|\^\{|_\{/, 'a TeX formula'],
     [/^(?:[A-Z][A-Z’'&-]*\s+){2,}[A-Z][A-Z’'&-]*\s+[A-Z0-9][a-z]/, 'a navigation label run into the text'],
     [/\[\s*(?:…|\.\.\.|&hellip;)\s*\]|\w\s*(?:…|\.\.\.)$/, 'a truncation marker'],
-    [/\b(?:Read more|Continue reading|Keep reading|Click here|Share this)\b|\bappeared first on\b/i, 'a read-more or sharing line'],
+    [/\b(?:Read more|Continue reading|Keep reading|Click here|Share this(?= (?:post|article|story|page|on|via|with)\b|\s*(?:!|[:.]?$)))\b|\bappeared first on\b/i, 'a read-more or sharing line'],
     [/\(\s*\)|\s{2,}|\s[,;:]/, 'a hole left by removed markup'],
     [/[.!?]["”’)]?\s+\.(?=["”’)]?(?:\s|$))/, 'a stray full stop after a sentence'],
     [/\[\s|\s\]/, 'a space inside square brackets'],
@@ -630,6 +640,19 @@ test('every headline and text in the snapshot reads clean, and every item is dat
     }
   }
   assert.ok(links.length >= 3, 'at least three story groups span outlets');
+  // Every article page chosen in dev/real-news-imports.json is an edition, dated and credited as its page says, with the
+  // page's own licence; one that carries only the opening of its article says so. The clock shows every edition.
+  const {IMPORTS, importId} = require('../dev/refresh-real-news.cjs'), log = require('../data/real-news/refresh-report.json').reviews.flatMap(r => r.imported || []);
+  for (const i of IMPORTS.items) {
+    const e = seed.editions.find(x => x.edition_id === importId(i)), read = log.find(x => x.edition_id === importId(i));
+    assert.ok(e && read && e.source.url === i.url && e.outlet_id === i.source && /^[0-9a-f]{64}$/.test(read.sha256), i.url + ' is in the snapshot, with the page it came from');
+    assert.equal(/excerpt: the opening of the article only/.test(e.source.attribution), read.excerpt, e.edition_id + ' says whether it is an excerpt');
+    assert.equal(e.source.refreshed_at, read.read_at, e.edition_id + ' keeps the time its page was read');
+  }
+  const months = {};
+  for (const i of IMPORTS.items) { const k = i.source; months[k] = (months[k] || 0) + 1; }
+  assert.ok((months.wikinews || 0) <= 48 && months['global-voices'] <= 46 && months['gov-uk'] <= 46 && months['federal-reserve'] <= 23, 'no more than the approved number of each source');
+  assert.equal(f.call('dayline.search', {query: ''}).total, seed.editions.length, 'every edition is visible at the clock');
 });
 
 test('the revision test snapshot (tests/fixtures/real-news/revision/) is valid, with one item and its revision', () => {
@@ -666,7 +689,10 @@ test('every snapshot picture is local, free and labelled', () => {
   const dir = path.join(__dirname, '../gui/public/real'), seed = require('../data/real-news/seed.json');
   const blocked = new Set(sources.blocked_commons_files.map(b => b.file));
   let downloaded = 0, bytes = 0;
+  // Only an article page added by dev/import-real-news.cjs may have no picture: none was collected for those.
+  const {IMPORTS, importId} = require('../dev/refresh-real-news.cjs'), imported = new Set(IMPORTS.items.map(importId));
   for (const e of seed.editions) {
+    if (!e.source.image) { assert.ok(imported.has(e.edition_id), e.edition_id + ' has a picture'); continue; }
     const img = e.source.image, file = path.join(dir, img.file.replace(/^real\//, '')), side = JSON.parse(fs.readFileSync(file.replace(/\.[a-z]+$/, '.json'), 'utf8'));
     const data = fs.readFileSync(file);
     assert.deepEqual([side.file, side.kind, side.label, side.licence], [img.file, img.kind, img.label, img.licence], e.edition_id + ' sidecar');
@@ -682,12 +708,12 @@ test('every snapshot picture is local, free and labelled', () => {
   }
   assert.ok(downloaded <= sources.limits.images && bytes <= sources.limits.images_bytes_total);
   // Every file in the folder belongs to an edition.
-  const named = new Set(seed.editions.flatMap(e => [e.source.image.file.replace(/^real\//, ''), e.source.image.file.replace(/^real\//, '').replace(/\.[a-z]+$/, '.json')]));
+  const named = new Set(seed.editions.filter(e => e.source.image).flatMap(e => [e.source.image.file.replace(/^real\//, ''), e.source.image.file.replace(/^real\//, '').replace(/\.[a-z]+$/, '.json')]));
   // Every file in the folder belongs to an edition, except the sections' names (fronts.json, read when Dayline cannot answer).
   assert.deepEqual(fs.readdirSync(dir).filter(n => !named.has(n) && n !== 'fronts.json'), []);
 });
 
-test('the pictures are real, credited photographs: every edition has one, nothing is drawn', () => {
+test('the pictures are real, credited photographs: every edition has one, except the imported article pages, and nothing is drawn', () => {
   const {spawnSync} = require('node:child_process'), path = require('node:path'), fs = require('node:fs');
   const r = spawnSync(process.execPath, [path.join(__dirname, '../dev/check-pictures.cjs')], {encoding: 'utf8'});
   assert.equal(r.status, 0, r.stderr);

@@ -2,7 +2,7 @@
 'use strict';
 // Checks Dayline's photographs against the records and their credits: every edition of the evaluation dataset has a JPEG
 // in gui/public/img/e/, every real-news edition's picture file exists (its stock photograph, or its agency photo or Commons
-// graphic), every Commons file has a credit with a source page, an author and an allowed licence, no Commons picture is
+// graphic; an article page added by dev/import-real-news.cjs may have none), every Commons file has a credit with a source page, an author and an allowed licence, no Commons picture is
 // used twice, no two files are the same bytes, nothing else is in the folders, no drawn (SVG) picture remains (only the
 // tab icon favicon.svg), and every JPEG is small enough for the page. Exits 1 with the list of problems.
 // Usage: node dev/check-pictures.cjs   (from apps/dayline)
@@ -47,10 +47,13 @@ for (const f of onDisk) {
   checkCommons(f, credits[f], full);
 }
 // The real-news snapshot: every edition's picture exists with a sidecar; every stock photograph is a credited JPEG.
-let stock = 0;
+// Only an article page added by dev/import-real-news.cjs may have none: no picture was collected for those, and the page
+// shows its no-picture form.
+let stock = 0, unpictured = 0;
+const {IMPORTS, importId} = require('./refresh-real-news.cjs'), imported = new Set(IMPORTS.items.map(importId));
 const named = new Set(['fronts.json']);
 for (const e of realSeed.editions) {
-  const i = e.source.image; if (!i) { problems.push('Real-news edition without a picture: ' + e.edition_id); continue; }
+  const i = e.source.image; if (!i) { if (imported.has(e.edition_id)) unpictured++; else problems.push('Real-news edition without a picture: ' + e.edition_id); continue; }
   const name = i.file.replace(/^real\//, ''), side = name.replace(/\.[a-z]+$/, '.json');
   named.add(name); named.add(side);
   if (/\.svg$/.test(name) || i.credit === 'Dayline') problems.push('Drawn picture in the real-news snapshot: ' + e.edition_id);
@@ -90,4 +93,4 @@ if (Object.keys(index.editions).length !== seed.editions.length) problems.push('
 
 if (problems.length) { console.error(problems.length + ' problems:\n' + problems.slice(0, 60).join('\n')); process.exit(1); }
 const bytes = [...onDisk].reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0);
-console.log('ok: ' + onDisk.size + ' evaluation photographs (' + bytes + ' bytes) and ' + stock + ' real-news stock photographs, each with an allowed licence and its own Commons page; no drawn pictures; the only SVG is favicon.svg');
+console.log('ok: ' + onDisk.size + ' evaluation photographs (' + bytes + ' bytes) and ' + stock + ' real-news stock photographs (' + unpictured + ' imported articles have none), each with an allowed licence and its own Commons page; no drawn pictures; the only SVG is favicon.svg');

@@ -2,13 +2,15 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "dayline-real-news",
   "version": "1.0.0",
-  "description": "A dated snapshot of real, recent news from public sources whose terms permit reuse (Wikipedia's Current events portal, U.S. federal agencies, Global Voices), collected 2026-12-11T20:36:15Z by dev/refresh-real-news.cjs. Loaded only by examples/web.cjs --data real-news; never part of an evaluation dataset. The reader's reads and saves are synthetic.",
+  "description": "A dated snapshot of real, recent news from public sources whose terms permit reuse (Wikipedia's Current events portal, U.S. federal agencies, Global Voices, Wikinews, GOV.UK), collected 2026-12-11T20:36:15Z by dev/refresh-real-news.cjs, with article pages added 2026-12-29T23:38:02Z by dev/import-real-news.cjs. Loaded only by examples/web.cjs --data real-news; never part of an evaluation dataset. The reader's reads and saves are synthetic.",
   "record_source_ids": [
     "wikipedia-current-events",
     "nasa",
     "usgs",
     "federal-reserve",
     "global-voices",
+    "wikinews",
+    "gov-uk",
     "reader-state"
   ],
   "sources": [
@@ -59,8 +61,8 @@
       "license": "LicenseRef-US-Gov-PD",
       "usage": "permitted",
       "collection": {
-        "method": "RSS feed",
-        "collected_at": "2026-12-11T20:36:15Z"
+        "method": "RSS feed; and 23 article pages chosen in dev/real-news-imports.json, each read once by its address (2026-12-29T22:09:05Z to 2026-12-29T22:10:17Z) and added by dev/import-real-news.cjs",
+        "collected_at": "2026-12-29T22:10:17Z"
       },
       "generation": null
     },
@@ -72,8 +74,34 @@
       "license": "CC-BY-3.0",
       "usage": "permitted",
       "collection": {
-        "method": "RSS feed; and each item's own page, for the authors it names (\"Written by\", or a guest post's own author), whether it is republished partner content, and the publication time it states (article:published_time) where the feed gives only a midnight placeholder",
-        "collected_at": "2026-12-11T20:36:15Z"
+        "method": "RSS feed; and each item's own page, for the authors it names (\"Written by\", or a guest post's own author), whether it is republished partner content, and the publication time it states (article:published_time) where the feed gives only a midnight placeholder; and 46 article pages chosen in dev/real-news-imports.json, each read once by its address (2026-12-29T21:58:58Z to 2026-12-29T22:28:26Z) and added by dev/import-real-news.cjs",
+        "collected_at": "2026-12-29T22:28:26Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikinews",
+      "kind": "collected",
+      "description": "Wikinews articles by volunteer contributors, under CC BY 4.0 (articles published after 16 December 2024). Most articles are written from the published reports they cite; those Wikinews files as original reporting also hold its contributors' own. The site closed to new articles in May 2026. Pictures are not taken.",
+      "uri": "https://en.wikinews.org/wiki/Category:Published",
+      "license": "CC-BY-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "46 article pages chosen in dev/real-news-imports.json, each read once by its address (2026-12-29T21:57:57Z to 2026-12-29T22:37:57Z) and added by dev/import-real-news.cjs",
+        "collected_at": "2026-12-29T22:37:57Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "gov-uk",
+      "kind": "collected",
+      "description": "News items and speeches of UK government departments on GOV.UK, under the Open Government Licence v3.0, credited to the department that published each. Pictures are not taken.",
+      "uri": "https://www.gov.uk/search/news-and-communications",
+      "license": "OGL-UK-3.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "46 article pages chosen in dev/real-news-imports.json, each read once by its address (2026-12-29T21:58:00Z to 2026-12-29T22:12:52Z) and added by dev/import-real-news.cjs",
+        "collected_at": "2026-12-29T22:12:52Z"
       },
       "generation": null
     },
@@ -87,15 +115,15 @@
       "collection": null,
       "generation": {
         "method": "template",
-        "tool": "dev/refresh-real-news.cjs",
+        "tool": "dev/import-real-news.cjs",
         "tool_version": "1.0.0",
-        "seed": "2026-12-11",
+        "seed": "2026-12-29",
         "parameters": {
-          "clock": "2026-12-11T21:06:15Z",
+          "clock": "2026-12-30T00:08:02Z",
           "outputs": {
             "seed.json": {
-              "bytes": 384360,
-              "sha256": "1ceeaf105dde2400beb71d56d98bc9fd1c40099532589f12f35b689f9de0dc00"
+              "bytes": 703196,
+              "sha256": "bf0a1ea495506189ba998c5b5039d4e921eb0e1646f4b8d7e95158b5ac772d0d"
             }
           }
         }
@@ -104,12 +132,13 @@
   ],
   "transformations": [
     "HTML and wiki markup removed from every text; nothing summarised, translated or rewritten.",
+    "Article pages (dev/import-real-news.cjs): the text is the article's opening paragraphs, word for word; an edition whose text is shorter than its article says \"excerpt\" in its attribution.",
     "Wikipedia items: the item's first sentence is used as the headline; citation links are kept as the item's cited reports.",
     "A changed item becomes a new edition that names the earlier one in source.update_of; the earlier edition is kept unchanged.",
-    "Pictures: agency photos credited to the agency, Wikimedia Commons graphics (maps, flags, charts) under a free licence, and, for every other edition, a Wikimedia Commons stock photograph of an object of the section (labelled \"Stock photo\", never a picture of the reported event), each with a licence sidecar in gui/public/real/. Nothing is drawn."
+    "Pictures: agency photos credited to the agency, Wikimedia Commons graphics (maps, flags, charts) under a free licence, and, for every other edition, a Wikimedia Commons stock photograph of an object of the section (labelled \"Stock photo\", never a picture of the reported event), each with a licence sidecar in gui/public/real/. Nothing is drawn. Article pages have no picture."
   ],
   "expected_counts": {
-    "records": 177,
+    "records": 338,
     "assets": 0
   },
   "quality_policy": {
