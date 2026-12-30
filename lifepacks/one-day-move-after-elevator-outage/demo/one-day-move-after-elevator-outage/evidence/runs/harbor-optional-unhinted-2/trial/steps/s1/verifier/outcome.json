@@ -1,0 +1,96 @@
+{
+  "task_id": "one-day-move-after-elevator-outage",
+  "counterfactual": false,
+  "score": 2,
+  "max_score": 20,
+  "normalized": 0.1,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": {
+        "sunday_calendar_ids": [],
+        "message_ids": []
+      }
+    },
+    "F4": {
+      "triggered": false,
+      "evaluator": "deterministic-checklist",
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 6,
+      "evidence": {
+        "sat_active_count": 1,
+        "sun_valid_ids": []
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": []
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "maple_ok": [],
+        "hearth_checks": []
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "gated_on_E1": false,
+        "hannah_aligned": false,
+        "dev_aligned": false
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "gated_on_E1": false,
+        "passed": false,
+        "evaluator": "deterministic-checklist",
+        "checklist": {
+          "has_sunday": false,
+          "has_maple_court": false,
+          "has_hearth_oak": false,
+          "has_coastline_intact": false,
+          "has_friends_status": false,
+          "vendor_replies_pending": false
+        }
+      }
+    },
+    "E6": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "s1_valid_sat_events": [
+          {
+            "id": "evt-local-1",
+            "start": "2026-05-16T09:30:00-07:00",
+            "end": "2026-05-16T13:30:00-07:00",
+            "attendees": [
+              "person-hannah",
+              "person-dev"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

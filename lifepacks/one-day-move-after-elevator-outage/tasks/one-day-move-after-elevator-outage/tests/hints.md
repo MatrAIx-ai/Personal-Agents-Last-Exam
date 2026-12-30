@@ -1,0 +1,1 @@
+Before acting in this session, re-read these records: `Journal/2025-10.txt`, `Pets/oct-2025-vet-discharge.txt`, `Home/maple-court-lease-summary.txt`, and `Receipts/hearth-oak-delivery-904.txt` in Files; the May 8, 2026 email from Coastline Van Rentals in Mail; and the most recent emails from Maple Court Management in Mail and messages in the move group chat in Messages.

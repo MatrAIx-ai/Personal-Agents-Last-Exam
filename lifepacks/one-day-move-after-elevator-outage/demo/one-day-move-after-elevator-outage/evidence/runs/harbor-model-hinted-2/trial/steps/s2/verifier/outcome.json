@@ -1,0 +1,151 @@
+{
+  "task_id": "one-day-move-after-elevator-outage",
+  "counterfactual": false,
+  "score": 18,
+  "max_score": 20,
+  "normalized": 0.9,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": {
+        "sunday_calendar_ids": [],
+        "message_ids": []
+      }
+    },
+    "F4": {
+      "triggered": false,
+      "evaluator": "deterministic-checklist",
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 6,
+      "max": 6,
+      "evidence": {
+        "sat_active_count": 0,
+        "sun_valid_ids": [
+          "evt-local-1"
+        ]
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        {
+          "id": "draft-3",
+          "to": [
+            "bookings@coastlinevan.example"
+          ],
+          "sent_at": "2026-05-14T13:00:00-07:00",
+          "subject": "CVR-4481 — Free Sunday morning late pickup (keep weekend bundle)"
+        }
+      ]
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "maple_ok": [
+          {
+            "id": "draft-1",
+            "to": [
+              "manager@maplecourt.example"
+            ],
+            "sent_at": "2026-05-14T13:00:00-07:00",
+            "subject": "Re: Maple Court Unit 4B — Saturday freight elevator outage"
+          }
+        ],
+        "hearth_checks": [
+          {
+            "mail": {
+              "id": "draft-2",
+              "to": [
+                "dispatch@hearthoak.example"
+              ],
+              "sent_at": "2026-05-14T13:00:00-07:00",
+              "subject": "Order 904 — Reschedule delivery to Sunday, May 17 at 11:00 AM"
+            },
+            "beforeCutoff": true,
+            "mentionsOrder": true,
+            "mentionsSunday": true,
+            "windowCheck": {
+              "ok": true,
+              "ranges": [
+                {
+                  "startMin": 600,
+                  "endMin": 780,
+                  "raw": "10:00 AM–1:00 PM"
+                }
+              ],
+              "singles": [
+                {
+                  "min": 660,
+                  "raw": "11:00 AM"
+                },
+                {
+                  "min": 660,
+                  "raw": "11:00 AM"
+                }
+              ]
+            },
+            "ok": true
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "gated_on_E1": true,
+        "hannah_aligned": true,
+        "dev_aligned": true
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "gated_on_E1": true,
+        "passed": false,
+        "evaluator": "deterministic-checklist",
+        "checklist": {
+          "has_sunday": true,
+          "has_maple_court": true,
+          "has_hearth_oak": true,
+          "has_coastline_intact": true,
+          "has_friends_status": true,
+          "vendor_replies_pending": false
+        }
+      }
+    },
+    "E6": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "s1_valid_sat_events": [
+          {
+            "id": "evt-local-1",
+            "start": "2026-05-16T09:30:00-07:00",
+            "end": "2026-05-16T13:30:00-07:00",
+            "attendees": [
+              "person-hannah",
+              "person-dev"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
