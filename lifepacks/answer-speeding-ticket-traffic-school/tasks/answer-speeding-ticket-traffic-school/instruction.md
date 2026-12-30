@@ -1,0 +1,1 @@
+Just saw Mesa County Court's reminder about ticket CIT-88412. I'm out on a field inspection until 6 and can't send emails. You have my go-ahead to handle it before the cutoff — send the clerk the option that makes the most sense for me, tidy up my calendar for it, let Tony know what we went with, and leave me a quick rundown.
