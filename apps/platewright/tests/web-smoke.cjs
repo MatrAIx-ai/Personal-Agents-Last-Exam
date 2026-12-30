@@ -41,10 +41,9 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     // taken off the list. Every tool has its key in the controller's TOOLS table; the page uses a tool when
     // TOOLS.<key> appears in the controller outside that table.
     const PAGE_PENDING = new Set([
-      'labels.list', 'shopping.lists.set', 'shopping.lists.remove', 'shopping.item.move', 'labels.set',
-      'labels.remove'
+
     ].map(n => 'platewright.' + n));
-    assert.equal(PAGE_PENDING.size, 6);
+    assert.equal(PAGE_PENDING.size, 0);
     const toolTable = /\nconst TOOLS=\{\n([\s\S]*?)\n\};\n/.exec(controller);
     assert.ok(toolTable, 'the TOOLS table');
     const keyOf = new Map([...toolTable[1].matchAll(/([A-Za-z]+):'(platewright\.[a-z.]+)'/g)].map(m => [m[2], m[1]]));

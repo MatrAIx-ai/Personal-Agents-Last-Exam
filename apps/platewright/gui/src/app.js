@@ -4491,126 +4491,891 @@ body[data-app=platewright] .pw-plan-rule p{margin:4px 0 0;color:#424242}
 }
 `);
 
+// ---- Shopping Lists --------------------------------------------------------------------------------
+// Shared with Pantry, Household and Timeline.
 const pageTitle=(picture,title,text)=>el('header',{class:'pw-title'},illustration(picture),el('h2',{},title),text?el('p',{},text):null);
 const listWindow=list=>dayLabel(list.start,{day:'numeric',month:'short'})+' – '+dayLabel(list.end,{day:'numeric',month:'short'});
-// Mealie's Shopping Lists: an overview of the lists with Create, then a list's own page.
-const pendingTicks=new Map();
+const PLAN_LIST='shopping-list';
+let manualListId=null,shoppingReturn=null,lineReturn=null;
+const foldedLabels=new Set(),pendingTicks=new Map();
+const shoppingId=()=>manualListId||PLAN_LIST;
+
+// The mount reads the plan list (including its date window, pantry and stale flag). Keep it for the
+// overview. pageOpen and lineDetail both need the open list, including when it is a manual one.
+registerView('shopping',{
+ reset(){manualListId=null;},
+ parse({parts:[id,line]}){
+  if(id&&id!=='current'&&ID.test(id)){
+   shopOpen=true;manualListId=id===PLAN_LIST?null:id;
+   if(line&&ID.test(line))focus.shopping=line;
+  }
+ },
+ route(q,path){if(shopOpen&&manualListId)return path.replace('/current','/'+encodeURIComponent(manualListId));},
+ routeKey:()=>manualListId||'',
+ async load(ui,read,aux){
+  const id=manualListId,plan=aux.shopping;
+  const lists=(await read(TOOLS.listsGet,{}))?.lists||[];
+  const shopping=id?(lists.some(l=>l.id===id)?await read(TOOLS.listsGet,{id}):null):plan;
+  return {shopping,planShopping:plan,shopLists:lists,shopManual:id};
+ }
+});
+registerCreate(60,'Shopping list','Create a list by hand',()=>shoppingNameDialog(),TOOLS.listsSet);
+
+function shoppingProblem(message){throw Object.assign(Error(message),{code:'form_check'});}
+function shoppingName(input,tool,kind){
+ const name=input.value.trim();
+ if(!name)shoppingProblem('Give the '+kind+' a name.');
+ const problem=schemaProblem(schemas.get(tool)?.properties.name,name,kind+' name');
+ if(problem)shoppingProblem(problem);
+ return name;
+}
+// Give slow openers feedback without flashing a banner for a cached read.
+async function shoppingWait(message,promise){
+ const status=document.getElementById('status'),since=moves;
+ const timer=setTimeout(()=>{
+  if(!moved(since)&&!writesWaiting&&!status?.dataset.error&&!document.querySelector('dialog[open]'))announce(message);
+ },300);
+ try{return await promise;}
+ finally{
+  clearTimeout(timer);
+  if(status?.textContent===message&&!status.dataset.error)announce('');
+ }
+}
+// Success banners clear after a few seconds so they do not permanently cover the last row.
+// Leave progress, a new message or a queued error alone.
+let shoppingTimer;
+function shoppingNotice(text){
+ clearTimeout(shoppingTimer);
+ shoppingTimer=setTimeout(()=>{
+  const status=document.getElementById('status');
+  if(!writesWaiting&&!status?.dataset.error&&status?.textContent===text)announce('');
+ },4000);
+ return text;
+}
+// Keep the shared form's single-dialog, saving, retry, focus and refusal behaviour. Make edits
+// inert during a save and retire a validation message when the person corrects the fields.
+function shoppingDialog({since=moves,after,success,...options},glyph='square-edit-outline'){
+ if(document.querySelector('dialog[open]'))return null;
+ const d=formDialog({...options,since,after:r=>{
+  if(moved(since))return;
+  if(success)announce(shoppingNotice(success));
+  return after?.(r);
+ }});
+ if(!d)return null;
+ d.classList.add('pw-list-dialog');
+ d.querySelector('h2').prepend(icon(options.danger?'delete':glyph));
+ const error=d.querySelector('.form-error');
+ function clear(){
+  if(['conflict','form_check','invalid_arguments','invalid_window','invalid_quantity'].includes(error.dataset.code)){
+   error.textContent='';delete error.dataset.code;
+  }
+ }
+ d.addEventListener('input',clear);
+ d.addEventListener('change',clear);
+ d.addEventListener('cancel',e=>{if(d.hasAttribute('aria-busy'))e.preventDefault();});
+ const busy=new MutationObserver(()=>{
+  const saving=d.hasAttribute('aria-busy');
+  d.querySelector('.fields').inert=saving;
+  d.querySelector('.form-actions button[type=button]').disabled=saving;
+ });
+ busy.observe(d,{attributes:true,attributeFilter:['aria-busy']});
+ d.addEventListener('close',()=>busy.disconnect(),{once:true});
+ return d;
+}
+function shoppingCreate(go){return button([icon('plus',{size:20}),'Create'],go,{class:'pw-btn ok'});}
+function shoppingBack(text,go){return button([icon('arrow-left-bold-outline',{size:18}),text],go,{class:'pw-back'});}
+// Only the fill of a decorative SVG varies with a validated label colour. All layout rules are constant.
+function shoppingPaint(color,cls){
+ const svg=document.createElementNS(SVG_NS,'svg'),rect=document.createElementNS(SVG_NS,'rect');
+ svg.setAttribute('aria-hidden','true');svg.setAttribute('class',cls);
+ rect.setAttribute('width','100%');rect.setAttribute('height','100%');
+ rect.setAttribute('fill',/^#[0-9a-f]{6}$/.test(color)?color:'#959595');
+ svg.append(rect);return svg;
+}
+
+function shoppingSync(){
+ // The mount clears the recipe query after the phone drawer has already blurred its field.
+ // Collapse the empty, unfocused field too so it cannot overlap the app name on this view.
+ const search=searchBox();
+ if(!search?.value&&document.activeElement!==search&&document.body.classList.contains('pw-search-open')){
+  document.body.classList.remove('pw-search-open');
+  document.querySelector('.pw-searchbtn')?.setAttribute('aria-expanded','false');
+ }
+ // A quick press after Back or Forward can land while the mount still suppresses history
+ // updates. Finish that navigation once the popstate settles.
+ if(!popping||location.hash===routeOf())return;
+ const since=moves;
+ function sync(){
+  if(moved(since))return;
+  if(popping)setTimeout(sync,50);else syncRoute();
+ }
+ setTimeout(sync,50);
+}
+async function openShoppingList(id,line=null){
+ const here=UI.section==='shopping';
+ if(!here)leaveForNav();else moves++;
+ shopOpen=true;focus.shopping=line;manualListId=id===PLAN_LIST?null:id;
+ basketOpen=false;foldedLabels.clear();lineReturn=null;
+ const since=moves;
+ if(!here)return UI.navigate('shopping');
+ if(UI.aux.shopManual!==manualListId)await shoppingWait('Opening list…',UI.refresh());
+ else await rerender();
+ if(!moved(since)){window.scrollTo(0,0);restoreFocus(null);}
+}
+function allShoppingLists(){
+ moves++;shopOpen=false;manualListId=null;focus.shopping=null;lineReturn=null;
+ return rerender();
+}
+function shoppingNameDialog(list){
+ const name=textInput(list?.name||'',{'aria-label':'Name',autocomplete:'off'});
+ return shoppingDialog({title:list?'Rename shopping list':'Create shopping list',tool:TOOLS.listsSet,submitLabel:list?'Rename':'Create',
+  fields:[field('Name',name)],build:()=>({...list?{id:list.id}:{},name:shoppingName(name,TOOLS.listsSet,'list')}),
+  before:list,success:list?'Shopping list renamed.':'Shopping list created.',after:r=>{if(!list)return openShoppingList(r.id);}},list?'square-edit-outline':'plus');
+}
+function deleteShoppingList(list){
+ return shoppingDialog({title:'Delete '+list.name+'?',tool:TOOLS.listsRemove,danger:true,submitLabel:'Delete list',
+  note:'This removes the list and '+plural(list.lines.length,'item')+'.',before:list,build:()=>({id:list.id}),
+  success:'Deleted '+list.name+'.',after:allShoppingLists});
+}
+function shoppingOverview(ui){
+ const plan=ui.aux.planShopping?.list;
+ const pane=el('div',{class:'pw-pane pw-lists pw-list-overview'},pageTitle('shopping','Shopping Lists'));
+ const bar=el('div',{class:'pw-bar'});
+ if(has(TOOLS.generate))bar.append(button('Make from the plan',()=>generateDialog(plan),{class:'pw-list-plan'}));
+ if(has(TOOLS.listsSet))bar.append(shoppingCreate(()=>shoppingNameDialog()));
+ if(bar.childElementCount)pane.append(bar);
+ for(const l of ui.aux.shopLists){
+  const card=button([icon('cart-check',{size:30}),
+   el('span',{class:'pw-list-name'},l.name,l.main?el('small',{},plan?listWindow(plan)+(plan.stale?' · The plan, pantry, recipes or profiles changed since this list was made.':''):'Make from the plan to get started.'):null),
+   el('span',{class:'pw-list-count'},l.needed_count+' to buy')],()=>{
+    shoppingReturn={card:focusMemo(card),y:window.scrollY};
+    return openShoppingList(l.id);
+   },{class:'pw-listcard','data-list-id':l.id,'data-item-id':l.id,'aria-label':l.name+', '+l.needed_count+' to buy'});
+  pane.append(card);
+ }
+ if(shoppingReturn){
+  const {card,y}=shoppingReturn;shoppingReturn=null;
+  requestAnimationFrame(()=>{if(pane.isConnected){window.scrollTo(0,y);restoreFocus(card);}});
+ }
+ return pane;
+}
+
+function shoppingHeader(summary,list,needed){
+ const tools=el('div',{class:'pw-list-actions'});
+ const copy=roundButton('content-copy','Copy',async()=>{
+  if(!navigator.clipboard?.writeText)throw Error('Clipboard access is unavailable in this browser.');
+  try{await navigator.clipboard.writeText(needed.map(l=>[qty(l.quantity,l.unit),l.name].filter(Boolean).join(' ')).join('\n'));}
+  catch(e){throw Error('Could not copy the list. Allow clipboard access and try again.');}
+  announce(shoppingNotice('Copied '+plural(needed.length,'item')+' to the clipboard.'));
+ },{disabled:!needed.length});
+ if(!needed.length)copy.title='There are no items to buy.';
+ tools.append(copy);
+ const items=[
+  has(TOOLS.labelsList)&&{label:'Manage Labels',icon:'tag-multiple-outline',go:openShoppingLabels},
+  has(TOOLS.listsSet)&&{label:'Rename',icon:'square-edit-outline',disabled:summary.main,reason:"The plan's list keeps its name",go:()=>fromMenu(()=>shoppingNameDialog(list))},
+  !summary.main&&has(TOOLS.listsRemove)&&{label:'Delete list',icon:'delete',go:()=>fromMenu(()=>deleteShoppingList(list))}
+ ];
+ const menu=kebab(items,{label:'List actions'});
+ // The menu item has gone by the time its action runs. The persistent button is the form's opener.
+ function fromMenu(go){menu.querySelector('button').focus({preventScroll:true});return go();}
+ if(items.some(Boolean))tools.append(menu);
+ return el('div',{class:'pw-listhead'},shoppingBack('All Lists',allShoppingLists),el('h3',{},summary.name),tools);
+}
+function shoppingQuickAdd(){
+ const what=textInput('',{'aria-label':'Add an item',placeholder:'Add item',autocomplete:'off'});
+ const more=roundButton('chevron-down','Add item',()=>lineDialog(null,what.value.trim()));
+ const quick=el('form',{class:'pw-quickadd'},icon('food-apple',{size:22}),what,more);
+ quick.addEventListener('submit',e=>{e.preventDefault();more.click();});
+ return el('div',{class:'pw-list-input'},quick);
+}
+
+// The optimistic value follows a line across redraws. Each press captures its own target and list
+// while the queue uses the state saved by the previous job for stale-version comparison.
+function shoppingTick(l,id){
+ const key=id+'/'+l.id,box=el('input',{type:'checkbox',disabled:!has(TOOLS.lineSet)||l.state==='excluded'});
+ const state=pendingTicks.get(key)||{waiting:0,checked:l.state==='ticked'};
+ state.box=box;
+ const draw=value=>{
+  state.checked=value;
+  state.box.checked=value;
+  state.box.setAttribute('aria-label',(value?'Untick ':'Tick ')+l.name);
+  state.box.setAttribute('aria-busy',String(state.waiting>0));
+ };
+ draw(state.checked);
+ if(box.disabled)return box;
+ if(!state.press)state.press=optimistic(state.checked,draw,async next=>{
+  const memo=focusMemo(state.box);
+  await write(TOOLS.lineSet,{id:l.id,list_id:id,ticked:next},{
+   before:()=>shoppingLine(UI.aux.shopping?.list,id,l.id)||l,
+   success:()=>shoppingNotice((next?'Ticked ':'Unticked ')+l.name+'.'),
+   settle:()=>{if(!--state.waiting){pendingTicks.delete(key);state.box.removeAttribute('aria-busy');}}
+  });
+  if(!state.waiting&&UI.section==='shopping'&&shoppingId()===id){
+   const current=document.querySelector('.pw-row[data-line-id="'+window.CSS.escape(l.id)+'"] input');
+   const fold=current?.closest('.pw-basket:not([open])')?.querySelector('summary');
+   restoreFocus(fold?focusMemo(fold):memo);
+  }
+ });
+ box.addEventListener('click',e=>{
+  e.stopPropagation();state.waiting++;pendingTicks.set(key,state);state.press(value=>!value);
+ });
+ return box;
+}
+function shoppingRow(l,id,meals){
+ const source=l.kind==='manual'?(l.ingredient_id&&l.text?l.text:'Added by hand'):
+  l.slots.map(key=>[shoppingDishes(meals.get(key)),slotLabel(key)].filter(Boolean).join(' · ')).join('; ');
+ const edit=has(TOOLS.lineSet)||has(TOOLS.itemMove);
+ const open=()=>{
+  moves++;lineReturn=focusMemo(row);
+  return show('shopping','shopping',l.id).then(()=>restoreFocus(null));
+ };
+ const row=el('div',{class:'pw-row '+l.state,role:'button',tabindex:'0','data-line-id':l.id,'aria-pressed':String(focus.shopping===l.id),
+  onclick:()=>open().catch(UI.error),onkeydown:activate(()=>open().catch(UI.error))},
+  shoppingTick(l,id),el('span',{class:'grow'},
+   el('span',{},qty(l.quantity,l.unit)?qty(l.quantity,l.unit)+' ':'',el('strong',{class:'pw-free'},l.name)),
+   l.excluded_reason?el('small',{class:'pw-list-reason'},l.excluded_reason):null,
+   source?el('small',{},source):null),
+  l.surplus?tag('Surplus'):null,
+  edit?roundButton('square-edit-outline','Edit '+l.name,()=>lineDialog(l),{class:'edit','data-item-id':'edit-'+l.id}):null);
+ return row;
+}
+function shoppingDishes(slot){return slot?.dishes.filter(d=>d.kind==='recipe').map(d=>d.title).join(', ')||slot?.title||'';}
+function shoppingGroup(group,lines,row){
+ const key=shoppingId()+'/'+(group.label_id||''),name=group.label_id?group.name:'No Label';
+ const body=el('div',{hidden:foldedLabels.has(key)},lines.map(row));
+ const head=button(null,()=>{
+  body.hidden=!body.hidden;
+  if(body.hidden)foldedLabels.add(key);else foldedLabels.delete(key);
+  draw();
+ },{class:'pw-list-fold'});
+ function draw(){
+  head.setAttribute('aria-expanded',String(!body.hidden));
+  head.replaceChildren(el('span',{},name),el('small',{},String(lines.length)),icon(body.hidden?'chevron-down':'chevron-up',{size:20}));
+ }
+ draw();
+ return el('section',{class:'pw-list-group','aria-label':name,'data-label-id':group.label_id||''},
+  shoppingPaint(group.color,'pw-list-stripe'),el('h4',{},head),body);
+}
 function shoppingView(shown,ui){
- const list=ui.aux.shopping?.list;
- if(!shopOpen){
-  const pane=el('div',{class:'pw-pane pw-lists'},pageTitle('shopping','Shopping Lists','The household’s list, made from the planned meals less what the pantry holds.'));
-  if(has(TOOLS.generate))pane.append(el('div',{class:'pw-bar'},button(list?'New list':'Make a list',()=>generateDialog(list),{class:'pw-btn ok'})));
-  if(!list){pane.append(el('p',{class:'muted'},'Make a list from the planned meals of a window, less what the pantry already holds.'));return pane;}
-  const needed=list.lines.filter(l=>l.state==='needed').length;
-  pane.append(el('button',{type:'button',class:'pw-listcard','data-list-id':list.id,onclick:()=>{shopOpen=true;focus.shopping=null;rerender().catch(ui.error);}},
-   el('span',{class:'ic','aria-hidden':'true'},'☑'),el('span',{class:'grow'},'For '+listWindow(list),el('small',{},plural(needed,'item')+' still to buy · '+plural(list.lines.length,'line')+(list.stale?' · the plan changed since it was made':'')))));
+ shoppingSync();
+ if(!shopOpen)return shoppingOverview(ui);
+ const id=shoppingId(),list=ui.aux.shopping?.list,summary=ui.aux.shopLists.find(l=>l.id===id);
+ const pane=el('div',{class:'pw-pane pw-list-page'});
+ if(!summary){
+  pane.append(shoppingBack('All Lists',allShoppingLists),el('p',{class:'muted'},'This shopping list is no longer available.'));
   return pane;
  }
- const pane=el('div',{class:'pw-pane'});
- const acts=el('div',{class:'acts'});
- if(has(TOOLS.generate))acts.append(button('New list',()=>generateDialog(list)));
- pane.append(el('div',{class:'pw-listhead'},button('‹ All Lists',()=>{shopOpen=false;focus.shopping=null;return rerender();},{class:'pw-back'}),
-  el('h3',{},list?'For '+listWindow(list):'No list yet'),acts));
- if(!list){pane.append(el('p',{class:'muted'},'Make a list from the planned meals of a window, less what the pantry already holds.'));return pane;}
- if(list.stale)pane.append(el('div',{class:'pw-banner',role:'note'},'The plan, pantry, recipes or profiles changed since this list was made.',has(TOOLS.generate)?button('Update the list',()=>confirmDialog('Update the list for '+listWindow(list)+'?',TOOLS.generate,{start:list.start,end:list.end},'Your own items, ticks and exclusions are kept.',null,'Update the list',false)):null));
- // The add field at the top opens the add form with what was typed.
- if(has(TOOLS.lineSet)){
-  const what=textInput('',{'aria-label':'Add an item',placeholder:'Add item, e.g. Birthday candles'});
-  const quick=el('form',{class:'pw-quickadd'},what,el('button',{type:'submit'},'Add…'));
-  quick.addEventListener('submit',e=>{e.preventDefault();lineDialog(null,what.value.trim()).catch(ui.error);});
-  pane.append(quick);
+ const byId=new Map((list?.lines||[]).map(l=>[l.id,l]));
+ const groups=(list?.groups||[]).map(g=>[g,g.line_ids.map(k=>byId.get(k)).filter(l=>l.state==='needed')]).filter(([,ls])=>ls.length);
+ const needed=groups.flatMap(([,ls])=>ls);
+ pane.append(shoppingHeader(summary,list,needed));
+ if(!list){
+  pane.append(el('p',{class:'pw-list-empty'},'The shopping list hasn’t been made from the plan yet.'));
+  if(has(TOOLS.generate))pane.append(button('Make from the plan',()=>generateDialog(),{class:'pw-btn ok'}));
+  return pane;
  }
- const meals=ui.aux.listMeals||new Map();
- const dishesOf=id=>meals.get(id)?.dishes.filter(d=>d.kind==='recipe').map(d=>d.title).join(', ')||'';
- const forText=l=>l.kind==='manual'?'Added by hand':l.slots.map(id=>[dishesOf(id),slotLabel(id)].filter(Boolean).join(' · ')).join('; ');
- // A line as Mealie writes it: the checkbox, the amount, the food in bold; what it is for under it.
- const row=l=>{
-  // A tick shows at once and is queued: ticking four rows in a row saves four ticks, and ticking a row twice
-  // before its write runs saves nothing (each write sends what the row shows when its turn comes).
-  const wanted=pendingTicks.has(l.id)?pendingTicks.get(l.id).want:l.state==='ticked';
-  const box=el('input',{type:'checkbox',checked:wanted,'aria-label':(wanted?'Untick ':'Tick ')+(l.name||l.text),disabled:!has(TOOLS.lineSet)||l.state==='excluded'});
-  box.addEventListener('click',e=>{e.stopPropagation();
-   const p=pendingTicks.get(l.id)||{want:l.state==='ticked',n:0};p.want=!p.want;p.n++;pendingTicks.set(l.id,p);
-   box.checked=p.want;box.setAttribute('aria-label',(p.want?'Untick ':'Tick ')+(l.name||l.text));setTimeout(()=>{if(box.isConnected)box.checked=p.want;},0);
-   write(TOOLS.lineSet,()=>{const cur=UI.aux.shopping?.list?.lines.find(x=>x.id===l.id)||l;return (cur.state==='ticked')===p.want?null:{id:l.id,ticked:p.want};},
-    {before:()=>{const cur=UI.aux.shopping?.list?.lines.find(x=>x.id===l.id);return cur===undefined?l:cur;},success:()=>(p.want?'Ticked ':'Unticked ')+(l.name||l.text)+'.',
-     settle:()=>{if(--p.n<=0&&pendingTicks.get(l.id)===p)pendingTicks.delete(l.id);}}).catch(()=>{});});
-  const open=()=>show('shopping','shopping',l.id).catch(ui.error);
-  return el('div',{class:'pw-row '+l.state,role:'button',tabindex:'0','data-line-id':l.id,'aria-pressed':String(focus.shopping===l.id),onclick:open,onkeydown:activate(open)},
-   box,el('span',{class:'grow'},el('span',{},qty(l.quantity,l.unit)?qty(l.quantity,l.unit)+' ':'',el('strong',{class:'pw-free'},l.name||l.text)),el('small',{},forText(l))),
-   l.surplus?tag('Surplus'):null,
-   // The pencil at the row's end, as Mealie's: an item added by hand opens its edit dialog; a line from the plan
-   // follows the plan (its amount cannot be typed), so its pencil opens the line's page with Not buying and its history.
-   iconButton('✎',(l.kind==='manual'&&has(TOOLS.lineSet)?'Edit ':'Open ')+(l.name||l.text),()=>l.kind==='manual'&&has(TOOLS.lineSet)?lineDialog(l):open(),{class:'flat edit'}));
- };
- // Still to buy, by aisle in shop order (the labels of Mealie's list), each with its count.
- const byId=ui.aux.ingredientsById||new Map(),aisleOf=l=>l.kind==='manual'||!l.ingredient_id?'Added by hand':(byId.get(l.ingredient_id)?.category||'other');
- const needed=list.lines.filter(x=>x.state==='needed');
- pane.append(el('h4',{class:'pw-group'},'Still to buy · '+needed.length));
- const order=[...AISLES,'other','Added by hand'];
- for(const aisle of order){const ls=needed.filter(l=>aisleOf(l)===aisle);if(!ls.length)continue;
-  pane.append(el('div',{class:'pw-aisle','data-aisle':aisle},el('h4',{class:'pw-group'},cap(aisle)+' · '+ls.length)),...ls.map(row));}
- // Checked items fold into one section, as Mealie's "items checked".
- const ticked=list.lines.filter(x=>x.state==='ticked');
- if(ticked.length){const d=el('details',{class:'pw-basket',open:basketOpen},el('summary',{},'In the basket · '+ticked.length),...ticked.map(row));d.addEventListener('toggle',()=>{basketOpen=d.open;});pane.append(d);}
+ if(list.stale)pane.append(el('div',{class:'pw-banner',role:'note'},'The plan, pantry, recipes or profiles changed since this list was made.',
+  has(TOOLS.generate)?button('Update the list',()=>shoppingDialog({title:'Update the list for '+listWindow(list)+'?',tool:TOOLS.generate,
+   build:()=>({start:list.start,end:list.end}),note:'Your own items, ticks and exclusions are kept.',submitLabel:'Update the list',success:'Shopping list updated.'},'refresh')):null));
+ if(has(TOOLS.lineSet))pane.append(shoppingQuickAdd());
+ const meals=ui.aux.listMeals,row=l=>shoppingRow(l,id,meals);
+ for(const [group,lines] of groups)pane.append(shoppingGroup(group,lines,row));
+ if(!needed.length)pane.append(el('p',{class:'pw-list-empty'},list.lines.length?'Nothing left to buy.':'No items yet.'));
+ const ticked=list.lines.filter(l=>l.state==='ticked');
+ if(ticked.length){
+  const d=el('details',{class:'pw-basket',open:basketOpen},el('summary',{},'In the basket · '+ticked.length,icon('chevron-down',{size:20})),...ticked.map(row));
+  d.addEventListener('toggle',()=>{if(d.isConnected)basketOpen=d.open;});pane.append(d);
+ }
+ if(summary.main)shoppingPlanDetails(pane,list,meals,row);
+ if(!focus.shopping&&lineReturn){const memo=lineReturn;lineReturn=null;restoreFocus(memo);}
+ return pane;
+}
+// Only the main list has exclusions, a pantry calculation and links back to planned meals.
+function shoppingPlanDetails(pane,list,meals,row){
  const excluded=list.lines.filter(x=>x.state==='excluded');
  if(excluded.length)pane.append(el('h4',{class:'pw-group'},'Not buying · '+excluded.length),...excluded.map(row));
  if(list.optional_lines?.length)pane.append(el('h4',{class:'pw-group'},'Optional, not on the list'),el('p',{class:'muted'},[...new Set(list.optional_lines.map(o=>o.name))].join(', ')));
  if(list.expiring_before_use?.length)pane.append(el('h4',{class:'pw-group'},'In the pantry but expiring before use'),el('p',{class:'muted'},list.expiring_before_use.map(o=>o.name+' (use by '+fullDate(o.use_by)+', needed '+fullDate(o.first_needed)+')').join(', ')));
- // The meals the list was made from, as Mealie's linked recipes: each with its dish's picture.
  const slotIds=[...new Set(list.lines.flatMap(l=>l.kind==='derived'?l.slots:[]))].sort();
- if(slotIds.length)pane.append(el('section',{class:'pw-linked','aria-label':'Made from'},el('h3',{class:'pw-sect'},el('span',{class:'ic','aria-hidden':'true'},'❦'),'Made from '+plural(slotIds.length,'meal')),
-  slotIds.map(id=>{const d=meals.get(id)?.dishes.find(x=>x.kind==='recipe');return el('div',{class:'pw-prow-mini'},d?thumb(d.recipe_id,d.title,'s'):thumb('','','s'),el('span',{class:'grow'},dishesOf(id)||'A meal',el('small',{},slotLabel(id))));})));
- return pane;
+ if(slotIds.length)pane.append(el('section',{class:'pw-linked','aria-label':'Made from'},el('h3',{class:'pw-sect'},icon('silverware-fork-knife'),'Made from '+plural(slotIds.length,'meal')),
+  slotIds.map(id=>{
+   const slot=meals.get(id),d=slot?.dishes.find(x=>x.kind==='recipe');
+   return el('div',{class:'pw-prow-mini'},slot?.kind==='note'?icon('text-box-outline'):thumb(d?.recipe_id||'',d?.title||'','s'),
+    el('span',{class:'grow'},shoppingDishes(slot)||'A meal',el('small',{},slotLabel(id))));
+  })));
 }
+
 function lineDetail(ui){
- const l=ui.aux.shopping?.list?.lines.find(x=>x.id===focus.shopping);
+ const list=ui.aux.shopping?.list,l=list?.lines.find(x=>x.id===focus.shopping);
  if(!l)return el('div',{});
+ const back=()=>{moves++;focus.shopping=null;return rerender();};
  const actions=el('div',{class:'pw-actions'});
- if(has(TOOLS.lineSet)){
-  if(l.kind==='derived')actions.append(...[l.state==='excluded'?button('Buy it after all',()=>confirmDialog('Put '+(l.name||l.text)+' back on the list?',TOOLS.lineSet,{id:l.id,excluded:false},null,null,'Put back on the list',false)):l.state==='needed'?button('Not buying',()=>excludeDialog(l)):null].filter(Boolean));
-  else actions.append(button('Edit item',()=>lineDialog(l)));
+ if(has(TOOLS.lineSet)||has(TOOLS.itemMove))actions.append(button('Edit item',()=>lineDialog(l)));
+ if(l.kind==='derived'&&has(TOOLS.lineSet)){
+  if(l.state==='excluded')actions.append(button('Buy it after all',()=>shoppingDialog({title:'Put '+l.name+' back on the list?',tool:TOOLS.lineSet,
+   build:()=>({id:l.id,list_id:list.id,excluded:false}),submitLabel:'Put back on the list',success:l.name+' is back on the list.'},'cart-check')));
+  if(l.state==='needed')actions.append(button('Not buying',()=>excludeDialog(l)));
  }
- if(l.kind==='manual'&&has(TOOLS.lineRemove))actions.append(button('Remove',()=>confirmDialog('Remove '+(l.name||l.text)+' from the list?',TOOLS.lineRemove,{id:l.id},null,()=>{focus.shopping=null;},'Remove item')));
- return el('article',{class:'pw-page'},backTo('shopping','Back to the list'),el('span',{class:'kicker'},l.kind==='manual'?'Added by hand':'From the plan'),el('h2',{},l.name||l.text),el('div',{class:'tags'},tag(cap(l.state)),l.surplus?tag('Surplus'):null),actions,
-  metadata('To buy',qty(l.quantity,l.unit)),l.kind==='derived'?[metadata('Needed in all',qty(l.needed_total,l.unit)),metadata('From the pantry',qty(l.from_pantry,l.unit)),metadata('For',l.slots.map(id=>{const t=ui.aux.listMeals?.get(id)?.dishes.filter(d=>d.kind==='recipe').map(d=>d.title).join(', ');return slotLabel(id)+(t?' ('+t+')':'');}).join(', ')),metadata('First needed',fullDate(l.first_needed))]:null,
+ if(l.kind==='manual'&&has(TOOLS.lineRemove))actions.append(button('Remove',()=>shoppingDialog({title:'Remove '+l.name+' from the list?',
+  tool:TOOLS.lineRemove,build:()=>({id:l.id,list_id:list.id}),after:back,submitLabel:'Remove item',success:'Removed '+l.name+'.',danger:true})));
+ const label=list.groups.find(g=>g.label_id===l.label_id);
+ return el('article',{class:'pw-page pw-list-detail'},shoppingBack('Back to the list',back),el('span',{class:'kicker'},l.kind==='manual'?'Added by hand':'From the plan'),
+  el('h2',{},l.name),el('div',{class:'tags'},tag(cap(l.state)),l.surplus?tag('Surplus'):null),actions,
+  metadata('To buy',qty(l.quantity,l.unit)),metadata('Label',label?.label_id?label.name:'No Label'),
+  l.ingredient_id&&l.text?metadata('Note',l.text):null,
+  l.kind==='derived'?[metadata('Needed in all',qty(l.needed_total,l.unit)),metadata('From the pantry',qty(l.from_pantry,l.unit)),
+   metadata('For',l.slots.map(id=>{const t=shoppingDishes(ui.aux.listMeals?.get(id));return slotLabel(id)+(t?' ('+t+')':'');}).join(', ')),
+   metadata('First needed',fullDate(l.first_needed))]:null,
   l.excluded_reason?metadata('Why not',l.excluded_reason):null,el('h3',{},'History'),history(l.history));
 }
+
 async function generateDialog(w){
  const since=moves;
- // Without a list, the form starts on the current week of the plan.
- if(!w){const p=has(TOOLS.plan)?await UI.call(TOOLS.plan,{}):null;w={start:p?.start||UI.aux.today||'',end:p?.end||UI.aux.today||''};}
+ if(!w){
+  const p=has(TOOLS.plan)?await shoppingWait('Loading the plan…',UI.call(TOOLS.plan,{})):null;
+  if(moved(since))return;
+  w={start:p?.start||UI.aux.today||'',end:p?.end||UI.aux.today||''};
+ }
  const start=dateInput(w.start,{required:true}),end=dateInput(w.end,{required:true});
- formDialog({since,title:'Make a shopping list',tool:TOOLS.generate,submitLabel:'Make list',note:'From every planned meal in the window (at most 28 days), less usable pantry stock. Your own items, ticks and exclusions are kept.',
+ shoppingDialog({since,title:'Make a shopping list',tool:TOOLS.generate,submitLabel:'Make list',
+  note:'From every planned meal in the window (at most 28 days), less usable pantry stock. Your own items, ticks and exclusions are kept.',
   fields:[el('div',{class:'pw-inline'},el('label',{},'From',start),el('label',{},'To',end))],build:()=>({start:start.value,end:end.value}),
-  after:()=>{shopOpen=true;focus.shopping=null;return rerender();}});
-}
-async function lineDialog(l,typed){
- const since=moves;
- const ingredients=await allIngredients(),byId=new Map(ingredients.map(i=>[i.id,i]));
- const ing=select([['','Something else (free text)']].concat(ingredients.map(i=>[i.id,i.name])),l?.ingredient_id||'',{'aria-label':'Ingredient'});
- const text=textInput(l?.text||'',{placeholder:'e.g. Birthday candles'}),q=numberInput(l?.quantity??1,{min:0}),unit=unitSelect(byId.get(l?.ingredient_id),TOOLS.lineSet,l?.unit||'each');
- ing.addEventListener('change',()=>{const i=byId.get(ing.value);refillUnits(unit,i,TOOLS.lineSet);if(i)unit.value=i.buy_unit;text.disabled=!!ing.value;});
- // Text typed in the field at the top of the list: an ingredient when it names one, otherwise free text.
- if(!l&&typed){const t=typed.toLowerCase(),hit=ingredients.find(i=>i.name.toLowerCase()===t||(i.aliases||[]).some(a=>a.toLowerCase()===t));
-  if(hit){ing.value=hit.id;refillUnits(unit,hit,TOOLS.lineSet);unit.value=hit.buy_unit;}else text.value=typed;}
- text.disabled=!!ing.value;
- if(l)ing.disabled=true;
- formDialog({since,title:l?'Edit item':'Add to the list',tool:TOOLS.lineSet,submitLabel:l?'Save':'Add',
-  fields:[field('Ingredient',ing),field('Or',text),el('div',{class:'pw-inline'},el('label',{},'Quantity',q),el('label',{},'Unit',unit))],
-  build:()=>{const base={quantity:Number(q.value),unit:unit.value};
-   if(l)return {id:l.id,...base,...(l.ingredient_id?{}:{text:text.value.trim()})};
-   return ing.value?{ingredient_id:ing.value,...base}:{text:text.value.trim(),...base};},
-  // The write already re-read the list; showing the line just saved only redraws the view.
-  after:r=>{focus.shopping=r.id;shopOpen=true;return UI.navigate('shopping');}});
+  success:'Shopping list made from the plan.',after:()=>openShoppingList(PLAN_LIST)},'calendar');
 }
 function excludeDialog(l){
- const reason=textInput('',{required:true,placeholder:'e.g. Using parsley from the garden'});
- formDialog({title:'Not buying '+(l.name||l.text),tool:TOOLS.lineSet,submitLabel:'Leave it off',fields:[field('Reason',reason)],build:()=>({id:l.id,excluded:true,reason:reason.value.trim()})});
+ const reason=textInput('',{placeholder:'e.g. Using parsley from the garden'});
+ shoppingDialog({title:'Not buying '+l.name,tool:TOOLS.lineSet,submitLabel:'Leave it off',fields:[field('Reason',reason)],
+  success:'Left '+l.name+' off the list.',build:()=>{
+   if(!reason.value.trim())shoppingProblem('Give a reason for leaving this item off the list.');
+   return {id:l.id,list_id:PLAN_LIST,excluded:true,reason:reason.value.trim()};
+  }});
 }
-// ---- Labels ------------------------------------------------------------------------------------------------------
-// Reserved for the shopping group (P5): the labels view, registered with registerView (02-core.js). CSS class
-// prefix pw-lbl-. Empty until then.
+
+// A derived line's amount belongs to the plan. Never send it back as a hand edit. An item without
+// a quantity stays that way if the only change is to its label.
+function shoppingManualFields(l,typed,ingredients,fields){
+ const byId=new Map(ingredients.map(i=>[i.id,i]));
+ const ing=select([['','Something else (free text)'],...ingredients.map(i=>[i.id,i.name])],l?.ingredient_id||'',{'aria-label':'Ingredient'});
+ const text=textInput(l?.text||'',{placeholder:'e.g. Birthday candles'});
+ const ingredient=byId.get(l?.ingredient_id),q=numberInput(l?l.quantity:1,{'aria-label':'Quantity'});
+ const unit=unitSelect(ingredient,TOOLS.lineSet,l?.unit||ingredient?.buy_unit||'each',{'aria-label':'Unit'});
+ if(l&&l.quantity!==null&&!l.unit&&!l.ingredient_id){
+  unit.prepend(el('option',{value:''},'No unit'));unit.value='';
+ }
+ function choose(){
+  const i=byId.get(ing.value);
+  refillUnits(unit,i,TOOLS.lineSet);unit.value=i?.buy_unit||'each';text.disabled=!!i;
+ }
+ ing.addEventListener('change',choose);
+ if(!l&&typed){
+  const t=typed.toLowerCase(),hit=ingredients.find(i=>i.name.toLowerCase()===t||(i.aliases||[]).some(a=>a.toLowerCase()===t));
+  if(hit){ing.value=hit.id;choose();}else text.value=typed;
+ }
+ text.disabled=!!ing.value;ing.disabled=!!l;
+ fields.append(field('Ingredient',ing),field(l?.ingredient_id?'Note':'Or type an item',text),el('div',{class:'pw-inline'},el('label',{},'Quantity',q),el('label',{},'Unit',unit)));
+ return ()=>{
+  const patch={};
+  if(!ing.value&&!text.value.trim())shoppingProblem('Choose an ingredient or type an item.');
+  if(!l&&ing.value)patch.ingredient_id=ing.value;
+  if(!ing.value&&text.value.trim()!==l?.text)patch.text=text.value.trim();
+  const quantity=q.value===''?null:Number(q.value);
+  if(quantity!==null&&(!(quantity>0)||quantity>1000000))shoppingProblem('Enter a quantity greater than zero and at most 1,000,000.');
+  const measure=quantity===null?null:unit.value||null;
+  if(quantity!==l?.quantity||measure!==l?.unit){
+   patch.quantity=quantity;patch.unit=measure;
+  }
+  return patch;
+ };
+}
+async function lineDialog(l,typed){
+ const since=moves,id=shoppingId(),derived=l?.kind==='derived',canEdit=has(TOOLS.lineSet);
+ const [ingredients,labels]=await shoppingWait('Loading item options…',Promise.all([
+  !derived&&canEdit&&has(TOOLS.ingredients)?allIngredients():[],
+  canEdit&&has(TOOLS.labelsList)?UI.call(TOOLS.labelsList,{}).then(r=>r.labels):[]
+ ]));
+ if(moved(since)||document.querySelector('dialog[open]'))return;
+ const fields=el('fieldset',{class:'pw-list-fields'});
+ const manual=!derived&&canEdit?shoppingManualFields(l,typed,ingredients,fields):null;
+ if(derived||!canEdit)fields.append(el('div',{class:'pw-list-food'},icon('food-apple'),el('span',{},qty(l.quantity,l.unit)+' ',el('strong',{},l.name)),
+  derived?el('small',{},'The amount comes from the plan.'):null));
+ const label=select([['','No Label'],...labels.map(x=>[x.id,x.name])],l?.label_id||'',{'aria-label':'Label',disabled:!labels.length});
+ if(canEdit&&has(TOOLS.labelsList))fields.append(field('Label',label));
+ function edits(){
+  const patch=manual?manual():{};
+  if(canEdit&&has(TOOLS.labelsList)&&(label.value||null)!==(l?.label_id||null))patch.label_id=label.value||null;
+  return patch;
+ }
+ const targets=l&&has(TOOLS.itemMove)?UI.aux.shopLists.filter(x=>x.id!==id):[];
+ const move=select([['',targets.length?'Keep on this list':'No other lists'],...targets.map(x=>[x.id,x.name])],'',{'aria-label':'Move to list',disabled:!targets.length});
+ const moveField=field('Move to list',move),help=el('p',{class:'pw-list-hint','aria-live':'polite'});
+ const canMove=l&&has(TOOLS.itemMove),onlyMove=derived&&!labels.length||!canEdit;
+ // One form, one operation. Switching to Move reuses the very same fields, so switching back
+ // (including after a refusal) retains every edit. Both paths go through formDialog and write.
+ let d;
+ function draw(){
+  const to=targets.find(x=>x.id===move.value);
+  const moving=!!to||!canEdit;
+  fields.disabled=moving;
+  help.textContent=to?(derived?'A copy goes to '+to.name+'. This line is left off the plan list.':'Move '+l.name+' to '+to.name+'?'):
+   onlyMove&&!targets.length?'Create a label or another list to edit this item.':
+   canMove&&!targets.length?'Create another shopping list to move this item.':'';
+  d=shoppingDialog({since,title:l?'Edit item':'Add to the list',tool:moving?TOOLS.itemMove:TOOLS.lineSet,
+   submitLabel:moving?'Move':l?'Save':'Add',fields:canMove?[fields,moveField,help]:[fields],
+   build:()=>{
+    const patch=edits();
+    if(moving){
+     if(!to)shoppingProblem('Choose another shopping list.');
+     if(Object.keys(patch).length)shoppingProblem('Choose “Keep on this list” and save your edits before moving this item.');
+     return {id:l.id,list_id:id,to_list_id:to.id};
+    }
+    if(l&&!Object.keys(patch).length)shoppingProblem('Change '+(derived?'the label':'the item')+' or choose another list.');
+    return {...l?{id:l.id}:{},list_id:id,...patch};
+   },
+   before:moving?{line:l,source:UI.aux.shopping?.list?.name,destination:to?.name}:l||undefined,
+   success:to?'Moved '+l.name+' to '+to.name+'.':l?'Item saved.':'Item added.',
+   after:r=>{
+    if(moving){
+     if(focus.shopping===l.id&&!derived){focus.shopping=null;return rerender();}
+    }else if(!l){
+     if(UI.section!=='shopping'||!shopOpen)return openShoppingList(id,r.id);
+     return show('shopping','shopping',r.id);
+    }
+   }
+  },l?'square-edit-outline':'plus');
+  if(d&&onlyMove&&!to)d.querySelector('button[type=submit]').disabled=true;
+ }
+ move.addEventListener('change',()=>{
+  if(!d?.open)return;
+  if(d.hasAttribute('aria-busy'))return;
+  d.dataset.replaced='1';d.close();draw();move.focus({preventScroll:true});
+ });
+ draw();
+}
+
+// ---- Write targets ---------------------------------------------------------------------------------
+// A manual list and its lines have a different read from the plan. A line's label is editable even
+// when its amount comes from a recipe. Include it in the comparison for both kinds of line.
+const shoppingLine=(list,id,line)=>list?.id===id?list.lines.find(l=>l.id===line)||null:undefined;
+const shoppingLineKey=l=>l&&[l.id,l.kind,l.ingredient_id,l.text,l.quantity,l.unit,l.state,l.excluded_reason,l.label_id];
+function shoppingLineChange(before,now){
+ if(!before&&!now)return 'The order of the items changed elsewhere while this was open';
+ if(!before)return now.name+' was added to the list elsewhere while this was open';
+ if(!now)return before.name+' was removed from the list elsewhere while this was open';
+ if(before.state!==now.state)return before.name+' was '+({ticked:'ticked',needed:'put back on the list',excluded:'left off the list'}[now.state])+' elsewhere while this was open';
+ if(before.label_id!==now.label_id)return 'The label for '+before.name+' was '+(now.label_id?'changed'+(now.labelName?' to '+now.labelName:''):'removed')+' elsewhere while this was open';
+ if(before.excluded_reason!==now.excluded_reason)return 'The reason for leaving off '+before.name+' changed elsewhere to “'+now.excluded_reason+'”';
+ return before.name+' was changed elsewhere while this was open (now '+[qty(now.quantity,now.unit),now.name].filter(Boolean).join(' ')+')';
+}
+async function shoppingListRead(id){
+ if(!id||id===PLAN_LIST)return UI.call(TOOLS.shopping,{});
+ try{return await UI.call(TOOLS.listsGet,{id});}
+ catch(e){
+  if(e.code!=='not_found')throw e;
+  return {version:(await UI.call(TOOLS.listsGet,{})).version,list:null};
+ }
+}
+const lineWriteTarget={
+ record:(a,x)=>a.id?shoppingLine(x.shopping?.list,a.list_id||PLAN_LIST,a.id):undefined,
+ async read(a){
+  const r=await shoppingListRead(a.list_id);
+  const line=r.list?.lines.find(x=>x.id===a.id);
+  const labelName=line?.label_id&&r.list.groups.find(g=>g.label_id===line.label_id)?.name;
+  return {version:r.version,record:line?{...line,labelName}:null};
+ },
+ fingerprint:l=>JSON.stringify(shoppingLineKey(l)),
+ changeText:(a,b,n)=>shoppingLineChange(b,n)
+};
+registerWriteTarget(TOOLS.lineSet,lineWriteTarget);
+registerWriteTarget(TOOLS.lineRemove,lineWriteTarget);
+registerWriteTarget(TOOLS.itemMove,{
+ record:(a,x)=>({line:lineWriteTarget.record(a,x),source:x.shopping?.list?.name,destination:x.shopLists.find(l=>l.id===a.to_list_id)?.name}),
+ async read(a){
+  const r=await lineWriteTarget.read(a),all=await UI.call(TOOLS.listsGet,{});
+  return {version:r.version,record:{line:r.record,source:all.lists.find(l=>l.id===a.list_id)?.name,destination:all.lists.find(l=>l.id===a.to_list_id)?.name}};
+ },
+ fingerprint:r=>JSON.stringify([shoppingLineKey(r.line),r.source,r.destination]),
+ changeText:(a,b,n)=>{
+  for(const k of ['source','destination'])if(b[k]!==n[k])return b[k]+(n[k]?' was renamed to '+n[k]:' was removed')+' elsewhere while this was open';
+  return shoppingLineChange(b.line,n.line);
+ }
+});
+const listWriteTarget={
+ record:(a,x)=>a.id&&x.shopping?.list?.id===a.id?x.shopping.list:undefined,
+ async read(a){
+  const r=a.id?await shoppingListRead(a.id):await UI.call(TOOLS.listsGet,{});
+  return {version:r.version,record:r.list};
+ },
+ fingerprint:l=>JSON.stringify([l.name,l.lines.map(shoppingLineKey)]),
+ changeText:(a,b,n)=>{
+  if(!n)return b.name+' was removed elsewhere while this was open';
+  if(b.name!==n.name)return b.name+' was renamed to '+n.name+' elsewhere while this was open';
+  const now=new Map(n.lines.map(l=>[l.id,l]));
+  const old=b.lines.find(l=>lineWriteTarget.fingerprint(l)!==lineWriteTarget.fingerprint(now.get(l.id)));
+  return old?shoppingLineChange(old,now.get(old.id)):shoppingLineChange(null,n.lines.find(l=>!b.lines.some(o=>o.id===l.id)));
+ }
+};
+registerWriteTarget(TOOLS.listsSet,listWriteTarget);
+registerWriteTarget(TOOLS.listsRemove,listWriteTarget);
+registerWriteTarget(TOOLS.generate,{
+ record:(a,x)=>x.planShopping?.list,
+ async read(){const r=await UI.call(TOOLS.shopping,{});return {version:r.version,record:r.list};},
+ fingerprint:l=>l.generation,
+ changeText:(a,b,n)=>n?'The shopping list was made elsewhere for '+listWindow(n)+' while this was open':'The shopping list was removed elsewhere while this was open'
+});
+
+// The overview uses a narrower centred column than the open list. On a phone Add item stays
+// within thumb reach and the last row can scroll clear of it.
+addCss(`
+.pw-list-overview{max-width:824px}
+.pw-list-overview .pw-title{gap:18px;padding:16px 0 70px;margin-bottom:26px}
+.pw-list-overview .pw-title .pw-illus{height:90px;width:144px}
+.pw-list-overview .pw-bar{gap:16px;margin-bottom:32px}
+.pw-list-overview .pw-list-plan{border:0;background:transparent;color:var(--accent);font-weight:500}
+.pw-list-overview .pw-list-plan:hover{background:var(--soft)}
+.pw-list-overview .pw-listcard{gap:12px;color:#212121;padding:9px 20px 9px 16px;font-size:21px}
+.pw-list-overview .pw-listcard:hover{background:#f7faf8}
+body[data-app=platewright] .pw-list-name{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.pw-list-name small{font-size:13px;color:#616161}
+.pw-list-count{font-size:15px;color:#616161;white-space:nowrap}
+.pw-list-page{padding:22px 53px 88px;color:#212121}
+body[data-app=platewright]:is([data-pw-view=shopping],[data-pw-view=labels]) #status{overflow-wrap:anywhere}
+body[data-app=platewright]:has(.pw-list-dialog[open]:not([aria-busy])) #status.pw-show{display:none}
+.pw-list-page .pw-listhead{grid-template-columns:1fr minmax(0,2fr) 1fr;gap:8px;padding:0 4px 44px;margin-bottom:10px}
+body[data-app=platewright] .pw-listhead h3{overflow-wrap:anywhere;text-align:center}
+.pw-listhead .pw-back{justify-self:start;padding:0 14px 0 11px}
+.pw-list-actions{display:flex;align-items:center;justify-self:end;gap:8px;color:#616161}
+body[data-app=platewright] .pw-list-actions>.pw-round:disabled{opacity:.4;cursor:default}
+body[data-app=platewright] .pw-list-actions .pw-kmenu{min-width:234px}
+body[data-app=platewright] .pw-list-actions .pw-kmenu button{font-size:16px;gap:18px}
+body[data-app=platewright] .pw-list-actions .pw-kmenu button:disabled{position:relative;opacity:1;color:#757575;padding-bottom:22px}
+.pw-list-actions .pw-kmenu button:disabled::after{content:attr(title);position:absolute;left:58px;bottom:4px;font-size:12px}
+.pw-list-actions .pw-kmenu button:disabled svg{opacity:.6}
+.pw-list-input{color:#6b6b6b}
+.pw-list-input .pw-quickadd::before{content:none}
+.pw-list-input .pw-quickadd{padding:0 12px;gap:4px;margin-bottom:14px}
+.pw-list-input input{color:#212121}
+.pw-list-input .pw-quickadd:focus-within{outline:2px solid var(--accent)}
+.pw-list-input .pw-quickadd input:focus{outline:0}
+.pw-list-group{position:relative;margin-bottom:12px}
+.pw-list-stripe{position:absolute;left:0;top:3px;width:4px;height:calc(100% - 6px);border-radius:2px}
+.pw-list-group h4{margin:0}
+.pw-list-fold{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:0;padding:6px 12px;min-height:36px;color:#616161;text-align:left;font-size:14px;font-weight:700}
+body[data-app=platewright] .pw-list-fold span{overflow-wrap:anywhere}
+.pw-list-fold small{font-size:13px;color:#616161;font-weight:400}
+.pw-list-fold svg{margin-left:auto}
+.pw-list-page .pw-row{cursor:pointer;padding:2px 8px 2px 14px;gap:10px;min-height:44px}
+.pw-list-page .pw-row:focus-visible{outline:2px solid var(--accent)}
+.pw-list-page .pw-row input{cursor:pointer;accent-color:var(--accent)}
+.pw-list-page .pw-row input:disabled{cursor:default}
+.pw-list-page .pw-row .edit{flex:none;color:#616161}
+.pw-list-page .pw-row .edit svg{width:20px;height:20px}
+body[data-app=platewright] .pw-list-page .pw-row :is(small,strong),body[data-app=platewright] .pw-list-detail :is(strong,h2){overflow-wrap:anywhere}
+.pw-list-page .pw-row small{color:#636363}
+.pw-list-page .pw-row small.pw-list-reason{color:var(--accent);font-weight:500}
+.pw-list-page .pw-row.ticked :is(strong,.grow>span){color:#666}
+.pw-list-page .pw-basket>summary{display:flex;align-items:center;justify-content:space-between;padding:12px;list-style:none}
+.pw-list-page .pw-basket[open]>summary svg{transform:rotate(180deg)}
+.pw-list-empty{margin:22px 0;color:#616161}
+.pw-list-detail .pw-back{display:flex;width:fit-content}
+body[data-app=platewright] dialog.pw-list-dialog>form>h2::before{display:none}
+body[data-app=platewright] dialog.pw-list-dialog[aria-busy=true] .form-actions>button[type=submit]{opacity:1;background:var(--accent);border-color:var(--accent);cursor:progress;box-shadow:none}
+body[data-app=platewright] dialog.pw-list-dialog.pw-danger[aria-busy=true] .form-actions>button[type=submit]{background:#b1251a;border-color:#b1251a}
+body[data-app=platewright] dialog.pw-list-dialog :is(h2,p,.field,small){min-width:0;overflow-wrap:anywhere}
+body[data-app=platewright] dialog.pw-list-dialog .fields{grid-template-columns:minmax(0,1fr);gap:12px}
+body[data-app=platewright] dialog.pw-list-dialog .form-error{font-size:14px;color:#b1251a;padding-top:0;padding-bottom:16px}
+.pw-list-dialog .form-error:empty,.pw-list-hint:empty{display:none}
+.pw-list-dialog .muted{color:#616161;font-size:14px}
+.pw-list-fields{display:grid;gap:12px;min-width:0}
+.pw-list-fields .pw-inline{margin:0}
+.pw-list-fields :disabled{background:#f7f7f7;color:#616161}
+.pw-list-food{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pw-list-food small{font-size:14px;color:#616161}
+.pw-list-hint{font-size:14px;color:var(--accent)}
+@media(max-width:760px){
+ .pw-list-overview .pw-bar{gap:4px}
+ .pw-list-overview .pw-listcard{font-size:19px;padding-right:14px}
+ .pw-list-page{padding:22px 16px 168px}
+ .pw-list-page .pw-listhead{grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:0 4px 20px}
+ .pw-list-input{position:fixed;bottom:0;left:0;right:0;padding:8px 16px max(18px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#fff;box-shadow:0 -1px 4px #0002;z-index:12}
+ .pw-list-input .pw-quickadd{margin:0;background:#eee}
+ .pw-list-page .pw-row{padding:2px 0 2px 12px;scroll-margin:56px 0 96px}
+ .pw-list-page .pw-row input{width:20px;height:20px}
+ .pw-list-fold{min-height:40px}
+ body[data-app=platewright] .pw-list-page .pw-round{width:44px;height:44px}
+ body[data-pw-view=shopping][data-pw-detail=closed]:has(.pw-list-input) #status:is(.pw-show,[data-error=true]){bottom:96px}
+}
+`);
+// ---- Shopping labels --------------------------------------------------------------------------------
+// The shared client accepts only sections present in sections(). The mount currently includes a
+// registered section only when it has a drawer entry. Supply a hidden entry just while this route
+// is active. Its visible navigation belongs to Settings, not the main drawer.
+function shoppingLabelsRoute(){
+ viewSpec('labels').drawer={order:40,label:'Labels',symbol:el('span',{class:'pw-lbl-route'})};
+}
+function openShoppingLabels(){
+ leaveForNav();shoppingLabelsRoute();window.scrollTo(0,0);
+ return UI.navigate('labels');
+}
+registerView('labels',{
+ list:TOOLS.labelsList,collection:'labels',path:'labels',parse:shoppingLabelsRoute,
+ reset(){viewSpec('labels').drawer=null;},
+ load:ui=>({labels:ui.records}),render:shoppingLabelsView,detail:()=>el('div',{})
+});
+registerSetting(40,'Labels','tag-multiple-outline',openShoppingLabels);
+registerCreate(70,'Label','Group shopping items by label',()=>shoppingLabelDialog(),TOOLS.labelsSet);
+
+const SHOPPING_COLORS=['#959595','#b44443','#d66a27','#b77926','#558b2f','#2e7d57','#00707f','#3478b9','#4055a8','#7a609f','#be3974','#6d4c41'];
+// Choose black or white ink by relative luminance so even a custom colour keeps the chip readable.
+function labelInk(color){
+ const [r,g,b]=color.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return .2126*r+.7152*g+.0722*b>.179?'pw-lbl-black':'pw-lbl-white';
+}
+function shoppingLabelChip(label){
+ return el('span',{class:'pw-lbl-chip '+labelInk(label.color)},shoppingPaint(label.color,'pw-lbl-paint'),el('span',{},label.name));
+}
+function shoppingColorPicker(initial){
+ const hex=textInput(initial,{placeholder:'#959595','aria-label':'Colour',spellcheck:'false',autocomplete:'off'});
+ const preview=el('span',{class:'pw-lbl-preview','aria-hidden':'true'});
+ const swatches=SHOPPING_COLORS.map(color=>button([shoppingPaint(color,'pw-lbl-paint'),icon('check',{size:20})],()=>{
+  hex.value=color;hex.dispatchEvent(new Event('input',{bubbles:true}));
+ },{class:'pw-lbl-swatch '+labelInk(color),title:color,'aria-label':'Use '+color}));
+ function draw(){
+  const color=hex.value.trim().toLowerCase();
+  swatches.forEach((b,i)=>b.setAttribute('aria-pressed',String(SHOPPING_COLORS[i]===color)));
+  preview.replaceChildren();
+  if(/^#[0-9a-f]{6}$/.test(color))preview.append(shoppingPaint(color,'pw-lbl-paint'));
+ }
+ hex.addEventListener('input',draw);draw();
+ return {field:el('div',{class:'pw-lbl-color'},field('Colour',el('div',{class:'pw-lbl-hex'},preview,hex)),
+   el('div',{role:'group','aria-label':'Colour swatches',class:'pw-lbl-swatches'},swatches)),
+  value:()=>{
+   const color=hex.value.trim().toLowerCase();
+   if(!/^#[0-9a-f]{6}$/.test(color))shoppingProblem('Choose a colour or enter # followed by six hex digits, for example #3478b9.');
+   return color;
+  }};
+}
+function shoppingDefaults(ingredients,selected){
+ const chosen=new Set(selected),chips=el('div',{class:'pw-lbl-chosen'});
+ const pick=select([],null,{'aria-label':'Default ingredients'});
+ function draw(){
+  chips.replaceChildren(...[...chosen].map(id=>el('span',{class:'pw-chip'},ingredientName(id),
+   roundButton('close','Remove '+ingredientName(id),()=>{chosen.delete(id);draw();pick.dispatchEvent(new Event('input',{bubbles:true}));pick.focus();}))));
+  pick.replaceChildren(el('option',{value:''},'Add an ingredient…'),...ingredients.filter(i=>!chosen.has(i.id)).map(i=>el('option',{value:i.id},i.name)));
+ }
+ pick.addEventListener('change',()=>{if(pick.value)chosen.add(pick.value);draw();});draw();
+ return {field:el('div',{class:'pw-lbl-defaults'},field('Default ingredients',pick,'New items from the plan use this label.'),chips),value:()=>[...chosen]};
+}
+async function shoppingLabelDialog(label){
+ const since=moves,available=has(TOOLS.ingredients);
+ const ingredients=available?await shoppingWait('Loading ingredients…',allIngredients()):[];
+ if(moved(since))return;
+ const name=textInput(label?.name||'',{'aria-label':'Name',autocomplete:'off'});
+ const color=shoppingColorPicker(label?.color||SHOPPING_COLORS[0]);
+ const defaults=available?shoppingDefaults(ingredients,label?.ingredient_ids||[]):null;
+ shoppingDialog({since,title:label?'Edit label':'Create label',tool:TOOLS.labelsSet,submitLabel:label?'Save':'Create',
+  fields:[field('Name',name),color.field,defaults?.field],before:label,
+  build:()=>({...label?{id:label.id}:{},name:shoppingName(name,TOOLS.labelsSet,'label'),color:color.value(),...defaults?{ingredient_ids:defaults.value()}:{}}),
+  success:label?'Label saved.':'Label created.',after:()=>{if(UI.section!=='labels')return openShoppingLabels();}},'tag-multiple-outline');
+}
+
+// The label read has defaults but no usage count. Read only nonempty lists, and only on Delete.
+// Each group includes the ticked and excluded items too. A changed assignment invalidates the count.
+async function shoppingLabelUses(id,since){
+ const {lists}=await UI.call(TOOLS.listsGet,{}),uses=[];
+ for(const l of lists){
+  if(since!==undefined&&moved(since))break;
+  if(!l.line_count)continue;
+  const {list}=await UI.call(TOOLS.listsGet,{id:l.id});
+  const group=list.groups.find(g=>g.label_id===id);
+  if(group)for(const line of group.line_ids)uses.push(l.id+'/'+line);
+ }
+ return uses;
+}
+async function removeShoppingLabel(label,button){
+ const since=moves;
+ button.setAttribute('aria-busy','true');
+ try{
+  const uses=await shoppingWait('Counting items…',shoppingLabelUses(label.id,since));
+  if(moved(since))return;
+  shoppingDialog({since,title:'Delete '+label.name+'?',tool:TOOLS.labelsRemove,submitLabel:'Delete label',danger:true,
+   note:plural(uses.length,'line')+' will lose this label. The items stay on their lists.',
+   before:{...label,uses},success:'Deleted '+label.name+'.',build:()=>({id:label.id})});
+ }finally{button.removeAttribute('aria-busy');}
+}
+
+// Positions are stored on individual labels. A tie sorts by name, so assigning the neighbour's
+// number alone would sometimes leave the order unchanged. Exchange both positions, keeping gaps.
+// Where an existing tie crosses the moved pair, give that run distinct increasing positions too.
+let movingLabel=null;
+function labelPositionChanges(labels,i,step){
+ const next=labels.slice(),other=i+step;
+ [next[i],next[other]]=[next[other],next[i]];
+ let first=Math.min(i,other),last=Math.max(i,other);
+ while(first>0&&labels[first-1].position===labels[first].position)first--;
+ while(last+1<labels.length&&labels[last+1].position===labels[last].position)last++;
+ const changes=[];
+ let previous=0;
+ for(let j=first;j<labels.length;j++){
+  if(j>last&&labels[j].position>previous)break;
+  const label=next[j],position=Math.max(previous+1,labels[j].position);previous=position;
+  if(position!==label.position)changes.push({label,position});
+ }
+ return changes;
+}
+async function moveShoppingLabel(labels,i,step,button){
+ if(movingLabel)return;
+ const memo=focusMemo(button),label=labels[i],since=moves;
+ const changes=labelPositionChanges(labels,i,step);
+ movingLabel={id:label.id,step};
+ function busy(){
+  for(const b of document.querySelectorAll('.pw-lbl-position button')){
+   b.disabled=!!movingLabel||b.hasAttribute('data-edge');
+   b.setAttribute('aria-busy',String(!!movingLabel&&b.dataset.itemId===button.dataset.itemId));
+  }
+ }
+ busy();
+ // Reserve the writes together in press order. If one is refused, skip the rest of this exchange.
+ let stopped=false;
+ try{
+  await Promise.all(changes.map(({label:target,position},index)=>write(TOOLS.labelsSet,()=>{
+   if(stopped)return null;
+   const current=UI.aux.labels?.find(l=>l.id===target.id);
+   if(UI.aux.labels&&(!current||labelKey(current)!==labelKey(target)))throw Error(labelChange(target,current)+'.');
+   return {id:target.id,name:target.name,position};
+  },{before:()=>UI.aux.labels||labels,success:index===changes.length-1?()=>shoppingNotice('Moved '+label.name+' '+(step<0?'up.':'down.')):null})
+   .catch(e=>{
+    stopped=true;
+    if(index)UI.error(Error('The label order was only partly saved. '+e.message));
+   })));
+ }finally{
+  movingLabel=null;busy();
+  if(!moved(since)){
+   const twin=document.querySelector('.pw-lbl-position button[data-item-id="'+window.CSS.escape(button.dataset.itemId)+'"]');
+   restoreFocus(twin?.disabled?focusMemo(twin.parentNode.querySelector('button:enabled')):memo);
+  }
+ }
+}
+function shoppingLabelsView(shown,ui){
+ shoppingSync();
+ const labels=ui.aux.labels,canEdit=has(TOOLS.labelsSet),canDelete=has(TOOLS.labelsRemove)&&has(TOOLS.listsGet);
+ const title=pageTitle('pantry','Labels','Group shopping items by section. Labels appear in this order on every list.');
+ title.querySelector('h2').prepend(icon('tag-multiple-outline'));
+ const pane=el('div',{class:'pw-pane pw-lbl-page'},title);
+ if(canEdit)pane.append(el('div',{class:'pw-bar'},shoppingCreate(()=>shoppingLabelDialog())));
+ const head=el('tr',{},el('th',{scope:'col'},'Name'),el('th',{scope:'col'},el('span',{class:'pw-lbl-long'},'Default ingredients'),el('span',{class:'pw-lbl-short'},'Defaults')),
+  el('th',{scope:'col'},'Position'),canEdit||canDelete?el('th',{scope:'col'},el('span',{class:'pw-sr'},'Actions')):null);
+ const table=el('table',{class:'pw-lbl-table','aria-label':'Shopping labels'},el('thead',{},head));
+ if(labels.some(l=>l.position>=10))table.classList.add('pw-lbl-wide');
+ const body=el('tbody',{});
+ labels.forEach((l,i)=>{
+  const shift=step=>{
+   const edge=!labels[i+step],dir=step<0?'up':'down';
+   return roundButton(step<0?'chevron-up':'chevron-down','Move '+l.name+' '+dir,e=>moveShoppingLabel(labels,i,step,e.currentTarget),
+    {'data-edge':edge,'data-item-id':dir+'-'+l.id,disabled:edge||!!movingLabel,'aria-busy':String(movingLabel?.id===l.id&&movingLabel.step===step)});
+  };
+  const actions=el('div',{class:'pw-lbl-actions'});
+  if(canEdit)actions.append(roundButton('square-edit-outline','Edit '+l.name,()=>shoppingLabelDialog(l),{'data-item-id':'edit-'+l.id}));
+  if(canDelete)actions.append(roundButton('delete','Delete '+l.name,e=>removeShoppingLabel(l,e.currentTarget)));
+  body.append(el('tr',{'data-label-id':l.id},el('th',{scope:'row'},shoppingLabelChip(l)),el('td',{},String(l.ingredient_ids.length)),
+   el('td',{},el('div',{class:'pw-lbl-position'},canEdit?shift(-1):null,el('span',{},String(l.position)),canEdit?shift(1):null)),
+   canEdit||canDelete?el('td',{},actions):null));
+ });
+ table.append(body);pane.append(table);
+ if(!labels.length)pane.append(el('p',{class:'pw-lbl-empty'},'No labels yet.'));
+ return pane;
+}
+
+const labelKey=l=>JSON.stringify([l.id,l.name,l.color,l.position,l.ingredient_ids,l.uses]);
+function labelChange(old,now){
+ if(!old&&!now)return 'The order of the labels changed elsewhere while this was open';
+ if(!old)return now.name+' was added elsewhere while this was open';
+ if(!now)return old.name+' was deleted elsewhere while this was open';
+ if(old.name!==now.name)return old.name+' was renamed to '+now.name+' elsewhere while this was open';
+ if(old.color!==now.color)return 'The colour of '+old.name+' was changed elsewhere to '+now.color;
+ if(old.position!==now.position)return old.name+' was moved to position '+now.position+' elsewhere while this was open';
+ if(JSON.stringify(old.uses)!==JSON.stringify(now.uses))return 'The items with '+old.name+' changed elsewhere (now '+plural(now.uses?.length||0,'line')+')';
+ return 'The default ingredients for '+old.name+' changed elsewhere while this was open';
+}
+const labelWriteTarget={
+ record:(a,x)=>a.position?x.labels:x.labels?.find(l=>l.id===a.id),
+ async read(a){
+  const r=await UI.call(TOOLS.labelsList,{});
+  return {version:r.version,record:a.position?r.labels:r.labels.find(l=>l.id===a.id)||null};
+ },
+ fingerprint:r=>Array.isArray(r)?JSON.stringify(r.map(l=>[l.id,l.name,l.position])):labelKey(r),
+ changeText:(a,b,n)=>{
+  if(!Array.isArray(b))return labelChange(b,n);
+  const current=new Map(n.map(l=>[l.id,l]));
+  const old=b.find(l=>l.position!==current.get(l.id)?.position||l.name!==current.get(l.id)?.name);
+  return old?labelChange(old,current.get(old.id)):labelChange(null,n.find(l=>!b.some(o=>o.id===l.id)));
+ }
+};
+registerWriteTarget(TOOLS.labelsSet,labelWriteTarget);
+registerWriteTarget(TOOLS.labelsRemove,{...labelWriteTarget,async read(a){
+ const r=await labelWriteTarget.read(a);
+ if(r.record)r.record.uses=await shoppingLabelUses(a.id);
+ return r;
+}});
+
+addCss(`
+body[data-app=platewright] .sidebar nav button:has(.pw-lbl-route),
+body[data-pw-view=labels] .sidebar nav button[aria-current=page]{display:none}
+.pw-lbl-page{color:#212121;padding-bottom:88px}
+.pw-lbl-page .pw-title .pw-illus{width:200px;height:125px}
+.pw-lbl-page .pw-title h2{display:flex;align-items:center;gap:10px}
+.pw-lbl-page .pw-bar{margin-bottom:24px}
+.pw-lbl-table{width:100%;table-layout:fixed;border-collapse:collapse;box-shadow:var(--el1);font-size:15px}
+.pw-lbl-table tr{border-bottom:1px solid #e0e0e0}
+.pw-lbl-table tr:last-child{border:0}
+.pw-lbl-table tbody tr:hover{background:#f8faf9}
+.pw-lbl-table :is(th,td){padding:6px 16px;text-align:center;height:52px}
+.pw-lbl-table th{font-size:14px;font-weight:400}
+.pw-lbl-table thead th{height:56px;border-bottom:1px solid #e0e0e0}
+.pw-lbl-table th:first-child{text-align:left;width:40%}
+.pw-lbl-table th:nth-child(3){width:20%}
+.pw-lbl-table th:nth-child(4){width:132px}
+.pw-lbl-short{display:none}
+.pw-lbl-chip{display:inline-flex;position:relative;padding:6px 12px;border-radius:4px;max-width:100%;vertical-align:middle}
+body[data-app=platewright] .pw-lbl-chip span{position:relative;overflow-wrap:anywhere;min-width:0}
+.pw-lbl-black{color:#000}
+.pw-lbl-white{color:#fff}
+.pw-lbl-paint{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+.pw-lbl-actions,.pw-lbl-position{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;color:#616161}
+.pw-lbl-actions{justify-content:flex-end;gap:8px}
+.pw-lbl-position button{flex:none}
+body[data-app=platewright] .pw-lbl-position span{min-width:0;overflow-wrap:anywhere}
+.pw-lbl-position button:disabled{opacity:.3}
+.pw-lbl-table button[aria-busy=true]{background:var(--soft)}
+.pw-lbl-actions .pw-icon{width:21px;height:21px}
+.pw-lbl-empty{padding:22px 16px;text-align:center;color:#616161}
+.pw-lbl-hex{display:flex;align-items:center;gap:12px}
+.pw-lbl-preview{flex:none;display:block;position:relative;width:32px;height:32px;border-radius:50%;border:1px solid #ccc}
+.pw-lbl-swatches{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:12px;justify-items:center}
+.pw-lbl-swatch{display:grid;place-items:center;position:relative;width:36px;height:36px;border-radius:50%;padding:0;border:0}
+.pw-lbl-swatch .pw-icon{position:relative}
+.pw-lbl-swatch[aria-pressed=false] .pw-icon{visibility:hidden}
+.pw-lbl-swatch[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #616161}
+.pw-lbl-defaults .field small{font-size:13px;color:#616161}
+.pw-lbl-chosen{display:flex;flex-wrap:wrap;max-height:164px;overflow-y:auto;gap:4px}
+.pw-lbl-chosen:not(:empty){margin-top:8px}
+body[data-app=platewright] .pw-lbl-chosen .pw-chip{overflow-wrap:anywhere}
+body[data-app=platewright] .pw-lbl-chosen button{width:30px;height:30px;flex:none}
+.pw-lbl-chosen svg{width:18px;height:18px}
+@media(max-width:760px){
+ .pw-lbl-table :is(td,th){padding:6px 3px}
+ .pw-lbl-table th:first-child{width:auto;padding-left:8px}
+ .pw-lbl-table th:nth-child(2){width:64px}
+ .pw-lbl-table th:nth-child(3){width:96px}
+ .pw-lbl-table th:nth-child(4){width:86px}
+ .pw-lbl-table thead th{font-size:13px}
+ .pw-lbl-long{display:none}.pw-lbl-short{display:inline}
+ .pw-lbl-chip{padding:5px 8px}
+ .pw-lbl-actions,.pw-lbl-position{gap:0}
+ .pw-lbl-wide .pw-lbl-position{flex-wrap:wrap}
+ .pw-lbl-wide .pw-lbl-position span{order:-1;flex:0 0 100%}
+ .pw-lbl-swatches{grid-template-columns:repeat(6,1fr);row-gap:12px}
+}
+`);
 
 // ---- Pantry --------------------------------------------------------------------------------------------
 // Mealie keeps no stock amounts or use-by dates; the pantry takes the layout of its Data Management Foods table:
