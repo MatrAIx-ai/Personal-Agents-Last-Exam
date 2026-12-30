@@ -29,7 +29,7 @@ async function main() {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hyott-browser-')), checks = [], sequences = [];
   const record = (name, condition = true) => { assert.ok(condition, name); checks.push(name); console.log('ok - ' + name); };
   const browser = await launch();
-  let host, infra, other, step = 0;
+  let host, infra, other, reader, step = 0;
   try {
     host = await start({ app: 'hyott', registry: path.join(pkg, 'registry.json'), stateDir, run: 'browser-hyott' });
     infra = new Client('hyott', 'infra', host.run, stateDir, 'hyott-web-inspector', { registry: host.registry }); await infra.initialize();
@@ -48,7 +48,20 @@ async function main() {
 
     // Home and search.
     await page.goto(host.accessUrl); await settle();
-    record('Home shows the search panel and 80 destinations', (await page.locator('.dest-list li').count()) === 80);
+    const photosJson = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/src/photos/photos.json'), 'utf8'));
+    const locations = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/src/maps/locations.json'), 'utf8')).hotels;
+    reader = new Client('hyott', 'agent', host.run, stateDir, 'hyott-reader', { registry: host.registry }); await reader.initialize();
+    const search = async args => (await reader.call('hyott.hotels.search', { limit: 100, ...args })).results.map(r => r.property_id);
+    // Every <img> on screen has loaded (lazy ones are scrolled to first).
+    const imagesLoaded = async scope => page.evaluate(async sel => {
+      const imgs = [...document.querySelectorAll(sel + ' img')];
+      for (const i of imgs) { i.loading = 'eager'; if (!i.complete) await new Promise(r => { i.onload = i.onerror = r; }); }
+      return imgs.every(i => i.naturalWidth > 0);
+    }, scope);
+    const photoCount = Object.keys(photosJson.photos).length, coverCount = Object.keys(photosJson.covers).length;
+    const cardSrcs = await page.locator('.dest-grid li img').evaluateAll(n => n.map(i => i.getAttribute('src')));
+    record(`Home shows the search panel and 80 destination cards, each with its own picture (${coverCount} photos, the rest the city's map)`, (await page.locator('.dest-grid li').count()) === 80
+      && cardSrcs.length === 80 && new Set(cardSrcs).size === 80 && (await page.locator('.dest-grid img[data-card="photo"]').count()) === coverCount && await imagesLoaded('.dest-grid'));
     record('Signed-in member line shows the generated account', (await page.locator('.member-line').innerText()).includes('Marcus Bell'));
     await shot('home');
     await page.getByLabel('Destination city').selectOption('chicago');
@@ -57,9 +70,62 @@ async function main() {
     record('Search opens Chicago results for Jan 13, 2027', page.url().includes('#/results?city=chicago&check_in=2027-01-13') && (await page.locator('.result').count()) === 9);
     const usualRow = page.locator(`.result[data-property-id="${USUAL}"]`);
     record('The usual hotel shows its recorded rate and points', (await usualRow.innerText()).includes('$113') && (await usualRow.innerText()).includes('4,500 pts'));
-    record('No hotel photograph is shown; image slots say so', (await page.locator('.photo.none').first().innerText()).includes('Photo not included') && (await page.locator('img').count()) === 1);
+    const srcs = await page.locator('.result .photo img').evaluateAll(n => n.map(i => i.getAttribute('src')));
+    const cityViews = await page.locator('.result [data-photo="city"]').count(), cityTags = await page.locator('.result [data-photo="city"] .photo-tag').allInnerTexts();
+    const rowIds = await page.locator('.result').evaluateAll(n => n.map(x => x.dataset.propertyId));
+    const withPhoto = rowIds.filter(id => photosJson.photos[id]);
+    record('Each result shows its own bundled photo or says "No photo"; photos of the city say "City view"', srcs.length === withPhoto.length && new Set(srcs).size === srcs.length && await imagesLoaded('.results')
+      && (await page.locator('.result .photo.none').count()) === rowIds.length - withPhoto.length
+      && cityTags.length === cityViews && cityTags.every(t => t === 'City view') && cityViews === withPhoto.filter(id => photosJson.photos[id].kind === 'city').length);
+    record(`Bundled photos: ${photoCount} of 790 hotels, all different files with author, licence and source`, new Set(Object.values(photosJson.photos).map(p => p.source)).size === photoCount
+      && Object.values(photosJson.photos).every(p => p.author && p.licence && p.licence_url && p.source && fs.existsSync(path.join(pkg, 'gui/src', p.file))));
     seq('search', 'Home', 'Destination Chicago, check-in Jan 13, 2027, Search', `${await page.locator('.result').count()} results`);
     await shot('results-chicago');
+
+    // Filters: brand, award category and availability (the fields the data has), each the same as the MCP search.
+    await go('#/results?city=new-york-city&check_in=2027-02-10');
+    const nyAll = await search({ city: 'new-york-city', check_in: '2027-02-10' });
+    const brand = (await page.getByLabel('Brand').locator('option').allInnerTexts()).find(t => /^Hyott Place /.test(t));
+    await page.getByLabel('Brand').selectOption({ label: brand }); await settle();
+    const brandIds = await page.locator('.result').evaluateAll(n => n.map(x => x.dataset.propertyId));
+    record('The brand filter lists the same hotels as the MCP search for that brand', brandIds.length > 0 && brandIds.length < nyAll.length && JSON.stringify(brandIds) === JSON.stringify(await search({ city: 'new-york-city', check_in: '2027-02-10', tier: 'Hyott Place' })) && brand.includes(`(${brandIds.length})`));
+    await page.getByLabel('Brand').selectOption(''); await settle();
+    await page.getByLabel('Award category').selectOption('4'); await settle();
+    const catIds = await page.locator('.result').evaluateAll(n => n.map(x => x.dataset.propertyId));
+    record('The award category filter lists the same hotels as the MCP search', catIds.length > 0 && JSON.stringify(catIds) === JSON.stringify(await search({ city: 'new-york-city', check_in: '2027-02-10', category: 4 })));
+    await page.getByLabel('Available only').check(); await settle();
+    const availIds = await page.locator('.result').evaluateAll(n => n.map(x => x.dataset.propertyId));
+    record('Available only combines with the category filter', JSON.stringify(availIds) === JSON.stringify(await search({ city: 'new-york-city', check_in: '2027-02-10', category: 4, available_only: true })) && page.url().includes('category=4') && page.url().includes('available=1'));
+    seq('filters', 'Results, New York City, Feb 10, 2027', `Brand ${brand}, then Award category 4 and Available only`, `${brandIds.length}, then ${catIds.length}, then ${availIds.length} hotels, each list equal to the MCP search`);
+    await shot('results-filters');
+    await page.getByRole('button', { name: 'Clear filters' }).first().click(); await settle();
+    record('Clear filters shows every hotel again', (await page.locator('.result').count()) === nyAll.length);
+
+    // Map view: the USGS basemap of the city with a numbered marker per hotel with a recorded location.
+    await page.locator('[data-view="map"]').click(); await settle();
+    const mapOk = await page.locator('.map img').evaluate(i => i.complete && i.naturalWidth === 720 && i.getAttribute('src') === '/maps/new-york-city.jpg');
+    const nyPlaced = nyAll.filter(id => locations[id]);
+    const pins = await page.locator('.map .pin[data-pin]').evaluateAll(n => n.map(x => ({ id: x.dataset.pin, left: parseFloat(x.style.left), top: parseFloat(x.style.top), box: x.getBoundingClientRect().toJSON() })));
+    const overlap = pins.some((p, i) => pins.some((o, j) => j > i && Math.abs(p.box.x - o.box.x) < p.box.width - 1 && Math.abs(p.box.y - o.box.y) < p.box.height - 1));
+    record('Map view shows the city basemap and one marker per located hotel, inside the map, none covering another', mapOk && pins.length === nyPlaced.length && !overlap && pins.every(p => p.left >= 0 && p.left <= 100 && p.top >= 0 && p.top <= 100)
+      && (await page.locator('.map .pin.center').count()) === 1 && Number(await page.locator('[data-placed]').getAttribute('data-placed')) === nyPlaced.length);
+    await shot('results-map');
+    if (pins.length) {
+      await page.locator(`.map .pin[data-pin="${pins[0].id}"]`).click(); await settle();
+      record('A map marker opens its hotel', page.url().includes('#/property/' + pins[0].id));
+    }
+    seq('map view', 'Results, New York City, Feb 10, 2027', 'Map', `USGS basemap with ${pins.length} numbered hotel markers (the hotels with a recorded location) and the city center${pins.length ? '; clicking a marker opens its hotel' : ''}`);
+
+    // Property photo with its credit, and the location map.
+    await go(`#/property/${USUAL}?city=chicago&check_in=2027-01-13`);
+    const usualPhoto = photosJson.photos[USUAL];
+    const creditText = usualPhoto ? await page.locator('.prop-head figcaption').innerText() : '';
+    record(usualPhoto ? 'The property page shows its photo with author, licence and source' : 'The property page says "No photo" where its photo would be', usualPhoto
+      ? await imagesLoaded('.prop-head') && creditText.includes(usualPhoto.author) && creditText.includes(usualPhoto.licence) && (await page.locator('.prop-head figcaption a').evaluateAll(n => n.map(a => a.href))).includes(usualPhoto.source)
+      : (await page.locator('.prop-head .photo.none').innerText()) === 'No photo');
+    record('The property page shows the location map', await imagesLoaded('.location') && (await page.locator('.location .pin.center').count()) === 1 && (await page.locator('.location .pin.here').count()) === (locations[USUAL] ? 1 : 0));
+    await go('#/credits');
+    record('The credits page lists every bundled photo with its licence and names the map source', (await page.locator('table.credits tbody tr').count()) === photoCount && (await page.locator('.page').innerText()).includes('USGS The National Map'));
 
     await go('#/results?city=little-rock&check_in=2027-01-13');
     record('Little Rock returns zero results with the real reason', (await page.locator('[data-empty]').innerText()).includes('returned no properties for Little Rock'));
@@ -294,7 +360,7 @@ async function main() {
     console.log(`PASS ${checks.length} browser checks; screenshots in ${out}`);
   } finally {
     await browser.close();
-    await Promise.allSettled([infra?.close(), other?.close(), host?.close()]);
+    await Promise.allSettled([infra?.close(), other?.close(), reader?.close(), host?.close()]);
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
 }

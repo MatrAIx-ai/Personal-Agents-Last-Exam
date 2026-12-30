@@ -26,8 +26,41 @@ const STAR_WIDTH = ['w0', 'w10', 'w20', 'w30', 'w40', 'w50', 'w60', 'w70', 'w80'
 export const stars = r => r == null ? null : el('span', { class: 'stars', role: 'img', 'aria-label': `Rated ${r} out of 5`, title: `${r} out of 5` },
   el('span', { class: 'off', 'aria-hidden': 'true' }, '\u2605\u2605\u2605\u2605\u2605'),
   el('span', { class: 'on ' + STAR_WIDTH[Math.max(0, Math.min(10, Math.round(r * 2)))], 'aria-hidden': 'true' }, '\u2605\u2605\u2605\u2605\u2605'));
-// No photographs are included: none in the source materials carries a license for redistribution.
-export const photo = (label, cls = '') => el('div', { class: 'photo none ' + cls, role: 'img', 'aria-label': 'Photo not included' }, el('span', {}, 'Photo not included'), label ? el('small', {}, label) : null);
+// Photos (Wikimedia Commons, openly licensed, one per hotel) and maps (USGS The National Map) are bundled files
+// served next to these pages; photos.json, maps.json and locations.json describe them. Loaded once per page load.
+let media = null;
+export function loadMedia() {
+  const get = f => fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!media) media = Promise.all([get('/photos/photos.json'), get('/maps/maps.json'), get('/maps/locations.json')])
+    .then(([photos, maps, locations]) => ({ photos: (photos || {}).photos || {}, covers: (photos || {}).covers || {}, counts: (photos || {}).counts || {}, maps: maps || { cities: {} }, locations: (locations || {}).hotels || {} }));
+  return media;
+}
+// The credit a photo's licence asks for: author, licence (linked) and the Commons page it came from.
+export const credit = ph => ph ? el('span', { class: 'credit' }, ph.kind === 'city' ? 'City view, not this hotel. ' : '', 'Photo: ', ph.author || 'unknown author', ' \u00b7 ',
+  ph.licence_url ? el('a', { href: ph.licence_url, target: '_blank', rel: 'noopener' }, ph.licence) : ph.licence, ' \u00b7 ', el('a', { href: ph.source, target: '_blank', rel: 'noopener' }, 'Wikimedia Commons')) : null;
+// A hotel's photo. A city view says so on the picture. Without a bundled photo the slot says that instead.
+export function photo(m, id, name, cls = '', { caption = false } = {}) {
+  const ph = m && m.photos[id];
+  if (!ph) return el('div', { class: 'photo none ' + cls, role: 'img', 'aria-label': 'No photo of this hotel' }, el('span', {}, 'No photo'));
+  const alt = ph.kind === 'city' ? `${ph.shows.split(':')[0]}, a view of the city (not ${name})` : name;
+  return el('figure', { class: 'photo ' + cls, 'data-photo': ph.kind },
+    el('img', { src: '/' + ph.file, alt, loading: 'lazy', width: '360', height: '240', title: `Photo: ${ph.author || 'unknown author'}, ${ph.licence}` }),
+    ph.kind === 'city' ? el('span', { class: 'photo-tag' }, 'City view') : null,
+    caption ? el('figcaption', {}, credit(ph)) : null);
+}
+// Web Mercator position (percent of the map image) of a coordinate on a city's map, or null when outside it.
+export function mapPoint(map, lat, lon) {
+  const R = 6378137, x = R * lon * Math.PI / 180, y = R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)), e = map.extent_3857;
+  const left = (x - e.xmin) / (e.xmax - e.xmin) * 100, top = (e.ymax - y) / (e.ymax - e.ymin) * 100;
+  return left < 0 || left > 100 || top < 0 || top > 100 ? null : { left, top };
+}
+// A marker placed on a map by coordinates. Positions are set through the style object (allowed by the Host's
+// content security policy, which refuses style attributes).
+export function pin(pt, attrs, ...children) {
+  const n = el(attrs.href ? 'a' : 'span', attrs, ...children);
+  n.style.left = pt.left.toFixed(2) + '%'; n.style.top = pt.top.toFixed(2) + '%';
+  return n;
+}
 
 export const state = { csrf: '', version: null, now: null, pending: new Map(), busy: false, flash: null };
 export const status = el('p', { id: 'status', role: 'status', 'aria-live': 'polite' }, 'Connecting...');

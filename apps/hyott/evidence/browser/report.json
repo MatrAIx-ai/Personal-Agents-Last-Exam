@@ -2,11 +2,21 @@
   "app": "hyott",
   "passed": true,
   "checks": [
-    "Home shows the search panel and 80 destinations",
+    "Home shows the search panel and 80 destination cards, each with its own picture (0 photos, the rest the city's map)",
     "Signed-in member line shows the generated account",
     "Search opens Chicago results for Jan 13, 2027",
     "The usual hotel shows its recorded rate and points",
-    "No hotel photograph is shown; image slots say so",
+    "Each result shows its own bundled photo or says \"No photo\"; photos of the city say \"City view\"",
+    "Bundled photos: 0 of 790 hotels, all different files with author, licence and source",
+    "The brand filter lists the same hotels as the MCP search for that brand",
+    "The award category filter lists the same hotels as the MCP search",
+    "Available only combines with the category filter",
+    "Clear filters shows every hotel again",
+    "Map view shows the city basemap and one marker per located hotel, inside the map, none covering another",
+    "A map marker opens its hotel",
+    "The property page says \"No photo\" where its photo would be",
+    "The property page shows the location map",
+    "The credits page lists every bundled photo with its licence and names the map source",
     "Little Rock returns zero results with the real reason",
     "An unsampled date lists the sampled dates instead of inventing rates",
     "Points-unavailable property refuses points with the retest reason",
@@ -60,6 +70,18 @@
       "start": "Home",
       "action": "Destination Chicago, check-in Jan 13, 2027, Search",
       "result": "9 results"
+    },
+    {
+      "workflow": "filters",
+      "start": "Results, New York City, Feb 10, 2027",
+      "action": "Brand Hyott Place (12), then Award category 4 and Available only",
+      "result": "12, then 8, then 7 hotels, each list equal to the MCP search"
+    },
+    {
+      "workflow": "map view",
+      "start": "Results, New York City, Feb 10, 2027",
+      "action": "Map",
+      "result": "USGS basemap with 2 numbered hotel markers (the hotels with a recorded location) and the city center; clicking a marker opens its hotel"
     },
     {
       "workflow": "zero-supply city",

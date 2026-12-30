@@ -1,7 +1,8 @@
-// Hyott pages, ported from the earlier Hyott mirror's layout (search panel, destination list, results list,
-// property rates table, review and book, confirmation, My Account) onto the shared Web Host. Each page reads
+// Hyott pages, laid out like the original site (search panel over destination cards, results as photo cards with
+// brand, award category and availability filters and a map view, property page with photo, location map and rates
+// table, review and book, confirmation, My Account) on the shared Web Host. Each page reads
 // through Hyott MCP tools only. Routes live in the URL hash so reload, back/forward and direct visits work.
-import { T, el, money, cents, pts, day, when, addDays, stars, photo, state, call, route, qs, field, inline } from './ui.js';
+import { T, el, money, cents, pts, day, when, addDays, stars, photo, credit, loadMedia, mapPoint, pin, state, call, route, qs, field, inline } from './ui.js';
 
 const PAY_WORDS = { cash: 'Cash', points: 'Points', points_cash: 'Points + Cash' };
 const STATUS_WORDS = { available: 'Available', unavailable: 'Hotel Not Available', 'temp-unavailable': 'Temporarily not available', opening: 'Coming soon', closed: 'Closed' };
@@ -31,9 +32,17 @@ function stayForm(cities, q, today) {
 }
 
 export async function home({ query }) {
-  const cat = await call(T('catalog.get'), { section: 'cities' });
-  const acct = (await call(T('account.get'))).account;
-  const today = acct.as_of.slice(0, 10);
+  const [cat, a, m] = await Promise.all([call(T('catalog.get'), { section: 'cities' }), call(T('account.get')), loadMedia()]);
+  const acct = a.account, today = acct.as_of.slice(0, 10);
+  const card = c => {
+    const cover = m.covers[c.city_id], ph = cover && m.photos[cover.property_id];
+    return el('li', {}, el('a', { class: 'dest-card', href: '#/results?' + qs({ city: c.city_id, check_in: c.stay_dates.find(d => d >= today) || c.stay_dates[c.stay_dates.length - 1] || '' }), 'data-city': c.city_id },
+      ph ? el('img', { src: '/' + ph.file, alt: cover.shows, loading: 'lazy', width: '360', height: '240', title: `Photo: ${ph.author || 'unknown author'}, ${ph.licence}`, 'data-card': 'photo' })
+        : m.maps.cities[c.city_id] ? el('img', { src: '/' + m.maps.cities[c.city_id].file, alt: `Map of the ${c.name} area`, loading: 'lazy', width: '360', height: '225', title: 'Map: USGS The National Map', 'data-card': 'map' })
+          : el('div', { class: 'photo none' }, el('span', {}, 'No photo')),
+      el('span', { class: 'dest-name display' }, `${c.name}, ${c.state}`),
+      el('span', { class: 'dim small' }, c.zero_supply ? 'No properties (real search result)' : `${c.properties} ${c.properties === 1 ? 'property' : 'properties'} \u00b7 ${c.stay_dates.length} sampled dates`)));
+  };
   return el('div', {},
     el('section', { class: 'hero' }, el('div', { class: 'wrap' },
       title('Find your stay'),
@@ -41,43 +50,99 @@ export async function home({ query }) {
       stayForm(cat.cities, query, today),
       el('p', { class: 'member-line' }, `Signed in as ${acct.member.display_name} \u00b7 ${acct.member.tier_name} \u00b7 `, el('strong', {}, pts(acct.member.points_balance)), ` \u00b7 Member #${acct.member.member_number}`, el('span', { class: 'dim' }, ' (generated account)')))),
     el('section', { class: 'wrap' },
-      el('h2', { class: 'display' }, 'Destinations'),
-      el('p', { class: 'dim' }, `${cat.cities.length} cities in the data. Each city has its own sampled stay dates; other dates return no rates.`),
-      el('ul', { class: 'dest-list' }, cat.cities.map(c => el('li', {}, el('a', { href: '#/results?' + qs({ city: c.city_id, check_in: c.stay_dates.find(d => d >= today) || c.stay_dates[c.stay_dates.length - 1] || '' }), 'data-city': c.city_id },
-        el('span', { class: 'display' }, `${c.name}, ${c.state}`),
-        el('span', { class: 'dim' }, c.zero_supply ? 'No properties (real search result)' : `${c.properties} ${c.properties === 1 ? 'property' : 'properties'} \u00b7 ${c.stay_dates.length} sampled dates`)))))));
+      el('h2', { class: 'display' }, 'Explore destinations'),
+      el('p', { class: 'dim' }, `${cat.cities.length} cities in the data. Each city has its own sampled stay dates; other dates return no rates. `, el('a', { href: '#/credits' }, 'Photo and map credits')),
+      el('ul', { class: 'dest-grid' }, cat.cities.map(card))));
 }
 
-function resultRow(r, q) {
-  const href = '#/property/' + encodeURIComponent(r.property_id) + '?' + qs({ city: q.get('city'), check_in: q.get('check_in'), nights: q.get('nights') });
-  const price = r.status !== 'available' ? el('div', { class: 'price muted' }, STATUS_WORDS[r.status] || r.status, r.status_note && r.status !== 'unavailable' ? el('small', {}, r.status_note) : null)
-    : el('div', { class: 'price' },
-      r.lowest_rate != null ? [el('small', {}, 'from'), el('strong', {}, money(r.lowest_rate)), el('small', {}, 'per night')]
-        : r.list_rate != null ? [el('small', {}, 'Rates from (search list)'), el('strong', {}, money(r.list_rate)), el('small', { class: 'warn' }, 'Room rates not recorded')] : el('small', {}, 'No rate recorded'),
-      r.points != null ? el('div', { class: 'pts' }, pts(r.points)) : r.points_state === 'unavailable' ? el('div', { class: 'pts muted' }, 'Points unavailable') : null,
-      r.points_cash ? el('div', { class: 'dim small' }, `${pts(r.points_cash.points)} + ${money(r.points_cash.cash)}`) : null);
+const priceBlock = r => r.status !== 'available' ? el('div', { class: 'price muted' }, STATUS_WORDS[r.status] || r.status, r.status_note && r.status !== 'unavailable' ? el('small', {}, r.status_note) : null)
+  : el('div', { class: 'price' },
+    r.lowest_rate != null ? [el('small', {}, 'from'), el('strong', {}, money(r.lowest_rate)), el('small', {}, 'per night')]
+      : r.list_rate != null ? [el('small', {}, 'Rates from (search list)'), el('strong', {}, money(r.list_rate)), el('small', { class: 'warn' }, 'Room rates not recorded')] : el('small', {}, 'No rate recorded'),
+    r.points != null ? el('div', { class: 'pts' }, pts(r.points)) : r.points_state === 'unavailable' ? el('div', { class: 'pts muted' }, 'Points unavailable') : null,
+    r.points_cash ? el('div', { class: 'dim small' }, `${pts(r.points_cash.points)} + ${money(r.points_cash.cash)}`) : null);
+const propHref = (r, q) => '#/property/' + encodeURIComponent(r.property_id) + '?' + qs({ city: q.get('city'), check_in: q.get('check_in'), nights: q.get('nights') });
+
+function resultRow(r, q, m, n) {
+  const href = propHref(r, q);
   return el('li', { class: 'result', 'data-property-id': r.property_id },
-    photo(r.tier, 'thumb'),
+    el('a', { class: 'thumb-link', href, tabindex: '-1', 'aria-hidden': 'true' }, photo(m, r.property_id, r.name, 'thumb')),
     el('div', { class: 'info' },
-      el('h3', { class: 'display' }, el('a', { href }, r.name)),
-      el('div', { class: 'dim small' }, [r.tier, r.category ? `Category ${r.category}` : 'No award category', r.distance_mi != null ? `${r.distance_mi} mi` : null].filter(Boolean).join(' \u00b7 ')),
+      el('p', { class: 'eyebrow' }, r.tier),
+      el('h3', { class: 'display' }, n ? el('span', { class: 'pin-no', 'aria-label': `map marker ${n}` }, String(n)) : null, el('a', { href }, r.name)),
+      el('div', { class: 'dim small' }, [r.category ? `Category ${r.category}` : 'No award category', r.distance_mi != null ? `${r.distance_mi} mi from center` : null].filter(Boolean).join(' \u00b7 ')),
       r.rating != null ? el('div', { class: 'small' }, stars(r.rating), r.reviews ? ` ${r.reviews} reviews` : '') : null,
       r.fee_per_night ? el('div', { class: 'small warn' }, `${r.fee_label || 'Fee'}: ${money(r.fee_per_night)} per night`) : null,
       r.events_applied.length ? el('div', { class: 'small note-inline' }, 'Updated since the crawl (environment event)') : null),
-    price);
+    priceBlock(r));
+}
+
+// The city's map with a marker for each listed hotel that has a recorded location, and the city center.
+function cityMap(m, cityId, rows, q, numbers) {
+  const map = m.maps.cities[cityId];
+  if (!map) return el('p', { class: 'note' }, 'No map image is bundled for this city.');
+  const pins = [];
+  const c = mapPoint(map, map.center.lat, map.center.lon);
+  if (c) pins.push(pin(c, { class: 'pin center', title: 'City center', 'aria-label': 'City center' }));
+  // A marker that would cover another is moved aside (in a ring around its place) with a line to a dot at the
+  // exact place, so every marker can be clicked. Distances are reckoned on a 600 px wide map.
+  const W = 600, H = W * m.maps.size.height / m.maps.size.width, placed = c ? [{ x: c.left * W / 100, y: c.top * H / 100 }] : [];
+  for (const r of rows) {
+    const at = m.locations[r.property_id], pt = at && mapPoint(map, at.lat, at.lon);
+    if (!pt) continue;
+    const x0 = pt.left * W / 100, y0 = pt.top * H / 100;
+    let x = x0, y = y0;
+    for (let k = 0; placed.some(o => Math.hypot(o.x - x, o.y - y) < 26) && k < 48; k++) {
+      const ring = 1 + Math.floor(k / 8), a = (k % 8) * Math.PI / 4 - Math.PI / 2;
+      x = Math.min(W - 12, Math.max(12, x0 + 30 * ring * Math.cos(a))); y = Math.min(H - 12, Math.max(12, y0 + 30 * ring * Math.sin(a)));
+    }
+    placed.push({ x, y });
+    if (x !== x0 || y !== y0) {
+      const line = pin(pt, { class: 'pin-line', 'aria-hidden': 'true' });
+      line.style.width = (Math.hypot(x - x0, y - y0) / W * 100).toFixed(2) + '%';
+      line.style.transform = `rotate(${Math.atan2(y - y0, x - x0)}rad)`;
+      pins.push(line, pin(pt, { class: 'pin-dot', 'aria-hidden': 'true' }));
+    }
+    pins.push(pin({ left: x / W * 100, top: y / H * 100 }, { class: 'pin', href: propHref(r, q), title: r.name, 'aria-label': `${numbers.get(r.property_id)}: ${r.name}`, 'data-pin': r.property_id, 'data-moved': x !== x0 || y !== y0 ? 'true' : false }, String(numbers.get(r.property_id))));
+  }
+  return el('figure', { class: 'map', 'data-map': cityId },
+    el('div', { class: 'map-frame' }, el('img', { src: '/' + map.file, alt: `Map of the ${map.name} area`, width: String(m.maps.size.width), height: String(m.maps.size.height) }), pins),
+    el('figcaption', { class: 'small dim' }, `Map: ${m.maps.source.name} (`, el('a', { href: m.maps.source.licence_url, target: '_blank', rel: 'noopener' }, 'public domain'), `), ${map.half_height_mi * 2 >= 10 ? Math.round(map.half_height_mi * 2) : (map.half_height_mi * 2).toFixed(1)} miles top to bottom, covering every hotel of the city. Hotel locations come from Wikimedia Commons categories; hotels without one are listed by distance. A marker that would cover another is drawn beside its place, with a line to a dot at the place.`));
 }
 
 export async function results({ query: q }) {
-  const acct = (await call(T('account.get'))).account;
-  const cat = await call(T('catalog.get'), { section: 'cities' });
+  const [a, cat, m] = await Promise.all([call(T('account.get')), call(T('catalog.get'), { section: 'cities' }), loadMedia()]);
+  const acct = a.account;
   const cityId = q.get('city') || 'chicago';
   const args = { city: cityId, check_in: q.get('check_in') || nextDate(cat.cities, cityId, acct.as_of.slice(0, 10)), nights: Number(q.get('nights') || 1) };
   if (q.get('points') === '1') args.payment = 'points';
   if (q.get('sort')) args.sort = q.get('sort');
-  const s = await call(T('hotels.search'), { ...args, limit: 100 });
-  const sort = el('select', { 'aria-label': 'Sort by', onchange: e => { q.set('sort', e.target.value); location.hash = '#/results?' + q.toString(); } },
+  const filters = {};
+  if (q.get('tier')) filters.tier = q.get('tier');
+  if (q.get('category')) filters.category = Number(q.get('category'));
+  if (q.get('available') === '1') filters.available_only = true;
+  const all = await call(T('hotels.search'), { ...args, limit: 100 });
+  const s = Object.keys(filters).length ? await call(T('hotels.search'), { ...args, ...filters, limit: 100 }) : all;
+  const go = (k, v) => { if (v) q.set(k, v); else q.delete(k); location.hash = '#/results?' + q.toString(); };
+  const count = (f) => all.results.filter(f).length;
+  const tiers = [...new Set(all.results.map(r => r.tier))].sort();
+  const cats = [...new Set(all.results.map(r => r.category).filter(Boolean))].sort((x, y) => x - y);
+  const tierSel = el('select', { 'aria-label': 'Brand', onchange: e => go('tier', e.target.value) }, el('option', { value: '' }, `All brands (${all.total})`), tiers.map(t => el('option', { value: t }, `${t} (${count(r => r.tier === t)})`)));
+  tierSel.value = q.get('tier') || '';
+  const catSel = el('select', { 'aria-label': 'Award category', onchange: e => go('category', e.target.value) }, el('option', { value: '' }, 'Any category'), cats.map(c => el('option', { value: String(c) }, `Category ${c} (${count(r => r.category === c)})`)));
+  catSel.value = q.get('category') || '';
+  const avail = el('input', { type: 'checkbox', 'aria-label': 'Available only', onchange: e => go('available', e.target.checked ? '1' : '') });
+  avail.checked = q.get('available') === '1';
+  const sort = el('select', { 'aria-label': 'Sort by', onchange: e => go('sort', e.target.value) },
     [['distance', 'Distance'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low'], ['points_asc', 'Points: low to high'], ['category', 'Award category']].map(([v, l]) => el('option', { value: v }, l)));
   sort.value = q.get('sort') || 'distance';
+  const view = q.get('view') === 'map' ? 'map' : 'list';
+  const viewLink = (v, label) => { const qq = new URLSearchParams(q); if (v === 'map') qq.set('view', 'map'); else qq.delete('view'); return el('a', { class: 'seg' + (view === v ? ' on' : ''), href: '#/results?' + qq.toString(), 'aria-current': view === v ? 'true' : false, 'data-view': v }, label); };
+  const filtered = Object.keys(filters).length > 0;
+  const clear = () => { for (const k of ['tier', 'category', 'available']) q.delete(k); location.hash = '#/results?' + q.toString(); };
+  const numbers = new Map(s.results.map((r, i) => [r.property_id, i + 1]));
+  const placed = s.results.filter(r => m.locations[r.property_id] && m.maps.cities[cityId] && mapPoint(m.maps.cities[cityId], m.locations[r.property_id].lat, m.locations[r.property_id].lon));
+  const list = rows => el('ul', { class: 'results' }, rows.map(r => resultRow(r, q, m, view === 'map' ? numbers.get(r.property_id) : 0)));
   return el('div', { class: 'wrap page' },
     back('#/', 'All destinations'),
     title(`${s.city.name}, ${s.city.state}`),
@@ -85,16 +150,52 @@ export async function results({ query: q }) {
     el('div', { class: 'panel accent' }, stayForm(cat.cities, q, acct.as_of.slice(0, 10))),
     s.multi_night_note ? el('p', { class: 'note' }, s.multi_night_note) : null,
     s.fallback_note ? el('p', { class: 'note' }, s.fallback_note) : null,
-    s.total === 0 ? el('div', { class: 'empty', 'data-empty': 'true' }, el('p', {}, s.empty_reason),
+    all.total === 0 ? el('div', { class: 'empty', 'data-empty': 'true' }, el('p', {}, s.empty_reason),
       s.sampled_dates && s.sampled_dates.length ? el('p', { class: 'dim' }, 'Sampled dates: ', s.sampled_dates.map((d, i) => [i ? ' \u00b7 ' : '', el('a', { href: '#/results?' + qs({ city: s.city.city_id, check_in: d }) }, day(d))])) : null)
-      : [el('div', { class: 'toolbar' }, el('span', {}, `${s.total} propert${s.total === 1 ? 'y' : 'ies'}`), field('Sort by', sort)),
-        el('ul', { class: 'results' }, s.results.map(r => resultRow(r, q))),
+      : [el('div', { class: 'filters', role: 'group', 'aria-label': 'Filter hotels' }, field('Brand', tierSel), field('Award category', catSel), el('label', { class: 'check' }, avail, ' Available only'), field('Sort by', sort),
+          el('div', { class: 'segmented', role: 'group', 'aria-label': 'View' }, viewLink('list', 'List'), viewLink('map', 'Map'))),
+        el('div', { class: 'toolbar' }, el('span', { 'data-count': s.total }, `${s.total} of ${all.total} propert${all.total === 1 ? 'y' : 'ies'}`), filtered ? el('button', { class: 'btn', type: 'button', onclick: clear }, 'Clear filters') : null),
+        s.total === 0 ? el('p', { class: 'empty', 'data-empty': 'filters' }, 'No hotel matches these filters. ', el('button', { class: 'btn', type: 'button', onclick: clear }, 'Clear filters'))
+          : view === 'map' ? el('div', { class: 'map-view' }, el('div', { class: 'map-col' }, cityMap(m, cityId, s.results, q, numbers),
+              el('p', { class: 'small dim', 'data-placed': placed.length }, `${placed.length} of ${s.total} listed hotels have a recorded location and a numbered marker.`)), list(s.results))
+            : list(s.results),
         el('p', { class: 'dim small' }, s.list_note)]);
+}
+
+export async function credits() {
+  const m = await loadMedia();
+  const cat = await call(T('catalog.get'), { section: 'cities' });
+  const names = Object.fromEntries(cat.cities.map(c => [c.city_id, `${c.name}, ${c.state}`]));
+  const rows = Object.entries(m.photos);
+  return el('div', { class: 'wrap page' },
+    title('Photo and map credits'),
+    el('p', { 'data-photo-count': rows.length }, `${rows.length} of ${m.counts.hotels || 790} hotels have a bundled photo from Wikimedia Commons, a different file for each, each under its own open licence (CC0, public domain, CC BY or CC BY-SA). Photos marked "City view" show the hotel's city, not the hotel. Each was center-cropped to 360 x 240; the cropped copies keep the original licence. Hotels without one show "No photo".`),
+    el('p', {}, `Maps: ${m.maps.source.name}, `, el('a', { href: m.maps.source.licence_url, target: '_blank', rel: 'noopener' }, 'public domain'), `, ${Object.keys(m.maps.cities).length} city maps. City centers and hotel locations: Wikidata coordinates shown on Wikimedia Commons categories.`),
+    el('table', { class: 'credits' }, el('thead', {}, el('tr', {}, el('th', {}, 'Hotel'), el('th', {}, 'City'), el('th', {}, 'Shows'), el('th', {}, 'Author'), el('th', {}, 'Licence'), el('th', {}, 'Source'))),
+      el('tbody', {}, rows.map(([id, ph]) => el('tr', { 'data-credit': id }, el('td', {}, el('a', { href: '#/property/' + encodeURIComponent(id) + '?' + qs({ city: ph.city_id }) }, ph.hotel)), el('td', {}, names[ph.city_id] || ''), el('td', {}, ph.kind === 'city' ? 'City view' : 'The hotel'),
+        el('td', {}, ph.author || 'unknown'), el('td', {}, ph.licence_url ? el('a', { href: ph.licence_url, target: '_blank', rel: 'noopener' }, ph.licence) : ph.licence), el('td', {}, el('a', { href: ph.source, target: '_blank', rel: 'noopener' }, 'Wikimedia Commons')))))),
+  );
+}
+
+// The property's place on its city's map, or its recorded distance when no location is recorded.
+function locationSection(m, p, cityId) {
+  const map = m.maps.cities[cityId], at = m.locations[p.property_id], pt = map && at && mapPoint(map, at.lat, at.lon);
+  const dist = p.distance_mi && p.distance_mi[cityId] != null ? `${p.distance_mi[cityId]} mi from the center of ${map ? map.name : cityId}` : null;
+  if (!map) return null;
+  const c = mapPoint(map, map.center.lat, map.center.lon);
+  return el('section', { class: 'location' }, el('h2', { class: 'display' }, 'Location'),
+    el('p', { class: 'dim' }, [p.address, dist].filter(Boolean).join(' \u00b7 ') || 'No address recorded.'),
+    el('figure', { class: 'map small-map', 'data-map': cityId },
+      el('div', { class: 'map-frame' }, el('img', { src: '/' + map.file, alt: `Map of the ${map.name} area`, loading: 'lazy', width: String(m.maps.size.width), height: String(m.maps.size.height) }),
+        c ? pin(c, { class: 'pin center', title: 'City center', 'aria-label': 'City center' }) : null,
+        pt ? pin(pt, { class: 'pin here', title: p.name, 'aria-label': p.name, 'data-pin': p.property_id }, '\u2605') : null),
+      el('figcaption', { class: 'small dim' }, pt ? 'The star marks the hotel (location from its Wikimedia Commons category); the dot marks the city center. ' : 'No location is recorded for this hotel, so only the city center is marked. ',
+        `Map: ${m.maps.source.name} (`, el('a', { href: m.maps.source.licence_url, target: '_blank', rel: 'noopener' }, 'public domain'), ').')));
 }
 
 export async function property({ parts, query: q }) {
   const id = parts[1];
-  const detail = await call(T('catalog.get'), { section: 'property', property_id: id });
+  const [detail, m] = await Promise.all([call(T('catalog.get'), { section: 'property', property_id: id }), loadMedia()]);
   const p = detail.property;
   const checkIn = q.get('check_in') || (detail.dates.find(d => d.stay_date >= state.now.slice(0, 10)) || detail.dates[0]).stay_date;
   const nights = Number(q.get('nights') || 1);
@@ -105,7 +206,7 @@ export async function property({ parts, query: q }) {
   const award = quote ? quote.options.filter(o => o.payment !== 'cash') : [];
   return el('div', { class: 'wrap page' },
     back('#/results?' + qs({ city: q.get('city') || p.cities[0], check_in: checkIn, nights }), 'Back to results'),
-    el('div', { class: 'prop-head' }, photo(p.tier, 'hero-photo'),
+    el('div', { class: 'prop-head' }, photo(m, id, p.name, 'hero-photo', { caption: true }),
       el('div', {}, el('p', { class: 'eyebrow' }, p.tier), title(p.name),
         el('p', { class: 'dim' }, [p.category ? `Category ${p.category}` : 'No award category', p.address].filter(Boolean).join(' \u00b7 ')),
         p.rating != null ? el('p', {}, stars(p.rating), p.reviews ? ` ${p.reviews} reviews` : '') : null)),
@@ -114,6 +215,7 @@ export async function property({ parts, query: q }) {
         p.check_in_time ? el('li', {}, `Check-in ${p.check_in_time}, check-out ${p.check_out_time || ''}`) : null,
         p.parking ? el('li', {}, `Parking: ${p.parking}`) : null,
         el('li', {}, 'Taxes are not included in the prices shown.'))),
+    locationSection(m, p, q.get('city') || p.cities[0]),
     el('section', {}, el('h2', { class: 'display' }, 'Dates with recorded rates'),
       el('div', { class: 'date-chips' }, detail.dates.map(d => el('a', { class: 'chip' + (d.stay_date === checkIn ? ' on' : ''), href: '#/property/' + encodeURIComponent(id) + '?' + qs({ city: q.get('city'), check_in: d.stay_date }), 'aria-current': d.stay_date === checkIn ? 'true' : false },
         day(d.stay_date), el('small', {}, d.status === 'available' ? (d.lowest_rate != null ? money(d.lowest_rate) : d.list_rate != null ? 'list ' + money(d.list_rate) : 'no rate') : STATUS_WORDS[d.status] || d.status))))),

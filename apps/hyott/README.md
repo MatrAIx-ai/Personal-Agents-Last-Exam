@@ -80,6 +80,17 @@ node scripts/import-crawl.cjs --crawl <path to the crawl directory> --check  # b
 node scripts/build-contracts.cjs [--check]   # tools.json, schemas, fixtures, seeds, contribution files, FUNCTIONS.md
 ```
 
+Pictures (network; see "Web pages"):
+
+```sh
+HYOTT_REFERENCE_NAMES=<names.json> node scripts/import-crawl.cjs --crawl <crawl dir> --check   # reference-site names for the photo search
+node scripts/collect-photos.cjs --names <names.json> --cache <work dir>   # Commons pages only; writes scripts/photo-selection.json
+node scripts/build-maps.cjs --cache <work dir>                            # USGS basemap images and maps.json
+node scripts/build-photos.cjs --images <image dir> [--download yes] [--sheet <file>]
+```
+
+Requests are sequential (at most one every 1.5 s), cached on disk and sent with a descriptive User-Agent.
+
 The importer is a Node port of the earlier importer (legacy parsers for the first 280 files) plus a generic line
 parser for the other 1,241 files, followed by a strict pass (`scripts/importer/strict.cjs`) that decides what is
 bookable, what is a note, which room names and fees are kept. Every imported figure is checked to occur in its
@@ -136,11 +147,36 @@ manage (find, change with preview, cancel with preview), My Account and Hyott Re
 Hyott MCP read and every change is a Hyott MCP write; the pages hold no copy of the data. Routes and files:
 `gui/README.md`.
 
-No hotel photographs are included. None of the images in the materials is a photograph licensed for
-redistribution (the earlier mirror's crawled hotel photos are not), so every image slot reads "Photo not
-included". The logo (`gui/src/logo.svg`) is the App's own. To add photos: openly licensed photographs (for
-example Wikimedia Commons, CC BY or CC BY-SA, or public domain) per property or per tier and room type, each
-listed in `contribution/assets.catalog.json` with source URL, author, license and retrieval date.
+Layout as on the original: the home page puts the search panel over destination cards; results are photo cards
+with Brand, Award category and Available only filters (the fields the data has; there is no amenity field) and a
+List / Map switch; the property page has the photo with its credit, a location map and the rates table. The
+filters are the MCP search's own `tier`, `category` and `available_only` arguments, so the page lists exactly what an
+Agent gets.
+
+Maps (`gui/src/maps/`, 80 JPEG files, about 4.4 MB): the USGS The National Map topographic basemap (public domain),
+one image per city, centered on the city's coordinate and covering every hotel of the city (half-height: the
+largest recorded hotel distance plus 15%, at least 2 miles). `maps.json` stores the Web Mercator extent the map
+server returned, so markers are placed by coordinates. Hotel coordinates (`maps/locations.json`) exist for 23
+hotels, from the Wikidata coordinate on the hotel's Wikimedia Commons category, kept only when it matches the
+hotel's recorded distance from the city center; the other hotels are listed beside the map by distance.
+
+Photos (`gui/src/photos/`): only Wikimedia Commons files under CC0, public domain, CC BY or CC BY-SA, a different
+file for each hotel, each listed in `photos.json` with author, licence, licence URL, source page, original file,
+retrieval date and the change made (center crop to 360 x 240). A photo of the hotel's city, used where Commons has
+none of the hotel, says "City view" on the picture and in its credit. **None is bundled yet**: the selection is
+made (`scripts/photo-selection.json`, 683 hotels after exclusions: 38 photos of the hotel itself, 645 city views; 107 hotels have no candidate yet), but Wikimedia
+refused the image downloads from this build environment under its robot policy (HTTP 429), so every hotel slot
+reads "No photo" and the home cards show the city's map. On a machine whose requests Wikimedia accepts:
+
+```sh
+node scripts/build-photos.cjs --images <image dir> --download yes --sheet <contact-sheet.jpg>
+# look at the contact sheet; list people, interiors and unrelated subjects in scripts/photo-exclusions.json
+node scripts/build-photos.cjs --images <image dir>
+```
+
+The photos are GUI surface files served by the Web Host, not MCP resources (`capabilities.resources` is false and
+`contribution/assets.catalog.json` stays empty). The credits page (`#/credits`) lists every bundled photo and the
+map source. The logo (`gui/src/logo.svg`) is the App's own.
 
 ## Coverage
 

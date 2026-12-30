@@ -383,6 +383,8 @@ for (const r of merged) {
 const usedNames = new Map();
 const properties = [];
 const propId = new Map();
+// Reference-site names before brand mapping, written only on request (photo search for the Commons pool).
+const referenceNames = {};
 for (const [k, g] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
   const name = display(k);
   const brand = constField(g, 'brand') || L.deriveBrand(name);
@@ -392,6 +394,7 @@ for (const [k, g] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0
   if (usedNames.has(id)) { let i = 2; while (usedNames.has(`${id}-${i}`)) i++; id = `${id}-${i}`; }
   usedNames.set(id, k);
   propId.set(k, id);
+  referenceNames[id] = name;
   const cities = [...new Set(g.map(r => r.cityId))].sort();
   const distance = Object.fromEntries(cities.map(c => [c, constField(g.filter(r => r.cityId === c), 'distanceMi')]));
   properties.push({
@@ -463,6 +466,7 @@ const out = {
   const sorted = Object.fromEntries(Object.keys(lines).sort().map(f => [f, Object.fromEntries(Object.keys(lines[f]).map(Number).sort((a, b) => a - b).map(n => [n, lines[f][n]]))]));
   out['source-lines.json.gz'] = { schema: 'hyott.source-lines.v1', ...meta, note: 'Crawl lines cited by dataset/rates.json records (file and 1-based line number), verbatim. The raw crawl files stay with the data owner.', files: sorted };
 }
+if (process.env.HYOTT_REFERENCE_NAMES) fs.writeFileSync(process.env.HYOTT_REFERENCE_NAMES, JSON.stringify(referenceNames, null, 1));
 const zlib = require('node:zlib');
 const stale = [];
 for (const [name, value] of Object.entries(out)) {

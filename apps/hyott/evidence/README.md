@@ -1,17 +1,17 @@
 # Evidence index
 
-Verified on 2026-12-30 in the PR checkout (head 05b0752 plus the review-fix working tree, Stages B and C), Node v22.23.5,
+Verified on 2026-12-30 in the PR checkout (head 620e7f1 plus the review-fix working tree, Stage D), Node v22.23.5,
 commands from the repository root:
 
 | Command | Result |
 | --- | --- |
 | `node --test apps/hyott/tests/*.test.cjs` | 53 tests, 53 pass, 0 fail (18 business, 13 booking, 4 event cases, 10 import audit, 7 history; the browser test file counts as 1) |
 | `npm run app:verify -- --app apps/hyott` | `passed: true`, 47 checks passed, 0 failed (business and event-example stages passed) |
-| `node apps/hyott/tests/browser.test.cjs` | `PASS 51 browser checks` (Playwright 1.56.1 with Google Chrome for Testing 158.0.8127.88, headless, 1440 x 900 and 390 x 844). Screenshots and `report.json`: `browser/` |
+| `node apps/hyott/tests/browser.test.cjs` | `PASS 61 browser checks` (Playwright 1.56.1 with Google Chrome for Testing 158.0.8127.88, headless, 1440 x 900 and 390 x 844). Screenshots and `report.json`: `browser/` |
 | `node apps/hyott/scripts/build-contracts.cjs --check` | Contracts are up to date. |
 | `node apps/hyott/scripts/coverage.cjs --check` | 8562 real records; OK: coverage.json matches the dataset and seeds |
 | `node apps/hyott/scripts/import-crawl.cjs --crawl <crawl dir> --check` | Dataset matches a fresh import. (needs the crawl files, which are not in the package; the cited lines are shipped in `dataset/source-lines.json.gz`) |
-| Layout comparison (`layout/`) | Incomplete: App pages measured, reference pages not captured (hyatt.com not reachable from this environment). See `layout/README.md` |
+| Layout comparison (`layout/`) | No reference, no score: 8 App pages measured (home, results, results map view, property, checkout, manage, account, program); reference pages not captured (hyatt.com not reachable from this environment), so no pair is scored. See `layout/README.md` |
 
 ## Web Host pages and browser acceptance
 
@@ -27,23 +27,25 @@ generated member Marcus Bell; the last sequence moves the clock to Mon, Feb 1, 2
 | # | Workflow | Start | Action | Result |
 | --- | --- | --- | --- | --- |
 | 1 | search | Home | Destination Chicago, check-in Jan 13, 2027, Search | 9 results |
-| 2 | zero-supply city | Results | Search Little Rock, Jan 13 | The reference site returned no properties for Little Rock, AR on every sampled date (real search outcome, recorded by the crawl). There is no Hyott property in this city. |
-| 3 | points unavailable | Property page, Albuquerque Uptown, Jan 16 | Open rates | Points: The rates page showed points as unavailable for this date (re-tested by the crawl), although the search list showed 6,000 points. |
-| 4 | book with cash | Property page, Jan 13 | Member Rate Select, card last 4, Book now | reservation HY80074284, $113, Member Rate |
-| 5 | book with Points + Cash | Property page | Points + Cash, Book with points | reservation HY32966204, 2,250 pts + $70 |
-| 6 | book with points | Property page | Free Night Award, Book with points | reservation HY17858857, 4,500 pts |
-| 7 | lookup with wrong last name | Manage reservations | Confirmation HY80074284, last name Smith | No reservation matches that confirmation number and last name. |
-| 8 | modify | Change reservation | Rate plan Standard Rate, Preview, Confirm change | $139, difference +$26, same confirmation number |
-| 9 | stale version | Cancel page loaded before another change | Cancel this reservation | This page changed since it was loaded. Refresh the page before trying again. |
-| 10 | cancel | Cancel reservation (points stay) | Cancel this reservation | cancelled, 4,500 points returned |
-| 11 | closed property | Reservation flagged by hyott.property.closed | Move to Hyott Centric The Loop Chicago, Preview, Confirm | moved at $113 (booked total) |
-| 12 | booking form errors | Review & book | Last name of spaces, empty email, card "12a4", Book now | Enter a last name. / Enter an email address, for example name@example.com. / Enter the last 4 digits of the card (numbers only). |
-| 13 | lost connection and retry | Review & book | Book now with the connection cut, then Book now again | one reservation HY67056434; message "Your stay is booked." kept |
-| 14 | modify preview binding | Change reservation | Preview Standard Rate, change date to Mar 31 (preview removed), Member Rate, Preview, Confirm | saved 2027-03-31, Member Rate, $246, as previewed |
-| 15 | change room | Change reservation, Hyott Regency Boston, Feb 10 | Room 2 Queen, Member Rate, Preview, Confirm | room 2 Queen, $201 |
-| 16 | clock passes the stay | Clock 2027-02-01 (Infra advance_time) | Open My Account, then Search from home | stay HY80074284 completed, points posted; search date 2027-02-10 |
+| 2 | filters | Results, New York City, Feb 10, 2027 | Brand Hyott Place (12), then Award category 4 and Available only | 12, then 8, then 7 hotels, each list equal to the MCP search |
+| 3 | map view | Results, New York City, Feb 10, 2027 | Map | USGS basemap with 2 numbered hotel markers (the hotels with a recorded location) and the city center; clicking a marker opens its hotel |
+| 4 | zero-supply city | Results | Search Little Rock, Jan 13 | The reference site returned no properties for Little Rock, AR on every sampled date (real search outcome, recorded by the crawl). There is no Hyott property in this city. |
+| 5 | points unavailable | Property page, Albuquerque Uptown, Jan 16 | Open rates | Points: The rates page showed points as unavailable for this date (re-tested by the crawl), although the search list showed 6,000 points. |
+| 6 | book with cash | Property page, Jan 13 | Member Rate Select, card last 4, Book now | reservation HY80074284, $113, Member Rate |
+| 7 | book with Points + Cash | Property page | Points + Cash, Book with points | reservation HY32966204, 2,250 pts + $70 |
+| 8 | book with points | Property page | Free Night Award, Book with points | reservation HY17858857, 4,500 pts |
+| 9 | lookup with wrong last name | Manage reservations | Confirmation HY80074284, last name Smith | No reservation matches that confirmation number and last name. |
+| 10 | modify | Change reservation | Rate plan Standard Rate, Preview, Confirm change | $139, difference +$26, same confirmation number |
+| 11 | stale version | Cancel page loaded before another change | Cancel this reservation | This page changed since it was loaded. Refresh the page before trying again. |
+| 12 | cancel | Cancel reservation (points stay) | Cancel this reservation | cancelled, 4,500 points returned |
+| 13 | closed property | Reservation flagged by hyott.property.closed | Move to Hyott Centric The Loop Chicago, Preview, Confirm | moved at $113 (booked total) |
+| 14 | booking form errors | Review & book | Last name of spaces, empty email, card "12a4", Book now | Enter a last name. / Enter an email address, for example name@example.com. / Enter the last 4 digits of the card (numbers only). |
+| 15 | lost connection and retry | Review & book | Book now with the connection cut, then Book now again | one reservation HY67056434; message "Your stay is booked." kept |
+| 16 | modify preview binding | Change reservation | Preview Standard Rate, change date to Mar 31 (preview removed), Member Rate, Preview, Confirm | saved 2027-03-31, Member Rate, $246, as previewed |
+| 17 | change room | Change reservation, Hyott Regency Boston, Feb 10 | Room 2 Queen, Member Rate, Preview, Confirm | room 2 Queen, $201 |
+| 18 | clock passes the stay | Clock 2027-02-01 (Infra advance_time) | Open My Account, then Search from home | stay HY80074284 completed, points posted; search date 2027-02-10 |
 
-Also checked in the same run (51 checks): an unsampled date lists the sampled dates instead of inventing
+Also checked in the same run (61 checks): an unsampled date lists the sampled dates instead of inventing
 rates; the booked confirmation survives a reload; the Points + Cash and points bookings deduct points in the ledger;
 an independent MCP write by another client shows after Refresh; a `hyott.property.closed` Infra event marks the
 property closed in results and flags the affected reservation; the account balance equals App state; back
@@ -54,12 +56,23 @@ Confirm saves exactly the previewed change; the room can be changed where severa
 returns to the same place in a 57-hotel list; a 4.5 rating shows four and a half stars; no tool name or event id in
 page texts; after the clock passes check-out the stay reads as completed with its points posted, cannot be
 cancelled, and the next write stores it; the search form is prefilled with a future date; no word or number splits
-at 390 px on My Account and Hyott Rewards. The only browser console error is the request the test cuts on purpose.
+at 390 px on My Account and Hyott Rewards. For review points #10 and #11: the home page shows 80 destination
+cards, each with its own picture (the city's map while no photo is bundled); each result shows its bundled photo or
+"No photo", and photos of a city say "City view"; every bundled photo has author, licence and source; the brand,
+award category and Available only filters list exactly what the MCP search returns for the same filters, and Clear
+filters restores the list; the map view shows the city's USGS basemap with one numbered marker per hotel that has a
+recorded location, inside the map and none covering another, and a marker opens its hotel; the property page shows
+the location map and the photo credit or "No photo"; the credits page lists every bundled photo and the map source.
+The only browser console error is the request the test cuts on purpose.
 
-Screenshots (`browser/`): 01 home, 02 results chicago, 03 little rock zero, 04 points unavailable, 05 property rates, 06 checkout, 07 confirmation, 08 manage, 09 modify preview, 10 stale conflict, 11 closed property, 12 account, 13 checkout field errors, 14 checkout connection lost, 15 modify refused in view, 16 results phone, 17 stay completed, 18 account phone.
+Screenshots (`browser/`): 01 home, 02 results chicago, 03 results filters, 04 results map, 05 little rock zero, 06 points unavailable, 07 property rates, 08 checkout, 09 confirmation, 10 manage, 11 modify preview, 12 stale conflict, 13 closed property, 14 account, 15 checkout field errors, 16 checkout connection lost, 17 modify refused in view, 18 results phone, 19 stay completed, 20 account phone.
 
 Not built: Mail confirmation (deferred by the proposal), multi-night stays (refused: rates exist only per sampled
-night), photographs (none licensed in the materials; every image slot reads "Photo not included").
+night). Hotel photos: the pipeline and the selection are in place (`../scripts/collect-photos.cjs`,
+`../scripts/photo-selection.json`, `../scripts/build-photos.cjs`), but no photo is bundled yet: Wikimedia refused
+the image downloads from this environment under its robot policy (HTTP 429), so every hotel slot reads "No photo"
+and the home cards show each city's map. Hotel locations on the maps: 23 hotels (from their Commons categories);
+the others are listed by distance.
 
 ## Data coverage: real and generated by month
 

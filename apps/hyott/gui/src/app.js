@@ -1,7 +1,7 @@
 // Hyott pages on the shared PALE Web Host (controller). Every value shown comes from a Hyott MCP read through the
 // Host's fixed Agent connection and every change is a Hyott MCP write: there is no browser-side business store
 // and no embedded copy of the dataset. Routes (hash): #/ search, #/results, #/property/ID, #/checkout,
-// #/confirmation/ID, #/manage, #/manage/modify/ID, #/manage/cancel/ID, #/account, #/program.
+// #/confirmation/ID, #/manage, #/manage/modify/ID, #/manage/cancel/ID, #/account, #/program, #/credits.
 import { T, el, state, status, ok, showError, request, call, write, route, day } from './ui.js';
 import * as P from './pages.js';
 
@@ -10,7 +10,7 @@ const main = el('main', { id: 'main' });
 const navList = el('ul', { class: 'nav' }), memberChip = el('a', { class: 'member-chip', href: '#/account' });
 const NAV = [['#/', 'Stays', r => !r.parts[0] || ['results', 'property', 'checkout'].includes(r.parts[0])], ['#/manage', 'Manage reservations', r => ['manage', 'confirmation'].includes(r.parts[0])],
   ['#/program', 'Hyott Rewards', r => r.parts[0] === 'program'], ['#/account', 'My Account', r => r.parts[0] === 'account']];
-const ROUTES = { '': P.home, results: P.results, property: P.property, checkout: P.checkout, confirmation: P.confirmation, account: P.account, program: P.program,
+const ROUTES = { '': P.home, results: P.results, property: P.property, checkout: P.checkout, confirmation: P.confirmation, account: P.account, program: P.program, credits: P.credits,
   manage: r => r.parts[1] === 'modify' ? P.modify(r, ctx) : r.parts[1] === 'cancel' ? P.cancel(r, ctx) : P.manage(r) };
 const ctx = { write: (name, args, opts) => write(name, args, { ...opts, render, main, app }) };
 
@@ -50,7 +50,7 @@ app.replaceChildren(
   main,
   el('footer', { class: 'foot' }, el('div', { class: 'wrap' },
     el('p', {}, 'Hyott is a simulated hotel booking site that mimics hyatt.com under a fictional name. Rates, points prices and availability are real figures recorded in December 2026 with brand names mapped; Hyott Rewards accounts and past stays are generated. Nothing is booked or charged.'),
-    el('p', {}, 'No hotel photographs are included: none in the source materials is licensed for redistribution.'))));
+    el('p', {}, 'Hotel photos: Wikimedia Commons contributors, each under its own open licence; a photo marked "City view" shows the city, not the hotel. Maps: USGS The National Map (public domain). ', el('a', { href: '#/credits' }, 'Photo and map credits')))));
 window.addEventListener('scroll', () => { if (shown !== null && app.getAttribute('aria-busy') !== 'true') scrolls.set(shown, window.scrollY); }, { passive: true });
 window.addEventListener('hashchange', () => {
   delete status.dataset.error;
