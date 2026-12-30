@@ -3,7 +3,8 @@
 // of the Agent tools through the Web Host's /api/call, so a page and an MCP client
 // read and change the same state. The page keeps no business data in browser storage:
 // each page reads the tools when it opens. Values typed but not yet saved stay in memory
-// with their history entry, so a re-render, Back and Forward show them again.
+// with their page's address, so a re-render, Back, Forward and a later visit to the same
+// page show them again.
 
 // ---------------------------------------------------------------- DOM
 
@@ -75,17 +76,22 @@ async function call(name, args = {}) {
   return result;
 }
 // A form keeps the version observed when its page opened, so a change made elsewhere
-// meanwhile is reported instead of overwritten. Its request ID changes only when its
-// values change, so an unchanged retry after a lost answer is not applied twice.
+// meanwhile is reported instead of overwritten. After a write of its own it expects the
+// version that write made, so a press that writes twice, such as the expenses and then the
+// response, is not refused because of its own first write. Its request ID changes only when
+// its values change, so an unchanged retry after a lost answer is not applied twice.
 // A write whose answer was lost may still have been applied, so the message says so.
 function writer() {
-  const version = observed;
-  let sent = null, id = null;
+  let version = observed, sent = null, id = null;
   return async (name, args) => {
     const fingerprint = JSON.stringify([name, args]);
     if (fingerprint !== sent) { sent = fingerprint; id = 'web-' + crypto.randomUUID(); }
-    try { return await call(name, {...args, expected_version:version, request_id:id}); }
-    catch (error) {
+    try {
+      const result = await call(name, {...args, expected_version:version, request_id:id});
+      // The same values sent again after a committed write are a new request, not a retry.
+      version = result.version; sent = null;
+      return result;
+    } catch (error) {
       if (error.code !== 'no_answer') throw error;
       if (name === 'tripmend.policy.purchase') {
         throw Object.assign(new ToolError('no_answer', 'Tripmend did not answer, so the purchase may have gone through. Check My account before you buy again.'),
@@ -128,27 +134,32 @@ async function act(control, slot, run) {
 
 // ---------------------------------------------------------------- Unsaved values and place
 
-// Each history entry keeps, in memory, the values typed on its page and how far it was
-// scrolled. A re-render of the same entry (after an upload, a save elsewhere on the page,
-// or "Reload this page") and Back or Forward to it show them again. Only a field that the
+// Each page address keeps, in memory, the values typed on it, and each history entry keeps
+// how far it was scrolled. A re-render (after an upload, a save elsewhere on the page, or
+// "Reload this page"), Back, Forward and a later visit to the same address, such as the
+// claim form's Back and then Continue, show the typed values again. Only a field that the
 // user changed from what the page showed is kept; every other field shows what Tripmend
 // stores now, so a form left alone never saves older values over a newer change. A part
 // whose values were just saved is left out, so that it shows what Tripmend stored.
 history.scrollRestoration = 'manual';
-const places = new Map();
+const places = new Map(), typedAt = new Map();
 let shown = null;
 function entryId() {
   if (!history.state?.entry) history.replaceState({...history.state, entry:crypto.randomUUID()}, '');
   return history.state.entry;
 }
-const place = id => { if (!places.has(id)) places.set(id, {drafts:{}, scroll:0}); return places.get(id); };
+const place = id => { if (!places.has(id)) places.set(id, {scroll:0}); return places.get(id); };
+const draftsAt = address => { if (!typedAt.has(address)) typedAt.set(address, {}); return typedAt.get(address); };
 const controlsOf = node => [...node.querySelectorAll('input:not([type=file]), select, textarea')];
 const toggles = x => x.type === 'checkbox' || x.type === 'radio';
 // Marks a part of a page whose typed values are kept. By default its controls keep their
 // values in order; a part whose rows can be added or removed reads and writes its own shape.
 // Restored controls fire input and change, so that totals and dependent fields follow.
-function keep(key, node, read, write) {
+// A part that shows stored values passes describe, which words the changes made elsewhere
+// to fields that the user also changed.
+function keep(key, node, read, write, describe) {
   node.dataset.keep = key;
+  node.keepDescribe = describe;
   node.keepRead = read || (() => controlsOf(node).map(x => toggles(x) ? x.checked : x.value));
   node.keepWrite = write || (values => {
     const list = controlsOf(node);
@@ -165,36 +176,53 @@ function keep(key, node, read, write) {
 // page draws them now from Tripmend (fresh). The result takes typed where it differs from
 // base and fresh everywhere else. Expense rows are matched by id, so that adding or removing
 // a row never moves a value to another row; a row added elsewhere since then is shown too.
+// Where Tripmend also changed a field that the user changed, the typed value is kept and the
+// change is added to notes. A row the user changed that was removed elsewhere is kept as a
+// new row, since saving it under its old id would be refused.
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-function merge(fresh, base, typed) {
+function merge(fresh, base, typed, path = [], notes = []) {
   if (same(typed, base)) return fresh;
   const list = Array.isArray, record = x => x !== null && typeof x === 'object' && !list(x);
   if (list(typed) && list(base) && list(fresh) && typed.length && typed.every(x => record(x) && 'id' in x)) {
     const find = (rows, id) => id ? rows.find(x => x.id === id) : undefined;
     return [...typed.flatMap(x => {
       const b = find(base, x.id), f = find(fresh, x.id);
-      return !b ? [x] : f ? [merge(f, b, x)] : same(x, b) ? [] : [x];
+      if (!b) return [x];
+      if (f) return [merge(f, b, x, [...path, x.id], notes)];
+      if (same(x, b)) return [];
+      const row = {...x, id:null};
+      notes.push({path:[...path, x.id], removed:true, row});
+      return [row];
     }), ...fresh.filter(f => !base.some(b => b.id === f.id))];
   }
-  if (list(typed) && list(base) && list(fresh)) return typed.length === base.length && base.length === fresh.length ? typed.map((x, i) => merge(fresh[i], base[i], x)) : typed;
-  if (record(typed) && record(base) && record(fresh)) return Object.fromEntries(Object.keys(typed).map(k => [k, merge(fresh[k], base[k], typed[k])]));
+  if (list(typed) && list(base) && list(fresh)) return typed.length === base.length && base.length === fresh.length ? typed.map((x, i) => merge(fresh[i], base[i], x, [...path, i], notes)) : typed;
+  if (record(typed) && record(base) && record(fresh)) return Object.fromEntries(Object.keys(typed).map(k => [k, merge(fresh[k], base[k], typed[k], [...path, k], notes)]));
+  if (!same(fresh, base) && !same(fresh, typed)) notes.push({path, now:fresh});
   return typed;
+}
+// Says, beside the part's save button, what Tripmend changed in fields the user also changed,
+// so the user decides before saving.
+function changedMeanwhile(node, items) {
+  node.querySelector('.error-slot').replaceChildren(h('div', {class:'notice notice-warning', role:'alert', 'data-code':'changed_meanwhile'},
+    h('p', {}, 'Tripmend changed this after you typed here. What you typed is still shown: check it before you save.'),
+    h('ul', {}, items.map(text => h('li', {}, text)))));
 }
 function capture(saved = []) {
   if (!shown) return;
-  const here = place(shown);
-  here.scroll = window.scrollY;
+  place(shown.id).scroll = window.scrollY;
+  const drafts = draftsAt(shown.address);
   for (const node of shell.main.querySelectorAll('[data-keep]')) {
     const key = node.dataset.keep, typed = node.keepRead();
-    if (saved.includes(key) || same(typed, node.keepBase)) delete here.drafts[key];
-    else here.drafts[key] = {base:node.keepBase, typed};
+    if (saved.includes(key) || same(typed, node.keepBase)) delete drafts[key];
+    else drafts[key] = {base:node.keepBase, typed};
   }
-  for (const key of saved) delete here.drafts[key];
+  for (const key of saved) delete drafts[key];
 }
 // A short confirmation after a save, placed in the part that was saved and focused, so that
-// keyboard and screen-reader users learn the result where they were working.
-function announce(view, {key, text}) {
-  const note = h('p', {class:'alert alert-success', role:'status', tabindex:'-1'}, text);
+// keyboard and screen-reader users learn the result where they were working. A press that
+// saved only part of its changes passes the refusal's code as error.
+function announce(view, {key, text, error}) {
+  const note = h('p', {class:'alert ' + (error ? 'alert-error' : 'alert-success'), role:error ? 'alert' : 'status', 'data-code':error, tabindex:'-1'}, text);
   const part = key ? view.querySelector(`[data-keep="${CSS.escape(key)}"]`) : null, heading = view.querySelector('h1');
   if (part) part.append(note); else if (heading) heading.after(note); else view.prepend(note);
   note.focus({preventScroll:true});
@@ -400,11 +428,11 @@ function buildShell(account) {
 }
 
 // options.saved names the parts just saved, whose typed values are dropped; options.notice
-// is a confirmation to show in a part after the page is drawn again.
+// is a confirmation, or with error a refusal, to show in a part after the page is drawn again.
 async function render(options = {}) {
-  const ticket = ++rendering, {path, query} = current();
+  const ticket = ++rendering, {path, query} = current(), address = path + '?' + query;
   capture(options.saved);
-  const id = entryId(), revisit = places.has(id), here = place(id);
+  const id = entryId(), revisit = places.has(id), here = place(id), drafts = draftsAt(address);
   const match = ROUTES.map(r => ({r, m:path.match(r.pattern)})).find(x => x.m);
   const main = shell.main;
   busy(1);
@@ -419,11 +447,14 @@ async function render(options = {}) {
     if (nav) document.querySelector(`[data-nav="${nav}"]`)?.setAttribute('aria-current', 'page');
     for (const node of view.querySelectorAll('[data-keep]')) {
       node.keepBase = node.keepRead();
-      const draft = here.drafts[node.dataset.keep];
-      if (draft) node.keepWrite(merge(node.keepBase, draft.base, draft.typed));
+      const draft = drafts[node.dataset.keep], notes = [];
+      if (!draft) continue;
+      const values = merge(node.keepBase, draft.base, draft.typed, [], notes);
+      node.keepWrite(values);
+      if (notes.length && node.keepDescribe) changedMeanwhile(node, node.keepDescribe(notes, values));
     }
     main.replaceChildren(view);
-    shown = id;
+    shown = {id, address};
     document.title = (view.dataset.title ? view.dataset.title + ' | ' : '') + 'Tripmend Travel Insurance';
     // A page drawn again, or reached by Back or Forward, returns to where it was scrolled.
     const anchor = query.get('view');
@@ -433,7 +464,7 @@ async function render(options = {}) {
     if (options.notice) announce(view, options.notice);
   } catch (error) {
     if (ticket !== rendering) return;
-    shown = id;
+    shown = {id, address};
     main.replaceChildren(h('section', {class:'container page'}, h('h1', {}, 'This page could not be opened'),
       h('div', {class:'alert alert-error', role:'alert', 'data-code':error.code || 'error'}, h('p', {}, error.message)), link('#/', 'Return to the home page')));
   } finally {
@@ -962,7 +993,8 @@ route(/^\/policies\/([^/]+)$/, async ({params:[id], account}) => {
       if (problem) throw new ToolError('form', problem);
       await write('tripmend.policy.update', {id:policy.id, kind:'dates', departure_date:depart.value, return_date:ret.value});
       render({saved:['dates'], notice:{key:'dates', text:`Your new dates are saved: ${shortDate(depart.value)} to ${shortDate(ret.value)}.`}});
-    }); }}, h('h3', {}, 'Change trip dates'), h('div', {class:'field-row'}, field('New departure date', depart), field('New return date', ret)), datesError, save)));
+    }); }}, h('h3', {}, 'Change trip dates'), h('div', {class:'field-row'}, field('New departure date', depart), field('New return date', ret)), datesError, save),
+    null, null, notes => notes.map(n => `The ${['departure', 'return'][n.path[0]]} date in Tripmend is now ${shortDate(n.now)}.`)));
 
     const costError = h('div', {class:'error-slot'}), who = h('select', {name:'traveler'}, policy.traveler_ids.map(t => h('option', {value:t}, travelerName(account, t))));
     const amount = h('input', {type:'text', inputmode:'decimal', name:'amount', placeholder:'0.00'}), deposit = h('input', {type:'date', name:'deposit', max:today(), value:today()});
@@ -1219,10 +1251,18 @@ function linesEditor(claim, policy, rules, account, write) {
     await save();
     render({saved:['lines'], notice:{key:'lines', text:'Your expenses are saved.'}});
   }), {kind:'btn-primary'});
+  const named = {category:['category', v => words(CATEGORIES, v)], traveler_id:['traveler', v => travelerName(account, v)], amount:['amount', v => money(dollarsToCents(v))],
+    date:['date', shortDate], document_id:['document', v => { const d = claim.documents.find(x => x.id === v); return d ? docLabel(d) : 'none'; }]};
+  const describe = (notes, rows) => notes.map(n => {
+    const which = 'Expense ' + (rows.findIndex(r => n.removed ? r === n.row : r.id === n.path[0]) + 1);
+    if (n.removed) return `${which} was removed from this claim in Tripmend. What you typed in it stays here as a new expense; remove it if it should not be added again.`;
+    const [name, text] = named[n.path[1]];
+    return `${which}: the ${name} in Tripmend is now ${text(n.now)}.`;
+  });
   const node = keep('lines', h('div', {class:'lines-editor'}, h('div', {class:'table-wrap'}, h('table', {class:'data-table edit-table'},
     h('thead', {}, h('tr', {}, ['Category', 'Traveler', 'Amount', 'Date', 'Document', ''].map(x => h('th', {scope:'col'}, x)))), body)),
     h('div', {class:'actions'}, button('Add an expense', () => row(), {kind:'btn-secondary'}), saveButton), error),
-  typed, rows => { body.replaceChildren(); rows.forEach(row); });
+  typed, rows => { body.replaceChildren(); rows.forEach(row); }, describe);
   return {node, changed, save, error};
 }
 // Uploads 1 to 8 files of one kind to a claim.
@@ -1351,8 +1391,19 @@ route(/^\/claims\/([^/]+)$/, async ({params:[id], account}) => {
     const lines = linesEditor(claim, policy, rules, account, write);
     const send = button('Send response', () => act(send, respondError, async () => {
       if (!note.value.trim()) throw new ToolError('form', 'Write a short note with your response.');
-      if (lines.changed()) await lines.save();
-      await write('tripmend.claim.respond', {id:claim.id, note:note.value.trim()});
+      const saving = lines.changed();
+      if (saving) await lines.save();
+      try { await write('tripmend.claim.respond', {id:claim.id, note:note.value.trim()}); }
+      catch (failure) {
+        if (!saving) throw failure;
+        // The expenses are stored by now, so the page is drawn again with them, and the message
+        // says that only the response failed.
+        const text = {stale_version:'Your expenses are saved, but your response was not sent, because Tripmend changed after they were saved. Check the page, then send it again.',
+          no_answer:'Your expenses are saved. Tripmend did not answer about your response, so it may or may not have been sent: check the claim\'s status before you send it again.'}[failure.code]
+          || 'Your expenses are saved, but your response was not sent. ' + explain(failure).replace(/\s*Nothing was (changed|saved)\.$/, '');
+        render({saved:['lines'], notice:{key:'note', text, error:failure.code}});
+        return;
+      }
       render({saved:['note', 'lines'], notice:{text:'Your response was sent. Tripmend will now review the claim.'}});
     }), {kind:'btn-primary'});
     blocks.push(h('section', {class:'block request', id:'request'}, h('h2', {}, 'We need more information'),

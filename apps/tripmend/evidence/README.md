@@ -6,8 +6,8 @@ This index maps each workflow of the approved plan to its tests, reports, data a
 
 | Evidence | Where | Status |
 | :--- | :--- | :--- |
-| Ordered start, action and result screenshots for workflows 1 to 5 and the five error cases, each step with its expected and observed result and, for writes, the state read back over MCP | [gui/sequences.json](gui/sequences.json) and the pictures in [gui/](gui/) | Passed: 48 screenshots in ten sequences. `npm run evidence:gui` ran again on 29 December 2026 after the re-review changes, and neither the screenshots nor `gui/sequences.json` changed visibly, so the files of 28 December are kept. |
-| Browser tests in Chromium: the sequences, every route directly, after a reload and through back and forward, every link followed, each write read back through a separate MCP connection, Infra events applied before a reload, Infra operations refused from the page, the checks of the implementation review and of the re-review, no console errors | `tests/web.browser.cjs`, run with `npm run test:web` | 23 of 23 checks passed on 29 December 2026. |
+| Ordered start, action and result screenshots for workflows 1 to 5 and the five error cases, each step with its expected and observed result and, for writes, the state read back over MCP | [gui/sequences.json](gui/sequences.json) and the pictures in [gui/](gui/) | Passed: 48 screenshots in ten sequences. `npm run evidence:gui` ran again on 29 and on 30 December 2026 after the re-review changes, and neither the screenshots nor `gui/sequences.json` changed visibly, so the files of 28 December are kept. |
+| Browser tests in Chromium: the sequences, every route directly, after a reload and through back and forward, every link followed, each write read back through a separate MCP connection, Infra events applied before a reload, Infra operations refused from the page, the checks of the implementation review and of both re-reviews, no console errors | `tests/web.browser.cjs`, run with `npm run test:web` | 27 of 27 checks passed on 30 December 2026. |
 | Reference screenshots of Allianz's pages and the layout comparison of the nine scored pairs | [layout/README.md](layout/README.md), with the side-by-side [report](layout/report/index.html) | Passed: nine of nine pairs scored, average 0.82 against a pass mark of 0.50; six not applicable |
 
 The sequences and the browser tests run on a new run of the okonjo evaluation account at its clock, 31 December 2026 at 18:00 in `America/Chicago`, seen as Chidi Okonjo, at a 1440 by 900 viewport. Insurer and carrier actions and the passing of time come from Infra on a separate connection; the pages never get one.
@@ -60,6 +60,16 @@ The re-review of commit `83f1df2b` found two points, both in changes made for th
 | 1. A form that nobody typed in showed old values and saved them over newer data | A page keeps only the fields that the user changed from what it showed. Every other field shows what Tripmend stores when the page is drawn again. Expense rows are matched by their ID | The reviewer's three cases on CL-7 and POL-14: after a refused save and "Reload this page", after Claims and Back with an agent's change, and on an earlier page after new dates were saved on a later one. In each, the stored value shows and nothing older is saved. A typed amount stays with its own expense after a row is removed, and a trip cost typed on the earlier page is kept |
 | 2. "6:00 p.m.." had two full stops | The two sentences about a policy already bought no longer add a full stop after the time | The notice on Traveler information and the question before a second purchase read "p.m. Buying again" |
 
+## Re-review of 30 December 2026
+
+The re-review of commit `607905b5` accepted both points above and found three more. The checks are in `tests/web.browser.cjs`. The check of Change trip dates runs before the trip and puts POL-14 back as the seed has them. The checks of the expenses and of "Send response" create expense lines and documents, so they run after the last sequence, together with the check of the claim form, and the recorded sequences keep their numbers.
+
+| Point | Change | Check |
+| :--- | :--- | :--- |
+| 1. A field changed both on the page and from outside kept the typed value without a word, and an expense removed from outside made Save fail | Where Tripmend also changed a field that the user changed, the page keeps what the user typed and says beside the save button what Tripmend now holds, so the user decides before saving. This covers the expense rows and Change trip dates. An expense that the user changed and that was removed meanwhile stays on the page as a new expense, and the message says so | POL-14: a typed return date, the dates changed over MCP, a refused save and "Reload this page": the typed return date stays, the untouched departure shows the stored date, and the message names the stored return date. CL-7: an amount typed, the same expense changed over MCP, Claims and Back: the typed amount stays and the message names the stored amount. CL-7: an amount typed on an expense that is removed over MCP: the row stays with the message, and Save stores it as a new expense without a refusal |
+| 2. "Send response" said that nothing was saved after it had saved the expenses | A form now expects the version that its own last write made, so the expenses and the response of one press do not refuse each other. If the response is refused after the expenses were saved, the page is drawn again with the saved expenses and says that only the response was not sent | CL-8 with a request for a receipt: a changed amount and a note without the receipt store the amount, and the message reads "Your expenses are saved, but your response was not sent. Documents are missing: Receipt. Add them, then try again." After the receipt is uploaded, one press stores another changed amount and sends the response |
+| 3. The claim form's Back, and "Continue this claim", lost what the user typed | Typed values are kept in memory for each page address, not only for each history entry, so a later visit to the same page shows them again | File a claim: a date and a description typed, the form's Back, then Continue with the same policy: both are still there. CL-7: an amount typed, then Claims center, CL-7 and "Continue this claim": the amount is still there |
+
 ## Evidence files
 
 | Evidence | File | Produced by |
@@ -75,7 +85,7 @@ The verifier's report is not stored in this folder, because it records a hash of
 
 ## Verification record
 
-Recorded on 29 December 2026, except the Allianz reference pages of the last row, which were measured on 28 December 2026. The record is at the build commits that follow the approved commit `0c419dc2`, with Node 24.11.1, public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Files 1.0.0, Messages 1.0.0, Playwright 1.56.1 and Chromium. Node 18 was not available on the author's machine; the code avoids features newer than Node 18, and GitHub CI runs Node 18 and Node 22.
+Recorded on 30 December 2026, except the Allianz reference pages of the last row, which were measured on 28 December 2026. The record is at the build commits that follow the approved commit `0c419dc2`, with Node 24.11.1, public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Files 1.0.0, Messages 1.0.0, Playwright 1.56.1 and Chromium. Node 18 was not available on the author's machine; the code avoids features newer than Node 18, and GitHub CI runs Node 18 and Node 22.
 
 | Command | Result |
 | :--- | :--- |
@@ -84,13 +94,13 @@ Recorded on 29 December 2026, except the Allianz reference pages of the last row
 | `npm run test:mail` | 2 of 2 tests passed |
 | `npm run test:documents` | 1 of 1 test passed |
 | `npm run test:evaluation` | 1 of 1 test passed, 12 seeds loaded |
-| `npm run test:web` | 23 of 23 checks passed |
+| `npm run test:web` | 27 of 27 checks passed |
 | `npm run example` | the request for information reached `cl-2` by its trip, type and incident date; exit code 0 |
 | `npm run gui` | the Host started on the okonjo account and printed its access link; stopped by hand |
 | `npm run contracts` and `npm run contracts:check` | no change, exit code 0 |
 | `npm run dataset` and `npm run dataset:check` | 177 files written and checked, no change, exit code 0 |
 | `npm run evidence` | 4 of 4 tests passed; reports rewritten |
-| `npm run evidence:gui` | 23 of 23 checks passed; the screenshots and `gui/sequences.json` show no visible change |
+| `npm run evidence:gui` | 27 of 27 checks passed; the screenshots and `gui/sequences.json` show no visible change |
 | `npm run contracts:check`, from the repository root | passed, exit code 0 |
 | `npm run app:verify -- --app apps/tripmend --output .artifacts/tripmend-verify.json`, from the repository root | 45 of 45 checks passed; the `business` and `event-example` stages passed; exit code 0. In the verifier's copy, 86 business tests pass and one is skipped, because Mail is not beside the copy for the byte comparison of its wire schema |
 | `node apps/tripmend/dev/layout.cjs candidate`, `reference` and `compare`, from the repository root | 9 of 9 Tripmend pages and 9 of 9 Allianz pages measured, 2 of them live; 9 of 9 pairs scored, average 0.82; pass |

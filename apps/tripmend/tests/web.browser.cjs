@@ -12,6 +12,9 @@
 //     photographs that load;
 //   - check the two points of the re-review of 29 December 2026: a field nobody typed in
 //     shows what is stored, and a time that ends a sentence has one full stop;
+//   - check the three points of the re-review of 30 December 2026: a field changed here and
+//     elsewhere keeps what was typed and says what changed, "Send response" saves both its
+//     parts in one press, and the claim form's Back and "Continue this claim" keep typed text;
 //   - fail on any console error.
 // Run from the public checkout after `npm ci` and `npx playwright install chromium`:
 //   npm run test:web                  in apps/tripmend
@@ -401,6 +404,32 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
         expected_version:await version(), request_id:'mcp-dates-back'});
       assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300));
       assert.deepEqual(await stored(), [5300, 7600, 4300]);
+    });
+
+    await t.test('re-review 2, point 1: a return date changed both here and over MCP keeps what was typed and names the stored date after "Reload this page"', async () => {
+      // A reload empties the page's memory of typed values, so the earlier test leaves nothing here.
+      await reload();
+      await open('/policies/pol-14');
+      const dates = main().locator('form[aria-label="Change trip dates"]'), shown = async () => [await dates.locator('input[name=departure]').inputValue(),
+        await dates.locator('input[name=return]').inputValue()];
+      await dates.locator('input[name=return]').fill('2027-01-25');
+      const r = await agent.call('tripmend.policy.update', {id:'pol-14', kind:'dates', departure_date:'2027-01-10', return_date:'2027-01-20',
+        expected_version:await version(), request_id:'mcp-dates-meanwhile'});
+      assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300));
+      await dates.getByRole('button', {name:'Save new dates'}).click();
+      await expectAlert('stale_version', /nothing was saved/);
+      await click(main().getByRole('button', {name:'Reload this page'}));
+      assert.deepEqual(await shown(), ['2027-01-10', '2027-01-25'], 'the departure nobody typed in shows the stored date, and the typed return date is kept');
+      await expectAlert('changed_meanwhile', /What you typed is still shown: check it before you save\.The return date in Tripmend is now 01\/20\/2027\.$/);
+      // The user has read what changed and saves the typed return date.
+      await click(dates.getByRole('button', {name:'Save new dates'}));
+      const {policy} = await read('tripmend.policy.get', {id:'pol-14'});
+      assert.deepEqual([policy.departure_date, policy.return_date], ['2027-01-10', '2027-01-25']);
+      // The later sequences show POL-14, so it goes back to the seed's dates.
+      const restored = await agent.call('tripmend.policy.update', {id:'pol-14', kind:'dates', departure_date:'2027-01-09', return_date:'2027-01-13',
+        expected_version:await version(), request_id:'mcp-dates-back-2'});
+      assert.equal(restored.status, 'committed', JSON.stringify(restored).slice(0, 300));
+      await reload();
     });
 
     await t.test('error: a purchase whose confirmed premium is out of date buys nothing', async () => {
@@ -801,6 +830,96 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       assert.ok(await loaded(main().locator('.why-band .why-picture')), 'the home band shows its photograph');
       await open('/plans');
       assert.ok(await loaded(main().locator('.hero .hero-picture')), 'the plans page shows its photograph');
+    });
+
+    // The tests of the expenses and of "Send response" below create expense lines and documents,
+    // whose numbers would shift the ones recorded in the sequences, so they run after the last
+    // sequence, together with the test of the claim form.
+    await t.test('re-review 2, point 1: an expense changed here and over MCP, or removed over MCP, keeps what was typed and says what changed', async () => {
+      await reload();
+      const lines = async () => (await read('tripmend.claim.get', {id:'cl-7'})).claim.lines;
+      const amounts = async () => (await lines()).map(l => l.amount_cents);
+      const shown = () => main().locator('.lines-editor tbody tr').evaluateAll(rows => rows.map(r => r.querySelector('[aria-label=Amount]').value));
+      const plain = list => list.map(({id, category, traveler_id, amount_cents, date, document_id}) => ({id, category, traveler_id, amount_cents, date, document_id}));
+      let n = 0;
+      async function agentSends(patch) {
+        const r = await agent.call('tripmend.claim.update', {id:'cl-7', patch:{lines:patch}, expected_version:await version(), request_id:'mcp-meanwhile-' + (++n)});
+        assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300));
+      }
+      const claimsLink = page.locator('[data-nav=claims]'), first = main().locator('.lines-editor tbody tr').first();
+      // $80.00 typed here; meanwhile an agent stores $90.00 for the same expense.
+      await open('/claims/cl-7/edit');
+      assert.deepEqual(await amounts(), [5300, 7600, 4300]);
+      await first.getByLabel('Amount').fill('80');
+      await click(claimsLink);
+      await agentSends(plain(await lines()).map(l => l.id === 'ln-18' ? {...l, amount_cents:9000} : l));
+      await back();
+      assert.deepEqual(await shown(), ['80', '76.00', '43.00'], 'the typed amount is kept');
+      await expectAlert('changed_meanwhile', /Expense 1: the amount in Tripmend is now \$90\.00\.$/);
+      await click(main().getByRole('button', {name:'Save expenses'}));
+      assert.deepEqual(await amounts(), [8000, 7600, 4300], 'the user saves after reading what changed');
+      // $70.00 typed on the first expense; meanwhile an agent removes that expense.
+      await first.getByLabel('Amount').fill('70');
+      await click(claimsLink);
+      await agentSends(plain(await lines()).filter(l => l.id !== 'ln-18'));
+      await back();
+      assert.deepEqual(await shown(), ['70', '76.00', '43.00'], 'the typed expense stays on the page');
+      await expectAlert('changed_meanwhile', /Expense 1 was removed from this claim in Tripmend\. What you typed in it stays here as a new expense/);
+      await click(main().getByRole('button', {name:'Save expenses'}));
+      assert.equal(await main().locator('[role=alert]').count(), 0, 'the save is not refused');
+      assert.deepEqual((await lines()).map(l => [l.amount_cents, l.id === 'ln-18']), [[7000, false], [7600, false], [4300, false]]);
+      await reload();
+    });
+
+    await t.test('re-review 2, point 3: the claim form\'s Back and "Continue this claim" keep what was typed', async () => {
+      await reload();
+      // File a claim: date and description typed, Back in the form, then Continue with the same policy.
+      await open('/claims/new');
+      await main().locator(`input[name=policy][value="${bought.id}"]`).check();
+      await click(main().getByRole('button', {name:'Continue'}));
+      const form = main().locator('form[aria-label="Claim details"]');
+      await form.locator('input[name=incident-date]').fill('2027-01-20');
+      await form.locator('textarea[name=description]').fill('The return flight was cancelled.');
+      await click(form.getByRole('link', {name:'Back', exact:true}));
+      await main().locator(`input[name=policy][value="${bought.id}"]`).check();
+      await click(main().getByRole('button', {name:'Continue'}));
+      assert.deepEqual([await value('input[name=incident-date]'), await value('textarea[name=description]')], ['2027-01-20', 'The return flight was cancelled.']);
+      // CL-7: an amount typed, then Claims center, CL-7 and "Continue this claim".
+      await open('/claims/cl-7/edit');
+      const amount = () => main().locator('.lines-editor tbody tr').first().getByLabel('Amount');
+      await amount().fill('61');
+      await click(page.locator('[data-nav=claims]'));
+      await click(main().getByRole('link', {name:'CL-7', exact:true}));
+      await click(main().getByRole('link', {name:'Continue this claim'}));
+      assert.equal(await amount().inputValue(), '61');
+      await reload();
+    });
+
+    await t.test('re-review 2, point 2: "Send response" saves the expenses and the response in one press, and never says nothing was saved', async () => {
+      await reload();
+      await event('2027-02-05T10:00:00' + ZONE_OFFSET, 'tripmend.insurer.info_requested', {info_request_id:'ir-web-2',
+        claim:{trip:{departure_on:'2026-12-04', region:'US-FL'}, type:'interruption', incident_on:'2026-12-06'}, kinds:['receipt'],
+        message:'Please send the receipt for the flight home.', respond_by:'2027-03-05T23:59:59' + ZONE_OFFSET});
+      const stored = async () => { const {claim} = await read('tripmend.claim.get', {id:'cl-8'}); return [claim.claim_status, claim.lines.map(l => l.amount_cents)]; };
+      await open('/claims/cl-8');
+      const request = main().locator('#request'), rows = request.locator('.lines-editor tbody tr');
+      assert.deepEqual(await stored(), ['info_requested', [149900, 54600]]);
+      // Without the requested receipt the response is refused, but the changed amount is saved, and the page says so.
+      await rows.first().getByLabel('Amount').fill('1450');
+      await request.locator('textarea[name=note]').fill('The receipt for the flight home follows.');
+      await click(request.getByRole('button', {name:'Send response'}));
+      await expectAlert('documents_missing', /^Your expenses are saved, but your response was not sent\. Documents are missing: Receipt\. Add them, then try again\.$/);
+      assert.doesNotMatch(await request.textContent(), /nothing was (saved|changed)/i);
+      assert.deepEqual(await stored(), ['info_requested', [145000, 54600]]);
+      assert.equal(await rows.first().getByLabel('Amount').inputValue(), '1450.00', 'the page shows the saved amount');
+      assert.equal(await value('#request textarea[name=note]'), 'The receipt for the flight home follows.', 'the note is kept');
+      // With the receipt, one press saves another changed amount and sends the response.
+      await upload(request, 'Receipt', [{name:'flight-home.pdf', mimeType:'application/pdf', buffer:pdf('Flight home $520.00')}]);
+      await rows.nth(1).getByLabel('Amount').fill('520');
+      await click(request.getByRole('button', {name:'Send response'}));
+      assert.deepEqual(await stored(), ['under_review', [145000, 52000]]);
+      assert.match(await main().locator('[role=status]').first().textContent(), /Your response was sent/);
+      await reload();
     });
 
     await t.test('business access only: the Host refuses Infra operations sent from the page', async () => {
