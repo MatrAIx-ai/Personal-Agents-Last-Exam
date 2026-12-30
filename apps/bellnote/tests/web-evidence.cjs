@@ -66,7 +66,7 @@ async function frame(p, file, meta, focus) {
   frames.push({file: file + '.png', viewport: vp.width + 'x' + vp.height, capture: 'full page', focus: focus || null, ...meta});
 }
 async function phoneSection(p, label) {
-  await p.click('.toolbar .bn-menu-btn'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")');
+  await p.click('.bn-top .bn-menu-btn'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")');
   await p.waitForTimeout(50); await settled(p);
 }
 const v = x => x && {epoch: x.epoch, revision: x.revision};
@@ -257,7 +257,7 @@ async function run() {
     await frame(p, 'w2-07-stale-sheet', {workflow: 'W2 Forms', step: 'stale', action: 'Sign for Ines, size Youth S; meanwhile the school changes the form (Infra form.changed event); Send answer',
       expected: 'Refused as stale: the form changed since the page read it; nothing is signed or charged', observed: '"' + stale.text + '"', mcp: {tool: 'env.apply_event (Infra)', event: 'ev-evidence-form-change', version: v(changed.version)}}, 'dialog[open]');
     await closeDialog(p);
-    await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
+    await p.click('.bn-top button:has-text("Refresh")'); await settled(p);
     await p.click('div.bn-item[data-child-id=child-ines] button:has-text("Sign for Ines")');
     await p.selectOption('dialog[open] [data-question=q-size]', 'youth_s');
     await submitDialog(p); await closed(p);
@@ -342,7 +342,7 @@ async function run() {
     await frame(p, 'w4-03-stale-refused', {workflow: 'W4 Lunch', step: 'stale', action: 'Another Agent connection changes the account (preferences.update); then $20.00, Pay', expected: 'Refused as stale; the balance stays $3.10',
       observed: '"' + staleTopup.text + '"', mcp: {tool: 'bellnote.preferences.update (other client)', state: other.status, version: v(other.version)}, browser_test: ['A stale form shows the conflict instead of overwriting', 'Nothing was charged by the stale form']}, 'dialog[open]');
     await closeDialog(p);
-    await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
+    await p.click('.bn-top button:has-text("Refresh")'); await settled(p);
     await p.click('button:has-text("Add money")');
     await p.fill('dialog[open] [data-money-for=amount_cents]', '20.00');
     await p.selectOption('dialog[open] [data-field=payment_method_id]', 'pm-0001');
@@ -363,7 +363,7 @@ async function run() {
     const charge = await infra.call('env.apply_event', {expected_version: snap.version, event: {event_id: 'ev-evidence-charge', at: '2026-11-17T07:20:00-08:00', operation: 'bellnote.lunch.charged',
       payload: {transaction_id: 'tx-evidence-1', child_id: 'child-ines', kind: 'purchase', amount_cents: -425, item: 'Peanut noodle bowl', allergens: ['peanut', 'wheat', 'soy']}}});
     check('Independent Infra event (cafeteria charge) commits', charge.status === 'committed', charge);
-    await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
+    await p.click('.bn-top button:has-text("Refresh")'); await settled(p);
     await reload(p);
     check('W4 the charge shows flagged after Refresh and reload', (await p.textContent('tr[data-transaction-id=tx-evidence-1]')).includes('Restricted for Ines') && (await p.getAttribute('[data-balance]', 'data-balance')) === '1885');
     const acct3 = await mcp.call('bellnote.lunch.account_get', {id: 'lunch-ines'}), tx = acct3.transactions.find(t => t.id === 'tx-evidence-1');
@@ -430,7 +430,7 @@ async function run() {
     check('390px Account payments tab has no horizontal overflow', await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await frame(phone, 'phone-account-payments', {workflow: 'Phone width', step: 'Account payments', action: 'Account → Payments tab at 390 px', expected: 'Each payment as a stacked row (comment, date, card; amount and status at the right), the totals under the list', observed: 'no horizontal overflow',
       browser_test: ['390px account has no horizontal overflow']});
-    await phone.click('.toolbar .bn-menu-btn');
+    await phone.click('.bn-top .bn-menu-btn');
     await frame(phone, 'phone-menu', {workflow: 'Phone width', step: 'Menu', action: 'Tap the menu button at the top left', expected: 'The guardian and the district\'s day, then the seven sections with their badges, as the reference portal\'s MENU', observed: 'menu open',
       browser_test: ['390px: the menu opens from a button at the top left (as the reference\'s MENU) and lists the seven sections, no bottom bar']}, 'dialog[open]');
     await phone.click('dialog[open] .form-actions button');

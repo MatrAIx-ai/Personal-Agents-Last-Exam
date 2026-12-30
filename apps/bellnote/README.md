@@ -88,7 +88,7 @@ Web GUI checks (pinned public runtime as below; the browser check also needs Pla
 
 ```sh
 npm run web:smoke             # 14 checks on the real shared Web Host, no browser
-npm run web:browser           # 169 checks clicking the page in Chromium at 1280 and 390 px; screenshots in .artifacts/bellnote-web/
+npm run web:browser           # 173 checks clicking the page in Chromium at 1280 and 390 px; screenshots in .artifacts/bellnote-web/
 npm run web:signing           # 15 checks: signing at 1280x900 and 390x844 (authorised, stale, unauthorised, after refresh); writes to .artifacts/, the committed copy is evidence/gui/signing/
 ```
 

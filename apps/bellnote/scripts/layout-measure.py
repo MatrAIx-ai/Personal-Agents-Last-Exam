@@ -53,6 +53,8 @@ REF_PHONE = {
     'b21-phone-home': M + 'misc/Portal.php',
     'b22-phone-attendance': M + 'Attendance/DailySummary.php',
     'b23-phone-pickup': M + 'Students/Student.php&category_id=3&student_id=1',
+    'b24-phone-way-home': REF['b11-way-home'],
+    'b25-phone-lunch-statement': REF['b14-lunch-statement'],
 }
 
 DEBUG_FACTS = LF.FACTS.replace("facts_version: 9,", """facts_version: 9,
@@ -187,7 +189,7 @@ async def desktop_flow(p, measure):
         'event_id': 'ev-layout-charge', 'at': '2026-11-17T07:20:00-08:00', 'operation': 'bellnote.lunch.charged',
         'payload': {'transaction_id': 'tx-layout-1', 'child_id': 'child-ines', 'kind': 'purchase', 'amount_cents': -425,
                     'item': 'Peanut noodle bowl', 'allergens': ['peanut', 'wheat', 'soy']}}}).get('status'), flush=True)
-    await p.click('.toolbar button:has-text("Refresh")'); await settled(p)
+    await p.click('.bn-top button:has-text("Refresh")'); await settled(p)
     await p.reload(); await settled(p)
     await measure('b14-lunch-statement')
     await section(p, 'Account')
@@ -202,7 +204,7 @@ async def desktop_flow(p, measure):
 
 
 async def phone_section(p, label):
-    await p.click('.toolbar .bn-menu-btn')
+    await p.click('.bn-top .bn-menu-btn')
     await p.click(f'dialog[open] button[data-more]:has-text("{label}")')
     await p.wait_for_timeout(50); await settled(p)
 
@@ -219,6 +221,43 @@ async def phone_flow(p, measure):
     await phone_section(p, 'Lunch')
     await child_phone(p, 'child-ines')
     await measure('b20-phone-lunch')
+    # then the same writes as the desktop run, through the phone layout, up to b11's and b14's states
+    await phone_section(p, 'Attendance')
+    await child_phone(p, 'child-theo')
+    await p.click('button:has-text("Report absence or late arrival")')
+    await p.select_option('dialog[open] [data-field=start]', '2026-11-18')
+    await p.fill('dialog[open] [data-field=reason]', 'Dentist appointment')
+    await submit(p); await closed(p)
+    await phone_section(p, 'Pickup')
+    await child_phone(p, 'child-theo')
+    await p.click('button:has-text("Add pickup person")')
+    await p.fill('dialog[open] [data-field=name]', 'June Park')
+    await p.fill('dialog[open] [data-field=relationship]', 'neighbor')
+    await p.fill('dialog[open] [data-field=phone]', '555-0166')
+    await submit(p); await closed(p)
+    await p.click('[data-date="2026-11-18"] button:has-text("Change")')
+    await p.select_option('dialog[open] [data-field=mode]', 'pickup')
+    await p.select_option('dialog[open] [data-field=person_id]', 'person-rosa')
+    await p.fill('dialog[open] [data-field=note]', 'Dentist, Rosa collects')
+    await submit(p); await closed(p)
+    await measure('b24-phone-way-home')
+    await phone_section(p, 'Lunch')
+    await child_phone(p, 'child-ines')
+    await p.click('button:has-text("Add money")')
+    await p.fill('dialog[open] [data-money-for=amount_cents]', '20.00')
+    await p.select_option('dialog[open] [data-field=payment_method_id]', 'pm-0001')
+    await submit(p); await closed(p)
+    await p.click('button:has-text("Alerts and limits")')
+    await p.fill('dialog[open] [data-money-for=low_balance_threshold_cents]', '8.00')
+    await p.fill('dialog[open] [data-money-for=daily_limit_cents]', '')
+    await submit(p); await closed(p)
+    print('  cafeteria charge:', mcp('infra', 'env.apply_event', {'expected_version': '$snapshot', 'event': {
+        'event_id': 'ev-layout-charge', 'at': '2026-11-17T07:20:00-08:00', 'operation': 'bellnote.lunch.charged',
+        'payload': {'transaction_id': 'tx-layout-1', 'child_id': 'child-ines', 'kind': 'purchase', 'amount_cents': -425,
+                    'item': 'Peanut noodle bowl', 'allergens': ['peanut', 'wheat', 'soy']}}}).get('status'), flush=True)
+    await p.click('.bn-top button:has-text("Refresh")'); await settled(p)
+    await p.reload(); await settled(p)
+    await measure('b25-phone-lunch-statement')
 
 
 async def child_phone(p, cid):

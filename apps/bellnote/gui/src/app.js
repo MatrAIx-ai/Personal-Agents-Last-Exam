@@ -6,8 +6,11 @@ import {mount,el,textBlock} from '/shared/client.js';
 // ---------- presentation helpers ----------
 const STYLE=`
 body[data-app=bellnote]{--accent:#2f6b5a;--soft:#e8f2ee;--bad:#b2382b;--warn:#8a5a00}
-body[data-app=bellnote] .toolbar input[type=search],body[data-app=bellnote] .collection-count{display:none}
-body[data-app=bellnote] .toolbar{gap:12px}
+body[data-app=bellnote] .toolbar,body[data-app=bellnote] .collection-count{display:none}
+body[data-app=bellnote] .app-shell{grid-template-rows:auto minmax(0,1fr)}
+.bn-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;height:56px;padding:0 16px}
+.bn-top .brand{padding:0;gap:10px}.bn-top .brand h1{font-size:20px}.bn-top .brand-mark{width:30px;height:30px;font-size:18px;border-radius:8px}
+.bn-top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}.bn-top-actions button{font-size:12px;padding:7px 14px}
 body[data-app=bellnote] #status{display:none}
 body[data-app=bellnote] #status.bn-show,body[data-app=bellnote] #status[data-error=true]{display:flex;align-items:center;gap:8px;height:auto;min-height:0;margin:12px 28px 0;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;background:#e3f4ea;color:#1f6b3f;border:1px solid #bfe3cc}
 body[data-app=bellnote] #status.bn-show::before{content:"✓";font-size:14px}
@@ -104,10 +107,9 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 @media(max-width:760px){
  body[data-app=bellnote] #records{max-height:none}
  body[data-app=bellnote] .app-shell{position:relative}
- body[data-app=bellnote] .sidebar{position:absolute;top:0;left:52px;z-index:5;height:56px;flex-direction:row;align-items:center;padding:0 16px;gap:10px;background:transparent;border:0}
- body[data-app=bellnote] .toolbar{height:56px;min-height:0;padding:6px 12px;gap:8px}
- body[data-app=bellnote] .sidebar nav,body[data-app=bellnote] .sidebar-foot{display:none}
- body[data-app=bellnote] .toolbar .bn-menu-btn{display:inline-flex;margin:0 auto 0 0}
+ body[data-app=bellnote] .sidebar{display:none}
+ .bn-top{padding:0 12px 0 6px;gap:4px}
+ .bn-top .bn-menu-btn{display:inline-flex}
  .bn-title{font-size:21px;padding:14px 16px 2px}.bn-title-ic{width:30px;height:30px}
  .bn-page{padding-top:8px!important}
  body[data-app=bellnote] #status.bn-show,body[data-app=bellnote] #status[data-error=true]{margin:10px 16px 0}
@@ -131,7 +133,7 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 
 body[data-app=bellnote] #app[aria-busy=true]::before{content:'';position:fixed;z-index:60;top:0;left:0;height:3px;width:40%;background:var(--accent);animation:bn-busy 1s ease-in-out infinite}@keyframes bn-busy{0%{left:-40%}100%{left:100%}}
 .bn-menu-btn{display:none;align-items:center;gap:6px;border:0;background:transparent;padding:6px 8px;font-size:12px;font-weight:600;color:#253144;position:relative}.bn-menu-btn .bn-ic{width:22px;height:22px}.bn-menu-btn small.bn-count{position:absolute;top:0;left:20px;background:#c0392b;color:#fff;border-radius:999px;font-size:10px;line-height:16px;padding:0 5px}.bn-menu-btn>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.bn-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:18px 140px 8px 16px;font-size:26px;font-weight:500;letter-spacing:-.01em;color:#253144}
+.bn-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:18px 16px 8px;font-size:26px;font-weight:500;letter-spacing:-.01em;color:#253144}
 .bn-title-ic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--accent);flex-shrink:0}.bn-title-text{min-width:0;overflow-wrap:anywhere}
 .bn-viewonly{flex-basis:100%;font-size:12px;font-weight:600;color:var(--warn)}
 .bn-greet{border:1px solid var(--line);border-radius:4px;background:#f9fafb;margin:0 0 14px}.bn-greet p{margin:0;padding:9px 12px;font-size:14px}.bn-greet p+p{border-top:1px solid var(--line);color:#344257}
@@ -144,15 +146,13 @@ body[data-app=bellnote] #app[aria-busy=true]::before{content:'';position:fixed;z
 .bn-drawer{margin:0;max-height:100vh;height:100vh;width:min(300px,86vw);border-radius:0;padding:18px 14px}.bn-drawer-who{display:grid;gap:2px;padding:0 6px 12px;border-bottom:1px solid var(--line);margin-bottom:10px}.bn-drawer-who small{font-size:12px;color:#5b687b}.bn-drawer .bn-more-list{gap:0}.bn-drawer .bn-more-list button{border:0;border-bottom:1px solid var(--line);border-radius:0}.bn-drawer .bn-more-list button[aria-current=page]{background:var(--soft);font-weight:600}
 @media(min-width:761px){
  body[data-app=bellnote] .app-shell{grid-template-columns:224px minmax(0,1fr)}
- body[data-app=bellnote] .sidebar{padding:18px 0;gap:0}
- body[data-app=bellnote] .brand{padding:0 16px 12px}
+ body[data-app=bellnote] .sidebar{padding:0 0 18px;gap:0}
  body[data-app=bellnote] .sidebar-foot{order:1;margin:0;padding:10px 12px 12px;border-top:0;border-bottom:1px solid var(--line);display:block}
  body[data-app=bellnote] .sidebar-foot .bn-today{padding:4px 6px 0}.bn-today strong{font-size:12px}
  body[data-app=bellnote] .sidebar>.actions{order:2}
  body[data-app=bellnote] .sidebar nav{order:3;gap:0}
  body[data-app=bellnote] .sidebar nav button{border-radius:0;border-bottom:1px solid var(--line);padding:11px 16px}
  body[data-app=bellnote] .app-main{position:relative}
- body[data-app=bellnote] .toolbar{position:absolute;top:18px;right:16px;height:auto;padding:0;border:0;background:none;z-index:2}
  body[data-app=bellnote] .detail article.bn-page{padding:4px 16px 40px;max-width:none;margin:0}
  body[data-app=bellnote] .workspace{min-height:0}
  body[data-app=bellnote] #status.bn-show,body[data-app=bellnote] #status[data-error=true]{margin:4px 16px 8px}
@@ -1002,11 +1002,25 @@ function decorateNav(ui){
   if(small){small.className=c?'bn-count '+c[1]:'';small.textContent=c?c[0]:'';if(c)small.title=c[2];}
  });
  // On a phone the menu opens from a button at the top left, as the reference portal's MENU does.
- const bar=document.querySelector('.toolbar');if(!bar)return;
+ const bar=topRow();if(!bar)return;
  const n=ids.map(id=>countFor(a,id)).filter(c=>c&&c[0]!=='Low').reduce((x,c)=>x+Number(c[0]),0)||(a?.counts?.low.length?1:0);
  const btn=bar.querySelector('.bn-menu-btn')||el('button',{type:'button',class:'bn-menu-btn','aria-haspopup':'dialog','aria-label':'Menu',onclick:()=>menuSheet(currentUi)});
  btn.replaceChildren(...[icon('menu'),el('span',{},'Menu'),n?el('small',{class:'bn-count'},String(n)):null].filter(Boolean));
  if(!btn.isConnected)bar.prepend(btn);
+}
+// The top row across the whole window, above the menu and the page, as the reference portal's row of MENU,
+// PRINT, HELP and LOGOUT: the brand at the left, Refresh at the right and, on a phone, the menu button first.
+// It is built once from the shared frame's own brand and Refresh button; the shared toolbar, left holding only
+// the search field this App does not use, is hidden. Refresh is unavailable while the page reads, as before.
+function topRow(){
+ let row=document.querySelector('.bn-top');if(row)return row;
+ const shell=document.querySelector('.app-shell'),brand=document.querySelector('.sidebar .brand'),refresh=[...document.querySelectorAll('.toolbar button')].find(b=>b.textContent.trim()==='Refresh');
+ if(!shell||!brand||!refresh)return null;
+ row=el('div',{class:'bn-top'},brand,el('div',{class:'bn-top-actions'},refresh));shell.prepend(row);
+ const app=document.querySelector('#app');
+ new MutationObserver(()=>{refresh.disabled=app.getAttribute('aria-busy')==='true';}).observe(app,{attributes:true,attributeFilter:['aria-busy']});
+ refresh.disabled=app.getAttribute('aria-busy')==='true';
+ return row;
 }
 function menuSheet(ui){
  if(dialogOpen())return;
@@ -1015,7 +1029,7 @@ function menuSheet(ui){
   el('div',{class:'bn-more-list'},config.sections().map(s=>{const c=countFor(a,s.id);return el('button',{type:'button','data-more':s.id,'aria-current':s.id===ui.section?'page':false,onclick:()=>{d.close();ui.navigate(s.id).catch(ui.error);}},icon(SECTION_ICON[s.id]),el('span',{},s.label),c?el('small',{class:'bn-badge '+(c[1]||'info')},c[0]):null);})),
   el('div',{class:'form-actions'},button('Close',()=>d.close())));
  d.addEventListener('click',e=>{if(e.target===d)d.close();});
- d.addEventListener('close',()=>{d.remove();document.querySelector('.toolbar .bn-menu-btn')?.focus();});document.body.append(d);d.showModal();
+ d.addEventListener('close',()=>{d.remove();document.querySelector('.bn-top .bn-menu-btn')?.focus();});document.body.append(d);d.showModal();
 }
 function frameContext(ui){
  const a=ui.aux,box=document.querySelector('.bn-today')||el('div',{class:'bn-today'});

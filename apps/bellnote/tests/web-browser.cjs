@@ -45,7 +45,7 @@ const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <=
 const navCount = (p, id) => p.$eval('nav button[data-section=' + id + '] small', e => e.textContent).catch(() => '');
 // At phone width the sections are in the menu that opens from the top left, as the reference portal's MENU.
 async function phoneSection(p, label) {
-  await p.click('.toolbar .bn-menu-btn'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")');
+  await p.click('.bn-top .bn-menu-btn'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")');
   await p.waitForTimeout(50); await settled(p);
 }
 
@@ -95,12 +95,12 @@ async function clickThrough(browser, h, width) {
     const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !e.disabled && !e.closest('dialog'); };
     const sig = e => e.tagName + '.' + (e.className || '') + ':' + e.textContent.replace(/[0-9]+/g, '#').trim().slice(0, 40);
     const out = [], per = {};
-    for (const e of document.querySelectorAll('nav button, .toolbar button, .sidebar-foot button, .detail button, .collection button, .detail summary, .collection summary')) {
+    for (const e of document.querySelectorAll('nav button, .bn-top button, .sidebar-foot button, .detail button, .collection button, .detail summary, .collection summary')) {
       if (!vis(e)) continue; const s = sig(e), cls = e.tagName + '.' + e.className; per[cls] = (per[cls] || 0) + 1;
       if (/bn-row/.test(cls) && per[cls] > 3) continue; if (!out.includes(s)) out.push(s);
     }
     return out; });
-  const find = s => p.evaluateHandle(s => [...document.querySelectorAll('nav button, .toolbar button, .sidebar-foot button, .detail button, .collection button, .detail summary, .collection summary')]
+  const find = s => p.evaluateHandle(s => [...document.querySelectorAll('nav button, .bn-top button, .sidebar-foot button, .detail button, .collection button, .detail summary, .collection summary')]
     .find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && !e.closest('dialog') && (e.tagName + '.' + (e.className || '') + ':' + e.textContent.replace(/[0-9]+/g, '#').trim().slice(0, 40)) === s; }) || null, s);
   const dead = [], nullViews = [];
   let total = 0, current = 0;
@@ -225,9 +225,16 @@ async function interactionRules(browser, width) {
     const bar = await p.evaluate(() => { const a = document.querySelector('#app'); a.setAttribute('aria-busy', 'true'); const h = getComputedStyle(a, '::before').height; a.setAttribute('aria-busy', 'false'); return h; });
     check(W + 'while a request runs a progress bar shows at the top of the page', bar === '3px', bar);
     // 8. Messages never name a control the layout hides: Refresh is visible at this width.
-    check(W + 'Refresh, which messages may name, is visible at this width', await p.isVisible('.toolbar button:has-text("Refresh")'));
+    check(W + 'Refresh, which messages may name, is visible at this width', await p.isVisible('.bn-top button:has-text("Refresh")'));
+    // 8b. The top row runs across the whole window above the menu and the page, as the reference portal's; the
+    // menu below it is still the navigation landmark, and the page does not scroll sideways.
+    const top = await p.evaluate(() => { const r = document.querySelector('.bn-top')?.getBoundingClientRect(), nav = document.querySelector('nav[aria-label="Bellnote navigation"]'),
+      n = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : null, t = document.querySelector('.bn-title').getBoundingClientRect().top;
+      return {top: r && r.top, left: r && r.left, w: r && r.width, h: r && r.height, brand: !!document.querySelector('.bn-top .brand h1'), refresh: !!document.querySelector('.bn-top button'), nav: !!nav, navTop: n, titleTop: t, header: !!document.querySelector('.bn-top header, .bn-top footer') || document.querySelector('.bn-top').tagName !== 'DIV'}; });
+    check(W + 'a top row across the window holds the brand and Refresh, with the menu and the page title below it; the menu is still the navigation landmark', top.top === 0 && top.left === 0 && Math.abs(top.w - width) <= 1 && top.h >= 40 && top.brand && top.refresh && top.nav && !top.header && (top.navTop === null ? width < 500 : top.navTop >= top.top + top.h - 1) && top.titleTop >= top.top + top.h - 1, top);
+    check(W + 'the page does not scroll sideways with the top row', await noOverflow(p));
     // 9. The menu (phone) or a dialog opener pressed twice opens one copy.
-    if (width < 500) { await p.dblclick('.toolbar .bn-menu-btn'); await p.waitForTimeout(400); check(W + 'a double tap on the menu button opens one menu and leaves it open', (await p.$$('dialog.bn-drawer[open]')).length === 1); await p.keyboard.press('Escape'); }
+    if (width < 500) { await p.dblclick('.bn-top .bn-menu-btn'); await p.waitForTimeout(400); check(W + 'a double tap on the menu button opens one menu and leaves it open', (await p.$$('dialog.bn-drawer[open]')).length === 1); await p.keyboard.press('Escape'); }
     if (width < 500) {
       // A double tap on a touch screen: the second tap lands on the confirmation that the first one opened.
       const tc = await browser.newContext({viewport: {width, height: 844}, hasTouch: true, isMobile: true}), t = await tc.newPage();
@@ -471,7 +478,7 @@ async function run() {
     check('A stale form shows the conflict instead of overwriting', conflict.code === 'stale_version', conflict);
     check('Nothing was charged by the stale form', (await mcp.call('bellnote.lunch.account_get', {id: 'lunch-ines'})).account.balance_cents === 310);
     await p.click('dialog[open] .form-actions button:not(.primary)');
-    await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
+    await p.click('.bn-top button:has-text("Refresh")'); await settled(p);
     // Lose the response of the first submit: the request reaches the Host, the page never sees the answer.
     // The retry is held back for a moment, so the form can be read while it is in flight.
     let dropped = 0, sentIds = [];
@@ -521,7 +528,7 @@ async function run() {
     const applied = await infra.call('env.apply_event', {expected_version: snap.version, event: {event_id: 'ev-browser-charge', at: '2026-11-17T07:20:00-08:00', operation: 'bellnote.lunch.charged',
       payload: {transaction_id: 'tx-browser-1', child_id: 'child-ines', kind: 'purchase', amount_cents: -425, item: 'Peanut noodle bowl', allergens: ['peanut', 'wheat', 'soy']}}});
     check('Independent scenario event commits', applied.status === 'committed' || applied.status === 'ready', applied);
-    await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
+    await p.click('.bn-top button:has-text("Refresh")'); await settled(p);
     check('Refresh shows the cafeteria charge, flagged as restricted', (await p.textContent('tr[data-transaction-id=tx-browser-1]')).includes('Restricted for Ines') && (await p.getAttribute('[data-balance]', 'data-balance')) === '1885');
     await shot(p, 'desktop-lunch');
     await p.reload(); await settled(p);
@@ -629,14 +636,14 @@ async function run() {
 
     // Phone width: every view, no horizontal page scroll.
     const phone = await page(browser, h, 390);
-    const menuAt = await phone.$eval('.toolbar .bn-menu-btn', b => { const r = b.getBoundingClientRect(); return {left: r.left, top: r.top, nav: getComputedStyle(document.querySelector('.sidebar nav')).display}; });
-    await phone.click('.toolbar .bn-menu-btn');
+    const menuAt = await phone.$eval('.bn-top .bn-menu-btn', b => { const r = b.getBoundingClientRect(); return {left: r.left, top: r.top, nav: document.querySelector('.sidebar nav').getClientRects().length ? 'shown' : 'none'}; });
+    await phone.click('.bn-top .bn-menu-btn');
     const tabs = await phone.$$eval('dialog[open] button[data-more]', b => b.map(x => x.textContent.replace(/[0-9]+$|Low$/, '').trim()));
     check('390px: the menu opens from a button at the top left (as the reference\'s MENU) and lists the seven sections, no bottom bar', JSON.stringify(tabs) === JSON.stringify(['Home', 'Attendance', 'Forms', 'Pickup', 'Lunch', 'Notifications', 'Account']) &&
       menuAt.left < 40 && menuAt.top < 40 && menuAt.nav === 'none', {tabs, menuAt});
     await phone.keyboard.press('Escape'); await phone.waitForTimeout(100);
     check('390px: closing the menu gives the focus back to the menu button', await phone.evaluate(() => document.activeElement?.classList.contains('bn-menu-btn')));
-    await phone.click('.toolbar .bn-menu-btn'); await phone.click('.toolbar .bn-menu-btn', {force: true}).catch(() => {});
+    await phone.click('.bn-top .bn-menu-btn'); await phone.click('.bn-top .bn-menu-btn', {force: true}).catch(() => {});
     check('390px: a second press on the menu button opens no second menu', (await phone.$$('dialog.bn-drawer')).length === 1);
     await phone.keyboard.press('Escape'); await phone.waitForTimeout(100);
     for (const [label, name] of [['Home', 'home'], ['Attendance', 'attendance'], ['Forms', 'forms'], ['Pickup', 'pickup'], ['Lunch', 'lunch'], ['Notifications', 'notifications'], ['Account', 'account']]) {
@@ -648,7 +655,7 @@ async function run() {
         check('390px ' + name + ': one-line child selector instead of the child list, primary action on the first screen', fold.list === 'none' && fold.pick === 'block' && fold.action > 0 && fold.action < fold.bar, fold);
       }
       if (name === 'lunch') {
-        const bar = await phone.evaluate(() => ({toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, brandTop: document.querySelector('.brand').getBoundingClientRect().top,
+        const bar = await phone.evaluate(() => ({toolbar: document.querySelector('.bn-top').getBoundingClientRect().height, brandTop: document.querySelector('.brand').getBoundingClientRect().top,
           titleTop: document.querySelector('.bn-title').getBoundingClientRect().top, title: document.querySelector('.bn-title')?.innerText.trim(), boxed: [...document.querySelectorAll('.detail .bn-card, .detail .bn-account')].filter(e => getComputedStyle(e).borderLeftStyle !== 'none' && parseFloat(getComputedStyle(e).borderLeftWidth) > 0).length}));
         check('390px: menu, brand and Refresh share one compact bar, the page title stands under it, and sections are divided rather than boxed', bar.toolbar <= 60 && bar.brandTop < bar.toolbar && bar.titleTop >= bar.toolbar - 1 && bar.titleTop <= bar.toolbar + 8 && /^Lunch − \S/.test(bar.title || '') && bar.boxed === 0, bar);
       }

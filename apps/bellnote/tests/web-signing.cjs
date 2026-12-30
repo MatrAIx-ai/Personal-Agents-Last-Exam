@@ -101,7 +101,7 @@ async function sequence(browser, label, viewport) {
     check(W + 'Dana Okafor declining over Maya\'s signature is refused (invalid_event) and the signature is unchanged', danaCode === 'invalid_event' && JSON.stringify(keep(a7.r)) === JSON.stringify(signed), dana);
     // 4. The same signature after a refresh and after a reload.
     await visit(p, 'view=forms&form=form-aquarium');
-    await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
+    await p.click('.bn-top button:has-text("Refresh")'); await settled(p);
     const s7 = await shown(p);
     await p.reload(); await settled(p);
     const s8 = await shown(p), a8 = await aquarium();
