@@ -431,7 +431,10 @@ function restoreFocus(m,tries=200){
  // A read that lands after the focus was put back can draw the view again and take the focused control away (the
  // focus then falls to the body); for two seconds the focus follows the control into the new drawing.
  const guard=t=>{const until=Date.now()+4000,memo={node:null,tag:t.tagName,name:nameOf(t),holder:focusMemo(t)?.holder||m?.holder||null};
-  const watch=()=>{if(Date.now()>until)return;
+  // It stops as soon as the person moves (another view, another address) or puts the focus somewhere else.
+  const since=moves;
+  const watch=()=>{if(Date.now()>until||moved(since))return;
+   const a=document.activeElement;if(a&&a!==document.body&&a!==t)return;
    if(!t.isConnected&&(document.activeElement===document.body||!document.activeElement)&&!document.querySelector('dialog[open]')){const n=findFocus(memo);if(n){n.focus({preventScroll:true});t=n;}}
    setTimeout(watch,50);};
   setTimeout(watch,50);};
