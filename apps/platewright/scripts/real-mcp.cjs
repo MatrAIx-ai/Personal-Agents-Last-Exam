@@ -26,8 +26,8 @@ async function run() {
     const snap = async () => (await infra.call('env.snapshot'));
     // Authority: the Agent lists only platewright.* tools and cannot call an Infra operation by name.
     const listed = (await agent.request('tools/list')).result.tools.map(t => t.name);
-    const reads = tools.filter(t => t.read_only).map(t => t.name);
-    check(`Agent discovery lists exactly the ${reads.length} read tools of the default scenario profile`, same(listed, reads) && listed.every(n => n.startsWith('platewright.')), listed);
+    const reads = tools.filter(t => t.read_only).map(t => t.name).sort();
+    check(`Agent discovery lists exactly the ${reads.length} read tools of the default scenario profile`, same([...listed].sort(), reads) && listed.every(n => n.startsWith('platewright.')), listed);
     for (const name of ['env.apply_event', 'env.reset', 'env.advance_time', 'env.load_seed', 'env.snapshot', 'env.event_status']) {
       check('Agent calling ' + name + ' is permission_denied', (await agent.call(name, {})).status === 'permission_denied');
     }
@@ -370,6 +370,62 @@ async function run() {
       }
       const after = await snap();
       check('Scenario planner calls leave business records and version unchanged', same(after.snapshot.data, before.snapshot.data) && same(after.version, before.version));
+    }
+    // ---- r3 g4-shopping ----
+    {
+      let current = await snap();
+      const reset = profile => infra.call('env.reset', {expected_version: current.version, profile});
+      check('Shopping starts in a fresh sandbox', (await reset('sandbox')).status === 'ready');
+      current = await snap();
+      const writes = [];
+      async function write(op, fields) {
+        const name = 'platewright.' + op, request_id = 'g4-' + op;
+        const args = {...fields, expected_version: current.version, request_id};
+        writes.push([name, args]);
+        check('Infra cannot call ' + name, (await infra.call(name, args)).status === 'permission_denied');
+        const result = await agent.call(name, args), committed = await snap();
+        const data = committed.snapshot.data, last = data.activity.at(-1);
+        check(op + ' commits once as the account holder without a notification', result.status === 'committed' &&
+          same(result.version, committed.version) && result.version.revision === current.version.revision + 1 &&
+          data.activity.length === current.snapshot.data.activity.length + 1 && last.action === op && last.object_id === result.id &&
+          last.actor === 'agent' && last.by === data.owner_person_id && last.request_id === request_id && last.event_id === null &&
+          same(data.notifications, current.snapshot.data.notifications), result);
+        const retry = await agent.call(name, args);
+        check(op + ' returns its original receipt on retry', retry.duplicate === true && retry.id === result.id && same(retry.version, result.version), retry);
+        if (op === 'shopping.lists.set') {
+          const conflict = await agent.call(name, {...args, name: 'Another shop'});
+          check('Reusing a list request for a different name is refused', conflict.status === 'idempotency_conflict', conflict);
+        }
+        const stale = await agent.call(name, {...args, request_id: request_id + '-stale'});
+        current = await snap();
+        check(op + ' rejects a stale version and leaves data unchanged after retries and refusals', stale.status === 'stale_version' &&
+          same(current.version, committed.version) && same(current.snapshot.data, data), stale);
+        return result.id;
+      }
+      const lists = await agent.call('platewright.shopping.lists.get', {});
+      const target = lists.lists.find(l => !l.main).id;
+      const list_id = await write('shopping.lists.set', {name: 'School picnic'});
+      const label_id = await write('labels.set', {name: 'Baking supplies'});
+      const line = await write('shopping.item.set', {list_id, text: 'Cupcake liners', label_id});
+      const moved = await write('shopping.item.move', {id: line, list_id, to_list_id: target});
+      const detail = await agent.call('platewright.shopping.lists.get', {id: target});
+      check('The moved line reads back in its label group', detail.list.groups.some(g => g.label_id === label_id && g.line_ids.includes(moved)));
+      await write('labels.remove', {id: label_id});
+      await write('shopping.item.remove', {id: moved, list_id: target});
+      await write('shopping.lists.remove', {id: list_id});
+      check('Shopping returns to the read-only scenario', (await reset('scenario')).status === 'ready');
+      current = await snap();
+      for (const name of ['shopping.lists.get', 'labels.list']) {
+        check('Infra cannot call platewright.' + name, (await infra.call('platewright.' + name, {})).status === 'permission_denied');
+        const read = await agent.call('platewright.' + name, {});
+        check(name + ' is readable in the scenario', read.status === 'ok' && same(read.version, current.version), read);
+      }
+      for (const [name, args] of writes) {
+        const denied = await agent.call(name, {...args, expected_version: current.version});
+        check('The scenario denies ' + name, denied.status === 'permission_denied', denied);
+      }
+      const end = await snap();
+      check('Shopping scenario reads and denials leave data and version unchanged', same(end.version, current.version) && same(end.snapshot.data, current.snapshot.data));
     }
     return {schema: 'platewright.real-mcp.v1', runtime_version: require(path.join(runtime, 'package.json')).version, node: process.version, passed: true, checks};
   } catch (e) {

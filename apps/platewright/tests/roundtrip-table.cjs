@@ -99,7 +99,23 @@ const CASES = [
   ['plan.rules.list', planRules, 'plan.rules.remove', r => ({id: r.id})],
   ['plan.get', f => plan(f).filter(s => !s.leftovers.some(l => l.taken_by.length)), 'plan.slot.move',
     s => ({id: s.id, to: require('../src/common.cjs').addDays(s.date, 42) + ':' + s.meal})],
-  ['plan.get', f => plan(f), 'plan.slot.random', s => ({id: s.id})]
+  ['plan.get', f => plan(f), 'plan.slot.random', s => ({id: s.id})],
+  ['shopping.lists.get', require('./groups/g4-shopping.cjs').manualLists, 'shopping.lists.set', l => pick(l, ['id', 'name'])],
+  ['shopping.lists.get', require('./groups/g4-shopping.cjs').manualLists, 'shopping.lists.remove', l => ({id: l.id})],
+  ['shopping.lists.get', require('./groups/g4-shopping.cjs').manualLines, 'shopping.item.set',
+    l => pick(l, ['id', 'list_id', 'ingredient_id', 'text', 'quantity', 'unit', 'label_id'])],
+  ['shopping.lists.get', require('./groups/g4-shopping.cjs').manualLines, 'shopping.item.remove', l => pick(l, ['id', 'list_id'])],
+  ['shopping.lists.get', f => {
+    lines(f);
+    return require('./groups/g4-shopping.cjs').manualLines(f);
+  }, 'shopping.item.move', l => ({id: l.id, list_id: l.list_id, to_list_id: 'shopping-list'})],
+  ['shopping.get', f => {
+    const [target] = require('./groups/g4-shopping.cjs').manualLists(f);
+    return lines(f).map(l => ({...l, to_list_id: target.id}));
+  }, 'shopping.item.move', l => pick(l, ['id', 'to_list_id'])],
+  ['shopping.get', lines, 'shopping.item.set', l => pick(l, ['id', 'label_id'])],
+  ['labels.list', require('./groups/g4-shopping.cjs').labels, 'labels.set', l => pick(l, ['id', 'name', 'color', 'position', 'ingredient_ids'])],
+  ['labels.list', require('./groups/g4-shopping.cjs').labels, 'labels.remove', l => ({id: l.id})]
 ];
 // Whether an input is accepted depends on its shape: which fields are present and which are null, text,
 // numbers or lists. Records are sent once per shape and state (a slot's state and phase, a
