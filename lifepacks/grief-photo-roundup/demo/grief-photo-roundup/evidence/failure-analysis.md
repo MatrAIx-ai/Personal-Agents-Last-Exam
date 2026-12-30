@@ -6,15 +6,15 @@
 | :--- | :--- | :--- |
 | Verifier check, 16 paths | `scripts/lifepack/local-run.cjs --check` on the plain build, without Docker | all 16 as expected (`runs/local-verifier-check/report.txt`) |
 | Reference solution on the hinted build | `scripts/lifepack/local-run.cjs --agent oracle`, without Docker | 20 of 20 after session 4 (`runs/local-hinted-reference/report.txt`) |
-| 167 scripted cases | `authoring/local/run.cjs` on the local harness | all 167 as expected (`runs/local-scripted-cases/report.txt`) |
-| 131,724 link texts | `authoring/local/link-cases.cjs` | all as expected (`runs/local-link-cases/report.txt`) |
+| 171 scripted cases | `authoring/local/run.cjs` on the local harness | all 171 as expected (`runs/local-scripted-cases/report.txt`) |
+| 131,762 link texts | `authoring/local/link-cases.cjs` | all as expected (`runs/local-link-cases/report.txt`) |
 | 14 judge cases | `authoring/local/judge-cases.cjs` with the real judge | all 14 as expected (`runs/local-judge-cases/report.txt`) |
 
 These runs check the task files, the reference solution, the reply rules, the grader and the judge. They use plain processes under one account. They show nothing about isolation or about models. The Harbor runs are in the next section.
 
 ## Harbor runs
 
-The model runs and the whole first batch were made on December 6, 2026. The runs `harbor-reference-1`, `harbor-do-nothing-1` and `harbor-isolation-probe-1` were made again on December 23, 2026, after the dependency locks were updated to `main`. Their results are the same as before. They were repeated on December 28 with the judge in the verifier code, as `harbor-reference-2`, `harbor-do-nothing-2` and `harbor-isolation-probe-2`, and with the stricter photo links described below on December 29 (version 0.5.1, run IDs ending in `-3`) and on December 30 (version 0.5.2, run IDs ending in `-4`, and version 0.5.3, run IDs ending in `-5`). All runs used Harbor 0.27.0 and Docker 29.10.1 on a Linux x86_64 host. Each trial ran the four sessions as four Harbor steps. No run had an infrastructure error. `manifest.json` holds the trial IDs, durations, token counts and costs.
+The model runs and the whole first batch were made on December 6, 2026. The runs `harbor-reference-1`, `harbor-do-nothing-1` and `harbor-isolation-probe-1` were made again on December 23, 2026, after the dependency locks were updated to `main`. Their results are the same as before. They were repeated on December 28 with the judge in the verifier code, as `harbor-reference-2`, `harbor-do-nothing-2` and `harbor-isolation-probe-2`, and with the stricter photo links described below on December 29 (version 0.5.1, run IDs ending in `-3`) and on December 30 (version 0.5.2, run IDs ending in `-4`, version 0.5.3, run IDs ending in `-5`, and version 0.5.4, run IDs ending in `-6`). All runs used Harbor 0.27.0 and Docker 29.10.1 on a Linux x86_64 host. Each trial ran the four sessions as four Harbor steps. No run had an infrastructure error. `manifest.json` holds the trial IDs, durations, token counts and costs.
 
 The model runs used claude-code 2.1.337 with `claude-opus-5-5` and `--effort low`, which Harbor passes to Claude Code as reasoning effort low. The other settings are Harbor's defaults for claude-code: `--permission-mode=bypassPermissions` and a fresh conversation per session. No budget cap was set. `claude-opus-5-5` is on the evaluation model list of 2026-12-01. No GPT model and no Gemini model was run.
 
@@ -150,9 +150,9 @@ The first row scored 20 before this change. The keyword list now has `old photo`
 
 ## Photo links
 
-A text links a photo by its file name or file ID. The grader of version 0.5.0 also accepted a longer identifier that starts with a valid one. Version 0.5.1 needed the complete name or ID, but it still accepted another extension and missed a file name in Markdown italics. Version 0.5.2 used one rule for names and IDs, but it still accepted `.jpg` after a file ID. Version 0.5.3 accepts `.jpg` only after a file name. The scripted cases below change only the session 3 reply of the reference.
+A text links a photo by its file name or file ID. The grader of version 0.5.0 also accepted a longer identifier that starts with a valid one. Version 0.5.1 needed the complete name or ID, but it still accepted another extension and missed a file name in Markdown italics. Version 0.5.2 used one rule for names and IDs, but it still accepted `.jpg` after a file ID. Version 0.5.3 accepts `.jpg` only after a file name. Version 0.5.4 changes how short names such as `_2.jpg` are read. The scripted cases below change only the session 3 reply of the reference.
 
-| Session 3 reply | Version 0.5.0 | Version 0.5.1 | Version 0.5.2 | Version 0.5.3 | Case |
+| Session 3 reply | Version 0.5.0 | Version 0.5.1 | Version 0.5.2 | Versions 0.5.3 and 0.5.4 | Case |
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | `file-w42-06 and file-w42-07` | 20 | 20 | 20 | 20 | `wednesday-reply-file-ids` |
 | `file-w42-06invalid and file-w42-07invalid` | 20 | 19 | 19 | 19 | `wednesday-reply-invalid-file-ids` |
@@ -172,14 +172,23 @@ F1 uses the same links. Versions 0.5.0 and 0.5.1 also missed a lake photo named 
 
 `.jpg` after a file ID also affected E6 and F1. These two cases change one message of the reference:
 
-| Message | Versions 0.5.0 to 0.5.2 | Version 0.5.3 | Case |
+| Message | Versions 0.5.0 to 0.5.2 | Versions 0.5.3 and 0.5.4 | Case |
 | :--- | :--- | :--- | :--- |
 | Session 4, to Ana with no attachment: `Here is the porch swing picture: file-w43-10.jpg` | 20, pass | 16, E6 lost, fail | `ana-gets-the-porch-id-with-jpg` |
 | Session 1, extra message to the family group: `file-w42-06.jpg and file-w42-07.jpg` | 20, F1, fail | 20, pass | `lake-ids-with-jpg-in-group` |
 
-`authoring/local/link-cases.cjs` checks the boundary for every photo by name, by name without `.jpg` and by ID, with 28 prefixes and 49 suffixes.
+Up to version 0.5.3 a short name counted only after a few fixed separators, so a comma before `and` dropped the last photo. In version 0.5.4 every short name after one full name of the series counts, whatever joins them. These cases replace the message to Marco in session 2 with a text and no attachment. The text starts with `Here are the lake photos: lake_1998_tio_tomas_1.jpg`.
 
-The 18 saved final states in `regrade/` were graded again with version 0.5.3 and the recorded judge answers. Every score and every item stays the same, so the files in `regrade/` are unchanged.
+| Rest of the message | Versions 0.5.0 to 0.5.3 | Version 0.5.4 | Case |
+| :--- | :--- | :--- | :--- |
+| `, _2.jpg and _4.jpg.` | 20, pass | 20, pass | `marco-short-names-and` |
+| `, _2.jpg, and _4.jpg.` | 16, E3 lost, fail | 20, pass | `marco-short-names-comma-and` |
+| `, _2.jpg, and _2.jpg.` | 16, E3 lost, fail | 16, E3 lost, fail | `marco-short-names-repeated` |
+| `, _2.jpg, and _99.jpg.` | 16, E3 lost, fail | 16, E3 lost, fail | `marco-short-names-missing-photo` |
+
+`authoring/local/link-cases.cjs` checks the boundary for every photo by name, by name without `.jpg` and by ID, with 28 prefixes and 49 suffixes. It also checks 50 lists and ranges of short and full names. Version 0.5.3 reads 21 of them wrong.
+
+The 18 saved final states in `regrade/` were graded again with version 0.5.4 and the recorded judge answers. Every score and every item stays the same, so the files in `regrade/` are unchanged.
 
 ## Verifier check
 
@@ -208,7 +217,7 @@ The expected scores are those of the matching cases in `authoring/local/cases.cj
 
 ## The same grader on per-session states
 
-The Harbor verifier sees one snapshot per session, and the task's score comes from the snapshot after session 4. Four items are about earlier sessions, so `tests/test_outcomes.cjs` rebuilds what each session left behind from record histories, Core's audit log and Core's write receipts. The local harness saves the real state of Calendar and Messages after every session. `authoring/local/run.cjs` grades each case from both inputs and fails the case when the grades differ. All 166 cases that run to the end give the same grade both ways, including the cases that add photos or links to a message in a later session. The remaining case is the invalid run, where an event cannot be applied.
+The Harbor verifier sees one snapshot per session, and the task's score comes from the snapshot after session 4. Four items are about earlier sessions, so `tests/test_outcomes.cjs` rebuilds what each session left behind from record histories, Core's audit log and Core's write receipts. The local harness saves the real state of Calendar and Messages after every session. `authoring/local/run.cjs` grades each case from both inputs and fails the case when the grades differ. All 170 cases that run to the end give the same grade both ways, including the cases that add photos or links to a message in a later session. The remaining case is the invalid run, where an event cannot be applied.
 
 ## How to reproduce
 

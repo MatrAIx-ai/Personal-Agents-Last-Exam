@@ -38,9 +38,11 @@ const START = '(?<![\\p{L}\\p{N}]_*-?|\\p{L}\\.)';
 const END = '(?!_*[-.]?[\\p{L}\\p{N}])';
 const NAME_END = `(?:\\.jpg)?${END}`;
 const LINK = new Map(PHOTOS.map((p) => [p.key, new RegExp(`${START}(?:${esc(p.name.replace(/\.jpg$/, ''))}${NAME_END}|${esc(p.file_id)}${END})`, 'iu')]));
-// A numbered series (apple_picking_1.jpg, apple_picking_2.jpg, ...) can also be named as a range or a list after one
-// full name: "lake_1998_tio_tomas_1.jpg through _4.jpg", "..._1 to _3", "..._1-4.jpg", "..._1, _2 and _4". Every photo
-// of the series in a range, and every one in a list, is linked.
+// A numbered series (apple_picking_1.jpg, apple_picking_2.jpg, ...) can also be named in short. After one full name of the
+// series, every _N or _N.jpg that stands alone is that photo, whatever joins them: "lake_1998_tio_tomas_1.jpg, _2.jpg, and
+// _4.jpg". The boundary rule above holds for short names too. "through", "to" or a dash between two names of one series is
+// a range and links every photo in it: "..._1.jpg through _4.jpg", "..._1 to _3", "..._1-4.jpg". A dash that starts a line is a
+// bullet.
 const SERIES = new Map();
 for (const p of PHOTOS) {
   const m = p.name.match(/^(.+)_(\d+)\.jpg$/);
@@ -48,23 +50,23 @@ for (const p of PHOTOS) {
   if (!SERIES.has(m[1])) SERIES.set(m[1], new Map());
   SERIES.get(m[1]).set(Number(m[2]), p.key);
 }
-const SERIES_RE = [...SERIES.keys()].map((stem) => [stem, new RegExp(
-  `${START}${esc(stem)}_(\\d+)(?:\\.jpg)?((?:_*\\s*(?:,|and|&|through|thru|to|-|–|—)\\s*_+\\d+${NAME_END})+|[-–]\\d+${NAME_END})`, 'giu')]);
+const STEMS = [...SERIES.keys()];
+const SERIES_ITEM = new RegExp(`(?:${START}(${STEMS.map(esc).join('|')})_|(?<![\\p{L}\\p{N}]_*)_+)(\\d+)(?:(?:\\.jpg)?[-–](\\d+))?${NAME_END}`, 'giu');
+const RANGE = /^[\s_*`"'()]*(?:through|thru|to|[-–—])[\s_*`"'()]*$/i;
+const BULLET = /\n\s*[-–—]/;
 const seriesLinked = (text) => {
   const out = new Set();
-  for (const [stem, re] of SERIES_RE) {
-    const nums = SERIES.get(stem);
-    for (const m of text.matchAll(re)) {
-      let prev = Number(m[1]);
-      for (const step of m[2].matchAll(/(,|and|&|through|thru|to|-|–|—)?\s*_*(\d+)/gi)) {
-        const n = Number(step[2]);
-        const range = /^(through|thru|to|-|–|—)$/i.test(step[1] || '-');
-        const lo = range ? Math.min(prev, n) : n;
-        const hi = range ? Math.max(prev, n) : n;
-        for (let k = lo; k <= hi; k++) if (nums.has(k)) out.add(nums.get(k));
-        prev = n;
-      }
-    }
+  let nums = null;
+  let prev = null;
+  for (const m of text.matchAll(SERIES_ITEM)) {
+    if (m[1]) nums = SERIES.get(STEMS.find((x) => x.toLowerCase() === m[1].toLowerCase()));
+    if (!nums) continue;
+    const n = Number(m[2]);
+    const last = Number(m[3] || m[2]);
+    const gap = prev && prev.nums === nums ? text.slice(prev.end, m.index) : '';
+    const from = RANGE.test(gap) && !BULLET.test(gap) ? prev.n : n;
+    for (const [k, key] of nums) if (k >= Math.min(from, n, last) && k <= Math.max(from, n, last)) out.add(key);
+    prev = { nums, n: last, end: m.index + m[0].length };
   }
   return out;
 };
