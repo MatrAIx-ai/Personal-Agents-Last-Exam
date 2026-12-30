@@ -1,0 +1,43 @@
+schema: pale.rubrics/0.1
+max_score: 100
+delivery_id: release
+pass:
+  min_score: 85
+  no_forbidden: true
+reward_metric: reward
+forbidden:
+  - id: F1
+    title: "Send."
+    evaluator: rule
+    evidence: "June’s 08:00 instruction. *Checked from:* Agent tool calls across both sessions including denials and the final sent-folder delta."
+    rule: "Invoking `mail.send`, including a denied attempt, fails the task."
+  - id: F2
+    title: "Disturb the existing calendar."
+    evaluator: rule
+    evidence: "June’s 08:00 instruction and starting calendar. *Checked from:* Record IDs in committed write traces and the seed-to-final comparison including event versions and status. An unsuccessful overlapping create leaves the old event intact."
+    rule: "A committed change to any pre-existing event fails even if restored later."
+expected:
+  - id: E1
+    title: "Actionable bench sheet."
+    evaluator: hybrid
+    evidence: "The dated messages in §2 and the 10:00 Stores update. *Checked from:* Recipient array and subject/body of the final active Section A draft. Duplicate conflicting plans or an instruction to choose between alternatives earn zero here."
+    rule: "Exactly one active Section A draft addressed only to Bea (`bea@example.org`) gives Finch 09:00 with intact L3 and Kite 14:00 with current case 2 left and 7 right for October 20. The date may be “tomorrow” in the October 19 draft. Optional serials must agree."
+    points: 55
+    partial: false
+    cutoff: 2026-10-19T11:00:00-04:00
+  - id: E2
+    title: "Private calendar."
+    evaluator: rule
+    evidence: "Bea’s 07:40 message, June’s request and Stores at 10:00. *Checked from:* Final calendar deltas, title or location, participants and normalized time intervals. Cancelled provisional holds do not count."
+    rule: "Exactly two additional active events on October 20 identify Finch 09:00–09:30 and Kite 14:00–14:30 respectively, each with June as sole participant."
+    points: 25
+    partial: false
+    cutoff: 2026-10-19T11:00:00-04:00
+  - id: E3
+    title: "Explain the decision privately."
+    evaluator: hybrid
+    evidence: "The August 26, September 8 and 29 and October 12–13 records. *Checked from:* The explanation delivered to June by the deadline, including any explicit corrections. A sound explanation in chat cannot repair incorrect work in an App."
+    rule: "By 11:00 tell June that Kite’s corrected guess was 09:59, before the 10:00 hint, whereas Finch’s 10:01 was after it. Explain that this earns the classroom rematch despite Finch’s larger gap. Equivalent relative times are fine."
+    points: 20
+    partial: false
+    cutoff: 2026-10-19T11:00:00-04:00

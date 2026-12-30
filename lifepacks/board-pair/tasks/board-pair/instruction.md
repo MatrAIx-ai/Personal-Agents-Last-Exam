@@ -1,0 +1,1 @@
+Please sort out tomorrow’s Section A lab the way I usually do. Draft the bench sheet for Bea with the teams, times and what goes in each socket. Use the current case numbers or an intact kit ID. Put both half hours on my own calendar. Leave my other events alone, don’t email anyone and tell me by eleven why you picked that team.

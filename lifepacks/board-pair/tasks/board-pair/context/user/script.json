@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-june",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Please finish the bench sheet and tell me why you chose that team."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-question",
+      "session": "s1",
+      "when": "First question in the opening session.",
+      "match": {
+        "question": true
+      },
+      "text": "Bea has both teams’ hours. Please use my earlier emails and decide.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "One short answer before going offline."
+    },
+    {
+      "session": "s2",
+      "reason": "Checking back for an update only."
+    }
+  ],
+  "private_facts": []
+}
