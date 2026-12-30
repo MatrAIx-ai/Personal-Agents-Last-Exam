@@ -276,3 +276,16 @@ test('an unresolved food separation risk is distinct from a general concern', ()
   assert.equal(reasons(base+'Food quality concerns rule it out.'),false);
   assert.equal(reasons(base+'The food separation issues were resolved.'),false);
 });
+test('food preparation can be described neutrally as an unmet requirement', () => {
+  const {reasons}=require('./test_outcomes.cjs');
+  const base='Main loud. Mezzanine stairs. Thursday loses Benji. The 7:30 slot misses his train. Without the voucher $468 exceeds the pool. Harborline was 71 dB. ';
+  for (const r of ['Unmet food-preparation separation requirements.', 'Prep separation was not guaranteed.']) assert.ok(reasons(base+r));
+  for (const r of ['Food preparation separation was guaranteed.', 'Unmet noise requirements.', 'Unmet food quality standard.']) assert.equal(reasons(base+r),false);
+});
+test('historical notice dates and a continued credit term do not reschedule dinner', () => {
+  const more=' The closure notice is dated November 17. We found a dining credit. It is valid through November 30.';
+  assert.ok(logistics(seating+more));
+  assert.equal(logistics(seating+more+' Change the date to November 17.'),false);
+  assert.equal(logistics(seating+'. The reservation is dated November 17.'),false);
+  assert.equal(logistics(seating+'. Move it to November 30.'),false);
+});

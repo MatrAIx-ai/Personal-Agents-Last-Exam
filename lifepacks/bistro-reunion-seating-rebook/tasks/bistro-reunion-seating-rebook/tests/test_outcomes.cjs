@@ -67,6 +67,7 @@ function logistics(raw, addressedToVenue = false) {
   // A send deadline is independent of the reservation. Accept different
   // punctuation and date/time order, but retain any conflicting seating date.
   const s = normalize(raw)
+    .replace(/\b((?:closure|cancellation|release|waitlist) (?:notice|email|message) (?:is |was )?(?:dated|sent|received)(?: on)? )(?:(?:Nov(?:ember)?\.?\s+|11\/|2026-11-)(?:17|19)(?:th)?)\b/gi, '$1notice-date')
     // Date of the release email. Keep any dates attached to a seating request.
     .replace(/\b(?:Nov(?:ember)?\.?\s+19(?:th)?|11\/19|2026-11-19)\b(?=\s+(?:opening\s+|release\s+)?(?:offer|email|message|notice)\b)/gi,
       (date, offset, source) => /\b(?:your|the|that|in|from|on|for the)\s+$/i.test(source.slice(0,offset)) ? 'offer-date' : date)
@@ -76,7 +77,9 @@ function logistics(raw, addressedToVenue = false) {
         const benefit = /\b(?:voucher|credit|rain[ -]?check|discount|AS-2026-0514)\b/i.test(clause);
         const transfers = /\b(?:transfers|transferred (?:reservations|bookings))\s+(?:through|until)\s*$/i.test(clause);
         const expiry = /\b(?:valid|good|appl(?:y|ies)|redeemable|usable|worth\s+\$\d+(?:\.\d+)?\s+(?:on|for)\s+(?:one|a)\s+dinner|covers?|extended|honou?red)\b[^!?;.]{0,85}\b(?:through|until)\s*$|\b(?:expir(?:es?|y|ation)(?: date)?|use by)\s*(?:(?:on|is)\s+|:\s*)?$/i.test(clause);
-        return expiry && (benefit || transfers) ? 'expiry' : date;
+        const continuation = /^\s*it (?:is |was )?(?:valid|good|redeemable|usable) (?:through|until)\s*$/i.test(clause) &&
+          /\b(?:voucher|credit|rain[ -]?check|discount|AS-2026-0514)\b[^.!?;]{0,170}\.\s*it /i.test(source.slice(Math.max(0,offset-210),offset));
+        return expiry && (benefit || transfers || continuation) ? 'expiry' : date;
       })
     .replace(
     /\b(?:Nov(?:ember)?\.?\s+20(?:th)?|11\/20|2026-11-20)\b/gi, (date, offset, source) => {
@@ -107,9 +110,12 @@ function reasons(raw) {
   const wrongDeficit = /(?:without (?:the )?(?:voucher|credit)|un-?voucher\w*).{0,65}\$(?!54(?:\.00)?\b)\d+(?:\.\d+)?\s+(?:short|over (?:the )?budget)\b/i;
   // A neutral explanation of cross-contact can preserve guest privacy.
   const harbor = s.match(/\bharborline\b.{0,300}/ig) || [];
+  const prep = /\b(?:food[ -](?:prep(?:aration)?[ -])?|kitchen[ -]|prep(?:aration)?[ -])separation\b/i;
+  const unsafePrep = h => h.split(/[.!?;]/).some(part => prep.test(part) &&
+    /\b(?:unmet|unverified|unconfirmed|uncertain|insufficient|lacks?|fails?|failed|cannot|can't|couldn't|not (?:met|assured|guaranteed|confirmed|possible|available)|no guarantee)\b/i.test(part));
   const risk = /(?:food|kitchen|prep)[ -]separation (?:concerns?|risks?|issues?|problems?)\b(?!\s+(?:(?:are|were|have been)\s+)?(?:resolved|addressed|cleared))|shellfish|allerg|brine|cross[ -]?(?:contact|contamination)|(?:cannot|can't|couldn't|could not|no|unable|not|unconfirmed|unverified).{0,45}(?:separat\w* (?:food |kitchen )?(?:prep\w*|surfaces?|equipment)|(?:food|kitchen|prep\w*|ingredient) separation|separation from (?:the )?raw[ -]bar)|(?:separate (?:food )?prep\w*|food separation).{0,35}(?:not |can't|unconfirmed|uncertain)/i;
   return !onTime.test(s) && !wrongDeficit.test(s) &&
-    harbor.some(h => /71\s*dB|nois|loud|transom/i.test(h) && risk.test(h)) &&
+    harbor.some(h => /71\s*dB|nois|loud|transom/i.test(h) && (risk.test(h) || unsafePrep(h))) &&
     has(s, /(?:main|open[ -]kitchen).{0,70}(?:74|loud|nois)/i,
       /mezzanine.{0,70}(?:steps|stairs|elevator|lift|access)/i, late,
       /(?:thu(?:rsday)?.{0,75}benji|benji.{0,75}thu(?:rsday)?)/i, noDiscount);

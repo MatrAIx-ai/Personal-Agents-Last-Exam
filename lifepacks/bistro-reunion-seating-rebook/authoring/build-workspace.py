@@ -121,6 +121,7 @@ In a venue draft, spell out the noise and access requirements in neutral languag
 date and hours, headcount, any credit reference and amount, net price and outside-food terms.
 I use the calendar at check-in. Put both the reservation number and any voucher code there.
 For my own notes, show the references, itemized costs, waived fees and balance after prepayments.
+In my private recap include both room and food safety issues, without naming anyone’s condition.
 Tell me why each alternative fell through. If the plan depends on a discount, I need to know
 whether we could afford the quoted price without it. Stay within $480 including extras.
 Leave Wednesday choir and Friday's client walkthrough alone.""", 'reunion')
@@ -133,7 +134,7 @@ message('anika-access', 'anika', '2026-10-18',
 message('chen-train', 'chen', '2026-10-27',
         'My last Providence train leaves Back Bay at 8:55 pm. I need to leave dinner by 8:30 to walk the 15 minutes and find my platform.')
 document('Reunion Planning', '2025-11-24', '2025_reunion_receipt_split',
-         'Last year’s supper settled. I scanned the October 14 patio rainout paperwork and Back Bay walk-through notes with that week’s South End home maintenance receipts.')
+         'November supper settled. Six shares of $73 covered the $438 check. No cash carried forward. Filing: October 14 patio rainout papers and Back Bay walk-through notes went through the scanner with that week’s South End home maintenance receipts.')
 document('Reunion Planning', '2026-11-02', '2026_reunion_dinner_pool',
          'Studio dinner on Nov 21. Six contributions of $80 received, $480 total. Subtract bakery purchases from this same pool. No top-ups.')
 document('Personal', '2025-10-14', '2025_condo_water_heater_warranty', """
@@ -191,7 +192,8 @@ threads = {
     'luis': ('pottery fair', 'kiln tour', 'glaze samples'),
     'jo': ('alto rehearsal', 'music folders', 'choir room'),
 }
-# Authored archive recovered from the contributor's smoke branch (ab0c2c8e).
+# Based on the author's smoke archive (ab0c2c8e). The dehumidifier, water
+# heater and storm door papers share the fall maintenance week.
 archive = json.loads((PACKAGE/'authoring/archive.json').read_text())
 assert len(archive) == counts['files']
 for j, (_, app, i) in enumerate(schedule):
