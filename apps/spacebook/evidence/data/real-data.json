@@ -1,0 +1,100 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "spacebook",
+  "product": "SpaceBook",
+  "timezone": "America/Los_Angeles",
+  "seed_files": [
+    "datasets/evaluation.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "resources",
+      "path": "resources",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "time_sensitive": false,
+      "reason": "Rooms and portable equipment belong to the fictional office's internal inventory.",
+      "filters": [
+        "kind",
+        "capacity",
+        "step_free",
+        "video"
+      ],
+      "text_fields": [
+        "name"
+      ]
+    },
+    {
+      "kind": "holds",
+      "path": "holds",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "time_sensitive": false,
+      "reason": "Temporary allocations are private employee actions.",
+      "people_fields": [
+        "owner_person_id"
+      ],
+      "text_fields": [
+        "title"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "bookings",
+      "path": "bookings",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "time_sensitive": false,
+      "reason": "Reservations and their replacement links belong to individual employees.",
+      "people_fields": [
+        "owner_person_id"
+      ],
+      "text_fields": [
+        "title"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "blocks",
+      "path": "blocks",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "time_sensitive": false,
+      "reason": "Internal maintenance removes availability from the fictional office.",
+      "text_fields": [
+        "reason"
+      ]
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "time_sensitive": false,
+      "reason": "Activity notices are visible only to their intended recipient.",
+      "people_fields": [
+        "recipient_person_id"
+      ],
+      "text_fields": [
+        "reason"
+      ],
+      "people": "invented"
+    }
+  ],
+  "clocks": {
+    "datasets/evaluation.json": "2027-01-01T08:00:00Z"
+  },
+  "local_collection": [],
+  "product_counts": [],
+  "local_distributions": {},
+  "selection": "All records from the deterministic evaluation generator. No public catalogue or private employee data was collected.",
+  "pictures": {
+    "policy": "No pictures in the evaluation dataset."
+  }
+}
