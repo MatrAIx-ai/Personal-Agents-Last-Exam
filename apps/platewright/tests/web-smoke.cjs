@@ -37,8 +37,9 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     assert.match(page, /src="\/app.js"/);
     // The 31 tools added on review (2026-12-30) reach the page in the page stage, which follows the
     // integration of their business logic. Until then they are listed here, and the check is exact both
-    // ways: every other tool is in the controller, and a listed tool that the page starts to use must be
-    // taken off the list.
+    // ways: every other tool is used by the controller, and a listed tool that the page starts to use must be
+    // taken off the list. Every tool has its key in the controller's TOOLS table; the page uses a tool when
+    // TOOLS.<key> appears in the controller outside that table.
     const PAGE_PENDING = new Set([
       'recipes.random', 'recipes.json.get', 'recipes.rate', 'recipes.comment.add', 'recipes.comment.update',
       'recipes.comment.remove', 'recipes.made', 'recipes.json.set', 'recipes.image.set', 'recipes.image.remove',
@@ -49,13 +50,22 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
       'labels.remove'
     ].map(n => 'platewright.' + n));
     assert.equal(PAGE_PENDING.size, 31);
+    const toolTable = /\nconst TOOLS=\{\n([\s\S]*?)\n\};\n/.exec(controller);
+    assert.ok(toolTable, 'the TOOLS table');
+    const keyOf = new Map([...toolTable[1].matchAll(/([A-Za-z]+):'(platewright\.[a-z.]+)'/g)].map(m => [m[2], m[1]]));
+    const outside = controller.replace(toolTable[0], '\n');
+    assert.equal(controller.split("'platewright.").length - 1, toolTable[1].split("'platewright.").length - 1, 'tool names are written only in the TOOLS table');
     for (const t of tools) {
-      if (PAGE_PENDING.has(t.name)) assert.ok(!controller.includes("'" + t.name + "'"), t.name + ' is used by the page: take it off PAGE_PENDING');
-      else assert.ok(controller.includes("'" + t.name + "'"), 'the controller covers ' + t.name);
+      const key = keyOf.get(t.name);
+      assert.ok(key, t.name + ' has a key in TOOLS');
+      const used = new RegExp('\\bTOOLS\\.' + key + '\\b').test(outside);
+      if (PAGE_PENDING.has(t.name)) assert.ok(!used, t.name + ' is used by the page: take it off PAGE_PENDING');
+      else assert.ok(used, 'the controller covers ' + t.name);
     }
     for (const view of ['Recipes', 'Meal Planner', 'Shopping Lists', 'Timeline', 'Archived recipes', 'Pantry', 'Household']) assert.ok(controller.includes("'" + view + "'"), view);
     assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|eval\(|new Function|document\.write/.test(controller), 'the controller never turns data into markup or code');
-    assert.ok(!/https?:\/\//.test(controller.replace(/^\s*\/\/.*$/mg, '')), 'no remote fetch');
+    // The SVG namespace name (icons drawn with createElementNS) is an identifier, never fetched.
+    assert.ok(!/https?:\/\//.test(controller.replace(/^\s*\/\/.*$/mg, '').replace("'http://www.w3.org/2000/svg'", "''")), 'no remote fetch');
     for (const f of ['/shared/client.js', '/shared/style.css']) assert.equal((await fetch(host.url + f)).status, 200, f);
 
     const s = await session(host);
@@ -72,7 +82,7 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
       assert.notEqual((await fetch(host.url + route)).status, 200, route);
     // Page sources outside the published set are not served, with or without the session.
     const sources = ['/src/controller.js', '/src/app.js', '/src/view.js', '/README.md', '/index.html', '/controller.js', '/gui/src/controller.js', '/gui/README.md',
-      '/public/pictures/rec-green-curry.jpg', '/pictures/../src/controller.js', '/%2e%2e/src/controller.js', '/scripts/build-controller.cjs', '/contribution/gui.json'];
+      '/public/pictures/rec-green-curry.jpg', '/pictures/../src/controller.js', '/gui/src/parts/02-core.js', '/src/parts/02-core.js', '/parts/02-core.js', '/%2e%2e/src/controller.js', '/scripts/build-controller.cjs', '/contribution/gui.json'];
     for (const route of sources) for (const headers of [{}, {Cookie: s.cookie}]) {
       const r = await fetch(host.url + route, {headers});
       assert.notEqual(r.status, 200, route);

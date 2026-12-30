@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const {build, pictures, heroes, TARGET} = require('../scripts/build-controller.cjs');
+const {build, parts, pictures, heroes, TARGET} = require('../scripts/build-controller.cjs');
 const root = path.resolve(__dirname, '..');
 
 // Width and height from a baseline or progressive JPEG's start-of-frame segment.
@@ -20,7 +20,7 @@ function jpegSize(b) {
   throw new Error('no frame header');
 }
 
-test('gui/src/app.js is generated from gui/src/controller.js and gui/public/pictures (npm run controller:check)', () => {
+test('gui/src/app.js is generated from gui/src/parts/ and gui/public/pictures (npm run controller:check)', () => {
   assert.equal(fs.readFileSync(path.join(root, TARGET), 'utf8'), build(), TARGET + ' is out of date: run node scripts/build-controller.cjs');
 });
 
@@ -40,7 +40,10 @@ test('the pictures are files under the declared static root, served as /pictures
   }
   const controller = fs.readFileSync(path.join(root, TARGET), 'utf8');
   assert.ok(controller.includes("'/pictures/'+id+'.jpg'") && controller.includes("'/pictures/hero/'+id+'.jpg'"), 'the controller names pictures by their path under the root');
-  assert.ok(!/base64|atob\(|createObjectURL/.test(controller), 'no picture travels inside the controller');
+  // No picture data is embedded in the controller: no data: URL and no run of base64 text (a recipe photo, an uploaded
+  // image). The page may still name base64 as the argument of the image upload tool and preview a chosen file with a
+  // blob: URL before it is sent; no picture's bytes are part of the controller's text.
+  assert.ok(!/data:image|[A-Za-z0-9+/]{200,}={0,2}/.test(controller), 'no picture data inside the controller');
   for (const p of pictures()) assert.ok(fs.statSync(path.join(root, web.root, 'pictures', p.id + '.jpg')).isFile(), p.id);
 });
 
@@ -79,4 +82,26 @@ test('the README states the generated controller\'s size as it is', () => {
   const m = /`gui\/src\/app\.js` is ([\d,]+) bytes/.exec(readme);
   assert.ok(m, 'the README states the size of gui/src/app.js in bytes');
   assert.equal(Number(m[1].replace(/,/g, '')), fs.statSync(path.join(root, TARGET)).size, 'README size of ' + TARGET);
+});
+
+test('the controller parts: file names in order, the icon table complete for every icon the parts name, with its notice', () => {
+  const all = parts();
+  assert.ok(all.length >= 10 && all.every(p => /^\d\d-[a-z0-9-]+\.js$/.test(p.name)), 'parts named NN-name.js');
+  assert.equal(new Set(all.map(p => p.name.slice(0, 2))).size, all.length, 'one part per number');
+  const icons = all.find(p => p.name === '05-icons.js').text;
+  const table = /const ICONS=\{\n([\s\S]*?)\n\};/.exec(icons);
+  assert.ok(table, 'the ICONS table');
+  const names = new Map(table[1].split('\n').map(line => { const m = /^ '([a-z0-9-]+)':'([MmLlHhVvCcSsQqTtAaZz0-9 .,-]+)',$/.exec(line); assert.ok(m, 'an icon line: ' + line.slice(0, 60)); return [m[1], m[2]]; }));
+  assert.ok(names.size >= 60, names.size + ' icons');
+  // Every icon a part names (icon('name'), {icon:'name'}, iconName:'name', roundButton('name', ...), starName's three
+  // and the heart's two) is in the table.
+  const used = new Set();
+  for (const p of all) for (const m of p.text.matchAll(/(?:\bicon\(|\bicon:|iconName:|roundButton\(|registerSetting\(\d+,'[^']*',)'([a-z0-9-]+)'/g)) used.add(m[1]);
+  for (const n of ['star', 'star-half-full', 'star-outline', 'heart', 'heart-outline', 'dots-vertical']) used.add(n);
+  assert.deepEqual([...used].filter(n => !names.has(n)), [], 'icons named but missing from ICONS');
+  assert.match(icons, /Material Design Icons \(Pictogrammers\)[\s\S]*7\.4\.47[\s\S]*Apache License 2\.0[\s\S]*THIRD-PARTY-NOTICES\.md/, 'source, version and licence');
+  const notices = fs.readFileSync(path.join(root, 'THIRD-PARTY-NOTICES.md'), 'utf8');
+  assert.match(notices, /Material Design Icons/); assert.match(notices, /7\.4\.47/);
+  assert.match(notices, /Apache License\s+Version 2\.0, January 2004/); assert.match(notices, /END OF TERMS AND CONDITIONS/);
+  assert.match(fs.readFileSync(path.join(root, 'README.md'), 'utf8'), /THIRD-PARTY-NOTICES\.md/, 'the README points to the notices');
 });

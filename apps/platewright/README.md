@@ -115,7 +115,7 @@ npm run contracts:check  # generated tools/schemas match their source
 npm run fixtures:check   # consistency of both fixtures
 npm run coverage         # evidence/dataset-coverage.md and .json from the reference seed (coverage:check compares)
 npm run patterns         # generator regularities of the reference seed (patterns:check fails over the limits)
-npm run controller:build # gui/src/app.js from gui/src/controller.js and gui/public/pictures/ (controller:check compares)
+npm run controller:build # gui/src/app.js from gui/src/parts/*.js and gui/public/pictures/ (controller:check compares)
 ```
 
 With the pinned public runtime (found automatically in a full checkout, or `--runtime DIR` / `PALE_RUNTIME_ROOT`):
@@ -143,7 +143,7 @@ Run an MCP server pair by hand: `node apps/platewright/service.cjs --role infra 
 
 ## Web interface
 
-The App owns its pages (`gui/index.html`, `gui/src/app.js`, generated from the hand-written `gui/src/controller.js` and the names of the recipe pictures, and the pictures under `gui/public/pictures/`, see below) and declares them in `contribution/gui.json` (the reviewer-renderer profile with `gui/src/view.js`, plus the `pale.web` extension, `status: implemented`, with `root: "gui/public"` so the Host serves the pictures and nothing else). The repository's shared Web Host serves them; from the repository root:
+The App owns its pages (`gui/index.html`, `gui/src/app.js`, generated from the hand-written controller parts `gui/src/parts/*.js` (joined in file-name order) and the names of the recipe pictures, and the pictures under `gui/public/pictures/`, see below) and declares them in `contribution/gui.json` (the reviewer-renderer profile with `gui/src/view.js`, plus the `pale.web` extension, `status: implemented`, with `root: "gui/public"` so the Host serves the pictures and nothing else). The repository's shared Web Host serves them; from the repository root:
 
 ```sh
 node runtime/web/server.cjs --app platewright --registry apps/platewright/web.registry.json --run web-demo --profile sandbox
@@ -157,7 +157,7 @@ The page shows one picture per recipe on the recipe cards, the recipe page, the 
 
 **Page illustrations.** Members, Shopping Lists, Pantry and Timeline open with a drawing above the title, as Mealie heads those pages, and a recipe without a picture shows a plate between a fork and a knife: five SVG files in `gui/public/illustrations/` (572 to 1,483 bytes each). **How they were made:** drawn by hand as SVG source in one flat style (simple shapes in the page's colours, no people, no text, no logos, not copied from any product's drawings); `npm test` checks that they hold plain shapes only (no script, link, text or embedded image). They are recorded in [contribution/dataset.json](contribution/dataset.json) (source `page-illustrations`). The page's icon is `gui/favicon.svg`, also drawn by hand, declared as `pale.web` `icon` and served by the Host as `/favicon.svg`.
 
-**How they are served:** `contribution/gui.json` declares `gui/public/` as the App's static root (`pale.web` `root`). That directory holds the pictures and the illustrations and nothing else, so the shared Web Host serves `gui/public/pictures/<id>.jpg` at `/pictures/<id>.jpg` and publishes no page source (`gui/src/`, `gui/README.md`); the page and its controller are served as before from `page` and `controller`. They are same-origin files, which its content security policy (`img-src 'self'`) allows, with its own path containment; no change to `runtime/`. `scripts/build-controller.cjs` (`npm run controller:build`) writes `gui/src/app.js` from the hand-written `gui/src/controller.js` plus the lists of recipe IDs that have a picture and a larger picture, so a recipe without a file gets the fork-and-knife drawing, never a broken image. `gui/src/app.js` is 193,629 bytes (it was 1.66 MB while the pictures travelled inside it as base64); `npm test` checks this figure. `npm run controller:check` and `npm test` fail when the generated file is stale, when a reference recipe has no picture file under the root, when anything but a picture or an illustration is in the published directory, when a variant has a picture file, when a picture is over 400 px or 25 KB, or when a larger picture is not 800 × 800 px, is over 130,000 bytes (5,200,000 together) or has no small picture beside it.
+**How they are served:** `contribution/gui.json` declares `gui/public/` as the App's static root (`pale.web` `root`). That directory holds the pictures and the illustrations and nothing else, so the shared Web Host serves `gui/public/pictures/<id>.jpg` at `/pictures/<id>.jpg` and publishes no page source (`gui/src/`, `gui/README.md`); the page and its controller are served as before from `page` and `controller`. They are same-origin files, which its content security policy (`img-src 'self'`) allows, with its own path containment; no change to `runtime/`. `scripts/build-controller.cjs` (`npm run controller:build`) writes `gui/src/app.js` from the hand-written controller parts (`gui/src/parts/*.js`, joined in file-name order into one module) plus the lists of recipe IDs that have a picture and a larger picture, so a recipe without a file gets the fork-and-knife drawing, never a broken image. `gui/src/app.js` is 229,370 bytes (it was 1.66 MB while the pictures travelled inside it as base64); `npm test` checks this figure. `npm run controller:check` and `npm test` fail when the generated file is stale, when a reference recipe has no picture file under the root, when anything but a picture or an illustration is in the published directory, when a variant has a picture file, when a picture is over 400 px or 25 KB, or when a larger picture is not 800 × 800 px, is over 130,000 bytes (5,200,000 together) or has no small picture beside it.
 
 ## Speed
 
@@ -171,3 +171,7 @@ Measured on a 20-thread desktop under light load with the runtime's MCP client (
 ## Limitations
 
 Out of scope in this version: prices, budgets, stores, products, carts and orders; recipe import from a web page or a photo; reading uploaded recipe pictures back over MCP (they are stored, see [Functions added on review](#functions-added-on-review-2026-12-30)); automatic menu suggestion beyond a random meal under the plan's rules; daily or weekly nutrition totals (a `limit` is per meal); micronutrients beyond sodium; cooking timers; locking a day of the plan; several households or accounts per instance; email, push and chat notices. The web interface is a local, loopback-only business page through the shared Host; there is no reviewer console. There is no messaging in either direction. Nutrition values, substitution rules and recipes are illustrative and await human review.
+
+## Licence
+
+MIT (`LICENSE`). The page's icons are path data from Material Design Icons 7.4.47 (Pictogrammers), under the Apache License 2.0: see `THIRD-PARTY-NOTICES.md`.
