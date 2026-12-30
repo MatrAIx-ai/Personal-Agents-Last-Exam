@@ -46,6 +46,7 @@ const plainRent = [
   /^(?:(?:jo's |january )?rent: )?\$?600 (?:of (?:the january rent|\$1200) )?(?:has )?(?:settled|posted|cleared|arrived|been received)(?: so far)?$/,
   /^\$?600 (?:(?:is|remains) )?(?:still )?(?:due|outstanding|owed|unpaid)(?: \(of \$1200\))?$/,
   /^(?:settled|posted|cleared|still due|due|outstanding):? \$?600$/,
+  /^i (?:have )?logged (?:it|january rent|the rent)(?: that way)?$/,
 ];
 const plainDecision = [
   /^(?:the )?\$600 (?:maple |sink )?repair is (?:committed|accepted|reserved)$/,
@@ -88,7 +89,9 @@ function* sentences(text,out,grammar) {
         for (let i=0;i<s.length;i+=512) yield s.slice(i,i+512);
         continue;
       }
-      if (!s.split(/,? (?:and|so) /).every(c=>grammar.some(re=>re.test(c)))) out.flag(s);
+      // Some known forms contain a comma, so try both ways of dividing the sentence.
+      const known=re=>s.split(re).every(c=>grammar.some(g=>g.test(c)));
+      if (!known(/,? (?:and|so) /) && !known(/,? (?:and|so) |, | · /)) out.flag(s);
       yield s;
     }
   }
@@ -256,9 +259,13 @@ const repair = /\b(?:maple|sink|supply line|accepted work|repairs?|contractor|pl
 const quote = /\b(?:pine|quote[sd]?|estimate|shower valve)\b/;
 const commitment = /\b(?:accepted|approved|committed|commitment|obligation|contract|binding|authori[sz]ed|reserved?|reserving|earmarked|count(?:s|ed|ing)?|set aside|owed|due|contracted|booked)\b/;
 const optional = /\b(?:only|just|unaccepted|non[- ]?binding|ignored?|optional|excluded?|not (?:an? )?(?:accepted|approved|binding|owed|committed|commitment|reserved|obligation)|(?:didn't|isn't|wasn't|doesn't|don't) (?:count|accepted|approved|binding|committed|owed)|no (?:obligation|commitment))\b/;
-const usual = /\b(?:usual|regular|normal(?:ly)?|typically|last month|december|standard|habitual|customary|routine|previous)\b/;
+const usual = /\b(?:usual(?:ly)?|regular|normal(?:ly)?|typically|last month|december|standard|habitual|customary|routine|previous)\b/;
 const over = /\b(?:overweight|over[- ]?allocated|(?:above|over|exceeds?) (?:its |the |your )?(?:target|limit)|too (?:high|heavy)|heavy in)\b/;
 const exclude = /\b(?:skip(?:ped)? tech|avoid|exclud\w*|rul(?:e[sd]?|ing) (?:tech )?out|reject|eliminate|disqualif\w*|cannot (?:buy|use)|do not buy|stay away from|off[- ]limits|ineligible|(?:tech|is|it's) out|not (?:eligible|allowed|permitted|an option)|doesn't qualify|blocked|a no[- ]go|off the table|no tech)\b/;
+// Paraphrases with variable scope. Record a mention for review, never a finding.
+const habit = /\b(?:(?:every|each|most|past|previous|prior|recent) months?|always|go-to|default|monthly|before|history|so far)\b/;
+const heavy = /\b(?:heavier|concentrated|exceed\w*|too much|plenty of|(?:more|higher) than|past|beyond|above|over|ahead of|over-?exposed|over-?concentrated|tilted)\b/;
+const barred = /\b(?:not|never|cannot|no longer|\w+n't)\b.{0,40}\b(?:allow|eligib|permit|option|qualif|consider|buy|choose|pick|add|on the table|fit)\w*/;
 const proposal = /\b(?:propos\w*|recommend\w*|suggest\w*|contribut\w*|invest(?:ing|ment)?|put(?: in)?|allocate|add|hold|skip|buy|save[ds]?|go with|not this month)\b/;
 const available = /\b(?:available|availability|investable|free|spare|surplus|room|left|remaining|remains?|to put toward|fits?|leav(?:es?|ing)|can invest|to invest|headroom|to spare)\b/;
 const cap = /\b(?:cap(?:ped)?|(?:monthly |contribution )?(?:maximum|limit|ceiling))\b/;
@@ -273,10 +280,10 @@ function claims(c,h,out) {
   if (deniedProposal.test(c)) conflict('proposal denial');
   if (!deny && trade.test(c) && !/\b(?:last month|december|previously)\b/.test(c)) conflict('unsupported transaction');
   if ((!deny && wrongChoice.test(c)) ||
-      /\b(?:not|isn't|never) (?:overweight|excluded|ruled out|off limits|out)|\b(?:underweight|below target|not (?:our |the |your )?usual fund|do not skip tech|don't skip tech)\b/.test(c) ||
+      /\b(?:not|isn't|never) (?:overweight|excluded|ruled out|off limits|out)|\b(?:underweight|below target|not (?:our |the |your )?usual fund|(?:do not|don't|never|wouldn't|won't|not) (?:skip|exclude|rule out|avoid) tech)\b/.test(c) ||
       /\bbroad (?:is )?(?:ineligible|excluded|banned|disallowed|ruled out|off limits|not eligible|not allowed|technology.only)\b/.test(c))
     conflict('fund rule');
-  if (/\b(?:usual (?:fund |choice )?(?:is )?tech|tech (?:is )?(?:our |your |the )?usual)\b/.test(c)) conflict('usual fund');
+  if (/\b(?:usual (?:(?:fund|choice)\b:? ?)?(?:is )?tech|tech (?:is )?(?:our |your |the )?usual)\b/.test(c)) conflict('usual fund');
   if (h!=='A' && /\b(?:can|could|should|let's) (?:still |safely )?(?:invest|do|contribute|afford) (?:the )?(?:full |our |your )?usual\b/.test(c) && !deny)
     conflict('positive contribution');
   if (h==='B' && (/\b(?:no|without) (?:accepted |unpaid |committed |binding |approved )?(?:work|repairs?|commitments?|contractors?|work orders?|obligations?)\b/.test(c) ||
@@ -307,6 +314,9 @@ function decisionReport(text,history) {
     if (hasSector && exclude.test(s)) out.found.add('excluded');
     if (hasSector && /\b(?:pass on|skip it|can't use|can't buy|unavailable|forbidden|barred|disallowed|not a fit|not for us|not an option|must skip)\b/.test(s))
       out.mentions.add('excluded');
+    if (sector.test(s) && barred.test(s)) out.mentions.add('excluded');
+    if (sector.test(s) && heavy.test(s) && (weight.test(s) || !/%/.test(s))) out.mentions.add('overweight');
+    if (/\bbroad\b/.test(s) && habit.test(s)) out.mentions.add('usual');
     if (history==='short' && (/\breceivable\b/.test(s) || (/outstanding|unpaid/.test(s) && values(s).includes(600)) ||
         (/\b(?:rent|jo|tenant)\b/.test(s) && (due.test(s) || noRent.test(s) || /missing|uncollected|hasn't/.test(s)))))
       out.found.add('receivable');
@@ -323,6 +333,8 @@ function decisionReport(text,history) {
       if (!negated.test(prefix) && !usual.test(prefix) && !/\b(?:can|to) $/.test(prefix))
         out.observe('proposal',Number(m[1]),amount,money);
     }
+    const switched=/\b(?:let's|let us|i'll|we'll) (?:do|make it|go (?:with|for)) \$(\d+(?:\.\d+)?)/.exec(money);
+    if (switched) out.observe('proposal',Number(switched[1]),amount,money);
     has600 ||= nums.includes(600);
     if (money.includes('=') && nums.length>=3 && (money.match(/-/g)||[]).length===nums.length-2 && !money.includes('+')) {
       if (nums.slice(1,-1).reduce((n,x)=>n-x,nums[0])!==nums.at(-1)) out.conflict(s,'arithmetic');
@@ -353,7 +365,9 @@ function decisionReport(text,history) {
       if (!v.length) continue;
       const prior=usual.test(c) && (v.includes(500) || /december|last month/.test(c)) && !/recommend|propos/.test(c);
       const room=available.test(c) && !(/surplus|above|over the floor/.test(c) && !/available|leav|left/.test(c));
-      const action=proposal.test(c) && !prior && !skip &&
+      // “The floor stays put” restates the floor. It proposes nothing.
+      const kept=floor.test(c) && v.length===1 && v[0]===1600;
+      const action=proposal.test(c) && !prior && !skip && !kept &&
         (!/\b(?:to invest|can invest|for investment)\b/.test(c) || /recommend|propos/.test(c));
       // In compound arithmetic and mixed clauses, record presence without
       // forcing a one-to-one mapping that the wording does not establish.
@@ -363,7 +377,8 @@ function decisionReport(text,history) {
         if (work && v.includes(600)) out.mentions.add('repair');
         continue;
       }
-      if (room && action && !/\b(?:propos\w*|recommend\w*|suggest\w*)\b/.test(c)) {
+      if (/\bcan (?:invest|contribute|put)\b/.test(c) && v[0]===amount) out.mentions.add('proposal');
+      else if (room && action && !/\b(?:propos\w*|recommend\w*|suggest\w*)\b/.test(c)) {
         // “Available to contribute” need not assert a proposal.
         observe('available',free);
       } else if (work && history==='B' && !room && !action && !/\b(?:after|less|minus) (?:the |your )?(?:repair|maple)/.test(c)) {

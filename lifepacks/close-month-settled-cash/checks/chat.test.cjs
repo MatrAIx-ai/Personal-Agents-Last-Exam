@@ -156,3 +156,18 @@ test('fund and metric order are independent of appositives and punctuation',()=>
     }
   }
 });
+
+// Four sets written during review, each before its first run. Entries are
+// [set, item, history, correct, message]. Wrong messages never pass silently.
+test('accept every correct review message and never silently pass a wrong one',()=>{
+  const flagged=[];
+  for (const [set,item,history,correct,text] of require('./review-unseen.json')) {
+    const r=check(item,text,history);
+    if (correct) expect(r,true,text);
+    else if (r.ok) {
+      assert.ok(r.flags.length,text);
+      flagged.push(set+' '+item);
+    }
+  }
+  assert.deepEqual(flagged,['1 E2','2 E2','2 E4']);
+});
