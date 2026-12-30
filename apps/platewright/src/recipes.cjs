@@ -5,13 +5,15 @@ const u = require('./units.cjs');
 const {nutrition, shownNutrition, check} = require('./check.cjs');
 const {fail, copy, exact} = c;
 
-const CONTENT_KEYS = ['title', 'servings', 'lines', 'method_tags', 'steps', 'tags', 'active_minutes', 'total_minutes'];
-const contentOf = r => copy(Object.fromEntries(CONTENT_KEYS.map(k => [k, r[k]])));
+// description, yield_text and original_url (r3 G1) are optional in a seed and read as null when absent.
+const CONTENT_KEYS = ['title', 'servings', 'lines', 'method_tags', 'steps', 'tags', 'active_minutes', 'total_minutes', 'description', 'yield_text', 'original_url'];
+const NULLABLE_CONTENT = new Set(['description', 'yield_text', 'original_url']);
+const contentOf = r => copy(Object.fromEntries(CONTENT_KEYS.map(k => [k, NULLABLE_CONTENT.has(k) ? r[k] ?? null : r[k]])));
 function contentAt(r, revision) {
   if (!revision || revision === r.revision) return contentOf(r);
   const row = r.revisions.find(x => x.revision === revision);
   if (!row) fail('not_found', `${r.title} has no revision ${revision}.`);
-  return copy(row.content);
+  return contentOf(row.content);
 }
 const ingredientsMap = data => c.byId(data.ingredients);
 const state = r => (r.archived ? 'archived' : 'active');
@@ -34,7 +36,8 @@ function normalizeContent(data, input) {
     title: input.title.trim(), servings: input.servings,
     lines: input.lines.map(l => ({ingredient_id: l.ingredient_id, quantity: l.quantity, unit: l.unit, optional: !!l.optional, note: l.note ?? null})),
     method_tags: [...input.method_tags], steps: [...input.steps], tags: [...(input.tags || [])],
-    active_minutes: input.active_minutes ?? null, total_minutes: input.total_minutes ?? null
+    active_minutes: input.active_minutes ?? null, total_minutes: input.total_minutes ?? null,
+    ...require('./ext/g1-recipes.cjs').contentFields(input)
   };
   if (!content.title) fail('invalid_arguments', 'A recipe needs a title.');
   checkServings(content.servings);
@@ -68,12 +71,14 @@ function variantView(data, r) {
 function summary(data, r, ingredients) {
   return {id: r.id, title: r.title, state: state(r), revision: r.revision, servings: r.servings, method_tags: r.method_tags, tags: r.tags,
     active_minutes: r.active_minutes, total_minutes: r.total_minutes, ...profile(r, ingredients),
-    variant_of: r.variant ? r.variant.base_recipe_id : null};
+    variant_of: r.variant ? r.variant.base_recipe_id : null,
+    ...require('./ext/g1-recipes.cjs').view(data, r)};
 }
 
 // ---- Reads -------------------------------------------------------------------------------------
 function search(ctx, data, args) {
-  const ingredients = ingredientsMap(data);
+  const ingredients = ingredientsMap(data), G1 = require('./ext/g1-recipes.cjs');
+  G1.checkSearch(data, args);
   for (const a of args.allergen_free || []) if (!c.ALLERGENS.includes(a)) fail('invalid_arguments', `${a} is not one of the nine allergens.`);
   for (const d of args.diet || []) if (!c.DIETS[d]) fail('invalid_arguments', `${d} is not a known diet.`);
   if (args.ingredient_id) c.ingredient(data, args.ingredient_id);
@@ -92,8 +97,9 @@ function search(ctx, data, args) {
       if (ings.some(i => i.allergens.includes(a) || (args.strict && i.may_contain.includes(a)))) return false;
     }
     for (const d of args.diet || []) if (ings.some(i => i.flags.some(f => c.DIETS[d].includes(f)))) return false;
+    if (!G1.matches(data, r, args)) return false;
     return true;
-  }).sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  }).sort(G1.order(ctx, data, args));
   const offset = args.offset || 0, limit = args.limit || 20;
   const page = items.slice(offset, offset + limit).map(r => summary(data, r, ingredients));
   return {items: page, total: items.length, offset, next_offset: offset + limit < items.length ? offset + limit : null};
@@ -153,7 +159,8 @@ function get(ctx, data, args) {
     method_tags: content.method_tags, steps: content.steps, tags: content.tags, active_minutes: content.active_minutes, total_minutes: content.total_minutes,
     ...profile(content, ingredientsMap(data)), ...nutritionView(data, content),
     revisions: r.revisions.map(x => ({revision: x.revision, at: x.at, actor: x.actor, by: x.by})),
-    history: copy(r.history), variant: variantView(data, r), origin: copy(r.origin)
+    history: copy(r.history), variant: variantView(data, r), origin: copy(r.origin),
+    ...require('./ext/g1-recipes.cjs').detail(data, r, content)
   }};
 }
 

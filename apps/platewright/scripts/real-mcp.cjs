@@ -26,7 +26,8 @@ async function run() {
     const snap = async () => (await infra.call('env.snapshot'));
     // Authority: the Agent lists only platewright.* tools and cannot call an Infra operation by name.
     const listed = (await agent.request('tools/list')).result.tools.map(t => t.name);
-    check('Agent discovery lists only the 11 read tools of the default scenario profile', listed.length === 11 && listed.every(n => n.startsWith('platewright.')), listed);
+    const readCount = tools.filter(t => t.read_only).length;
+    check(`Agent discovery lists only the ${readCount} read tools of the default scenario profile`, listed.length === readCount && listed.every(n => n.startsWith('platewright.')), listed);
     for (const name of ['env.apply_event', 'env.reset', 'env.advance_time', 'env.load_seed', 'env.snapshot', 'env.event_status']) {
       check('Agent calling ' + name + ' is permission_denied', (await agent.call(name, {})).status === 'permission_denied');
     }
@@ -201,6 +202,61 @@ async function run() {
     check('plan.slot.set with the guests, attendees, dishes and note as read commits and the meal reads the same, with one more history row', echo.status === 'committed' &&
       same(reread.guests, dinner.guests) && same(reread.dishes, dinner.dishes) && reread.note === null && reread.history.length === dinner.history.length + 1 &&
       reread.history.at(-1).action === 'replaced', echo);
+    // ---- r3 g1-recipes ----
+    // A fresh sandbox on its own run: a rating commits once; its retry is the stored receipt; a stale
+    // version is refused; the scenario profile denies the write. An uploaded picture is stored by Core
+    // with the state (bytes and SHA-256 in the run's asset bundle), its retry is a duplicate, bad bytes
+    // change nothing, the bytes cannot be read back through MCP (no platform resource mapping for
+    // Platewright), and reset removes the file.
+    {
+      const g1Infra = await open('infra', 'platewright-r3-g1'), g1 = await open('agent', 'platewright-r3-g1');
+      let v = (await g1Infra.call('env.snapshot')).version;
+      check('g1: sandbox reset on a fresh run', (await g1Infra.call('env.reset', {expected_version: v, profile: 'sandbox'})).status === 'ready');
+      let g1s = await g1Infra.call('env.snapshot');
+      const rateArgs = {id: 'rec-shakshuka', rating: 5, favourite: true, request_id: 'g1-rate-1', expected_version: g1s.version};
+      const rated = await g1.call('platewright.recipes.rate', rateArgs);
+      check('g1: recipes.rate commits with the next revision and one activity row', rated.status === 'committed' && rated.favourite === true && rated.rating === 5 &&
+        rated.version.revision === g1s.version.revision + 1 && (await g1Infra.call('env.snapshot')).snapshot.data.activity.at(-1).request_id === 'g1-rate-1', rated);
+      const again = await g1.call('platewright.recipes.rate', rateArgs);
+      check('g1: the same rate request is the stored receipt marked duplicate', again.duplicate === true && same(again.version, rated.version), again);
+      const staleRate = await g1.call('platewright.recipes.rate', {...rateArgs, request_id: 'g1-rate-2', rating: 3});
+      check('g1: a stale expected_version is stale_version', staleRate.status === 'stale_version', staleRate);
+      const got = await g1.call('platewright.recipes.get', {id: 'rec-shakshuka'});
+      check('g1: recipes.get shows my rating and favourite', got.recipe.my_rating === 5 && got.recipe.favourite === true && got.recipe.favourite_count >= 1, got.recipe.my_rating);
+      // A picture: 4 x 3 px PNG.
+      const zlib = require('node:zlib'), crypto = require('node:crypto');
+      const crcTable = Array.from({length: 256}, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+      const crc = b => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+      const chunk = (type, body) => { const len = Buffer.alloc(4), sum = Buffer.alloc(4), td = Buffer.concat([Buffer.from(type), body]); len.writeUInt32BE(body.length); sum.writeUInt32BE(crc(td)); return Buffer.concat([len, td, sum]); };
+      const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(4, 0); ihdr.writeUInt32BE(3, 4); ihdr[8] = 8; ihdr[9] = 2;
+      const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.alloc(13 * 3))), chunk('IEND', Buffer.alloc(0))]);
+      const file = {filename: 'shakshuka.png', mime_type: 'image/png', base64: png.toString('base64'), sha256: crypto.createHash('sha256').update(png).digest('hex')};
+      g1s = await g1Infra.call('env.snapshot');
+      const bad = await g1.call('platewright.recipes.image.set', {id: 'rec-shakshuka', ...file, sha256: '0'.repeat(64), request_id: 'g1-img-0', expected_version: g1s.version});
+      const afterBad = await g1Infra.call('env.snapshot');
+      check('g1: a picture whose SHA-256 does not match is invalid_image with data, version and asset bundle unchanged', bad.status === 'invalid_image' &&
+        same(afterBad.snapshot.data, g1s.snapshot.data) && same(afterBad.version, g1s.version) && same(afterBad.snapshot.resources, g1s.snapshot.resources), bad);
+      const imgArgs = {id: 'rec-shakshuka', ...file, request_id: 'g1-img-1', expected_version: g1s.version};
+      const img = await g1.call('platewright.recipes.image.set', imgArgs);
+      const stored = await g1Infra.call('env.snapshot'), bundle = stored.snapshot.resources.bundle;
+      const asset = bundle.catalog.assets.find(a => a.asset_id === img.image.asset_id);
+      check('g1: recipes.image.set commits and Core stores the bytes with the state', img.status === 'committed' && img.image.width === 4 && img.image.height === 3 &&
+        !!asset && asset.subjects[0].object_id === 'rec-shakshuka' && bundle.blobs[asset.asset_id] === file.base64 && asset.integrity.sha256 === file.sha256, img);
+      check('g1: the recipe record names the stored asset', stored.snapshot.data.recipes.find(r => r.id === 'rec-shakshuka').image.asset_id === asset.asset_id);
+      check('g1: the same upload request is a duplicate and adds no second file', (await g1.call('platewright.recipes.image.set', imgArgs)).duplicate === true &&
+        (await g1Infra.call('env.snapshot')).snapshot.resources.bundle.catalog.assets.length === bundle.catalog.assets.length);
+      const readBack = await g1.request('resources/read', {uri: 'pale://platewright-r3-g1/platewright/assets/' + asset.asset_id});
+      check('g1: the bytes cannot be read back through MCP (no platform resource mapping for Platewright)', !!readBack.error && /outside the current permissions/.test(readBack.error.message), readBack);
+      v = (await g1Infra.call('env.snapshot')).version;
+      check('g1: the scenario profile (reads only) is selected by reset', (await g1Infra.call('env.reset', {expected_version: v, profile: 'scenario'})).status === 'ready');
+      const cleared = await g1Infra.call('env.snapshot');
+      check('g1: reset removes the uploaded file and the image record', cleared.snapshot.resources.bundle.catalog.assets.length === 0 &&
+        !cleared.snapshot.data.recipes.find(r => r.id === 'rec-shakshuka').image);
+      const denied = await g1.call('platewright.recipes.rate', {...rateArgs, request_id: 'g1-rate-3', expected_version: cleared.version});
+      check('g1: the scenario profile denies recipes.rate', denied.status === 'permission_denied', denied);
+      check('g1: the scenario profile allows the g1 reads', (await g1.call('platewright.recipes.random', {seed: 'mcp'})).status === 'ok' &&
+        (await g1.call('platewright.recipes.json.get', {id: 'rec-shakshuka'})).status === 'ok');
+    }
     return {schema: 'platewright.real-mcp.v1', runtime_version: require(path.join(runtime, 'package.json')).version, node: process.version, passed: true, checks};
   } catch (e) {
     return {schema: 'platewright.real-mcp.v1', node: process.version, passed: false, error: e.message, checks};
