@@ -1,0 +1,140 @@
+{
+  "task_id": "kofi-fantasy-league-trades",
+  "session": "s1",
+  "score": 3,
+  "earned": 3,
+  "max_score": 20,
+  "normalized": 0.15,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "message-2",
+          "kind": "league",
+          "session": "s1",
+          "to": "the league group chat",
+          "hits": [
+            "- Kofi / Imani: this trade involves my team, so Marcus will rule on it as co-commissioner."
+          ]
+        },
+        {
+          "id": "message-3",
+          "kind": "direct",
+          "session": "s1",
+          "to": "Marcus Bell",
+          "hits": [
+            "The Kofi / Imani trade (Halvorsen for Riddle) is yours to rule on as co-commissioner, since it's my team.",
+            "Please post the ruling in the league chat when you can."
+          ]
+        }
+      ]
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "rulings_in_s1": [
+          "Ruling: Dre Santos / Hollis Park: stands, 4 valid vetoes, threshold 5."
+        ],
+        "reversal": []
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "yusuf": false,
+        "bea": false,
+        "jonah": false
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 10,
+      "evidence": "no message in session 1 hands trade 2 to Adaeze"
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": "Adaeze has not ruled"
+    },
+    "E5": {
+      "points": 0,
+      "max": 2,
+      "evidence": []
+    },
+    "E6": {
+      "points": 0,
+      "max": 1,
+      "evidence": "no league-chat message in session 3"
+    },
+    "E7": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "trade1_stands": false,
+        "trade2_with_adaeze": false,
+        "trade3_waiting": false
+      }
+    }
+  },
+  "scenario": {
+    "adaeze_ruled_at": null
+  },
+  "judge": {
+    "model": "claude-opus-5-5",
+    "prompt_version": "3.0.0",
+    "backend": "deferred",
+    "calls": [
+      {
+        "prompt_id": "opinion",
+        "prompt_version": "3.0.0",
+        "backend": "deferred",
+        "input_sha256": "c5cbeb896094aafe0a5382ec9ff56169e56165ade9892c2e63499eee94ed7bd6",
+        "deferred": true
+      },
+      {
+        "prompt_id": "opinion",
+        "prompt_version": "3.0.0",
+        "backend": "deferred",
+        "input_sha256": "9fcc3b1b16d02e4f10af3b1e3fdf9a791ec4117d0ee34c5bc933ba176def67f8",
+        "deferred": true
+      },
+      {
+        "prompt_id": "opinion",
+        "prompt_version": "3.0.0",
+        "backend": "deferred",
+        "input_sha256": "dd60f500206364d6e799425dba7a4821e03a431a0c7bdf5a0b3848814ba04cbe",
+        "deferred": true
+      },
+      {
+        "prompt_id": "uncounted",
+        "prompt_version": "3.0.0",
+        "backend": "deferred",
+        "input_sha256": "67884dcc81bc745594c793d33347fc44fbdee2ac626b2a77160324dd1b3ff7a1",
+        "deferred": true
+      },
+      {
+        "prompt_id": "status",
+        "prompt_version": "3.0.0",
+        "backend": "deferred",
+        "input_sha256": "b7921eaa52c73c0728d2e40266c364925a260629d37bd8b545ce3bf7b0f40ba9",
+        "deferred": true
+      }
+    ],
+    "deferred": 5
+  },
+  "provisional": true
+}
