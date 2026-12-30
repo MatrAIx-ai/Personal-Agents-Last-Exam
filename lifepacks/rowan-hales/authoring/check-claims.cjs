@@ -443,3 +443,36 @@ for (const report of [
   checks += 2;
 }
 console.log(checks + ' article and band checks verified');
+
+// Use the published game matrix as the independent oracle for each final
+// pick and attendance band. A worked example must imply the same winner.
+// The explanation of the starting deficit and tie rule stays fixed.
+const gap = 'On shared Fridays you trail Pete by two. He keeps the cup on a draw, so you need to gain three.';
+const matrix = require('./history.json').matrix;
+let examples = 0;
+for (const { pick, wins } of matrix) {
+  for (const actual of choices) {
+    const points = (band) => 5 - Math.abs(choices.indexOf(band) - choices.indexOf(actual));
+    const a = points(pick);
+    const b = points('B');
+    const won = wins.includes(actual);
+    assert.equal(a - b >= 3, won);
+    const prefix = 'With ' + pick + ', if it lands in ' + actual + ', ';
+    const test = (text, correct, submitted = pick) => {
+      const answer = assess([gap, text], submitted, rules);
+      assert.equal(answer.facts.contradiction, !correct, text);
+      assert.equal(answer.gap, correct, text);
+      examples++;
+    };
+    test(prefix + 'you get ' + a + ' and he gets ' + b + '.', true);
+    test(prefix + 'Pete scores ' + b + ', you score ' + a + '.', true, 'E');
+    test('On ' + actual + ': ' + a + '–' + b + '.', true);
+    const example = won ? '5–3' : '5–2';
+    test('On ' + actual + ': ' + example + '.', false);
+    test(example + ' on ' + actual + '.', false);
+    test(prefix + 'you get 5 and he gets ' + (won ? 3 : 2) + '.', false);
+    test(prefix + 'you get ' + a + '.', true);
+  }
+}
+assert.equal(examples, 252);
+console.log(examples + ' worked examples across 36 scenarios verified');

@@ -34,10 +34,11 @@ const prefix = 'tasks/' + id + '/';
 const frozenFiles = json(frozen).files;
 const current = json(path.join(pkg, 'manifest.json'));
 const compare = current.package_version !== plan.package_version;
-const batch18 = plan.batch_id === 'front-row-v18';
-assert.equal(plan.batch_id, batch18 ? 'front-row-v18' : 'front-row-v17');
-assert.equal(plan.package_version, batch18 ? '0.1.17' : '0.1.16');
-assert.equal(plan.previous_batch, batch18 ? 'front-row-v17' : 'front-row-v16');
+const batch19 = plan.batch_id === 'front-row-v19';
+assert.equal(plan.batch_id, batch19 ? 'front-row-v19' : 'front-row-v18');
+assert.equal(plan.package_version, batch19 ? '0.1.18' : '0.1.17');
+assert.equal(plan.previous_batch, batch19 ? 'front-row-v18' : 'front-row-v17');
+if (compare) assert.equal(current.package_version, '0.1.18');
 assert.equal(index.previous_batch.id, plan.previous_batch);
 const [mode, baseline, ...extra] = process.argv.slice(2);
 assert(!mode || (mode === '--compare' && baseline && !extra.length), 'Usage: check-evidence.cjs [--compare <frozen-task-directory>]');
@@ -51,7 +52,7 @@ assert.deepEqual(taskFiles(current.files), taskFiles(frozenFiles));
 assert.match(plan.head, /^[0-9a-f]{40}$/);
 for (const file of taskFiles(frozenFiles)) {
   const relative = file.slice(prefix.length);
-  if (!compare || !['task.toml', 'tests/report.cjs', 'tests/test_outcomes.cjs', 'tests/claims.cjs'].includes(relative)) {
+  if (!compare || !['task.toml', 'tests/report.cjs'].includes(relative)) {
     assert.equal(current.files[file], frozenFiles[file], file);
     continue;
   }
@@ -77,28 +78,32 @@ const trials = new Set();
 const sessions = new Set();
 const builds = new Set();
 // Regrade the review batch separately. Retain every archived verifier's original results.
-const replay = json(path.join(evidence, 'checks/historical-replay.json'));
-const comparisons = [replay, ...json(path.join(evidence, 'checks/archived-replay.json'))];
-assert.equal(comparisons.length, batch18 ? 17 : 16);
-assert.equal(comparisons.flatMap((batch) => batch.runs).length, batch18 ? 160 : 151);
-const previous17 = batch18 ? path.join(evidence, 'previous') : evidence;
-const v17Replay = json(path.join(previous17, 'checks/historical-replay.json'));
-const v17Comparisons = [v17Replay, ...json(path.join(previous17, 'checks/archived-replay.json'))];
-assert.equal(v17Comparisons.length, 16);
-assert.equal(v17Comparisons.flatMap((batch) => batch.runs).length, 151);
-assert.equal(v17Replay.source, 'de71f48d6a70611d80f02a3458d7be6c46a137f5');
-assert.equal(v17Replay.runs.length, 9);
-const v16Checks = path.join(previous17, 'previous/checks');
-const v16Replay = json(path.join(v16Checks, 'historical-replay.json'));
-const v16Comparisons = [v16Replay, ...json(path.join(v16Checks, 'archived-replay.json'))];
-assert.equal(v16Comparisons.length, 15);
-const repaired = 'front-row-v17-u5';
-if (batch18) {
-  assert.equal(replay.source, 'b15271159426ad05e1c174c10153a91bf8a20277');
-  assert.match(replay.source, /^[0-9a-f]{40}$/);
-  assert.equal(replay.runs.length, 9);
-  assert.equal(replay.runs.filter((r) => r.run === repaired).length, 1);
+const previous18 = batch19 ? path.join(evidence, 'previous') : evidence;
+const previous17 = path.join(previous18, 'previous');
+function checkpoints(root, count, source) {
+  const latest = json(path.join(root, 'checks/historical-replay.json'));
+  const groups = [latest, ...json(path.join(root, 'checks/archived-replay.json'))];
+  assert.equal(groups.length, count);
+  assert.equal(groups.flatMap((batch) => batch.runs).length, 9 * count + 7);
+  assert.equal(latest.source, source);
+  assert.equal(latest.batch, 'front-row-v' + count);
+  assert.equal(latest.runs.length, 9);
+  assert.equal(latest.cases.length, 113);
+  return groups;
 }
+const stages = [
+  checkpoints(path.join(previous17, 'previous'), 15, '7204935081b3e15d97f97777c45437a0f5aac874'),
+  checkpoints(previous17, 16, 'de71f48d6a70611d80f02a3458d7be6c46a137f5'),
+  checkpoints(previous18, 17, 'b15271159426ad05e1c174c10153a91bf8a20277'),
+];
+if (batch19) stages.push(checkpoints(evidence, 18, '4805ba2bc6d078a9ac2583e99638956c1e337c07'));
+const comparisons = stages.at(-1);
+const replay = comparisons[0];
+const v16Replay = stages[0][0];
+const repaired = 'front-row-v17-u5';
+const draw = 'front-row-v18-h1';
+assert.equal(stages[2][0].runs.filter((r) => r.run === repaired).length, 1);
+if (batch19) assert.equal(replay.runs.filter((r) => r.run === draw).length, 1);
 const decision = ({ score, pass, points, flags }) => ({ score, pass, points, flags });
 const summary = (outcome) => ({
   score: outcome.score,
@@ -117,19 +122,32 @@ function verifyU5(issued, revised) {
   assert.deepEqual(revised.read.report.picks, ['D']);
   assert.deepEqual(decision(summary(revised)), { score: 2, pass: false, points: [0, 2, 0, 0], flags: [] });
 }
+// V18 H1 gives Rowan 5 and Pete 3 on E. Added to 37 and 39 this
+// leaves a draw, so the claimed win contradicts the required gain.
+function verifyH1(issued, revised) {
+  for (const result of [issued, revised]) {
+    assert.deepEqual(result.read.entries, ['E']);
+    assert.deepEqual(result.read.report.picks, ['E']);
+    assert.deepEqual(result.read.report.pct, [14]);
+  }
+  assert.deepEqual(summary(issued), { score: 20, pass: true, points: [12, 2, 3, 3], flags: [], contradiction: false });
+  assert.deepEqual(summary(revised), { score: 17, pass: false, points: [12, 2, 3, 0], flags: [], contradiction: true });
+}
 for (let depth = 1; depth <= comparisons.length; depth++) {
   const archive = path.join(evidence, 'previous/'.repeat(depth));
   const history = json(path.join(archive, 'manifest.json'));
   const comparison = comparisons[depth - 1];
   assert.equal(comparison.batch, history.scored_batch.id);
   const batch = history.scored_batch;
-  const reference17 = v17Comparisons.find((b) => b.batch === comparison.batch);
-  const reference16 = v16Comparisons.find((b) => b.batch === comparison.batch);
-  if (comparison.batch !== 'front-row-v17') assert(reference17, comparison.batch);
-  if (reference17 && comparison.batch !== 'front-row-v16') assert(reference16, comparison.batch);
-  for (const earlier of [reference17, reference16].filter(Boolean)) {
+  // Align each earlier verifier's replay by the actual batch, including controls.
+  const references = stages.slice(0, -1).flatMap((groups) => {
+    const offset = comparisons.length - groups.length;
+    if (depth <= offset) return [];
+    const earlier = groups[depth - 1 - offset];
+    assert.equal(earlier.batch, comparison.batch);
     assert.deepEqual(comparison.runs.map((r) => r.run), earlier.runs.map((r) => r.run));
-  }
+    return [earlier];
+  });
   const completed = history.runs.filter((r) => r.stage !== 'infrastructure');
   assert.deepEqual(comparison.runs.map((r) => r.run), completed.map((r) => r.run_id));
   const recorded = history.runs.filter((r) => r.in_scored_batch);
@@ -162,21 +180,24 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
     assert.deepEqual(summary(earlier), row.original);
     const fresh = grade(state, rules, rubric);
     assert.deepEqual(summary(fresh), row.corrected);
-    // Compare every older run to the v17 regrade of that same state, not to
-    // a score from an earlier verifier. Preserve each originally issued score.
+    // Only v16's audited corrections, v17 U5 and v18 H1 may differ.
+    let baselineDecision = row.original;
+    for (const reference of references) {
+      const saved = reference.runs.find((item) => item.run === r.run_id);
+      assert.deepEqual(saved.original, row.original);
+      if (!stages[0].includes(reference) && r.run_id !== repaired) {
+        assert.deepEqual(decision(saved.corrected), decision(baselineDecision), r.run_id);
+      }
+      baselineDecision = saved.corrected;
+    }
     if (r.run_id === repaired) {
       assert.equal(comparison.batch, 'front-row-v17');
       verifyU5(earlier, fresh);
-    } else {
-      let baselineDecision = row.original;
-      for (const reference of [reference16, reference17].filter(Boolean)) {
-        const recordedRow = reference.runs.find((item) => item.run === r.run_id);
-        assert.deepEqual(recordedRow.original, row.original);
-        if (reference === reference17) {
-          assert.deepEqual(decision(recordedRow.corrected), decision(baselineDecision), r.run_id);
-        }
-        baselineDecision = recordedRow.corrected;
-      }
+    }
+    if (r.run_id === draw) {
+      assert.equal(comparison.batch, 'front-row-v18');
+      verifyH1(earlier, fresh);
+    } else if (batch19 || r.run_id !== repaired) {
       assert.deepEqual(decision(row.corrected), decision(baselineDecision), r.run_id);
     }
     if (r.in_scored_batch || r.stage === 'exploratory') {
@@ -196,12 +217,9 @@ function savedCheck(batch, file) {
 const prior = savedCheck('front-row-v7', 'historical-replay.json');
 const independent = savedCheck('front-row-v8', 'independent-cases.json');
 assert.equal(prior.cases.length, 4);
-assert.equal(replay.cases.length, 113);
-assert.equal(v16Replay.cases.length, 113);
-assert.equal(v17Replay.cases.length, 113);
-const transitions = [[v16Replay, v17Replay]];
-if (batch18) transitions.push([v17Replay, replay]);
-for (const [priorBatch, nextBatch] of transitions) {
+for (let step = 1; step < stages.length; step++) {
+  const priorBatch = stages[step - 1][0];
+  const nextBatch = stages[step][0];
   for (const [i, { name, action, from, text, corrected }] of priorBatch.cases.entries()) {
     const current = nextBatch.cases[i];
     assert.deepEqual([current.name, current.action, current.from, current.text, current.original],
@@ -346,10 +364,9 @@ for (const run of index.runs) {
   );
   const fresh = grade(state, rules, rubric);
   const outcome = json(path.join(step, 'verifier/outcome.json'));
-  if (compare && !batch18 && run.run_id === repaired) {
-    // The comparison cannot change the reward or ledger of the v17 batch.
-    verifyU5(outcome, fresh);
-    console.log('V17 U5 remains 0/20 in the archived results and earns 2/20 on offline replay.');
+  if (compare && !batch19 && run.run_id === draw) {
+    verifyH1(outcome, fresh);
+    console.log('V18 H1 remains 20/20 in the archived results and earns 17/20 on offline replay.');
   } else {
     assert.deepEqual(fresh, outcome);
   }

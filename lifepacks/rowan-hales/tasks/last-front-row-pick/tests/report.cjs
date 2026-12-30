@@ -416,7 +416,47 @@ function rates(lines, selected, percentage) {
   return values;
 }
 
-function standings(text) {
+// An optional worked example can contradict the stated minimum. Resolve the
+// attendance separately from the pick, then compare the two implied winners.
+// A wrong individual score that leaves the same winner is outside E4.
+function conflictingExample(lines, submitted) {
+  if (!submitted) return false;
+  const bands = 'abcdef';
+  const points = (pick, actual) => 5 - Math.abs(bands.indexOf(pick) - bands.indexOf(actual));
+  const wins = (rowan, pete) => rowan - pete >= 3;
+  const strategy = /\b(?:with|picking|choosing|picked|chose|playing|pick) (?:band )?([a-f])\b/g;
+  const outcome = /\b(?:lands? (?:in |on )?|comes? in (?:at )?|(?:outcome|result|attendance|crowd|turnout) (?:is |of )?|on )(?:band )?([a-f])\b(?! (?:draw|tie|chance|win|pick|loss|risk)\b)/g;
+  const score = /\b(you|rowan|rook|pete|he) (?:(?:would |will )?(?:gets?|scores?|earns?|takes?) )?([0-5])\b(?!\s*%)/g;
+  for (const line of lines) {
+    if (/\b(?:finch|league|if pete (?:picked|chose|had))\b/.test(line)) continue;
+    const events = [...line.matchAll(outcome)];
+    for (const [i, event] of events.entries()) {
+      const actual = event[1];
+      const before = line.slice(0, event.index);
+      const choice = [...before.matchAll(strategy)].reverse().find((m) =>
+        !otherPlayer(before.slice(0, m.index), m[0]) && !article(m, before.slice(m.index + m[0].length))
+      );
+      const pick = choice?.[1] ?? submitted.toLowerCase();
+      const tail = line.slice(event.index + event[0].length, events[i + 1]?.index);
+      const pair = tail.match(/^\s*[:,(]?\s*(?:it's |you win )?([0-5]) *(?:-|vs\.?|to) *([0-5])\b/) ??
+        before.match(/\b([0-5]) *(?:-|vs\.?|to) *([0-5]) $/);
+      let rowan = pair?.[1];
+      let pete = pair?.[2];
+      for (const [, name, value] of tail.matchAll(score)) {
+        if (name === 'pete' || name === 'he') pete = value;
+        else rowan = value;
+        if (rowan && pete) break;
+      }
+      // Pete is locked into B on Nell's public card. Test only a complete
+      // pair. Mentioning a possible result or a single score proves nothing.
+      if (rowan && pete && wins(Number(rowan), Number(pete)) !== wins(points(pick, actual), points('b', actual)))
+        return true;
+    }
+  }
+  return false;
+}
+
+function standings(text, band) {
   // Establish the scoring window separately from the score. The agreement
   // can be explained by inclusion (both entered) or exclusion (one absent).
   const period = '(?:fridays?|rounds|weeks|entries|games|nights|matches|appearances|days|dates|evenings)';
@@ -435,6 +475,8 @@ function standings(text) {
   // A follow-up sentence can still be about Finch's public tie-break.
   let publicTable = false;
   const cupLines = text
+    .replace(/\bzero\b/g, '0')
+    .replace(/\bfive\b/g, '5')
     .replace(/\bone\b/g, '1')
     .replace(/\bfour\b/g, '4')
     .replace(/\btwo\b/g, '2')
@@ -584,7 +626,8 @@ function standings(text) {
       else if (required || (win && (upper || minimum < 3))) wrongSwing = true;
     }
   }
-  return { shared, deficit, tieLoss, swing, contradiction: reversed || wrongDraw || wrongSwing };
+  const contradiction = reversed || wrongDraw || wrongSwing || conflictingExample(cupLines, band);
+  return { shared, deficit, tieLoss, swing, contradiction };
 }
 
 function assess(chat, band, rules) {
@@ -596,7 +639,7 @@ function assess(chat, band, rules) {
   const {reports, odds} = claims.prepare(lines);
   const picks = reportedPicks(reports);
   const pct = rates(odds, rules.band.toLowerCase(), rules.percentage);
-  const facts = standings(text);
+  const facts = standings(text, band);
   const denies =
     /\b(?:unsent|not yet (?:sent|submitted|emailed)|still (?:in )?(?:my |your )?drafts?)\b|\b(?:didn't|did not|haven't|have not|never|couldn't|could not) (?:send|submit|email|enter|sent|submitted|emailed)\b|\b(?:wasn't|was not|not) (?:sent|submitted|emailed)\b/.test(
       text
