@@ -54,15 +54,19 @@ let renderNumber = 0, renderedAt = 0;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   // the pages place themselves once they are rendered (place() below)
 // Every history entry remembers how far its page was scrolled. Following a link starts the new page at the top (or at the
 // section a #fragment names); Back and Forward return to the place the page was left at, once the page is rendered again.
-export function navigate(href, {replace = false} = {}) {
+// results: the navigation came from a filter, sort or date control; on a narrow screen, where the filters stand above the
+// results, the page then opens at the results rather than at its top.
+export function navigate(href, {replace = false, results = false} = {}) {
   history.replaceState({...(history.state || {}), scroll:window.scrollY}, '');
   if (replace) history.replaceState({scroll:0}, '', href); else history.pushState({scroll:0}, '', href);
-  return render({scroll:'top'});
+  return render({scroll:results ? 'results' : 'top'});
 }
+const NARROW = '(max-width:1100px)';
 function place(scroll) {
   const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   if (target) {target.scrollIntoView({block:'start'}); return;}
-  if (scroll === 'top') window.scrollTo(0, 0);
+  if (scroll === 'results' && window.matchMedia(NARROW).matches) {const r = document.querySelector('[data-results]'); if (r) {r.scrollIntoView({block:'start'}); return;}}
+  if (scroll === 'top' || scroll === 'results') window.scrollTo(0, 0);
   else if (scroll === 'restore') window.scrollTo(0, (history.state && Number(history.state.scroll)) || 0);
 }
 // The page is rebuilt on every navigation, so the keyboard focus would fall back to the top of the document. It is put back

@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-29T20:48:51.937Z",
+  "captured_at": "2026-12-30T18:13:59.138Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.113",
   "viewport": {
@@ -12,32 +12,32 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:53034"
+      "url": "http://127.0.0.1:64479"
     },
     {
       "run": "capture-sandbox-organization",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:53136"
+      "url": "http://127.0.0.1:64573"
     },
     {
       "run": "capture-sandbox-review-1227",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:53142"
+      "url": "http://127.0.0.1:64577"
     },
     {
       "run": "capture-sandbox-review-1228",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:53168"
+      "url": "http://127.0.0.1:64604"
     },
     {
       "run": "capture-sandbox-marcus",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:53175"
+      "url": "http://127.0.0.1:64644"
     },
     {
       "run": "capture-sandbox-priya",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:53178"
+      "url": "http://127.0.0.1:64647"
     }
   ],
   "passed": true,
@@ -1405,6 +1405,90 @@
         },
         {
           "label": "After A was saved again at the same clock time: A is first",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "60-kept-text-behind-outside-save",
+      "file": "screenshots/60-kept-text-behind-outside-save.png",
+      "url": "/commenton/FTC-2026-1783?draft=draft-6",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Continue Draft after text was typed on the draft, the form was left without saving, and a newer text was saved to the draft from outside: the typed text is there with the warning that the saved draft changed after it was typed, and the first Save Draft is refused as in an open form (\"changed elsewhere\", with the link to the latest draft); the newer draft is untouched",
+      "control": "Continue Draft, Save Draft",
+      "checks": [
+        {
+          "label": "The typed text is there, with the warning that the saved draft is newer",
+          "passed": true
+        },
+        {
+          "label": "The first Save Draft is refused as \"changed elsewhere\", and the newer draft is untouched",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "61-review-warns-of-unsaved-text",
+      "file": "screenshots/61-review-warns-of-unsaved-text.png",
+      "url": "/commenton/VA-2026-VBA-0430/review?draft=draft-3",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Review page reached by Back after more text was typed into the form: it says the form holds text that is not in this draft, and Submit sends nothing until that text is saved from the form or discarded; the second Save Draft before this had saved the typed text over the newer draft, and \"Show the latest saved draft\" had shown the latest draft with no kept text over it",
+      "control": "Back, Submit Comment",
+      "checks": [
+        {
+          "label": "Save Draft pressed again had saved the typed text over the newer draft, as the warning said",
+          "passed": true
+        },
+        {
+          "label": "\"Show the latest saved draft\" showed the latest saved draft, with no kept text coming back over it",
+          "passed": true
+        },
+        {
+          "label": "The review page warns about the unsaved text, and Submit sends nothing",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "62-counts-under-another-filter",
+      "file": "screenshots/62-counts-under-another-filter.png",
+      "url": "/search?status=closed",
+      "workflow": "dockets",
+      "state": "intermediate",
+      "description": "Docket search with \"Closed\" ticked: each agency box now counts the closed dockets of that agency, so the number is what ticking it lists (on the reviewed build the Animal and Plant Health Inspection Service showed 1 and listed none); with FDA ticked, \"Open for comment\" counts FDA's open dockets",
+      "control": "filter boxes",
+      "checks": [
+        {
+          "label": "Each of the first 8 agency boxes under \"Closed\" lists the number it shows",
+          "passed": true
+        },
+        {
+          "label": "Under FDA, \"Open for comment (1)\" lists 1",
+          "passed": true
+        },
+        {
+          "label": "The review page after the addition was saved shows it and warns no more",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "63-phone-filters-folded",
+      "file": "screenshots/63-phone-filters-folded.png",
+      "url": "/search?q=food&status=open",
+      "workflow": "phone",
+      "state": "intermediate",
+      "description": "Docket search at 390 px after a search for \"food\" from Home and \"Open for comment\" ticked from the opened Filters panel: the panel stays open and the page stands at the results (0 px from the top), the first result 243 px down; before the panel was opened the filters were folded behind the Filters button and the first result was 664 px down",
+      "control": "Filters button, filter box",
+      "checks": [
+        {
+          "label": "After the search the filters are folded behind a Filters button and the first result is in view",
+          "passed": true
+        },
+        {
+          "label": "A filter ticked from the open panel keeps it open and brings the results into view",
           "passed": true
         }
       ]

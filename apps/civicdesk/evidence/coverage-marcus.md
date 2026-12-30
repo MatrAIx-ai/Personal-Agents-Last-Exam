@@ -1,6 +1,6 @@
 # Data coverage: CivicDesk fixture `fixtures/profiles/marcus.json` (Marcus Bell)
 
-Window **2025-01-01 to 2026-12-31**, dates in `America/New_York` (the platform's zone), clock `2026-11-17T08:00:00-07:00`. Fixture SHA-256 `ec4c6e01fa9c9f6f5d16e391820489a211570a58c9e9288e267b179270b061a4`, written by `scripts/generate-fixture.cjs marcus (anchor scripts/data/fr-anchor.json built 2026-12-08T06:18:32Z)`.
+Window **2025-01-01 to 2026-12-31**, dates in `America/New_York` (the platform's zone), clock `2026-11-17T08:00:00-07:00`. Fixture SHA-256 `3b6ad89fcfc75077e3ad3730c18932fd29128d6cddd9be52426233163aafd7e5`, written by `scripts/generate-fixture.cjs marcus (anchor scripts/data/fr-anchor.json built 2026-12-08T06:18:32Z)`.
 
 Reproduce: `node apps/civicdesk/scripts/coverage-report.cjs marcus` (rewrites this file and `coverage-marcus.json`).
 

@@ -1,6 +1,6 @@
 # Data coverage: CivicDesk fixture `fixtures/minimal.json` (Dana Reyes)
 
-Window **2025-01-01 to 2026-12-31**, dates in `America/New_York` (the platform's zone), clock `2026-12-01T09:00:00-08:00`. Fixture SHA-256 `80bb55efcab6872c98dc8af8e40838a3636a5422010f1c686b86c11aa1aa65ea`, written by `scripts/generate-fixture.cjs dana (anchor scripts/data/fr-anchor.json built 2026-12-08T06:18:32Z)`.
+Window **2025-01-01 to 2026-12-31**, dates in `America/New_York` (the platform's zone), clock `2026-12-01T09:00:00-08:00`. Fixture SHA-256 `ee03ada2bb69b1ee3da87ba3945569ddad167e0bdd645f9efc69e391a57ea7d3`, written by `scripts/generate-fixture.cjs dana (anchor scripts/data/fr-anchor.json built 2026-12-08T06:18:32Z)`.
 
 Reproduce: `node apps/civicdesk/scripts/coverage-report.cjs dana` (rewrites this file and `coverage.json`).
 

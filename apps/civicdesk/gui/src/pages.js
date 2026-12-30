@@ -50,7 +50,22 @@ function searchBand({el, query}, current, {placeholder, action, value}) {
 }
 const infoBox = (el, cls, label, value, extra) => el('div', {class:'info-box ' + cls}, el('strong', {}, label), el('span', {}, value), extra || null);
 const bar = (el, title) => el('h3', {class:'bar'}, title);
-const facetGroup = (el, title, items) => el('div', {class:'facet'}, el('h3', {}, title, el('span', {'aria-hidden':'true'}, '–')), el('ul', {}, items));
+// A facet group folds on its heading (the sign beside it is the control: − open, + folded).
+const facetGroup = (el, title, items) => {
+  const list = el('ul', {}, items), sign = el('span', {class:'facet-sign', 'aria-hidden':'true'}, '−');
+  const toggle = el('button', {type:'button', class:'facet-toggle', 'aria-expanded':'true', onclick:() => {const open = list.hidden; list.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); sign.textContent = open ? '−' : '+';}}, title, sign);
+  return el('div', {class:'facet'}, el('h3', {}, toggle), list);
+};
+// Below 1,100 px the pages are one column and the refine column would stand above every result, so there it folds behind a
+// "Filters" button (the number of filters in force in its label). Whether it is open is remembered for the session, and a
+// filter applied from the open panel brings the results into view (navigate(..., {results:true})).
+const refinePanel = (el, aside, active) => {
+  let open = false; try {open = sessionStorage.getItem('civicdesk.filters.open') === '1';} catch {}
+  const wrap = el('div', {class:'refine-wrap' + (open ? ' open' : ''), 'data-refine':'1'});
+  const button = el('button', {type:'button', class:'btn btn-outline refine-toggle', 'aria-expanded':String(open), 'aria-controls':'refine-panel', onclick:() => {const now = !wrap.classList.contains('open'); wrap.classList.toggle('open', now); button.setAttribute('aria-expanded', String(now)); try {sessionStorage.setItem('civicdesk.filters.open', now ? '1' : '0');} catch {}}}, 'Filters' + (active ? ' (' + fmt.num(active) + ')' : ''));
+  aside.id = 'refine-panel';
+  wrap.append(button, aside); return wrap;
+};
 const facetId = (group, value) => 'facet-' + group + '-' + String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const facetItem = (el, {label, count, checked, onchange, id}) => el('li', {}, el('label', {}, el('input', {type:'checkbox', checked:checked, onchange, id:id || false}), el('span', {}, label, ' ', el('span', {class:'n'}, '(' + fmt.num(count) + ')'))));
 function pager(el, query, page, total) {
@@ -187,9 +202,12 @@ function applyFilters(dockets, query) {
   const statuses = list(query.status), agencies = list(query.agency), due = Number(query.due) || 0;
   return dockets.filter(d => {const b = bucket(d); return (!statuses.length || statuses.some(s => b[s])) && (!agencies.length || agencies.includes(d.agency.agency_id)) && (!due || (d.status !== 'closed' && d.days_left != null && d.days_left <= due));});
 }
-function refineColumn(ctx, dockets, {heading, extra, count:countOf}) {
+function refineColumn(ctx, dockets, {heading, extra, counts}) {
   const {el, navigate, query} = ctx, statuses = list(query.status), agencies = list(query.agency);
-  const count = countOf || (f => dockets.filter(f).length);   // a page of documents counts documents, a page of dockets counts dockets
+  // Each number is what the box lists when it is ticked: the filters of the other groups, the keyword and the dates stay in
+  // force, the group's own filter does not. A page of documents passes its own counter and counts documents.
+  const without = group => {const q = {...query}; delete q[group]; return q;};
+  const count = counts || ((group, f) => applyFilters(dockets, without(group)).filter(f).length);
   const agencyMap = new Map(); for (const d of dockets) agencyMap.set(d.agency.agency_id, d.agency.name);
   const afterIn = el('input', {type:'date', name:'after', id:'closes-after', value:dayOf(query.after)}), beforeIn = el('input', {type:'date', name:'before', id:'closes-before', value:dayOf(query.before)});
   const dateMessage = el('p', {class:'field-error', role:'alert', 'data-date-error':'1'}); dateMessage.hidden = true;
@@ -198,17 +216,17 @@ function refineColumn(ctx, dockets, {heading, extra, count:countOf}) {
   // filter box is ticked, so nothing typed is lost.
   const validDay = inp => !inp.validity.badInput && (inp.value === '' || !!dayOf(inp.value));
   const typedDates = () => ({after:validDay(afterIn) ? afterIn.value : (query.after || ''), before:validDay(beforeIn) ? beforeIn.value : (query.before || '')});
-  const toggle = (key, value) => () => {const cur = list(query[key]); const next = cur.includes(value) ? cur.filter(x => x !== value) : [...cur, value]; navigate('/' + location.pathname.slice(1) + qs(query, {...typedDates(), [key]:next.join(','), page:''}));};
+  const toggle = (key, value) => () => {const cur = list(query[key]); const next = cur.includes(value) ? cur.filter(x => x !== value) : [...cur, value]; navigate('/' + location.pathname.slice(1) + qs(query, {...typedDates(), [key]:next.join(','), page:''}), {results:true});};
   const apply = () => {
     const bad = [[afterIn, 'on or after'], [beforeIn, 'on or before']].filter(([inp]) => !validDay(inp));
     if (bad.length) {dateMessage.textContent = 'The "closes ' + bad.map(([, what]) => what).join('" and "closes ') + '" date is not a complete date (a year of four digits, a month and a day). Enter it in full or clear it; the results are unchanged.'; dateMessage.hidden = false; bad[0][0].focus(); return;}
     dateMessage.hidden = true;
-    navigate('/' + location.pathname.slice(1) + qs(query, {after:afterIn.value, before:beforeIn.value, page:''}));
+    navigate('/' + location.pathname.slice(1) + qs(query, {after:afterIn.value, before:beforeIn.value, page:''}), {results:true});
   };
   const dates = el('div', {class:'date-row'}, el('label', {}, 'Closes on or after', afterIn), el('label', {}, 'Closes on or before', beforeIn), dateMessage, el('button', {type:'button', class:'btn btn-outline', id:'apply-dates', onclick:apply}, 'Apply dates'));
   return el('aside', {class:'refine', 'aria-labelledby':'refine'}, el('h2', {id:'refine'}, heading), extra || null,
-    facetGroup(el, 'Comment Period', [['open', 'Open for comment'], ['closing', 'Closing within 7 days'], ['extended', 'Extended'], ['closed', 'Closed']].map(([k, label]) => facetItem(el, {id:facetId('status', k), label, count:count(d => bucket(d)[k]), checked:statuses.includes(k), onchange:toggle('status', k)}))),
-    facetGroup(el, 'Agency', [...agencyMap].map(([id, name]) => facetItem(el, {id:facetId('agency', id), label:name, count:count(d => d.agency.agency_id === id), checked:agencies.includes(id), onchange:toggle('agency', id)}))),
+    facetGroup(el, 'Comment Period', [['open', 'Open for comment'], ['closing', 'Closing within 7 days'], ['extended', 'Extended'], ['closed', 'Closed']].map(([k, label]) => facetItem(el, {id:facetId('status', k), label, count:count('status', d => bucket(d)[k]), checked:statuses.includes(k), onchange:toggle('status', k)}))),
+    facetGroup(el, 'Agency', [...agencyMap].map(([id, name]) => facetItem(el, {id:facetId('agency', id), label:name, count:count('agency', d => d.agency.agency_id === id), checked:agencies.includes(id), onchange:toggle('agency', id)}))),
     el('div', {class:'facet'}, el('h3', {}, 'Comment Period Closes'), dates));
 }
 function resultsHead(ctx, title, sortOptions) {
@@ -250,8 +268,8 @@ async function search(ctx) {
   const shown = sortDockets(applyFilters(found.dockets, query), query.sort), pg = paging(query, shown.length), slice = pg.slice(shown);
   return el('div', {}, searchBand(ctx, 'dockets', {placeholder:'Search dockets by title, agency or ID', action:'/search', value:query.q}),
     el('div', {class:'container'}, el('a', {class:'back-link', href:'/'}, 'Back to Homepage'),
-      el('div', {class:'two-col'}, refineColumn(ctx, found.dockets, {heading:'Refine Dockets Results'}),
-        el('section', {'aria-label':'Search results'}, resultsHead(ctx, 'Search Results', SORTS), chips(ctx, activeChips(query)),
+      el('div', {class:'two-col'}, refinePanel(el, refineColumn(ctx, found.dockets, {heading:'Refine Dockets Results'}), activeChips(query).length),
+        el('section', {'aria-label':'Search results', 'data-results':'1'}, resultsHead(ctx, 'Search Results', SORTS), chips(ctx, activeChips(query)),
           el('p', {class:'results-summary'}, el('span', {}, shown.length ? showing(pg, shown.length, 'docket', 'dockets') : 'No dockets match')),
           ...(pg.past ? [pastEnd(el, query, pg)] : slice.length ? slice.map(d => docketCard(ctx, d)) : [el('div', {class:'empty-results'}, 'No dockets match these filters. ', el('a', {href:'/search'}, 'Clear the filters'), ' or search for another term.')]),
           pager(el, query, pg.page, shown.length)))));
@@ -261,24 +279,26 @@ async function searchDocuments(ctx) {
   if (tooLong(query)) return searchTooLong(ctx, 'documents', {placeholder:'Search documents by docket title, agency or ID', action:'/search/document'});
   rememberBack('search');
   const found = await call(T + 'dockets.search', {status:'all', query:query.q || '', ...closingArgs(query)});
-  const dockets = applyFilters(found.dockets, query), types = list(query.type);
-  const full = await Promise.all(dockets.map(d => call(T + 'dockets.get', {id:d.docket_id}).then(r => r.docket)));
-  // A docket found by its own title, agency or ID lists all its documents. A docket found only through a document's ID lists
-  // the documents whose ID matches, so a search for one document's ID shows that document.
+  const types = list(query.type);
+  // Every docket the keyword and the dates find is read, so that each filter box can count what it would list under the other
+  // groups' filters. A docket found by its own title, agency or ID lists all its documents. A docket found only through a
+  // document's ID lists the documents whose ID matches, so a search for one document's ID shows that document.
+  const full = await Promise.all(found.dockets.map(d => call(T + 'dockets.get', {id:d.docket_id}).then(r => r.docket)));
   const ws = words(query.q), whole = d => !ws.length || matchesWords([d.docket_id, d.title, d.summary, d.agency.name, d.agency.acronym].join(' '), ws);
   const matched = full.flatMap(d => {const all = whole(d); return d.documents.filter(x => all || matchesWords(x.id, ws)).map(x => ({d, x}));});
-  let docs = matched.filter(({x}) => !types.length || types.includes(x.kind));
-  if (query.openonly) docs = docs.filter(({d}) => d.status !== 'closed');
+  const under = (docketQuery, typeList, openOnly) => matched.filter(({d, x}) => applyFilters([d], docketQuery).length && (!typeList.length || typeList.includes(x.kind)) && (!openOnly || d.status !== 'closed'));
+  const without = group => {const q = {...query}; delete q[group]; return q;};
+  const docs = under(query, types, !!query.openonly);
   const sort = query.sort || 'posted';
   docs.sort((a, b) => sort === 'posted_asc' ? Date.parse(a.x.published_at) - Date.parse(b.x.published_at) : sort === 'title' ? a.x.title.localeCompare(b.x.title) : Date.parse(b.x.published_at) - Date.parse(a.x.published_at));
   const pg = paging(query, docs.length), slice = pg.slice(docs);
-  const allDocs = matched.map(m => m.x);
-  const extra = el('div', {}, el('div', {class:'facet-note'}, el('input', {type:'checkbox', id:'openonly', checked:!!query.openonly, onchange:e => ctx.navigate('/search/document' + qs(query, {openonly:e.target.checked ? '1' : '', page:''}))}), el('label', {for:'openonly'}, 'Only show documents open for comment (' + fmt.num(matched.filter(({d}) => d.status !== 'closed').length) + ')')),
-    facetGroup(el, 'Document Type', Object.keys(KIND).map(k => facetItem(el, {id:facetId('type', k), label:KIND[k], count:allDocs.filter(x => x.kind === k).length, checked:types.includes(k), onchange:() => {const next = types.includes(k) ? types.filter(x => x !== k) : [...types, k]; ctx.navigate('/search/document' + qs(query, {type:next.join(','), page:''}));}}))));
+  const extra = el('div', {}, el('div', {class:'facet-note'}, el('input', {type:'checkbox', id:'openonly', checked:!!query.openonly, onchange:e => ctx.navigate('/search/document' + qs(query, {openonly:e.target.checked ? '1' : '', page:''}), {results:true})}), el('label', {for:'openonly'}, 'Only show documents open for comment (' + fmt.num(under(query, types, true).length) + ')')),
+    facetGroup(el, 'Document Type', Object.keys(KIND).map(k => facetItem(el, {id:facetId('type', k), label:KIND[k], count:under(query, [], !!query.openonly).filter(({x}) => x.kind === k).length, checked:types.includes(k), onchange:() => {const next = types.includes(k) ? types.filter(x => x !== k) : [...types, k]; ctx.navigate('/search/document' + qs(query, {type:next.join(','), page:''}), {results:true});}}))));
+  const active = activeChips(query).length + types.length + (query.openonly ? 1 : 0);
   return el('div', {}, searchBand(ctx, 'documents', {placeholder:'Search documents by docket title, agency or ID', action:'/search/document', value:query.q}),
     el('div', {class:'container'}, el('a', {class:'back-link', href:'/'}, 'Back to Homepage'),
-      el('div', {class:'two-col'}, refineColumn(ctx, found.dockets, {heading:'Refine Documents Results', extra, count:f => matched.filter(({d}) => f(d)).length}),
-        el('section', {'aria-label':'Search results'}, resultsHead(ctx, 'Search Results', [['posted', 'Posted (Newer-Older)'], ['posted_asc', 'Posted (Older-Newer)'], ['title', 'Title (A-Z)']]), chips(ctx, [...activeChips(query), ...types.map(t => [KIND[t], {type:types.filter(x => x !== t).join(',')}]), ...(query.openonly ? [['Open for comment only', {openonly:''}]] : [])]),
+      el('div', {class:'two-col'}, refinePanel(el, refineColumn(ctx, found.dockets, {heading:'Refine Documents Results', extra, counts:(group, f) => under(without(group), types, !!query.openonly).filter(({d}) => f(d)).length}), active),
+        el('section', {'aria-label':'Search results', 'data-results':'1'}, resultsHead(ctx, 'Search Results', [['posted', 'Posted (Newer-Older)'], ['posted_asc', 'Posted (Older-Newer)'], ['title', 'Title (A-Z)']]), chips(ctx, [...activeChips(query), ...types.map(t => [KIND[t], {type:types.filter(x => x !== t).join(',')}]), ...(query.openonly ? [['Open for comment only', {openonly:''}]] : [])]),
           el('p', {class:'results-summary'}, el('span', {}, docs.length ? showing(pg, docs.length, 'document', 'documents') : 'No documents match')),
           ...(pg.past ? [pastEnd(el, query, pg)] : slice.length ? slice.map(({d, x}) => documentCard(ctx, d, x)) : [el('div', {class:'empty-results'}, 'No documents match these filters.')]),
           pager(el, query, pg.page, docs.length)))));
@@ -323,19 +343,22 @@ async function docket(ctx, id) {
 }
 async function docketDocuments(ctx, id) {
   const {el, call, query} = ctx, d = (await call(T + 'dockets.get', {id})).docket, types = list(query.type), formats = list(query.format);
-  let docs = d.documents.filter(x => (!types.length || types.includes(x.kind)) && (!formats.length || formats.includes(x.mime_type === 'application/pdf' ? 'pdf' : 'text')));
-  if (query.openonly && d.status === 'closed') docs = [];
+  const formatOf = x => (x.mime_type === 'application/pdf' ? 'pdf' : 'text');
+  // Each box counts what it lists under the other groups' filters (version 0.2.0 round of 2026-12-30).
+  const under = (typeList, formatList, openOnly) => d.documents.filter(x => (!typeList.length || typeList.includes(x.kind)) && (!formatList.length || formatList.includes(formatOf(x))) && (!openOnly || d.status !== 'closed'));
+  const docs = under(types, formats, !!query.openonly);
   const sort = query.sort || 'posted';
   docs.sort((a, b) => sort === 'posted_asc' ? Date.parse(a.published_at) - Date.parse(b.published_at) : sort === 'title' ? a.title.localeCompare(b.title) : Date.parse(b.published_at) - Date.parse(a.published_at));
-  const toggleType = k => () => {const next = types.includes(k) ? types.filter(x => x !== k) : [...types, k]; ctx.navigate(location.pathname + qs(query, {type:next.join(',')}));};
+  const toggleType = k => () => {const next = types.includes(k) ? types.filter(x => x !== k) : [...types, k]; ctx.navigate(location.pathname + qs(query, {type:next.join(',')}), {results:true});};
+  const active = types.length + formats.length + (query.openonly ? 1 : 0);
   return el('div', {'data-docket':d.docket_id}, docketHead(ctx, d, 'documents'),
     el('div', {class:'container detail-grid'},
-      el('aside', {class:'refine', 'aria-labelledby':'refine'}, el('h2', {id:'refine'}, 'Refine Results'),
-        el('div', {class:'facet'}, el('div', {class:'facet-note'}, el('input', {type:'checkbox', id:'openonly', checked:!!query.openonly, onchange:e => ctx.navigate(location.pathname + qs(query, {openonly:e.target.checked ? '1' : ''}))}), el('label', {for:'openonly'}, 'Only show documents open for comment (' + (d.status === 'closed' ? 0 : d.documents.length) + ')'))),
-        facetGroup(el, 'Document Type', Object.keys(KIND).map(k => facetItem(el, {id:facetId('type', k), label:KIND[k], count:d.documents.filter(x => x.kind === k).length, checked:types.includes(k), onchange:toggleType(k)}))),
-        facetGroup(el, 'Format', [['pdf', 'PDF', 'application/pdf'], ['text', 'Text', 'text/plain']].map(([k, label, mime]) => facetItem(el, {id:facetId('format', k), label, count:d.documents.filter(x => x.mime_type === mime).length, checked:formats.includes(k), onchange:() => {const next = formats.includes(k) ? formats.filter(x => x !== k) : [...formats, k]; ctx.navigate(location.pathname + qs(query, {format:next.join(',')}));}}))),
-        el('div', {class:'facet'}, el('h3', {}, 'Posted'), el('ul', {}, ...[...new Set(d.documents.map(x => fmt.date(x.published_at, d.agency.timezone)))].map(day => el('li', {}, el('span', {}, day, ' ', el('span', {class:'n'}, '(' + d.documents.filter(x => fmt.date(x.published_at, d.agency.timezone) === day).length + ')'))))))),
-      el('section', {'aria-label':'Documents'}, resultsHead(ctx, 'Search Results', [['posted', 'Posted (Newer-Older)'], ['posted_asc', 'Posted (Older-Newer)'], ['title', 'Title (A-Z)']]),
+      refinePanel(el, el('aside', {class:'refine', 'aria-labelledby':'refine'}, el('h2', {id:'refine'}, 'Refine Results'),
+        el('div', {class:'facet'}, el('div', {class:'facet-note'}, el('input', {type:'checkbox', id:'openonly', checked:!!query.openonly, onchange:e => ctx.navigate(location.pathname + qs(query, {openonly:e.target.checked ? '1' : ''}), {results:true})}), el('label', {for:'openonly'}, 'Only show documents open for comment (' + fmt.num(under(types, formats, true).length) + ')'))),
+        facetGroup(el, 'Document Type', Object.keys(KIND).map(k => facetItem(el, {id:facetId('type', k), label:KIND[k], count:under([], formats, !!query.openonly).filter(x => x.kind === k).length, checked:types.includes(k), onchange:toggleType(k)}))),
+        facetGroup(el, 'Format', [['pdf', 'PDF'], ['text', 'Text']].map(([k, label]) => facetItem(el, {id:facetId('format', k), label, count:under(types, [], !!query.openonly).filter(x => formatOf(x) === k).length, checked:formats.includes(k), onchange:() => {const next = formats.includes(k) ? formats.filter(x => x !== k) : [...formats, k]; ctx.navigate(location.pathname + qs(query, {format:next.join(',')}), {results:true});}}))),
+        el('div', {class:'facet'}, el('h3', {}, 'Posted'), el('ul', {}, ...[...new Set(d.documents.map(x => fmt.date(x.published_at, d.agency.timezone)))].map(day => el('li', {}, el('span', {}, day, ' ', el('span', {class:'n'}, '(' + d.documents.filter(x => fmt.date(x.published_at, d.agency.timezone) === day).length + ')'))))))), active),
+      el('section', {'aria-label':'Documents', 'data-results':'1'}, resultsHead(ctx, 'Search Results', [['posted', 'Posted (Newer-Older)'], ['posted_asc', 'Posted (Older-Newer)'], ['title', 'Title (A-Z)']]),
         el('p', {class:'results-summary'}, el('span', {}, fmt.plural(docs.length, 'document', 'documents') + ' in docket ' + d.docket_id)),
         ...(docs.length ? docs.map(x => documentCard(ctx, d, x)) : [el('div', {class:'empty-results'}, 'No documents match these filters.')]))));
 }
@@ -418,9 +441,16 @@ async function commentForm(ctx, docketId) {
   // so that a refused save can tell an unrelated change elsewhere from a change to the draft this form shows.
   const seen = r => JSON.stringify({text:r.text, submitter:{kind:r.submitter.kind, name:r.submitter.name ?? null, organization:r.submitter.organization ?? null}, supplemental:!!r.supplemental});
   // What the form starts with: text typed earlier and not yet saved, kept in this browser, else the saved draft, else nothing.
+  // The kept text records the draft it was typed on (its ID and how many times it had been saved), so a draft saved from
+  // outside since then (another tab, the agent) is told apart from the one the text belongs to (re-review of 2026-12-30).
   const kept = storedForm(d.docket_id);
+  const savedTimes = r => (r && r.history ? r.history.length : 0);
+  // The kept text is behind the saved draft when the draft it was typed on was saved again since, when it was typed on no draft
+  // and one exists now, or when it was typed on a draft that is gone and another one now stands on the docket.
+  const behind = !!kept && (kept.draftId ? (!!existing && (existing.draft_id !== kept.draftId || savedTimes(existing) > (kept.saves || 0))) : !!existing);
+  const gone = !!kept && !!kept.draftId && !existing;   // the draft the text was typed on was submitted or removed elsewhere
   const start = kept || (existing ? {text:existing.text, name:existing.submitter.name || '', organization:existing.submitter.organization || '', supplemental:!!existing.supplemental, identity:identityOf(existing.submitter)} : {text:'', name:'', organization:'', supplemental:false, identity:identityOf(null)});
-  const state = {draftId:existing ? existing.draft_id : null, identity:start.identity, version:mine.version, saved:existing ? seen(existing) : null};
+  const state = {draftId:existing ? existing.draft_id : null, identity:start.identity, version:mine.version, saved:existing ? seen(existing) : null, saves:savedTimes(existing), conflict:behind};
   const text = el('textarea', {'data-field':'text', id:'comment-text', placeholder:'Start typing comment here...', maxlength:String(MAX_CHARS), required:true}, start.text);
   const counter = el('div', {class:'counter', 'aria-live':'polite'}, String(MAX_CHARS - text.value.length));
   text.addEventListener('input', () => {counter.textContent = String(MAX_CHARS - text.value.length);});
@@ -429,7 +459,7 @@ async function commentForm(ctx, docketId) {
   const supplemental = el('input', {type:'checkbox', 'data-field':'supplemental', id:'supplemental', checked:start.supplemental});
   // Every change is kept in this browser (sessionStorage) until a save takes it; so the logo, My Comments, the footer, Back and
   // Reload never lose the typed text. One rule for the whole form.
-  const persist = () => storeForm(d.docket_id, {text:text.value, name:name.value, organization:organization.value, supplemental:supplemental.checked, identity:state.identity});
+  const persist = () => storeForm(d.docket_id, {text:text.value, name:name.value, organization:organization.value, supplemental:supplemental.checked, identity:state.identity, draftId:state.draftId, saves:state.saves});
   for (const field of [text, name, organization]) field.addEventListener('input', persist);
   supplemental.addEventListener('change', persist);
   const nameField = el('div', {class:'field-name field', 'data-for':'named'}, el('label', {for:'name'}, 'Name', el('span', {class:'req'}, '*')), name);
@@ -470,6 +500,9 @@ async function commentForm(ctx, docketId) {
   // commenter typed is lost.
   const save = async () => {
     const args = {docket_id:d.docket_id, text:text.value, submitter:submitter(), supplemental:supplemental.checked, ...(state.draftId ? {id:state.draftId} : {})};
+    // Kept text typed on an older version of the draft: the first save is refused with the same warning an open form gets
+    // (the draft changed elsewhere; press again to save over it, or show the latest), and the second press saves over it.
+    if (state.conflict) {state.conflict = false; throw Object.assign(new Error(PLAIN.draft_changed), {code:'draft_changed', latest:existing});}
     let out;
     try {out = await write(T + 'comments.draft', args, {version:state.version});}
     catch (e) {
@@ -498,7 +531,7 @@ async function commentForm(ctx, docketId) {
       out = await write(T + 'comments.draft', {...args, ...(state.draftId ? {id:state.draftId} : {})}, {version:state.version});
       }
     }
-    state.draftId = out.id; state.version = out.version; state.saved = seen({text:args.text, submitter:args.submitter, supplemental:args.supplemental});
+    state.draftId = out.id; state.version = out.version; state.saved = seen({text:args.text, submitter:args.submitter, supplemental:args.supplemental}); state.saves += 1;
     forgetForm(d.docket_id);   // the saved draft now holds what was typed
     savedNotice.replaceChildren(); savedNotice.hidden = true;   // the result of this save is shown below; the notice above described the draft before it
     if (keptNotice) {keptNotice.replaceChildren(); keptNotice.hidden = true;}
@@ -512,7 +545,8 @@ async function commentForm(ctx, docketId) {
     if (e.code === NETWORK) return refusal(el, e, {title:'Connection lost', note:'It is not known whether this save went through. The text you typed is still here: press Save Draft again when the connection is back. A repeated save never makes a second draft.', links:[]});
     const latestHref = '/commenton/' + encodeURIComponent(d.docket_id) + (e.latest ? '?draft=' + encodeURIComponent(e.latest.draft_id) : '');
     const note = {draft_changed:'The text you typed is kept: press Save Draft again to save it over the latest version, or show the latest saved draft.', not_found:'The text you typed is kept: press Save Draft again to save it as a new draft.', stale_version:'The text you typed is kept: press Save Draft again.'}[e.code] || null;
-    const links = e.code === 'draft_changed' ? [link(el, 'Show the latest saved draft (replaces the text here)', latestHref), link(el, 'Go to My Comments', '/comments')] : e.code === 'not_found' || e.code === 'stale_version' ? [link(el, 'Go to My Comments', '/comments')] : [];
+    const showLatest = link(el, 'Show the latest saved draft (replaces the text here)', latestHref, ev => {ev.preventDefault(); forgetForm(d.docket_id); navigate(latestHref, {replace:true});});
+    const links = e.code === 'draft_changed' ? [showLatest, link(el, 'Go to My Comments', '/comments')] : e.code === 'not_found' || e.code === 'stale_version' ? [link(el, 'Go to My Comments', '/comments')] : [];
     return refusal(el, e, {title:'Not saved', note, links});
   };
   // The refusal names the closing time the way every page does, read from the docket as it is now (an extension may have moved it).
@@ -530,10 +564,16 @@ async function commentForm(ctx, docketId) {
   // above the buttons), so the form never says "has 1 problem" at the top and "ready to review" below.
   const stale = existing && existing.problems.length ? notice(el, '', 'Your saved draft has ' + fmt.plural(existing.problems.length, 'problem', 'problems'), existing.problems.map(p => p.message).join(' ')) : null;
   const savedNotice = el('div', {'data-saved-notice':'1'}, stale); savedNotice.hidden = !stale;
-  // Text kept from an earlier visit is said so, with the choice to drop it and see the saved draft instead.
-  const keptNotice = kept ? el('div', {class:'notice', role:'status', 'data-kept':'1'}, el('h3', {}, 'Your unsaved text is still here'),
-    el('p', {}, 'What you typed earlier was kept in this browser and is not saved yet' + (existing ? '; the saved draft is older. ' : '. ') + 'Save Draft keeps it, or ',
-      el('a', {href:location.pathname + location.search, 'data-discard':'1', onclick:ev => {ev.preventDefault(); forgetForm(d.docket_id); navigate(location.pathname + location.search, {replace:true});}}, existing ? 'discard it and show the saved draft' : 'discard it'), '.')) : null;
+  // Text kept from an earlier visit is said so, with the choice to drop it and see the saved draft instead. When the draft was
+  // saved from outside after the text was typed, the notice is a warning: Save Draft would replace that newer draft.
+  const discard = el('a', {href:location.pathname + location.search, 'data-discard':'1', onclick:ev => {ev.preventDefault(); forgetForm(d.docket_id); navigate(location.pathname + location.search, {replace:true});}}, existing ? 'discard it and show the saved draft' : 'discard it');
+  const keptNotice = !kept ? null
+    : behind ? el('div', {class:'notice warn', role:'alert', 'data-kept':'behind'}, el('h3', {}, 'Your unsaved text is still here, but the saved draft changed after you typed it'),
+        el('p', {}, 'The draft on this docket was saved from elsewhere (another tab, or your agent) after this text was typed. Save Draft would replace that newer draft with this text; it asks once before it does. To see the newer draft instead, ', discard, '.'))
+    : gone ? el('div', {class:'notice', role:'status', 'data-kept':'gone'}, el('h3', {}, 'Your unsaved text is still here'),
+        el('p', {}, 'The draft it was typed on was submitted or removed elsewhere. Save Draft saves this text as a new draft, or ', discard, '.'))
+    : el('div', {class:'notice', role:'status', 'data-kept':'1'}, el('h3', {}, 'Your unsaved text is still here'),
+        el('p', {}, 'What you typed earlier was kept in this browser and is not saved yet' + (existing ? '; the saved draft has not changed since. ' : '. ') + 'Save Draft keeps it, or ', discard, '.'));
   // The help links open in a new tab: following one in this tab would replace the form and lose the text typed into it.
   const NEW_TAB = {target:'_blank', rel:'noopener'};
   const form = el('form', {class:'form-page container', onsubmit:e => e.preventDefault(), 'data-draft':state.draftId || ''},
@@ -560,7 +600,15 @@ async function review(ctx, docketId) {
   if (!draft) return el('div', {}, commentingBand(ctx, d, 'reviewing a comment on'), el('div', {class:'container form-page'}, notice(el, 'warn', 'Nothing to review', 'There is no saved draft on ' + d.docket_id + '.'), el('a', {class:'btn btn-primary', href:'/commenton/' + encodeURIComponent(d.docket_id)}, 'Write a comment')));
   const ack = el('input', {type:'checkbox', 'data-field':'acknowledged', id:'acknowledged'});
   const feedback = el('div', {'data-feedback':'1'});
+  // Text typed into the form after this draft was last saved (and kept there, unsaved) is not what this page shows. The page
+  // says so, and Submit sends nothing until the text is saved from the form or discarded (re-review of 2026-12-30).
+  const formHref = '/commenton/' + encodeURIComponent(d.docket_id) + '?draft=' + encodeURIComponent(draft.draft_id);
+  const unsaved = () => {const k = storedForm(d.docket_id); return !!k && (k.text !== draft.text || (k.identity === 'anonymous') !== (draft.submitter.kind === 'anonymous') || (k.identity !== 'anonymous' && ((k.name || '') !== (draft.submitter.name || '') || (k.identity === 'organization' ? k.organization || '' : '') !== (draft.submitter.organization || ''))) || !!k.supplemental !== !!draft.supplemental);};
+  const unsavedNotice = () => el('div', {class:'notice warn', role:'alert', 'data-unsaved':'1'}, el('h3', {}, 'The form holds text that is not in this draft'),
+    el('p', {}, 'You typed into the comment form after this draft was last saved, and that text was not saved. This page shows the saved draft; submitting it would leave the new text out. ',
+      el('a', {href:formHref}, 'Back to the form to save it'), ' · ', el('a', {href:location.pathname + location.search, 'data-discard':'1', onclick:ev => {ev.preventDefault(); forgetForm(d.docket_id); navigate(location.pathname + location.search, {replace:true});}}, 'Discard the unsaved text and keep this draft'), '.'));
   const submit = el('button', {type:'button', class:'btn btn-primary', 'data-action':'submit', onclick:async () => {
+    if (unsaved()) {feedback.replaceChildren(unsavedNotice()); const n = feedback.firstElementChild; n.tabIndex = -1; n.focus({preventScroll:true}); return;}
     submit.disabled = true; feedback.replaceChildren();
     try {const out = await write(T + 'comments.submit', {id:draft.draft_id, acknowledged:ack.checked}, {version}); await navigate('/comment/' + encodeURIComponent(out.id) + (out.outcome === 'already_submitted' ? '' : '?submitted=1'));}
     catch (e) {
@@ -579,6 +627,7 @@ async function review(ctx, docketId) {
   return el('div', {'data-docket':d.docket_id, 'data-draft':draft.draft_id}, commentingBand(ctx, d, 'reviewing your comment on'),
     el('div', {class:'container form-page'},
       el('h1', {}, 'Review Your Comment'), el('div', {class:'links'}, el('a', {href:'/guidance#checklist'}, 'Commenter’s Checklist')), el('hr'),
+      unsaved() ? unsavedNotice() : null,
       draft.problems.length ? notice(el, 'warn', 'This draft cannot be submitted yet', draft.problems.map(p => p.message).join(' ')) : null,
       el('div', {class:'review-facts'}, el('div', {}, el('strong', {}, 'Submitting as'), who), el('div', {}, el('strong', {}, 'Docket'), d.docket_id + (draft.supplemental ? ' (supplemental)' : '')), el('div', {}, el('strong', {}, 'Comment period ends'), fmt.dateTime(d.closes_at, d.agency.timezone))),
       el('div', {class:'field'}, el('span', {class:'label'}, 'Comment as it will be submitted (' + fmt.plural(draft.text.trim().length, 'character', 'characters') + ')'), el('div', {class:'review-box', 'data-review':'1'}, draft.text)),
@@ -633,7 +682,7 @@ async function myComments(ctx) {
   items.sort((a, b) => query.sort === 'oldest' ? Date.parse(a.at) - Date.parse(b.at) : Date.parse(b.at) - Date.parse(a.at));
   const pg = paging(query, items.length), slice = pg.slice(items);
   const count = s => scoped.filter(i => i.status === s).length;
-  const toggle = s => () => {const next = statuses.includes(s) ? statuses.filter(x => x !== s) : [...statuses, s]; ctx.navigate('/comments' + qs(query, {status:next.join(','), page:''}));};
+  const toggle = s => () => {const next = statuses.includes(s) ? statuses.filter(x => x !== s) : [...statuses, s]; ctx.navigate('/comments' + qs(query, {status:next.join(','), page:''}), {results:true});};
   // A draft on a closed docket can only be read: its card says so and offers "View Draft", never "Continue Draft".
   const draftCard = (r, closed = r.docket_status === 'closed', href = '/commenton/' + encodeURIComponent(r.docket_id) + '?draft=' + encodeURIComponent(r.draft_id)) =>
       el('article', {class:'result', 'data-id':r.draft_id, 'data-kind':'draft'}, badge('D', 'draft')(ctx), el('div', {class:'result-kind'}, 'Draft comment'),
@@ -648,10 +697,10 @@ async function myComments(ctx) {
   return el('div', {}, searchBand(ctx, 'comments', {placeholder:'Search your comments by text, docket or tracking number', action:'/comments', value:query.q}),
     el('div', {class:'container'}, el('a', {class:'back-link', href:'/'}, 'Back to Homepage'),
       el('div', {class:'two-col'},
-        el('aside', {class:'refine', 'aria-labelledby':'refine'}, el('h2', {id:'refine'}, 'Refine My Comments'),
+        refinePanel(el, el('aside', {class:'refine', 'aria-labelledby':'refine'}, el('h2', {id:'refine'}, 'Refine My Comments'),
           facetGroup(el, 'Status', ['draft', 'received', 'posted', 'returned'].map(s => facetItem(el, {id:facetId('status', s), label:CSTATUS[s], count:count(s), checked:statuses.includes(s), onchange:toggle(s)}))),
-          query.docket ? el('div', {class:'facet'}, el('h3', {}, 'Docket'), el('p', {}, query.docket, ' ', el('a', {href:'/comments' + qs(query, {docket:'', page:''})}, '✕ clear'))) : null),
-        el('section', {'aria-label':'Your comments'}, resultsHead(ctx, 'Your Comments', [['newest', 'Date (Newer-Older)'], ['oldest', 'Date (Older-Newer)']]),
+          query.docket ? el('div', {class:'facet'}, el('h3', {}, 'Docket'), el('p', {}, query.docket, ' ', el('a', {href:'/comments' + qs(query, {docket:'', page:''})}, '✕ clear'))) : null), statuses.length + (query.docket ? 1 : 0) + (query.q ? 1 : 0)),
+        el('section', {'aria-label':'Your comments', 'data-results':'1'}, resultsHead(ctx, 'Your Comments', [['newest', 'Date (Newer-Older)'], ['oldest', 'Date (Older-Newer)']]),
           chips(ctx, [...(query.q ? [['“' + query.q + '”', {q:''}]] : []), ...statuses.map(s => [CSTATUS[s], {status:statuses.filter(x => x !== s).join(',')}]), ...(query.docket ? [[query.docket, {docket:''}]] : [])]),
           el('p', {class:'results-summary'}, el('span', {}, items.length ? showing(pg, items.length, 'item', 'items') : any ? 'No comments or drafts match' : 'No comments or drafts yet')),
           // "No comments yet" is only true for a member with no drafts and no comments; a filter that hides them says so and offers to clear it.

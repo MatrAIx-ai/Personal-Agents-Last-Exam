@@ -609,6 +609,53 @@ async function run() {
       ['Before the second save of A: B, saved after A, is listed first', orderFirst.split(',')[0] === dB.id],
       ['After A was saved again at the same clock time: A is first', orderThen.split(',')[0] === dA.id && data.drafts.find(r => r.draft_id === dA.id).updated_at === data.drafts.find(r => r.draft_id === dB.id).updated_at]]});
 
+    // 9. The re-review of 2026-12-30, on the fourth run (evidence/sweep.cjs tries each of these on every page; one picture each here).
+    const sw2 = async (name, args) => host4.client.call(T + name, {...args, expected_version:await v4(), request_id:'capture-1230-' + Math.random().toString(36).slice(2)});
+    // (a) Text typed on a draft, the form left, a newer text saved from outside: the form warns, Save Draft asks once, then saves over.
+    const base = await sw2('comments.draft', {docket_id:SOON, text:TEXT + ' Saved first.', submitter:{kind:'anonymous', name:null, organization:null}});
+    await sw.goto(host4.url + '/commenton/' + SOON + '?draft=' + base.id); await sw.type('[data-field="text"]', TEXT + ' My addition.'); await sw.click('.header-nav a'); await sw.ready();
+    await sw2('comments.draft', {docket_id:SOON, id:base.id, text:TEXT + ' Newer text from outside.', submitter:{kind:'anonymous', name:null, organization:null}});
+    await sw.goto(host4.url + '/comments?status=draft'); await sw.click('.result[data-id="' + base.id + '"] [data-action="continue-draft"]'); await sw.ready();
+    const behind = {kept:await sw.eval("document.querySelector('[data-kept]')?.dataset.kept"), text:await sw.eval("document.querySelector('[data-field=\"text\"]').value")};
+    await sw.click('[data-action="save"]'); await sw.waitFor("document.querySelector('[data-feedback] [role=alert]')"); data = await snapshot4();
+    const refusedOnce = {code:await sw.eval("document.querySelector('[data-feedback] [role=alert]')?.dataset.code"), outside:data.drafts.find(r => r.draft_id === base.id).text};
+    await sw.eval("document.querySelector('[data-kept]').scrollIntoView({block:'start'})"); await sleep(150);
+    await step(sw, {id:'60-kept-text-behind-outside-save', workflow:'comments', state:'error', description:'Continue Draft after text was typed on the draft, the form was left without saving, and a newer text was saved to the draft from outside: the typed text is there with the warning that the saved draft changed after it was typed, and the first Save Draft is refused as in an open form ("changed elsewhere", with the link to the latest draft); the newer draft is untouched', control:'Continue Draft, Save Draft', checks:[
+      ['The typed text is there, with the warning that the saved draft is newer', behind.kept === 'behind' && behind.text === TEXT + ' My addition.'],
+      ['The first Save Draft is refused as "changed elsewhere", and the newer draft is untouched', refusedOnce.code === 'draft_changed' && refusedOnce.outside === TEXT + ' Newer text from outside.']]});
+    await sw.click('[data-action="save"]'); await sw.waitFor("document.querySelector('[data-feedback] .notice.ok')"); data = await snapshot4(); const savedOver = data.drafts.find(r => r.draft_id === base.id).text === TEXT + ' My addition.';
+    await sw.type('[data-field="text"]', TEXT + ' Typed again.'); await sw2('comments.draft', {docket_id:SOON, id:base.id, text:TEXT + ' Outside once more.', submitter:{kind:'anonymous', name:null, organization:null}});
+    await sw.click('[data-action="save"]'); await sw.waitFor("document.querySelector('[data-feedback] [role=alert]')"); await sw.click('Show the latest saved draft (replaces the text here)'); await sw.ready();
+    const latestShown = {text:await sw.eval("document.querySelector('[data-field=\"text\"]').value"), kept:await sw.has('[data-kept]')};
+    // (b) Review, Edit, type, Back: the review page warns, and Submit sends nothing until the text is saved or dropped.
+    await typeOn(OTHER); await sw.click('[data-action="review"]'); await sw.ready(); await sw.waitFor("document.querySelector('[data-review]')");
+    await sw.click('Edit Comment'); await sw.ready(); await sw.type('[data-field="text"]', TEXT + ' An addition after review.'); await sw.back();
+    const warned = await sw.has('[data-unsaved]'); await sw.click('#acknowledged'); await sw.click('[data-action="submit"]'); await sleep(300); data = await snapshot4();
+    await step(sw, {id:'61-review-warns-of-unsaved-text', workflow:'comments', state:'error', description:'Review page reached by Back after more text was typed into the form: it says the form holds text that is not in this draft, and Submit sends nothing until that text is saved from the form or discarded; the second Save Draft before this had saved the typed text over the newer draft, and "Show the latest saved draft" had shown the latest draft with no kept text over it', control:'Back, Submit Comment', checks:[
+      ['Save Draft pressed again had saved the typed text over the newer draft, as the warning said', savedOver],
+      ['"Show the latest saved draft" showed the latest saved draft, with no kept text coming back over it', latestShown.text === TEXT + ' Outside once more.' && !latestShown.kept],
+      ['The review page warns about the unsaved text, and Submit sends nothing', warned && !data.comments.some(c => c.docket_id === OTHER) && (await sw.url()).includes('/review')]]});
+    await sw.click('Back to the form to save it'); await sw.ready(); await sw.click('[data-action="review"]'); await sw.ready(); await sw.waitFor("document.querySelector('[data-review]')");
+    const reviewedAgain = {warned:await sw.has('[data-unsaved]'), text:(await sw.text('[data-review]')).trim()};
+    // (c) Filter counts under a filter of another group; (d) the filters folded on a narrow screen.
+    await sw.goto(host4.url + '/search?status=closed'); const agencyBoxes = await sw.eval("[...document.querySelectorAll('.facet input[id^=facet-agency-]')].map(i=>({id:i.id,count:Number((i.parentNode.querySelector('.n')?.textContent||'').replace(/[^\\d]/g,''))}))");
+    const wrongCounts = [];
+    for (const b of agencyBoxes.slice(0, 8)) {await sw.goto(host4.url + '/search?status=closed'); await sw.click('#' + b.id); await sw.ready(); const total = Number((await sw.text('p.results-summary span')).match(/of ([\d,]+)/)?.[1]?.replace(/,/g, '') || 0); if (total !== b.count) wrongCounts.push({box:b.id, shown:b.count, listed:total});}
+    await sw.goto(host4.url + '/search?agency=FDA'); const openCountFDA = Number(await sw.eval("document.querySelector('#facet-status-open').parentNode.querySelector('.n').textContent.replace(/[^\\d]/g,'')")); await sw.click('#facet-status-open'); await sw.ready(); const openListedFDA = Number((await sw.text('p.results-summary span')).match(/of ([\d,]+)/)?.[1]?.replace(/,/g, '') || 0);
+    await sw.goto(host4.url + '/search?status=closed'); await sw.eval("document.querySelector('#facet-agency-aphis').scrollIntoView({block:'center'})"); await sleep(150);
+    await step(sw, {id:'62-counts-under-another-filter', workflow:'dockets', state:'intermediate', description:'Docket search with "Closed" ticked: each agency box now counts the closed dockets of that agency, so the number is what ticking it lists (on the reviewed build the Animal and Plant Health Inspection Service showed 1 and listed none); with FDA ticked, "Open for comment" counts FDA\'s open dockets', control:'filter boxes', checks:[
+      ['Each of the first ' + Math.min(agencyBoxes.length, 8) + ' agency boxes under "Closed" lists the number it shows', wrongCounts.length === 0],
+      ['Under FDA, "Open for comment (' + openCountFDA + ')" lists ' + openListedFDA, openCountFDA === openListedFDA],
+      ['The review page after the addition was saved shows it and warns no more', !reviewedAgain.warned && reviewedAgain.text === TEXT + ' An addition after review.']]});
+    await sw.viewport(390, 844); await sw.goto(host4.url + '/'); await sw.type('.hero-search input', 'food'); await sw.click('.hero-search .btn-search'); await sw.ready();
+    const narrow = {folded:await sw.eval("getComputedStyle(document.querySelector('.refine')).display === 'none'"), button:await sw.eval("getComputedStyle(document.querySelector('.refine-toggle')).display !== 'none'"), firstTop:Math.round((await sw.rect('.result')).top), results:await sw.count('.result')};
+    await sw.click('.refine-toggle'); await sleep(100); await sw.click('#facet-status-open'); await sw.ready();
+    const narrowTicked = {open:await sw.eval("getComputedStyle(document.querySelector('.refine')).display !== 'none'"), resultsTop:Math.round((await sw.rect('[data-results]')).top), firstTop:Math.round((await sw.rect('.result')).top)};
+    await step(sw, {id:'63-phone-filters-folded', workflow:'phone', state:'intermediate', description:'Docket search at 390 px after a search for "food" from Home and "Open for comment" ticked from the opened Filters panel: the panel stays open and the page stands at the results (' + narrowTicked.resultsTop + ' px from the top), the first result ' + narrowTicked.firstTop + ' px down; before the panel was opened the filters were folded behind the Filters button and the first result was ' + narrow.firstTop + ' px down', control:'Filters button, filter box', checks:[
+      ['After the search the filters are folded behind a Filters button and the first result is in view', narrow.folded && narrow.button && narrow.results > 0 && narrow.firstTop < 844],
+      ['A filter ticked from the open panel keeps it open and brings the results into view', narrowTicked.open && narrowTicked.resultsTop >= -40 && narrowTicked.resultsTop <= 120 && narrowTicked.firstTop < 844]]});
+    await sw.viewport(1280, 900);
+
     // 7. The two further fixtures, loaded the way the README describes: env.load_seed with the arguments scripts/bundle.cjs writes.
     const profilePages = [];
     for (const [n, name] of [['49', 'marcus'], ['50', 'priya']]) {

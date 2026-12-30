@@ -1,6 +1,6 @@
 # Data coverage: CivicDesk fixture `fixtures/profiles/priya.json` (Priya Natarajan)
 
-Window **2025-01-01 to 2026-12-31**, dates in `America/New_York` (the platform's zone), clock `2026-12-08T08:00:00-07:00`. Fixture SHA-256 `52672a4d390c91f06fb0de0e0a9f007e80b326c88ec667245396dad35809a287`, written by `scripts/generate-fixture.cjs priya (anchor scripts/data/fr-anchor.json built 2026-12-08T06:18:32Z)`.
+Window **2025-01-01 to 2026-12-31**, dates in `America/New_York` (the platform's zone), clock `2026-12-08T08:00:00-07:00`. Fixture SHA-256 `dccbecaa76e89d7f2e10d7c95278eead3762ceb0763421c7c724b73c06007b2a`, written by `scripts/generate-fixture.cjs priya (anchor scripts/data/fr-anchor.json built 2026-12-08T06:18:32Z)`.
 
 Reproduce: `node apps/civicdesk/scripts/coverage-report.cjs priya` (rewrites this file and `coverage-priya.json`).
 

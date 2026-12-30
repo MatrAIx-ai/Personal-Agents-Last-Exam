@@ -1,19 +1,19 @@
 # GUI sweep: CivicDesk
 
-A systematic pass over the whole product on a fresh sandbox run of the delivered fixture, in a real Chrome (Chrome/159.0.8154.113), Node v24.16.0, 2026-12-29T20:43:56.925Z. Reproduce with `node apps/civicdesk/evidence/sweep.cjs`; the checks are described in that file.
+A systematic pass over the whole product on a fresh sandbox run of the delivered fixture, in a real Chrome (Chrome/159.0.8154.113), Node v24.16.0, 2026-12-30T18:33:24.364Z. Reproduce with `node apps/civicdesk/evidence/sweep.cjs`; the checks are described in that file.
 
-**PASS: 62 checks, 0 failed; 197 pages reached by links at 1280 px and again at 390 px.**
+**PASS: 81 checks, 0 failed; 197 pages reached by links at 1280 px and again at 390 px.**
 
 | Section | Check | Result |
 | :--- | :--- | :--- |
 | pages@1280 | 197 pages reached from the home page by links, none "not found" | pass |
 | pages@1280 | no console error and no failed request on any page | pass |
 | pages@1280 | every page fits 1280 px with no sideways scroll | pass |
-| pages@1280 | no raw code, placeholder or run-together number on any page | pass |
+| pages@1280 | no raw code, placeholder, hidden e-mail address or run-together number on any page | pass |
 | pages@390 | 197 pages reached from the home page by links, none "not found" | pass |
 | pages@390 | no console error and no failed request on any page | pass |
 | pages@390 | every page fits 390 px with no sideways scroll | pass |
-| pages@390 | no raw code, placeholder or run-together number on any page | pass |
+| pages@390 | no raw code, placeholder, hidden e-mail address or run-together number on any page | pass |
 | lists | /search: each of 12 filter boxes shows the number of dockets it lists | pass |
 | lists | /search/document: each of 12 filter boxes shows the number of documents it lists | pass |
 | lists | /comments: each of 4 filter boxes shows the number of items it lists | pass |
@@ -67,4 +67,23 @@ A systematic pass over the whole product on a fresh sandbox run of the delivered
 | home | "Submitted comments" opens a list of as many entries as its number says | pass |
 | home | the "Dockets" pill opens the dockets newest first | pass |
 | home | the submissions box on a docket with the member's comment keeps a space before "Your comments" | pass |
+| kept | a draft saved from outside after the text was typed: the form keeps the text and warns that the saved draft is newer | pass |
+| kept | Save Draft is refused once, as in an open form, and the newer draft is untouched | pass |
+| kept | Save Draft pressed again saves the text over the newer draft, as the warning said | pass |
+| kept | "Show the latest saved draft" shows the latest saved draft, and no kept text comes back over it | pass |
+| kept | Back to the review page after typing more: the page warns about the unsaved text | pass |
+| kept | Submit with unsaved text in the form sends nothing and repeats the warning | pass |
+| kept | back to the form, the addition is there; saved and reviewed again, the review page shows it and warns no more | pass |
+| counts | /search?status=closed: each of 14 boxes of the other groups shows the number it lists under the filter in force | pass |
+| counts | /search?agency=FDA: each of 4 boxes of the other groups shows the number it lists under the filter in force | pass |
+| counts | /search/document?status=open: each of 14 boxes of the other groups shows the number it lists under the filter in force | pass |
+| counts | /search/document?type=notice: each of 14 boxes of the other groups shows the number it lists under the filter in force | pass |
+| counts | /comments?docket=FDA-2025-D-4023: each of 4 boxes of the other groups shows the number it lists under the filter in force | pass |
+| narrow | 390 px: after a search from Home the filters are folded behind a Filters button and the first result is in view | pass |
+| narrow | 390 px: the Filters button opens the panel; a filter ticked there keeps it open and brings the results into view | pass |
+| narrow | 390 px: the sign beside a filter heading folds the group | pass |
+| narrow | 1024 px: after a search from Home the filters are folded behind a Filters button and the first result is in view | pass |
+| narrow | 1024 px: the Filters button opens the panel; a filter ticked there keeps it open and brings the results into view | pass |
+| narrow | 1024 px: the sign beside a filter heading folds the group | pass |
+| narrow | at 1280 px the Filters button is not shown and the refine column stands beside the results | pass |
 | home | with no open docket the closing-soon section says so | pass |

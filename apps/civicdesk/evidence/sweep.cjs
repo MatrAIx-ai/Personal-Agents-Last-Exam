@@ -23,7 +23,7 @@ function check(section, label, passed, detail) {
   console.log((passed ? 'ok   ' : 'FAIL ') + section + ': ' + label + (passed ? '' : '   ' + JSON.stringify(detail ?? null).slice(0, 400)));
 }
 const num = s => Number(String(s || '').replace(/[^\d]/g, '')) || 0;
-const RAW = /\b(undefined|NaN|\[object Object\]|stale_version|invalid_[a-z_]+|period_closed|acknowledgment_required|possible_duplicate|too_short|too_long|name_required|organization_required)\b|\d(Your|Comments|Docket)\b/;
+const RAW = /\b(undefined|NaN|\[object Object\]|stale_version|invalid_[a-z_]+|period_closed|acknowledgment_required|possible_duplicate|too_short|too_long|name_required|organization_required)\b|\d(Your|Comments|Docket)\b|email[\s\u00a0]*protected/i;
 
 async function run() {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-sweep-state-')), downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-sweep-dl-'));
@@ -36,9 +36,10 @@ async function run() {
     const agent = host.client;   // the same account and policy the pages use
     const agentCall = async (name, args) => agent.call(T + name, {...args, expected_version:(await agent.call(T + 'comments.list_mine', {})).version, request_id:'sweep-' + Math.random().toString(36).slice(2)});
     const page = await browser.page(); await page.goto(host.accessUrl);
-    const open = (await agent.call(T + 'dockets.search', {status:'open'})).dockets.map(d => d.id);
+    const open = (await agent.call(T + 'dockets.search', {status:'all'})).dockets.filter(d => d.status !== 'closed' && !d.my_comment_ids.length && !d.my_draft_id).map(d => d.id);   // open (or extended) dockets the member has nothing on yet
+    if (open.length < 7) throw new Error('the sweep needs seven open dockets the member has nothing on; found ' + open.length);
     const mine = (await agent.call(T + 'comments.list_mine', {})).comments;
-    const [D1, D2, D3, D4, D5] = open;   // open dockets with no draft and no comment of the member
+    const [D1, D2, D3, D4, D5] = open;
     const errorsSince = (() => {let e = 0, f = 0; return () => {const out = {errors:page.log.errors.slice(e), failed:page.log.failed.slice(f).filter(x => !/\/session$/.test(x.url || ''))}; e = page.log.errors.length; f = page.log.failed.length; return out;};})();
     errorsSince();
 
@@ -59,7 +60,7 @@ async function run() {
       check('pages@' + width, visited.length + ' pages reached from the home page by links, none "not found"', notFound.length === 0, notFound);
       check('pages@' + width, 'no console error and no failed request on any page', problems.length === 0, problems.slice(0, 5));
       check('pages@' + width, 'every page fits ' + width + ' px with no sideways scroll', wide.length === 0, wide.slice(0, 8));
-      check('pages@' + width, 'no raw code, placeholder or run-together number on any page', raw.length === 0, raw.slice(0, 8));
+      check('pages@' + width, 'no raw code, placeholder, hidden e-mail address or run-together number on any page', raw.length === 0, raw.slice(0, 8));
       return visited;
     };
     const visited = await crawl(1280);
@@ -217,6 +218,75 @@ async function run() {
     await page.goto(host.url + '/'); check('home', 'the "Dockets" pill opens the dockets newest first', (await page.eval("document.querySelector('.hero-links a.pill')?.getAttribute('href')")) === '/search?sort=opened', await page.eval("document.querySelector('.hero-links a.pill')?.getAttribute('href')"));
     await page.goto(host.url + '/docket/' + mine[0].docket_id); const box = await page.text('.info-box.n');
     check('home', 'the submissions box on a docket with the member\'s comment keeps a space before "Your comments"', /\d \S*Your comments/.test(box.replace(/\s+/g, ' ')), box.trim());
+
+    // 11. Re-review of 2026-12-30. (a) Kept text and a draft saved from outside; (b) the filter counts under another group's
+    // filter; (c) the filters folded on narrow screens; (d) no hidden address anywhere (the crawl above).
+    const D6 = open[5], D7 = open[6];
+    // (a1) Text typed on the draft, the form left without saving, a newer text saved from outside: the form warns, and Save Draft
+    // asks once before it replaces the newer draft.
+    const outside = async (docket, id, text) => agentCall('comments.draft', {docket_id:docket, text, submitter:{kind:'anonymous', name:null, organization:null}, ...(id ? {id} : {})});
+    const base = await outside(D6, null, TEXT + ' Saved first.');
+    await page.goto(host.url + '/commenton/' + D6 + '?draft=' + base.id); await page.type('[data-field="text"]', TEXT + ' My addition.'); await page.click('.header-nav a'); await page.ready();
+    await outside(D6, base.id, TEXT + ' Newer text from outside.');
+    await page.goto(host.url + '/comments?status=draft'); await page.click('.result[data-id="' + base.id + '"] [data-action="continue-draft"]'); await page.ready();
+    const a1 = {kept:await page.eval("document.querySelector('[data-kept]')?.dataset.kept"), text:await page.eval("document.querySelector('[data-field=\"text\"]').value")};
+    check('kept', 'a draft saved from outside after the text was typed: the form keeps the text and warns that the saved draft is newer', a1.kept === 'behind' && a1.text === TEXT + ' My addition.', a1);
+    await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] [role=alert]')");
+    const a1r = {code:await page.eval("document.querySelector('[data-feedback] [role=alert]')?.dataset.code"), text:await page.eval("document.querySelector('[data-field=\"text\"]').value")}; data = await snapshot();
+    check('kept', 'Save Draft is refused once, as in an open form, and the newer draft is untouched', a1r.code === 'draft_changed' && a1r.text === TEXT + ' My addition.' && data.drafts.find(r => r.draft_id === base.id).text === TEXT + ' Newer text from outside.', a1r);
+    await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] .notice.ok')"); data = await snapshot();
+    check('kept', 'Save Draft pressed again saves the text over the newer draft, as the warning said', data.drafts.find(r => r.draft_id === base.id).text === TEXT + ' My addition.', data.drafts.find(r => r.draft_id === base.id).text.slice(-20));
+    // (a2) "Show the latest saved draft" shows it: the kept text is dropped first.
+    await page.type('[data-field="text"]', TEXT + ' Typed again.'); await outside(D6, base.id, TEXT + ' Outside once more.');
+    await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] [role=alert]')"); await page.click('Show the latest saved draft (replaces the text here)'); await page.ready();
+    const a2 = {text:await page.eval("document.querySelector('[data-field=\"text\"]').value"), kept:await page.has('[data-kept]')};
+    check('kept', '"Show the latest saved draft" shows the latest saved draft, and no kept text comes back over it', a2.text === TEXT + ' Outside once more.' && !a2.kept, a2);
+    // (a3) Review, Edit, type, Back: the review page says the form holds unsaved text, and Submit sends nothing until it is saved or dropped.
+    await typeOn(D7); await page.click('[data-action="review"]'); await page.ready(); await page.waitFor("document.querySelector('[data-review]')");
+    await page.click('Edit Comment'); await page.ready(); await page.type('[data-field="text"]', TEXT + ' An addition after review.'); await page.back();
+    const a3 = {warned:await page.has('[data-unsaved]'), review:await page.has('[data-review]')};
+    await page.click('#acknowledged'); await page.click('[data-action="submit"]'); await sleep(300); data = await snapshot();
+    const a3s = {refused:await page.eval("!!document.querySelector('[data-feedback] [data-unsaved]') || !!document.querySelector('[data-unsaved]')"), submitted:data.comments.some(c => c.docket_id === D7), url:await page.url()};
+    check('kept', 'Back to the review page after typing more: the page warns about the unsaved text', a3.warned && a3.review, a3);
+    check('kept', 'Submit with unsaved text in the form sends nothing and repeats the warning', a3s.refused && !a3s.submitted && /\/review/.test(a3s.url), a3s);
+    await page.click('Back to the form to save it'); await page.ready(); const a3f = await page.eval("document.querySelector('[data-field=\"text\"]').value");
+    await page.click('[data-action="review"]'); await page.ready(); await page.waitFor("document.querySelector('[data-review]')"); const a3r = {warned:await page.has('[data-unsaved]'), text:(await page.text('[data-review]')).trim()};
+    check('kept', 'back to the form, the addition is there; saved and reviewed again, the review page shows it and warns no more', a3f === TEXT + ' An addition after review.' && !a3r.warned && a3r.text === TEXT + ' An addition after review.', {a3f:a3f.slice(-30), ...a3r, text:a3r.text.slice(-30)});
+    // (b) Each filter box counts what it lists while a filter of another group is on.
+    // Boxes of the group whose filter is in force are left out: within a group a second box widens the list (open OR closed), so
+    // each box's own count is the right number there. The boxes of the other groups must show what ticking them lists.
+    const countsUnder = async (route) => {
+      const inForce = [...new URLSearchParams(route.split('?')[1] || '')].map(([k]) => k).filter(k => ['status', 'agency', 'type', 'format'].includes(k));
+      await page.goto(host.url + route); const boxes = (await facets()).filter(b => b.id && !inForce.some(g => b.id.startsWith('facet-' + g + '-')));
+      const wrong = [];
+      for (const b of boxes.slice(0, 14)) {
+        await page.goto(host.url + route); const was = await page.eval("document.querySelector('#" + b.id + "').checked"); if (was) continue;
+        await page.click('#' + b.id); await page.ready(); const total = await summaryTotal();
+        if (total !== b.count) wrong.push({box:b.id, shown:b.count, results:total, url:await page.url()});
+      }
+      return {boxes:Math.min(boxes.length, 14), wrong};
+    };
+    for (const route of ['/search?status=closed', '/search?agency=FDA', '/search/document?status=open', '/search/document?type=notice', '/comments?docket=' + mine[0].docket_id]) {
+      const r = await countsUnder(route);
+      check('counts', route + ': each of ' + r.boxes + ' boxes of the other groups shows the number it lists under the filter in force', r.wrong.length === 0, r.wrong.slice(0, 6));
+    }
+    // (c) Narrow screens: the filters fold behind a button, a search lands on results, and a filter applied from the open panel too.
+    for (const [w, h] of [[390, 844], [1024, 768]]) {
+      await page.viewport(w, h); await page.goto(host.url + '/'); await page.type('.hero-search input', 'food'); await page.click('.hero-search .btn-search'); await page.ready();
+      const c1 = {folded:await page.eval("getComputedStyle(document.querySelector('.refine')).display === 'none'"), button:await page.eval("getComputedStyle(document.querySelector('.refine-toggle')).display !== 'none'"), firstTop:Math.round((await page.rect('.result')).top), results:await page.count('.result')};
+      check('narrow', w + ' px: after a search from Home the filters are folded behind a Filters button and the first result is in view', c1.folded && c1.button && c1.results > 0 && c1.firstTop < h, c1);
+      await page.click('.refine-toggle'); await sleep(100); const c2 = {open:await page.eval("getComputedStyle(document.querySelector('.refine')).display !== 'none'"), expanded:await page.eval("document.querySelector('.refine-toggle').getAttribute('aria-expanded')")};
+      await page.click('#facet-status-open'); await page.ready(); const c3 = {stillOpen:await page.eval("getComputedStyle(document.querySelector('.refine')).display !== 'none'"), resultsTop:Math.round((await page.rect('[data-results]')).top), firstTop:Math.round((await page.rect('.result')).top), atEnd:await page.eval('window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2')};
+      // A short list (one result) cannot be scrolled to the top of the window: then the page stands at its end, with the results in view.
+      check('narrow', w + ' px: the Filters button opens the panel; a filter ticked there keeps it open and brings the results into view', c2.open && c2.expanded === 'true' && c3.stillOpen && c3.resultsTop >= -40 && (c3.resultsTop <= 120 || c3.atEnd) && c3.firstTop < h, {...c2, ...c3});
+      await page.click('.facet-toggle'); await sleep(100); const c4 = {folded:await page.eval("document.querySelector('.facet ul').hidden"), sign:await page.text('.facet-toggle .facet-sign')};
+      check('narrow', w + ' px: the sign beside a filter heading folds the group', c4.folded === true && c4.sign === '+', c4);
+      await page.click('.refine-toggle'); await sleep(100);
+    }
+    await page.viewport(1280, 900); await page.goto(host.url + '/search');
+    check('narrow', 'at 1280 px the Filters button is not shown and the refine column stands beside the results', await page.eval("getComputedStyle(document.querySelector('.refine-toggle')).display === 'none' && getComputedStyle(document.querySelector('.refine')).display !== 'none'"));
+
+    // 12. Last, because it closes every docket: the clock past every closing date.
     // The clock past every closing date: the home page says that no period is open instead of showing an empty heading.
     await infra.call('env.advance_time', {expected_version:(await infra.call('env.snapshot')).version, virtual_now:'2027-07-01T12:00:00-08:00', request_id:'sweep-clock-1'});
     await page.goto(host.url + '/'); const soon = {cards:await page.count('.due-card'), empty:await page.text('[data-empty="closing-soon"]')};

@@ -1,11 +1,11 @@
 {
   "schema": "pale.gui-sweep.v1",
   "app_id": "civicdesk",
-  "swept_at": "2026-12-29T20:43:56.925Z",
+  "swept_at": "2026-12-30T18:33:24.364Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.113",
   "pages_visited": 197,
-  "checks": 62,
+  "checks": 81,
   "failed": 0,
   "passed": true,
   "results": [
@@ -29,7 +29,7 @@
     },
     {
       "section": "pages@1280",
-      "label": "no raw code, placeholder or run-together number on any page",
+      "label": "no raw code, placeholder, hidden e-mail address or run-together number on any page",
       "passed": true,
       "detail": []
     },
@@ -53,7 +53,7 @@
     },
     {
       "section": "pages@390",
-      "label": "no raw code, placeholder or run-together number on any page",
+      "label": "no raw code, placeholder, hidden e-mail address or run-together number on any page",
       "passed": true,
       "detail": []
     },
@@ -343,8 +343,8 @@
       "label": "a second click 350 ms after the review page opened does not tick the acknowledgment or press a button",
       "passed": true,
       "detail": {
-        "under": "<span class=\"label\">Comment as it will be submitted (304 characters)</span>",
-        "url": "/commenton/EPA-HQ-OAR-2025-0163/review?draft=draft-3"
+        "under": "<div class=\"review-box\" data-review=\"1\">I am writing as a physical therapist who",
+        "url": "/commenton/APHIS-2026-0067/review?draft=draft-3"
       }
     },
     {
@@ -442,7 +442,7 @@
       "section": "connection",
       "label": "Submit Comment again with the connection back submits once",
       "passed": true,
-      "detail": "/comment/VA-2026-VBA-0430-0026?submitted=1"
+      "detail": "/comment/EPA-HQ-OAR-2025-0163-10551?submitted=1"
     },
     {
       "section": "order",
@@ -510,6 +510,169 @@
       "label": "the submissions box on a docket with the member's comment keeps a space before \"Your comments\"",
       "passed": true,
       "detail": "Number of submissions received2 Your comments ▾"
+    },
+    {
+      "section": "kept",
+      "label": "a draft saved from outside after the text was typed: the form keeps the text and warns that the saved draft is newer",
+      "passed": true,
+      "detail": {
+        "kept": "behind",
+        "text": "I am writing as a physical therapist who treats people with asthma and COPD. Please keep the third-party detection program: the largest leaks are the ones that reach the people I treat, and a verification step before enforcement answers the concern about false positives better than removing the program. My addition."
+      }
+    },
+    {
+      "section": "kept",
+      "label": "Save Draft is refused once, as in an open form, and the newer draft is untouched",
+      "passed": true,
+      "detail": {
+        "code": "draft_changed",
+        "text": "I am writing as a physical therapist who treats people with asthma and COPD. Please keep the third-party detection program: the largest leaks are the ones that reach the people I treat, and a verification step before enforcement answers the concern about false positives better than removing the program. My addition."
+      }
+    },
+    {
+      "section": "kept",
+      "label": "Save Draft pressed again saves the text over the newer draft, as the warning said",
+      "passed": true,
+      "detail": "rogram. My addition."
+    },
+    {
+      "section": "kept",
+      "label": "\"Show the latest saved draft\" shows the latest saved draft, and no kept text comes back over it",
+      "passed": true,
+      "detail": {
+        "text": "I am writing as a physical therapist who treats people with asthma and COPD. Please keep the third-party detection program: the largest leaks are the ones that reach the people I treat, and a verification step before enforcement answers the concern about false positives better than removing the program. Outside once more.",
+        "kept": false
+      }
+    },
+    {
+      "section": "kept",
+      "label": "Back to the review page after typing more: the page warns about the unsaved text",
+      "passed": true,
+      "detail": {
+        "warned": true,
+        "review": true
+      }
+    },
+    {
+      "section": "kept",
+      "label": "Submit with unsaved text in the form sends nothing and repeats the warning",
+      "passed": true,
+      "detail": {
+        "refused": true,
+        "submitted": false,
+        "url": "/commenton/ETA-2026-0133/review?draft=draft-8"
+      }
+    },
+    {
+      "section": "kept",
+      "label": "back to the form, the addition is there; saved and reviewed again, the review page shows it and warns no more",
+      "passed": true,
+      "detail": {
+        "a3f": "ram. An addition after review.",
+        "warned": false,
+        "text": "ram. An addition after review."
+      }
+    },
+    {
+      "section": "counts",
+      "label": "/search?status=closed: each of 14 boxes of the other groups shows the number it lists under the filter in force",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "section": "counts",
+      "label": "/search?agency=FDA: each of 4 boxes of the other groups shows the number it lists under the filter in force",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "section": "counts",
+      "label": "/search/document?status=open: each of 14 boxes of the other groups shows the number it lists under the filter in force",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "section": "counts",
+      "label": "/search/document?type=notice: each of 14 boxes of the other groups shows the number it lists under the filter in force",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "section": "counts",
+      "label": "/comments?docket=FDA-2025-D-4023: each of 4 boxes of the other groups shows the number it lists under the filter in force",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "section": "narrow",
+      "label": "390 px: after a search from Home the filters are folded behind a Filters button and the first result is in view",
+      "passed": true,
+      "detail": {
+        "folded": true,
+        "button": true,
+        "firstTop": 664,
+        "results": 4
+      }
+    },
+    {
+      "section": "narrow",
+      "label": "390 px: the Filters button opens the panel; a filter ticked there keeps it open and brings the results into view",
+      "passed": true,
+      "detail": {
+        "open": true,
+        "expanded": "true",
+        "stillOpen": true,
+        "resultsTop": 0,
+        "firstTop": 243,
+        "atEnd": false
+      }
+    },
+    {
+      "section": "narrow",
+      "label": "390 px: the sign beside a filter heading folds the group",
+      "passed": true,
+      "detail": {
+        "folded": true,
+        "sign": "+"
+      }
+    },
+    {
+      "section": "narrow",
+      "label": "1024 px: after a search from Home the filters are folded behind a Filters button and the first result is in view",
+      "passed": true,
+      "detail": {
+        "folded": true,
+        "button": true,
+        "firstTop": 585,
+        "results": 4
+      }
+    },
+    {
+      "section": "narrow",
+      "label": "1024 px: the Filters button opens the panel; a filter ticked there keeps it open and brings the results into view",
+      "passed": true,
+      "detail": {
+        "open": true,
+        "expanded": "true",
+        "stillOpen": true,
+        "resultsTop": 209,
+        "firstTop": 361,
+        "atEnd": true
+      }
+    },
+    {
+      "section": "narrow",
+      "label": "1024 px: the sign beside a filter heading folds the group",
+      "passed": true,
+      "detail": {
+        "folded": true,
+        "sign": "+"
+      }
+    },
+    {
+      "section": "narrow",
+      "label": "at 1280 px the Filters button is not shown and the refine column stands beside the results",
+      "passed": true
     },
     {
       "section": "home",
