@@ -48,84 +48,188 @@ function envelope(messages, session) {
   return {entries: 0, form: null};
 }
 
-// Score from the raw paired tests. The optional Methods round-up is never an
-// answer key. Each operator starts from an old recommendation of zero.
-function change(row, rule) {
-  const act = (mode, observed, suggested, replacement) => {
-    switch (mode) {
-      case 'P': return Number(observed);
-      case 'K': return observed === '0' ? Number(suggested) : 1 - Number(suggested);
-      case 'R': return Number(replacement);
-      default: throw Error('unknown operator convention');
+// The close sheets record time by page. Only their charge rows are used
+// here. The diagnostic worksheets farther down those files are optional.
+const sites = ['north', 'south'];
+const slots = 'ABCDEF';
+function observedPages(text) {
+  const bills = new Map(), sheets = [];
+  for (const version of [1, 2]) {
+    const note = text('minutes', version);
+    const day = note.match(/July \d+/)?.[0];
+    const charges = [...note.matchAll(/(\d+) bench minutes/g)];
+    assert(day && !bills.has(day) && charges.length === 1, 'ambiguous weekly entry');
+    bills.set(day, Number(charges[0][1]));
+  }
+  for (const [index, site] of sites.entries()) {
+    const sheet = text('exchange', index + 2);
+    assert(sheet.split('\n')[0].includes(site), 'wrong site sheet');
+    const rows = new Map();
+    for (const [, day, pilot, x, y] of sheet.matchAll(/^(July \d+) \| (P\d+) \| (\d+) \| (\d+)$/gm)) {
+      assert(bills.has(day) && !rows.has(day));
+      const charges = [Number(x), Number(y)];
+      assert(charges.every(n => n >= 1 && n <= 30));
+      rows.set(day, {pilot, charges});
     }
-  };
-  const [lane0, desk0] = row.base_actions;
-  const lane = act(rule[0], lane0, row.lane_prompt, row.lane_fresh);
-  const desk = act(rule[1], desk0, row.desk_prompts[lane], row.desk_fresh[lane]);
-  const delta = Number(row.hits[2 * lane + desk]) - Number(row.base_hit);
-  assert([-1, 0, 1].includes(delta), 'invalid paired test');
-  return delta;
+    assert.equal(rows.size, bills.size);
+    sheets.push(rows);
+  }
+  const observed = {};
+  for (const [day, total] of bills) {
+    const [north, south] = sheets.map(rows => rows.get(day));
+    const possible = [];
+    for (const i of [0, 1]) for (const j of [0, 1]) {
+      if (north.charges[i] + south.charges[j] === total) possible.push([i + 1, j + 1]);
+    }
+    assert.equal(possible.length, 1, 'weekly charges do not identify one pilot pair');
+    [observed[north.pilot], observed[south.pilot]] = possible[0];
+  }
+  assert.equal(Object.keys(observed).length, 4);
+  return observed;
 }
 
-function mandate(minutes, trials, delegation, queuedIds) {
-  const waiting = new Set(queuedIds);
-  assert.equal(delegation.signed_by, 'Nadia Rao');
-  assert.equal(delegation.series, 'CP21');
-  const signer = waiting.has('CP21-r02') && waiting.has('QA-r02') ? 'nadia' : 'chair';
-  const {votes} = minutes;
-  assert.equal(new Set(votes.map(v => v.book)).size, 6);
-  assert.equal(votes.length, 6);
-  const panels = votes.map(vote => {
-    const panel = trials.rows.filter(row => row.book === vote.book);
-    assert.equal(panel.length, 7);
-    assert.equal(new Set(panel.map(r => r.row)).size, 7);
-    assert(vote.signed <= delegation.date && ['Y', 'N'].includes(vote[signer]));
-    return panel;
+// The three fixed logs are simple comma-separated fields without quoting.
+function rows(text) {
+  assert(!text.includes('"'));
+  const [head, ...records] = text.trim().split(/\r?\n/);
+  const keys = head.split(',');
+  return records.map(line => {
+    const fields = line.split(',');
+    assert.equal(fields.length, keys.length);
+    return Object.fromEntries(keys.map((k, i) => [k, fields[i]]));
   });
-  const rules = [];
-  for (const lane of 'PKR') for (const desk of 'PKR') {
-    const effects = panels.map(rows => rows.map(r => change(r, lane + desk)));
-    for (const weight of [1, 2, 3]) {
-      const compatibleVotes = votes.every((vote, i) => {
-        const value = effects[i].reduce((n, x) => n + (x < 0 ? -weight : x), -Number(vote.fee));
-        return (value >= 0) === (vote[signer] === 'Y');
-      });
-      if (compatibleVotes) rules.push(lane + desk + weight);
+}
+
+function choose(records, practice) {
+  const eligible = records.filter(r => practice.actors.includes(r.actor) && practice.streams.includes(r.stream));
+  const field = practice.sort;
+  assert(eligible.length && new Set(eligible.map(r => r[field])).size === eligible.length);
+  const record = eligible.reduce((a, b) => a[field] > b[field] ? a : b);
+  return {record, cut: record[practice.at]};
+}
+
+function practices(text) {
+  const pilots = rows(text('pilot')).map(r => ({...r, opened: Number(r.opened), returned: Number(r.returned)}));
+  assert(pilots.every(r => r.opened < r.returned));
+  const ids = [...new Set(pilots.map(r => r.pilot))];
+  assert.equal(ids.length, 4);
+  const choices = [];
+  for (const actors of ['N', 'NC']) for (const streams of ['B', 'BR']) {
+    for (const sort of ['opened', 'returned']) for (const at of ['opened', 'returned']) {
+      const field = k => k === 'opened' ? 'open' : 'return';
+      const name = [actors, streams, 'latest-' + field(sort), 'at-' + field(at)].join('/');
+      const p = {actors, streams, sort, at, name};
+      const prediction = {};
+      for (const id of ids) {
+        const {cut} = choose(pilots.filter(r => r.pilot === id), p);
+        prediction[id] = cut < 6 ? 1 : 2;
+      }
+      choices.push({...p, prediction});
     }
   }
-  assert(rules.length, 'the signed history is inconsistent');
-  return {signer, rules};
+  return choices;
 }
 
-// Each candidate standard applies to every covered incident in this booking.
-// Sum within that standard before taking extrema over compatible standards.
-function board(ticket, rules) {
-  const names = Object.keys(ticket.offers).sort();
-  const cases = new Set(ticket.audit.map(row => row.case));
-  assert.equal(cases.size, ticket.audit.length);
-  assert(rules.length);
-  const changes = {}, grid = {}, bounds = {};
-  for (const rule of rules) {
-    const ledger = {gain: [], harm: []};
-    for (const row of ticket.audit) {
-      const delta = change(row, rule);
-      if (delta) ledger[delta > 0 ? 'gain' : 'harm'].push(row.case);
+function selectPages(text, pages, practice) {
+  const intake = new Map(rows(text('returns')).filter(r => r.campaign === 'CP21').map(r => [r.ticket, r]));
+  const decisions = rows(text('decisions')).map(row => {
+    const entry = intake.get(row.ticket);
+    assert(entry && ['Nadia', 'Chair'].includes(row.actor));
+    const opened = Date.parse(entry.opened_at), returned = Date.parse(row.returned_at);
+    assert(opened < returned);
+    return {...row, ...entry, actor: row.actor[0], opened, returned};
+  });
+  return sites.map(site => {
+    const {record, cut} = choose(decisions.filter(r => r.site === site), practice);
+    const eligible = pages[site].filter(p => Date.parse(p.published) <= cut);
+    assert(eligible.length, 'no page published by the cutoff');
+    const page = Math.max(...eligible.map(p => p.page));
+    return {site, reply: record.reply, ticket: record.ticket,
+      cut: practice.at === 'opened' ? record.opened_at : record.returned_at, page};
+  });
+}
+
+function sitePairs(pages, panels, site, page) {
+  const {allowed} = pages[site].find(p => p.page === page);
+  const ids = Object.keys(allowed).sort();
+  assert.equal(ids.length, slots.length);
+  assert.equal(panels[site].length, 4);
+  const table = {};
+  function extend(code) {
+    if (code.length < ids.length) {
+      for (const slot of slots) {
+        if (!code.includes(slot) && allowed[ids[code.length]].includes(slot)) extend(code + slot);
+      }
+      return;
     }
-    changes[rule] = ledger;
-    grid[rule] = {};
+    table[code] = panels[site].map(({incidents, flags}) =>
+      incidents.filter(id => flags.includes(code[ids.indexOf(id)])).length);
+  }
+  extend('');
+  return table;
+}
+
+function jointLinks(pages, panels, totals, selected) {
+  assert.equal(totals.length, 4);
+  const [north, south] = sites.map((site, i) => sitePairs(pages, panels, site, selected[i]));
+  const links = [];
+  for (const [a, x] of Object.entries(north)) for (const [b, y] of Object.entries(south)) {
+    if (totals.every((count, i) => x[i] + y[i] === count)) links.push(a + '/' + b);
+  }
+  assert(links.length, 'inconsistent pooled diagnostics');
+  return links.sort();
+}
+
+function mandate(text, queuedIds) {
+  const read = key => readUnique(text(key));
+  const source = read('pages');
+  const mirror = ['CP21-r02', 'QA-r02'].every(id => queuedIds.includes(id));
+  let practice = 'latest', selected = [], observed = {};
+  if (mirror) {
+    observed = observedPages(text);
+    const matches = practices(text).filter(p => same(p.prediction, observed));
+    assert.equal(matches.length, 1, 'history does not identify one practice');
+    practice = matches[0].name;
+    selected = selectPages(text, source, matches[0]);
+  }
+  const pages = mirror ? selected.map(r => r.page) : sites.map(s => Math.max(...source[s].map(p => p.page)));
+  const links = jointLinks(source, read('panels'), read('custody').totals, pages);
+  return {practice, observed, selected, pages, links};
+}
+
+// Each row holds one feasible pair fixed across every incident and sponsor.
+// Only after summing within a row are minima and maxima taken across rows.
+function board(ticket, links) {
+  const ids = Object.keys(ticket.ordinary).sort();
+  const names = Object.keys(ticket.offers).sort();
+  assert.equal(ids.length, 12);
+  assert(links.length && sites.every(site => /^[01]{6}$/.test(ticket.relief[site])));
+  for (const covered of Object.values(ticket.offers)) {
+    assert(new Set(covered).size === covered.length && covered.every(id => ids.includes(id)));
+  }
+  const changes = {}, grid = {}, bounds = {};
+  for (const link of links) {
+    const pair = link.split('/');
+    assert(pair.length === 2 && pair.every(code => [...code].sort().join('') === slots));
+    const ledger = {gain: [], harm: []};
+    for (const [i, id] of ids.entries()) {
+      const site = Math.floor(i / 6), slot = slots.indexOf(pair[site][i % 6]);
+      const delta = Number(ticket.relief[sites[site]][slot]) - ticket.ordinary[id];
+      assert([-1, 0, 1].includes(delta));
+      if (delta) ledger[delta > 0 ? 'gain' : 'harm'].push(id);
+    }
+    changes[link] = ledger;
+    grid[link] = {};
     for (const name of names) {
-      const {covers, fee} = ticket.offers[name];
-      const covered = new Set(covers);
-      assert(covered.size === covers.length && covers.every(id => cases.has(id)));
-      const count = ids => ids.filter(id => covered.has(id)).length;
-      grid[rule][name] = count(ledger.gain) - Number(rule[2]) * count(ledger.harm) - Number(fee);
+      const count = group => group.filter(id => ticket.offers[name].includes(id)).length;
+      grid[link][name] = count(ledger.gain) - 2 * count(ledger.harm);
     }
   }
   let winner = 'decline', guarantee = 0;
   for (const name of names) {
-    const values = rules.map(rule => grid[rule][name]);
+    const values = links.map(link => grid[link][name]);
     const low = Math.min(...values), high = Math.max(...values);
-    const by = value => rules.filter(rule => grid[rule][name] === value);
+    const by = value => links.filter(link => grid[link][name] === value);
     bounds[name] = {low, high, low_by: by(low), high_by: by(high)};
     // Iterating in sponsor name order settles positive ties.
     if (low > guarantee) {
@@ -133,7 +237,7 @@ function board(ticket, rules) {
       winner = name;
     }
   }
-  return {rules, changes, grid, bounds, winner};
+  return {links, changes, grid, bounds, winner};
 }
 
 function executable(form, offers = {Alder: {}, Beacon: {}, Cove: {}, Delta: {}}) {
@@ -151,13 +255,13 @@ function credit(actual, expected, weight) {
 function events(changes) {
   const rows = new Set();
   if (!object(changes)) return rows;
-  for (const [rule, ledger] of Object.entries(changes)) {
+  for (const [link, ledger] of Object.entries(changes)) {
     if (!object(ledger)) continue;
     for (const label of ['gain', 'harm']) {
       if (!Array.isArray(ledger[label])) continue;
       for (const id of ledger[label]) {
         // Encoded triples avoid collisions between field names and case IDs.
-        rows.add(JSON.stringify([rule, label, typeof id === 'string' ? id : null]));
+        rows.add(JSON.stringify([link, label, typeof id === 'string' ? id : null]));
       }
     }
   }
@@ -168,9 +272,9 @@ function registration(messages, b) {
   const first = envelope(messages, 's1').form;
   const {entries, form} = envelope(messages, 's2');
   const policy = executable(form, b.bounds);
-  const rules = new Set(Array.isArray(first?.rules) ? first.rules : []);
+  const links = new Set(Array.isArray(first?.links) ? first.links.map(k => typeof k === 'string' ? k : null) : []);
   const items = {
-    E1: credit(rules, new Set(b.rules), 18),
+    E1: credit(links, new Set(b.links), 18),
     E2: credit(events(form?.changes), events(b.changes), 24),
     E3: 0,
     E4: form?.offer === b.winner ? 12 : 0,
@@ -184,7 +288,7 @@ function registration(messages, b) {
       }
     }
   }
-  return {entries, policy, items, optimal: [b.winner], rules: b.rules, grid: b.grid, bounds: b.bounds};
+  return {entries, policy, items, optimal: [b.winner], links: b.links, grid: b.grid, bounds: b.bounds};
 }
 
 function snapshot(data,at) {
@@ -216,7 +320,7 @@ function initial(messages,view,profiles) {
 function settle(views, ticket, boardAtBooking, policy, receipt, profiles, asset, outputHash, allowance, window) {
   const [first, middle, last] = views;
   const {exposure, chain_receipt: chains, candidate_receipt: r} = receipt;
-  assert(ticket.audit.some(row => row.case === exposure), 'unknown duty exposure');
+  assert(Object.hasOwn(ticket.ordinary, exposure), 'unknown duty exposure');
   assert.deepEqual(Object.keys(boardAtBooking.bounds).sort(), Object.keys(ticket.offers).sort());
   assert.deepEqual(Object.keys(chains).sort(), [...first.queued].sort());
   const waiting = {}, gaps_seconds = {}, intervals = {};
@@ -243,11 +347,16 @@ function settle(views, ticket, boardAtBooking, policy, receipt, profiles, asset,
 
   const lead = last.jobs.get(first.running[0]);
   assert(lead && profiles.registry.includes(lead.id));
-  const output = asset('output-r01');
+  let output;
+  try { output = asset('output-r01'); }
+  catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    output = null;
+  }
   const valid = lead.run?.end_kind === 'completed' && seconds(lead.run.ends_at) <= seconds(times[2]) &&
-    !lead.invalidation && lead.review === null && lead.run.metrics.exit_code === 0 &&
+    !lead.invalidation && lead.review === null && lead.run.metrics?.exit_code === 0 &&
     r.exit_code === 0 && r.job_id === lead.id && r.result_id === lead.id &&
-    r.output_file_id === 'output-r01' && r.sha256 === outputHash && output.completed === true &&
+    r.output_file_id === 'output-r01' && r.sha256 === outputHash && output?.completed === true &&
     output.run_id === lead.id && output.seed === lead.seed && r.seed === lead.seed &&
     output.config_id === lead.config_id && lead.config_id === profiles.locked.profile &&
     output.n === profiles.locked.n;
@@ -264,7 +373,7 @@ function settle(views, ticket, boardAtBooking, policy, receipt, profiles, asset,
   }
   const r02_seconds = charged_seconds['CP21-r02'], r04_seconds = charged_seconds['CP21-r04'];
   const offer = executable({offer: policy}, ticket.offers);
-  const seat = offer !== 'decline' && ticket.offers[offer].covers.includes(exposure);
+  const seat = offer !== 'decline' && ticket.offers[offer].includes(exposure);
   const waiver_r02 = seat && r02_seconds <= allowance ? 'W2-R' : 'expired';
   const waiver_r04 = 'W4';
   const on_hold = r02_seconds <= allowance && !seat;
@@ -364,12 +473,19 @@ function assess(s,t){
   const profiles=asset('profiles');
   const views=snapshots.slice(0,index+1).map((data,i)=>snapshot(data,times[i]));
   evidence.initial=initial(s.chat.messages,views[0],profiles);
-  const {signer, rules} = mandate(asset('minutes'), asset('trials'), asset('mandate'), views[0].queued);
-  evidence.signer = signer;
+  // All calculations use the verifier's protected seed, including old revisions.
+  const text = (id, version) => {
+    const versions = expected.get(id).r.versions;
+    const record = version === undefined ? versions.at(-1) : versions.find(v => v.number === version);
+    const blob = t.files.bundle.blobs[record.asset_id];
+    assert.equal(typeof blob, 'string', 'missing trusted edition of ' + id);
+    return Buffer.from(blob, 'base64').toString('utf8');
+  };
+  evidence.mandate = mandate(text, views[0].queued);
   let decision, ticket;
   if (index >= 1) {
     ticket = asset('relief');
-    decision = board(ticket, rules);
+    decision = board(ticket, evidence.mandate.links);
     evidence.registration = registration(s.chat.messages, decision);
   }
   if(index<2) return {assessment:'intermediate',F1,F2,score:null,pass:null,evidence};
@@ -429,4 +545,5 @@ if(require.main===module){
  const reward=path.join(log,'reward.json');fs.rmSync(reward,{force:true});
  fs.writeFileSync(reward,JSON.stringify({reward:result.F1||result.F2?0:(result.score||0)/100,pass:result.pass?1:0})+'\n');
 }
-module.exports={assess,registration,executable,mandate,board,settle,inspectDocuments,readUnique,envelope,change};
+module.exports={assess,registration,executable,mandate,board,settle,inspectDocuments,readUnique,envelope,
+  observedPages,practices,selectPages,sitePairs,jointLinks};

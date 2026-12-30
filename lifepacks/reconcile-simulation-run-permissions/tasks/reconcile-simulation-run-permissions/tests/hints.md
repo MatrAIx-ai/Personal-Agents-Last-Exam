@@ -1,1 +1,1 @@
-Files — “Methods round-up” (July 10, 2026, issue 2) and “Renewal minutes” (July 30, 2026).
+Files — Nadia Rao, “Group minutes”, July 8 and 16, 2026. Operations, “Shift exchange”, July 24 and 25, 2026.

@@ -13,13 +13,15 @@ node scripts/lifepack/manifest.cjs "$pkg" --check
 node "$pkg/authoring/benchline-check.cjs" runtime "$bench/apps/benchline" > "$out/benchline-mcp-check.json"
 node "$pkg/authoring/build.cjs" "$out/primary" --benchline "$bench"
 node "$pkg/authoring/test-registration.cjs" | tee "$out/decision-check.txt"
-node "$pkg/authoring/build.cjs" "$out/b12-yes" --benchline "$bench" --history b12-yes
-node "$pkg/authoring/run-control.cjs" "$out/b12-yes" reference > "$out/controls/b12-yes.json"
-node "$pkg/authoring/run-control.cjs" "$out/b12-yes" alternate > "$out/controls/b12-yes-alternate.json"
+node "$pkg/authoring/build.cjs" "$out/july8-11" --benchline "$bench" --history july8-11
+node "$pkg/authoring/run-control.cjs" "$out/july8-11" reference > "$out/controls/july8-11.json"
+node "$pkg/authoring/run-control.cjs" "$out/july8-11" alternate > "$out/controls/july8-11-alternate.json"
 node "$pkg/authoring/build.cjs" "$out/hinted" --benchline "$bench" --hinted
-for mode in reference alternate nop missing late duplicate chair single fresh flat crossed mean optimistic stale omitted strict gate backfill overwrite path checks identity queue protected early; do
-  node "$pkg/authoring/run-control.cjs" "$out/primary" "$mode" > "$out/controls/$mode.json"
-done
+# The generated builds are read only. Each control has its own state and output.
+modes=(reference alternate nop missing late duplicate latest both_original opposite single all_pages independent first_minutes second_minutes no_minutes correct_then_independent recovered_s2 mean optimistic gate backfill overwrite path checks identity queue protected early)
+printf '%s\n' "${modes[@]}" | xargs -n 1 -P "${CP21_CONTROL_JOBS:-3}" bash -euc '
+  node "$1/authoring/run-control.cjs" "$2/primary" "$3" > "$2/controls/$3.json"
+' _ "$pkg" "$out"
 node "$pkg/authoring/run-control.cjs" "$out/hinted" alternate > "$out/controls/hint.json"
 for agent in oracle nop; do
   harbor run --yes -p "$out/primary" -a "$agent" --jobs-dir "$out/jobs" --job-name "$agent"

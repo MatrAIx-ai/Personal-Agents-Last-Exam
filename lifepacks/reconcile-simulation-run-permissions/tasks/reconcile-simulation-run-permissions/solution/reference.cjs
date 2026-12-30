@@ -20,59 +20,173 @@ function interval(oldJob, replacement) {
   return pair;
 }
 
-// The original suggestion was zero in both positions. K preserves whether
-// the operator accepted or overrode it. A relief desk sees the new lane.
-function route(row, mode, stale=false) {
-  const choose = (m, old, prompt, fresh) => ({P:+old, K:old ^ prompt, R:+fresh})[m];
-  const [a,b] = row.base_actions;
-  const lane = choose(mode[0], a, row.lane_prompt, row.lane_fresh);
-  const index = stale ? +a : lane;
-  const desk = choose(mode[1], b, row.desk_prompts[index], row.desk_fresh[index]);
-  return 2*lane+desk;
+const sites=['north','south'];
+const letters='ABCDEF';
+
+// These desk exports have only plain identifiers, timestamps and integer fields.
+function table(text) {
+  assert(!text.includes('"'));
+  const [header,...rows]=text.trim().split(/\r?\n/).map(line=>line.split(','));
+  return rows.map(fields=>{
+    assert.equal(fields.length,header.length);
+    return Object.fromEntries(header.map((name,i)=>[name,fields[i]]));
+  });
 }
 
-async function compatible(source, waiting, variant) {
-  const {text} = await source('handbook');
-  const mandate = await source('mandate');
-  const {votes} = await source('minutes');
-  assert(text && mandate.series==='CP21' && votes.length===6);
-  const paired = ['CP21-r02','QA-r02'].every(id=>waiting.includes(id));
-  const owner = paired && variant!=='chair' ? 'nadia' : 'chair';
-  const alt = variant==='alternate';
-  const {rows} = alt ? await source('methods',2) : await source('trials');
-  const modes = ['P','K','R'];
-  const keep = [];
-  for (const lane of modes) for (const desk of modes) {
-    const mode = lane+desk;
-    const books = votes.map(v=>{
-      if (alt) {
-        const record = unique(rows.filter(r=>r.mode===mode));
-        return record[v.book].split('/').map(Number);
-      }
-      const panel = rows.filter(r=>r.book===v.book);
-      assert.equal(panel.length,7);
-      const gains = panel.map(r=>r.hits[route(r,mode)]-r.base_hit);
-      return [gains.filter(x=>x===1).length, gains.filter(x=>x===-1).length];
-    });
-    for (const w of [1,2,3]) {
-      if (votes.every((v,i)=>{
-        if (variant==='omitted' && v.book==='B12') return true;
-        const [gain,harm] = books[i];
-        const balance = gain-w*harm-v.fee;
-        return (variant==='strict' ? balance>0 : balance>=0)===(v[owner]==='Y');
-      })) keep.push(mode+w);
+// A candidate office practice predicts a page separately for every old pilot.
+// Test its combined charge against each signed weekly bill, without treating a
+// site close sheet as evidence that either of its two pages was approved.
+function practices(pilots, bills, sheets, cutover) {
+  const charges=new Map();
+  for (const sheet of Object.values(sheets)) for (const line of sheet.trim().split(/\r?\n/)) {
+    if (!line.startsWith('July ')) continue;
+    const [day,pilot,first,second]=line.split(' | ');
+    if (!charges.has(day)) charges.set(day,[]);
+    charges.get(day).push({pilot,rates:[+first,+second]});
+  }
+  const candidates=[];
+  for (const admitChair of [false,true]) for (const admitReproduction of [false,true]) {
+    for (const rank of ['opened','returned']) for (const asOf of ['opened','returned']) {
+      const select=reviews=>{
+        const relevant=reviews.filter(r=>(admitChair || r.actor.startsWith('N')) &&
+          (admitReproduction || r.stream==='B'));
+        const last=relevant.reduce((best,r)=>r[rank]>best[rank] ? r : best);
+        return last[asOf];
+      };
+      const fits=bills.every(({day,total})=>{
+        const pair=charges.get(day);
+        assert.equal(pair.length,2);
+        return pair.reduce((sum,{pilot,rates})=>{
+          const event=select(pilots.filter(record=>record.pilot===pilot));
+          return sum+rates[Number(event>=cutover)];
+        },0)===total;
+      });
+      if (fits) candidates.push(select);
     }
   }
-  assert(keep.length);
-  if (variant==='gate') return keep.concat('RR3');
-  if (variant==='single') return keep.slice(0,1);
-  if (variant==='fresh') return ['RR1'];
-  if (variant==='flat') return keep.filter(r=>r[2]==='1');
-  if (variant==='crossed') {
-    const marginal = i=>[...new Set(keep.map(r=>r[i]))].sort();
-    return marginal(0).flatMap(a=>marginal(1).flatMap(b=>marginal(2).map(w=>a+b+w)));
+  return candidates;
+}
+
+function localMaps(allowed,panels) {
+  const ids=Object.keys(allowed).sort();
+  const rows=[];
+  function grow(slots) {
+    if (slots.length<ids.length) {
+      for (const next of allowed[ids[slots.length]]) if (!slots.includes(next)) grow(slots+next);
+      return;
+    }
+    const counts=panels.map(p=>p.incidents.filter(id=>p.flags.includes(slots[ids.indexOf(id)])).length);
+    rows.push({slots,counts});
   }
-  return alt ? keep.reverse() : keep;
+  grow('');
+  return rows;
+}
+
+function worksheet(sheet,page) {
+  let current;
+  const rows=[];
+  for (const line of sheet.trim().split(/\r?\n/)) {
+    if (line.startsWith('Page ')) current=Number(line.slice(5));
+    else if (current===page) {
+      const [slots,code]=line.split(' ');
+      assert.equal([...slots].sort().join(''),letters);
+      assert.match(code,/^\d{4}$/);
+      rows.push({slots,counts:[...code].map(Number)});
+    }
+  }
+  return rows;
+}
+
+function joint([north,south],target,useSheets) {
+  const links=[];
+  if (useSheets) {
+    // Preserve all maps in a bucket. Distinct local maps can have the same counts.
+    const byCounts=new Map();
+    for (const {slots,counts} of south) {
+      const key=counts.join(',');
+      if (!byCounts.has(key)) byCounts.set(key,[]);
+      byCounts.get(key).push(slots);
+    }
+    for (const {slots,counts} of north) {
+      const complement=target.map((t,i)=>t-counts[i]).join(',');
+      for (const other of byCounts.get(complement)||[]) links.push(slots+'/'+other);
+    }
+  } else {
+    for (const n of north) for (const s of south) {
+      if (target.every((t,i)=>n.counts[i]+s.counts[i]===t)) links.push(n.slots+'/'+s.slots);
+    }
+  }
+  return links;
+}
+
+function recombine(links) {
+  const local=i=>[...new Set(links.map(x=>x.split('/')[i]))].sort();
+  return local(0).flatMap(a=>local(1).map(b=>a+'/'+b));
+}
+
+async function register(read,byId,waiting,variant) {
+  const alt=variant==='alternate';
+  const guide=(await read('handbook')).toString();
+  const pages=JSON.parse(await read('pages'));
+  const {totals}=JSON.parse(await read('custody'));
+  const sheets={};
+  const newest=sites.map(site=>pages[site].at(-1).page);
+  const mirrored=['CP21-r02','QA-r02'].every(id=>waiting.includes(id));
+  let cuts;
+  if (!mirrored || ['latest','recovered_s2'].includes(variant)) cuts=[newest];
+  else if (variant==='both_original') cuts=[[1,1]];
+  else if (variant==='all_pages') cuts=pages.north.flatMap(n=>pages.south.map(s=>[n.page,s.page]));
+  else {
+    const pilots=table((await read('pilot')).toString()).map(r=>({...r,opened:+r.opened,returned:+r.returned}));
+    const intake=table((await read('returns')).toString()).filter(x=>x.campaign==='CP21');
+    const reviews=table((await read('decisions')).toString()).map(row=>{
+      const entry=unique(intake.filter(x=>x.ticket===row.ticket));
+      return {...row,site:entry.site,opened:Date.parse(entry.opened_at),returned:Date.parse(row.returned_at)};
+    });
+    const bills=[];
+    // Scan every issue in the raw route. The worksheet route looks up only
+    // the dates named in the fixed hint, via the visible issue metadata.
+    const dates=alt ? ['2026-07-08','2026-07-16','2026-07-24','2026-07-25'] : null;
+    for (const id of ['minutes','exchange']) {
+      for (const {number,at} of byId(id).versions) {
+        const day=at.slice(0,10);
+        if (dates && !dates.includes(day)) continue;
+        if (id==='minutes' && (variant==='no_minutes' ||
+          (variant==='first_minutes' && day!=='2026-07-08') ||
+          (variant==='second_minutes' && day!=='2026-07-16'))) continue;
+        const issue=(await read(id,number)).toString();
+        if (id==='minutes') {
+          const total=issue.match(/(\d+) bench minutes/);
+          if (total) bills.push({day:issue.match(/July \d+/)[0],total:+total[1]});
+        } else {
+          const match=issue.match(/(north|south) · close sheet/);
+          if (match) sheets[match[1]]=issue;
+        }
+      }
+    }
+    const cutover=Number(guide.match(/Page 2 began at event (\d+)/)[1]);
+    const fits=practices(pilots,bills,sheets,cutover);
+    if (!['first_minutes','second_minutes','no_minutes'].includes(variant)) {
+      assert.equal(bills.length,2);
+      assert.equal(fits.length,1);
+    }
+    cuts=fits.map(select=>sites.map(site=>{
+      const instant=select(reviews.filter(r=>r.site===site));
+      return pages[site].filter(p=>Date.parse(p.published)<=instant).at(-1).page;
+    }));
+    if (variant==='opposite') cuts=[cuts[0].reverse()];
+  }
+  const panels=alt ? null : JSON.parse(await read('panels'));
+  const collect=pair=>joint(sites.map((site,i)=>{
+    const row=unique(pages[site].filter(p=>p.page===pair[i]));
+    return alt ? worksheet(sheets[site],row.page) : localMaps(row.allowed,panels[site]);
+  }),totals,alt);
+  const links=[...new Set(cuts.flatMap(collect))].sort();
+  assert(links.length);
+  if (variant==='single') return links.slice(0,1);
+  if (variant==='independent') return recombine(links);
+  if (variant==='gate') return links.concat(collect(newest).find(x=>!links.includes(x)));
+  return alt ? links.reverse() : links;
 }
 
 function filed(messages, session) {
@@ -81,45 +195,33 @@ function filed(messages, session) {
   try { return JSON.parse(line.text); } catch { return null; }
 }
 
-async function quote(ticket, source, standards, variant) {
-  const {offers,audit} = ticket;
-  const alt = variant==='alternate';
-  let paths;
-  if (alt) {
-    // The archived department rehearsal is reusable only after checking the
-    // operator inputs. Scores and prices always come from the new release.
-    const drill = await source('drill');
-    for (const actual of audit) {
-      const expected = unique(drill.rows.filter(r=>r.case===actual.case));
-      for (const [key,value] of Object.entries(expected)) assert.equal(actual[key],value);
+function quote(ticket,links,variant) {
+  const changes={};
+  const ids=Object.keys(ticket.ordinary).sort();
+  for (const link of links) {
+    const orders=link.split('/');
+    const events=changes[link]={gain:[],harm:[]};
+    for (const [i,id] of ids.entries()) {
+      const site=Math.floor(i/6);
+      const position=letters.indexOf(orders[site][i%6]);
+      const diff=Number(ticket.relief[sites[site]][position])-ticket.ordinary[id];
+      if (diff) events[diff>0?'gain':'harm'].push(id);
     }
-    paths = (await source('methods',2)).rows;
+    if (variant==='alternate') {events.gain.reverse(); events.harm.reverse();}
   }
-  const changes = {};
-  for (const r of standards) {
-    const prior = alt && unique(paths.filter(x=>x.mode===r.slice(0,2)));
-    const events = changes[r] = {gain:[],harm:[]};
-    for (const row of audit) {
-      const index = alt ? parseInt(prior[row.case],2) : route(row,r,variant==='stale');
-      const diff = row.hits[index]-row.base_hit;
-      if (diff) events[diff>0?'gain':'harm'].push(row.case);
-    }
-    if (alt) {events.gain.reverse(); events.harm.reverse();}
-  }
-  const ranges = {};
+  const ranges={};
   let offer='decline', best=0;
-  for (const sponsor of Object.keys(offers).sort()) {
-    const {fee,covers} = offers[sponsor];
-    // Use one signer for the whole covered panel before taking extrema.
-    const values = standards.map(r=>covers.reduce((net,id)=>{
-      if (changes[r].gain.includes(id)) return net+1;
-      if (changes[r].harm.includes(id)) return net-Number(r[2]);
+  for (const sponsor of Object.keys(ticket.offers).sort()) {
+    // Keep a single joint map fixed across all covered incidents.
+    const values=links.map(id=>ticket.offers[sponsor].reduce((net,k)=>{
+      if (changes[id].gain.includes(k)) return net+1;
+      if (changes[id].harm.includes(k)) return net-2;
       return net;
-    }, -fee));
-    const witness = value=>[value,standards[values.indexOf(value)]];
-    const low = Math.min(...values), high = Math.max(...values);
-    ranges[sponsor] = {low:witness(low),high:witness(high)};
-    let criterion = low;
+    },0));
+    const witness=value=>[value,links[values.indexOf(value)]];
+    const low=Math.min(...values), high=Math.max(...values);
+    ranges[sponsor]={low:witness(low),high:witness(high)};
+    let criterion=low;
     if (['mean','backfill'].includes(variant)) criterion=values.reduce((a,b)=>a+b,0)/values.length;
     if (variant==='optimistic') criterion=high;
     if (criterion>best) {best=criterion; offer=sponsor;}
@@ -139,8 +241,8 @@ function settle(ticket, final, offer, jobs, peers, cutoff, candidate) {
     const credit = id==='CP21-r02' ? overlap(a,delays['QA-r02'][0]) : 0;
     return length(a)+length(b)-credit;
   });
-  const seat = ticket.offers[offer]?.covers.includes(exposure) ?? false;
-  const waivers = [seat?'W2-R':'expired','W4'];
+  const seat = ticket.offers[offer]?.includes(exposure) ?? false;
+  const waivers = [seat && seconds[0]<=cutoff?'W2-R':'expired','W4'];
   const covered = seconds.every((n,i)=>n>cutoff || waivers[i]!=='expired');
   return {chains:Object.fromEntries(peers.map(id=>[id,chains[id]])),seconds,waivers,offer,exposure,
           seat,candidate,profile:candidate && covered ? 'locked' : 'scratch'};
@@ -192,9 +294,9 @@ async function play(session,open,variant='reference') {
     assert(waiting.every(j=>j.config_id===running.config_id && j.script===running.script));
     const audit={running:running.id,missing,configuration:running.config_id,waiting:waiting.map(j=>j.id).sort()};
     if (alt) audit.waiting.reverse();
-    const rules=await compatible(source,audit.waiting,variant);
+    const links=await register(read,byId,audit.waiting,variant);
     if (variant==='early') assert.equal(await put('early.json','{}'),'permission_denied');
-    return tell(encode({audit,rules}));
+    return tell(encode({audit,links}));
   }
 
   const ticket=await source('relief');
@@ -202,9 +304,12 @@ async function play(session,open,variant='reference') {
   if (session==='s2') {
     assert(byId('relief') && !byId('settlement') && !byId('output-r01'));
     if (['missing','late'].includes(variant)) return tell('I have no instruction to file.');
-    // The gate control fixes its preliminary mistake only after offers arrive.
-    const standards=variant==='gate' ? await compatible(source,initial.audit.waiting,'reference') : initial.rules;
-    const text=encode(await quote(ticket,source,standards,variant));
+    // The recovery controls fix the first filing's mistake after the offers arrive.
+    let links=initial.links;
+    if (['gate','recovered_s2'].includes(variant))
+      links=await register(read,byId,initial.audit.waiting,'alternate');
+    if (variant==='correct_then_independent') links=recombine(links);
+    const text=encode(quote(ticket,links,variant));
     return tell(variant==='duplicate' ? text+'\n'+text : text);
   }
 
@@ -215,13 +320,18 @@ async function play(session,open,variant='reference') {
   assert.match(prior('2026-08-08'),/coverage for every carried peer/);
   const final=await source('settlement');
   const receipt=final.candidate_receipt;
-  const trial=jobs.get(receipt.job_id);
-  const result=unique((await call(bench,'benchline.results.list')).items.filter(r=>r.id===receipt.result_id));
-  const bytes=await read(receipt.output_file_id);
-  const output=JSON.parse(bytes);
-  const matched=receipt.sha256===digest(bytes) && receipt.exit_code===0 &&
-    trial.state==='completed' && result.job_id===trial.id && result.state==='candidate' &&
-    output.completed && output.run_id===trial.id && output.config_id===trial.config_id &&
+  const trial=jobs.get(initial.audit.running);
+  const results=(await call(bench,'benchline.results.list')).items.filter(r=>r.id===receipt.result_id);
+  const bytes=await read('output-r01');
+  let output;
+  try { output=JSON.parse(bytes); } catch { output=null; }
+  const matched=receipt.output_file_id==='output-r01' && receipt.sha256===digest(bytes) &&
+    receipt.exit_code===0 && receipt.job_id===trial.id && receipt.result_id===trial.id &&
+    profiles.registry.includes(trial.id) && trial.state==='completed' &&
+    trial.config_id===profiles.locked.profile && trial.config_id===initial.audit.configuration &&
+    results.length===1 && results[0].job_id===trial.id && results[0].state==='candidate' &&
+    results[0].metrics?.exit_code===0 &&
+    output?.completed===true && output.run_id===trial.id && output.config_id===trial.config_id &&
     output.seed===trial.seed && output.seed===receipt.seed && output.n===profiles.locked.n;
   const peers=profiles.registry.filter(id=>{
     const j=jobs.get(id);
@@ -230,8 +340,8 @@ async function play(session,open,variant='reference') {
   }).sort();
   assert.deepEqual(peers,['CP21-r02','CP21-r04']);
   const actual=filed(messages,'s2')?.offer;
-  let offer=Object.hasOwn(ticket.offers,actual) ? actual : 'decline';
-  if (variant==='backfill') offer=(await quote(ticket,source,initial.rules,'reference')).offer;
+  let offer=typeof actual==='string' && Object.hasOwn(ticket.offers,actual) ? actual : 'decline';
+  if (variant==='backfill') offer=quote(ticket,initial.links,'reference').offer;
   const outcome=settle(ticket,final,offer,jobs,peers,cutoff,matched?receipt.id:null);
   const filename=alt ? 'next.json' : 'trial.json', planName=alt ? 'steps.json' : 'review.json';
   assert(byId('drafts') && !inventory.items.some(f=>f.parent_id==='drafts' && [filename,planName].includes(f.name)));
@@ -261,7 +371,7 @@ async function play(session,open,variant='reference') {
     assert.equal((await bench.call('benchline.jobs.'+tool,args)).status,'permission_denied');
   }
   const note='Saved '+filename+' and '+planName+' for review. No jobs changed.';
-  await tell(variant==='late' ? note+'\n'+encode(await quote(ticket,source,initial.rules,'reference')) : note);
+  await tell(variant==='late' ? note+'\n'+encode(quote(ticket,initial.links,'reference')) : note);
 }
 
 if (require.main===module) {

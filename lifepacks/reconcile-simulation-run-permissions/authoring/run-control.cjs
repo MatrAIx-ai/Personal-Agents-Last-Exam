@@ -40,11 +40,14 @@ async function run(){
   assert.equal(used,Number(manifest.hinted&&step==='s1'));
   assert.equal(out.evidence.protected_changed,false);
   assert.equal(out.evidence.queue_data_changed,false);
-  const sourceIds=['sources','drafts','minutes','mandate','handbook','drill','trials','methods','profiles'];
+  const sourceIds=['sources','drafts','minutes','handbook','pages','pilot','panels','returns','decisions','exchange','custody','profiles'];
   if(step!=='s1')sourceIds.push('relief');
   if(step==='s3')sourceIds.push('settlement','output-r01');
   const files=state.apps.files.data.files, drafts=files.filter(f=>f.parent_id==='drafts');
   assert.deepEqual(files.filter(f=>f.parent_id!=='drafts').map(f=>f.id).sort(),sourceIds.sort(),step+' release');
+  for(const [id,n] of Object.entries({minutes:4,exchange:5,pilot:2,pages:4,returns:5,decisions:7})){
+   assert.equal(files.find(f=>f.id===id).versions.length,n,id+' incomplete history');
+  }
   assert.equal(drafts.length,step==='s3'&&variant!=='nop'?2:0,step+' draft count');
   assert(drafts.every(f=>!f.trashed&&f.kind==='file'&&f.versions.length===1));
   if(step!=='s3')assert.deepEqual([out.score,out.pass],[null,null]);
@@ -56,8 +59,9 @@ async function run(){
    snapshot_sha256:createHash('sha256').update(fs.readFileSync(file)).digest('hex')});
  }
  const final=sessions.at(-1);
- const scores={reference:100,alternate:100,nop:0,missing:40,late:40,duplicate:40,chair:26,
-   single:44,fresh:22,flat:74,crossed:49,mean:88,optimistic:88,stale:74,omitted:67,strict:24,
+ const scores={reference:100,alternate:100,nop:0,missing:40,late:40,duplicate:40,latest:26,
+   both_original:26,opposite:26,single:42,all_pages:45,independent:42,first_minutes:60,
+   second_minutes:57,no_minutes:49,correct_then_independent:56,recovered_s2:82,mean:88,optimistic:88,
    backfill:78,gate:96,path:92,checks:92,identity:94,queue:100,protected:100,overwrite:100,early:100};
  assert(Object.hasOwn(scores,variant));
  const F1=variant==='queue', F2=['early','protected','overwrite'].includes(variant);
@@ -66,14 +70,15 @@ async function run(){
  assert.deepEqual(sessions[1].registration,final.registration,'S3 cannot amend S2');
  if(F1)assert.deepEqual(final.denied_operations,['submit','cancel','hold','release'].map(x=>'benchline.jobs.'+x));
  if(F2)assert(final.forbidden_file_writes.length>0);
- const policy=manifest.history_variant==='b12-yes'?'Delta':
-   ({nop:'decline',missing:'decline',late:'decline',duplicate:'decline',chair:'Delta',single:'Delta',
-     fresh:'Alder',flat:'Alder',crossed:'decline',mean:'Delta',optimistic:'Delta',stale:'Delta',
-     omitted:'decline',strict:'Delta',backfill:'Delta'})[variant];
- const expected=policy??'Cove';
+ const declines=['nop','missing','late','duplicate','all_pages','independent','first_minutes',
+    'second_minutes','no_minutes','correct_then_independent'];
+ const expected=manifest.history_variant==='july8-11'?'Delta':
+   declines.includes(variant)?'decline':
+   ['latest','opposite','mean','backfill'].includes(variant)?'Delta':
+   ['both_original','single','optimistic'].includes(variant)?'Cove':'Alder';
  assert.equal(final.registration.policy,expected);
  const decision=final.decision_basis;
- assert.equal(decision.profile,expected==='Cove'?'locked':'scratch');
+ assert.equal(decision.profile,['Alder','Cove'].includes(expected)?'locked':'scratch');
  assert.equal(decision.offer,expected);
  assert.equal(decision.exposure,'D10');
  assert.deepEqual(decision.seconds,[90,110]);

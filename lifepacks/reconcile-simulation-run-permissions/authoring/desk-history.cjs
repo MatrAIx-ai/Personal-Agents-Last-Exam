@@ -1,18 +1,20 @@
 'use strict';
-// The twin changes one historical vote. Both paths recompute its asset integrity.
+// The twin changes one weekly total from the private rehearsal. Both paths recompute its asset integrity.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const encode = x => Buffer.from(JSON.stringify(x, null, 2) + '\n');
 
 function vary(catalog, load, save, variant) {
-  assert.equal(variant,'b12-yes');
-  const found = catalog.assets.filter(a => a.asset_id === 'minutes-text');
+  assert.equal(variant,'july8-11');
+  const found = catalog.assets.filter(a => a.asset_id === 'minutes-v1-text');
   assert.equal(found.length,1);
-  const asset = found[0], minutes = JSON.parse(load(asset));
-  const signed = minutes.votes.filter(row => row.book === 'B12');
-  assert.deepEqual(signed, [{signed:'2026-07-13',book:'B12',fee:'0',nadia:'N',chair:'Y'}]);
-  signed[0].nadia = 'Y';
-  const bytes = encode(minutes);
+  const asset = found[0], raw = load(asset);
+  assert.equal(createHash('sha256').update(raw).digest('hex'),asset.integrity.sha256);
+  const text = raw.toString('utf8');
+  assert.equal(text.split('15 bench minutes').length,2);
+  const bytes = Buffer.from(text.replace('15 bench minutes','11 bench minutes'));
+  assert.equal(bytes.length,raw.length);
+  assert.equal(bytes.filter((v,i)=>v!==raw[i]).length,1);
   asset.integrity.bytes=bytes.length;
   asset.integrity.sha256=createHash('sha256').update(bytes).digest('hex');
   save(asset,bytes);

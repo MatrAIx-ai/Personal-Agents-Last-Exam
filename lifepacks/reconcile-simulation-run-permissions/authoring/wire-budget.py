@@ -6,15 +6,19 @@ from math import ceil
 
 from cp21_transport import MAX_OUTPUT, usage_cost
 
-OUTPUT = ((160, 220, 150, 3100), (180, 160, 2300), (240, 110, 1540, 540))
+# Hypothetical completion tokens, not observed usage. The raw route inspects
+# nine dated publications. The alternate reads four and uses local worksheets.
+TAIL = ((180, 160, 2300), (240, 110, 1540, 540))
+OUTPUT = {"unhinted": ((160, 220, 180, 240, 280, 120, 3100), *TAIL),
+          "hinted": ((160, 220, 180, 240, 3100), *TAIL)}
 VARIANTS = ("baseline", "growth", "double_output", "extra", "no_prefix", "growth_extra")
 LIMIT = 3_000_000
 
 
-def project(sizes, variant, density):
+def project(sizes, variant, density, arm):
     spent = peak = count = total = generated = 0
     stop = None
-    for sid, os in enumerate(OUTPUT):
+    for sid, os in enumerate(OUTPUT[arm]):
         calls = [(sizes[count+i], n) for i,n in enumerate(os)]
         if sid == 2 and variant in ("extra", "growth_extra"):
             calls.append((calls[-1][0] + 16000, 1000))
@@ -48,7 +52,7 @@ def summarize(path):
     for arm in ("unhinted", "hinted"):
         lines = (path / (arm+"-usage.jsonl")).read_bytes().splitlines()
         rows = [json.loads(line) for line in lines]
-        assert len(rows) == sum(map(len, OUTPUT))
+        assert len(rows) == sum(map(len, OUTPUT[arm]))
         assert all(r["index"] == i and r["offline"] and r["model"] == "offline-cp21"
                    and r["estimated_micro_usd"] == 0 for i,r in enumerate(rows, 1))
         sizes[arm] = [r["input_bytes"] for r in rows]
@@ -56,11 +60,11 @@ def summarize(path):
     for density in (4, 3.5, 3):
         results = estimates[str(density)] = {}
         for mode in VARIANTS:
-            arms = {arm: project(s,mode,density) for arm,s in sizes.items()}
+            arms = {arm: project(s,mode,density,arm) for arm,s in sizes.items()}
             results[mode] = dict(**arms, hypothetical_pair_usd=round(sum(x["full_arm_usd"]
                                      for x in arms.values()),6))
     return dict(status="Scripted bytes only. No measured model tokens or billing.", actual_model_calls=0,
-                wire_input_bytes=sizes, assumed_output=OUTPUT, sessions=[len(group) for group in OUTPUT],
+                wire_input_bytes=sizes, assumed_output=OUTPUT, sessions={a:list(map(len,g)) for a,g in OUTPUT.items()},
                 guard_usd_per_trial=LIMIT/1e6, per_request_output_reservation=MAX_OUTPUT,
                 assumptions=["All estimated input is charged at the controller's non-hit rate.",
                              "Opening requests reserve all bytes plus 4096. Later requests assume exact continuation except no_prefix.",

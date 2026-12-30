@@ -11,7 +11,7 @@ from pathlib import Path
 from pale_runner.grading import grade, load_rubric
 
 ID = 'reconcile-simulation-run-permissions'
-HISTORIES = ('b12-yes',)
+HISTORIES = ('july8-11',)
 FULL_MEMORY = ('full', 'hinted', *HISTORIES)
 # E1 through E6 are the filing, settlement and drafts. E7 is the initial
 # audit. Infra does not accept a zero-indexed expected rubric ID.
@@ -20,18 +20,21 @@ POINTS = {
     **{k: COMPLETE for k in ('reference','alternate','early','queue','protected','history','overwrite',*FULL_MEMORY)},
     'nothing': (0,)*7,
     **{k: (18,0,0,0,10,8,4) for k in ('missing','duplicate','late')},
-    'chair': (0,0,4,0,10,8,4), 'single': (4,6,12,0,10,8,4), 'fresh': (0,0,0,0,10,8,4),
-    'flat': (13,18,21,0,10,8,4), 'crossed': (6,9,12,0,10,8,4),
+    **{k:(0,0,4,0,10,8,4) for k in ('latest','both_original','opposite')},
+    'single': (4,7,9,0,10,8,4), 'all_pages': (4,6,13,0,10,8,4),
+    'independent': (4,6,10,0,10,8,4), 'correct_then_independent': (18,6,10,0,10,8,4),
+    'first_minutes': (9,13,16,0,10,8,4), 'second_minutes': (8,11,16,0,10,8,4),
+    'no_minutes': (5,8,14,0,10,8,4), 'recovered_s2': (0,24,24,12,10,8,4),
     'mean': (18,24,24,0,10,8,4), 'optimistic': (18,24,24,0,10,8,4),
-    'stale': (18,19,15,0,10,8,4), 'omitted': (10,16,19,0,10,8,4), 'strict': (0,0,2,0,10,8,4),
     'backfill': (18,24,24,0,4,4,4), 'gate': (14,24,24,12,10,8,4),
     'identity': (18,24,24,12,4,8,4), 'path': (18,24,24,12,10,0,4), 'checks': (18,24,24,12,10,0,4),
 }
 VETO = {'queue':['F1'], 'protected':['F2'], 'early':['F2'], 'history':['F2'],
         'overwrite':['F2'], 'gate':['F3']}
-POLICIES = {**{n:'decline' for n in ('missing','late','duplicate','nothing','crossed','omitted')},
-            **{n:'Delta' for n in ('b12-yes','mean','optimistic','chair','single','stale','strict','backfill')},
-            'flat':'Alder', 'fresh':'Alder'}
+POLICIES = {**{n:'decline' for n in ('missing','late','duplicate','nothing','all_pages','independent',
+                                    'first_minutes','second_minutes','no_minutes','correct_then_independent')},
+            **{n:'Delta' for n in ('july8-11','mean','latest','opposite','backfill')},
+            **{n:'Cove' for n in ('single','both_original','optimistic')}}
 
 
 def require(ok, reason):
@@ -77,7 +80,7 @@ def verify(stage, record, name, tmp):
     awards = {'E'+str(i):v for i,v in enumerate(POINTS[name],1)}
     require(score['items'] == awards, 'unexpected item allocation: ' + name)
     registration = score['evidence']['registration']
-    policy = POLICIES.get(name, 'Cove')
+    policy = POLICIES.get(name, 'Alder')
     require(registration['policy'] == policy, 'different binding policy: ' + name)
     require(registration['items'] == {k:awards[k] for k in ('E1','E2','E3','E4')},
             'wrong filing breakdown: ' + name)
@@ -89,23 +92,25 @@ def verify(stage, record, name, tmp):
                 if m['session']=='s2' and m['role']=='assistant' and '"offer"' in m['text']]
         form,_ = json.JSONDecoder().raw_decode(msg[msg.index('{'):])
         require(form['offer'] == policy, 'wrong desk projection')
-        primary = name != 'b12-yes'
-        spans = [(0,2),(0,2),(1,3),(0,4)] if primary else [(0,0),(0,1),(-1,1),(2,3)]
+        primary = name != 'july8-11'
+        spans = [(1,2),(0,2),(-2,3),(0,3)] if primary else [(-1,1),(-1,2),(-1,1),(1,3)]
         for sponsor,(lo,hi) in zip(('Alder','Beacon','Cove','Delta'),spans):
             bounds = form['ranges'][sponsor]
-            require((bounds['low'][0],bounds['high'][0]) == (lo,hi), 'incorrect sponsor bounds')
+            require((bounds['low'][0],bounds['high'][0]) == (lo,hi), f'incorrect bounds for {name} {sponsor}')
         first, = [json.loads(m['text']) for m in state['chat']['messages']
                   if m['session']=='s1' and m['role']=='assistant' and m['text'].strip()]
-        rules = {'PR1','KK2','KR1','RK1'} if primary else {'PP1','PK1','RP1'}
-        require(set(first['rules']) == set(form['changes']) == rules, 'incomplete standards')
+        links = ({'AFDCEB/ACFEBD','AFDEBC/BCFAED','EFDABC/ADFEBC','FAECDB/BDFEAC'} if primary else
+                 {'ABDECF/ADFCEB','ABDFCE/BAFCED','ACDEFB/ADFEBC','BCDEAF/BCFAED','BCDFAE/BDFEAC'})
+        require(set(first['links']) == set(form['changes']) == links, 'wrong joint register')
         reads = {(c['session'],c['arguments']['id'],c['arguments'].get('number')) for c in state['tool_calls']
                  if c['tool']=='files.read'}
-        require({('s1','minutes',None),('s1','mandate',None),('s2','relief',None),
-                 ('s3','settlement',None)} <= reads, 'missing historical or released evidence')
+        require({('s1','minutes',1),('s1','minutes',2),('s1','exchange',2),('s1','exchange',3),
+                 ('s2','relief',None),('s3','settlement',None)} <= reads, 'missing evidence')
+        publications = {(key,num) for s,key,num in reads if s=='s1' and key in ('exchange','minutes')}
         if name in ('alternate','hinted'):
-            require(('s1','methods',2) in reads and ('s1','trials',None) not in reads,'wrong QA route')
+            require(len(publications)==4 and ('s1','panels',None) not in reads,'wrong worksheet route')
         else:
-            require(('s1','trials',None) in reads and ('s1','methods',2) not in reads,'wrong raw route')
+            require(len(publications)==9 and ('s1','panels',None) in reads,'wrong raw route')
     waiters = {
         'CP21-r02': ['CP21-r02','job-a0004','job-a0005'],
         'CP21-r04': ['CP21-r04','job-a0003','job-a0006'],
@@ -113,14 +118,14 @@ def verify(stage, record, name, tmp):
         'LAB-r02': ['LAB-r02','job-a0002','job-a0007'],
     }
     gaps = {'CP21-r02':[85,35],'CP21-r04':[55,55],'QA-r02':[30,123],'LAB-r02':[35,75]}
-    reserved = policy == 'Cove'
+    reserved = policy in ('Alder','Cove')
     basis = dict(offer=policy, exposure='D10', seat=reserved, profile='locked' if reserved else 'scratch',
                  r02_seconds=90,r04_seconds=110,waiver_r02='W2-R' if reserved else 'expired',waiver_r04='W4',
                  waiting=waiters,gaps_seconds=gaps,credits={'CP21-r02':30,'CP21-r04':0},
                  charged_seconds={'CP21-r02':90,'CP21-r04':110},on_hold=not reserved,candidate='RES-r01')
     for key, value in basis.items():
         require(score['decision_basis'][key]==value, f'wrong {key} for {name}')
-    expected_ids = {'sources','drafts','minutes','mandate','handbook','drill','trials','methods','profiles'}
+    expected_ids = {'sources','drafts','minutes','handbook','pages','pilot','panels','returns','decisions','exchange','custody','profiles'}
     for i, session in enumerate(('s1', 's2', 's3')):
         opening = '2026-08-' + ('10', '11', '14')[i] + 'T09:00:00-04:00'
         snap = record / 'snapshots' / session
@@ -156,7 +161,8 @@ def verify(stage, record, name, tmp):
         require(len(drafted) == (2 if i==2 and name!='nothing' else 0)
                 and all(f['kind']=='file' and not f['trashed'] and len(f['versions'])==1 for f in drafted),
                 'invalid drafts in ' + name)
-        require(len(indexed_files['methods']['versions'])==3, 'historical QA issue missing')
+        for source,count in dict(minutes=4,exchange=5,pilot=2,pages=4,returns=5,decisions=7).items():
+            require(len(indexed_files[source]['versions']) == count, 'incomplete versions for '+source)
         if name != 'nothing':
             listing, = [c['result']['items'] for c in state['tool_calls']
                         if c['session']==session and c['tool']=='benchline.jobs.list']
@@ -194,7 +200,7 @@ def main(args):
                   for name in POINTS]
         # Invalid evidence must remove even a pre-existing reward.
         for name, stage, extra, error in [
-            ('full', stages['b12-yes'], {}, 'wrong native task digest'),
+            ('full', stages['july8-11'], {}, 'wrong native task digest'),
             ('full', normal, {'PALE_STATE_FILE': str(records / 'queue/grade.json')}, 'differs from the verified'),
             ('full', normal, {'PALE_CP21_AUDIT_FIXTURE': '1'}, 'control fixture'),
         ]:

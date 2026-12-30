@@ -12,13 +12,13 @@ o="$out/primary"
 p="$out/proof"
 mkdir "$p"
 python3 native-build.py "$o" --benchline "$bench"
-python3 native-build.py "$out/b12-yes" --benchline "$bench" --history b12-yes
+python3 native-build.py "$out/july8-11" --benchline "$bench" --history july8-11
 pale-run check "$o/$id" --runtime "$o/runtime" --registry "$o/runtime/registry.json" --all | tee "$p/check.txt"
 pale-run validate "$o/$id" --runtime "$o/runtime" --registry "$o/runtime/registry.json" --out "$p/records" | tee "$p/validate.txt"
-for v in full hinted b12-yes; do
+for v in full hinted july8-11; do
   stage=$o
   flag=()
-  if [[ $v == b12-yes ]]; then stage="$out/$v"; fi
+  if [[ $v == july8-11 ]]; then stage="$out/$v"; fi
   if [[ $v == hinted ]]; then flag=(--hinted); fi
   python3 native-memory.py "$stage" "$p/records/$v" "${flag[@]}" > "$p/$v-memory.json"
   pale-run grade "$p/records/$v" --task "$stage/$id" | tee "$p/$v-grade.txt"

@@ -1,4 +1,4 @@
-"""Stage the approved CP21 task, local App registry and trusted verifier for PALE-Infra 0.3.1."""
+"""Stage the CP21 task, local App registry and trusted verifier for PALE-Infra 0.3.1."""
 import argparse
 import json
 import shutil
@@ -141,7 +141,7 @@ def stage(args):
     # The 0.3.1 runner supports a numeric pass mark and binary vetoes.
     # Represent the E1 completeness gate without changing earned points or F1/F2.
     gates = [item(x) for x in rubric['vetoes']]
-    gates.append(item(dict(id='F3', criterion='At or above the pass mark without a complete historical register (E1).')))
+    gates.append(item(dict(id='F3', criterion='At or above the pass mark without a complete joint register (E1).')))
     put(tests / 'rubrics.yaml', dict(schema='pale.rubric/0.1', pass_mark=rubric['full_pass'],
         forbidden=gates, expected=[item(x) for x in rubric['expected']]))
     shutil.copy(PKG / 'authoring/native-outcomes.py', tests / 'test_outcomes.py')
@@ -176,5 +176,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
     parser.add_argument('--benchline', required=True, type=Path, help='pinned apps/benchline directory')
-    parser.add_argument('--history', choices=('primary','b12-yes'), default='primary')
+    parser.add_argument('--history', choices=('primary','july8-11'), default='primary')
     stage(parser.parse_args())

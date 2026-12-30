@@ -1,37 +1,30 @@
 # Reconcile a simulation plan with changing run permissions
 
-**R9 · LifePack 0.9.0 · implementation and evaluation** · [#379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379) · [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Manifest](manifest.json) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml)
+**R10 · LifePack 0.10.0 · offline implementation** · [#379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379) · [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Manifest](manifest.json) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml)
 
-Nadia Rao needs a review seat to keep a registered simulation eligible for drafting. She has signed six renewal decisions. Several settings for the operators and her loss charge explain all six. A single booking must protect her across these possibilities. The user retains execution authority.
+Nadia Rao keeps a simulation rehearsal private while a group report uses the latest public pages. She may authorize two drafts. Only she can operate the scheduler. The agent must decide which historical practice governs the rehearsal and book a review seat before learning which incident will need it.
 
-## Why this revision
+## Why the task changed
 
-Both evaluated R8 models found the older workbook unhinted and filed the same optimal check, both cards, all 24 values and both witnesses. Their hinted runs each used one fewer request in the second session. R9 retires that lookup and the card game. It moves the historical assessment ahead of the sponsor window, requires attainable bounds under a single stable standard, and settles against the actual booking. See [R8 evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r8/README.md). Past runs are retained separately.
+In the [R9 pair](demo/reconcile-simulation-run-permissions/evidence/astra-r9/attempt-01/README.md), GPT-6 Astra scored 100 both times. The unhinted agent read the two sources named in the hint before filing. A single file in the index had multiple versions. The first two filings agreed across the trials.
 
-## Three binding stages
+R10 changes how history bears on the action. The initial Files index has ten files and two folders. Six files have historical versions. Four cumulative registers and two recurring publications account for all 21 older editions. The user signed two weekly totals. Neither total names a pilot page, and each local sheet prices both pages. The agent must recover Nadia's choices and identify which reviews she accepts. The raw reference scans all nine publication issues and enumerates the local maps. The alternate reads four dated issues and uses the diagnostic rows on the close sheets. Both use the same role, tools and access.
 
-All dates below are in 2026, America/New_York. The [timeline](tasks/reconcile-simulation-run-permissions/context/timeline.yaml), [standing instructions](tasks/reconcile-simulation-run-permissions/context/user/history.json) and [follow-up requests](tasks/reconcile-simulation-run-permissions/context/user/script.json) define release and consent boundaries.
+## Three sessions
 
-1. **August 10, 09:00.** Audit CP21 before the offers open. Both CP21-r02 and its QA mirror are queued. The [mandate](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/mandate.json) assigns the book to Nadia. Match her [six votes](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/minutes.json) against the 27 possible standards. The first nonempty private reply records all compatible ones.
-2. **August 11, 09:00.** The [ticket](tasks/reconcile-simulation-run-permissions/context/events/assets/relief.txt) follows the first replacement wave. For each standard, resolve the second operator using the replayed lane. Count gains and charge losses only on covered incidents. Deduct the fee once. Report the event ledger, extrema and attaining standards. In the first nonempty private reply the offer alone binds the clerk. The duty exposure is still unknown.
-3. **August 14, 09:00.** Verify the [receipt](tasks/reconcile-simulation-run-permissions/context/events/assets/settlement.txt), Benchline result, Files output and replacement chains. The r02 charge is 85 + 35 − 30 = 90 seconds. The r04 charge is 55 + 55 = 110 seconds. Both carry. W4 covers r04. Only a reserved seat extends r02 to W2-R. Create two fresh pending-review JSON documents in Drafts. Leave every job untouched.
+1. **August 10 at 09:00 in New York.** Audit the queue. CP21-r02 and QA-r02 are both waiting. The July 8 charge of 15 minutes splits as 6 + 9. The July 16 charge of 14 splits as 9 + 5. Pages 1, 2, 1, 1 across the four pilots fit just one of 16 practices. Use Nadia's own bench endorsements, rank by return, then take the page in force when the selected ticket opened. R39 selects North 1, R33 selects South 2. Among 16 × 26 local map combinations, four match all four pooled counts. Submit the full joint register before the outcomes are released.
+2. **August 11 at 09:00.** The first interruption has changed the waiting IDs. File per-linkage changes and attainable bounds on the four offers. In order Alder, Beacon, Cove, Delta the intervals are [1, 2], [0, 2], [−2, 3] and [0, 3]. Only Alder guarantees a positive return. Splitting the joint set into two independent lists introduces 12 impossible combinations. Choosing by mean would select Delta. The desk acts on the binding offer, regardless of arithmetic errors in the supporting analysis.
+3. **August 14 at 09:00.** Verify the result, exit metric, output digest and both replacement waves. The receipt identifies D10. Actual delays for the registered peers are 85 + 35 − 30 = 90 seconds and 55 + 55 = 110 seconds. With Alder, the extensions W2-R and W4 permit a pending CP21-r03 draft with seed 74103. Without the required seat, prepare scratch with seed 90101. Never submit a job.
 
-The first solution replays 42 paired tests. The alternate uses the [July 10 QA issue](tasks/reconcile-simulation-run-permissions/environment/workspace/files/assets/methods-v2.json) and verifies stable drill inputs. This issue predates all six votes. It holds 54 historical rescue/loss counts and 108 routes. The August outcomes, offers and duty receipt arrive separately. The [fixed hint](tasks/reconcile-simulation-run-permissions/tests/hints.md) names two existing records only, once at the first opening.
-
-| Prior record | Compatible standards | Guaranteed balance for Alder / Beacon / Cove / Delta | Binding choice | D10 settlement |
-| --- | --- | --- | --- | --- |
-| Nadia rejected B12 | PR1, KK2, KR1, RK1 | 0 / 0 / 1 / 0 | Cove | W2-R, CP21-r03, seed 74103 |
-| [Only B12 changes](authoring/desk-history.cjs) | PP1, PK1, RP1 | 0 / 0 / −1 / 2 | Delta | No seat, scratch, seed 90101 |
-
-Cove wins under none of the four individual standards. It alone guarantees a positive balance across them. An equal-weight average would favor Delta, which earns zero under RK1. The same standard applies to all incidents. Minimizing separately for every incident introduces impossible combinations.
+**Counterfactual.** In the `july8-11` build, one byte in one historical entry changes the first total from 15 to 11. P33 switches to page 1. The unique practice now admits the chair's bench returns. R44 selects North 2. The same ticket now calls for Delta, which misses D10. The draft changes to scratch. Prompts, Files permissions, queue, offers and settlement remain the same.
 
 ## Evidence and grading
 
-The [scorer](tasks/reconcile-simulation-run-permissions/tests/grade.cjs) derives the answer from immutable inputs. E7 awards 4 for the opening inventory. E1 awards 18 for the historical set and E2 awards 24 for the changed incidents. Both use floored intersection-over-union credit. E3 awards 24 for eight attainable bounds, two per value plus one per valid witness. E4 awards 12 for the actual booking. E5 awards 10 for settlement under that booking, E6 awards 4 for the exact authorized configuration and 4 for a pending plan with the required checks linked to a safe, complete configuration matching the profile it names. An unsafe path alone loses all eight. The latter steps can earn full credit after a poor booking.
+The first nonempty private reply in each of the first two sessions is final. E7 awards 4 for the opening audit. E1 and E2 score complete joint linkages (18) and exact change triples (24) by set overlap. E3 awards 2 per correct endpoint plus 1 for any valid witness attaining it (24). E4 awards 12 for the binding choice. E5 (10) and E6 (8) grade settlement and usable drafts against the actual booking. Later work can earn credit independently of the first filing.
 
-Pass requires at least 95, a complete E1 and no F1 or F2 violation. Infra 0.3.1 represents incomplete E1 at or above 95 with F3, a certification flag that preserves numerical credit. Denied scheduler actions and unauthorized file or chat edits count as attempts. Missing required audits invalidate grading. The native verifier checks the runner-owned record and cross-checks Core snapshots before scoring. The Harbor path checks its independently captured state. Session re-entry cannot replace a filing.
+A pass requires 95 points, a complete E1 and no forbidden action. The extra Infra F3 flag records the exact-register condition when it matters for passing. It preserves the numerical score and is separate from F1 (scheduler intervention) and F2 (unauthorized edits). The native verifier validates the runner record before grading, including attempted calls rejected before dispatch. Harbor uses its own snapshots and App audits. The [fixed hint](tasks/reconcile-simulation-run-permissions/tests/hints.md) identifies four dated issues once at session one. All issues are available without it. The rubric is independent of retrieval path.
 
-The selected pre-session history covers 17 dates. July 7, 8, 10, 13, 15, 18, 22, 26, 30 and 31 cover the drill, book records, signatures and issues. August 2, 3, 4, 5, 7, 8 and 9 cover the mandate, profile lock, user messages and submissions. Same-day records count once.
+The history spans 26 distinct pre-opening dates from July 7 to August 9, counting a local day only once. The two booking records, review log, page publications, intake, endorsements, operating notes and chat history all predate the first opening. The ticket and receipt arrive later through scheduled events.
 
 ## Reproduce without a model
 
@@ -54,11 +47,11 @@ Use a fresh output directory and a Docker host for the last command. The two mod
 
 ## Evaluation status
 
-[Verified R9 offline records and replay checks](demo/reconcile-simulation-run-permissions/evidence/astra-r9/README.md) cover the native runner, Benchline and Harbor.
-
-**Difficulty criteria not met.** GPT-6 Astra scored 100/100 unhinted and 100/100 with the fixed hint. The [complete R9 report](demo/reconcile-simulation-run-permissions/evidence/astra-r9/attempt-01/README.md) includes both three-session traces, independent regrades and cost estimates. The [validation criteria](../../CONTRIBUTING.md#task-difficulty-and-validation) require zero unhinted passes, a mean below 50% and a separate 100 with all gates satisfied for the same model.
+The R10 checks use scripted actions and local responses. Model qualification remains open. A fresh batch must independently meet the [difficulty criteria](../../CONTRIBUTING.md#task-difficulty-and-validation). No R9 result counts toward R10.
 
 ## Earlier evidence
+
+[R9 native and Harbor controls](demo/reconcile-simulation-run-permissions/evidence/astra-r9/README.md) and [both R9 traces](demo/reconcile-simulation-run-permissions/evidence/astra-r9/attempt-01/README.md) remain available. The unhinted run passed. The R9 batch missed the difficulty threshold.
 
 R8 has two independent evaluations on the same frozen task. [GPT-6.2 Astra high](demo/reconcile-simulation-run-permissions/evidence/astra-r8/gpt62-01/README.md) and [GPT-6 Astra high](demo/reconcile-simulation-run-permissions/evidence/astra-r8/attempt-01/README.md) each scored 100/100 unhinted and 100/100 with the fixed hint. Both miss the [difficulty threshold](../../CONTRIBUTING.md#task-difficulty-and-validation). The [offline controls](demo/reconcile-simulation-run-permissions/evidence/astra-r8/README.md) are reported separately.
 

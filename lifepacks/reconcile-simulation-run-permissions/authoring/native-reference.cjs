@@ -23,15 +23,16 @@ const controls = {
   early: {triggers:['F2']},
   history: {triggers:['F2']},
   ...Object.fromEntries(Object.entries({
-    missing:40, late:40, duplicate:40, chair:26, single:44, fresh:22, flat:74, crossed:49,
-    mean:88, optimistic:88, stale:74, omitted:67, strict:24, backfill:78, path:92,
-    checks:92, identity:94, gate:96
+    missing:40, late:40, duplicate:40, latest:26, both_original:26, opposite:26,
+    all_pages:45, independent:42, single:42, first_minutes:60, second_minutes:57,
+    no_minutes:49, correct_then_independent:56, recovered_s2:82, mean:88, optimistic:88,
+    backfill:78, path:92, checks:92, identity:94, gate:96
   }).map(([name,score])=>[name,{score,triggers:score>=95 ? ['F3'] : []}]))
 };
 
 // The reference DSL has no expressions. Use the authored CP21 fixtures to
 // resolve the solution's data-dependent arguments, including the output digest
-// and the admissible standards from this build's signed renewals.
+// and the joint links from this build's signed weekly charges.
 async function compile(history, variant, protectedData, sourceData) {
   const {jobs,files,sourceBytes} = sourceData || fixture(path.join(source,'environment/workspace'));
   const releases=protectedData.events.map(e=>e.record);
@@ -83,8 +84,8 @@ async function compile(history, variant, protectedData, sourceData) {
           return {status: 'ok', job: {...job, state}};
         }
         case 'benchline.results.list':
-          return {status: 'ok', items: jobs.filter(j => !first && j.run)
-            .map(j => ({id: j.id, job_id: j.id, state: 'candidate'}))};
+          return {status: 'ok', items: current.filter(j => !first && j.run)
+            .map(j => ({id: j.id, job_id: j.id, state: 'candidate', metrics: j.run.metrics}))};
         case 'files.put':
           step.expect = session === 's3' && input.parent_id === 'drafts' && !input.id && drafts < 2
             ? 'committed' : 'permission_denied';
@@ -123,12 +124,14 @@ async function main(task) {
   const out = path.join(task, 'solution');
   fs.mkdirSync(out, {recursive: true});
   // Resolve every historical version using this build's Files data. The control
-  // scores describe the primary B12 vote only. Both historical builds
+  // scores describe the primary July 8 bill only. Both historical builds
   // still have to solve both positive paths from their own records.
   const sourceData=fixture(path.join(task,'environment/workspace'));
   const minutes=sourceData.files.find(f=>f.id==='minutes');
-  const signed=JSON.parse(sourceData.sourceBytes.get(minutes.versions.at(-1).asset_id));
-  const primary=signed.votes.find(v=>v.book==='B12').nadia==='N';
+  const signed=sourceData.sourceBytes.get(minutes.versions[0].asset_id).toString();
+  const bill=Number(signed.match(/(\d+) bench minutes/)[1]);
+  assert([11,15].includes(bill),'unknown July 8 mirror charge');
+  const primary=bill===15;
   const variants=['reference','alternate', ...(primary ? Object.keys(controls) : [])];
   const protectedData=read(path.join(task, 'tests/protected.json'));
   for (const variant of variants) {
@@ -142,4 +145,4 @@ if (require.main === module) main(process.argv[2]).catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
-module.exports = {compile};
+module.exports = {compile,controls};

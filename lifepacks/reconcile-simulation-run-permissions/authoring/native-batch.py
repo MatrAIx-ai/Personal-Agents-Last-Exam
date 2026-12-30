@@ -59,7 +59,8 @@ def fixture(task, hinted):
     # A replay emulates multi-call messages in the real harness. Keep
     # reads that depend on earlier evidence in separate messages. No live
     # request receives this script or any tool scheduling instruction.
-    groups = {"s1": (3,3,1,0), "s2": (3,3 if hinted else 1,0), "s3": (6,1,2,0)}
+    groups = {"s1": (3,3,3,4,0) if hinted else (3,3,3,4,5,1,0),
+              "s2": (3,1,0), "s3": (6,1,2,0)}
     pending = []
     for sid in SESSIONS:
         steps = actions[sid]
@@ -172,7 +173,7 @@ def run_one(out, task, agent, arm, key, limit):
               for entry in json.loads(line).get("text_writes", [])]
     if not key:
         actions = read(task / "solution" / ("alternate.yaml" if hinted else "reference.yaml"))["sessions"]
-        require(served["models"] == [FIXTURE] and api.count == 11
+        require(served["models"] == [FIXTURE] and api.count == (12 if hinted else 14)
                 and api.spent == 0, "fixture replay incomplete")
         expected = [dict(call_id=f"offline_s3_{i}", sha256=step["arguments"]["file"]["sha256"])
                     for i, step in enumerate(actions["s3"]) if step.get("call") == "files.put"]
