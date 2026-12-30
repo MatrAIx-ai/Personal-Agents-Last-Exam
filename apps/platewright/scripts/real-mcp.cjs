@@ -9,6 +9,7 @@
 //   node scripts/real-mcp.cjs [--runtime DIR] [--output FILE]
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const locate = require('./locate.cjs');
+const tools = require('../tools.json');
 
 async function run() {
   const runtime = locate.runtimeDir();
@@ -34,7 +35,7 @@ async function run() {
     // A task seed with its own clock, in the sandbox profile.
     let s = await snap();
     check('Sandbox profile selected by Infra reset', (await infra.call('env.reset', {expected_version: s.version, profile: 'sandbox'})).status === 'ready');
-    check('The sandbox profile lists all 22 tools', (await agent.request('tools/list')).result.tools.length === 22);
+    check(`The sandbox profile lists all ${tools.length} tools`, (await agent.request('tools/list')).result.tools.length === tools.length);
     s = await snap();
     const seed = JSON.parse(fs.readFileSync(path.join(locate.packageDir, 'fixtures/minimal.json'), 'utf8'));
     const T0 = '2026-11-08T07:30:00-05:00';

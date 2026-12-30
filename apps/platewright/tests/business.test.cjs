@@ -13,3 +13,8 @@ require('./fixtures.test.cjs');
 require('./inputs.test.cjs');
 require('./refusals.test.cjs');
 require('./roundtrip.test.cjs');
+// Extension groups (r3), one file each.
+require('./g1-recipes.test.cjs');
+require('./g2-organizers.test.cjs');
+require('./g3-planner.test.cjs');
+require('./g4-shopping.test.cjs');

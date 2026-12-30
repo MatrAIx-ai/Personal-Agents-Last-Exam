@@ -110,5 +110,5 @@ Recipes, steps, the ingredient table, substitution rules and the people are writ
 | `fixtures/policies.json` | 1,362 | `ec7e1bb7491d3ec2b6b7da132b7e0f7a2849214bf098aebd4ce6d6440420228d` |
 | `fixtures/reference.json` | 1,020,613 | `455fa4a3252a5af54bc7041a29bc4ac51e6b4a1655a6183d76ab49bf9d463cbc` |
 | `scripts/history.cjs` | 26,379 | `5cf2dfe4dfcdd9f90910da3e100703e6b7ddc04199b47330a01ceb12a66815f9` |
-| `scripts/build-fixtures.cjs` | 36,191 | `eb696c3a44777f26b875a624c5985140b876cdff5ec93a94ef3d676f47b4a202` |
+| `scripts/build-fixtures.cjs` | 36,646 | `ffb20df99d4e8509da1b9f6de8fd97964cbcbe16ef31a3b68bf7e5586a9728cf` |
 | `scripts/fixture-data.cjs` | 65,995 | `6abdca00677da1eaf0373d34aa31eb6e4bc0bb8dca377f8e602423e5c4fcbd5a` |

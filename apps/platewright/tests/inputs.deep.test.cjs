@@ -7,7 +7,7 @@ const tools = require('../tools.json');
 const {FULL, sweep, extremeChains, runChains} = require('./inputs-table.cjs');
 
 test('all 22 tools answer schema-valid input with a valid result or a documented refusal', () => {
-  assert.equal(tools.length, 22);
+  assert.equal(tools.length, require('./groups/index.cjs').TOOLS);
   const {sent, failures} = sweep(FULL);
   assert.ok(sent > 1000, `only ${sent} inputs were sent`);
   assert.deepEqual(failures, []);

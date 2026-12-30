@@ -5,6 +5,7 @@ const c = require('./common.cjs');
 const u = require('./units.cjs');
 const H = require('./household.cjs');
 const R = require('./recipes.cjs');
+const Ext = require('./ext/index.cjs');
 const {fail} = c;
 
 const bad = message => fail('invalid_seed', message);
@@ -149,17 +150,20 @@ function validateSeed(ctx, data) {
   unique(data.notifications.map(n => n.id), 'notification');
   for (const n of data.notifications) if (Date.parse(n.at) > Date.parse(ctx.virtual_now)) bad(`Notification ${n.id} is dated after the loaded time.`);
   data.activity.forEach((a, i) => { if (a.seq !== i + 1) bad('Activity rows must be numbered from 1 without gaps.'); });
+
+  // Records of the extension groups (src/ext/).
+  Ext.validateSeed(ctx, data);
 }
 
 // Business records (one row each) and their IDs, for Core's dataset counts and object references.
 function records(data) {
   return [...data.ingredients, ...data.substitution_rules, ...data.members, ...data.recipes, ...data.plan, ...data.pantry,
-    ...(data.shopping ? data.shopping.lines : []), ...data.notifications];
+    ...(data.shopping ? data.shopping.lines : []), ...data.notifications, ...Ext.records(data)];
 }
 function objects(data) {
   return [...data.ingredients.map(i => i.id), ...data.substitution_rules.map(r => r.id), ...data.members.map(m => m.person_id),
     ...data.recipes.map(r => r.id), ...data.plan.map(s => s.id), ...data.pantry.map(p => 'pantry:' + p.ingredient_id),
-    ...(data.shopping ? data.shopping.lines.map(l => l.id) : []), ...data.notifications.map(n => n.id)];
+    ...(data.shopping ? data.shopping.lines.map(l => l.id) : []), ...data.notifications.map(n => n.id), ...Ext.objects(data)];
 }
 
 module.exports = {validateSeed, records, objects, references: () => []};

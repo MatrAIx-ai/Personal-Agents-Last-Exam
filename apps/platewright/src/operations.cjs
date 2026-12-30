@@ -9,6 +9,7 @@ const Pantry = require('./pantry.cjs');
 const S = require('./shopping.cjs');
 const Rec = require('./records.cjs');
 const {log} = require('./diagnostics.cjs');
+const Ext = require('./ext/index.cjs');
 
 const READS = {
   'household.get': H.get,
@@ -21,7 +22,8 @@ const READS = {
   'plan.get': P.get,
   'pantry.list': Pantry.list,
   'shopping.get': S.view,
-  'notifications.list': Rec.list
+  'notifications.list': Rec.list,
+  ...Ext.READS
 };
 const WRITES = {
   'recipes.create': R.create,
@@ -34,7 +36,8 @@ const WRITES = {
   'pantry.set': Pantry.setTool,
   'shopping.generate': S.generate,
   'shopping.item.set': S.itemSet,
-  'shopping.item.remove': S.itemRemove
+  'shopping.item.remove': S.itemRemove,
+  ...Ext.WRITES
 };
 
 function handleTool(ctx, data, name, args) {

@@ -43,7 +43,7 @@ const FIRST = {
 // The App's error codes (README "Tools") and invalid_arguments, which the App also returns.
 const CODES = new Set(['not_found', 'unknown_ingredient', 'unknown_member', 'unknown_rule', 'invalid_quantity', 'invalid_servings',
   'invalid_constraint', 'invalid_window', 'invalid_state', 'no_conversion', 'not_in_recipe', 'rule_not_applicable', 'conflict',
-  'past_slot', 'not_yet', 'leftover_unavailable', 'derived_line', 'no_list', 'invalid_arguments']);
+  'past_slot', 'not_yet', 'leftover_unavailable', 'derived_line', 'no_list', 'invalid_arguments', ...require('../src/ext/index.cjs').codes]);
 const problem = e => (CODES.has(e.code) ? null : `${e.code || 'no code'}: ${e.message}`);
 
 const matches = (s, v) => {

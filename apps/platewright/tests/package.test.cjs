@@ -9,14 +9,15 @@ const {compile} = require('./schema-validator.cjs');
 const plugin = require('../plugin.cjs');
 const tools = require('../tools.json');
 const {fixture, ev} = require('./harness.cjs');
+const Groups = require('./groups/index.cjs');
 const P = 'platewright.';
 
 // The fixtures' own builder check replays 22 months of generated history through the hooks (about
 // 8 s), so it runs in the deep suite (tests/package.deep.test.cjs); here the committed coverage report
 // (tests/fixtures.test.cjs) holds the SHA-256 of every fixture file and of the generator scripts.
-test('generated tools and schemas match their builder; 22 operations, 11 reads and 11 writes', () => {
+test('generated tools and schemas match their builder; 22 base operations (11 reads, 11 writes) plus the tools of the groups', () => {
   assert.deepEqual(require('../scripts/build-contracts.cjs').build({check: true}), []);
-  assert.equal(tools.length, 22);
+  assert.equal(tools.length, Groups.TOOLS);
   assert.deepEqual(tools.filter(t => t.read_only).map(t => t.name.slice(P.length)).sort(), Object.keys(plugin.READS).sort());
   assert.deepEqual(tools.filter(t => !t.read_only).map(t => t.name.slice(P.length)).sort(), Object.keys(plugin.WRITES).sort());
   for (const t of tools.filter(x => !x.read_only)) {
@@ -34,7 +35,7 @@ test('every read leaves business data byte-identical', () => {
     'household.get': {}, 'ingredients.search': {query: 'lime'}, 'recipes.search': {}, 'recipes.get': {id: 'rec-green-curry', servings: 6, unit_system: 'us'},
     'recipes.check': {id: 'rec-green-curry'}, 'substitutions.list': {id: 'rec-green-curry'},
     'recipes.variant.preview': {id: 'rec-green-curry', swaps: [{ingredient_id: 'ing-fish-sauce', rule_id: 'rule-fish-sauce-tamari'}]},
-    'plan.get': {}, 'pantry.list': {include_out: true}, 'shopping.get': {}, 'notifications.list': {}
+    'plan.get': {}, 'pantry.list': {include_out: true}, 'shopping.get': {}, 'notifications.list': {}, ...Groups.READS
   };
   assert.deepEqual(Object.keys(reads).sort(), Object.keys(plugin.READS).sort());
   for (const [name, args] of Object.entries(reads)) assert.equal(f.call(P + name, args).status, 'ok', name);

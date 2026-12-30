@@ -5,6 +5,8 @@
 // fixtures; this script only keeps them reproducible. `--check` reports drift instead of writing.
 const fs = require('node:fs'), path = require('node:path');
 const D = require('./fixture-data.cjs');
+// Fixture fragments of the extension groups (scripts/fixture-ext/), in a fixed order.
+const EXT = ['g1-recipes', 'g2-organizers', 'g3-planner', 'g4-shopping'].map(g => require('./fixture-ext/' + g + '.cjs'));
 const root = path.resolve(__dirname, '..');
 
 const NUTRIENTS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'sodium_mg'];
@@ -58,6 +60,11 @@ function pantry(ingredient_id, quantity, unit, use_by, at, by) {
 
 const ALL = ['person-nora', 'person-evan', 'person-eli', 'person-ada'];
 function minimal() {
+  const data = minimalBase();
+  for (const g of EXT) g.minimal(data);
+  return data;
+}
+function minimalBase() {
   const by = 'person-nora';
   const ingredients = D.MINIMAL_INGREDIENTS.map(ingredient);
   const recipes = D.MINIMAL_RECIPES.map((r, i) => recipe(r, `2026-${String(1 + (i % 8)).padStart(2, '0')}-${10 + i}T23:00:00Z`, by));
@@ -291,6 +298,7 @@ const ACTIONS = [
 
 function reference() {
   let data = referenceBase(), seq = 0;
+  for (const g of EXT) g.referenceBase(data);
   const steps = [];
   for (const m of MENU) {
     const id = m.date + ':' + m.meal, dish = typeof m.dish === 'string' ? {recipe_id: m.dish, ...(m.servings ? {servings: m.servings} : {})} : m.dish;
@@ -312,6 +320,7 @@ function reference() {
   const history = History.generate(data, new Map(PANTRY.map(([id, , , , at]) => [id, at])));
   for (const step of history.steps) steps.push(step);
   for (const [event_id, at, op, payload] of EVENTS) steps.push({at, order: '', event: {event_id, at, operation: 'platewright.' + op, payload}});
+  for (const g of EXT) for (const step of g.steps()) steps.push({order: '', ...step});
   steps.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.order.localeCompare(b.order));
   const ctx = (now, role = 'agent') => ({app_id: 'platewright', run_id: 'build', role, binding: BINDING, virtual_now: now});
   const lineOf = ingredientId => { const l = data.shopping.lines.find(x => x.ingredient_id === ingredientId && x.kind === 'derived'); if (!l) throw Error('No derived line for ' + ingredientId + ': ' + data.shopping.lines.map(x => x.ingredient_id).join(' ')); return l.id; };
