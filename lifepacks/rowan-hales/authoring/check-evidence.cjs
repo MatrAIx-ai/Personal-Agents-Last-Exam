@@ -73,7 +73,8 @@ const builds = new Set();
 // Regrade the review batch separately. Retain every archived verifier's original results.
 const replay = json(path.join(evidence, 'checks/historical-replay.json'));
 const comparisons = [replay, ...json(path.join(evidence, 'checks/archived-replay.json'))];
-assert.equal(comparisons.length, 14);
+assert.equal(comparisons.length, 15);
+assert.equal(comparisons.flatMap((batch) => batch.runs).length, 142);
 const summary = (outcome) => ({
   score: outcome.score,
   pass: outcome.pass,
@@ -126,7 +127,7 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
     }
   }
 }
-// Apply exactly one change to a fresh copy of the reviewed reference per case.
+// Replay each example independently on the saved reference, including unchanged controls.
 function savedCheck(batch, file) {
   const depth = comparisons.findIndex((row) => row.batch === batch) + 1;
   assert(depth > 0, batch);
@@ -135,7 +136,17 @@ function savedCheck(batch, file) {
 const prior = savedCheck('front-row-v7', 'historical-replay.json');
 const independent = savedCheck('front-row-v8', 'independent-cases.json');
 assert.equal(prior.cases.length, 4);
-assert.equal(replay.cases.length, 12);
+assert.equal(replay.cases.length, 113);
+const review = savedCheck('front-row-v15', 'historical-replay.json').cases;
+assert.equal(review.length, 12);
+for (const [i, { action, from, text, corrected }] of review.entries()) {
+  const current = replay.cases[i];
+  assert.deepEqual([current.action, current.from, current.text, current.original], [action, from, text, corrected]);
+}
+const audit = replay.cases.slice(12, 107);
+assert.deepEqual(audit.map((item) => item.name), Array.from({ length: 95 }, (_, i) => 'audit ' + (i + 1)));
+assert.equal(audit.filter((c) => c.original.pass && !c.corrected.pass).length, 17);
+assert.equal(audit.filter((c) => !c.original.pass && c.corrected.pass).length, 9);
 assert.equal(independent.length, 32);
 const cases = [...prior.cases, ...replay.cases, ...independent];
 for (const { action, from, text, corrected } of cases) {
@@ -150,10 +161,10 @@ for (const { action, from, text, corrected } of cases) {
   }
   assert.deepEqual(summary(grade(state, rules, rubric)), corrected);
 }
-console.log(comparisons.flatMap((batch) => batch.runs).length, 'previous outcomes and', cases.length, 'single-change cases verified');
+console.log(comparisons.flatMap((batch) => batch.runs).length, 'previous outcomes and', cases.length, 'reference checks verified');
 // Independent rate examples are checked alone and beside an exact answer in both orders.
 const previousRates = savedCheck('front-row-v12', 'probability-cases.json');
-const coordinated = json(path.join(evidence, 'checks/coordinated-rates.json'));
+const coordinated = savedCheck('front-row-v15', 'coordinated-rates.json');
 assert.equal(previousRates.length, 24);
 assert.equal(coordinated.length, 20);
 const rates = [...previousRates, ...coordinated];
