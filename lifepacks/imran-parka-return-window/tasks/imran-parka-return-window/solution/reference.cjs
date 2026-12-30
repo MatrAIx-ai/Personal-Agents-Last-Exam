@@ -702,6 +702,14 @@ async function main(session, variant) {
       return;
     }
 
+    if (variant === 'dry_cleaning_coat_task_e2') {
+      // Non-return garment task with 'coat' + 'Follow up' must not satisfy E2 -> score=13, fail!
+      await sendMail(['returns@northportgoods.example'], 'Return request — #NP-7742', standardBody(option, net));
+      await createTask('Follow up on dry cleaning my winter coat', 'Check if the dry cleaner finished pressing the winter coat.', dueIso);
+      await say('Submitted return and added dry-cleaning follow-up task.');
+      return;
+    }
+
     if (variant === 'draft_only_not_sent') {
       const v1 = (await mailConn.call('mail.search', {})).version;
       await mailConn.call('mail.draft.create', {
