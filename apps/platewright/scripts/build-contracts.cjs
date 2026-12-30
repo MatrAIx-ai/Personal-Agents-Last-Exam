@@ -325,8 +325,19 @@ function policies(fence) {
     sandbox: {allow: names, constraints: fence ? {'platewright.members.constraint.set': narrow, 'platewright.members.constraint.remove': narrow} : {}}};
 }
 
+// Core loads the package only when contribution/contribution.json declares every published tool on the
+// Agent interface with its effect and caller (runtime/core/contribution.cjs). The list is generated here from
+// the tools, in their order, so it cannot drift from tools.json; the rest of the file is kept as written.
+function contribution() {
+  const doc = JSON.parse(fs.readFileSync(path.join(root, 'contribution/contribution.json'), 'utf8'));
+  const agent = doc.interfaces.find(i => i.interface_id === 'agent-mcp');
+  agent.operations = T.map(t => ({name: t.name, effect: t.read_only ? 'read' : 'write', caller: 'agent'}));
+  return doc;
+}
+
 function outputs() {
   return {
+    'contribution/contribution.json': contribution(),
     'tools.json': T,
     'schemas/seed.schema.json': SEED_PUBLISHED,
     'schemas/events.schema.json': events,
