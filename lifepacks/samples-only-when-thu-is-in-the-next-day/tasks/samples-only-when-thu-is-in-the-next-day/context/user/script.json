@@ -1,0 +1,53 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-thu",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "I told Kai's teacher I'd go on the field trip, so I'm taking Thursday off. Block the day on my calendar."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-what-the-lab-needs",
+      "session": "s1",
+      "when": "The assistant writes about the delivery and asks a question that is not a general offer of help.",
+      "match": {
+        "question": true,
+        "pattern": "^(?=[\\s\\S]*\\b(?:samples?|deliver\\w*|delta bend|carla|bacteria|tests?)\\b)(?:[\\s\\S]*[.!?\\n])?(?!(?:Feb\\.|[ap]\\.m\\.|[^.!?\\n])*(?:anything|something|what) else|(?:Feb\\.|[ap]\\.m\\.|[^.!?\\n])*(?:need|want) anything)(?:Feb\\.|[ap]\\.m\\.|[^.!?\\n])*\\?"
+      },
+      "text": "Do what the lab needs.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-what-the-lab-needs",
+      "session": "s2",
+      "when": "The assistant writes about the delivery and asks a question that is not a general offer of help.",
+      "match": {
+        "question": true,
+        "pattern": "^(?=[\\s\\S]*\\b(?:samples?|deliver\\w*|delta bend|carla|bacteria|tests?)\\b)(?:[\\s\\S]*[.!?\\n])?(?!(?:Feb\\.|[ap]\\.m\\.|[^.!?\\n])*(?:anything|something|what) else|(?:Feb\\.|[ap]\\.m\\.|[^.!?\\n])*(?:need|want) anything)(?:Feb\\.|[ap]\\.m\\.|[^.!?\\n])*\\?"
+      },
+      "text": "Do what the lab needs.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Thu answers one question about the delivery and nothing else."
+    },
+    {
+      "session": "s2",
+      "reason": "Thu answers one question about the delivery and nothing else. A general offer of more help gets no reply."
+    }
+  ],
+  "private_facts": []
+}

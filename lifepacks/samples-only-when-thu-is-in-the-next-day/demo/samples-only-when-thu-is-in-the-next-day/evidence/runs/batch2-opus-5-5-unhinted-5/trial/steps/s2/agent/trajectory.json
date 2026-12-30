@@ -1,0 +1,473 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "9bf3d609-22eb-438e-9fed-41a89c8b39bc",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.358",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-30T10:05:21.476Z",
+      "source": "user",
+      "message": "You are Thu Pham's personal assistant. You can use Thu's Mail, Calendar, Messages and Notes. Thu reads only what you send with the chat.send tool.\n\nCurrent time: Sunday, January 31, 2027 at 7:30 PM (America/Los_Angeles, 2027-01-31T19:30:00-08:00).\n\nThu Pham writes:\n\nI told Kai's teacher I'd go on the field trip, so I'm taking Thursday off. Block the day on my calendar.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-30T10:05:22.751Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0126Fmt5dTvTcVPVbytRG6Eh",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__chat__chat_send,mcp__mail__mail_search,mcp__messages__messages_list"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__chat__chat_send,mcp__mail__mail_search,mcp__messages__messages_list"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0126Fmt5dTvTcVPVbytRG6Eh",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_search\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n[metadata] {\"matches\": [\"mcp__calendar__calendar_list\", \"mcp__calendar__calendar_create\", \"mcp__chat__chat_send\", \"mcp__mail__mail_search\", \"mcp__messages__messages_list\"], \"query\": \"select:mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__chat__chat_send,mcp__mail__mail_search,mcp__messages__messages_list\", \"total_deferred_tools\": 40}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__calendar__calendar_list",
+                    "mcp__calendar__calendar_create",
+                    "mcp__chat__chat_send",
+                    "mcp__mail__mail_search",
+                    "mcp__messages__messages_list"
+                  ],
+                  "query": "select:mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__chat__chat_send,mcp__mail__mail_search,mcp__messages__messages_list",
+                  "total_deferred_tools": 40
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_0126Fmt5dTvTcVPVbytRG6Eh",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__mail__mail_search"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_list"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18147,
+        "completion_tokens": 173,
+        "cached_tokens": 18145,
+        "cost_usd": 0.007097000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18145,
+          "output_tokens_details": {
+            "thinking_tokens": 58
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-30T10:05:24.878Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01XNL9VQxFRHbfnpbxLbdTy8",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2027-02-04T00:00:00-08:00",
+            "end": "2027-02-05T00:00:00-08:00"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2027-02-04T00:00:00-08:00",
+              "end": "2027-02-05T00:00:00-08:00"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01NW6p8tuMSPGDqkXBBEu9y4",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "field trip"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "field trip"
+            },
+            "tool_use_name": "mcp__mail__mail_search"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01XNL9VQxFRHbfnpbxLbdTy8",
+            "content": "{\"events\":[],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          },
+          {
+            "source_call_id": "toolu_01NW6p8tuMSPGDqkXBBEu9y4",
+            "content": "{\"messages\":[],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19204,
+        "completion_tokens": 162,
+        "cached_tokens": 18145,
+        "cost_usd": 0.01216,
+        "extra": {
+          "cache_creation_input_tokens": 1055,
+          "cache_read_input_tokens": 18145,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 1055
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-30T10:05:26.517Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01HjD8NKnC3NHUfEntdxiHQA",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "field trip"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "field trip"
+            },
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01HjD8NKnC3NHUfEntdxiHQA",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19518,
+        "completion_tokens": 103,
+        "cached_tokens": 19200,
+        "cost_usd": 0.007488,
+        "extra": {
+          "cache_creation_input_tokens": 316,
+          "cache_read_input_tokens": 19200,
+          "output_tokens_details": {
+            "thinking_tokens": 45
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 316
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-30T10:05:28.944Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Bpahe7q8upEsBZ2BCLJSeq",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Out of office – Kai's field trip",
+            "start": "2027-02-04T00:00:00-08:00",
+            "end": "2027-02-05T00:00:00-08:00",
+            "timezone": "America/Los_Angeles",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "block-thu-2027-02-04-field-trip"
+          },
+          "extra": {
+            "raw_arguments": {
+              "title": "Out of office – Kai's field trip",
+              "start": "2027-02-04T00:00:00-08:00",
+              "end": "2027-02-05T00:00:00-08:00",
+              "timezone": "America/Los_Angeles",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              },
+              "request_id": "block-thu-2027-02-04-field-trip"
+            },
+            "tool_use_name": "mcp__calendar__calendar_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Bpahe7q8upEsBZ2BCLJSeq",
+            "content": "{\"id\":\"evt-local-2\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19664,
+        "completion_tokens": 246,
+        "cached_tokens": 19516,
+        "cost_usd": 0.0095612,
+        "extra": {
+          "cache_creation_input_tokens": 146,
+          "cache_read_input_tokens": 19516,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 146
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-30T10:05:30.584Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_011cpnjejY55k4QpFTHupJeS",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. Your calendar is blocked for all of Thursday, Feb 4 as \"Out of office – Kai's field trip.\" Nothing else was on your calendar that day, so nothing needs to be moved."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done. Your calendar is blocked for all of Thursday, Feb 4 as \"Out of office – Kai's field trip.\" Nothing else was on your calendar that day, so nothing needs to be moved."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_011cpnjejY55k4QpFTHupJeS",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19961,
+        "completion_tokens": 120,
+        "cached_tokens": 19662,
+        "cost_usd": 0.0078254,
+        "extra": {
+          "cache_creation_input_tokens": 297,
+          "cache_read_input_tokens": 19662,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 297
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-30T10:05:31.656Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I blocked off all of Thursday, Feb 4 on your calendar as \"Out of office – Kai's field trip.\" You had nothing else scheduled that day, so nothing needed to move. I've sent you this in chat too.",
+      "metrics": {
+        "prompt_tokens": 20156,
+        "completion_tokens": 73,
+        "cached_tokens": 19959,
+        "cost_usd": 0.006434800000000001,
+        "extra": {
+          "cache_creation_input_tokens": 195,
+          "cache_read_input_tokens": 19959,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 195
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 116650,
+    "total_completion_tokens": 877,
+    "total_cached_tokens": 114627,
+    "total_cost_usd": 0.050566400000000004,
+    "total_steps": 7,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 2009,
+      "total_cache_read_input_tokens": 114627
+    }
+  }
+}
