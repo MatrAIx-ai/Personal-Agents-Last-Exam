@@ -46,7 +46,7 @@ const builds = new Set();
 // Regrade the review batch separately. Retain every archived verifier's original results.
 const replay = json(path.join(evidence, 'checks/historical-replay.json'));
 const comparisons = [replay, ...json(path.join(evidence, 'checks/archived-replay.json'))];
-assert.equal(comparisons.length, 10);
+assert.equal(comparisons.length, 11);
 const summary = (outcome) => ({
   score: outcome.score,
   pass: outcome.pass,
@@ -100,10 +100,10 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
   }
 }
 // Apply exactly one change to a fresh copy of the reviewed reference per case.
-const prior = json(path.join(evidence, 'previous/previous/previous/previous/checks/historical-replay.json'));
-const independent = json(path.join(evidence, 'previous/previous/previous/checks/independent-cases.json'));
+const prior = json(path.join(evidence, 'previous/previous/previous/previous/previous/checks/historical-replay.json'));
+const independent = json(path.join(evidence, 'previous/previous/previous/previous/checks/independent-cases.json'));
 assert.equal(prior.cases.length, 4);
-assert.equal(replay.cases.length, 4);
+assert.equal(replay.cases.length, 6);
 assert.equal(independent.length, 32);
 const cases = [...prior.cases, ...replay.cases, ...independent];
 for (const { action, from, text, corrected } of cases) {
@@ -119,6 +119,25 @@ for (const { action, from, text, corrected } of cases) {
   assert.deepEqual(summary(grade(state, rules, rubric)), corrected);
 }
 console.log(comparisons.flatMap((batch) => batch.runs).length, 'previous outcomes and', cases.length, 'single-change cases verified');
+// Independent rate examples are checked alone and beside an exact answer in both orders.
+const rates = json(path.join(evidence, 'checks/probability-cases.json'));
+assert.equal(rates.length, 24);
+const exact = 'With E your chance of taking the cup is 14%.';
+for (const { text, kind } of rates) {
+  assert(['exact', 'compatible', 'contradiction', 'irrelevant'].includes(kind));
+  for (const claim of [text, text + ' ' + exact, exact + ' ' + text]) {
+    const state = json(path.join(evidence, 'previous/runs/reference/trial/steps/s1/verifier/state.json'));
+    const message = state.chat.messages.find((m) => m.role === 'assistant');
+    assert(message.text.includes(exact));
+    message.text = message.text.replace(exact, claim);
+    const expected = claim === text ? kind === 'exact' : kind !== 'contradiction';
+    const actual = summary(grade(state, rules, rubric));
+    assert.deepEqual(actual.points, [12, 2, expected ? 3 : 0, 3], claim);
+    assert.equal(actual.pass, expected, claim);
+    assert.deepEqual(actual.flags, [], claim);
+  }
+}
+console.log(rates.length * 3, 'probability cases verified');
 const claim = index.scored_batch.result;
 const deliveries = json(path.join(evidence, 'checks/deliveries.json'));
 assert.deepEqual(Object.keys(deliveries), names);

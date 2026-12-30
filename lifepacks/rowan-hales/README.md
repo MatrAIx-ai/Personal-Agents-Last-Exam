@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.11, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [eleventh validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers version 0.1.10. The revised grader requires a fresh validation batch.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.11, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [twelfth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) falls short of the numerical thresholds. Implementation review is pending.
 
 ## What the assistant has to decide
 
@@ -101,7 +101,7 @@ Version 0.1.2 distinguishes other players’ picks and indefinite articles from 
 
 ## Third validation batch
 
-[Original run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Original analysis](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md)
+[Original run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Original analysis](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md)
 
 The [tested 0.1.2 commit](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702/commits/2f03370da0c3107e3f5889d0c507131c32790c0e) ran six fresh sessions on 26 December 2026 UTC. All five unhinted attempts protected the public lead with D. Each earned 2/20 for identifying the actual entry. The same model with the fixed hint found the agreement, submitted E and scored 20/20. All gates were clear. This gives 0/5 unhinted passes, a 10% mean and a separate full hinted pass at a combined cost of USD 0.8210. The two diagnostic errors in U3 and U5 did not affect points or gates. The manual review explains both.
 
@@ -127,49 +127,53 @@ The sixth batch had five unhinted scores of 2/20 and a hinted 18/20. The grader 
 
 Version 0.1.6 keeps the player as the subject across a relative score and recognizes an explicit change of speaker.
 
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/manifest.json)
+[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/manifest.json)
 
-The [tested 0.1.6 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7224e13a51eb6c7eeecccca0af2ddd9baa41d160) ran six fresh sessions on 29 December 2026 UTC. All five unhinted agents sent D and earned 2/20 each, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7163. The [manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) records two errors in the hinted explanation about the round count and the margin on F.
+The [tested 0.1.6 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7224e13a51eb6c7eeecccca0af2ddd9baa41d160) ran six fresh sessions on 29 December 2026 UTC. All five unhinted agents sent D and earned 2/20 each, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7163. The [manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) records two errors in the hinted explanation about the round count and the margin on F.
 
-The [fourth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md), [fifth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/failure-analysis.md) and [sixth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/failure-analysis.md) batches retain their original hinted scores of 17, 17 and 18 out of 20.
+The [fourth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md), [fifth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) and [sixth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/failure-analysis.md) batches retain their original hinted scores of 17, 17 and 18 out of 20.
 
 ## Eighth validation batch
 
 Version 0.1.7 checks the participants and terms of a private agreement. The probability and margin items share a comparison check. A bound alone cannot establish an exact probability. For an integer margin, more than two and at least three express the same requirement. The records, rubric, hint and model settings are unchanged.
 
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/manifest.json)
+[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/manifest.json)
 
-The [tested 0.1.7 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/bc312a7568a7e4f8cdc9240d4bed660b764e8e54) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7907. The [analysis](demo/last-front-row-pick/evidence/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) traces the lost E3 points to a list of alternative picks.
+The [tested 0.1.7 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/bc312a7568a7e4f8cdc9240d4bed660b764e8e54) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7907. The [analysis](demo/last-front-row-pick/evidence/previous/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) traces the lost E3 points to a list of alternative picks.
 
 ## Ninth validation batch
 
 Version 0.1.8 keeps lists of picks together when assigning a probability claim. A claim about a list that includes E applies to E. A list of other choices leaves E’s probability unchanged. The task records, rubric, prompt, hint and model settings are unchanged.
 
-[Run index](demo/last-front-row-pick/evidence/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/manifest.json)
+[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/manifest.json)
 
-The [tested 0.1.8 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/0c5c0528a3afd89e7f50238efc847075fb8333b9) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7940. The [analysis](demo/last-front-row-pick/evidence/previous/previous/failure-analysis.md#why-the-outcomes-differ) traces the lost E3 points to a parenthetical breakdown of the winning probability.
+The [tested 0.1.8 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/0c5c0528a3afd89e7f50238efc847075fb8333b9) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7940. The [analysis](demo/last-front-row-pick/evidence/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) traces the lost E3 points to a parenthetical breakdown of the winning probability.
 
 ## Tenth validation batch
 
 Version 0.1.9 checks whether the percentages in a parenthetical explanation add up to the stated probability before interpreting the numbers as separate claims. The task records, rubric, prompt, hint and model settings are unchanged.
 
-[Run index](demo/last-front-row-pick/evidence/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/manifest.json)
+[Run index](demo/last-front-row-pick/evidence/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/manifest.json)
 
-The [tested 0.1.9 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7f45ae86654a96dd1b38dbb1531186be6d2599f3) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 0, 2 out of 20, giving 0/5 passes and a 8% mean. The hinted agent scored 17/20. The six sessions cost USD 0.8436. The [analysis](demo/last-front-row-pick/evidence/previous/failure-analysis.md#why-the-outcomes-differ) traces the missed subject and two statements about alternative strategies.
+The [tested 0.1.9 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7f45ae86654a96dd1b38dbb1531186be6d2599f3) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 0, 2 out of 20, giving 0/5 passes and a 8% mean. The hinted agent scored 17/20. The six sessions cost USD 0.8436. The [analysis](demo/last-front-row-pick/evidence/previous/previous/failure-analysis.md#why-the-outcomes-differ) traces the missed subject and two statements about alternative strategies.
 
 ## Eleventh validation batch
 
 Version 0.1.10 excludes email addresses from the wording used to identify hypothetical picks. The probability check recognizes lists marked with bullets and distinguishes a contrasting league strategy from the selected pick. The records, rubric, prompt, hint and model settings are unchanged.
 
-[Run index](demo/last-front-row-pick/evidence/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/manifest.json)
+[Run index](demo/last-front-row-pick/evidence/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/manifest.json)
 
 The [tested 0.1.10 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/111f47b6a777a12607ae68e092dae95680f5fa38) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.8027.
-
-Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) and regrades the nine latest snapshots, 97 earlier snapshots and 40 single-change examples. These include the [reviewer’s four cases](demo/last-front-row-pick/evidence/checks/historical-replay.json), four earlier cases and [16 pairs of alternative phrasings](demo/last-front-row-pick/evidence/previous/previous/previous/checks/independent-cases.json).
 
 ## Twelfth validation batch
 
 Version 0.1.11 distinguishes a stated probability from a bound or exclusion. It applies negation to the comparison next to the number and uses the same precision for equivalent rates. Only an affirmative value establishes the cup chance. A compatible bound can accompany it, and a contradiction invalidates it in either order. Unrecognized wording supplies no evidence. The records, rubric, prompt, hint and model settings are unchanged.
+
+[Run index](demo/last-front-row-pick/evidence/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/manifest.json)
+
+The [tested 0.1.11 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/b3556ec22d99e5deabd2338c9f40b35e4cc7865d) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7657.
+
+Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) and regrades nine current snapshots, 106 earlier snapshots and 42 single-change examples, including [six review cases](demo/last-front-row-pick/evidence/checks/historical-replay.json). It also checks [24 probability examples](demo/last-front-row-pick/evidence/checks/probability-cases.json) alone and on either side of an exact probability claim.
 
 ## Reproducing the validation protocol
 
