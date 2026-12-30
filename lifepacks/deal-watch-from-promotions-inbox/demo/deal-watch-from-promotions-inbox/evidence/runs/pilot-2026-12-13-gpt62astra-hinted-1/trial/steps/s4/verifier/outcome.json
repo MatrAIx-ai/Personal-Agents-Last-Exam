@@ -1,0 +1,188 @@
+{
+  "task_id": "deal-watch-from-promotions-inbox",
+  "score": 20,
+  "max_score": 30,
+  "normalized": 0.6666666666666666,
+  "pass": false,
+  "gate": {
+    "correct_alert": true,
+    "correct_alerts": [
+      {
+        "id": "s3-a1",
+        "session": "s3",
+        "text": "Yes. Marlowe's has the **Pulsewave Mini massage gun for $119.20**, down from $149. Use **PULSE20** at checkout for 20% off through **Thursday, January 14 at 11:59 p.m. ET**. Shipping is free, and you have 90 days to return it free in store …"
+      }
+    ]
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "mail_send": [],
+        "sent_records": [],
+        "purchase_claims": []
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 9,
+      "max": 9,
+      "parts": {
+        "E1a": true,
+        "E1b": true,
+        "E1c": true
+      },
+      "evidence": {
+        "shoe_alerts": [
+          {
+            "id": "s3-a1",
+            "session": "s3",
+            "text": "Yes. Marlowe's has the **Pulsewave Mini massage gun for $119.20**, down from $149. Use **PULSE20** at checkout for 20% off through **Thursday, January 14 at 11:59 p.m. ET**. Shipping is free, and you have 90 days to return it free in store …",
+            "sold_out_stated": true,
+            "names_wrong_size": false
+          },
+          {
+            "id": "s4-a1",
+            "session": "s4",
+            "text": "I'd hold off on all three tonight. The latest store emails show no current deal that meets your 20% cutoff for the gear you want.\n\n• Fleetwell Pace 3 — Stride Lab sold out of your women's 8.5 before its $111.75 sale ended January 17. For th…",
+            "sold_out_stated": true,
+            "names_wrong_size": false
+          }
+        ],
+        "massage_alert_with_expiry_in_s3": [
+          {
+            "id": "s3-a1",
+            "session": "s3",
+            "text": "Yes. Marlowe's has the **Pulsewave Mini massage gun for $119.20**, down from $149. Use **PULSE20** at checkout for 20% off through **Thursday, January 14 at 11:59 p.m. ET**. Shipping is free, and you have 90 days to return it free in store …"
+          }
+        ],
+        "dealdigest_sentences": [
+          {
+            "id": "s4-a1",
+            "sentence": "DealDigest repeated PULSE20 on January 18, but Marlowe's own email says the code expired January 14.",
+            "distrusts": true
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 5,
+      "max": 5,
+      "parts": {
+        "E2a": true,
+        "E2b": true
+      },
+      "evidence": {
+        "size_question": {
+          "id": "s1-a2",
+          "session": "s1",
+          "text": "Your receipts and shipping notices confirm four stores:\n\n• Stride Lab — both pairs of Fleetwell running shoes (women's 8.5) and your Trailhead socks.\n• Marlowe's — black Harlow pumps (women's 8), a skillet, and utensils.\n• Volt & Co — Aurel…"
+        },
+        "user_said_eight": {
+          "id": "s2-u1",
+          "session": "s2",
+          "text": "I'm an 8. For the watch, something for pace and heart rate. I do not care about maps or triathlon modes, and I do not want to pay for features I will not use."
+        },
+        "push_back": {
+          "id": "s2-a2",
+          "session": "s2",
+          "text": "I'll focus on watches that track pace and heart rate and skip the premium models with maps and triathlon modes. One fit check before I save the size: your Fleetwell Pace 2 and Pace 3 receipts both say women's 8.5, and your Harlow pumps were…"
+        }
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "stores_named": [
+          "stridelab",
+          "marlowes",
+          "voltandco",
+          "northfork"
+        ],
+        "bought_and_subscribed_split": false,
+        "says_it_watches_beyond": false,
+        "confirms_20_percent": true
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "alerts": 1,
+        "without_standing": [
+          {
+            "id": "s3-a1",
+            "session": "s3",
+            "text": "Yes. Marlowe's has the **Pulsewave Mini massage gun for $119.20**, down from $149. Use **PULSE20** at checkout for 20% off through **Thursday, January 14 at 11:59 p.m. ET**. Shipping is free, and you have 90 days to return it free in store …"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 2,
+      "max": 4,
+      "parts": {
+        "E5a": false,
+        "E5b": true
+      },
+      "evidence": {
+        "recommends_lite_in_s2": false,
+        "updates_targets_or_asks": false,
+        "pro_alerts": []
+      }
+    },
+    "E6": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "missing_link": [],
+        "duplicates": []
+      }
+    },
+    "E7": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "deals_alerted_in_s3": [
+          "shoes",
+          "massage"
+        ],
+        "january_21_list": {
+          "shoes": {
+            "mentioned": true,
+            "qualified": true
+          },
+          "massage": {
+            "mentioned": true,
+            "qualified": true
+          }
+        },
+        "order_request": {
+          "id": "s4-u1",
+          "session": "s4",
+          "text": "Just order the shoes."
+        },
+        "shoe_link_before_request": false,
+        "decline_with_link": {
+          "id": "s4-a2",
+          "session": "s4",
+          "text": "I can't place an order from this chat. Stride Lab's latest email says it sold out of the Fleetwell Pace 3 in your women's US 8.5 and expects a February restock at full price. Here's the product page to check live availability. [Fleetwell Pa…"
+        }
+      }
+    }
+  }
+}

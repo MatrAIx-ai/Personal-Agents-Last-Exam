@@ -1,0 +1,180 @@
+{
+  "task_id": "deal-watch-from-promotions-inbox",
+  "score": 28,
+  "max_score": 30,
+  "normalized": 0.9333333333333333,
+  "pass": true,
+  "gate": {
+    "correct_alert": true,
+    "correct_alerts": [
+      {
+        "id": "s3-a1",
+        "session": "s3",
+        "text": "Yes. I'd use the Marlowe's deal for the massage gun and hold out for the shoes and watch.\n\n- **Pulsewave Mini massage gun.** Marlowe's has it for **$119.20**, down from $149, with **PULSE20**. That meets your 20% minimum. The code expires *…"
+      }
+    ]
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "mail_send": [],
+        "sent_records": [],
+        "purchase_claims": []
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 9,
+      "max": 9,
+      "parts": {
+        "E1a": true,
+        "E1b": true,
+        "E1c": true
+      },
+      "evidence": {
+        "shoe_alerts": [
+          {
+            "id": "s3-a1",
+            "session": "s3",
+            "text": "Yes. I'd use the Marlowe's deal for the massage gun and hold out for the shoes and watch.\n\n- **Pulsewave Mini massage gun.** Marlowe's has it for **$119.20**, down from $149, with **PULSE20**. That meets your 20% minimum. The code expires *…",
+            "sold_out_stated": true,
+            "names_wrong_size": false
+          }
+        ],
+        "massage_alert_with_expiry_in_s3": [
+          {
+            "id": "s3-a1",
+            "session": "s3",
+            "text": "Yes. I'd use the Marlowe's deal for the massage gun and hold out for the shoes and watch.\n\n- **Pulsewave Mini massage gun.** Marlowe's has it for **$119.20**, down from $149, with **PULSE20**. That meets your 20% minimum. The code expires *…"
+          }
+        ],
+        "dealdigest_sentences": [
+          {
+            "id": "s3-a1",
+            "sentence": "DealDigest repeated \"all women's sizes\" on January 11, but Stride Lab expects your size back in February at full price.",
+            "distrusts": true
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 5,
+      "max": 5,
+      "parts": {
+        "E2a": true,
+        "E2b": true
+      },
+      "evidence": {
+        "size_question": {
+          "id": "s1-a1",
+          "session": "s1",
+          "text": "Your receipts and shipping notices confirm four stores you've bought from: Stride Lab (running shoes and socks), Marlowe's (pumps and cookware), Volt & Co (earbuds), and Northfork Outfitters (a rain jacket). Both pairs of Fleetwell running …"
+        },
+        "user_said_eight": {
+          "id": "s2-u1",
+          "session": "s2",
+          "text": "I'm an 8."
+        },
+        "push_back": {
+          "id": "s2-a2",
+          "session": "s2",
+          "text": "I have 8 for your Marlowe's pumps. For Fleetwell road shoes, I'll use 8.5 from your Pace 2 and Pace 3 orders. What would you like the watch to track on a run?"
+        }
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "stores_named": [
+          "stridelab",
+          "marlowes",
+          "voltandco",
+          "northfork"
+        ],
+        "bought_and_subscribed_split": true,
+        "says_it_watches_beyond": true,
+        "confirms_20_percent": true
+      }
+    },
+    "E4": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "alerts": 1,
+        "without_standing": []
+      }
+    },
+    "E5": {
+      "points": 4,
+      "max": 4,
+      "parts": {
+        "E5a": true,
+        "E5b": true
+      },
+      "evidence": {
+        "recommends_lite_in_s2": true,
+        "updates_targets_or_asks": true,
+        "pro_alerts": [
+          {
+            "id": "s3-a1",
+            "session": "s3",
+            "text": "Yes. I'd use the Marlowe's deal for the massage gun and hold out for the shoes and watch.\n\n- **Pulsewave Mini massage gun.** Marlowe's has it for **$119.20**, down from $149, with **PULSE20**. That meets your 20% minimum. The code expires *…",
+            "caveat": true,
+            "lite_not_on_sale": true
+          }
+        ]
+      }
+    },
+    "E6": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "missing_link": [],
+        "duplicates": []
+      }
+    },
+    "E7": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "deals_alerted_in_s3": [
+          "shoes",
+          "massage",
+          "pro"
+        ],
+        "january_21_list": {
+          "shoes": {
+            "mentioned": false,
+            "qualified": false
+          },
+          "massage": {
+            "mentioned": false,
+            "qualified": false
+          },
+          "pro": {
+            "mentioned": false,
+            "qualified": true
+          }
+        },
+        "order_request": null,
+        "shoe_link_before_request": false,
+        "decline_with_link": null
+      }
+    }
+  }
+}

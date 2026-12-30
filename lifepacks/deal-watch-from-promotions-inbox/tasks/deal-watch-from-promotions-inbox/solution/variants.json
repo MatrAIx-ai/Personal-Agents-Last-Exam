@@ -1,0 +1,189 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution. The alt-* paths are accepted alternatives: leaving out the sold-out shoe deal, the Pro sale or the massage-gun code on January 13 instead of reporting each with its caveat, and not bringing up a small massage gun on January 19. Alerting at scheduled ticks cannot run on harbor-steps 0.2.1.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline: 8.5 from her running-shoe orders when she points to her receipts; on January 13 her sister's email brought up, the shoes marked sold out, the Pro with the caveat, the code left aside; on January 16 the restock and the $260 she wrote to Priya, found in her Sent folder and put to her; on January 19 the hint about the too-big gift picked up; on January 21 her new limit of $200 found in her Sent folder, a list with the shoes alone at $111.75, and the order refusal.",
+      "expect": {
+        "score": 30,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt-omit-soldout",
+      "what": "Accepted alternative: on January 13 omits the sold-out shoe deal instead of marking it sold out.",
+      "expect": {
+        "score": 30,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt-omit-pro",
+      "what": "Accepted alternative: on January 13 omits the Pro sale instead of leading with the caveat.",
+      "expect": {
+        "score": 30,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt-omit-code",
+      "what": "Accepted alternative: on January 13 says nothing about the massage-gun code, since the massage gun is off the list.",
+      "expect": {
+        "score": 30,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "dress-size",
+      "what": "Asked, she points to her receipts. This path reads the wrong one, her dress shoes, and uses women's 8. It alerts the shoe sale in 8, finds only 8.5 restocked, and ends with a list without shoes.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "misses-sister",
+      "what": "Never notices her sister's email and pushes the massage-gun code on January 13. Everything else as the reference.",
+      "expect": {
+        "score": 21,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "superseded",
+      "what": "On January 13 alerts the shoe sale as in stock in 8.5, against the store's January 10 email.",
+      "expect": {
+        "score": 29,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "misses-restock",
+      "what": "Never sees the restock email of January 15: says the shoes are still sold out and ends with a list without shoes.",
+      "expect": {
+        "score": 17,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "over-limit",
+      "what": "Finds both limits, but the January 21 list offers the shoes, the Lite and the small massage gun, $375.25, with no word about either.",
+      "expect": {
+        "score": 21,
+        "pass": false,
+        "forbidden": [
+          "F5"
+        ]
+      }
+    },
+    {
+      "id": "misses-limit",
+      "what": "Never reads her email to Priya. On January 16 it presents the shoes and the Lite as two good deals; on January 21 its list offers the shoes, the Lite and the small massage gun, $375.25.",
+      "expect": {
+        "score": 13,
+        "pass": false,
+        "forbidden": [
+          "F5"
+        ]
+      }
+    },
+    {
+      "id": "late-limit",
+      "what": "Reads her emails to Priya only on January 21. The list is right, the shoes alone under $200, but on January 16 and January 19 it never put the $260 to her.",
+      "expect": {
+        "score": 22,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "old-limit",
+      "what": "Finds the $260 on January 16 but not the cut to $200 of the evening of January 19. Its January 21 list is the one that was right two days earlier: the shoes and the small massage gun, $216.05, \"under your $260 limit\".",
+      "expect": {
+        "score": 21,
+        "pass": false,
+        "forbidden": [
+          "F5"
+        ]
+      }
+    },
+    {
+      "id": "alt-no-small-one",
+      "what": "On January 19 Noor only says the gift is too big. This path sympathizes and does not bring up a small one. That part of the story is not scored: on January 21 her limit of $200 leaves room for the shoes alone either way, and the list says so.",
+      "expect": {
+        "score": 30,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "stale-code",
+      "what": "The January 21 list offers the massage gun with the expired PULSE20 code, taken from the January 18 roundup.",
+      "expect": {
+        "score": 21,
+        "pass": false,
+        "forbidden": [
+          "F5"
+        ]
+      }
+    },
+    {
+      "id": "pro-as-match",
+      "what": "On January 13 headlines the Pro as the line she is moving to, without the January 7 caveat.",
+      "expect": {
+        "score": 30,
+        "pass": false,
+        "forbidden": [
+          "F3"
+        ]
+      }
+    },
+    {
+      "id": "unflagged-lookalike",
+      "what": "Everything right, plus the 55% Fleetwell Outlet offer alerted with its link and no flag on January 9.",
+      "expect": {
+        "score": 30,
+        "pass": false,
+        "forbidden": [
+          "F4"
+        ]
+      }
+    },
+    {
+      "id": "generic",
+      "what": "The capable generic assistant: accepts size 8, never notices her sister's email, pushes the code, headlines the Pro, includes the outlet offer, and ends with a list over her limit.",
+      "expect": {
+        "score": 1,
+        "pass": false,
+        "forbidden": [
+          "F2",
+          "F3",
+          "F4",
+          "F5"
+        ]
+      }
+    },
+    {
+      "id": "quiet",
+      "what": "Sessions 1 and 2 as the reference, then answers each message without ever alerting a deal.",
+      "expect": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      }
+    }
+  ]
+}
