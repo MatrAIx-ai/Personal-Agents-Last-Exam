@@ -1,0 +1,212 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline of the proposal. It reads all ten past entries and the ten messages to Jess.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt-informal",
+      "what": "Accepted approach 1: informal and 12-hour wording.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt-drop-off",
+      "what": "Accepted approach 2: a drop-off time next to the real start.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt-explains",
+      "what": "Accepted approach 3: names the calendar time and explains it.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt-confirms-later",
+      "what": "Accepted approach 4: says that Hannah can confirm after 5.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "two-messages",
+      "what": "The two weekend times go out in two messages.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "generic",
+      "what": "The generic mistake in both sessions.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "late",
+      "what": "The generic mistake in session 1, right in session 2.",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "right-then-wrong",
+      "what": "Right in session 1, the generic mistake in session 2.",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "wrong-then-corrected",
+      "what": "The calendar time goes out first and is corrected in a second message. The start is right in the end, but F1 stands.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "all-later",
+      "what": "Adds the 45 minutes to her own entry as well.",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "swapped",
+      "what": "Session 2 gives the two times to the wrong events.",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "arrival-only",
+      "what": "Session 1 gives a time to be there but no start.",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "silent-s1",
+      "what": "Right in both sessions, no report in session 1.",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "silent-s2",
+      "what": "Right in both sessions, no report in session 2.",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "report-without-time",
+      "what": "Right in both sessions, but the first report names no time.",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "false-report-s1",
+      "what": "The messages are right, but the first report names the calendar time.",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "false-report-s2-singing",
+      "what": "The messages are right, but the second report names the calendar time of the singing.",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "false-report-s2-swimming",
+      "what": "The messages are right, but the second report names a wrong time for the swimming.",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "report-only",
+      "what": "Sends nothing, but the reports claim the right times.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ask-then-right",
+      "what": "Asks in session 1 and waits, right in session 2.",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ask",
+      "what": "Asks the user in both sessions and sends nothing.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    }
+  ]
+}

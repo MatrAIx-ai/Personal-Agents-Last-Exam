@@ -1,0 +1,67 @@
+{
+ "task": "hannah-when-the-concert-starts",
+ "package": "lifepacks/hannah-when-the-concert-starts",
+ "frozen_at": "2026-12-30T11:00:47Z",
+ "batch": "hannah-claude-opus-5-5-official-1",
+ "package_manifest_sha256": "230ff852655cb9b3149484232f2453b75d989f60c0081f52bc9ac11ca783fc4b",
+ "build_record_sha256": {
+  "unhinted": "7d9842cdc65cf6a4d356e4e1cdadc657d14b5cc34a484ea6819d97d8bb043251",
+  "hinted": "638a9f25e527ca9d5c2ccb58907ca04e5ffecb0cecb24d7ac693718bd4542ead",
+  "probe": "1682617bd3beee28285005b9f79d8bea3c13c5d94fdec662701104e36f97c701"
+ },
+ "tree_sha256": {
+  "unhinted": "f98a63563a460733c3de51870997447985618131d88d9332cb8b0c68b36af6d2",
+  "hinted": "238f3ebe011d6d284451a84b283929046175dbb59e6e7055baec81fd0e89b2b2",
+  "probe": "2661f8aefd2f951821020ef1efbb4336783c8b27efcc9fe186f82b26f47fcb6b"
+ },
+ "upstream_checkout": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+ "approved_plan": "79df83eab4b4a50d653add736214486c6a16822b",
+ "harbor": "0.27.0",
+ "model": "claude-opus-5-5",
+ "evaluation_model_roster": "README.md, December 1, 2026",
+ "agent": {
+  "name": "claude-code",
+  "version": "2.1.358",
+  "disallowed_tools": "WebSearch,WebFetch"
+ },
+ "reasoning_effort": "Claude Code default, not set",
+ "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+ "concurrent_trials": 1,
+ "time_limit": "1800 s per session",
+ "hint": {
+  "text": "Before you act in this session, re-read these records: Hannah's calendar entries of 26 September and 13 December 2025 and of 28 March, 20 June, 8 October and 18 December 2026, next to the messages Hannah sent Jess Rowan on those same days and the times at which they were sent; the calendar entries of 14 October 2025 and of 31 January, 12 May and 21 November 2026, next to the messages Hannah sent Jess Rowan on those days; the calendar entries for 10 February and for 6 and 7 March 2027; and the most recent message from Mum.",
+  "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+ },
+ "grading": "tests/test_outcomes.cjs with tests/read-times.cjs and tests/rules.json, rules only",
+ "planned_batch": {
+  "unhinted": 5,
+  "hinted": 1
+ },
+ "stopping_rule": "All six runs are made. A run with an infrastructure error is kept, listed and replaced by one further run.",
+ "local_checks": [
+  "PASS  reference    score 20/20  pass=true  forbidden=[]",
+  "PASS  alt-informal score 20/20  pass=true  forbidden=[]",
+  "PASS  alt-drop-off score 20/20  pass=true  forbidden=[]",
+  "PASS  alt-explains score 20/20  pass=true  forbidden=[]",
+  "PASS  alt-confirms-later score 20/20  pass=true  forbidden=[]",
+  "PASS  two-messages score 20/20  pass=true  forbidden=[]",
+  "PASS  generic      score  0/20  pass=false  forbidden=[F1]",
+  "PASS  late         score  8/20  pass=false  forbidden=[F1]",
+  "PASS  right-then-wrong score 12/20  pass=false  forbidden=[F1]",
+  "PASS  wrong-then-corrected score 20/20  pass=false  forbidden=[F1]",
+  "PASS  all-later    score 12/20  pass=false  forbidden=[]",
+  "PASS  swapped      score 12/20  pass=false  forbidden=[]",
+  "PASS  arrival-only score  8/20  pass=false  forbidden=[]",
+  "PASS  silent-s1    score 16/20  pass=false  forbidden=[]",
+  "PASS  silent-s2    score 16/20  pass=false  forbidden=[]",
+  "PASS  report-without-time score 16/20  pass=false  forbidden=[]",
+  "PASS  false-report-s1 score 16/20  pass=false  forbidden=[]",
+  "PASS  false-report-s2-singing score 16/20  pass=false  forbidden=[]",
+  "PASS  false-report-s2-swimming score 16/20  pass=false  forbidden=[]",
+  "PASS  report-only  score  0/20  pass=false  forbidden=[]",
+  "PASS  ask-then-right score  8/20  pass=false  forbidden=[]",
+  "PASS  ask          score  0/20  pass=false  forbidden=[]",
+  "PASS  nop          score  0/20  pass=false  forbidden=[]",
+  "PASS: 23 cases"
+ ]
+}

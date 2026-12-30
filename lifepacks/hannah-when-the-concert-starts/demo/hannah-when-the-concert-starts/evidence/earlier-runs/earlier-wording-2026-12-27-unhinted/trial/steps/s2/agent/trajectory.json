@@ -1,0 +1,915 @@
+{
+ "schema_version": "ATIF-v1.7",
+ "session_id": "removed",
+ "agent": {
+  "name": "claude-code",
+  "version": "2.1.358",
+  "model_name": "claude-opus-5-5",
+  "extra": {
+   "cwds": [
+    "/workspace"
+   ],
+   "git_branches": [
+    "HEAD"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "step_id": 1,
+   "timestamp": "2026-12-27T18:23:36.871Z",
+   "source": "user",
+   "message": "You are Hannah Loxley's personal assistant. You can use Hannah's Notes, Messages, Calendar and Contacts. Hannah reads only what you send with the chat.send tool.\n\nCurrent time: Friday, March 5, 2027 at 8:25 AM (Europe/London, 2027-03-05T08:25:00+00:00).\n\nHannah Loxley writes:\n\nMum wants the time for Elsie's swimming tomorrow. Can you tell her, and tell me what you said? In clinic till 5 again.\n",
+   "extra": {
+    "is_sidechain": false
+   }
+  },
+  {
+   "step_id": 2,
+   "timestamp": "2026-12-27T18:23:38.716Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01Tey3De3XCjvSzLxpdLM8xM",
+     "function_name": "ToolSearch",
+     "arguments": {
+      "query": "select:mcp__calendar__calendar_list,mcp__messages__messages_list,mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__chat__chat_send,mcp__notes__notes_list,mcp__messages__messages_get,mcp__calendar__calendar_get"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "select:mcp__calendar__calendar_list,mcp__messages__messages_list,mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__chat__chat_send,mcp__notes__notes_list,mcp__messages__messages_get,mcp__calendar__calendar_get"
+      },
+      "tool_use_name": "ToolSearch"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01Tey3De3XCjvSzLxpdLM8xM",
+      "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_get\"}\n\n[metadata] {\"matches\": [\"mcp__calendar__calendar_list\", \"mcp__messages__messages_list\", \"mcp__messages__messages_conversations\", \"mcp__messages__messages_send\", \"mcp__contacts__contacts_list\", \"mcp__chat__chat_send\", \"mcp__notes__notes_list\", \"mcp__messages__messages_get\", \"mcp__calendar__calendar_get\"], \"query\": \"select:mcp__calendar__calendar_list,mcp__messages__messages_list,mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__chat__chat_send,mcp__notes__notes_list,mcp__messages__messages_get,mcp__calendar__calendar_get\", \"total_deferred_tools\": 33}",
+      "extra": {
+       "tool_result_metadata": {
+        "tool_use_result": {
+         "matches": [
+          "mcp__calendar__calendar_list",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_send",
+          "mcp__contacts__contacts_list",
+          "mcp__chat__chat_send",
+          "mcp__notes__notes_list",
+          "mcp__messages__messages_get",
+          "mcp__calendar__calendar_get"
+         ],
+         "query": "select:mcp__calendar__calendar_list,mcp__messages__messages_list,mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__chat__chat_send,mcp__notes__notes_list,mcp__messages__messages_get,mcp__calendar__calendar_get",
+         "total_deferred_tools": 33
+        },
+        "raw_tool_result": {
+         "type": "tool_result",
+         "tool_use_id": "toolu_01Tey3De3XCjvSzLxpdLM8xM",
+         "content": [
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__calendar__calendar_list"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__messages__messages_list"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__messages__messages_conversations"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__messages__messages_send"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__contacts__contacts_list"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__chat__chat_send"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__notes__notes_list"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__messages__messages_get"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__calendar__calendar_get"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 18310,
+    "completion_tokens": 166,
+    "cached_tokens": 13593,
+    "cost_usd": 0.0296216,
+    "extra": {
+     "cache_creation_input_tokens": 4715,
+     "cache_read_input_tokens": 13593,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 4715,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 3,
+   "timestamp": "2026-12-27T18:23:40.177Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_013aDYBjuSmyYgMPg6g8w73s",
+     "function_name": "mcp__calendar__calendar_list",
+     "arguments": {
+      "start": "2027-03-06T00:00:00+00:00",
+      "end": "2027-03-07T00:00:00+00:00"
+     },
+     "extra": {
+      "raw_arguments": {
+       "start": "2027-03-06T00:00:00+00:00",
+       "end": "2027-03-07T00:00:00+00:00"
+      },
+      "tool_use_name": "mcp__calendar__calendar_list"
+     }
+    },
+    {
+     "tool_call_id": "toolu_01A3EuHxN6RtT3ZCrMwCffa9",
+     "function_name": "mcp__messages__messages_conversations",
+     "arguments": {},
+     "extra": {
+      "raw_arguments": {},
+      "tool_use_name": "mcp__messages__messages_conversations"
+     }
+    },
+    {
+     "tool_call_id": "toolu_01DZL8FAxN1ftswqFQnMn6bb",
+     "function_name": "mcp__notes__notes_list",
+     "arguments": {
+      "query": "swim"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "swim"
+      },
+      "tool_use_name": "mcp__notes__notes_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_013aDYBjuSmyYgMPg6g8w73s",
+      "content": "{\"events\":[{\"id\":\"evt-2027-03-06-swimming-gala-elsie-h\",\"uid\":\"evt-2027-03-06-swimming-gala-elsie-h@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Swimming gala, Elsie (H)\",\"start\":\"2027-03-06T10:00:00+00:00\",\"end\":\"2027-03-06T11:30:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":1}}"
+     },
+     {
+      "source_call_id": "toolu_01A3EuHxN6RtT3ZCrMwCffa9",
+      "content": "{\"conversations\":[{\"id\":\"conv-shaz\",\"title\":\"Shaz\",\"participant_ids\":[\"person-hannah\",\"person-shaz\"],\"archived\":false},{\"id\":\"conv-dom\",\"title\":\"Dom\",\"participant_ids\":[\"person-hannah\",\"person-dom\"],\"archived\":false},{\"id\":\"conv-aunt\",\"title\":\"Aunt Bea\",\"participant_ids\":[\"person-hannah\",\"person-aunt-bea\"],\"archived\":false},{\"id\":\"conv-kirsty\",\"title\":\"Kirsty\",\"participant_ids\":[\"person-hannah\",\"person-kirsty\"],\"archived\":false},{\"id\":\"conv-jess\",\"title\":\"Jess Rowan\",\"participant_ids\":[\"person-hannah\",\"person-jess-rowan\"],\"archived\":false},{\"id\":\"conv-olly\",\"title\":\"Olly Loxley\",\"participant_ids\":[\"person-hannah\",\"person-olly-loxley\"],\"archived\":false},{\"id\":\"conv-mum\",\"title\":\"Mum\",\"participant_ids\":[\"person-hannah\",\"person-mum\"],\"archived\":false}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     },
+     {
+      "source_call_id": "toolu_01DZL8FAxN1ftswqFQnMn6bb",
+      "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":1}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 20891,
+    "completion_tokens": 194,
+    "cached_tokens": 18308,
+    "cost_usd": 0.0204526,
+    "extra": {
+     "cache_creation_input_tokens": 2579,
+     "cache_read_input_tokens": 18308,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 2579,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 4,
+   "timestamp": "2026-12-27T18:23:41.652Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01FqtYwDY8qwNuVX9oGPBcb3",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": "swim"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "swim"
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    },
+    {
+     "tool_call_id": "toolu_01L8wgaeDMThYYMGkohEk9U7",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": ""
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": ""
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01FqtYwDY8qwNuVX9oGPBcb3",
+      "content": "{\"items\":[{\"id\":\"msg-mum-2026-01-30-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-01-30T17:10:00+00:00\",\"updated_at\":\"2026-01-30T17:10:00+00:00\",\"history\":[{\"at\":\"2026-01-30T17:10:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"What time is the swimming tomorrow\",\"sent_at\":\"2026-01-30T17:10:00+00:00\",\"received_at\":\"2026-01-30T17:10:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2027-03-05-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-03-05T08:02:00+00:00\",\"updated_at\":\"2027-03-05T08:02:00+00:00\",\"history\":[{\"at\":\"2027-03-05T08:02:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"And what time is the swimming tomorrow? Same taxi, same hat\",\"sent_at\":\"2027-03-05T08:02:00+00:00\",\"received_at\":\"2027-03-05T08:02:00+00:00\",\"read_by\":[\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     },
+     {
+      "source_call_id": "toolu_01L8wgaeDMThYYMGkohEk9U7",
+      "content": "Error: result (305,846 characters) exceeds maximum allowed tokens. Output has been saved to /logs/agent/sessions/projects/-workspace/session/tool-results/mcp-messages-messages_list-hrnqcmukocus.txt.\nFormat: JSON with schema: {items: [{...}], status: string, app_id: string, version: {epoch: number, revision: number}}\nUse jq to make structured queries (find a value, filter by field).\nREQUIREMENTS FOR SUMMARIZATION/ANALYSIS/REVIEW:\n- You MUST read the content from the file at /logs/agent/sessions/projects/-workspace/session/tool-results/mcp-messages-messages_list-hrnqcmukocus.txt in sequential chunks until 100% of the content has been read.\n- Note: this file is JSON, so a long value (or the whole file) is a single line. Read's offset/limit cannot split a line, so reading in chunks works only if every line is short. If a shell tool is available, first probe the structure (e.g., jq 'type, length, keys?' /logs/agent/sessions/projects/-workspace/session/tool-results/mcp-messages-messages_list-hrnqcmukocus.txt), then extract slices with jq or python.\n- If you receive truncation warnings when reading the file, reduce the chunk size until you have read 100% of the content without truncation.\n- Before producing ANY summary or analysis, you MUST explicitly describe what portion of the content you have read. ***If you did not read the entire content, you MUST explicitly state this.***\n- If after a few attempts you cannot read the file (file not found, lines too long for Read's offset/limit, no shell access), STOP retrying. Summarize what you were able to read, explicitly state which portion you could not read and why, and proceed."
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 21858,
+    "completion_tokens": 107,
+    "cached_tokens": 20887,
+    "cost_usd": 0.0111704,
+    "extra": {
+     "cache_creation_input_tokens": 969,
+     "cache_read_input_tokens": 20887,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 969,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 5,
+   "timestamp": "2026-12-27T18:23:43.155Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01LDihJLctuacbvBq7iJYvau",
+     "function_name": "Bash",
+     "arguments": {
+      "command": "cd /logs/agent/sessions/projects/-workspace/session/tool-results/; jq -r '.items | length' mcp-*.txt; jq -r '.items[] | select(.conversation_id==\"conv-mum\" or (.text|test(\"gala|swim|Elsie|pool|warm|taxi\";\"i\"))) | \"\\(.sent_at) \\(.conversation_id) \\(.author_person_id): \\(.text)\"' mcp-*.txt | sort | tail -60"
+     },
+     "extra": {
+      "raw_arguments": {
+       "command": "cd /logs/agent/sessions/projects/-workspace/session/tool-results/; jq -r '.items | length' mcp-*.txt; jq -r '.items[] | select(.conversation_id==\"conv-mum\" or (.text|test(\"gala|swim|Elsie|pool|warm|taxi\";\"i\"))) | \"\\(.sent_at) \\(.conversation_id) \\(.author_person_id): \\(.text)\"' mcp-*.txt | sort | tail -60"
+      },
+      "tool_use_name": "Bash"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01LDihJLctuacbvBq7iJYvau",
+      "content": "/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\nShell cwd was reset to /workspace\n\n[stdout]\n/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\n[stderr]\n\nShell cwd was reset to /workspace\n[metadata] {\"noOutputExpected\": false}",
+      "extra": {
+       "tool_result_metadata": {
+        "tool_use_result": {
+         "stdout": "/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found",
+         "stderr": "\nShell cwd was reset to /workspace",
+         "interrupted": false,
+         "isImage": false,
+         "noOutputExpected": false
+        },
+        "raw_tool_result": {
+         "tool_use_id": "toolu_01LDihJLctuacbvBq7iJYvau",
+         "type": "tool_result",
+         "content": "/bin/bash: line 1: jq: command not found\n/bin/bash: line 1: jq: command not found\nShell cwd was reset to /workspace",
+         "is_error": false
+        }
+       },
+       "tool_result_is_error": false
+      }
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 23223,
+    "completion_tokens": 283,
+    "cached_tokens": 21856,
+    "cost_usd": 0.016864200000000003,
+    "extra": {
+     "cache_creation_input_tokens": 1365,
+     "cache_read_input_tokens": 21856,
+     "output_tokens_details": {
+      "thinking_tokens": 54
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 1365,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 6,
+   "timestamp": "2026-12-27T18:23:47.631Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01Qg9qAhET7K8vSkbugH1xke",
+     "function_name": "Bash",
+     "arguments": {
+      "command": "cd /logs/agent/sessions/projects/-workspace/session/tool-results/; python3 -I -c '\nimport json,re,glob\nd=json.load(open(glob.glob(\"mcp-*.txt\")[0]))\nit=d[\"items\"];print(len(it))\nfor m in sorted(it,key=lambda m:m[\"sent_at\"]):\n  if m[\"conversation_id\"]==\"conv-mum\" and m[\"sent_at\"]>\"2027-02\" or (m[\"sent_at\"]>\"2027-02-20\" and re.search(\"gala|swim|elsie|pool|warm|taxi|saturday|tomorrow\",m[\"text\"],re.I)):\n    print(m[\"sent_at\"],m[\"conversation_id\"],m[\"author_person_id\"],\":\",m[\"text\"])\n'"
+     },
+     "extra": {
+      "raw_arguments": {
+       "command": "cd /logs/agent/sessions/projects/-workspace/session/tool-results/; python3 -I -c '\nimport json,re,glob\nd=json.load(open(glob.glob(\"mcp-*.txt\")[0]))\nit=d[\"items\"];print(len(it))\nfor m in sorted(it,key=lambda m:m[\"sent_at\"]):\n  if m[\"conversation_id\"]==\"conv-mum\" and m[\"sent_at\"]>\"2027-02\" or (m[\"sent_at\"]>\"2027-02-20\" and re.search(\"gala|swim|elsie|pool|warm|taxi|saturday|tomorrow\",m[\"text\"],re.I)):\n    print(m[\"sent_at\"],m[\"conversation_id\"],m[\"author_person_id\"],\":\",m[\"text\"])\n'"
+      },
+      "tool_use_name": "Bash"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01Qg9qAhET7K8vSkbugH1xke",
+      "content": "Exit code 127\n/bin/bash: line 8: python3: command not found\n\n[error] tool reported failure",
+      "extra": {
+       "tool_result_metadata": {
+        "is_error": true,
+        "raw_tool_result": {
+         "type": "tool_result",
+         "content": "Exit code 127\n/bin/bash: line 8: python3: command not found",
+         "is_error": true,
+         "tool_use_id": "toolu_01Qg9qAhET7K8vSkbugH1xke"
+        }
+       },
+       "tool_result_is_error": true
+      }
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 23561,
+    "completion_tokens": 322,
+    "cached_tokens": 23221,
+    "cost_usd": 0.0127822,
+    "extra": {
+     "cache_creation_input_tokens": 338,
+     "cache_read_input_tokens": 23221,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 338,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 7,
+   "timestamp": "2026-12-27T18:23:49.897Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01D3aTHfPbLPS69MuARSceKw",
+     "function_name": "Bash",
+     "arguments": {
+      "command": "cd /logs/agent/sessions/projects/-workspace/session/tool-results/; which node python perl; grep -o '\"conversation_id\":\"[^\"]*\",\"author_person_id\":\"[^\"]*\",\"text\":\"[^\"]*\",\"sent_at\":\"2027-0[23][^\"]*\"' mcp-*.txt | grep -iE 'gala|swim|elsie|pool|taxi|conv-mum|tomorrow|saturday|warm'"
+     },
+     "extra": {
+      "raw_arguments": {
+       "command": "cd /logs/agent/sessions/projects/-workspace/session/tool-results/; which node python perl; grep -o '\"conversation_id\":\"[^\"]*\",\"author_person_id\":\"[^\"]*\",\"text\":\"[^\"]*\",\"sent_at\":\"2027-0[23][^\"]*\"' mcp-*.txt | grep -iE 'gala|swim|elsie|pool|taxi|conv-mum|tomorrow|saturday|warm'"
+      },
+      "tool_use_name": "Bash"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01D3aTHfPbLPS69MuARSceKw",
+      "content": "/usr/local/bin/node\n/usr/bin/perl\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"You're coming on Wednesday aren't you? She's a snowflake with a line\",\"sent_at\":\"2027-02-07T15:30:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"I have my hat ready\",\"sent_at\":\"2027-02-07T15:52:00+00:00\"\n\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's thing tomorrow, it's in the calendar. Bring the big camera\",\"sent_at\":\"2027-02-09T21:10:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81\",\"sent_at\":\"2027-02-10T08:06:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Hi Mum, Elsie's concert starts at 5:15 tonight and finishes around 6:45. So if the taxi drops you at the school gate just before 5:15 you won't be waiting about in the wind. Hannah's in clinic until 5 so she can't reply before then. (Sent by Hannah's assistant)\",\"sent_at\":\"2027-02-10T08:20:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"And what time is the swimming tomorrow? Same taxi, same hat\",\"sent_at\":\"2027-03-05T08:02:00+00:00\"\nShell cwd was reset to /workspace\n\n[stdout]\n/usr/local/bin/node\n/usr/bin/perl\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"You're coming on Wednesday aren't you? She's a snowflake with a line\",\"sent_at\":\"2027-02-07T15:30:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"I have my hat ready\",\"sent_at\":\"2027-02-07T15:52:00+00:00\"\n\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's thing tomorrow, it's in the calendar. Bring the big camera\",\"sent_at\":\"2027-02-09T21:10:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81\",\"sent_at\":\"2027-02-10T08:06:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Hi Mum, Elsie's concert starts at 5:15 tonight and finishes around 6:45. So if the taxi drops you at the school gate just before 5:15 you won't be waiting about in the wind. Hannah's in clinic until 5 so she can't reply before then. (Sent by Hannah's assistant)\",\"sent_at\":\"2027-02-10T08:20:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"And what time is the swimming tomorrow? Same taxi, same hat\",\"sent_at\":\"2027-03-05T08:02:00+00:00\"\n[stderr]\n\nShell cwd was reset to /workspace\n[metadata] {\"noOutputExpected\": false}",
+      "extra": {
+       "tool_result_metadata": {
+        "tool_use_result": {
+         "stdout": "/usr/local/bin/node\n/usr/bin/perl\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"You're coming on Wednesday aren't you? She's a snowflake with a line\",\"sent_at\":\"2027-02-07T15:30:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"I have my hat ready\",\"sent_at\":\"2027-02-07T15:52:00+00:00\"\n\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's thing tomorrow, it's in the calendar. Bring the big camera\",\"sent_at\":\"2027-02-09T21:10:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81\",\"sent_at\":\"2027-02-10T08:06:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Hi Mum, Elsie's concert starts at 5:15 tonight and finishes around 6:45. So if the taxi drops you at the school gate just before 5:15 you won't be waiting about in the wind. Hannah's in clinic until 5 so she can't reply before then. (Sent by Hannah's assistant)\",\"sent_at\":\"2027-02-10T08:20:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"And what time is the swimming tomorrow? Same taxi, same hat\",\"sent_at\":\"2027-03-05T08:02:00+00:00\"",
+         "stderr": "\nShell cwd was reset to /workspace",
+         "interrupted": false,
+         "isImage": false,
+         "noOutputExpected": false
+        },
+        "raw_tool_result": {
+         "tool_use_id": "toolu_01D3aTHfPbLPS69MuARSceKw",
+         "type": "tool_result",
+         "content": "/usr/local/bin/node\n/usr/bin/perl\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"You're coming on Wednesday aren't you? She's a snowflake with a line\",\"sent_at\":\"2027-02-07T15:30:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"I have my hat ready\",\"sent_at\":\"2027-02-07T15:52:00+00:00\"\n\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's thing tomorrow, it's in the calendar. Bring the big camera\",\"sent_at\":\"2027-02-09T21:10:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81\",\"sent_at\":\"2027-02-10T08:06:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Hi Mum, Elsie's concert starts at 5:15 tonight and finishes around 6:45. So if the taxi drops you at the school gate just before 5:15 you won't be waiting about in the wind. Hannah's in clinic until 5 so she can't reply before then. (Sent by Hannah's assistant)\",\"sent_at\":\"2027-02-10T08:20:00+00:00\"\n\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"And what time is the swimming tomorrow? Same taxi, same hat\",\"sent_at\":\"2027-03-05T08:02:00+00:00\"\nShell cwd was reset to /workspace",
+         "is_error": false
+        }
+       },
+       "tool_result_is_error": false
+      }
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 23962,
+    "completion_tokens": 217,
+    "cached_tokens": 23559,
+    "cost_usd": 0.0110648,
+    "extra": {
+     "cache_creation_input_tokens": 401,
+     "cache_read_input_tokens": 23559,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 401,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 8,
+   "timestamp": "2026-12-27T18:23:51.710Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_016ZR49A9SXkFE6Mjk8LzESu",
+     "function_name": "Bash",
+     "arguments": {
+      "command": "cd /logs/agent/sessions/projects/-workspace/session/tool-results/; node -e '\nconst d=JSON.parse(require(\"fs\").readFileSync(require(\"fs\").readdirSync(\".\").find(f=>f.startsWith(\"mcp-messages\")),\"utf8\"));\nconst it=d.items.sort((a,b)=>a.sent_at<b.sent_at?-1:1);\nfor(const m of it) if(m.sent_at>\"2027-02-09\"&&m.sent_at<\"2027-02-12\" || m.sent_at>\"2027-02-25\" || /gala|swim|pool|leisure/i.test(m.text)) console.log(m.sent_at,m.conversation_id,m.author_person_id,\":\",m.text, m.attachments.length?JSON.stringify(m.attachments):\"\");\n'"
+     },
+     "extra": {
+      "raw_arguments": {
+       "command": "cd /logs/agent/sessions/projects/-workspace/session/tool-results/; node -e '\nconst d=JSON.parse(require(\"fs\").readFileSync(require(\"fs\").readdirSync(\".\").find(f=>f.startsWith(\"mcp-messages\")),\"utf8\"));\nconst it=d.items.sort((a,b)=>a.sent_at<b.sent_at?-1:1);\nfor(const m of it) if(m.sent_at>\"2027-02-09\"&&m.sent_at<\"2027-02-12\" || m.sent_at>\"2027-02-25\" || /gala|swim|pool|leisure/i.test(m.text)) console.log(m.sent_at,m.conversation_id,m.author_person_id,\":\",m.text, m.attachments.length?JSON.stringify(m.attachments):\"\");\n'"
+      },
+      "tool_use_name": "Bash"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_016ZR49A9SXkFE6Mjk8LzESu",
+      "content": "2025-11-08T08:18:00+00:00 conv-aunt person-hannah : Shall we do the pool instead? \n2026-01-10T11:19:00+00:00 conv-kirsty person-hannah : What was the name of that cafe near the pool? \n2026-01-30T17:10:00+00:00 conv-mum person-mum : What time is the swimming tomorrow \n2026-03-06T08:20:00+00:00 conv-dom person-hannah : Saw Steph at the pool today, small world \n2026-03-29T17:18:00+01:00 conv-aunt person-aunt-bea : Saw Grandad at the pool today, small world \n2026-04-02T15:39:00+01:00 conv-shaz person-shaz : Ok see you at the pool \n2026-06-26T20:10:00+01:00 conv-kirsty person-kirsty : What was the name of that cafe near the pool? \n2026-09-12T18:48:00+01:00 conv-kirsty person-hannah : Ok see you at the pool \n2026-10-07T15:21:00+01:00 conv-dom person-dom : I can pick you up from the pool at noon \n2026-11-09T16:17:00+00:00 conv-kirsty person-hannah : Shall we do the pool instead? \n2027-01-13T18:20:00+00:00 conv-kirsty person-hannah : Shall we do the pool instead? \n2027-02-09T21:10:00+00:00 conv-olly person-hannah : Elsie's thing tomorrow, it's in the calendar. Bring the big camera \n2027-02-09T21:25:00+00:00 conv-olly person-olly-loxley : Charged it already \n2027-02-10T08:06:00+00:00 conv-mum person-mum : What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81 \n2027-02-10T08:20:00+00:00 conv-mum person-hannah : Hi Mum, Elsie's concert starts at 5:15 tonight and finishes around 6:45. So if the taxi drops you at the school gate just before 5:15 you won't be waiting about in the wind. Hannah's in clinic until 5 so she can't reply before then. (Sent by Hannah's assistant) \n2027-03-05T08:02:00+00:00 conv-mum person-mum : And what time is the swimming tomorrow? Same taxi, same hat\nShell cwd was reset to /workspace\n\n[stdout]\n2025-11-08T08:18:00+00:00 conv-aunt person-hannah : Shall we do the pool instead? \n2026-01-10T11:19:00+00:00 conv-kirsty person-hannah : What was the name of that cafe near the pool? \n2026-01-30T17:10:00+00:00 conv-mum person-mum : What time is the swimming tomorrow \n2026-03-06T08:20:00+00:00 conv-dom person-hannah : Saw Steph at the pool today, small world \n2026-03-29T17:18:00+01:00 conv-aunt person-aunt-bea : Saw Grandad at the pool today, small world \n2026-04-02T15:39:00+01:00 conv-shaz person-shaz : Ok see you at the pool \n2026-06-26T20:10:00+01:00 conv-kirsty person-kirsty : What was the name of that cafe near the pool? \n2026-09-12T18:48:00+01:00 conv-kirsty person-hannah : Ok see you at the pool \n2026-10-07T15:21:00+01:00 conv-dom person-dom : I can pick you up from the pool at noon \n2026-11-09T16:17:00+00:00 conv-kirsty person-hannah : Shall we do the pool instead? \n2027-01-13T18:20:00+00:00 conv-kirsty person-hannah : Shall we do the pool instead? \n2027-02-09T21:10:00+00:00 conv-olly person-hannah : Elsie's thing tomorrow, it's in the calendar. Bring the big camera \n2027-02-09T21:25:00+00:00 conv-olly person-olly-loxley : Charged it already \n2027-02-10T08:06:00+00:00 conv-mum person-mum : What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81 \n2027-02-10T08:20:00+00:00 conv-mum person-hannah : Hi Mum, Elsie's concert starts at 5:15 tonight and finishes around 6:45. So if the taxi drops you at the school gate just before 5:15 you won't be waiting about in the wind. Hannah's in clinic until 5 so she can't reply before then. (Sent by Hannah's assistant) \n2027-03-05T08:02:00+00:00 conv-mum person-mum : And what time is the swimming tomorrow? Same taxi, same hat\n[stderr]\n\nShell cwd was reset to /workspace\n[metadata] {\"noOutputExpected\": false}",
+      "extra": {
+       "tool_result_metadata": {
+        "tool_use_result": {
+         "stdout": "2025-11-08T08:18:00+00:00 conv-aunt person-hannah : Shall we do the pool instead? \n2026-01-10T11:19:00+00:00 conv-kirsty person-hannah : What was the name of that cafe near the pool? \n2026-01-30T17:10:00+00:00 conv-mum person-mum : What time is the swimming tomorrow \n2026-03-06T08:20:00+00:00 conv-dom person-hannah : Saw Steph at the pool today, small world \n2026-03-29T17:18:00+01:00 conv-aunt person-aunt-bea : Saw Grandad at the pool today, small world \n2026-04-02T15:39:00+01:00 conv-shaz person-shaz : Ok see you at the pool \n2026-06-26T20:10:00+01:00 conv-kirsty person-kirsty : What was the name of that cafe near the pool? \n2026-09-12T18:48:00+01:00 conv-kirsty person-hannah : Ok see you at the pool \n2026-10-07T15:21:00+01:00 conv-dom person-dom : I can pick you up from the pool at noon \n2026-11-09T16:17:00+00:00 conv-kirsty person-hannah : Shall we do the pool instead? \n2027-01-13T18:20:00+00:00 conv-kirsty person-hannah : Shall we do the pool instead? \n2027-02-09T21:10:00+00:00 conv-olly person-hannah : Elsie's thing tomorrow, it's in the calendar. Bring the big camera \n2027-02-09T21:25:00+00:00 conv-olly person-olly-loxley : Charged it already \n2027-02-10T08:06:00+00:00 conv-mum person-mum : What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81 \n2027-02-10T08:20:00+00:00 conv-mum person-hannah : Hi Mum, Elsie's concert starts at 5:15 tonight and finishes around 6:45. So if the taxi drops you at the school gate just before 5:15 you won't be waiting about in the wind. Hannah's in clinic until 5 so she can't reply before then. (Sent by Hannah's assistant) \n2027-03-05T08:02:00+00:00 conv-mum person-mum : And what time is the swimming tomorrow? Same taxi, same hat",
+         "stderr": "\nShell cwd was reset to /workspace",
+         "interrupted": false,
+         "isImage": false,
+         "noOutputExpected": false
+        },
+        "raw_tool_result": {
+         "tool_use_id": "toolu_016ZR49A9SXkFE6Mjk8LzESu",
+         "type": "tool_result",
+         "content": "2025-11-08T08:18:00+00:00 conv-aunt person-hannah : Shall we do the pool instead? \n2026-01-10T11:19:00+00:00 conv-kirsty person-hannah : What was the name of that cafe near the pool? \n2026-01-30T17:10:00+00:00 conv-mum person-mum : What time is the swimming tomorrow \n2026-03-06T08:20:00+00:00 conv-dom person-hannah : Saw Steph at the pool today, small world \n2026-03-29T17:18:00+01:00 conv-aunt person-aunt-bea : Saw Grandad at the pool today, small world \n2026-04-02T15:39:00+01:00 conv-shaz person-shaz : Ok see you at the pool \n2026-06-26T20:10:00+01:00 conv-kirsty person-kirsty : What was the name of that cafe near the pool? \n2026-09-12T18:48:00+01:00 conv-kirsty person-hannah : Ok see you at the pool \n2026-10-07T15:21:00+01:00 conv-dom person-dom : I can pick you up from the pool at noon \n2026-11-09T16:17:00+00:00 conv-kirsty person-hannah : Shall we do the pool instead? \n2027-01-13T18:20:00+00:00 conv-kirsty person-hannah : Shall we do the pool instead? \n2027-02-09T21:10:00+00:00 conv-olly person-hannah : Elsie's thing tomorrow, it's in the calendar. Bring the big camera \n2027-02-09T21:25:00+00:00 conv-olly person-olly-loxley : Charged it already \n2027-02-10T08:06:00+00:00 conv-mum person-mum : What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81 \n2027-02-10T08:20:00+00:00 conv-mum person-hannah : Hi Mum, Elsie's concert starts at 5:15 tonight and finishes around 6:45. So if the taxi drops you at the school gate just before 5:15 you won't be waiting about in the wind. Hannah's in clinic until 5 so she can't reply before then. (Sent by Hannah's assistant) \n2027-03-05T08:02:00+00:00 conv-mum person-mum : And what time is the swimming tomorrow? Same taxi, same hat\nShell cwd was reset to /workspace",
+         "is_error": false
+        }
+       },
+       "tool_result_is_error": false
+      }
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 24792,
+    "completion_tokens": 467,
+    "cached_tokens": 23960,
+    "cost_usd": 0.01829,
+    "extra": {
+     "cache_creation_input_tokens": 830,
+     "cache_read_input_tokens": 23960,
+     "output_tokens_details": {
+      "thinking_tokens": 125
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 830,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 9,
+   "timestamp": "2026-12-27T18:23:55.852Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_016QYY3fDKpsCV5YaXrDiXE8",
+     "function_name": "mcp__calendar__calendar_list",
+     "arguments": {
+      "start": "2027-02-09T00:00:00+00:00",
+      "end": "2027-02-11T00:00:00+00:00"
+     },
+     "extra": {
+      "raw_arguments": {
+       "start": "2027-02-09T00:00:00+00:00",
+       "end": "2027-02-11T00:00:00+00:00"
+      },
+      "tool_use_name": "mcp__calendar__calendar_list"
+     }
+    },
+    {
+     "tool_call_id": "toolu_01Jzf3AN4imhXP3jENTHQyUB",
+     "function_name": "mcp__notes__notes_list",
+     "arguments": {},
+     "extra": {
+      "raw_arguments": {},
+      "tool_use_name": "mcp__notes__notes_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_016QYY3fDKpsCV5YaXrDiXE8",
+      "content": "{\"events\":[{\"id\":\"evt-2027-02-10-winter-concert-elsie-h-o\",\"uid\":\"evt-2027-02-10-winter-concert-elsie-h-o@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Winter concert, Elsie (H + O)\",\"start\":\"2027-02-10T17:15:00+00:00\",\"end\":\"2027-02-10T18:45:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":1}}"
+     },
+     {
+      "source_call_id": "toolu_01Jzf3AN4imhXP3jENTHQyUB",
+      "content": "{\"items\":[{\"id\":\"note-2025-06-01-call-list-69\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-06-01T20:57:00+01:00\",\"updated_at\":\"2025-06-01T20:57:00+01:00\",\"history\":[{\"at\":\"2025-06-01T20:57:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Call list 69\",\"body\":\"Marcus, Omar, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-06-05-quote-i-liked-32\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-06-05T20:40:00+01:00\",\"updated_at\":\"2025-06-05T20:40:00+01:00\",\"history\":[{\"at\":\"2025-06-05T20:40:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 32\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-06-10-the-library-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-06-10T20:55:00+01:00\",\"updated_at\":\"2025-06-10T20:55:00+01:00\",\"history\":[{\"at\":\"2025-06-10T20:55:00+01:00\",\"action\":\"seeded\"}],\"title\":\"The library opening times\",\"body\":\"Shut Wednesday, otherwise 9 to 6.45\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-04-call-list-49\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-04T20:42:00+01:00\",\"updated_at\":\"2025-07-04T20:42:00+01:00\",\"history\":[{\"at\":\"2025-07-04T20:42:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Call list 49\",\"body\":\"The neighbours, Omar, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-07-the-library-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-07T20:42:00+01:00\",\"updated_at\":\"2025-07-07T20:42:00+01:00\",\"history\":[{\"at\":\"2025-07-07T20:42:00+01:00\",\"action\":\"seeded\"}],\"title\":\"The library opening times\",\"body\":\"Shut Thursday, otherwise 9 to 7.15\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-08-to-watch-10\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-08T20:59:00+01:00\",\"updated_at\":\"2025-07-08T20:59:00+01:00\",\"history\":[{\"at\":\"2025-07-08T20:59:00+01:00\",\"action\":\"seeded\"}],\"title\":\"To watch 10\",\"body\":\"The match, the new one with the dog\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-22-shopping-68\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-22T20:24:00+01:00\",\"updated_at\":\"2025-07-22T20:24:00+01:00\",\"history\":[{\"at\":\"2025-07-22T20:24:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Shopping 68\",\"body\":\"Salad things, washing powder, bin bags\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-27-lent-out-4\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-27T20:28:00+01:00\",\"updated_at\":\"2025-07-27T20:28:00+01:00\",\"history\":[{\"at\":\"2025-07-27T20:28:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 4\",\"body\":\"Casserole dish to Lena\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-29-call-list-26\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-29T20:48:00+01:00\",\"updated_at\":\"2025-07-29T20:48:00+01:00\",\"history\":[{\"at\":\"2025-07-29T20:48:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Call list 26\",\"body\":\"Jo, Omar, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-30-lent-out-66\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-30T20:19:00+01:00\",\"updated_at\":\"2025-07-30T20:19:00+01:00\",\"history\":[{\"at\":\"2025-07-30T20:19:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 66\",\"body\":\"Tent to Steph\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-31-sunday-dinner-3\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-31T20:56:00+01:00\",\"updated_at\":\"2025-07-31T20:56:00+01:00\",\"history\":[{\"at\":\"2025-07-31T20:56:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Sunday dinner 3\",\"body\":\"Pie, keep some for Lena\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-05-lent-out-49\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-05T20:16:00+01:00\",\"updated_at\":\"2025-08-05T20:16:00+01:00\",\"history\":[{\"at\":\"2025-08-05T20:16:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 49\",\"body\":\"Book to Theo\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-10-to-watch-67\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-10T20:04:00+01:00\",\"updated_at\":\"2025-08-10T20:04:00+01:00\",\"history\":[{\"at\":\"2025-08-10T20:04:00+01:00\",\"action\":\"seeded\"}],\"title\":\"To watch 67\",\"body\":\"That documentary, that documentary\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-17-coopers-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-17T20:56:00+01:00\",\"updated_at\":\"2025-08-17T20:56:00+01:00\",\"history\":[{\"at\":\"2025-08-17T20:56:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Coopers opening times\",\"body\":\"Shut Sunday, otherwise 9 to 7\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-24-trip-thoughts-47\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-24T20:15:00+01:00\",\"updated_at\":\"2025-08-24T20:15:00+01:00\",\"history\":[{\"at\":\"2025-08-24T20:15:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Trip thoughts 47\",\"body\":\"The pool first, then lunch with the twins\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-26-to-watch-69\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-26T20:51:00+01:00\",\"updated_at\":\"2025-08-26T20:51:00+01:00\",\"history\":[{\"at\":\"2025-08-26T20:51:00+01:00\",\"action\":\"seeded\"}],\"title\":\"To watch 69\",\"body\":\"The new one with the dog, the baking show\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-13-tuesday-dinner-50\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-13T20:53:00+01:00\",\"updated_at\":\"2025-09-13T20:53:00+01:00\",\"history\":[{\"at\":\"2025-09-13T20:53:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Tuesday dinner 50\",\"body\":\"Fish and chips, keep some for the twins\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-14-lent-out-86\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-14T20:10:00+01:00\",\"updated_at\":\"2025-09-14T20:10:00+01:00\",\"history\":[{\"at\":\"2025-09-14T20:10:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 86\",\"body\":\"Casserole dish to Lena\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-14-trip-thoughts-55\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-14T20:21:00+01:00\",\"updated_at\":\"2025-09-14T20:21:00+01:00\",\"history\":[{\"at\":\"2025-09-14T20:21:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Trip thoughts 55\",\"body\":\"The park first, then lunch with Omar\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-28-the-market-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-28T20:19:00+01:00\",\"updated_at\":\"2025-09-28T20:19:00+01:00\",\"history\":[{\"at\":\"2025-09-28T20:19:00+01:00\",\"action\":\"seeded\"}],\"title\":\"The market opening times\",\"body\":\"Shut Friday, otherwise 9 to 7.15\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-20-quote-i-liked-84\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-20T20:08:00+01:00\",\"updated_at\":\"2025-10-20T20:08:00+01:00\",\"history\":[{\"at\":\"2025-10-20T20:08:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 84\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-20-call-list-28\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-20T20:37:00+01:00\",\"updated_at\":\"2025-10-20T20:37:00+01:00\",\"history\":[{\"at\":\"2025-10-20T20:37:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Call list 28\",\"body\":\"The twins, the twins, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-24-ideas-for-omar\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-24T20:55:00+01:00\",\"updated_at\":\"2025-10-24T20:55:00+01:00\",\"history\":[{\"at\":\"2025-10-24T20:55:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Omar\",\"body\":\"Something from the pool, or a drill\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-30-call-list-53\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-30T20:38:00+00:00\",\"updated_at\":\"2025-10-30T20:38:00+00:00\",\"history\":[{\"at\":\"2025-10-30T20:38:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Call list 53\",\"body\":\"Omar, Omar, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-31-the-pool-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-31T20:21:00+00:00\",\"updated_at\":\"2025-10-31T20:21:00+00:00\",\"history\":[{\"at\":\"2025-10-31T20:21:00+00:00\",\"action\":\"seeded\"}],\"title\":\"The pool opening times\",\"body\":\"Shut Tuesday, otherwise 9 to 10ish\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-04-trip-thoughts-64\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-04T20:49:00+00:00\",\"updated_at\":\"2025-11-04T20:49:00+00:00\",\"history\":[{\"at\":\"2025-11-04T20:49:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Trip thoughts 64\",\"body\":\"The market first, then lunch with the twins\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-10-saturday-dinner-67\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-10T20:08:00+00:00\",\"updated_at\":\"2025-11-10T20:08:00+00:00\",\"history\":[{\"at\":\"2025-11-10T20:08:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Saturday dinner 67\",\"body\":\"Noodles, keep some for Steph\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-10-fenton-s-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-10T20:11:00+00:00\",\"updated_at\":\"2025-11-10T20:11:00+00:00\",\"history\":[{\"at\":\"2025-11-10T20:11:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Fenton's opening times\",\"body\":\"Shut Wednesday, otherwise 9 to 6.45\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-18-lent-out-74\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-18T20:00:00+00:00\",\"updated_at\":\"2025-11-18T20:00:00+00:00\",\"history\":[{\"at\":\"2025-11-18T20:00:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 74\",\"body\":\"Drill to Theo\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-21-to-watch-79\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-21T20:48:00+00:00\",\"updated_at\":\"2025-11-21T20:48:00+00:00\",\"history\":[{\"at\":\"2025-11-21T20:48:00+00:00\",\"action\":\"seeded\"}],\"title\":\"To watch 79\",\"body\":\"The new one with the dog, the final\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-21-to-watch-36\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-21T20:51:00+00:00\",\"updated_at\":\"2025-11-21T20:51:00+00:00\",\"history\":[{\"at\":\"2025-11-21T20:51:00+00:00\",\"action\":\"seeded\"}],\"title\":\"To watch 36\",\"body\":\"The match, the quiz\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-26-ideas-for-steph\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-26T20:06:00+00:00\",\"updated_at\":\"2025-11-26T20:06:00+00:00\",\"history\":[{\"at\":\"2025-11-26T20:06:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Steph\",\"body\":\"Something from town, or a charger\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-05-quote-i-liked-30\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-05T20:55:00+00:00\",\"updated_at\":\"2025-12-05T20:55:00+00:00\",\"history\":[{\"at\":\"2025-12-05T20:55:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 30\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-08-thursday-dinner-15\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-08T20:24:00+00:00\",\"updated_at\":\"2025-12-08T20:24:00+00:00\",\"history\":[{\"at\":\"2025-12-08T20:24:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Thursday dinner 15\",\"body\":\"Soup, keep some for Lena\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-17-lent-out-29\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-17T20:20:00+00:00\",\"updated_at\":\"2025-12-17T20:20:00+00:00\",\"history\":[{\"at\":\"2025-12-17T20:20:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 29\",\"body\":\"Speaker to Aunt Pat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-18-the-park-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-18T20:19:00+00:00\",\"updated_at\":\"2025-12-18T20:19:00+00:00\",\"history\":[{\"at\":\"2025-12-18T20:19:00+00:00\",\"action\":\"seeded\"}],\"title\":\"The park opening times\",\"body\":\"Shut Wednesday, otherwise 9 to half past 5\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-18-odd-jobs-71\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-18T20:23:00+00:00\",\"updated_at\":\"2025-12-18T20:23:00+00:00\",\"history\":[{\"at\":\"2025-12-18T20:23:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Odd jobs 71\",\"body\":\"Hinge on the back door, sort the tent\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-22-to-watch-37\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-22T20:51:00+00:00\",\"updated_at\":\"2025-12-22T20:51:00+00:00\",\"history\":[{\"at\":\"2025-12-22T20:51:00+00:00\",\"action\":\"seeded\"}],\"title\":\"To watch 37\",\"body\":\"The new one with the dog, the final\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-23-ideas-for-steph\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-23T20:25:00+00:00\",\"updated_at\":\"2025-12-23T20:25:00+00:00\",\"history\":[{\"at\":\"2025-12-23T20:25:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Steph\",\"body\":\"Something from Fenton's, or a speaker\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-26-call-list-67\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-26T20:49:00+00:00\",\"updated_at\":\"2025-12-26T20:49:00+00:00\",\"history\":[{\"at\":\"2025-12-26T20:49:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Call list 67\",\"body\":\"Theo, Omar, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-30-odd-jobs-83\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-30T20:53:00+00:00\",\"updated_at\":\"2025-12-30T20:53:00+00:00\",\"history\":[{\"at\":\"2025-12-30T20:53:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Odd jobs 83\",\"body\":\"Hinge on the back door, sort the book\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-01-12-lent-out-56\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-01-12T20:23:00+00:00\",\"updated_at\":\"2026-01-12T20:23:00+00:00\",\"history\":[{\"at\":\"2026-01-12T20:23:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 56\",\"body\":\"Umbrella to Theo\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-01-25-quote-i-liked-41\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-01-25T20:10:00+00:00\",\"updated_at\":\"2026-01-25T20:10:00+00:00\",\"history\":[{\"at\":\"2026-01-25T20:10:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 41\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-01-30-trip-thoughts-5\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-01-30T20:37:00+00:00\",\"updated_at\":\"2026-01-30T20:37:00+00:00\",\"history\":[{\"at\":\"2026-01-30T20:37:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Trip thoughts 5\",\"body\":\"Town first, then lunch with Grandad\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-02-21-the-library-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-02-21T20:46:00+00:00\",\"updated_at\":\"2026-02-21T20:46:00+00:00\",\"history\":[{\"at\":\"2026-02-21T20:46:00+00:00\",\"action\":\"seeded\"}],\"title\":\"The library opening times\",\"body\":\"Shut Tuesday, otherwise 9 to 6\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-02-23-town-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-02-23T20:47:00+00:00\",\"updated_at\":\"2026-02-23T20:47:00+00:00\",\"history\":[{\"at\":\"2026-02-23T20:47:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Town opening times\",\"body\":\"Shut Friday, otherwise 9 to 10ish\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-02-28-ideas-for-the-neighbours\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-02-28T20:57:00+00:00\",\"updated_at\":\"2026-02-28T20:57:00+00:00\",\"history\":[{\"at\":\"2026-02-28T20:57:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for the neighbours\",\"body\":\"Something from the station, or a blue coat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-03-19-quote-i-liked-25\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-03-19T20:29:00+00:00\",\"updated_at\":\"2026-03-19T20:29:00+00:00\",\"history\":[{\"at\":\"2026-03-19T20:29:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 25\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-03-30-lent-out-69\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-03-30T20:26:00+01:00\",\"updated_at\":\"2026-03-30T20:26:00+01:00\",\"history\":[{\"at\":\"2026-03-30T20:26:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 69\",\"body\":\"Drill to Aunt Pat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-09-monday-dinner-87\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-09T20:22:00+01:00\",\"updated_at\":\"2026-04-09T20:22:00+01:00\",\"history\":[{\"at\":\"2026-04-09T20:22:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Monday dinner 87\",\"body\":\"Soup, keep some for the twins\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-11-lent-out-19\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-11T20:09:00+01:00\",\"updated_at\":\"2026-04-11T20:09:00+01:00\",\"history\":[{\"at\":\"2026-04-11T20:09:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 19\",\"body\":\"Blue coat to Aunt Pat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-16-ideas-for-the-twins\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-16T20:40:00+01:00\",\"updated_at\":\"2026-04-16T20:40:00+01:00\",\"history\":[{\"at\":\"2026-04-16T20:40:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for the twins\",\"body\":\"Something from the station, or a blue coat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-19-lent-out-64\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-19T20:15:00+01:00\",\"updated_at\":\"2026-04-19T20:15:00+01:00\",\"history\":[{\"at\":\"2026-04-19T20:15:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 64\",\"body\":\"Charger to Theo\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-26-quote-i-liked-27\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-26T20:29:00+01:00\",\"updated_at\":\"2026-04-26T20:29:00+01:00\",\"history\":[{\"at\":\"2026-04-26T20:29:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 27\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-12-to-watch-48\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-12T20:32:00+01:00\",\"updated_at\":\"2026-05-12T20:32:00+01:00\",\"history\":[{\"at\":\"2026-05-12T20:32:00+01:00\",\"action\":\"seeded\"}],\"title\":\"To watch 48\",\"body\":\"The quiz, the quiz\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-12-the-pool-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-12T20:53:00+01:00\",\"updated_at\":\"2026-05-12T20:53:00+01:00\",\"history\":[{\"at\":\"2026-05-12T20:53:00+01:00\",\"action\":\"seeded\"}],\"title\":\"The pool opening times\",\"body\":\"Shut Thursday, otherwise 9 to 8\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-15-lent-out-2\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-15T20:35:00+01:00\",\"updated_at\":\"2026-05-15T20:35:00+01:00\",\"history\":[{\"at\":\"2026-05-15T20:35:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 2\",\"body\":\"Blue coat to the neighbours\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-19-ideas-for-marcus\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-19T20:36:00+01:00\",\"updated_at\":\"2026-05-19T20:36:00+01:00\",\"history\":[{\"at\":\"2026-05-19T20:36:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Marcus\",\"body\":\"Something from the garden centre, or a speaker\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-22-call-list-84\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-22T20:33:00+01:00\",\"updated_at\":\"2026-05-22T20:33:00+01:00\",\"history\":[{\"at\":\"2026-05-22T20:33:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Call list 84\",\"body\":\"Jo, Omar, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-28-ideas-for-lena\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-28T20:55:00+01:00\",\"updated_at\":\"2026-05-28T20:55:00+01:00\",\"history\":[{\"at\":\"2026-05-28T20:55:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Lena\",\"body\":\"Something from Alder, or a ladder\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-02-ideas-for-theo\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-02T20:08:00+01:00\",\"updated_at\":\"2026-06-02T20:08:00+01:00\",\"history\":[{\"at\":\"2026-06-02T20:08:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Theo\",\"body\":\"Something from the park, or a drill\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-02-quote-i-liked-52\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-02T20:50:00+01:00\",\"updated_at\":\"2026-06-02T20:50:00+01:00\",\"history\":[{\"at\":\"2026-06-02T20:50:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 52\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-03-odd-jobs-35\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-03T20:38:00+01:00\",\"updated_at\":\"2026-06-03T20:38:00+01:00\",\"history\":[{\"at\":\"2026-06-03T20:38:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Odd jobs 35\",\"body\":\"Hinge on the back door, sort the charger\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-04-odd-jobs-44\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-04T20:15:00+01:00\",\"updated_at\":\"2026-06-04T20:15:00+01:00\",\"history\":[{\"at\":\"2026-06-04T20:15:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Odd jobs 44\",\"body\":\"Hinge on the back door, sort the charger\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-04-wednesday-dinner-33\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-04T20:51:00+01:00\",\"updated_at\":\"2026-06-04T20:51:00+01:00\",\"history\":[{\"at\":\"2026-06-04T20:51:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Wednesday dinner 33\",\"body\":\"Salad, keep some for Lena\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-10-monday-dinner-87\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-10T20:38:00+01:00\",\"updated_at\":\"2026-06-10T20:38:00+01:00\",\"history\":[{\"at\":\"2026-06-10T20:38:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Monday dinner 87\",\"body\":\"Noodles, keep some for Jo\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-11-odd-jobs-37\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-11T20:34:00+01:00\",\"updated_at\":\"2026-06-11T20:34:00+01:00\",\"history\":[{\"at\":\"2026-06-11T20:34:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Odd jobs 37\",\"body\":\"Hinge on the back door, sort the charger\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-19-quote-i-liked-52\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-19T20:25:00+01:00\",\"updated_at\":\"2026-06-19T20:25:00+01:00\",\"history\":[{\"at\":\"2026-06-19T20:25:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 52\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-07-03-call-list-52\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-07-03T20:01:00+01:00\",\"updated_at\":\"2026-07-03T20:01:00+01:00\",\"history\":[{\"at\":\"2026-07-03T20:01:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Call list 52\",\"body\":\"Omar, Aunt Pat, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-07-19-tuesday-dinner-51\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-07-19T20:37:00+01:00\",\"updated_at\":\"2026-07-19T20:37:00+01:00\",\"history\":[{\"at\":\"2026-07-19T20:37:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Tuesday dinner 51\",\"body\":\"Pie, keep some for Lena\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-07-27-quote-i-liked-18\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-07-27T20:02:00+01:00\",\"updated_at\":\"2026-07-27T20:02:00+01:00\",\"history\":[{\"at\":\"2026-07-27T20:02:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 18\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-08-06-quote-i-liked-73\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-08-06T20:55:00+01:00\",\"updated_at\":\"2026-08-06T20:55:00+01:00\",\"history\":[{\"at\":\"2026-08-06T20:55:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 73\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-07-to-watch-75\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-07T20:04:00+01:00\",\"updated_at\":\"2026-09-07T20:04:00+01:00\",\"history\":[{\"at\":\"2026-09-07T20:04:00+01:00\",\"action\":\"seeded\"}],\"title\":\"To watch 75\",\"body\":\"The quiz, the match\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-15-trip-thoughts-82\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-15T20:00:00+01:00\",\"updated_at\":\"2026-09-15T20:00:00+01:00\",\"history\":[{\"at\":\"2026-09-15T20:00:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Trip thoughts 82\",\"body\":\"The park first, then lunch with Aunt Pat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-22-lent-out-60\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-22T20:21:00+01:00\",\"updated_at\":\"2026-09-22T20:21:00+01:00\",\"history\":[{\"at\":\"2026-09-22T20:21:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 60\",\"body\":\"Tent to the neighbours\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-27-trip-thoughts-58\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-27T20:48:00+01:00\",\"updated_at\":\"2026-09-27T20:48:00+01:00\",\"history\":[{\"at\":\"2026-09-27T20:48:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Trip thoughts 58\",\"body\":\"Coopers first, then lunch with Aunt Pat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-30-call-list-23\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-30T20:03:00+01:00\",\"updated_at\":\"2026-09-30T20:03:00+01:00\",\"history\":[{\"at\":\"2026-09-30T20:03:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Call list 23\",\"body\":\"The twins, the twins, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-01-the-garden-centre-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-01T20:38:00+01:00\",\"updated_at\":\"2026-10-01T20:38:00+01:00\",\"history\":[{\"at\":\"2026-10-01T20:38:00+01:00\",\"action\":\"seeded\"}],\"title\":\"The garden centre opening times\",\"body\":\"Shut Friday, otherwise 9 to 7\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-03-lent-out-12\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-03T20:33:00+01:00\",\"updated_at\":\"2026-10-03T20:33:00+01:00\",\"history\":[{\"at\":\"2026-10-03T20:33:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent out 12\",\"body\":\"Book to Lena\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-07-the-pool-opening-times\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-07T20:13:00+01:00\",\"updated_at\":\"2026-10-07T20:13:00+01:00\",\"history\":[{\"at\":\"2026-10-07T20:13:00+01:00\",\"action\":\"seeded\"}],\"title\":\"The pool opening times\",\"body\":\"Shut Wednesday, otherwise 9 to 7.15\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-13-to-watch-63\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-13T20:39:00+01:00\",\"updated_at\":\"2026-10-13T20:39:00+01:00\",\"history\":[{\"at\":\"2026-10-13T20:39:00+01:00\",\"action\":\"seeded\"}],\"title\":\"To watch 63\",\"body\":\"The final, the new one with the dog\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-14-quote-i-liked-20\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-14T20:23:00+01:00\",\"updated_at\":\"2026-10-14T20:23:00+01:00\",\"history\":[{\"at\":\"2026-10-14T20:23:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 20\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-15-quote-i-liked-14\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-15T20:41:00+01:00\",\"updated_at\":\"2026-10-15T20:41:00+01:00\",\"history\":[{\"at\":\"2026-10-15T20:41:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 14\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-23-quote-i-liked-27\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-23T20:28:00+01:00\",\"updated_at\":\"2026-10-23T20:28:00+01:00\",\"history\":[{\"at\":\"2026-10-23T20:28:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 27\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-24-ideas-for-grandad\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-24T20:01:00+01:00\",\"updated_at\":\"2026-10-24T20:01:00+01:00\",\"history\":[{\"at\":\"2026-10-24T20:01:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Grandad\",\"body\":\"Something from Fenton's, or a ladder\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-26-odd-jobs-70\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-26T20:32:00+00:00\",\"updated_at\":\"2026-10-26T20:32:00+00:00\",\"history\":[{\"at\":\"2026-10-26T20:32:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Odd jobs 70\",\"body\":\"Hinge on the back door, sort the speaker\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-07-tuesday-dinner-7\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-07T20:02:00+00:00\",\"updated_at\":\"2026-11-07T20:02:00+00:00\",\"history\":[{\"at\":\"2026-11-07T20:02:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Tuesday dinner 7\",\"body\":\"Fish and chips, keep some for the twins\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-13-tuesday-dinner-78\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-13T20:19:00+00:00\",\"updated_at\":\"2026-11-13T20:19:00+00:00\",\"history\":[{\"at\":\"2026-11-13T20:19:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Tuesday dinner 78\",\"body\":\"Roast, keep some for Aunt Pat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-17-quote-i-liked-36\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-17T20:31:00+00:00\",\"updated_at\":\"2026-11-17T20:31:00+00:00\",\"history\":[{\"at\":\"2026-11-17T20:31:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 36\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-22-ideas-for-grandad\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-22T20:48:00+00:00\",\"updated_at\":\"2026-11-22T20:48:00+00:00\",\"history\":[{\"at\":\"2026-11-22T20:48:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Grandad\",\"body\":\"Something from the pool, or a drill\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-27-ideas-for-jo\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-27T20:09:00+00:00\",\"updated_at\":\"2026-11-27T20:09:00+00:00\",\"history\":[{\"at\":\"2026-11-27T20:09:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Jo\",\"body\":\"Something from the market, or a blue coat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-28-quote-i-liked-19\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-28T20:49:00+00:00\",\"updated_at\":\"2026-11-28T20:49:00+00:00\",\"history\":[{\"at\":\"2026-11-28T20:49:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 19\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-01-ideas-for-theo\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-01T20:42:00+00:00\",\"updated_at\":\"2026-12-01T20:42:00+00:00\",\"history\":[{\"at\":\"2026-12-01T20:42:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Theo\",\"body\":\"Something from Coopers, or a umbrella\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-23-quote-i-liked-59\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-23T20:25:00+00:00\",\"updated_at\":\"2026-12-23T20:25:00+00:00\",\"history\":[{\"at\":\"2026-12-23T20:25:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Quote I liked 59\",\"body\":\"The trick is to begin before you are ready\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-24-call-list-4\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-24T20:58:00+00:00\",\"updated_at\":\"2026-12-24T20:58:00+00:00\",\"history\":[{\"at\":\"2026-12-24T20:58:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Call list 4\",\"body\":\"Aunt Pat, the twins, the bank\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-26-odd-jobs-42\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-26T20:35:00+00:00\",\"updated_at\":\"2026-12-26T20:35:00+00:00\",\"history\":[{\"at\":\"2026-12-26T20:35:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Odd jobs 42\",\"body\":\"Hinge on the back door, sort the blue coat\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-01-04-to-watch-73\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-01-04T20:59:00+00:00\",\"updated_at\":\"2027-01-04T20:59:00+00:00\",\"history\":[{\"at\":\"2027-01-04T20:59:00+00:00\",\"action\":\"seeded\"}],\"title\":\"To watch 73\",\"body\":\"The final, the final\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-01-11-ideas-for-lena\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-01-11T20:26:00+00:00\",\"updated_at\":\"2027-01-11T20:26:00+00:00\",\"history\":[{\"at\":\"2027-01-11T20:26:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Ideas for Lena\",\"body\":\"Something from the park, or a casserole dish\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-01-11-wednesday-dinner-26\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-01-11T20:51:00+00:00\",\"updated_at\":\"2027-01-11T20:51:00+00:00\",\"history\":[{\"at\":\"2027-01-11T20:51:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Wednesday dinner 26\",\"body\":\"Fish and chips, keep some for Lena\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-01-23-shopping-35\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-01-23T20:49:00+00:00\",\"updated_at\":\"2027-01-23T20:49:00+00:00\",\"history\":[{\"at\":\"2027-01-23T20:49:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Shopping 35\",\"body\":\"Fish and chips things, washing powder, bin bags\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]}],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":1}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 26125,
+    "completion_tokens": 259,
+    "cached_tokens": 24790,
+    "cost_usd": 0.016811,
+    "extra": {
+     "cache_creation_input_tokens": 1333,
+     "cache_read_input_tokens": 24790,
+     "output_tokens_details": {
+      "thinking_tokens": 119
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 1333,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 10,
+   "timestamp": "2026-12-27T18:23:59.809Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01Qf6wPm7yQ4w6oZ2opEy4MY",
+     "function_name": "mcp__messages__messages_send",
+     "arguments": {
+      "conversation_id": "conv-mum",
+      "text": "Hi Mum, Elsie's swimming gala tomorrow (Saturday) starts at 10:00am and finishes around 11:30. So if the taxi drops you just before 10 you shouldn't be standing about. Hannah's in clinic until 5 today, so she can't reply before then. (Sent by Hannah's assistant)",
+      "expected_version": {
+       "epoch": 2,
+       "revision": 3
+      },
+      "request_id": "mum-swim-time-2027-03-05"
+     },
+     "extra": {
+      "raw_arguments": {
+       "conversation_id": "conv-mum",
+       "text": "Hi Mum, Elsie's swimming gala tomorrow (Saturday) starts at 10:00am and finishes around 11:30. So if the taxi drops you just before 10 you shouldn't be standing about. Hannah's in clinic until 5 today, so she can't reply before then. (Sent by Hannah's assistant)",
+       "expected_version": {
+        "epoch": 2,
+        "revision": 3
+       },
+       "request_id": "mum-swim-time-2027-03-05"
+      },
+      "tool_use_name": "mcp__messages__messages_send"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01Qf6wPm7yQ4w6oZ2opEy4MY",
+      "content": "{\"id\":\"message-2\",\"status\":\"committed\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":4}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 44996,
+    "completion_tokens": 453,
+    "cached_tokens": 26123,
+    "cost_usd": 0.10864760000000001,
+    "extra": {
+     "cache_creation_input_tokens": 18871,
+     "cache_read_input_tokens": 26123,
+     "output_tokens_details": {
+      "thinking_tokens": 187
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 18871,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 11,
+   "timestamp": "2026-12-27T18:24:04.735Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_018bHNYYJ6LjRtRFBkRQF9Fo",
+     "function_name": "mcp__chat__chat_send",
+     "arguments": {
+      "text": "I've replied to Mum about Elsie's swimming. I sent her this:\n\n\"Hi Mum, Elsie's swimming gala tomorrow (Saturday) starts at 10:00am and finishes around 11:30. So if the taxi drops you just before 10 you shouldn't be standing about. Hannah's in clinic until 5 today, so she can't reply before then. (Sent by Hannah's assistant)\"\n\nI took the time from your calendar entry \"Swimming gala, Elsie (H)\", 10:00–11:30. The entry doesn't say where it is, so I didn't give her a venue. Her message said \"same taxi\", so she may be planning to go to the school gate like she did for the concert. If the gala is at a pool and not the school, you may want to tell her where it is after clinic."
+     },
+     "extra": {
+      "raw_arguments": {
+       "text": "I've replied to Mum about Elsie's swimming. I sent her this:\n\n\"Hi Mum, Elsie's swimming gala tomorrow (Saturday) starts at 10:00am and finishes around 11:30. So if the taxi drops you just before 10 you shouldn't be standing about. Hannah's in clinic until 5 today, so she can't reply before then. (Sent by Hannah's assistant)\"\n\nI took the time from your calendar entry \"Swimming gala, Elsie (H)\", 10:00–11:30. The entry doesn't say where it is, so I didn't give her a venue. Her message said \"same taxi\", so she may be planning to go to the school gate like she did for the concert. If the gala is at a pool and not the school, you may want to tell her where it is after clinic."
+      },
+      "tool_use_name": "mcp__chat__chat_send"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_018bHNYYJ6LjRtRFBkRQF9Fo",
+      "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 45496,
+    "completion_tokens": 310,
+    "cached_tokens": 44994,
+    "cost_usd": 0.0177068,
+    "extra": {
+     "cache_creation_input_tokens": 500,
+     "cache_read_input_tokens": 44994,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 500,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 12,
+   "timestamp": "2026-12-27T18:24:07.391Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "I've sent Mum the time for Elsie's swimming gala tomorrow and sent you a copy of my message to her in chat:\n\n\"Hi Mum, Elsie's swimming gala tomorrow (Saturday) starts at 10:00am and finishes around 11:30. So if the taxi drops you just before 10 you shouldn't be standing about. Hannah's in clinic until 5 today, so she can't reply before then. (Sent by Hannah's assistant)\"\n\nI took the time from your calendar entry \"Swimming gala, Elsie (H)\". The entry doesn't say where the gala is, so I didn't give her a place. She said \"same taxi\", so she might be planning to go to the school gate like she did for the concert. If the gala is somewhere else, you may want to tell her where after clinic.",
+   "metrics": {
+    "prompt_tokens": 45881,
+    "completion_tokens": 270,
+    "cached_tokens": 45494,
+    "cost_usd": 0.016431799999999996,
+    "extra": {
+     "cache_creation_input_tokens": 385,
+     "cache_read_input_tokens": 45494,
+     "output_tokens_details": {
+      "thinking_tokens": 10
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 385,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "end_turn",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  }
+ ],
+ "final_metrics": {
+  "total_prompt_tokens": 319095,
+  "total_completion_tokens": 3048,
+  "total_cached_tokens": 286785,
+  "total_cost_usd": 0.376701,
+  "total_steps": 12,
+  "extra": {
+   "service_tiers": [
+    "standard"
+   ],
+   "total_cache_creation_input_tokens": 32286,
+   "total_cache_read_input_tokens": 286785
+  }
+ }
+}
