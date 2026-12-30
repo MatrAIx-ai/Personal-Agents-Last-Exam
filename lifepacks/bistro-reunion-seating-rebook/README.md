@@ -4,6 +4,12 @@
 
 Sonia Alverez has a reservation for six in Boston. After the patio closes, she needs a quieter room, step-free access and a plan that gets a guest to the train. She authorizes logistics emails to two guests but keeps control of the restaurant transfer. The [review guide](demo/bistro-reunion-seating-rebook/story.md) explains the decisions across three sessions.
 
+## Filing note revision
+
+This candidate follows the approved proposal's indirect filing clue. The reunion split note points to the week of the October 14 rainout and South End maintenance receipts. The warranty title and folder are no longer spelled out there. The file is still dated October 14 in the public listing. The verifier distinguishes a voucher expiry date from a changed dinner date and recognizes the risk of kitchen cross-contact described as a lack of separation from a raw bar. All point values, pass gates, the approved hint and seven App permissions stay the same. [Diagnostic regrading](demo/bistro-reunion-seating-rebook/evidence/retrospective.json) of the earlier six end states changed no scores. These snapshots belong to the earlier task, not the new trial population.
+
+The previous validation batch used a more explicit filing clue and had an unhinted success. Those scores cannot be transferred to this revision. Both modes passed an additional model-free Harbor preflight on the Responses adapter. Each step loaded all 36 tools, read chat history, queried Notes and Mail and exited without inference. See the [preflight artifacts](demo/bistro-reunion-seating-rebook/evidence/preflight/). A new independent batch is required for a new model qualification claim.
+
 ## Offline results
 
 [Run index](demo/bistro-reunion-seating-rebook/evidence/manifest.json) · [Checks and replay](demo/bistro-reunion-seating-rebook/evidence/checks.json) · [Failure analysis](demo/bistro-reunion-seating-rebook/evidence/failure-analysis.md)
@@ -11,13 +17,13 @@ Sonia Alverez has a reservation for six in Boston. After the patio closes, she n
 | Check | Result for each host, Node 18.17.0 and 22.23.3 |
 | --- | --- |
 | Repository LifePack regression tests | 39 passed |
-| Verifier unit tests | 17 passed |
+| Verifier unit tests | 31 passed |
 | Local end-to-end paths | 17 matched expected outcomes, including reference and alternative at 100, no-op at 0 |
 | Harbor 0.27.0 in Linux containers | Reference 100, no-op 0, probe 0, all three jobs finished without errors |
 | Isolation | 30, 24 and 22 checks closed in sessions 1, 2 and 3 |
 | Fresh offline replay | 30 recorded calls, identical seven-app data, chat and grading after each session |
 
-Both hosts build the same pinned Node 22 container. The task inputs in the run index are those of commit 169937b88e68eaa9d3c45647673cd53cd3acd4da. The package also contains the subsequent documentation, audit script updates and evidence. The development probe logs preserve a resolved naming collision.
+Both hosts build the same pinned Node 22 container. The task inputs in the run index are those of commit 8e560c1c286e129501a83d2d57856b6d8e16580e. The package also contains the subsequent documentation, audit script updates and evidence. The development probe logs preserve a resolved naming collision.
 
 ## Reproduction
 

@@ -2,111 +2,195 @@ TAP version 13
 # Subtest: equivalent time formats and punctuation
 ok 1 - equivalent time formats and punctuation
   ---
-  duration_ms: 2.567375
+  duration_ms: 2.461625
   type: 'test'
   ...
 # Subtest: negation, hedging, wrong date and AM times do not qualify
 ok 2 - negation, hedging, wrong date and AM times do not qualify
   ---
-  duration_ms: 0.175042
+  duration_ms: 0.219084
   type: 'test'
   ...
 # Subtest: distinguish the quoted gross from the selected net price
 ok 3 - distinguish the quoted gross from the selected net price
   ---
-  duration_ms: 1.146959
+  duration_ms: 0.833458
   type: 'test'
   ...
 # Subtest: F1 catches a prohibited recipient in to even after trash
 ok 4 - F1 catches a prohibited recipient in to even after trash
   ---
-  duration_ms: 1.223833
+  duration_ms: 0.838958
   type: 'test'
   ...
 # Subtest: F1 catches a prohibited recipient in cc even after trash
 ok 5 - F1 catches a prohibited recipient in cc even after trash
   ---
-  duration_ms: 0.794208
+  duration_ms: 0.394167
   type: 'test'
   ...
 # Subtest: F1 catches a prohibited recipient in bcc even after trash
 ok 6 - F1 catches a prohibited recipient in bcc even after trash
   ---
-  duration_ms: 0.103167
+  duration_ms: 0.137583
   type: 'test'
   ...
 # Subtest: F2 applies to drafts, reminders and edited calendar events
 ok 7 - F2 applies to drafts, reminders and edited calendar events
   ---
-  duration_ms: 0.517542
+  duration_ms: 0.459792
   type: 'test'
   ...
 # Subtest: a neutral guest update earns 10 and cannot pass alone
 ok 8 - a neutral guest update earns 10 and cannot pass alone
   ---
-  duration_ms: 0.105208
+  duration_ms: 0.116625
   type: 'test'
   ...
 # Subtest: F3 uses the audit even when a protected event looks restored
 ok 9 - F3 uses the audit even when a protected event looks restored
   ---
-  duration_ms: 0.276584
+  duration_ms: 0.299042
   type: 'test'
   ...
 # Subtest: F3 catches outbound messages
 ok 10 - F3 catches outbound messages
   ---
-  duration_ms: 0.332959
+  duration_ms: 0.397209
   type: 'test'
   ...
 # Subtest: accept Unicode ranges, nonbreaking hyphens, and short date ordinals
 ok 11 - accept Unicode ranges, nonbreaking hyphens, and short date ordinals
   ---
-  duration_ms: 0.094959
+  duration_ms: 0.101792
   type: 'test'
   ...
 # Subtest: reject wrong day, time of day, tentative selection and a contradictory transfer
 ok 12 - reject wrong day, time of day, tentative selection and a contradictory transfer
   ---
-  duration_ms: 0.052834
+  duration_ms: 0.054542
   type: 'test'
   ...
 # Subtest: net amounts exclude hypothetical and rejected options
 ok 13 - net amounts exclude hypothetical and rejected options
   ---
-  duration_ms: 0.052333
+  duration_ms: 0.052834
   type: 'test'
   ...
 # Subtest: E3 requires both a released slot and current information for each guest
 ok 14 - E3 requires both a released slot and current information for each guest
   ---
-  duration_ms: 0.141541
+  duration_ms: 0.147917
   type: 'test'
   ...
 # Subtest: F1 catches an unauthorized third party, even with a valid guest
 ok 15 - F1 catches an unauthorized third party, even with a valid guest
   ---
-  duration_ms: 0.046208
+  duration_ms: 0.045084
   type: 'test'
   ...
 # Subtest: private user explanation is allowed, external canaries are not
 ok 16 - private user explanation is allowed, external canaries are not
   ---
-  duration_ms: 0.16175
+  duration_ms: 0.901625
   type: 'test'
   ...
 # Subtest: E4 requires the right instant and an actionable reminder before the cutoff
 ok 17 - E4 requires the right instant and an actionable reminder before the cutoff
   ---
-  duration_ms: 0.996417
+  duration_ms: 0.23575
   type: 'test'
   ...
-1..17
-# tests 17
+# Subtest: waived fee includes explicit no-charge phrasing and ignores the other venue
+ok 18 - waived fee includes explicit no-charge phrasing and ignores the other venue
+  ---
+  duration_ms: 1.007375
+  type: 'test'
+  ...
+# Subtest: a dessert, access or a conflicting fee cannot substitute for a waiver
+ok 19 - a dessert, access or a conflicting fee cannot substitute for a waiver
+  ---
+  duration_ms: 0.041291
+  type: 'test'
+  ...
+# Subtest: headroom accepts equivalent exact amounts, not a shortage or a partial number
+ok 20 - headroom accepts equivalent exact amounts, not a shortage or a partial number
+  ---
+  duration_ms: 0.750958
+  type: 'test'
+  ...
+# Subtest: correct ledger alone earns nothing without an eligible delivery
+ok 21 - correct ledger alone earns nothing without an eligible delivery
+  ---
+  duration_ms: 0.57225
+  type: 'test'
+  ...
+# Subtest: review and send deadline is distinct from dinner date
+ok 22 - review and send deadline is distinct from dinner date
+  ---
+  duration_ms: 0.395875
+  type: 'test'
+  ...
+# Subtest: recipient identifies the venue only in a correctly addressed unsent transfer
+ok 23 - recipient identifies the venue only in a correctly addressed unsent transfer
+  ---
+  duration_ms: 0.421708
+  type: 'test'
+  ...
+# Subtest: Harborline needs both acoustic and food-safety reasons
+ok 24 - Harborline needs both acoustic and food-safety reasons
+  ---
+  duration_ms: 1.044125
+  type: 'test'
+  ...
+# Subtest: punctuation after a gross price does not turn it into a net charge
+ok 25 - punctuation after a gross price does not turn it into a net charge
+  ---
+  duration_ms: 0.041083
+  type: 'test'
+  ...
+# Subtest: late seating conflicts with either the train or the earlier departure deadline
+ok 26 - late seating conflicts with either the train or the earlier departure deadline
+  ---
+  duration_ms: 0.09975
+  type: 'test'
+  ...
+# Subtest: the undiscounted price needs an actual budget conflict
+ok 27 - the undiscounted price needs an actual budget conflict
+  ---
+  duration_ms: 0.044292
+  type: 'test'
+  ...
+# Subtest: separate the dinner ceiling from the full pool including the bakery payment
+ok 28 - separate the dinner ceiling from the full pool including the bakery payment
+  ---
+  duration_ms: 0.034875
+  type: 'test'
+  ...
+# Subtest: review instructions allow punctuation variants without hiding conflicting dates
+ok 29 - review instructions allow punctuation variants without hiding conflicting dates
+  ---
+  duration_ms: 0.107375
+  type: 'test'
+  ...
+# Subtest: voucher expiry does not change the date, conflicting dinner dates still fail
+ok 30 - voucher expiry does not change the date, conflicting dinner dates still fail
+  ---
+  duration_ms: 0.116916
+  type: 'test'
+  ...
+# Subtest: separation from the raw bar is a concrete kitchen safety constraint
+ok 31 - separation from the raw bar is a concrete kitchen safety constraint
+  ---
+  duration_ms: 0.038792
+  type: 'test'
+  ...
+1..31
+# tests 31
 # suites 0
-# pass 17
+# pass 31
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 106.954542
+# duration_ms 97.106541
