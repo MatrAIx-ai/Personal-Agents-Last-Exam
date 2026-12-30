@@ -44,6 +44,7 @@ async function activityPictures(rows,read){
  for(const p of plans)for(const s of p?.slots||[]){
   const dish=s.dishes.find(d=>d.kind==='recipe')||null;
   if(dish){out.set(s.id,{id:dish.recipe_id,title:dish.title});continue;}
+  if(s.title&&s.kind==='note')continue; // a note-only meal (eating out) shows no recipe's picture
   // A cleared meal shows the dish it last had.
   const last=[...s.history].reverse().find(h=>h.dishes?.some(d=>!d.leftovers_of));
   if(last){const id=last.dishes.find(d=>!d.leftovers_of).recipe_id;out.set(s.id,{id,title:recipeTitles.get(id)||'A recipe'});}
