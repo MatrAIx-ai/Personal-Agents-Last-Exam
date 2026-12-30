@@ -470,7 +470,7 @@ The dataset clock is `2026-11-24T19:00:00-08:00`. Personal records end at that c
 **What is left out.**
 - **No chapters are written for any other real video.** 118 videos have chapters; 116 are their own, and 2 are synthetic.
 - **One record per work.** Renditions of one work (resolutions, aspect ratios) count once. `data/real/videos.json` lists 213 more videos left out, each with its reason:
-  - 2 personal health updates by their creators, which a family dataset does not use;
+  - 2 personal videos of their creators, which a family dataset does not use;
   - 16 videos in other languages: Wikimedia Foundation videos, mostly translations of an English Wiki Minute, and a Spanish version of a NASA video (the catalogue is English);
   - 4 copies without voice-over of a voiced Wiki Minute;
   - 10 other cuts, formats and a language version of the WP25 Anthem video;
@@ -678,28 +678,22 @@ The short months have no more free videos from the sources taken. Real or mixed 
 - **Tried:** the other organisations' Commons uploads in those months, and the largest PeerTube channels for them. They are older recordings by their own date, short weather loops, re-uploads, news or commercial-game streams.
 - **Not tried:** the ESA and ESO Commons categories as such, and the rest of PeerTube's Science & Technology listings.
 
-**The `env-real-data` skill (on `main` at `ee1be4b`): what this package produces, and what it does not.** The skill is an optional evidence tool, not a merge gate.
-- **Produced:**
-  - the record-kinds table, in the skill's template (`evidence/data/record-kinds.md`);
+**The `env-real-data` skill (on `main` at `43bb3f3a`): what this package holds, and what its check says.** The skill is an optional evidence tool, not a merge gate.
+- **In `evidence/data/`:**
+  - the record-kinds table, in the skill's template (`record-kinds.md`), with the reason for each failing line of the check;
+  - one manifest per seed (`real-data.json` for Ines, `real-data-joss.json` for Joss), with the local collection statistics;
+  - one label per record (`labels.json`): mixed (a real record in which Kitewatch assigned or changed a field, each field named) or synthetic; none is wholly real. Each mixed record has its source, the time it was read and the SHA-256 of the saved answer;
+  - the check's full output for each seed (`real-data-report.md` and `real-data-report-joss.md`, each also as `.html`).
+- **Elsewhere in the package:**
   - the real share by record kind and by month, for all records and for dated ones (`dev/coverage-report.cjs`, the tables above);
-  - the reason for each synthetic kind, and the mixed fields of each mixed record;
-  - every source declared once in `contribution/dataset.json` and each seed's `dataset.json`, with its licence, terms page and collection date;
-  - each record's own source page, licence, author and read date (`data/real/`);
-  - the raw answers kept on the contributor's computer, outside the repository.
-- **Not produced:**
-  - the manifest (`evidence/data/real-data.json`);
-  - the labels file (`evidence/data/labels.json`, one label per record with its page hash);
-  - the local collection statistics of `collect_stats.py`;
-  - the drawn example pictures;
-  - `real-data-report.md` and `.html`.
-
-  `check_real_data.py` was not run.
-- **Why (from the check's own code):**
-  - **Links:** it fails any link outside example or test hosts in any seed string. 67 of Ines's 1,546 videos keep 72 links (an `http://`, `https://` or `www.` address) in their real descriptions, as the sources publish them.
-  - **Names:** it expects fictional names for every business and person (rule 7), and the reviewer allowed real channel names on 2026-12-12.
-  - **Product count:** it fails a catalogue without the product's own count, and YouTube is not the source.
-  - **Page hashes:** its labels need a page hash per record, taken from the raw answers. That is a build step this revision does not add.
-  - **What stands in:** the coverage report labels every record by comparing it with `data/real/`, so the labels are checked, not declared.
+  - every source declared once in `contribution/dataset.json` and each seed's `dataset.json`, with its licence, terms page and the time of its last read;
+  - each record's own source page, licence, author and read date (`data/real/`).
+- **Not in the package:** the raw answers, which stay on the contributor's computer, and the pictures of the three records the check draws, which are not made yet.
+- **The check fails, with the same five lines for both seeds:**
+  - **Product count (2 lines):** it wants the product's own number of channels and videos. YouTube publishes none, and it is not the source.
+  - **Comments (2 lines):** it wants a collection date and collection statistics. No comment was collected; all are written for Kitewatch.
+  - **Example pictures (1 line):** the three above.
+- **Links:** 67 of Ines's 1,546 videos keep 72 links (an `http://`, `https://` or `www.` address) in their real descriptions, as the sources publish them. The manifest declares titles and descriptions as public fields, so the check does not list these links.
 
 ### Scenario changes against the approved proposal
 
@@ -717,7 +711,7 @@ The approved proposal is about woodworking channels, a nephew's games and pranks
 | Feedback in the fixture and the generated records: "not interested" and "don't recommend". | Every seed feedback record names an organisation: Ines's not-interested choices on Goddard, Kennedy, ESA and Wikimedia Foundation videos, and her don't-recommend on Johnson Space Center (the June block); Joss's don't-recommend on Kennedy and not-interested on an ESA video. Tali's above-level attempts are on Wikimedia Foundation talks and sessions (13+). No refused attempt falls on a video whose title names a person (`NAMES_PERSON` in `dev/dataset/scenario.cjs`), and every Library of Congress video is such an interview. | A real creator is never cast in a negative role, and no not-interested choice falls on a video whose title names a living person (Joss's Library of Congress rows are all interviews, so his choice is on an ESA flyby simulation). |
 | The premiere example: Hollow Bench Workshop's block-plane video, three Hollow Bench rows in the 30 days before it. | JPL's real *What's Up: December 2026* (published 30 November), shown on Fennel Ridge Skywatch and announced there as a premiere on 27 November. Four of Ines's rows on that channel fall in the 30 days before it: the fixture's three, and her watch of the Landsat video under which the channel answered her. The personalized threshold is two, so the premiere writes one notice, as before. | A real video published after the clock, on the pseudonymous channel. |
 | About 700 videos; chapters on about 450; transcripts on 70. | 1,546 real videos (1,063 from Commons, 483 from PeerTube; 58 after the clock); chapters on 118 (116 their own); 218 real transcripts. | A real catalogue, trimmed to 1.5 times the synthetic records per month. |
-| Two personal-health vlogs in the creators' catalogues. | Left out, with the reason in `data/real/videos.json`. | Not used in a family dataset. |
+| Two personal videos in the creators' catalogues. | Left out, with the reason in `data/real/videos.json`. | Not used in a family dataset. |
 | `fixtures/minimal.json` and `examples/task-data/` (Joss's account for a separate run). | Both stay synthetic test data, labelled in `contribution/dataset.json` and `examples/task-data/dataset.json`. The evaluation dataset re-casts them onto the real catalogue for both accounts. | The business tests and the MCP walkthrough name 54 of their records by ID and title. Re-slicing the task data from the real catalogue would rewrite those tests, more than half a day of work, and the evaluation dataset already gives Joss's account on real data (`data/evaluation/joss/`). |
 
 ### Simulated events
@@ -750,7 +744,7 @@ The two comments carried over from the fixture as replies "by the channel" (`cm-
 - **A smaller seed for a task's own dates** (R5): `node dev/slice-seed.cjs --from 2026-01-01 [--account joss] --out seed.json`.
   - **What it keeps:** the account's current state (settings, devices, subscriptions, feedback, playlists, supervised settings), plus the history, notices and comment threads from that date, and the videos they name.
   - **Loading:** the result loads with the same binding and policies.
-- **Record kinds:** `evidence/data/record-kinds.md` lists every record kind: public or private, source, counts, and the reason where synthetic.
+- **Record kinds:** `evidence/data/record-kinds.md` lists every record kind: public or private, source, counts, and the reason where synthetic. `evidence/data/labels.json` labels each record.
 - **The smoke declaration.** `contribution/dataset.json` describes `fixtures/minimal.json`, the package's default seed, which Core checks the declaration against. It also declares the evaluation dataset's collected sources, with licence, terms page and collection date.
 
 ## Web page
@@ -1012,7 +1006,7 @@ npm run app:verify -- --app apps/kitewatch
 | `examples/` | The example events, the App-only example (`run.cjs`, `scenario.json`), the real-MCP walkthrough, the dataset demo and the web page launcher (`web.cjs`) |
 | `data/real/` | The real catalogue as collected: 26 channels and 1,912 videos, each with its source page, author, licence and read date, and the videos left out with their reasons |
 | `data/evaluation/` | The evaluation dataset for Ines's account and, under `joss/`, for Joss's account, and the run's events (`events.json`) |
-| `evidence/` | The review evidence, not part of the media bundle: `README.md` (the evidence index and how each report was run), the browser test's `report.json` and step screenshots, the load check (`load-check.cjs`, `load-check.json`), the layout comparison (`layout/`), the earlier checks (`chrome-sweep`, `extra-states`, `dialog-references`) and the reference pictures; `data/record-kinds.md` lists every record kind: public or private, source, counts and real share. The machine reports there name the code hash (`tests/code-hash.cjs`: the package without `evidence/`), never the package hash |
+| `evidence/` | The review evidence, not part of the media bundle: `README.md` (the evidence index and how each report was run), the browser test's `report.json` and step screenshots, the load check (`load-check.cjs`, `load-check.json`), the layout comparison (`layout/`), the earlier checks (`chrome-sweep`, `extra-states`, `dialog-references`) and the reference pictures; `data/` holds the record kinds (public or private, source, counts and real share), one label per record, a manifest per seed and the output of the real-data check. The machine reports there name the code hash (`tests/code-hash.cjs`: the package without `evidence/`), never the package hash |
 | `dev/` | Generators for the contracts and the fixtures; the real-catalogue importer (`import-real-catalog.cjs`); the dataset builder, with its scenario, roles, comments, people and viewing model in `dev/dataset/`; the picture collector and checker; the coverage report and the slicer |
 | `tests/` | Business tests and their cases, the App-only harness, the schema validator, the dataset's consistency and realism checks, and the browser acceptance test (`browser.cjs`) |
 | `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the asset catalog (no Agent assets; its `kitewatch.pictures` extension names the picture folder) |

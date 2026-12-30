@@ -23,7 +23,7 @@ const COLLECTED = '2026-12-14';                      // UTC date of the collecti
 const WINDOW = ['2025-01-01', '2026-12-13'];         // publication dates taken (Pacific); nothing later existed when collected
 const TZ = 'America/Los_Angeles';
 const EXCLUDED_HOSTS = new Set(['makertube.net']);   // it blocks AI crawlers in its robots.txt (Disallow: / for them)
-// Videos left out by hand, with the reason (data/real/videos.json lists them). Besides two personal-health vlogs, these are
+// Videos left out by hand, with the reason (data/real/videos.json lists them). Besides two personal videos of creators, these are
 // copies of a work already in the catalogue, found where two videos showed the same frame (the catalogue keeps one record
 // per work, as with the renditions merged above): translations and other-language videos of the Wikimedia Foundation (the
 // catalogue is English, as the PeerTube videos are), no-voice-over copies of a voiced Wiki Minute, the other cuts and
@@ -31,9 +31,10 @@ const EXCLUDED_HOSTS = new Set(['makertube.net']);   // it blocks AI crawlers in
 const TRANSLATED = (lang, of) => `the ${lang} version of a Wikimedia Foundation Wiki Minute${of ? ' (' + of + ')' : ''}; the catalogue takes the English versions`;
 const TWICE = (kept, what, how) => `the same video as ${kept} (${what}), posted again ${how}; the catalogue keeps the first`;
 const ANTHEM = cut => `another ${cut} of the WP25 Anthem video (vid-c177962531), which the catalogue keeps`;
+const PERSONAL = 'a personal video of its creator; not used in a family dataset'; // listed without the title
 const EXCLUDED_VIDEOS = {
-  'vid-p-gyZ5Xt4j5KBPgJqEPsCejF': 'a creator\'s personal health update (recovery after an operation); not used in a family dataset',
-  'vid-p-nWHufU6pcBAwEL75Z65h6Y': 'a creator\'s personal health update (an illness); not used in a family dataset',
+  'vid-p-gyZ5Xt4j5KBPgJqEPsCejF': PERSONAL,
+  'vid-p-nWHufU6pcBAwEL75Z65h6Y': PERSONAL,
   'vid-c168524739': TRANSLATED('Arabic', 'vid-c162800830'),
   'vid-c168524741': TRANSLATED('French', 'vid-c162800830'),
   'vid-c168524742': TRANSLATED('Spanish', 'vid-c162800830'),
@@ -732,7 +733,8 @@ async function main() {
     if (c.error) {ptSkipped.push({channel: c.spec, reason: c.error}); continue;}
     const id = PEERTUBE[c.spec];
     channels.push({channel_id: id, name: c.info.displayName, handle: '@' + c.name.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 29),
-      owner: c.info.ownerAccount ? `${c.info.ownerAccount.displayName} (${c.info.ownerAccount.name}@${c.info.ownerAccount.host})` : null, created: c.info.createdAt,
+      // The owner's display name is the credit; the account's address is not kept.
+      owner: c.info.ownerAccount?.displayName ?? null, created: c.info.createdAt,
       source: {kind: 'peertube', id: c.spec, url: c.info.url || `https://${c.host}/c/${c.name}`, read: COLLECTED, terms: `https://${c.host}/about/instance`,
         // The channel's own description is its owner's text, which carries no licence (only the videos do): it is not kept.
         licence: 'the channel description is the owner\'s text; only its facts are kept', licence_url: null}});
@@ -746,7 +748,7 @@ async function main() {
           licence, licence_url, description_licence: licence + ' (the video\'s licence)', thumbnail: x.list.previewPath ? `https://${c.host}${x.list.previewPath}` : null, read: COLLECTED}});
     }
   }
-  const excluded = videos.filter(v => EXCLUDED_VIDEOS[v.video_id]).map(v => ({video_id: v.video_id, title: v.title, reason: EXCLUDED_VIDEOS[v.video_id]}));
+  const excluded = videos.filter(v => EXCLUDED_VIDEOS[v.video_id]).map(v => ({video_id: v.video_id, ...(EXCLUDED_VIDEOS[v.video_id] === PERSONAL ? {} : {title: v.title}), reason: EXCLUDED_VIDEOS[v.video_id]}));
   const missing = Object.keys(EXCLUDED_VIDEOS).filter(id => !excluded.some(x => x.video_id === id));
   if (missing.length) throw Error('EXCLUDED_VIDEOS names videos that were not collected: ' + missing.join(' '));
   for (let i = videos.length - 1; i >= 0; i--) if (EXCLUDED_VIDEOS[videos[i].video_id]) videos.splice(i, 1);
