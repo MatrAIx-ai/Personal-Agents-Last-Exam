@@ -70,7 +70,8 @@ function validateSeed(ctx, data) {
     for (const row of r.revisions) within(`${where} revision ${row.revision}`, () => R.normalizeContent(data, row.content));
     if (r.revisions.map(x => x.revision).join() !== r.revisions.map((x, i) => i + 1).join()) bad(`${where}: revisions must be numbered 1 to n.`);
     if (r.revision !== r.revisions.length) bad(`${where}: revision ${r.revision} is not its last revision.`);
-    if (JSON.stringify(R.contentOf(r)) !== JSON.stringify(R.contentOf(r.revisions.at(-1).content))) bad(`${where}: current content differs from its last revision.`);
+    // A seed may keep a recipe's source address on the record only (its revisions then read it from there).
+    if (JSON.stringify(R.contentOf(r)) !== JSON.stringify(R.contentOf({original_url: r.original_url, ...r.revisions.at(-1).content}))) bad(`${where}: current content differs from its last revision.`);
     if (Date.parse(r.origin.at) > Date.parse(ctx.virtual_now)) bad(`${where} was created after the loaded time.`);
     if (r.variant) {
       const base = recipes.get(r.variant.base_recipe_id);

@@ -13,7 +13,8 @@ function contentAt(r, revision) {
   if (!revision || revision === r.revision) return contentOf(r);
   const row = r.revisions.find(x => x.revision === revision);
   if (!row) fail('not_found', `${r.title} has no revision ${revision}.`);
-  return contentOf(row.content);
+  // A seed may keep the source address on the record only: a revision without one reads the record's.
+  return contentOf('original_url' in row.content ? row.content : {...row.content, original_url: r.original_url ?? null});
 }
 const ingredientsMap = data => c.byId(data.ingredients);
 const state = r => (r.archived ? 'archived' : 'active');

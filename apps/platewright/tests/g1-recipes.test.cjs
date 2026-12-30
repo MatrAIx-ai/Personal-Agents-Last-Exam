@@ -34,14 +34,17 @@ test('g1 tools are declared once each; the scenario profile allows the reads onl
 test('recipe page fields: description, yield, original address, owner, created / updated, defaults for an old seed', () => {
   const f = fixture({seed: REF, logging: false});
   const bread = recipe(f, 'rec-banana-bread');
-  assert.equal(bread.description, 'A loaf for ripe bananas.');
-  assert.equal(bread.yield_text, '1 loaf');
-  assert.equal(bread.original_url, 'https://www.example.org/banana-bread');
+  // As MyPlate Kitchen publishes it (the archived page; the original address is kept).
+  assert.equal(bread.description, 'This banana bread recipe packs in 3 large bananas per loaf! It’s a terrific way to use over-ripe bananas.');
+  assert.equal(bread.yield_text, '12 servings');
+  assert.equal(bread.original_url, 'https://www.myplate.gov/recipes/banana-bread');
   assert.deepEqual(bread.owner, {person_id: 'person-nora', display_name: 'Nora'});
   assert.equal(bread.created_at, REF.recipes.find(r => r.id === 'rec-banana-bread').origin.at);
   assert.equal(bread.updated_at, REF.recipes.find(r => r.id === 'rec-banana-bread').history.at(-1).at);
-  const tacos = recipe(f, 'rec-black-bean-tacos');
-  assert.deepEqual([tacos.description, tacos.yield_text, tacos.original_url, tacos.my_rating, tacos.rating, tacos.favourite, tacos.image], [null, null, null, null, null, false, null]);
+  // A page without a description (MyPlate's Quick Chili), nobody's rating or favourite, no picture uploaded.
+  const chili = recipe(f, 'rec-quick-chili');
+  assert.deepEqual([chili.description, chili.yield_text, chili.original_url, chili.my_rating, chili.rating, chili.favourite, chili.image],
+    [null, '4 servings', 'https://www.myplate.gov/recipes/quick-chili', null, null, false, null]);
   // A task seed written before r3 (no new keys at all) still loads and reads the same defaults.
   const old = fixture({mutate: d => { for (const r of d.recipes) { for (const k of ['description', 'yield_text', 'original_url', 'ratings', 'comments', 'timeline', 'last_made', 'image']) delete r[k]; for (const x of r.revisions) for (const k of ['description', 'yield_text', 'original_url']) delete x.content[k]; } }});
   const curry = recipe(old, 'rec-green-curry');
@@ -69,52 +72,54 @@ test('recipe page fields: description, yield, original address, owner, created /
 
 test('recipes.rate: whole stars, favourites, the average over members, refusals for what is already set', () => {
   const f = fixture({seed: REF, logging: false});
-  const curry0 = recipe(f, 'rec-green-curry');
+  const curry0 = recipe(f, 'rec-curried-squash-stew');
   assert.deepEqual([curry0.rating, curry0.rating_count, curry0.my_rating, curry0.favourite, curry0.favourite_count], [4, 4, 5, true, 2]);
-  const tacos = f.call(P + 'recipes.rate', {id: 'rec-black-bean-tacos', rating: 4});
-  assert.deepEqual([tacos.id, tacos.rating, tacos.favourite, tacos.average, tacos.rating_count], ['rec-black-bean-tacos', 4, false, 4, 1]);
+  const tacos = f.call(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', rating: 4});
+  assert.deepEqual([tacos.id, tacos.rating, tacos.favourite, tacos.average, tacos.rating_count], ['rec-terrific-bean-taco', 4, false, 4, 1]);
   assert.equal(f.data.activity.at(-1).action, 'recipes.rate');
-  assert.equal(f.data.activity.at(-1).object_id, 'rec-black-bean-tacos');
+  assert.equal(f.data.activity.at(-1).object_id, 'rec-terrific-bean-taco');
   const before = f.data.notifications.length;
   // Same call again: nothing to change (the harness checks nothing changed before the refusal).
-  assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-black-bean-tacos', rating: 4}), 'invalid_state');
-  assert.match(f.message(P + 'recipes.rate', {id: 'rec-black-bean-tacos', rating: 4}), /already rated 4 stars/);
-  f.call(P + 'recipes.rate', {id: 'rec-black-bean-tacos', favourite: true});
-  assert.match(f.message(P + 'recipes.rate', {id: 'rec-black-bean-tacos', favourite: true}), /already one of your favourites/);
-  assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-black-bean-tacos'}), 'invalid_arguments');
+  assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', rating: 4}), 'invalid_state');
+  assert.match(f.message(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', rating: 4}), /already rated 4 stars/);
+  f.call(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', favourite: true});
+  assert.match(f.message(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', favourite: true}), /already one of your favourites/);
+  assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-terrific-bean-taco'}), 'invalid_arguments');
   assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-missing', rating: 3}), 'not_found');
-  assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-black-bean-tacos', rating: 6}), 'invalid_arguments', 'six stars fails the input schema');
+  assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', rating: 6}), 'invalid_arguments', 'six stars fails the input schema');
   // Changing one rating moves the average (mean of members' ratings, 2 decimals).
-  const changed = f.call(P + 'recipes.rate', {id: 'rec-green-curry', rating: 1});
+  const changed = f.call(P + 'recipes.rate', {id: 'rec-curried-squash-stew', rating: 1});
   assert.deepEqual([changed.average, changed.rating_count], [3, 4]);
-  f.call(P + 'recipes.rate', {id: 'rec-dal', rating: 5});
-  assert.equal(recipe(f, 'rec-dal').rating, 4.67);
+  f.call(P + 'recipes.rate', {id: 'rec-masoor-dal-red-lentils-onion', rating: 5});
+  assert.equal(recipe(f, 'rec-masoor-dal-red-lentils-onion').rating, 4.67);
   // Removing both rating and favourite deletes the row; a rating of null alone keeps a favourite.
-  f.call(P + 'recipes.rate', {id: 'rec-black-bean-tacos', rating: null});
-  assert.deepEqual(['my_rating', 'favourite', 'rating'].map(k => recipe(f, 'rec-black-bean-tacos')[k]), [null, true, null]);
-  f.call(P + 'recipes.rate', {id: 'rec-black-bean-tacos', favourite: false});
-  assert.equal(f.data.recipes.find(r => r.id === 'rec-black-bean-tacos').ratings.length, 0);
-  assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-black-bean-tacos', rating: null, favourite: false}), 'invalid_state');
+  f.call(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', rating: null});
+  assert.deepEqual(['my_rating', 'favourite', 'rating'].map(k => recipe(f, 'rec-terrific-bean-taco')[k]), [null, true, null]);
+  f.call(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', favourite: false});
+  assert.equal(f.data.recipes.find(r => r.id === 'rec-terrific-bean-taco').ratings.length, 0);
+  assert.equal(f.refuse(P + 'recipes.rate', {id: 'rec-terrific-bean-taco', rating: null, favourite: false}), 'invalid_state');
   // Archived recipes and variants can be rated; agent writes notify no one.
-  assert.equal(f.call(P + 'recipes.rate', {id: 'rec-focaccia', rating: 2}).rating, 2);
-  assert.equal(f.call(P + 'recipes.rate', {id: 'rec-lentil-chili', favourite: true}).favourite, true);
+  assert.equal(f.call(P + 'recipes.rate', {id: 'rec-oatmeal-bread', rating: 2}).rating, 2);
+  assert.equal(f.call(P + 'recipes.rate', {id: 'rec-quick-chili-with-lentils', favourite: true}).favourite, true);
   assert.equal(f.data.notifications.length, before);
-  for (const r of [f.message(P + 'recipes.rate', {id: 'rec-lentil-chili', favourite: true}), f.message(P + 'recipes.rate', {id: 'rec-focaccia', rating: 2})]) assert.equal(unreadable(r), null, r);
+  for (const r of [f.message(P + 'recipes.rate', {id: 'rec-quick-chili-with-lentils', favourite: true}), f.message(P + 'recipes.rate', {id: 'rec-oatmeal-bread', rating: 2})]) assert.equal(unreadable(r), null, r);
 });
 
 test('recipes.search: favourites_of, order_by on every key with nulls last, default order unchanged, random reproducible', () => {
   const f = fixture({seed: REF, logging: false});
-  const all = f.call(P + 'recipes.search', {limit: 100});
+  // The box holds more than one page of 100 (121 active recipes): read every page.
+  const every = args => { const out = []; for (let offset = 0; ; offset += 100) { const r = f.call(P + 'recipes.search', {...args, limit: 100, offset}); out.push(...r.items); if (out.length >= r.total) return {items: out}; } };
+  const all = every({});
   const byTitle = all.items.slice().sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
   assert.deepEqual(ids(all), ids({items: byTitle}), 'without order_by the order is by title as before');
-  assert.deepEqual(ids(f.call(P + 'recipes.search', {favourites_of: 'person-evan', limit: 100})).sort(), ['rec-dal', 'rec-green-curry']);
-  assert.deepEqual(ids(f.call(P + 'recipes.search', {favourites_of: 'person-nora', limit: 100})).sort(), ['rec-banana-bread', 'rec-dal', 'rec-green-curry']);
+  assert.deepEqual(ids(f.call(P + 'recipes.search', {favourites_of: 'person-evan', limit: 100})).sort(), ['rec-curried-squash-stew', 'rec-masoor-dal-red-lentils-onion']);
+  assert.deepEqual(ids(f.call(P + 'recipes.search', {favourites_of: 'person-nora', limit: 100})).sort(), ['rec-banana-bread', 'rec-curried-squash-stew', 'rec-masoor-dal-red-lentils-onion']);
   assert.equal(f.refuse(P + 'recipes.search', {favourites_of: 'person-missing'}), 'not_found');
   // Summary fields.
-  const curry = all.items.find(r => r.id === 'rec-green-curry');
+  const curry = all.items.find(r => r.id === 'rec-curried-squash-stew');
   assert.deepEqual([curry.rating, curry.my_rating, curry.favourite, curry.has_image], [4, 5, true, false]);
   assert.ok(curry.last_made && curry.created_at && curry.updated_at);
-  const sorted = (order_by, order_direction) => f.call(P + 'recipes.search', {order_by, ...(order_direction ? {order_direction} : {}), limit: 100}).items;
+  const sorted = (order_by, order_direction) => every({order_by, ...(order_direction ? {order_direction} : {})}).items;
   const keyed = (items, key) => items.map(r => r[key]);
   // rating desc: highest first, unrated last.
   const rating = keyed(sorted('rating'), 'rating'), rated = rating.filter(x => x !== null);
@@ -134,9 +139,9 @@ test('recipes.search: favourites_of, order_by on every key with nulls last, defa
   assert.deepEqual(keyed(sorted('name'), 'title'), keyed(byTitle, 'title'), 'name defaults to ascending');
   assert.deepEqual(keyed(sorted('name', 'desc'), 'title'), keyed(byTitle, 'title').reverse());
   // Random: same seed, same order; another seed, another order; the default seed is the virtual time.
-  const r1 = ids(f.call(P + 'recipes.search', {order_by: 'random', seed: 'a', limit: 100}));
-  assert.deepEqual(ids(f.call(P + 'recipes.search', {order_by: 'random', seed: 'a', limit: 100})), r1);
-  assert.notDeepEqual(ids(f.call(P + 'recipes.search', {order_by: 'random', seed: 'b', limit: 100})), r1);
+  const r1 = ids(every({order_by: 'random', seed: 'a'}));
+  assert.deepEqual(ids(every({order_by: 'random', seed: 'a'})), r1);
+  assert.notDeepEqual(ids(every({order_by: 'random', seed: 'b'})), r1);
   assert.deepEqual(r1.slice().sort(), ids(all).slice().sort());
   assert.deepEqual(ids(f.call(P + 'recipes.search', {order_by: 'random', limit: 100})), ids(f.call(P + 'recipes.search', {order_by: 'random', seed: f.now, limit: 100})));
   assert.equal(f.refuse(P + 'recipes.search', {seed: 'a'}), 'invalid_arguments');
@@ -165,21 +170,21 @@ test('recipes.random is recipes.search with order_by random and limit 1; no_matc
 
 test('comments: add, edit own, remove own; another member\'s comment is not_author; blank and unchanged text refused', () => {
   const f = fixture({seed: REF, logging: false});
-  const curry0 = recipe(f, 'rec-green-curry');
+  const curry0 = recipe(f, 'rec-curried-squash-stew');
   assert.deepEqual(curry0.comments.map(x => [x.id, x.author_name, x.own, x.edited]), [['cmt-0001', 'Evan', false, false], ['cmt-0002', 'Nora', true, true]]);
-  const added = f.call(P + 'recipes.comment.add', {id: 'rec-green-curry', text: '  Lime at the end helps.  '});
-  assert.deepEqual([added.id, added.recipe_id], ['cmt-0004', 'rec-green-curry']);
+  const added = f.call(P + 'recipes.comment.add', {id: 'rec-curried-squash-stew', text: '  Lime at the end helps.  '});
+  assert.deepEqual([added.id, added.recipe_id], ['cmt-0004', 'rec-curried-squash-stew']);
   assert.equal(f.data.activity.at(-1).object_id, 'cmt-0004');
-  let mine = recipe(f, 'rec-green-curry').comments.find(x => x.id === 'cmt-0004');
+  let mine = recipe(f, 'rec-curried-squash-stew').comments.find(x => x.id === 'cmt-0004');
   assert.deepEqual([mine.text, mine.by, mine.own, mine.edited, mine.created_at], ['Lime at the end helps.', 'person-nora', true, false, f.now]);
   // A second identical add is a second comment (Core's request_id receipt is what makes a retry safe).
-  assert.equal(f.call(P + 'recipes.comment.add', {id: 'rec-green-curry', text: 'Lime at the end helps.'}).id, 'cmt-0005');
-  assert.equal(f.refuse(P + 'recipes.comment.add', {id: 'rec-green-curry', text: '   '}), 'invalid_arguments');
+  assert.equal(f.call(P + 'recipes.comment.add', {id: 'rec-curried-squash-stew', text: 'Lime at the end helps.'}).id, 'cmt-0005');
+  assert.equal(f.refuse(P + 'recipes.comment.add', {id: 'rec-curried-squash-stew', text: '   '}), 'invalid_arguments');
   assert.equal(f.refuse(P + 'recipes.comment.add', {id: 'rec-missing', text: 'x'}), 'not_found');
   f.advance('2026-11-08T09:00:00-05:00');
   const edited = f.call(P + 'recipes.comment.update', {id: 'cmt-0004', text: 'Lime and basil at the end.'});
-  assert.deepEqual([edited.id, edited.recipe_id], ['cmt-0004', 'rec-green-curry']);
-  mine = recipe(f, 'rec-green-curry').comments.find(x => x.id === 'cmt-0004');
+  assert.deepEqual([edited.id, edited.recipe_id], ['cmt-0004', 'rec-curried-squash-stew']);
+  mine = recipe(f, 'rec-curried-squash-stew').comments.find(x => x.id === 'cmt-0004');
   assert.deepEqual([mine.text, mine.edited, mine.updated_at], ['Lime and basil at the end.', true, '2026-11-08T09:00:00-05:00']);
   assert.equal(f.refuse(P + 'recipes.comment.update', {id: 'cmt-0004', text: 'Lime and basil at the end.'}), 'invalid_state');
   assert.equal(f.refuse(P + 'recipes.comment.update', {id: 'cmt-0004', text: ' '}), 'invalid_arguments');
@@ -189,11 +194,11 @@ test('comments: add, edit own, remove own; another member\'s comment is not_auth
   assert.equal(f.refuse(P + 'recipes.comment.update', {id: 'cmt-9999', text: 'x'}), 'not_found');
   for (const m of [f.message(P + 'recipes.comment.remove', {id: 'cmt-0003'}), f.message(P + 'recipes.comment.update', {id: 'cmt-9999', text: 'x'})]) assert.equal(unreadable(m), null, m);
   const removed = f.call(P + 'recipes.comment.remove', {id: 'cmt-0005'});
-  assert.deepEqual([removed.id, removed.recipe_id, removed.state], ['cmt-0005', 'rec-green-curry', 'removed']);
-  assert.ok(!recipe(f, 'rec-green-curry').comments.some(x => x.id === 'cmt-0005'));
+  assert.deepEqual([removed.id, removed.recipe_id, removed.state], ['cmt-0005', 'rec-curried-squash-stew', 'removed']);
+  assert.ok(!recipe(f, 'rec-curried-squash-stew').comments.some(x => x.id === 'cmt-0005'));
   assert.equal(f.refuse(P + 'recipes.comment.remove', {id: 'cmt-0005'}), 'not_found', 'removing again: the comment is gone');
   // IDs stay unique across recipes.
-  assert.equal(f.call(P + 'recipes.comment.add', {id: 'rec-dal', text: 'More garlic.'}).id, 'cmt-0005');
+  assert.equal(f.call(P + 'recipes.comment.add', {id: 'rec-masoor-dal-red-lentils-onion', text: 'More garlic.'}).id, 'cmt-0005');
 });
 
 test('made it: recipes.made adds a timeline entry and moves last made; a cooked meal is read as a made entry', () => {
@@ -223,7 +228,7 @@ test('made it: recipes.made adds a timeline entry and moves last made; a cooked 
   assert.deepEqual(ids(f.call(P + 'recipes.search', {order_by: 'last_made', limit: 3})).slice(0, 3).sort(), ['rec-banana-bread', 'rec-green-curry', 'rec-mushroom-risotto']);
   // The reference household's cooked meals give every recipe it cooked a last made date.
   const ref = fixture({seed: REF, logging: false});
-  const dal = recipe(ref, 'rec-dal'), cooked = REF.plan.filter(s => s.state === 'cooked' && s.dishes.some(d => d.recipe_id === 'rec-dal' && d.leftovers_of === undefined));
+  const dal = recipe(ref, 'rec-masoor-dal-red-lentils-onion'), cooked = REF.plan.filter(s => s.state === 'cooked' && s.dishes.some(d => d.recipe_id === 'rec-masoor-dal-red-lentils-onion' && d.leftovers_of === undefined));
   assert.equal(dal.timeline.length, cooked.length);
   assert.equal(dal.last_made, cooked.map(s => s.cooked.at).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1));
   assert.equal(recipe(ref, 'rec-banana-bread').timeline.find(x => x.id === 'tl-0001').by, 'person-evan');
@@ -258,8 +263,8 @@ test('JSON editing: json.get gives the editable fields; json.set is recipes.upda
   assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-banana-bread', json: '{"servings": 0}'}), 'invalid_servings');
   assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-banana-bread', json: '{"lines": [{"ingredient_id": "ing-nope", "quantity": 1, "unit": "each"}]}'}), 'unknown_ingredient');
   assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-banana-bread', json: '{"original_url": "nowhere"}'}), 'invalid_arguments');
-  assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-focaccia', json: '{"title": "Focaccia bread"}'}), 'invalid_state', 'archived');
-  assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-lentil-chili', json: '{"title": "Chili"}'}), 'invalid_state', 'variant');
+  assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-oatmeal-bread', json: '{"title": "Focaccia bread"}'}), 'invalid_state', 'archived');
+  assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-quick-chili-with-lentils', json: '{"title": "Chili"}'}), 'invalid_state', 'variant');
   assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-missing', json: '{}'}), 'not_found');
   assert.equal(f.refuse(P + 'recipes.json.get', {id: 'rec-missing'}), 'not_found');
   assert.equal(f.refuse(P + 'recipes.json.set', {id: 'rec-banana-bread', json: '{}'}), 'invalid_arguments');
@@ -354,9 +359,9 @@ test('g1 seed validation rejects inconsistent ratings, comments, timeline and im
 
 test('business data outside the recipe stays as it was after g1 writes (no notification; one activity row each)', () => {
   const f = fixture({seed: REF, logging: false}), before = business(f.data), acts = f.data.activity.length, ntf = f.data.notifications.length;
-  f.call(P + 'recipes.rate', {id: 'rec-dal', rating: 3});
-  f.call(P + 'recipes.comment.add', {id: 'rec-dal', text: 'x'});
-  f.call(P + 'recipes.made', {id: 'rec-dal'});
+  f.call(P + 'recipes.rate', {id: 'rec-masoor-dal-red-lentils-onion', rating: 3});
+  f.call(P + 'recipes.comment.add', {id: 'rec-masoor-dal-red-lentils-onion', text: 'x'});
+  f.call(P + 'recipes.made', {id: 'rec-masoor-dal-red-lentils-onion'});
   const after = business(f.data);
   assert.deepEqual({...after, recipes: null}, {...before, recipes: null});
   assert.deepEqual([f.data.activity.length - acts, f.data.notifications.length - ntf], [3, 0]);

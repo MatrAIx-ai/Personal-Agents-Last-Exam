@@ -8,7 +8,8 @@ const SEVERITY = {unsafe: 6, may_contain: 5, unsuitable: 4, over_limit: 3, disli
 const worst = verdicts => verdicts.reduce((a, b) => (SEVERITY[b] > SEVERITY[a] ? b : a), 'ok');
 
 // Nutrition per serving: grams of each non-optional line times the table's values per 100 g, over
-// the recipe's servings. A line that cannot be converted to grams makes the whole value null.
+// the recipe's servings. A line that cannot be converted to grams, or whose ingredient has no nutrition
+// values (a food with no honest match in the nutrition table), makes the whole value null.
 function nutrition(content, ingredients) {
   const totals = Object.fromEntries(NUTRIENTS.map(n => [n, 0]));
   const optional_excluded = [], missing_for = [];
@@ -16,7 +17,7 @@ function nutrition(content, ingredients) {
     if (line.optional) { optional_excluded.push({line: index, ingredient_id: line.ingredient_id}); return; }
     const ing = ingredients.get(line.ingredient_id);
     const grams = toGrams(line.quantity, line.unit, ing);
-    if (grams === null) { missing_for.push({line: index, ingredient_id: line.ingredient_id, unit: line.unit}); return; }
+    if (grams === null || !ing.nutrition_per_100g) { missing_for.push({line: index, ingredient_id: line.ingredient_id, unit: line.unit}); return; }
     for (const n of NUTRIENTS) totals[n] += grams * ing.nutrition_per_100g[n] / 100;
   });
   const per = missing_for.length ? null : Object.fromEntries(NUTRIENTS.map(n => [n, exact(totals[n] / content.servings)]));

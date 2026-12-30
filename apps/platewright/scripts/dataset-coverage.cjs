@@ -14,6 +14,7 @@ const {localDate} = require('../src/common.cjs');
 const History = require('./history.cjs');
 const {PANTRY, WEEKS_START} = require('./build-fixtures.cjs');
 const Patterns = require('./pattern-audit.cjs');
+const D = require('./fixture-data.cjs');
 
 const root = path.resolve(__dirname, '..');
 const WINDOW = {start: '2025-01-01', end: '2026-12-31'};
@@ -23,7 +24,7 @@ const months = (() => { const out = []; for (let y = 2025; y <= 2026; y++) for (
 
 const GENERATED = 'synthetic, generated';
 const AUTHORED = 'synthetic, hand-written';
-const AUTHORED_DATED = 'synthetic, hand-written content dated by the generator';
+const AUTHORED_DATED = 'synthetic, the household entering a real recipe, dated by the generator';
 
 // Record families: each dated row with its authoritative date and its provenance.
 function families(data, zone) {
@@ -31,7 +32,7 @@ function families(data, zone) {
   const generatedEvent = id => typeof id === 'string' && id.startsWith('ev-pw-h');
   const slotDate = new Map(data.plan.map(s => [s.id, s.date]));
   const bySlot = id => slotDate.get(id) <= History.LAST ? GENERATED : AUTHORED;
-  const created = new Set(Array.from({length: 60}, (_, i) => History.recipeCreated(i)));
+  const created = new Set(Array.from({length: D.REAL_RECIPES.length}, (_, i) => History.recipeCreated(i)));
   const generatedConstraint = new Set(History.CONSTRAINTS.map(c => c.constraint.id));
   const handPantry = new Set(PANTRY.map(([id, , , , at]) => id + '@' + at));
   const rows = [];
@@ -133,7 +134,7 @@ function compute() {
     scope: 'Environment dataset coverage of the delivered reference seed (not a Task history selection)',
     seed: seedFile, loaded_time: clock, time_zone: zone, loaded_date: today, window: WINDOW,
     method: 'Timestamps are converted to calendar dates in the household time zone with Intl (src/common.cjs localDate); date-only fields are taken as dates in that zone. A row counts as history when its date is in the window and it is not a plan slot dated on or after the loaded date; such slots are scheduled meals and are reported separately. Each distinct calendar date counts once per family and once globally.',
-    files: Object.fromEntries([...fixtureFiles.map(f => 'fixtures/' + f), 'scripts/history.cjs', 'scripts/build-fixtures.cjs', 'scripts/fixture-data.cjs',
+    files: Object.fromEntries([...fixtureFiles.map(f => 'fixtures/' + f), 'scripts/history.cjs', 'scripts/build-fixtures.cjs', 'scripts/fixture-data.cjs', 'scripts/real-data/recipes.json', 'scripts/real-data/ingredients.json',
       ...['g1-recipes', 'g2-organizers', 'g3-planner', 'g4-shopping'].map(g => 'scripts/fixture-ext/' + g + '.cjs')]
       .map(f => [f, {bytes: read(f).length, sha256: sha256(read(f))}])),
     totals: {records_core_counts: plugin.records(data).length, dated_rows: rows.length, history_rows: history.length, scheduled_rows: future.length,
@@ -142,13 +143,18 @@ function compute() {
       months_with_history: monthly.filter(m => m.history_rows).length, months_without_history: monthly.filter(m => !m.history_rows).map(m => m.month)},
     provenance: {
       history_rows: per(history, r => r.provenance),
-      real_records: 0,
+      // Real records are not dated history rows of the household: the published recipes, the ingredients' FDC
+      // values and the organizers taken from the sources (labelled record by record in evidence/data/labels.json).
+      real_records: {recipes: data.recipes.filter(r => !r.variant).length,
+        ingredients_with_fdc_values: D.REAL_INGREDIENTS.filter(i => i.provenance.label === 'real' && data.ingredients.some(x => x.id === i.id)).length,
+        organizers_from_the_sources: (data.categories || []).length + (data.tags || []).length + (data.kitchen_tools || []).length,
+        labels: 'evidence/data/labels.json'},
       generator: {script: 'scripts/history.cjs', seed: History.SEED, prng: 'mulberry32', from: History.START, to: History.LAST},
       rules: [
         'plan slots and their history rows: generated when the meal is dated on or before ' + History.LAST + ', hand-written from 2026-10-12',
         'notifications, activity rows and rows written by events: generated when the event ID starts with ev-pw-h, otherwise hand-written',
         'constraint history: generated for the five constraints of scripts/history.cjs (CONSTRAINTS), otherwise hand-written',
-        'recipe history: the creation rows of 58 of the 60 written recipes are dated by the generator\'s schedule (24 on 2025-01-01, then one every ten days through 2025); the other two were added by members\' events in the hand-written weeks; revisions, archiving and variants are hand-written',
+        'recipe history: the recipes are real (published by NHLBI and USDA MyPlate Kitchen); when the household entered them is synthetic: the creation rows of ' + (D.REAL_RECIPES.length - 2) + ' are dated by the generator\'s schedule (24 on 2025-01-01, then one every five days); the other two were added by members\' events in the hand-written weeks; revisions, archiving and variants are hand-written',
         'pantry rows: rows of a cooked meal follow the meal; other rows by the account before ' + WEEKS_START + ' are generated unless they are the item\'s hand-written row (scripts/build-fixtures.cjs PANTRY)',
         'shopping line rows: hand-written (the current list of 7 November 2026)'
       ]
@@ -165,9 +171,9 @@ function compute() {
         hand_written: {timestamps: patterns.hand_written.timestamps, zero_seconds_share: patterns.hand_written.zero_seconds_share, on_five_minutes_share: patterns.hand_written.on_five_minutes_share}},
       remaining: [
         'Weekly menus are planned on the Saturday before each week (the time of day varies); packed weekday lunches are always the previous dinner\'s batch, for Nora and Evan.',
-        'From 11 January 2025 a recipe joins the box every ten days, in the evening; the first 24 were entered one after another on 1 January 2025.',
+        'From 6 January 2025 a recipe joins the box every five days, in the evening; the first 24 were entered one after another on 1 January 2025.',
         'Shops come every 12 to 16 days; quantities are pack sizes (a dozen eggs, 400 g of tofu).',
-        'Guests at generated meals come from a pool of five, and meal notes from 32 short notes tied to the dish, a guest, a batch or who is away; most meals (about seven in eight) have none.',
+        'Guests at generated meals come from a pool of five, and meal notes from short notes tied to the dish, a guest, a batch or who is away; most meals (about eight in nine) have none.',
         'Every generated meal passes the check for everyone at the table, so no generated meal carries a flag; flags are in the hand-written weeks.',
         'The hand-written weeks from 12 October 2026 keep times on the minute (menus planned at 17:00 on Saturdays, meals marked at 09:30, 13:00, 16:00 or 20:30, the list made at 18:00).'
       ]},
@@ -192,7 +198,7 @@ function markdown(r) {
   L.push(`- Method: ${r.method}`);
   L.push(`- Records (Core's count, \`plugin.records\`): ${n(r.totals.records_core_counts)}. Dated rows: ${n(r.totals.dated_rows)}; history rows in the window: ${n(r.totals.history_rows)}; scheduled rows: ${n(r.totals.scheduled_rows)}; excluded (outside the window): ${n(r.totals.excluded_rows)}.`);
   L.push(`- **Global deduplicated distinct dates with history: ${n(r.totals.global_distinct_history_dates)}**, from ${r.totals.earliest_date} to ${r.totals.latest_history_date}. Months with history: ${r.totals.months_with_history} of 24.`);
-  L.push(`- Provenance: every record is synthetic; none is real or collected. ${Object.entries(r.provenance.history_rows).map(([k, v]) => `${k}: ${n(v)} rows`).join('; ')}. Generator: \`${r.provenance.generator.script}\`, seed ${r.provenance.generator.seed} (${r.provenance.generator.prng}), ${r.provenance.generator.from} to ${r.provenance.generator.to}.`, '');
+  L.push(`- Provenance: the household's history (every row counted here) is synthetic. Real records, not dated history: ${n(r.provenance.real_records.recipes)} published recipes, ${n(r.provenance.real_records.ingredients_with_fdc_values)} ingredients with USDA FoodData Central values, ${n(r.provenance.real_records.organizers_from_the_sources)} categories, tags and kitchen tools from the sources (record by record in \`${r.provenance.real_records.labels}\`). ${Object.entries(r.provenance.history_rows).map(([k, v]) => `${k}: ${n(v)} rows`).join('; ')}. Generator: \`${r.provenance.generator.script}\`, seed ${r.provenance.generator.seed} (${r.provenance.generator.prng}), ${r.provenance.generator.from} to ${r.provenance.generator.to}.`, '');
   L.push('## Gaps', '');
   L.push(`- ${r.gaps.after_loaded_time}`);
   L.push(`- Months with no record at all: ${r.gaps.empty_months.join(', ') || 'none'}.`);
@@ -224,7 +230,7 @@ function markdown(r) {
   L.push('', 'Per family: history rows / distinct dates in the month.', '');
   L.push('## Provenance rules', '');
   for (const x of r.provenance.rules) L.push('- ' + x);
-  L.push('', 'Recipes, steps, the ingredient table, substitution rules and the people are written for this package; nothing was taken from a real household, a recipe site or a product. See `contribution/dataset.json`.', '');
+  L.push('', 'The recipes (title, servings, ingredient lines, steps, description, yield, source address) are published by NHLBI and USDA MyPlate Kitchen and the nutrition values per 100 g come from USDA FoodData Central; the people, their needs and everything the household did are synthetic. See `contribution/dataset.json` and `evidence/data/`.', '');
   L.push('## Files', '');
   L.push('| File | Bytes | SHA-256 |', '| --- | ---: | --- |');
   for (const [f, x] of Object.entries(r.files)) L.push(`| \`${f}\` | ${n(x.bytes)} | \`${x.sha256}\` |`);

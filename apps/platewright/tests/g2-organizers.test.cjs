@@ -95,7 +95,7 @@ test('G2 synthetic fixtures exercise all organizer kinds and both kinds of saved
     const {categories, tags, tools} = read(f, 'organizers.list');
     const {cookbooks} = read(f, 'cookbooks.list');
     assert.deepEqual([categories.length, tags.length, tools.length, tools.filter(t => t.on_hand).length, cookbooks.length],
-      small ? [2, 2, 2, 1, 1] : [6, 10, 6, 3, 2]);
+      small ? [2, 2, 2, 1, 1] : [11, 21, 9, 6, 2]);
     const recipes = f.data.recipes;
     assert.ok(recipes.filter(r => r.category_ids?.length || r.tag_ids?.length || r.tool_ids?.length).length > recipes.length / 2);
     for (const [rows, field] of [[categories, 'category_ids'], [tags, 'tag_ids'], [tools, 'tool_ids']]) {
@@ -107,7 +107,9 @@ test('G2 synthetic fixtures exercise all organizer kinds and both kinds of saved
       assert.equal(b.recipe_count, result.total);
       assert.deepEqual(result.items, search(f, {category_ids: b.filter.category_ids, tag_ids: b.filter.tag_ids, tool_ids: b.filter.tool_ids}));
     }
-    if (!small) assert.deepEqual(ids(page(f, cookbooks[1].id).items).sort(), ['rec-shrimp-stir-fry', rice]);
+    // The reference household's organizers come from the sources (11 courses, 21 cuisine, diet, main-ingredient and
+    // food-group labels, 9 kinds of equipment); its Vegetarian cookbook is every active recipe a source labels vegetarian.
+    if (!small) assert.equal(page(f, cookbooks[1].id).total, recipes.filter(r => !r.archived && r.tag_ids?.includes('tag-vegetarian')).length);
   }
 });
 

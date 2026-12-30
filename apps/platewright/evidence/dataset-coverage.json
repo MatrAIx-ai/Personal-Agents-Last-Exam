@@ -32,28 +32,36 @@
       "sha256": "6c5064febfa7f986777b81e5870a461f81869d265c7ea28b46cc3e88be7ec951"
     },
     "fixtures/reference.json": {
-      "bytes": 1027734,
-      "sha256": "b9a0f81e793d2373042b0650b3a2dd01ff6a5a4218945d3b401e3e0756caa379"
+      "bytes": 1553046,
+      "sha256": "3a976463ccd7bd51196cb347bca6cb269e9b9a25dd4508c083cdd564a5cdd4d9"
     },
     "scripts/history.cjs": {
-      "bytes": 26379,
-      "sha256": "5cf2dfe4dfcdd9f90910da3e100703e6b7ddc04199b47330a01ceb12a66815f9"
+      "bytes": 28344,
+      "sha256": "571e767c91b153c2f286d71d60d9d867beb16ec4038bb6901892df7ffe8a1c66"
     },
     "scripts/build-fixtures.cjs": {
-      "bytes": 36646,
-      "sha256": "ffb20df99d4e8509da1b9f6de8fd97964cbcbe16ef31a3b68bf7e5586a9728cf"
+      "bytes": 40421,
+      "sha256": "5cfab90aa402c92b1f370676d7fdedcb3d632a4e32014e3f8cca44d7911179fb"
     },
     "scripts/fixture-data.cjs": {
-      "bytes": 65995,
-      "sha256": "6abdca00677da1eaf0373d34aa31eb6e4bc0bb8dca377f8e602423e5c4fcbd5a"
+      "bytes": 41762,
+      "sha256": "d5b62b7bc73257b133abfdb02a273398215ca6c7c0a62c7d87d3b734e1b781a0"
+    },
+    "scripts/real-data/recipes.json": {
+      "bytes": 417454,
+      "sha256": "f5f335ac1020dd493f22d530ec494bf2bb04e0ec589b74e6dd46716893cf8f34"
+    },
+    "scripts/real-data/ingredients.json": {
+      "bytes": 369579,
+      "sha256": "39fb94d7fc960abc493deea7094bac5d461f62d59d8a024596e83076473604bf"
     },
     "scripts/fixture-ext/g1-recipes.cjs": {
-      "bytes": 3816,
-      "sha256": "2c1305ff181a4e09fca484e9f2251ffc8d71fd4c2602a6400273e498e0518f8e"
+      "bytes": 3540,
+      "sha256": "74d6177b76ebd4c956d2c4ad5c87e277d8b5af95ca99e2098b0d71ed8b5e8e69"
     },
     "scripts/fixture-ext/g2-organizers.cjs": {
-      "bytes": 2470,
-      "sha256": "06cdcec32676ef9c76c1ae25c38b624b8fbfb4095f6cf53aefca50af2367bdf1"
+      "bytes": 4198,
+      "sha256": "338156e0dd3a83ac1c8d185f502510550ae66444a47339aa1feffc490c22ba0c"
     },
     "scripts/fixture-ext/g3-planner.cjs": {
       "bytes": 1468,
@@ -65,12 +73,12 @@
     }
   },
   "totals": {
-    "records_core_counts": 1361,
-    "dated_rows": 2428,
-    "history_rows": 2414,
+    "records_core_counts": 1649,
+    "dated_rows": 2467,
+    "history_rows": 2453,
     "scheduled_rows": 14,
     "excluded_rows": 0,
-    "global_distinct_history_dates": 631,
+    "global_distinct_history_dates": 644,
     "earliest_date": "2025-01-01",
     "latest_history_date": "2026-11-07",
     "scheduled_dates": 8,
@@ -83,11 +91,16 @@
   },
   "provenance": {
     "history_rows": {
-      "synthetic, generated": 2014,
-      "synthetic, hand-written": 342,
-      "synthetic, hand-written content dated by the generator": 58
+      "synthetic, generated": 1986,
+      "synthetic, hand-written": 352,
+      "synthetic, the household entering a real recipe, dated by the generator": 115
     },
-    "real_records": 0,
+    "real_records": {
+      "recipes": 117,
+      "ingredients_with_fdc_values": 408,
+      "organizers_from_the_sources": 41,
+      "labels": "evidence/data/labels.json"
+    },
     "generator": {
       "script": "scripts/history.cjs",
       "seed": 20250101,
@@ -99,7 +112,7 @@
       "plan slots and their history rows: generated when the meal is dated on or before 2026-10-11, hand-written from 2026-10-12",
       "notifications, activity rows and rows written by events: generated when the event ID starts with ev-pw-h, otherwise hand-written",
       "constraint history: generated for the five constraints of scripts/history.cjs (CONSTRAINTS), otherwise hand-written",
-      "recipe history: the creation rows of 58 of the 60 written recipes are dated by the generator's schedule (24 on 2025-01-01, then one every ten days through 2025); the other two were added by members' events in the hand-written weeks; revisions, archiving and variants are hand-written",
+      "recipe history: the recipes are real (published by NHLBI and USDA MyPlate Kitchen); when the household entered them is synthetic: the creation rows of 115 are dated by the generator's schedule (24 on 2025-01-01, then one every five days); the other two were added by members' events in the hand-written weeks; revisions, archiving and variants are hand-written",
       "pantry rows: rows of a cooked meal follow the meal; other rows by the account before 2026-10-10T16:00:00-04:00 are generated unless they are the item's hand-written row (scripts/build-fixtures.cjs PANTRY)",
       "shopping line rows: hand-written (the current list of 7 November 2026)"
     ]
@@ -110,101 +123,101 @@
       "label": "plan slots (`plan`)",
       "date_field": "`date` (the meal's date, date-only)",
       "tool": "platewright.plan.get (windows of up to 42 days)",
-      "records": 880,
-      "dated_rows": 880,
-      "history_rows": 866,
+      "records": 864,
+      "dated_rows": 864,
+      "history_rows": 850,
       "scheduled_rows": 14,
-      "distinct_dates": 620,
+      "distinct_dates": 627,
       "earliest": "2025-01-01",
       "latest": "2026-11-07",
       "provenance": {
-        "synthetic, generated": 809,
+        "synthetic, generated": 793,
         "synthetic, hand-written": 57
       },
       "months": {
         "2025-01": {
-          "rows": 39,
+          "rows": 43,
           "distinct_dates": 30
         },
         "2025-02": {
-          "rows": 39,
+          "rows": 34,
           "distinct_dates": 26
         },
         "2025-03": {
-          "rows": 40,
-          "distinct_dates": 30
+          "rows": 47,
+          "distinct_dates": 31
         },
         "2025-04": {
           "rows": 41,
           "distinct_dates": 28
         },
         "2025-05": {
-          "rows": 36,
-          "distinct_dates": 29
+          "rows": 32,
+          "distinct_dates": 28
         },
         "2025-06": {
-          "rows": 34,
-          "distinct_dates": 24
+          "rows": 38,
+          "distinct_dates": 29
         },
         "2025-07": {
-          "rows": 34,
-          "distinct_dates": 27
+          "rows": 37,
+          "distinct_dates": 29
         },
         "2025-08": {
-          "rows": 36,
+          "rows": 35,
           "distinct_dates": 27
         },
         "2025-09": {
-          "rows": 34,
-          "distinct_dates": 26
-        },
-        "2025-10": {
-          "rows": 43,
-          "distinct_dates": 30
-        },
-        "2025-11": {
-          "rows": 36,
-          "distinct_dates": 26
-        },
-        "2025-12": {
-          "rows": 43,
-          "distinct_dates": 30
-        },
-        "2026-01": {
           "rows": 41,
           "distinct_dates": 27
         },
-        "2026-02": {
+        "2025-10": {
           "rows": 39,
-          "distinct_dates": 27
+          "distinct_dates": 29
+        },
+        "2025-11": {
+          "rows": 36,
+          "distinct_dates": 25
+        },
+        "2025-12": {
+          "rows": 39,
+          "distinct_dates": 29
+        },
+        "2026-01": {
+          "rows": 38,
+          "distinct_dates": 30
+        },
+        "2026-02": {
+          "rows": 34,
+          "distinct_dates": 25
         },
         "2026-03": {
-          "rows": 31,
-          "distinct_dates": 27
+          "rows": 40,
+          "distinct_dates": 30
         },
         "2026-04": {
-          "rows": 43,
+          "rows": 30,
           "distinct_dates": 27
         },
         "2026-05": {
-          "rows": 37,
-          "distinct_dates": 27
+          "rows": 35,
+          "distinct_dates": 29
         },
         "2026-06": {
-          "rows": 38,
-          "distinct_dates": 27
+          "rows": 33,
+          "distinct_dates": 26
         },
         "2026-07": {
-          "rows": 37,
-          "distinct_dates": 30
+          "rows": 33,
+          "distinct_dates": 26
         },
         "2026-08": {
-          "rows": 33,
-          "distinct_dates": 27
+          "rows": 39,
+          "distinct_dates": 30
         },
         "2026-09": {
-          "rows": 40,
-          "distinct_dates": 30
+          "rows": 34,
+          "distinct_dates": 28
         },
         "2026-10": {
           "rows": 58,
@@ -225,105 +238,105 @@
       "label": "rows of each slot's `history`",
       "date_field": "`history[].at` (when the meal was planned, changed, cleared, cooked or skipped)",
       "tool": "platewright.plan.get (each slot carries its history)",
-      "records": 880,
-      "dated_rows": 1004,
-      "history_rows": 1004,
+      "records": 864,
+      "dated_rows": 990,
+      "history_rows": 990,
       "scheduled_rows": 0,
-      "distinct_dates": 622,
+      "distinct_dates": 624,
       "earliest": "2025-01-01",
       "latest": "2026-11-07",
       "provenance": {
-        "synthetic, generated": 872,
+        "synthetic, generated": 858,
         "synthetic, hand-written": 132
       },
       "months": {
         "2025-01": {
-          "rows": 46,
+          "rows": 48,
           "distinct_dates": 30
         },
         "2025-02": {
-          "rows": 40,
+          "rows": 34,
           "distinct_dates": 26
         },
         "2025-03": {
-          "rows": 45,
-          "distinct_dates": 30
+          "rows": 48,
+          "distinct_dates": 31
         },
         "2025-04": {
-          "rows": 46,
+          "rows": 47,
           "distinct_dates": 27
         },
         "2025-05": {
-          "rows": 40,
+          "rows": 37,
           "distinct_dates": 27
         },
         "2025-06": {
-          "rows": 37,
-          "distinct_dates": 24
-        },
-        "2025-07": {
-          "rows": 35,
+          "rows": 43,
           "distinct_dates": 28
         },
-        "2025-08": {
-          "rows": 42,
+        "2025-07": {
+          "rows": 37,
           "distinct_dates": 29
         },
+        "2025-08": {
+          "rows": 46,
+          "distinct_dates": 28
+        },
         "2025-09": {
-          "rows": 42,
+          "rows": 43,
           "distinct_dates": 27
         },
         "2025-10": {
-          "rows": 49,
+          "rows": 42,
           "distinct_dates": 30
         },
         "2025-11": {
-          "rows": 40,
-          "distinct_dates": 27
+          "rows": 36,
+          "distinct_dates": 25
         },
         "2025-12": {
-          "rows": 43,
-          "distinct_dates": 30
+          "rows": 41,
+          "distinct_dates": 29
         },
         "2026-01": {
-          "rows": 41,
-          "distinct_dates": 27
-        },
-        "2026-02": {
-          "rows": 40,
-          "distinct_dates": 26
-        },
-        "2026-03": {
-          "rows": 33,
-          "distinct_dates": 27
-        },
-        "2026-04": {
-          "rows": 45,
-          "distinct_dates": 28
-        },
-        "2026-05": {
-          "rows": 40,
-          "distinct_dates": 26
-        },
-        "2026-06": {
-          "rows": 38,
-          "distinct_dates": 27
-        },
-        "2026-07": {
           "rows": 39,
           "distinct_dates": 30
         },
-        "2026-08": {
+        "2026-02": {
           "rows": 36,
-          "distinct_dates": 28
+          "distinct_dates": 25
         },
-        "2026-09": {
+        "2026-03": {
+          "rows": 45,
+          "distinct_dates": 29
+        },
+        "2026-04": {
+          "rows": 32,
+          "distinct_dates": 26
+        },
+        "2026-05": {
           "rows": 40,
           "distinct_dates": 30
         },
+        "2026-06": {
+          "rows": 37,
+          "distinct_dates": 27
+        },
+        "2026-07": {
+          "rows": 33,
+          "distinct_dates": 26
+        },
+        "2026-08": {
+          "rows": 43,
+          "distinct_dates": 30
+        },
+        "2026-09": {
+          "rows": 35,
+          "distinct_dates": 27
+        },
         "2026-10": {
-          "rows": 120,
-          "distinct_dates": 31
+          "rows": 121,
+          "distinct_dates": 30
         },
         "2026-11": {
           "rows": 27,
@@ -340,81 +353,81 @@
       "label": "rows of each recipe's `history`",
       "date_field": "`history[].at` (created, revised, archived, restored)",
       "tool": "platewright.recipes.get (history and revisions); platewright.recipes.search lists the recipes",
-      "records": 66,
-      "dated_rows": 73,
-      "history_rows": 73,
+      "records": 123,
+      "dated_rows": 130,
+      "history_rows": 130,
       "scheduled_rows": 0,
-      "distinct_dates": 50,
+      "distinct_dates": 107,
       "earliest": "2025-01-01",
       "latest": "2026-11-05",
       "provenance": {
-        "synthetic, hand-written content dated by the generator": 58,
+        "synthetic, the household entering a real recipe, dated by the generator": 115,
         "synthetic, hand-written": 15
       },
       "months": {
         "2025-01": {
-          "rows": 27,
-          "distinct_dates": 4
+          "rows": 30,
+          "distinct_dates": 7
         },
         "2025-02": {
-          "rows": 2,
-          "distinct_dates": 2
+          "rows": 5,
+          "distinct_dates": 5
         },
         "2025-03": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2025-04": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2025-05": {
-          "rows": 4,
-          "distinct_dates": 4
+          "rows": 7,
+          "distinct_dates": 7
         },
         "2025-06": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2025-07": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2025-08": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2025-09": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2025-10": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2025-11": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2025-12": {
-          "rows": 1,
-          "distinct_dates": 1
+          "rows": 6,
+          "distinct_dates": 6
         },
         "2026-01": {
-          "rows": 0,
-          "distinct_dates": 0
+          "rows": 7,
+          "distinct_dates": 7
         },
         "2026-02": {
-          "rows": 0,
-          "distinct_dates": 0
+          "rows": 5,
+          "distinct_dates": 5
         },
         "2026-03": {
-          "rows": 1,
-          "distinct_dates": 1
+          "rows": 7,
+          "distinct_dates": 7
         },
         "2026-04": {
-          "rows": 0,
-          "distinct_dates": 0
+          "rows": 1,
+          "distinct_dates": 1
         },
         "2026-05": {
           "rows": 1,
@@ -571,72 +584,72 @@
       "date_field": "`history[].at` (stocking, shops, cooking deductions)",
       "tool": "platewright.pantry.list (include_out: true)",
       "records": 40,
-      "dated_rows": 256,
-      "history_rows": 256,
+      "dated_rows": 264,
+      "history_rows": 264,
       "scheduled_rows": 0,
-      "distinct_dates": 78,
+      "distinct_dates": 86,
       "earliest": "2025-01-02",
       "latest": "2026-11-06",
       "provenance": {
-        "synthetic, generated": 206,
+        "synthetic, generated": 214,
         "synthetic, hand-written": 50
       },
       "months": {
         "2025-01": {
-          "rows": 36,
-          "distinct_dates": 4
+          "rows": 41,
+          "distinct_dates": 6
         },
         "2025-02": {
-          "rows": 6,
-          "distinct_dates": 3
+          "rows": 4,
+          "distinct_dates": 2
         },
         "2025-03": {
-          "rows": 12,
+          "rows": 9,
           "distinct_dates": 4
         },
         "2025-04": {
-          "rows": 13,
-          "distinct_dates": 5
-        },
-        "2025-05": {
-          "rows": 7,
-          "distinct_dates": 3
-        },
-        "2025-06": {
           "rows": 6,
           "distinct_dates": 2
         },
-        "2025-07": {
-          "rows": 7,
+        "2025-05": {
+          "rows": 5,
           "distinct_dates": 2
         },
-        "2025-08": {
+        "2025-06": {
           "rows": 7,
+          "distinct_dates": 3
+        },
+        "2025-07": {
+          "rows": 8,
+          "distinct_dates": 3
+        },
+        "2025-08": {
+          "rows": 6,
           "distinct_dates": 3
         },
         "2025-09": {
-          "rows": 7,
+          "rows": 8,
           "distinct_dates": 2
         },
         "2025-10": {
-          "rows": 12,
-          "distinct_dates": 4
+          "rows": 17,
+          "distinct_dates": 7
         },
         "2025-11": {
-          "rows": 6,
-          "distinct_dates": 2
+          "rows": 9,
+          "distinct_dates": 3
         },
         "2025-12": {
           "rows": 5,
           "distinct_dates": 2
         },
         "2026-01": {
-          "rows": 10,
-          "distinct_dates": 3
+          "rows": 19,
+          "distinct_dates": 7
         },
         "2026-02": {
-          "rows": 6,
-          "distinct_dates": 2
+          "rows": 8,
+          "distinct_dates": 3
         },
         "2026-03": {
           "rows": 5,
@@ -644,22 +657,22 @@
         },
         "2026-04": {
           "rows": 9,
-          "distinct_dates": 3
+          "distinct_dates": 5
         },
         "2026-05": {
-          "rows": 8,
-          "distinct_dates": 3
+          "rows": 6,
+          "distinct_dates": 2
         },
         "2026-06": {
-          "rows": 15,
-          "distinct_dates": 6
+          "rows": 10,
+          "distinct_dates": 4
         },
         "2026-07": {
           "rows": 8,
-          "distinct_dates": 3
+          "distinct_dates": 4
         },
         "2026-08": {
-          "rows": 9,
+          "rows": 12,
           "distinct_dates": 3
         },
         "2026-09": {
@@ -685,15 +698,15 @@
       "label": "rows of each current shopping line's `history`",
       "date_field": "`history[].at`",
       "tool": "platewright.shopping.get",
-      "records": 36,
-      "dated_rows": 39,
-      "history_rows": 39,
+      "records": 45,
+      "dated_rows": 49,
+      "history_rows": 49,
       "scheduled_rows": 0,
       "distinct_dates": 1,
       "earliest": "2026-11-07",
       "latest": "2026-11-07",
       "provenance": {
-        "synthetic, hand-written": 39
+        "synthetic, hand-written": 49
       },
       "months": {
         "2025-01": {
@@ -785,7 +798,7 @@
           "distinct_dates": 0
         },
         "2026-11": {
-          "rows": 39,
+          "rows": 49,
           "distinct_dates": 1
         },
         "2026-12": {
@@ -799,15 +812,15 @@
       "label": "notifications",
       "date_field": "`at` (the event's time)",
       "tool": "platewright.notifications.list",
-      "records": 74,
-      "dated_rows": 74,
-      "history_rows": 74,
+      "records": 71,
+      "dated_rows": 71,
+      "history_rows": 71,
       "scheduled_rows": 0,
       "distinct_dates": 68,
       "earliest": "2025-01-01",
       "latest": "2026-11-07",
       "provenance": {
-        "synthetic, generated": 60,
+        "synthetic, generated": 57,
         "synthetic, hand-written": 14
       },
       "months": {
@@ -816,48 +829,48 @@
           "distinct_dates": 5
         },
         "2025-02": {
+          "rows": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
           "rows": 1,
           "distinct_dates": 1
         },
-        "2025-03": {
-          "rows": 3,
-          "distinct_dates": 3
-        },
         "2025-04": {
-          "rows": 5,
+          "rows": 4,
           "distinct_dates": 4
         },
         "2025-05": {
-          "rows": 4,
-          "distinct_dates": 4
+          "rows": 5,
+          "distinct_dates": 5
         },
         "2025-06": {
-          "rows": 4,
-          "distinct_dates": 4
+          "rows": 5,
+          "distinct_dates": 5
         },
         "2025-07": {
+          "rows": 1,
+          "distinct_dates": 1
+        },
+        "2025-08": {
+          "rows": 9,
+          "distinct_dates": 8
+        },
+        "2025-09": {
           "rows": 2,
           "distinct_dates": 2
         },
-        "2025-08": {
-          "rows": 5,
-          "distinct_dates": 4
-        },
-        "2025-09": {
-          "rows": 4,
-          "distinct_dates": 4
-        },
         "2025-10": {
-          "rows": 3,
-          "distinct_dates": 3
-        },
-        "2025-11": {
-          "rows": 4,
-          "distinct_dates": 4
-        },
-        "2025-12": {
           "rows": 1,
           "distinct_dates": 1
+        },
+        "2025-11": {
+          "rows": 2,
+          "distinct_dates": 2
+        },
+        "2025-12": {
+          "rows": 2,
+          "distinct_dates": 2
         },
         "2026-01": {
           "rows": 1,
@@ -868,36 +881,36 @@
           "distinct_dates": 0
         },
         "2026-03": {
-          "rows": 2,
-          "distinct_dates": 2
+          "rows": 3,
+          "distinct_dates": 3
         },
         "2026-04": {
           "rows": 3,
           "distinct_dates": 3
         },
         "2026-05": {
-          "rows": 5,
+          "rows": 4,
           "distinct_dates": 4
         },
         "2026-06": {
-          "rows": 1,
-          "distinct_dates": 1
+          "rows": 3,
+          "distinct_dates": 3
         },
         "2026-07": {
-          "rows": 3,
+          "rows": 2,
           "distinct_dates": 2
         },
         "2026-08": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 2,
+          "distinct_dates": 2
         },
         "2026-09": {
           "rows": 0,
           "distinct_dates": 0
         },
         "2026-10": {
-          "rows": 10,
-          "distinct_dates": 10
+          "rows": 11,
+          "distinct_dates": 11
         },
         "2026-11": {
           "rows": 5,
@@ -914,15 +927,15 @@
       "label": "activity rows",
       "date_field": "`at`",
       "tool": "none for the Agent: evaluator record, read through Infra `env.snapshot`",
-      "records": 74,
-      "dated_rows": 74,
-      "history_rows": 74,
+      "records": 71,
+      "dated_rows": 71,
+      "history_rows": 71,
       "scheduled_rows": 0,
       "distinct_dates": 68,
       "earliest": "2025-01-01",
       "latest": "2026-11-07",
       "provenance": {
-        "synthetic, generated": 60,
+        "synthetic, generated": 57,
         "synthetic, hand-written": 14
       },
       "months": {
@@ -931,48 +944,48 @@
           "distinct_dates": 5
         },
         "2025-02": {
+          "rows": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
           "rows": 1,
           "distinct_dates": 1
         },
-        "2025-03": {
-          "rows": 3,
-          "distinct_dates": 3
-        },
         "2025-04": {
-          "rows": 5,
+          "rows": 4,
           "distinct_dates": 4
         },
         "2025-05": {
-          "rows": 4,
-          "distinct_dates": 4
+          "rows": 5,
+          "distinct_dates": 5
         },
         "2025-06": {
-          "rows": 4,
-          "distinct_dates": 4
+          "rows": 5,
+          "distinct_dates": 5
         },
         "2025-07": {
+          "rows": 1,
+          "distinct_dates": 1
+        },
+        "2025-08": {
+          "rows": 9,
+          "distinct_dates": 8
+        },
+        "2025-09": {
           "rows": 2,
           "distinct_dates": 2
         },
-        "2025-08": {
-          "rows": 5,
-          "distinct_dates": 4
-        },
-        "2025-09": {
-          "rows": 4,
-          "distinct_dates": 4
-        },
         "2025-10": {
-          "rows": 3,
-          "distinct_dates": 3
-        },
-        "2025-11": {
-          "rows": 4,
-          "distinct_dates": 4
-        },
-        "2025-12": {
           "rows": 1,
           "distinct_dates": 1
+        },
+        "2025-11": {
+          "rows": 2,
+          "distinct_dates": 2
+        },
+        "2025-12": {
+          "rows": 2,
+          "distinct_dates": 2
         },
         "2026-01": {
           "rows": 1,
@@ -983,36 +996,36 @@
           "distinct_dates": 0
         },
         "2026-03": {
-          "rows": 2,
-          "distinct_dates": 2
+          "rows": 3,
+          "distinct_dates": 3
         },
         "2026-04": {
           "rows": 3,
           "distinct_dates": 3
         },
         "2026-05": {
-          "rows": 5,
+          "rows": 4,
           "distinct_dates": 4
         },
         "2026-06": {
-          "rows": 1,
-          "distinct_dates": 1
+          "rows": 3,
+          "distinct_dates": 3
         },
         "2026-07": {
-          "rows": 3,
+          "rows": 2,
           "distinct_dates": 2
         },
         "2026-08": {
-          "rows": 3,
-          "distinct_dates": 3
+          "rows": 2,
+          "distinct_dates": 2
         },
         "2026-09": {
           "rows": 0,
           "distinct_dates": 0
         },
         "2026-10": {
-          "rows": 10,
-          "distinct_dates": 10
+          "rows": 11,
+          "distinct_dates": 11
         },
         "2026-11": {
           "rows": 5,
@@ -1028,204 +1041,186 @@
   "monthly": [
     {
       "month": "2025-01",
-      "history_rows": 160,
-      "distinct_dates": 30,
+      "history_rows": 174,
+      "distinct_dates": 31,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 133,
-        "synthetic, hand-written content dated by the generator": 27
+        "synthetic, generated": 144,
+        "synthetic, the household entering a real recipe, dated by the generator": 30
       }
     },
     {
       "month": "2025-02",
-      "history_rows": 89,
-      "distinct_dates": 27,
+      "history_rows": 77,
+      "distinct_dates": 26,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 87,
-        "synthetic, hand-written content dated by the generator": 2
+        "synthetic, generated": 72,
+        "synthetic, the household entering a real recipe, dated by the generator": 5
       }
     },
     {
       "month": "2025-03",
-      "history_rows": 107,
-      "distinct_dates": 30,
+      "history_rows": 113,
+      "distinct_dates": 31,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 104,
-        "synthetic, hand-written content dated by the generator": 3
+        "synthetic, generated": 107,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
       }
     },
     {
       "month": "2025-04",
-      "history_rows": 113,
-      "distinct_dates": 28,
+      "history_rows": 108,
+      "distinct_dates": 29,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 110,
-        "synthetic, hand-written content dated by the generator": 3
+        "synthetic, generated": 102,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
       }
     },
     {
       "month": "2025-05",
+      "history_rows": 92,
+      "distinct_dates": 29,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 85,
+        "synthetic, the household entering a real recipe, dated by the generator": 7
+      }
+    },
+    {
+      "month": "2025-06",
+      "history_rows": 104,
+      "distinct_dates": 29,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 98,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
+      }
+    },
+    {
+      "month": "2025-07",
+      "history_rows": 90,
+      "distinct_dates": 30,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 84,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
+      }
+    },
+    {
+      "month": "2025-08",
+      "history_rows": 113,
+      "distinct_dates": 30,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 107,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
+      }
+    },
+    {
+      "month": "2025-09",
+      "history_rows": 102,
+      "distinct_dates": 28,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 96,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
+      }
+    },
+    {
+      "month": "2025-10",
+      "history_rows": 106,
+      "distinct_dates": 31,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 100,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
+      }
+    },
+    {
+      "month": "2025-11",
+      "history_rows": 91,
+      "distinct_dates": 25,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 85,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
+      }
+    },
+    {
+      "month": "2025-12",
       "history_rows": 96,
       "distinct_dates": 29,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 92,
-        "synthetic, hand-written content dated by the generator": 4
-      }
-    },
-    {
-      "month": "2025-06",
-      "history_rows": 88,
-      "distinct_dates": 24,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
-        "synthetic, generated": 85,
-        "synthetic, hand-written content dated by the generator": 3
-      }
-    },
-    {
-      "month": "2025-07",
-      "history_rows": 83,
-      "distinct_dates": 28,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
-        "synthetic, generated": 80,
-        "synthetic, hand-written content dated by the generator": 3
-      }
-    },
-    {
-      "month": "2025-08",
-      "history_rows": 100,
-      "distinct_dates": 30,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
-        "synthetic, generated": 97,
-        "synthetic, hand-written content dated by the generator": 3
-      }
-    },
-    {
-      "month": "2025-09",
-      "history_rows": 94,
-      "distinct_dates": 28,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
-        "synthetic, generated": 91,
-        "synthetic, hand-written content dated by the generator": 3
-      }
-    },
-    {
-      "month": "2025-10",
-      "history_rows": 113,
-      "distinct_dates": 30,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
-        "synthetic, generated": 110,
-        "synthetic, hand-written content dated by the generator": 3
-      }
-    },
-    {
-      "month": "2025-11",
-      "history_rows": 93,
-      "distinct_dates": 27,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
         "synthetic, generated": 90,
-        "synthetic, hand-written content dated by the generator": 3
-      }
-    },
-    {
-      "month": "2025-12",
-      "history_rows": 95,
-      "distinct_dates": 31,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
-        "synthetic, generated": 94,
-        "synthetic, hand-written content dated by the generator": 1
+        "synthetic, the household entering a real recipe, dated by the generator": 6
       }
     },
     {
       "month": "2026-01",
-      "history_rows": 99,
-      "distinct_dates": 27,
+      "history_rows": 110,
+      "distinct_dates": 30,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 94,
+        "synthetic, generated": 98,
+        "synthetic, the household entering a real recipe, dated by the generator": 7,
         "synthetic, hand-written": 5
       }
     },
     {
       "month": "2026-02",
-      "history_rows": 86,
-      "distinct_dates": 27,
+      "history_rows": 84,
+      "distinct_dates": 26,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 85,
+        "synthetic, generated": 78,
+        "synthetic, the household entering a real recipe, dated by the generator": 5,
         "synthetic, hand-written": 1
       }
     },
     {
       "month": "2026-03",
-      "history_rows": 75,
-      "distinct_dates": 27,
+      "history_rows": 104,
+      "distinct_dates": 30,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 73,
-        "synthetic, hand-written": 2
+        "synthetic, generated": 96,
+        "synthetic, hand-written": 2,
+        "synthetic, the household entering a real recipe, dated by the generator": 6
       }
     },
     {
       "month": "2026-04",
-      "history_rows": 105,
-      "distinct_dates": 28,
+      "history_rows": 80,
+      "distinct_dates": 29,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 103,
+        "synthetic, generated": 77,
+        "synthetic, the household entering a real recipe, dated by the generator": 1,
         "synthetic, hand-written": 2
       }
     },
     {
       "month": "2026-05",
-      "history_rows": 97,
-      "distinct_dates": 27,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
-        "synthetic, generated": 95,
-        "synthetic, hand-written": 2
-      }
-    },
-    {
-      "month": "2026-06",
-      "history_rows": 94,
-      "distinct_dates": 27,
-      "scheduled_rows": 0,
-      "scheduled_dates": 0,
-      "provenance": {
-        "synthetic, generated": 91,
-        "synthetic, hand-written": 3
-      }
-    },
-    {
-      "month": "2026-07",
       "history_rows": 91,
       "distinct_dates": 30,
       "scheduled_rows": 0,
@@ -1236,46 +1231,68 @@
       }
     },
     {
-      "month": "2026-08",
-      "history_rows": 85,
+      "month": "2026-06",
+      "history_rows": 87,
       "distinct_dates": 28,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 80,
+        "synthetic, generated": 84,
+        "synthetic, hand-written": 3
+      }
+    },
+    {
+      "month": "2026-07",
+      "history_rows": 79,
+      "distinct_dates": 26,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 77,
+        "synthetic, hand-written": 2
+      }
+    },
+    {
+      "month": "2026-08",
+      "history_rows": 99,
+      "distinct_dates": 30,
+      "scheduled_rows": 0,
+      "scheduled_dates": 0,
+      "provenance": {
+        "synthetic, generated": 94,
         "synthetic, hand-written": 5
       }
     },
     {
       "month": "2026-09",
-      "history_rows": 107,
-      "distinct_dates": 30,
+      "history_rows": 96,
+      "distinct_dates": 29,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 85,
+        "synthetic, generated": 74,
         "synthetic, hand-written": 22
       }
     },
     {
       "month": "2026-10",
-      "history_rows": 235,
+      "history_rows": 238,
       "distinct_dates": 31,
       "scheduled_rows": 0,
       "scheduled_dates": 0,
       "provenance": {
-        "synthetic, generated": 46,
+        "synthetic, generated": 49,
         "synthetic, hand-written": 189
       }
     },
     {
       "month": "2026-11",
-      "history_rows": 109,
+      "history_rows": 119,
       "distinct_dates": 7,
       "scheduled_rows": 14,
       "scheduled_dates": 8,
       "provenance": {
-        "synthetic, hand-written": 109
+        "synthetic, hand-written": 119
       }
     },
     {
@@ -1290,12 +1307,12 @@
   "undated": [
     {
       "records": "ingredients",
-      "count": 213,
+      "count": 447,
       "reason": "reference table (allergens, units, nutrition); no occurrence date"
     },
     {
       "records": "substitution_rules",
-      "count": 48,
+      "count": 55,
       "reason": "reference table; no occurrence date"
     },
     {
@@ -1340,9 +1357,9 @@
       },
       {
         "field": "pantry use_by (history rows)",
-        "values": 219,
-        "distinct_dates": 145,
-        "in_window": 130,
+        "values": 226,
+        "distinct_dates": 138,
+        "in_window": 123,
         "after_loaded_date": 13,
         "in_2026_12": [
           "2026-12-02",
@@ -1362,7 +1379,7 @@
       },
       {
         "field": "shopping line first_needed",
-        "values": 34,
+        "values": 43,
         "distinct_dates": 7,
         "in_window": 7,
         "after_loaded_date": 7,
@@ -1370,7 +1387,7 @@
         "after_window": 0
       }
     ],
-    "distinct_dates_any_date_field_in_window": 657,
+    "distinct_dates_any_date_field_in_window": 664,
     "months_with_any_date": 24,
     "note": "Counting every date field, history, scheduled meals and these fields together, gives the larger count; only history counts as coverage."
   },
@@ -1378,26 +1395,26 @@
     "audit": "node scripts/pattern-audit.cjs (npm run patterns); the generated period is held to its limits by npm test",
     "measured": {
       "generated": {
-        "timestamps": 1229,
-        "zero_seconds_share": 0.054,
-        "on_five_minutes_share": 0.231,
-        "meals_with_note": 97,
-        "meals": 809,
-        "distinct_notes": 32,
-        "cooked_rows": 775,
-        "cooked_distinct_times": 313
+        "timestamps": 1277,
+        "zero_seconds_share": 0.052,
+        "on_five_minutes_share": 0.229,
+        "meals_with_note": 87,
+        "meals": 793,
+        "distinct_notes": 30,
+        "cooked_rows": 755,
+        "cooked_distinct_times": 308
       },
       "hand_written": {
-        "timestamps": 238,
-        "zero_seconds_share": 1,
-        "on_five_minutes_share": 0.987
+        "timestamps": 248,
+        "zero_seconds_share": 0.996,
+        "on_five_minutes_share": 0.984
       }
     },
     "remaining": [
       "Weekly menus are planned on the Saturday before each week (the time of day varies); packed weekday lunches are always the previous dinner's batch, for Nora and Evan.",
-      "From 11 January 2025 a recipe joins the box every ten days, in the evening; the first 24 were entered one after another on 1 January 2025.",
+      "From 6 January 2025 a recipe joins the box every five days, in the evening; the first 24 were entered one after another on 1 January 2025.",
       "Shops come every 12 to 16 days; quantities are pack sizes (a dozen eggs, 400 g of tofu).",
-      "Guests at generated meals come from a pool of five, and meal notes from 32 short notes tied to the dish, a guest, a batch or who is away; most meals (about seven in eight) have none.",
+      "Guests at generated meals come from a pool of five, and meal notes from short notes tied to the dish, a guest, a batch or who is away; most meals (about eight in nine) have none.",
       "Every generated meal passes the check for everyone at the table, so no generated meal carries a flag; flags are in the hand-written weeks.",
       "The hand-written weeks from 12 October 2026 keep times on the minute (menus planned at 17:00 on Saturdays, meals marked at 09:30, 13:00, 16:00 or 20:30, the list made at 18:00)."
     ]
