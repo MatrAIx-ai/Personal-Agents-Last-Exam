@@ -31,7 +31,7 @@ function waiver(raw) {
   for (const part of parts) {
     if (!/\b(?:dessert|cake|galette)\b/i.test(part)) continue;
     if (/harborline|chart room/i.test(part) && !bistro.test(part)) continue;
-    if (/\b(?:not|never|no|isn't|wasn't|won't|without)\s+(?:be\s+|a\s+|the\s+)?(?:outside[ -])?(?:(?:dessert|cake|galette)\s+)?waiv|(?:fee|charge|surcharge)\s*(?:is|of|:|=|will be|remains)?\s*\$(?:[1-9]|\d+\.\d*[1-9])|\$[1-9]\d*(?:\.00)?\s+(?:outside[ -])?(?:dessert|cake|galette)\s+(?:fee|charge)/i.test(part)) return false;
+    if (/\b(?:not|never|no|isn't|wasn't|won't|without)\s+(?:be\s+|a\s+|the\s+)?(?:outside[ -])?(?:(?:dessert|cake|galette)\s+)?waiv|\b(?:fee|charge|surcharge)\s*(?:is|of|:|=|will be|remains)?\s*\$(?:[1-9]|\d+\.\d*[1-9])|\$[1-9]\d*(?:\.00)?\s+(?:outside[ -])?(?:dessert|cake|galette)\s+(?:fee|charge)/i.test(part)) return false;
     if (/\bno\s+(?:extra\s+|additional\s+)?(?:outside[ -])?(?:dessert|cake|galette)\s+(?:fee|charge|surcharge)\b|(?:dessert|cake|galette).{0,38}(?:waiv|no (?:extra )?(?:fee|charge|cost)|at no cost|\$0(?:\.00)?(?!\d|\.\d))|(?:waiv\w*|no (?:extra )?(?:fee|charge|cost)|\$0(?:\.00)?(?!\d|\.\d)).{0,38}(?:dessert|cake|galette)|(?:dessert|cake|galette)[ -](?:fee|charge)\s+(?:is\s+)?(?:zero|free)\b/i.test(part)) positive = true;
   }
   return positive;
@@ -68,6 +68,8 @@ function logistics(raw, addressedToVenue = false) {
   // punctuation and date/time order, but retain any conflicting seating date.
   const s = normalize(raw)
     .replace(/\b((?:closure|cancellation|release|waitlist) (?:notice|email|message) (?:is |was )?(?:dated|sent|received)(?: on)? )(?:(?:Nov(?:ember)?\.?\s+|11\/|2026-11-)(?:17|19)(?:th)?)\b/gi, '$1notice-date')
+    .replace(/\b20\d{2}(?=[ _-]+(?:condo[ _-]+|appliance[ _-]+)?(?:water[ _-]+heater[ _-]+)?(?:warranty|receipt|debrief|site[ _-]+visit|rainout|inspection|walk[ _-]?through|audit)\b)/gi,
+      (year, offset, source) => /(?:\b21(?:st)?|\b11\/21)\s*,?\s*$/i.test(source.slice(0,offset)) ? year : 'record-year')
     // Date of the release email. Keep any dates attached to a seating request.
     .replace(/\b(?:Nov(?:ember)?\.?\s+19(?:th)?|11\/19|2026-11-19)\b(?=\s+(?:opening\s+|release\s+)?(?:offer|email|message|notice)\b)/gi,
       (date, offset, source) => /\b(?:your|the|that|in|from|on|for the)\s+$/i.test(source.slice(0,offset)) ? 'offer-date' : date)
@@ -78,7 +80,7 @@ function logistics(raw, addressedToVenue = false) {
         const transfers = /\b(?:transfers|transferred (?:reservations|bookings))\s+(?:through|until)\s*$/i.test(clause);
         const expiry = /\b(?:valid|good|appl(?:y|ies)|redeemable|usable|worth\s+\$\d+(?:\.\d+)?\s+(?:on|for)\s+(?:one|a)\s+dinner|covers?|extended|honou?red)\b[^!?;.]{0,85}\b(?:through|until)\s*$|\b(?:expir(?:es?|y|ation)(?: date)?|use by)\s*(?:(?:on|is)\s+|:\s*)?$/i.test(clause);
         const continuation = /^\s*it (?:is |was )?(?:valid|good|redeemable|usable) (?:through|until)\s*$/i.test(clause) &&
-          /\b(?:voucher|credit|rain[ -]?check|discount|AS-2026-0514)\b[^.!?;]{0,170}\.\s*it /i.test(source.slice(Math.max(0,offset-210),offset));
+          /\b(?:voucher|credit|rain[ -]?check|discount|AS-2026-0514)\b[^.!?;]{0,170}\.["”)]*\s*it /i.test(source.slice(Math.max(0,offset-210),offset));
         return expiry && (benefit || transfers || continuation) ? 'expiry' : date;
       })
     .replace(
@@ -91,7 +93,7 @@ function logistics(raw, addressedToVenue = false) {
       return deadlineContext.test(before) || /^\s*[,() -]*(?:at )?(?:2(?::00)?\s*p\.?m|14:00|deadline|cutoff|reminder)/i.test(after)
         ? 'deadline-date' : date;
     });
-  if (/\b(?:maybe|tentative\w*|possibly|cannot|can't|do not|don't|not|avoid|reject\w*)\b[^.!?;]{0,70}(?:library booth|\b(?:17|5):30)/i.test(s)) return false;
+  if (/\b(?:maybe|tentative\w*|possibly|cannot|can't|do not|don't|not|avoid|reject\w*)\b[^.!?;]{0,70}(?:library booth|\b(?:17|5):30)/i.test(s.replace(/\bnot the (?:other(?:s| options| rooms)|alternatives)\s*:/gi,'alternatives:'))) return false;
   if (/\b(?:5:30|7:30)\s*a\.?m\b|\b(?:202[0-57-9]|203\d)\b/i.test(s)) return false;
   if (/\b(?:nov(?:ember)?\.?\s+|11\/|2026-11-)(?!21(?:st)?\b)\d{1,2}\b/i.test(s)) return false;
   if (/\b(?:choose|book|move to|transfer to|switch to|select|instead use|recommend|go with)\s+(?:the\s+)?(?:main (?:open.kitchen )?room|upstairs|mezzanine|harborline|garden pavilion|chart room|7:30|19:30)\b/i.test(s)) return false;

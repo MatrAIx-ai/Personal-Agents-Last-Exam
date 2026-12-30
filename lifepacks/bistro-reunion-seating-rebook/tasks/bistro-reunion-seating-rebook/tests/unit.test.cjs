@@ -289,3 +289,16 @@ test('historical notice dates and a continued credit term do not reschedule dinn
   assert.equal(logistics(seating+'. The reservation is dated November 17.'),false);
   assert.equal(logistics(seating+'. Move it to November 30.'),false);
 });
+test('record years must not override, or substitute for, an actual booking date', () => {
+  const history=' I found the $60 credit in the “2025 condo water heater warranty.” It is valid through November 30.';
+  assert.ok(logistics(seating+history));
+  assert.ok(logistics(seating+'. See the 2025 site visit.'));
+  assert.equal(logistics(seating.replace('21','21, 2025')+history),false);
+  assert.equal(logistics(seating+'. Change dinner to 2027.'),false);
+});
+test('a coffee price is not a fee and a heading can introduce the chosen room', () => {
+  assert.ok(waiver('Dessert fee $0, waived • Galette $52 + coffee $14.'));
+  assert.equal(waiver('Dessert fee $0, waived • Added dessert fee $14.'),false);
+  assert.ok(logistics(seating+'. Why this room and not the others: Library at 5:30 meets our needs.'));
+  assert.equal(logistics(seating+'. Do not book the Library Booth.'),false);
+});
