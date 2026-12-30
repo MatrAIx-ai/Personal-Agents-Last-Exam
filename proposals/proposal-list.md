@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**715 open non-draft proposals · 18 awaiting initial review · 4 drafts.**
+**715 open non-draft proposals · 17 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 43 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 28 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 7 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 8 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 51 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 137 |
 
@@ -276,7 +276,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-30 02:22:41 | [#826](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/826) · Ask for the interpreter Great-Aunt Kim can really follow, not "Chinese"<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/826/files) | Public service &amp; law<br>Also: Social &amp; communities | Corinne asks for "the Chinese interpreter". Her texts show that Great-Aunt Kim only nods along in Mandarin and Cantonese, talks freely with a Teochew neighbour, and needs to see a face, so the date has to give way, not the language. | Design review | Awaiting review |  | [Jerry391](https://github.com/Jerry391) |  |
+| 2026-12-30 02:22:41 | [#826](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/826) · Ask for the interpreter Great-Aunt Kim can really follow, not "Chinese"<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/826/files) | Public service &amp; law<br>Also: Social &amp; communities | Corinne asks for "the Chinese interpreter". Her texts show that Great-Aunt Kim only nods along in Mandarin and Cantonese, talks freely with a Teochew neighbour, and needs to see a face, so the date has to give way, not the language. | Design review | Review requested<br>@TianyuCodings |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 22:29:50 | [#823](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/823) · Settle Saturday's challenged words by the right family's dictionary<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/823/files) | Games &amp; play<br>Also: Social &amp; communities | Cosmo's group never says whose dictionary counts. Nine months of rulings show it is the one in the house where they sit. Saturday's game moved to Ife's, so her book decides, not his, and not the one Dell quotes. | Design review | Review requested<br>@linfeng-du |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 22:29:18 | [#822](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/822) · Match what each grandchild saved on their own when the bank balance says more<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/822/files) | Money &amp; insurance<br>Also: Social &amp; communities | Ragnhild matches what a grandchild saved alone. Twelve old letters show that presents, her own gift and loans between the two never count and refunds do, so a wrongly labelled birthday cheque takes $120 off a letter already written. | Design review | Review requested<br>@TianyuCodings |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 16:43:46 | [#821](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/821) · Hand back the diagnostic lead when a repair kit arrives late<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/821/files) | Social &amp; communities | Luis has a private ritual for returning learners. Kim’s notebook changes who gets to frame the fault first, even when a veteran can supply a faster diagnosis. | Changes requested | Changes requested (1) |  | [Allenjin123](https://github.com/Allenjin123) |  |
