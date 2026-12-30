@@ -2,7 +2,28 @@
 
 `index.html` and `src/app.js` are Platewright's business interface: the week's meal plan, the recipe box, the shopping list, the pantry, the household's dietary needs and other members' activity. The repository's shared Web Host (`runtime/web/server.cjs`) serves these two files with the shared `client.js` and `style.css`, and the recipe pictures from `public/pictures/` (`contribution/gui.json` declares `gui/public/`, which holds nothing else, as the App's static root, so no page source is served), and forwards only the Agent tools that the run's policy lists. `src/view.js` is the compatible reviewer renderer named by `contribution/gui.json`.
 
-`src/app.js` is generated: `scripts/build-controller.cjs` (`npm run controller:build`) writes it from the hand-written controller `src/controller.js` and the names of the recipe pictures in `public/pictures/` (60 JPEGs of 360 × 360 px, 1,166,974 bytes, keyed by recipe ID) and `public/pictures/hero/` (53 JPEGs of 800 × 800 px for the recipe page, 5,069,493 bytes): the controller learns which recipes have a picture file and which have the larger one, and shows `/pictures/<id>.jpg` (the recipe page `/pictures/hero/<id>.jpg`; a recipe without the larger file shows its 360 px picture at its own size, never stretched; a variant shows the drawing, not its base recipe's picture), a same-origin file the Host serves and its content security policy (`img-src 'self'`) allows. Edit and review `src/controller.js`; `npm run controller:check` and `npm test` fail when `src/app.js` does not match its sources. The pictures are page assets, not business data (no tool returns them); they are synthetic images made with an image generation model from each recipe's name and main ingredients (provenance and prompt template in `contribution/dataset.json`).
+`src/app.js` is generated: `scripts/build-controller.cjs` (`npm run controller:build`) writes it from the hand-written controller parts `src/parts/*.js` (joined in file-name order into one module, see below) and the names of the recipe pictures in `public/pictures/` (60 JPEGs of 360 × 360 px, 1,166,974 bytes, keyed by recipe ID) and `public/pictures/hero/` (53 JPEGs of 800 × 800 px for the recipe page, 5,069,493 bytes): the controller learns which recipes have a picture file and which have the larger one, and shows `/pictures/<id>.jpg` (the recipe page `/pictures/hero/<id>.jpg`; a recipe without the larger file shows its 360 px picture at its own size, never stretched; a variant shows the drawing, not its base recipe's picture), a same-origin file the Host serves and its content security policy (`img-src 'self'`) allows. Edit and review the parts in `src/parts/`; `npm run controller:check` and `npm test` fail when `src/app.js` does not match its sources. The pictures are page assets, not business data (no tool returns them); they are synthetic images made with an image generation model from each recipe's name and main ingredients (provenance and prompt template in `contribution/dataset.json`).
+
+The controller parts, in the order the build joins them (one module scope: a function or constant of one part is
+visible to all; constants other parts read while the page loads are defined in a part before them):
+
+| Part | What it holds |
+| --- | --- |
+| `00-head.js` | imports, the `TOOLS` table (every tool of `tools.json`), the plan's vocabularies |
+| `01-css-base.js` | the base layout rules (`CSS`) and `addCss(text)`, with which a later part adds its own rules |
+| `02-core.js` | helpers, `button()`, the write queue (`write`, `sendWrite`, `pageRecord`, `readTarget`, `fingerprint`, `changeText`), form helpers (`formDialog`, `schemaProblem`), focus and sheets, and the registries `registerView`, `registerCreate`, `registerSetting`, `registerWriteTarget` |
+| `05-icons.js` | `ICONS` (Material Design Icons path data, see `../THIRD-PARTY-NOTICES.md`) and `icon(name,{size,label})` |
+| `06-widgets.js` | shared controls: `illustration`, `pageTitle`, `chipPicker`, `roundButton`, `kebab` (one menu open at a time), `optimistic`, `stars`, `heartButton` |
+| `10-recipes-home.js` | the recipe home: search field, `recipeCard`, Add Filter, the grid and its paging |
+| `20-recipe-page.js` | the recipe page, its editor and the variant dialog |
+| `30-frame.js` | the app bar, the drawer and the Create menu |
+| `35-organizers.js` | Recipe Finder, cookbooks and organizers (empty) |
+| `40-planner.js` | the Meal Planner, its meal sheet and dialogs |
+| `50-shopping.js` | the shopping lists |
+| `55-labels.js` | labels (empty) |
+| `60-pantry-household.js` | Pantry and Household |
+| `70-activity.js` | the Timeline |
+| `90-mount.js` | the views, addresses (`parseRoute`, `routeOf`, `applyRoute`), the shared client's `config` and the mount |
 
 ## Start
 

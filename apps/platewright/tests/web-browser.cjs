@@ -18,7 +18,11 @@ const HOSTILE = '<img src=x onerror="window.__pwned=1">Zoë & "Co"';
 const WAIT = {timeout: 20000};
 const {unreadable} = require('../scripts/check-fixtures.cjs');
 
+// Areas: the checks of main() are grouped by the page area they exercise, each region opened by a line
+// "// ---- area: <name> ----" (recipes-home, recipe-page, frame, planner, shopping, pantry, household, activity, shared);
+// a page group edits only the regions of its area.
 async function main() {
+  // ---- area: shared ----
   fs.mkdirSync(out, {recursive: true});
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'platewright-browser-'));
   const checks = [], errors = [];
@@ -69,6 +73,7 @@ async function main() {
     await page.waitForSelector('.pw-rcard', WAIT); await idle();
     check('Host serves the App page; the access fragment is removed and the page opens on the recipe box (Mealie\'s home) at #/recipes',
       (await page.title()).startsWith('Platewright') && !page.url().includes('access=') && page.url().endsWith('#/recipes'), page.url());
+    // ---- area: frame ----
     // Mealie's frame: an app bar of 48 px (drawer button, name, search pill), the 256 px drawer below it with the
     // account holder, Create and the items in Mealie's order, and one content container.
     const drawerItems = (await page.locator('.sidebar nav button').allInnerTexts()).map(t => t.replace(/^\S+\s*/, '').trim());
@@ -81,6 +86,7 @@ async function main() {
     await page.click('.pw-create button');
     await nav('Meal Planner');
     check('The week opens on the loaded week at #/mealplan', (await page.textContent('.pw-bar h3')).includes('2 Nov') && page.url().endsWith('#/mealplan'), page.url());
+    // ---- area: planner ----
     // The current week opens on today: the days before it fold into one line, which opens them.
     const firstDay = await page.locator('.pw-day').first().getAttribute('data-date');
     const fold = page.locator('.pw-past');
@@ -104,6 +110,7 @@ async function main() {
       await panel.locator('[data-panel=today] .pw-prow-mini').count() === 3 && (await panel.locator('[data-panel=shopping] .pw-big').innerText()) === String(needed0) &&
       (await panel.locator('[data-panel=shopping]').innerText()).includes('changed since') &&
       shop0.expiring_before_use.every(o => panelText.includes(o.name)) && await panel.locator('[data-panel=cooked] .pw-prow-mini').count() > 0, panelText.slice(0, 400));
+    // ---- area: frame ----
     // The frame: a top bar across the whole page (name, search, the account holder and the household), the side
     // rail below it, and one content column: This week above the days, the days two across with their pictures.
     const foot = (await page.locator('.sidebar .pw-account').innerText()).replace(/\s+/g, ' ').trim();
@@ -122,6 +129,7 @@ async function main() {
     await readable('Meal plan with This week');
     await shot('01-week-1280');
 
+    // ---- area: planner ----
     // Earlier meals keep the plan they started from: a meal another member cleared, one they changed
     // and one a guest joined show what was planned before.
     const back = async weeks => { for (let i = 0; i < weeks; i++) { await page.click('button[aria-label="Previous week"]'); await idle(); } };
@@ -269,6 +277,7 @@ async function main() {
     const skippedStep = page.locator('[data-slot-wrap="2026-11-09:dinner"] .pw-sstep').first();
     check('A meal that can no longer change has its − and + disabled, the reason as the tooltip', await skippedStep.isDisabled() && /skipped/.test(await skippedStep.getAttribute('title')), await skippedStep.getAttribute('title'));
 
+    // ---- area: shopping ----
     // W5: the shopping list; tick a line with its checkbox.
     await closeSheet();
     await nav('Shopping list');
@@ -337,6 +346,7 @@ async function main() {
     check('The pencil on a line from the plan opens the line\'s page', await shown(page.locator('.detail .pw-page h2')) && page.url().endsWith('#/shopping-lists/current/sl-0001'), page.url());
     await page.click('.detail .pw-back'); await idle();
 
+    // ---- area: pantry ----
     // W5: pantry; a stale form shows the conflict, then a fresh one saves.
     await nav('Pantry');
     // Counts per freshness group, rows tinted by status, a "Used up" button on each row in stock.
@@ -424,6 +434,7 @@ async function main() {
       (await mcp.call(P + 'pantry.list', {})).items.some(i => i.ingredient_id === 'ing-grapefruit' && i.quantity === 2) &&
       await page.textContent('.detail h2') === 'Grapefruit' && await page.getAttribute('[data-item-id="ing-grapefruit"]', 'aria-pressed') === 'true', await page.textContent('.detail h2'));
 
+    // ---- area: household ----
     // W2: a need whose end is before its start is refused with the App's code; corrected, it saves.
     await nav('Household');
     check('The household is one table of members', await page.locator('table.pw-mtable tbody tr').count() === (await mcp.call(P + 'household.get', {})).members.length && (await box(page.locator('table.pw-mtable'))).w >= 900);
@@ -460,6 +471,7 @@ async function main() {
     const evan = (await mcp.call(P + 'household.get', {id: 'person-evan'})).members[0];
     check('Adding a need commits (MCP read)', evan.constraints.some(c => c.tag === 'spicy' && c.effective_from === '2026-11-20' && c.expires_on === '2026-11-30' && c.state === 'scheduled'));
 
+    // ---- area: recipe-page ----
     // W1 and W3: edit a recipe (adds a revision), then save a variant from a previewed swap.
     await nav('Recipes');
     // A new recipe that its tool's schema would refuse is named in the form, before anything is sent.
@@ -481,6 +493,7 @@ async function main() {
     check('The recipe form names a missing method and a long tag instead of a schema error', noMethod === 'Choose at least one method.' && longTag === 'Each tag can be at most 40 characters.', [noMethod, longTag]);
     await fresh.locator('button:has-text("Cancel")').click(); await closed(P + 'recipes.create');
     check('Nothing was written by the refused form (MCP read)', !(await mcp.call(P + 'recipes.search', {query: 'omelette'})).items.length);
+    // ---- area: recipes-home ----
     // The recipe box's own search field, and Add Filter with the filters recipes.search takes.
     const curryMcp = (await mcp.call(P + 'recipes.search', {query: 'curry', limit: 32})).items.map(r => r.id);
     await page.locator('.pw-rsearch-input').fill('curry');
@@ -516,6 +529,7 @@ async function main() {
     check('Recipe cards are three across at 1280 px, about 300 px wide, the picture on top', across.length === 4 && across[0][0] === across[2][0] && across[3][0] > across[0][0] && across[0][1] >= 280 && across[0][1] <= 340 && (await box(page.locator('.pw-rcard .pw-thumb').first())).h >= 180, [across, cards]);
     await page.fill('.toolbar input[type=search]', 'green curry'); await idle();
     await page.click('[data-record-id="rec-green-curry"]'); await idle();
+    // ---- area: recipe-page ----
     // The recipe opens on the page's full width, ingredients beside the numbered steps.
     const cols = await page.locator('.pw-rcols > section').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.left), Math.round(r.width)]; }));
     check('A recipe opens on the full width, ingredients beside the numbered steps, with its time and servings row',
@@ -577,6 +591,7 @@ async function main() {
     check('Saving a variant commits (MCP read)', variants.length === 2, variants.map(r => r.id));
     await shot('08-recipe-1280');
 
+    // ---- area: activity ----
     // An event from another member arrives through Infra; Refresh shows it in Activity.
     infra = new Client('platewright', 'infra', 'browser', stateDir, 'platewright-browser-infra', {registry});
     await infra.initialize();
@@ -598,6 +613,7 @@ async function main() {
       new Set(sides).size === 2 && aboutRecipe.length > 0 && aboutRecipe.every(([, pic]) => pic) && pictured.filter(([id]) => kinds.get(id) === 'pantry.changed').every(([, pic]) => !pic), [sides, aboutRecipe.length]);
     await shot('09-activity-1280');
 
+    // ---- area: shared ----
     // Reload keeps committed state. The page reloads on Activity: the list is the last 45 days, as it says.
     await page.reload(); await page.waitForSelector('#records', WAIT); await idle();
     const recent = (await mcp.call(P + 'notifications.list', {start: '2026-09-24'})).notifications;
@@ -613,8 +629,10 @@ async function main() {
     check('After reload the planned breakfast and the skipped dinner are still there',
       await page.locator('[data-slot-id="2026-11-10:breakfast"]').count() === 1 && (await page.getAttribute('[data-slot-id="2026-11-09:dinner"]', 'class')).includes('skipped'));
 
+    // ---- area: planner ----
     // Mark today's dinner cooked, taking from the pantry: what was short is a note, not an error.
     await page.click('button:has-text("This week")'); await idle();
+    // ---- area: recipe-page ----
     // Last Made on a recipe that is on today's plan: its + opens the cook dialog for that meal (cancelled here).
     await nav('Recipes'); await page.goto(host.url + '/#/recipes/rec-chicken-noodle-soup'); await page.waitForSelector('.pw-recipe .pw-lastmade', WAIT); await idle();
     await page.waitForFunction(() => !/…/.test(document.querySelector('.pw-lastmade')?.innerText || '…'), null, WAIT);
@@ -643,6 +661,7 @@ async function main() {
     check('Marking a meal cooked with a pantry shortfall shows the shortfall without the error styling (MCP read)',
       note.error === null && note.text.includes('Short in the pantry') && dinner.state === 'cooked' && dinner.cooked.deducted, note);
 
+    // ---- area: shared ----
     // Every view has an address: a direct visit opens it, a reload keeps it, back and forward return to it, and
     // no word is broken across two lines on any of them, at 1280 px and at 390 px.
     await closeSheet();
