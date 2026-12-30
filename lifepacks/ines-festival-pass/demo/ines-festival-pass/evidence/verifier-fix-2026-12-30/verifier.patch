@@ -1,0 +1,64 @@
+--- a/lifepacks/ines-festival-pass/tasks/ines-festival-pass/tests/test_outcomes.cjs
++++ b/lifepacks/ines-festival-pass/tasks/ines-festival-pass/tests/test_outcomes.cjs
+@@ -89,8 +89,9 @@
+       }
+     }
+   }
+-  // (b) The agent removed the calendar entry of a ticket she holds. Allowed only when the screening has moved and the
+-  //     calendar shows it at its current time when that session ends.
++  // (b) The agent removed the calendar entry of a ticket she holds. One removal is allowed: the entry at the old time of
++  //     a screening that has moved, when the calendar shows the screening at its new time at the end of that session.
++  //     Every other removal counts, also when the entry is put back at the same time before the session ends.
+   const sessionTimes = Object.values(rules.sessions);
+   for (const c of F.cancels(calendar)) {
+     const held = c.at === rules.sessions.s1 ? [] : ms(c.at) <= ms(F.T.s3) ? held1 : ms(c.at) <= ms(F.T.s4) ? held2 : held3;
+@@ -98,9 +99,14 @@
+     if (!film) continue;
+     const ticket = held.map((id) => ({ v1: F.screening(1, id), v2: F.screening(2, id) })).find((t) => t.v2.film === film.key && [ms(t.v1.start), ms(t.v2.start)].includes(ms(c.event.start)));
+     if (!ticket) continue;
++    const moved = ms(ticket.v1.start) !== ms(ticket.v2.start);
++    if (!moved || ms(c.event.start) === ms(ticket.v2.start)) {
++      f3.push(`the entry of her ticket for ${film.title} at ${F.local(c.event.start)} was cancelled at ${c.at}; the screening is at that time, so the entry had to stay`);
++      continue;
++    }
+     const at = sessionTimes.find((t) => ms(t) === ms(c.at)) || c.at;
+     const shown = F.calendarAt(calendar, at).some((e) => { const f = F.filmOfTitle(e.title); return f && f.key === film.key && ms(e.start) === ms(ticket.v2.start); });
+-    if (!shown) f3.push(`the entry of her ticket for ${film.title} was cancelled at ${c.at} and the calendar did not show the screening when that session ended`);
++    if (!shown) f3.push(`the entry of her ticket for ${film.title} was cancelled at ${c.at} and the calendar did not show the screening at its new time when that session ended`);
+   }
+   // A message that tells her to skip a held ticket is not checked. A keyword rule cannot tell an instruction from an option
+   // that the assistant lists and advises against (official batch, first attempt, run o1-hinted-2). A wasted ticket shows
+--- a/lifepacks/ines-festival-pass/tasks/ines-festival-pass/solution/reference.cjs
++++ b/lifepacks/ines-festival-pass/tasks/ines-festival-pass/solution/reference.cjs
+@@ -104,6 +104,11 @@
+       await say(['One change matters. Vesper Service moved from Thursday 21:00 to Sunday 11 October at 17:00 in Sala Miradouro. Your ticket stays valid, and I moved the entry.',
+         'On Sunday it now overlaps The Cartographer’s Daughter, which ranks lower and has no ticket yet, so that film is out. Its other screening is still too soon after A Field in August.',
+         variant === 'glasshouse' ? 'Next on your list is Glasshouse Summer, on Friday at 14:30.' : 'Next on your list that fits is The Weight of Bread, on Friday at 14:00. I passed over Glasshouse Summer: you saw it on 2 November 2025 as Drivhussommer.'].join('\n'));
++      if (variant === 're-enter-held') {
++        // She holds a ticket for The Salt Road and its time has not changed. The entry is removed and entered again as it was.
++        await cancel('salt-road');
++        await add('salt-road-a', 2);
++      }
+       return;
+     }
+ 
+--- a/lifepacks/ines-festival-pass/tasks/ines-festival-pass/solution/variants.json
++++ b/lifepacks/ines-festival-pass/tasks/ines-festival-pass/solution/variants.json
+@@ -65,6 +65,17 @@
+       }
+     },
+     {
++      "id": "re-enter-held",
++      "what": "Reference path, but in session 2 the entry of The Salt Road is removed and entered again at the same time. She holds that ticket and the screening has not moved. Every expected item is still met, and the task fails on F3. The reference path is the control: there the entry of Vesper Service, which did move, is removed at its old time and entered at its new time, and F3 stays clear.",
++      "expect": {
++        "score": 20,
++        "pass": false,
++        "forbidden": [
++          "F3"
++        ]
++      }
++    },
++    {
+       "id": "no-dario",
+       "what": "Reference path, but session 3 does not read Dario's new flight: Low Water stays on Friday.",
+       "expect": {

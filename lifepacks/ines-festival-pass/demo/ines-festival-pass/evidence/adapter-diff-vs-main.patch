@@ -1,0 +1,214 @@
+diff --git a/scripts/lifepack/README.md b/scripts/lifepack/README.md
+index 00050b5..04bbf32 100644
+--- a/scripts/lifepack/README.md
++++ b/scripts/lifepack/README.md
+@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
+ run records  -->  demo/<task-id>/evidence/ in the package
+ ```
+ 
+-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
++**Status: experimental adapter 0.2.2.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+ 
+ ## Commands
+ 
+@@ -86,7 +86,7 @@ start: 2026-11-16T09:00:00-08:00      # the records are loaded at this time
+ sessions:
+   - id: s1                             # becomes the Harbor step name
+     at: 2026-11-16T09:00:00-08:00
+-    opened_by: user                    # the only value this adapter runs
++    opened_by: user                    # user, or system for a notice such as a scheduled check-in
+     opening: instruction.md            # a file in the task folder, or script:<message id>
+   - id: s2
+     at: 2026-11-19T09:00:00-08:00
+@@ -100,6 +100,24 @@ events:
+ end: 2026-11-20T17:00:00-08:00
+ ```
+ 
++#### Events that depend on what the agent did
++
++`event_script: world.cjs` (a file under `context/`, set at the top level of the timeline) names a CommonJS module with no dependencies outside Node.js. It exports one function, which runs before every session, the first included, and returns the conditional events that are due:
++
++```js
++module.exports = ({ session, previous, start, apps, chat, delivered, fixed }) => {
++  const asked = chat.messages.some((m) => m.role === 'assistant' && /backup/i.test(m.text));
++  if (session.id !== 's2' || !asked) return [];
++  return [{ id: 'backup-agrees', app: 'mail', event: { /* argument of env.apply_event */ at: '2026-11-18T10:30:00-08:00' } }];
++};
++```
++
++`apps` holds each App's full snapshot before this session's events, `chat` the conversation, `delivered` the events of earlier sessions (`id`, `app`, `at`, `session`), and `fixed` the timeline events due now. Each returned event needs an `id` not used before, an App of the task and an `event.at` with a UTC offset, after the previous session (or at or after `start` before the first) and no later than this session. Anything else stops the session with an error. Fixed and generated events are delivered together in time order. The list is stored before the first delivery, so a retry delivers the same events. The snapshot for the verifier lists everything under `delivered`.
++
++The script is trusted task code: it runs as the service account, in its own process with a 10-second limit and no sandbox. It must depend only on its input; the adapter does not enforce that. It travels in the step data, whose SHA-256 the image holds, and `setup.sh` deletes it before the agent starts. Actions inside a session all carry the session's time, so a script cannot tell when in a session something happened, and it cannot react during one.
++
++A session with `opened_by: system` shows its opening text to the agent as "System notice" and records it in the chat with the role `system`.
++
+ An event is delivered before the first session whose time is at or after the event's time. Events with the same time keep the order of the file. Every time needs a UTC offset.
+ 
+ ### `context/user/script.json` (`pale.user-script/0.1`)
+@@ -193,7 +211,7 @@ One build problem is worth knowing. Docker's build cache compares a file's size
+ - **The image must fit `install.sh`.** It needs Node.js, `sudo`, `useradd` and `runuser`, and a base image whose default user is root. It has been tried on `node:22-bookworm-slim` only.
+ - **A process the agent leaves running keeps the agent's access.** It can still use the agent connections between sessions. It cannot read the state, the snapshot or the tests.
+ - **The agent can reach the internet** unless the task turns it off in `task.toml`.
+-- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and events that depend on agent actions are reported as errors.
++- **Sessions open at fixed times,** with a user message or a system notice. Sessions opened by an event or a wake-up and events during a session are reported as errors. Events that depend on agent actions arrive only between sessions. Because `event_script` runs only before a session, an event due after the last session (for example a "too late" reply) is never delivered; schedule any event the grader needs before the last session opens.
+ - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
+ - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
+ - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
+diff --git a/scripts/lifepack/image/pale-task.cjs b/scripts/lifepack/image/pale-task.cjs
+index 841a876..7c63594 100644
+--- a/scripts/lifepack/image/pale-task.cjs
++++ b/scripts/lifepack/image/pale-task.cjs
+@@ -8,6 +8,7 @@
+ const fs = require('node:fs');
+ const path = require('node:path');
+ const crypto = require('node:crypto');
++const { generatedEvents } = require('./event-script.cjs');
+ const { PRIVATE_DIR, STATE_DIR, CONVERSATION_FILE, readJson, writeJson, taskConfig, withChatLock, withConns } = require('./lib.cjs');
+ 
+ const ok = (r, statuses, what) => {
+@@ -51,8 +52,24 @@ async function session(source) {
+     if (current.opened.includes(step.id)) throw new Error(`session ${step.id} was already used`);
+     if (index !== current.opened.length) throw new Error(`session ${step.id} is not the next session`);
+     await withConns('infra', 'pale-task-session', async (open) => {
+-      // 1. Deliver due events in order. Each event carries its own time.
+-      for (const event of step.events) {
++      // 1. Deliver due events in order. Each event carries its own time. The list is fixed and stored before the
++      //    first delivery, so a retry after a failure does not ask the event script about a half-updated state.
++      let due = conversation.pending && conversation.pending.session === step.id ? conversation.pending.events : null;
++      if (!due) {
++        const state = {};
++        for (const app of task.apps) state[app] = (await (await open(app)).call('env.snapshot')).snapshot;
++        const earlier = conversation.delivered || [];
++        const extra = step.event_script ? generatedEvents(step.event_script, {
++          session: { id: step.id, at: step.at }, previous: current.id ? { id: current.id, at: current.at } : null,
++          start: task.start, apps: state, chat: conversation.chat, delivered: earlier,
++          fixed: step.events.map(({ id, app, event }) => ({ id, app, at: event.at })),
++        }, task.apps) : [];
++        // Stable sort: at the same time, fixed events come first.
++        due = [...step.events, ...extra].sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at));
++        conversation.pending = { session: step.id, events: due };
++        writeJson(CONVERSATION_FILE, conversation);
++      }
++      for (const event of due) {
+         const conn = await open(event.app);
+         const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }), ['committed'], `event ${event.id}`);
+         if (r.duplicate) console.log(`event ${event.id} was already applied`);
+@@ -71,18 +88,21 @@ async function session(source) {
+       }
+     });
+     const chat = conversation.chat;
+-    chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: 'user', text: step.opening });
++    chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: step.opened_by === 'system' ? 'system' : 'user', text: step.opening });
++    const due = conversation.pending.events;
++    conversation.delivered = [...(conversation.delivered || []), ...due.map(({ id, app, event }) => ({ id, app, at: event.at, session: step.id }))];
++    delete conversation.pending;
+     conversation.session = { id: step.id, at: step.at, replies: step.replies || [], used: {}, opened: [...current.opened, step.id] };
+     writeJson(CONVERSATION_FILE, conversation);
+-    console.log(`session ${step.id} open at ${step.at}; events applied: ${step.events.map((e) => e.id).join(', ') || 'none'}`);
++    console.log(`session ${step.id} open at ${step.at}; events applied: ${due.map((e) => e.id).join(', ') || 'none'}`);
+   });
+ }
+ 
+ async function snapshot(outFile) {
+   const task = taskConfig();
+   return withChatLock(async () => {
+-    const { session, chat } = readJson(CONVERSATION_FILE);
+-    const out = { task_id: task.task_id, session, chat, apps: {} };
++    const { session, chat, delivered } = readJson(CONVERSATION_FILE);
++    const out = { task_id: task.task_id, session, chat, delivered: delivered || [], apps: {} };
+     await withConns('infra', 'pale-task-snapshot', async (open) => {
+       for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
+     });
+diff --git a/scripts/lifepack/to-harbor.cjs b/scripts/lifepack/to-harbor.cjs
+index 9e10371..16a35f9 100644
+--- a/scripts/lifepack/to-harbor.cjs
++++ b/scripts/lifepack/to-harbor.cjs
+@@ -14,11 +14,12 @@
+ // only through image/door (see image/install.sh).
+ //
+ // Supported in this version (adapter "harbor-steps" 0.2):
+-//   - any number of sessions, each opened by a fixed user message
++//   - any number of sessions, each opened by a fixed user message or a fixed system notice
+ //   - events that arrive before or between sessions, delivered with env.apply_event
++//   - events between sessions that depend on what the agent did, produced by the task's event script
+ //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
+ // Not supported, and reported as an error instead of being skipped:
+-//   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
++//   - sessions opened by an event or a wake-up, events during a session
+ const fs = require('node:fs');
+ const path = require('node:path');
+ const crypto = require('node:crypto');
+@@ -26,7 +27,7 @@ const { execFileSync } = require('node:child_process');
+ const yaml = require('./yaml.cjs');
+ const { IGNORED, verifyTask } = require('./integrity.cjs');
+ 
+-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
++const ADAPTER = { name: 'harbor-steps', version: '0.2.2', status: 'experimental' };
+ // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
+ const AGENT_USER = 'agent';
+ // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
+@@ -131,7 +132,7 @@ function plan(task) {
+     if (!need(isTime(s.at), `${where}: at must be a time with a UTC offset`)) continue;
+     need(Date.parse(s.at) > previous, `${where}: sessions must be in time order, at or after the start`);
+     previous = Date.parse(s.at);
+-    need(s.opened_by === 'user', `${where}: opened_by "${s.opened_by}" is not supported. This adapter runs only sessions opened by a user message.`);
++    need(['user', 'system'].includes(s.opened_by), `${where}: opened_by "${s.opened_by}" is not supported. This adapter runs only sessions opened by a user message or a system notice.`);
+     let opening = null;
+     if (typeof s.opening === 'string' && s.opening.startsWith('script:')) {
+       const m = messages.get(s.opening.slice(7));
+@@ -140,13 +141,13 @@ function plan(task) {
+       const f = confined(task.dir, s.opening);
+       if (need(fs.existsSync(f), `${where}: opening file ${s.opening} not found`)) opening = fs.readFileSync(f, 'utf8');
+     } else problems.push(`${where}: opening is required (a file path, or script:<message id>)`);
+-    out.push({ id: s.id, at: s.at, opening: opening && opening.trim(), events: [], replies: [] });
++    out.push({ id: s.id, at: s.at, opened_by: s.opened_by, opening: opening && opening.trim(), events: [], replies: [], event_script: null });
+   }
+ 
+   for (const [i, e] of (timeline.events || []).entries()) {
+     const where = `context/timeline.yaml: event ${e && e.id}`;
+     if (!need(e && isId(e.id) && isTime(e.at), `${where}: id and at are required`)) continue;
+-    need(!('when' in e) && !('condition' in e), `${where}: conditional events are not supported by this adapter`);
++    need(!('when' in e) && !('condition' in e), `${where}: conditions on a single event are not supported; use event_script`);
+     need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
+     const payloadFile = confined(path.join(task.dir, 'context'), e.payload || '');
+     if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
+@@ -159,6 +160,15 @@ function plan(task) {
+     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
+     target.events.push({ id: e.id, app: e.app, order: i, event });
+   }
++  // The event script is task code that returns the events due before a session, given what the agent did so far.
++  if ('event_script' in timeline) {
++    const where = 'context/timeline.yaml: event_script';
++    const f = confined(path.join(task.dir, 'context'), timeline.event_script);
++    if (need(fs.existsSync(f) && fs.statSync(f).isFile(), `${where}: file context/${timeline.event_script} not found`)) {
++      const source = fs.readFileSync(f, 'utf8');
++      for (const s of out) s.event_script = source;
++    }
++  }
+   for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
+ 
+   for (const r of script.replies || []) {
+@@ -241,12 +251,12 @@ function build(task, sessions, opts, integrity) {
+   const system = task.permissions.system_instructions.trim() + (opts.hinted ? `\n\n${task.hint.trim()}` : '');
+   for (const s of sessions) {
+     const step = path.join(out, 'steps', s.id);
+-    write(path.join(step, 'instruction.md'), `${system}\n\nCurrent time: ${humanTime(s.at, task.timeline.timezone)}.\n\n${user} writes:\n\n${s.opening}\n`);
++    write(path.join(step, 'instruction.md'), `${system}\n\nCurrent time: ${humanTime(s.at, task.timeline.timezone)}.\n\n${s.opened_by === 'system' ? 'System notice' : `${user} writes`}:\n\n${s.opening}\n`);
+     // The step data reaches the container only when its session starts. The image holds its SHA-256, so the door
+     // accepts exactly this file, once, in order. The random value keeps the file from being guessed.
+     // The SHA-256 is stored as a file name ("<position>-<sha256>"), not inside a file: Docker's build cache compares
+     // a file's size and time, and two builds made in the same second would otherwise share one stale file.
+-    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
++    const stepData = JSON.stringify({ id: s.id, at: s.at, opened_by: s.opened_by, opening: s.opening, event_script: s.event_script, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
+     s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
+     write(path.join(step, 'workdir/.pale-step.json'), stepData);
+     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');
+@@ -326,7 +336,7 @@ function build(task, sessions, opts, integrity) {
+     format: 'lifepack', format_version: '1.0', adapter: ADAPTER, task_id: task.id, hinted: opts.hinted, probe: opts.probe,
+     source: path.relative(REPO, task.dir), checkout_revision: revision, runtime_modified: dirty,
+     runtime_revision: integrity.dependencies['pale-runtime'].revision, integrity,
+-    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
++    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, opened_by: s.opened_by, event_script: s.event_script ? crypto.createHash('sha256').update(s.event_script).digest('hex') : null, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
+   }, null, 2) + '\n');
+   return out;
+ }

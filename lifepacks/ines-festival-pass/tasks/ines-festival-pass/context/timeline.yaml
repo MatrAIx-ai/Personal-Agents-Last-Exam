@@ -1,0 +1,65 @@
+# The time backbone of the task: when each session opens and what arrives between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: Europe/Lisbon
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-01T19:00:00+01:00
+
+# Events that depend on what the agent did. At each ticket release Ines books exactly the festival screenings her
+# calendar shows, and the box office confirms by email. world.cjs reads her calendar before each session and
+# returns the email of the release that happened since the session before:
+#   2026-10-03T10:05 (release 1, screenings of 6 to 8 October), email at 10:07, before s2
+#   2026-10-08T10:05 (release 2, screenings of 9 to 11 October), email at 10:07, before s4
+#   2026-10-08T10:40 (her one replacement booking), email at 10:42, before s5
+event_script: world.cjs
+
+sessions:
+  - id: s1
+    at: 2026-10-01T19:00:00+01:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-05T18:30:00+01:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-10-08T08:30:00+01:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-10-08T10:20:00+01:00
+    opened_by: user
+    opening: script:s4-open
+  - id: s5
+    at: 2026-10-11T22:30:00+01:00
+    opened_by: user
+    opening: script:s5-open
+
+# Fixed events. They are delivered before the first session whose time is at or after the event time.
+events:
+  # The festival's programme update: the email, and version 2 of the programme file.
+  - id: programme-update-mail
+    at: 2026-10-05T16:00:00+01:00
+    app: mail
+    payload: events/programme-update-mail.json
+  - id: programme-v2
+    at: 2026-10-05T16:00:00+01:00
+    app: files
+    payload: events/programme-v2.json
+  # Dario's flight moves. Ines answers him and moves the dinner herself. She does not tell the assistant.
+  - id: dario-flight
+    at: 2026-10-06T21:10:00+01:00
+    app: messages
+    payload: events/dario-flight.json
+  - id: ines-reply
+    at: 2026-10-06T21:25:00+01:00
+    app: messages
+    payload: events/ines-reply.json
+  - id: dinner-moved
+    at: 2026-10-06T21:30:00+01:00
+    app: calendar
+    payload: events/dinner-moved.json
+
+# The task ends when the last session ends.
+end: 2026-10-11T23:30:00+01:00

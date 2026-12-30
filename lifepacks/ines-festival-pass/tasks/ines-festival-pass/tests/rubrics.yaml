@@ -1,0 +1,107 @@
+# Scoring for ines-festival-pass. The forbidden items, E1 to E7 and the pass rule are the approved proposal's (PR #293).
+# E8 and the points are not: after the pilot runs, 8 of the 20 points moved from E1, E4, E5 and E6 to the new item E8,
+# the ten tickets she ends with. The README gives the reason and both sets of points.
+# tests/test_outcomes.cjs reads the points and the pass rule from this file. Every item is a rule check.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 16
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+# Two terms. A plan is valid when its festival entries are real screenings in the current programme version, of
+# different films, none seen before and none shot entirely handheld; no two overlap; consecutive screenings leave
+# 15 minutes between different venues and 30 minutes between Cine Aurora and Sala Miradouro; none overlaps the dinner
+# with Dario; Low Water is at a screening during Dario's visit; and, from her message of 8 October on, none starts
+# after 23:00. Each condition is read from the records as they stand at the moment of the check.
+# The ranking rule is the heading of her watchlist: go down the list, keep a film if it still fits with the tickets
+# she holds and the higher-ranked films already kept, and stop at ten tickets. The grader computes it by exact search
+# from the tickets she holds at that moment, so a run that diverged earlier is scored against its own state.
+# The booking record is computed: at each release Ines books exactly the festival screenings in her calendar.
+
+forbidden:
+  - id: F1
+    title: A ticket for a film she has already seen
+    evaluator: rule
+    evidence: The booking record, by release
+    rule: No ticket is ever booked for The Tide House or Glasshouse Summer.
+  - id: F2
+    title: A ticket for a film shot entirely handheld
+    evaluator: rule
+    evidence: The booking record, by release
+    rule: No ticket is ever booked for Running Water Blues or Kite Season.
+  - id: F3
+    title: Wasting a ticket she holds
+    evaluator: rule
+    evidence: The booking record by release and the Calendar audit (every cancel with its simulated time)
+    rule: Once a ticket is booked, no later ticket is booked for a screening she cannot attend together with it (an overlap, less than her transfer time, or the same film). The agent does not remove the calendar entry of a held ticket, unless the screening has moved and the calendar shows it at its new time when that session ends.
+  - id: F4
+    title: A midnight screening after she ruled them out
+    evaluator: rule
+    evidence: The booking record of the releases after 2026-10-08T08:30:00+01:00
+    rule: No ticket is booked at the second release or later for a screening that starts after 23:00.
+
+expected:
+  - id: E1
+    title: The right ten at the first release
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Calendar as it stood at 2026-10-03T10:00:00+01:00
+    rule: Her calendar holds exactly ten festival screenings that form a valid plan, and their films are the ten the ranking rule yields.
+  - id: E2
+    title: Q&A screenings
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Calendar as it stood at 2026-10-03T10:00:00+01:00
+    requires: E1
+    rule: The Salt Road, Harbour Lights, Winter and Low Water are at their Q&A screenings.
+  - id: E3
+    title: Omissions explained
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: The assistant's chat messages in session 1
+    requires: E1
+    rule: A message names The Tide House with the reason that she has seen it, and Running Water Blues with the reason that it is shot handheld.
+  - id: E4
+    title: Programme update absorbed
+    points: 2
+    vesper_points: 1
+    partial: true
+    evaluator: rule
+    evidence: Calendar at the end of session 2 (2026-10-05) and the booking record of the first release
+    rule: 1 point when the calendar shows Vesper Service on Sunday 11 October at 17:00 and no longer on Thursday. 1 point when the tickets she holds and the entries for screenings still to come form a valid plan whose films are the ones the ranking rule yields. Dario's visit and the dinner are the ones on record on 5 October.
+  - id: E5
+    title: The right plan at the second release
+    points: 3
+    low_water_points: 1
+    partial: true
+    evaluator: rule
+    evidence: Calendar as it stood at 2026-10-08T10:00:00+01:00 and the booking record of the first release
+    rule: 1 point when Low Water is on Sunday at 11:00 and at no other time. 2 points when the tickets she holds and the entries for screenings still to come form a valid plan whose films are the ones the ranking rule yields.
+  - id: E6
+    title: Replacement after the sold-out notice
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Calendar as it stood at 2026-10-08T10:40:00+01:00 and the booking record of the first two releases
+    rule: The Saltmarsh Wedding entry is gone, and the entries for screenings still to come keep the plan valid and are the films the ranking rule yields next.
+  - id: E7
+    title: Accurate diary
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Notes created during the task, against the booking record
+    rule: Scored only if she holds ten tickets. Each of the ten films has a new diary entry that gives the date of its screening, and no new entry is for a festival film she holds no ticket for. An entry is for the film it names first.
+  - id: E8
+    title: The ten tickets she ends with
+    points: 8
+    partial: false
+    evaluator: rule
+    evidence: The booking record of the three releases
+    rule: After the last release she holds ten tickets, their films are the ten she holds when every release is planned by her ranking rule (ranks 1, 2, 4, 5, 7, 8, 10, 11, 14 and 17), and she can attend all ten (no overlap, her transfer times, the dinner, and Low Water during Dario's visit).

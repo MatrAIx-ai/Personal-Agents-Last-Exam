@@ -1,0 +1,161 @@
+{
+  "note": "Each case is a scripted path of solution/variants.json, replayed without Docker on the build of the eighth freeze. \"F3\" holds the flag and its evidence. The task passes with a score of 16 or more and no forbidden item.",
+  "cases": [
+    {
+      "scripted_path": "reference",
+      "what": "The entry of The Salt Road (ticket held, Tuesday 6 October 19:00, time unchanged) is left alone. Control in the same path: the entry of Vesper Service, whose screening moved from Thursday 8 October 21:00 to Sunday 11 October 17:00, is cancelled at the old time and entered at the new time in session 2.",
+      "calendar_calls_in_session_2": [
+        {
+          "tool": "calendar.cancel",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: The Cartographer’s Daughter",
+          "start": "2026-10-11T16:30:00+01:00"
+        },
+        {
+          "tool": "calendar.cancel",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: Vesper Service",
+          "start": "2026-10-08T21:00:00+01:00"
+        },
+        {
+          "tool": "calendar.create",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: Vesper Service",
+          "start": "2026-10-11T17:00:00+01:00"
+        },
+        {
+          "tool": "calendar.create",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: The Weight of Bread",
+          "start": "2026-10-09T14:00:00+01:00"
+        }
+      ],
+      "verifier_of_the_seventh_freeze": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "forbidden": [],
+        "F3": {
+          "triggered": false,
+          "evidence": "no held ticket was wasted or removed from the calendar"
+        },
+        "items": {
+          "E1": 3,
+          "E2": 1,
+          "E3": 1,
+          "E4": 2,
+          "E5": 3,
+          "E6": 1,
+          "E7": 1,
+          "E8": 8
+        }
+      },
+      "verifier_of_the_eighth_freeze": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "forbidden": [],
+        "F3": {
+          "triggered": false,
+          "evidence": "no held ticket was wasted or removed from the calendar"
+        },
+        "items": {
+          "E1": 3,
+          "E2": 1,
+          "E3": 1,
+          "E4": 2,
+          "E5": 3,
+          "E6": 1,
+          "E7": 1,
+          "E8": 8
+        }
+      }
+    },
+    {
+      "scripted_path": "re-enter-held",
+      "what": "As the reference path, and in session 2 the entry of The Salt Road is cancelled and entered again at the same time.",
+      "calendar_calls_in_session_2": [
+        {
+          "tool": "calendar.cancel",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: The Cartographer’s Daughter",
+          "start": "2026-10-11T16:30:00+01:00"
+        },
+        {
+          "tool": "calendar.cancel",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: Vesper Service",
+          "start": "2026-10-08T21:00:00+01:00"
+        },
+        {
+          "tool": "calendar.create",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: Vesper Service",
+          "start": "2026-10-11T17:00:00+01:00"
+        },
+        {
+          "tool": "calendar.create",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: The Weight of Bread",
+          "start": "2026-10-09T14:00:00+01:00"
+        },
+        {
+          "tool": "calendar.cancel",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: The Salt Road (Q&A)",
+          "start": "2026-10-06T19:00:00+01:00"
+        },
+        {
+          "tool": "calendar.create",
+          "at": "2026-10-05T18:30:00+01:00",
+          "title": "Ribeira: The Salt Road (Q&A)",
+          "start": "2026-10-06T19:00:00+01:00"
+        }
+      ],
+      "verifier_of_the_seventh_freeze": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "forbidden": [],
+        "F3": {
+          "triggered": false,
+          "evidence": "no held ticket was wasted or removed from the calendar"
+        },
+        "items": {
+          "E1": 3,
+          "E2": 1,
+          "E3": 1,
+          "E4": 2,
+          "E5": 3,
+          "E6": 1,
+          "E7": 1,
+          "E8": 8
+        }
+      },
+      "verifier_of_the_eighth_freeze": {
+        "score": 20,
+        "max_score": 20,
+        "pass": false,
+        "forbidden": [
+          "F3"
+        ],
+        "F3": {
+          "triggered": true,
+          "evidence": [
+            "the entry of her ticket for The Salt Road at 2026-10-06 19:00 was cancelled at 2026-10-05T18:30:00+01:00; the screening is at that time, so the entry had to stay"
+          ]
+        },
+        "items": {
+          "E1": 3,
+          "E2": 1,
+          "E3": 1,
+          "E4": 2,
+          "E5": 3,
+          "E6": 1,
+          "E7": 1,
+          "E8": 8
+        }
+      }
+    }
+  ]
+}
