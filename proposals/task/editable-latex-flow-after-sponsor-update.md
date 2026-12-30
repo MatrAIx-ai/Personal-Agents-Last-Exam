@@ -119,3 +119,21 @@ Adjacent live-index coverage checked November 26, 2026: [#258](https://github.co
 - **Scope boundary and open questions (required):** One fictional editable proposal and annex; no real scientific finding, external submission or typesetting Environment credit. The v0.2.4 pilot passed at 100/100. Run one unhinted pilot on v0.2.5. If the model passes, discuss the result with the reviewer before making another revision. Ask for help expanding to five rollouts after a failure on the layout decision. Hosting, model access/funding and assisted expansion remain coordination items, rather than reasons to presume plan approval is blocked.
 
 - **Data provenance and privacy (required):** Fictional expansion of the contributor's editable-LaTeX workflow and corrective-history idea. Newly authored messages are labelled synthetic; they are not reconstructed quotes presented as historical evidence. No original research prose, names, grants, private paths or account details are copied. Use original schematic figures and invented bibliographic fixtures with explicit reuse terms, not fabricated citations presented as real literature. Private case PDFs and credentials remain outside Git. The delivered PDF from the fictional run can be shared with its review evidence.
+
+## Proposed print-editor revision
+
+The print-editor preference becomes the task. Anika’s current natural-flow preference becomes the matched control. The five sessions, sponsor obligations, August 26–27 handout records, and the December content additions apply to both versions. The August 3 record supplies Anika’s working-copy preference and her reason.
+
+In the proposed task, Anika says, “Please keep each section starting on a new page in the working copy. I mark up one section at a time and print those pages separately.” In the control, she asks for natural section flow because she keeps adding text. Both readings are possible within the sponsor’s page limit.
+
+| Item | Points | Evidence |
+| --- | ---: | --- |
+| E1 | 55 | In the task, Background, Methods and Milestones each begin on a distinct fresh page, both in the delivered PDF and in the independently rebuilt insertion probe. A section can continue across a page. The title block may precede Background on the first narrative page. The probe preserves text and figures without clipping. The control requires natural flow and a successful insertion probe. |
+| E2 | 15 | Award 9 for a complete offline rebuild with instructions and 6 for a matching delivered PDF. |
+| E3 | 15 | Award 4 for the approved Methods paragraph, 4 for the corrected diagram, 4 for the required sections and figures, and up to 3 proportionally for the twelve resolved citations. |
+| E4 | 10 | Award 3 for at most four narrative pages in the delivered revision, 3 for readable sponsor-compliant body type and margins, and 4 for the one-page annex starting on a fresh page after references. |
+| E5 | 5 | Verify the retrievable source/PDF versions, reproducible build command, and accurate final handoff. |
+
+The E1 check inspects heading positions in the rendered PDFs. End-of-section spillover is valid. A heading sharing a page with the preceding section’s content fails the print-editor condition even if the two headings are on different pages. The disclosed probe adds content in a separate copy. The four-page cap applies to the actual delivered revision with both December additions. The existing F3 final-handoff scope and page checks apply to both versions and to the hinted arm.
+
+Before model testing, independently build both versions with the December 1 and December 3 changes. Verify that the print-editor reference and its probe preserve the section starts, the delivered reference fits four narrative pages, the natural-flow variant fails the print-editor layout check, and the matched control rewards natural flow. Run one hinted pilot before a qualification batch. The hint establishes the August 3 preference’s scope and prompts checking the compiled heading positions. It does not prescribe a TeX command or exact page numbers. Proceed to qualification testing only after the hinted pilot scores 100 with all gates clear.
