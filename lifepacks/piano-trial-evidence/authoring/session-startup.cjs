@@ -58,7 +58,8 @@ function inspect(job,adapter,requests=null,installation=null){
  assert.deepEqual(trial.agent_info,{name:'codex',version:'0.179.0',model_info:{name:model,provider:'openai'}});
  assert.equal(trial.step_results.length,count);
  if(fixture)assert.equal(requests.length,count);
- const ids=new Set();
+ const {checkSession}=require('./harbor-record.cjs');
+ const ids=new Set(),history={};
  const sessions=trial.step_results.map((s,i)=>{
   const id='s'+(i+1);
   assert.equal(s.step_name,id);
@@ -89,9 +90,7 @@ function inspect(job,adapter,requests=null,installation=null){
    assert.deepEqual(apps,required,'Initial tool roster needs review');
   }
   const snapshot=json(path.join(base,'artifacts/pale-state.json'));
-  assert.equal(snapshot.session.id,id);
-  assert.equal(snapshot.task_id,slug);
-  assert.deepEqual(Object.keys(snapshot.checkpoints).sort(),Array.from({length:i+1},(_,k)=>'s'+(k+1)));
+  checkSession(history,snapshot,json(path.join(base,'verifier/reward.json')),s,trial);
   return {id,advertised:apps,trace_sha256:sha(bytes)};
  });
  return {trial:trial.trial_name,adapter,sessions};

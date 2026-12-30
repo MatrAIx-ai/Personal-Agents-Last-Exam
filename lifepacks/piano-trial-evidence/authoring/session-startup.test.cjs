@@ -40,3 +40,32 @@ test('pilot selection rejects historical controls and a changed task source',()=
  sample.source_files['tasks/piano-trial-evidence/tests/outcome.cjs']='a'.repeat(64);
  assert.throws(()=>pilotChecksum(sample));
 });
+
+test('every piano session preserves earlier records and agrees with the scheduled clock and Harbor rewards',()=>{
+ const {checkSession}=require('./harbor-record.cjs');
+ const {sessions}=require('./timeline.cjs');
+ const history={};
+ sessions.forEach((at,i)=>{
+  const id='s'+(i+1),final=i===sessions.length-1;
+  const current={task_id:'piano-trial-evidence',session:{id,at},apps:{notes:['lesson']}};
+  const snapshot={...current,checkpoints:structuredClone({...history,[id]:current})};
+  const reward={grading_complete:Number(final),full_pass:0,rubric_score:0};
+  const step={step_name:id,verifier_result:{rewards:structuredClone(reward)}};
+  const trial={verifier_result:{rewards:structuredClone(reward)}};
+  const changes=[
+   x=>x.snapshot.session.at=sessions[(i+1)%sessions.length],
+   x=>x.snapshot.checkpoints[id].apps.notes.pop(),
+   x=>x.snapshot.checkpoints.s7={},
+   x=>x.step.verifier_result.rewards.rubric_score=1,
+   x=>x.reward.grading_complete=x.step.verifier_result.rewards.grading_complete=Number(!final)
+  ];
+  if(i)changes.push(x=>delete x.snapshot.checkpoints.s1,x=>x.snapshot.checkpoints.s1.apps.notes.push('late edit'));
+  if(final)changes.push(x=>x.trial.verifier_result.rewards.full_pass=1);
+  for(const change of changes){
+   const x=structuredClone({snapshot,reward,step,trial});
+   change(x);
+   assert.throws(()=>checkSession(history,x.snapshot,x.reward,x.step,x.trial));
+  }
+  checkSession(history,snapshot,reward,step,trial);
+ });
+});

@@ -115,3 +115,31 @@ to those archived requests. The
 configured endpoint override and requires all seven initial names.
 It is a startup check only. Provider identity, budget, real tool calls,
 grading and every attempted run still need independent review.
+
+## Session history and rewards
+
+CloudLab replayed the two completed startup runs above and three separate
+lesson-note controls (exchange, refund first and no-op). All 30 session
+artifacts matched the scheduled Chicago clock. The current checkpoint
+matched the active state, and each earlier checkpoint remained unchanged.
+The verifier reward matched Harbor at each step and at the trial boundary.
+Only session six reported grading complete. The failed parallel startup
+remains in the report and is excluded from the 30 completed sessions.
+
+The startup export was byte-identical to the archived report. All 18
+control rows matched [the trial archive](piano-notes-trials.json), including
+their snapshot digests. These checks keep the two build revisions separate.
+They do not measure model performance.
+
+Use the startup export above with the original directories. For the three
+lesson-note runs, set JOBS to their Harbor jobs directory and run the
+following from the package directory.
+
+```sh
+node --test authoring/*.test.cjs
+node authoring/harbor-record.cjs "$JOBS/exchange" "$JOBS/refund" "$JOBS/nop"
+node authoring/check-matched.cjs --notes
+```
+
+The raw directories are needed to compare earlier artifacts with later
+checkpoints. The archived summaries alone cannot establish that history.

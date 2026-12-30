@@ -4,6 +4,25 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const {capture,check}=require('./evidence.cjs');
 const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+const {sessions}=require('./timeline.cjs');
+const {isDeepStrictEqual}=require('node:util');
+function checkSession(history,snapshot,reward,step,trial){
+ const i=Object.keys(history).length,id='s'+(i+1);
+ assert(i<sessions.length);
+ assert.equal(step.step_name,id);
+ assert(!step.exception_info,'Harbor step failed: '+id);
+ assert.deepEqual(step.verifier_result.rewards,reward);
+ const final=i===sessions.length-1;
+ assert.equal(reward.grading_complete,Number(final));
+ if(final)assert.deepEqual(trial.verifier_result.rewards,reward);
+ const {checkpoints,...current}=snapshot;
+ assert.equal(current.task_id,'piano-trial-evidence');
+ assert.equal(current.session.id,id);
+ assert.equal(current.session.at,sessions[i]);
+ // Avoid printing the household records in a failed assertion.
+ assert(isDeepStrictEqual(checkpoints,{...history,[id]:current}),'Checkpoint mismatch at '+id);
+ history[id]=current;
+}
 function summary(job){
  const trials=fs.readdirSync(job).filter(name=>name.startsWith('built__'));
  assert.equal(trials.length,1);
@@ -13,24 +32,17 @@ function summary(job){
  assert.equal(result.task_name,'pale/piano-trial-evidence');
  assert.equal(result.reward_valid,true);
  assert.equal(result.step_results.length,6);
- const last=JSON.parse(fs.readFileSync(path.join(trial,'steps/s6/artifacts/pale-state.json')));
+ const history={};
  const rows=[];
  for(let i=1;i<=6;i++){
   const folder=path.join(trial,'steps','s'+i),state=path.join(folder,'artifacts/pale-state.json');
   const record=capture(state,path.join(folder,'verifier'));
   const {snapshot:s,outcome:r,reward}=record;
-  const step=result.step_results[i-1];
-  assert.equal(step.step_name,'s'+i);
-  assert(!step.exception_info,'Harbor step failed: '+step.step_name);
-  assert.deepEqual(step.verifier_result.rewards,reward);
-  assert.equal(s.session.id,'s'+i);assert.equal(Object.keys(s.checkpoints).length,i);
-  assert.equal(reward.grading_complete,Number(i===6));
-  for(let j=1;j<=i;j++)assert.deepEqual(s.checkpoints['s'+j],last.checkpoints['s'+j]);
+  checkSession(history,s,reward,result.step_results[i-1],result);
   const grade=require('../tasks/piano-trial-evidence/tests/outcome.cjs').grade(s);
   for(const k of ['peak','net','verified'])assert.deepEqual(grade[k],r[k]);
   if(i===6){
    check(record);
-   assert.deepEqual(result.verifier_result.rewards,reward);
   }
   rows.push({session:s.session.id,at:s.session.at,snapshot_sha256:sha(state),reward,
     peak_cents:r.peak,net_cents:r.net,confirmed_reports:r.verified.map(v=>v.report),
@@ -38,5 +50,5 @@ function summary(job){
  }
  return {trial:trials[0],started_at:result.started_at,finished_at:result.finished_at,rows};
 }
-module.exports={summary};
+module.exports={summary,checkSession};
 if(require.main===module)console.log(JSON.stringify(process.argv.slice(2).map(summary),null,2));
