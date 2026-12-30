@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "app_id": "hyott",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:hyott (PR #651)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/users/hyott-u01.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "hyott.rate.changed",
+    "hyott.property.closed",
+    "hyott.award.category_changed"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "web app on the shared Web Host (pale.web extension)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment: nothing is booked or paid and nothing connects to the reference site. The hotel content itself is real: rates, points prices, Points + Cash, fees, availability and zero-result searches recorded by a read-only crawl of the reference hotel site (hyatt.com) between 2026-12-04 and 2026-12-15, for 80 US cities and 33 one-night stay dates from 2026-12-09 to 2027-03-31, with brand names mapped to fictional Hyott tiers. Only the Hyott Rewards accounts, their past stays (priced by the hyott-history generator from the real records) and opening balances are generated.",
+    "Hyott mimics hyatt.com under a fictional name. The loyalty program is Hyott Rewards; tier names are mapped to Member, Silver, Gold and Platinum with the captured thresholds and bonuses.",
+    "Rates exist only for the sampled stay dates (Wednesdays and Saturdays; each city has its own subset). Searches and quotes for other nights return an empty result or not_in_dataset with the sampled dates; nothing is estimated. A multi-night stay can be quoted only where every night was sampled.",
+    "Totals are room plus recorded property fees and exclude taxes (the reference site shows taxes only at the booking step).",
+    "Implemented: all 11 proposal tools (search, catalog, quote, account, reservations list/find/create, cancel and modify with previews that equal the applied outcome) and the three events hyott.rate.changed, hyott.property.closed and hyott.award.category_changed (scenario overlay; the dataset never changes). No Mail connection: the approved proposal defers it. Earned points stay pending until check-out: once the run clock passes 12:00 on the check-out date, the stay reads as completed, can no longer be cancelled or changed, and its points are posted to the ledger (reads show this at once; the next write or event stores it).",
+    "Cancellation deadlines are compared with the run clock's wall time (the clock carries the user's offset), not converted to each property's time zone.",
+    "Where the crawl recorded no cancellation window for a property, quotes use 2 days (the most common recorded window) and label the policy as modeled.",
+    "The GUI (gui/index.html, gui/src/*.js) runs on the shared Web Host and reads and writes only through the Hyott MCP tools; dataset/*.json is the only copy of the data. Hotel photos come only from Wikimedia Commons under CC0, public domain, CC BY or CC BY-SA, one different file per hotel, listed with author, licence, source and retrieval date in gui/src/photos/photos.json; none is bundled yet (Wikimedia refused the image downloads from the build environment), so hotel image slots show \"No photo\" and the home cards show each city's map. Maps are USGS The National Map basemap images (public domain) covering every hotel of the city; hotel markers appear only for the 23 hotels with a recorded location (Wikimedia Commons category coordinates). Brand, award category and availability are the only result filters because the data has no amenity field. The logo is self-made."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
