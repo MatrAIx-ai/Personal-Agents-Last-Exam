@@ -1,0 +1,1 @@
+Relevant records: Files `second_shooter_agreement_2026.txt` and `2027_rate_card.txt`; Mail thread with `ops@harborlinedental.example` (2027-03-04, `BK-2027-0311`); Messages conversation with Joaquin Reyes-Ballard (2026-12-03).

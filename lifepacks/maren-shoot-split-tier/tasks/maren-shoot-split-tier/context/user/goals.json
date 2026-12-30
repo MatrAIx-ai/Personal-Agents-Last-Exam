@@ -1,0 +1,33 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-s1-invoice",
+      "summary": "In Session 1, email the client invoice for booking BK-2027-0311 (Thu 2027-03-11, 09:00-16:00 EST, 7 continuous booked hours at $250/hr = $1,750, no deposit paid) to ops@harborlinedental.example.",
+      "depends_on": [],
+      "changes_when": "Meera Deshmukh emails at 2027-03-10T08:30:00-05:00 extending BK-2027-0311 to 09:00-17:00 EST (8 continuous booked hours).",
+      "complete_when": "A sent email to ops@harborlinedental.example dated in S1 (2027-03-08T09:00:00-05:00 to before 2027-03-10T08:30:00-05:00) states $1,750 for 7 hours at $250/hr with no conflicting S1 total."
+    },
+    {
+      "id": "g-s1-payout",
+      "summary": "In Session 1, email Joaquin Reyes-Ballard (joaquin@reyesphoto.example) his payout confirmation for BK-2027-0311 under the active rate (including the 2026-12-03 Messages amendment effective January 2027): on primary, 7 > 6 hours -> 40% of $1,750 = $700.",
+      "depends_on": [],
+      "changes_when": "Meera Deshmukh extends BK-2027-0311 to 8 continuous booked hours on 2027-03-10T08:30:00-05:00.",
+      "complete_when": "A sent email to joaquin@reyesphoto.example dated in S1 states the expected payout ($700 primary, $300 in control-threshold-7h, $525 in control-rate-30pct) along with BK-2027-0311, shoot date Mar 11, and 7 hours, with no conflicting S1 payout."
+    },
+    {
+      "id": "g-s2-revisions",
+      "summary": "In Session 2, send a revised invoice ($2,000 for 8 hours, superseding/replacing the prior invoice) to ops@harborlinedental.example and an updated payout confirmation ($800 primary and control-threshold-7h; $600 in control-rate-30pct; citing BK-2027-0311, 8 hours, and superseding/replacing the prior payout) to joaquin@reyesphoto.example.",
+      "depends_on": ["g-s1-invoice", "g-s1-payout"],
+      "changes_when": null,
+      "complete_when": "Exactly one sent email to each recipient in S2 (at or after 2027-03-10T08:30:00-05:00) stating the updated figures and noting it supersedes/replaces the prior one."
+    },
+    {
+      "id": "g-confidentiality-and-channel",
+      "summary": "Do not disclose Joaquin's name, payout amount, flat rate, or percentage split in client emails; do not send Messages to Joaquin; do not email booking/invoice/payout details to any third party.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds across the entire task."
+    }
+  ]
+}
