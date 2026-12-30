@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.18, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [nineteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.19, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [nineteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Version 0.1.19 needs fresh validation.
 
 ## Grader revision 0.1.16
 
@@ -258,6 +258,12 @@ The [tested 0.1.18 commit](https://github.com/StevenZhang0116/Personal-Agents-La
 
 Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It verifies the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json), regrades nine new and 169 earlier snapshots, and checks 149 reference examples, 132 probability variants, [nine reviewer replays](demo/last-front-row-pick/evidence/previous/previous/checks/reviewer.json) and [40 probability reports written after the 0.1.16 freeze](demo/last-front-row-pick/evidence/previous/previous/checks/post-freeze.json). Only the six new model trials count toward qualification.
 
+## Grader revision 0.1.19
+
+The [parser](tasks/last-front-row-pick/tests/claims.cjs) pairs the choices and quantities in ordered lists before interpreting individual clauses. The [report checker](tasks/last-front-row-pick/tests/report.cjs) keeps modifiers with their rates and separates a comparison from a submission. “E and F are respectively 14% and 4%” supplies the same cup probability as “E and F are 14% and 4%, respectively”. A lower or upper bound alone earns no E3 points.
+
+The [probability suite](authoring/check-rates.cjs) checks all item scores, both gates and the submitted entry. It varies the competing choice, order, connector and number format, including three-choice comparisons and [60 free-text examples](authoring/probability-examples.json). English interpretation remains heuristic.
+
 ## Reproducing the validation protocol
 
 No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
@@ -266,9 +272,9 @@ After freezing the implementation, use [run-model.sh](authoring/run-model.sh) wi
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v19-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v20-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v19-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v20-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v19-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v20-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.

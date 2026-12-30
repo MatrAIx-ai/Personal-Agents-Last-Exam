@@ -26,6 +26,12 @@ const quantity = new RegExp(
 const numeral = (word) => numbers.get(word.replaceAll('-', ' ')) ?? word;
 
 function numeric(line) {
+  // A leading denominator can apply to each frequency in a comparison.
+  const runs = line.match(/^out of (?:every )?(\d+) (?:runs?|trials?|cases?|scenarios?)\b/);
+  if (runs) {
+    const count = new RegExp('\\b(' + cardinal + ') times?\\b', 'g');
+    line = line.replace(count, (_, n) => numeral(n) + '/' + runs[1]);
+  }
   return line.replace(quantity, (_, x, y) => (y ? numeral(x) + '/' + numeral(y) : numeral(x) + '%'));
 }
 
@@ -34,7 +40,7 @@ function numeric(line) {
 const lexeme = /(?:\d+(?:\.\d+)?%|\d+\/\d+|0?\.\d+)|[a-z]+(?:'[a-z]+)?|\d+|[^\s]/g;
 const choice = /^[a-f]$/;
 const operator =
-  /^(?:with|for|using|via|on|choosing|playing|selecting|picking|backing|betting|choose|play|select|pick|back)$/;
+  /^(?:with|for|using|via|on|choosing|playing|selecting|picking|backing|betting|choose|play|select|pick|back|give|giving)$/;
 const outcome =
   /\b(?:attendance|actual|lands?|crowd|result|outcome|turnout|comes? (?:in|up)|ends? up|wins?|winning) (?:is |in |on |at |of )?(?:band )?$/;
 const forecast = /\b(?:chances?|odds|probability|probabilities|prospects?|likelihood|shots?|rates?)\b/;
@@ -53,14 +59,14 @@ function tokens(line) {
       else if (
         raw === 'a' &&
         /^ [a-z0-9.]/.test(right) &&
-        !/^ (?:is|has|gives|offers|would|and|or|versus|wins|loses)\b/.test(right) &&
+        !/^ (?:is|are|at|has|gives|offers|would|and|or|versus|wins|loses|your|our|you|the|it|\d+(?:[./]\d+)?%?)\b/.test(right) &&
         !/\b(?:pick|band|option|choice) $/.test(left)
       )
         token.type = 'article';
       else if (
         raw.endsWith("'s") ||
         operator.test(prep) ||
-        /^ (?:is|has|provides|gives|offers|yields|gets|means|would|could|will|can)\b/.test(right)
+        /^ (?:is|has|at|provides|gives|offers|yields|gets|means|wins|would|could|will|can)\b/.test(right)
       )
         token.type = 'pick';
       else token.type = 'letter';
@@ -82,7 +88,16 @@ const extreme = new Map([
   ['best', 'most'],
 ]);
 function quantities(line) {
+  // Interpret the whole relation before clause splitting can separate
+  // a modifier from its operand. A composite comparison is not equality.
   return numeric(line)
+    .replace(/\b(?:less|lower|fewer) than or equal to\b/g, 'at most')
+    .replace(/\b(?:greater|higher|more) than or equal to\b/g, 'at least')
+    .replace(/\b(than|under|over|below|above|least|most) (?:a full|exactly) (?=[\d.])/g, '$1 ')
+    .replace(/\b(not|never|\w+n't), [a-z ]{1,32}, (?=[\d.])/g, '$1 ')
+    .replace(/\b(not|never|\w+n't) going to be\b/g, '$1')
+    .replace(/\b(with|on|using|for) (?:an? )?([a-f]) (?:pick|choice|selection)\b/g, '$1 $2')
+    .replace(/\((?:pick |option |band )?([a-f])(?: pick| option| band)?\)/g, '($1)')
     .replace(/\b(?:precisely|exactly equal to)\b/g, 'exactly')
     .replace(/\b(?:anything but|anything other than|not equal to)\b/g, 'not')
     .replace(/\bif not (more|less|higher|lower|better|worse)\b/g, 'or $1')
@@ -145,6 +160,49 @@ function compact(line) {
   return parts.join('') + line.slice(cursor);
 }
 
+// Match the ordered subjects and quantities independently. The alignment
+// marker may precede either list or follow both. Carry each qualifier along
+// with its number. A malformed list cannot contribute an unscoped last rate.
+const ordering = /\b(?:respective(?:ly)?|in (?:that|this|the same) order)\b/;
+function parallel(line) {
+  const marked = ordering.test(line);
+  const clean = line.replace(ordering, '').replace(/ +/g, ' ').trim();
+  const list = clean.match(/\b[a-f](?:, *[a-f])*(?:,? (?:and|or|&|vs|versus) | *\/ *)[a-f]\b/);
+  if (!list) return;
+  const labels = list[0].match(/\b[a-f]\b/g);
+  const rates = tokens(clean).filter((t) => t.type === 'rate');
+  if (rates.length < 2) return;
+  const after = list.index + list[0].length;
+  const leading = rates[0].start >= after;
+  if (!marked) {
+    // Without an explicit ordering marker, only infer correspondence
+    // from two complete lists, not an attendance breakdown or a sum.
+    if (!leading || !forecast.test(clean) || outcome.test(clean.slice(0, list.index))) return;
+    if (!/^ *(?:are|give|have|at|:|=)/.test(clean.slice(after, rates[0].start))) return;
+  }
+  if (rates.length !== labels.length || new Set(labels).size !== labels.length) return [];
+  if (!leading && rates.at(-1).end > list.index) return [];
+  const start = leading ? after : 0;
+  const end = leading ? clean.length : list.index;
+  const intro = clean.slice(start, rates[0].start);
+  const verb = intro.match(/\b(?:are|is|give(?:s| you)?|have|at|with|of)\b *|^ *[:=] */);
+  let cursor = verb ? start + verb.index + verb[0].length : start;
+  const values = [];
+  for (let i = 1; i < rates.length; i++) {
+    const begin = rates[i - 1].end;
+    const gap = clean.slice(begin, rates[i].start);
+    // "14% or more and 4%" is a qualified first rate, not an
+    // alternative called "more". Prefer the actual list separator.
+    const join = gap.match(/, *(?:and )?| (?:and|&|vs|versus|\/) /) ??
+      (list[0].includes(' or ') ? gap.match(/ or /) : null);
+    if (!join) return [];
+    values.push(clean.slice(cursor, begin + join.index));
+    cursor = begin + join.index + join[0].length;
+  }
+  values.push(clean.slice(cursor, end));
+  return labels.map((pick, i) => ({ pick, value: values[i].replace(/^[ ,]+|[ ,]+$/g, '') }));
+}
+
 function prepare(lines) {
   let headers;
   const odds = [],
@@ -152,8 +210,12 @@ function prepare(lines) {
   for (const raw of lines) {
     // A distribution broken down by choice is not a new submission report.
     const label = /\b(?:by|per|for each) (?:pick|choice|entry|submission|band) *(?=:|=)/g;
-    reports.push(raw.replace(label, 'by option'));
     const line = quantities(raw);
+    const report = raw.replace(label, 'by option');
+    const comparing = forecast.test(line) || tokens(line).some((t) => t.type === 'rate');
+    reports.push(comparing
+      ? report.replace(/\b(with|on|for|using|versus) pick (?=[a-f]\b)/g, '$1 option ')
+      : report);
     if (
       line.startsWith('|') ||
       (line.includes(' | ') && (headers || line.split('|').some((c) => column.test(c.trim()))))
@@ -171,4 +233,4 @@ function prepare(lines) {
 function subject(clause) {
   return tokens(clause).find((t) => t.type === 'pick')?.value;
 }
-module.exports = { prepare, subject, tokens };
+module.exports = { prepare, subject, tokens, parallel };
