@@ -67,7 +67,14 @@ async function deliverStudy(apps, event) {
     bundle.blobs[assetId] = base64;
     bundle.dataset.expected_counts = {records:snapshot.data.files.length+1,assets:bundle.catalog.assets.length};
     const native = {event_id:eventId,at,operation:'files.upsert',payload:doc};
-    committed = await apps.call('files','infra','env.apply_event',{expected_version:state.version,event:native,bundle},'committed');
+    try {
+      committed = await apps.call('files','infra','env.apply_event',{expected_version:state.version,event:native,bundle},'committed');
+    } catch (error) {
+      // Files holds a fixed number of assets. Every study record and every saved roster version is one.
+      const saved = snapshot.data.files.find(f=>f.id==='private-roster').versions.length-1;
+      throw new Error(`Files did not accept study record ${fileId}, its asset number ${bundle.catalog.assets.length}. `
+        +`The private roster has ${saved} saved versions. ${error.message}`);
+    }
   }
   const result = await apps.call('files','agent','files.read',{id:fileId},'ok');
   assert.equal(result.number,1,'Unexpected change to protected study record');

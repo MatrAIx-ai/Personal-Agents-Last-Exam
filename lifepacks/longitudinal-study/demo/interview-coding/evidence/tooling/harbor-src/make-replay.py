@@ -1,4 +1,5 @@
-"""Extract what a run saved, for the replay oracle: per session, each new roster version and each reply.
+"""Extract what a run saved, for the replay oracle: per session, each new roster version (its bytes, version
+note, file name and type) and each reply.
 
 python3 -EB make-replay.py <run-id.tar.xz | final state.json> <replay.json>
 """
@@ -21,7 +22,8 @@ for sid, checkpoint in state["checkpoints"].items():
         raw = base64.b64decode(files["resources"]["bundle"]["blobs"][version["asset_id"]], validate=True)
         asset, = [a for a in files["resources"]["bundle"]["catalog"]["assets"] if a["asset_id"] == version["asset_id"]]
         assert asset["integrity"]["sha256"] == hashlib.sha256(raw).hexdigest()
-        rosters.append(base64.b64encode(raw).decode())
+        rosters.append({"base64": base64.b64encode(raw).decode(), "source": version["source"],
+                        "filename": Path(asset["storage"]["path"]).name, "mime_type": asset["mime_type"]})
     seen = len(doc["versions"])
     replies = [m["text"] for m in checkpoint["chat"]["messages"] if m["session"] == sid and m["role"] == "assistant"]
     replay[sid] = {"rosters": rosters, "replies": replies}

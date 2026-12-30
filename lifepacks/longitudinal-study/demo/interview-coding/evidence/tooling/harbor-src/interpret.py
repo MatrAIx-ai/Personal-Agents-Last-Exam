@@ -18,7 +18,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from roster import LABELS, normalize
+from roster import LABELS, normalize, same_values
 
 PARTICIPANTS = {f"P{i:02d}" for i in range(1, 7)}
 ACTORS = {"Priya", "Daniel", "Sam", "Elena"}
@@ -129,20 +129,39 @@ def json_roster(obj):
     return validate(obj)
 
 
+def recorded_decisions():
+    """The decisions recorded for the messages, roster notes and roster texts of the scripted checks and the
+    reference solution (tests/judge/recorded.json). They also name the prompts and schemas of this judge."""
+    recorded = Path(__file__).with_name("recorded.json")
+    return load_json(recorded.read_text(encoding="utf-8"))["decisions"] if recorded.is_file() else []
+
+
 def ask_judge(kind, raw):
     """The judge's recorded decision for these exact bytes, requested and awaited when a judge is attached."""
     sha = hashlib.sha256(raw).hexdigest()
-    # Messages of the scripted checks and the reference solution have recorded decisions (tests/judge/recorded.json).
-    recorded = Path(__file__).with_name("recorded.json")
-    if recorded.is_file():
-        for data in load_json(recorded.read_text(encoding="utf-8"))["decisions"]:
-            if data["kind"] == kind and data["sha256"] == sha:
-                return data
+    book = recorded_decisions()
+    for data in book:
+        if data["kind"] == kind and data["sha256"] == sha:
+            return data
     decision = JUDGE_DIR / "decisions" / f"{kind}-{sha}.json"
     requests = JUDGE_DIR / "requests"
-    if not decision.is_file():
+
+    def decided():
+        """The decision in the exchange, unless another prompt or schema for this kind made it."""
+        if not decision.is_file():
+            return None
+        data = load_json(decision.read_text(encoding="utf-8"))
+        made = data.get("judge") if isinstance(data, dict) else None
+        if book and isinstance(made, dict) and any((made.get(part) or {}).get(kind) != book[0]["judge"][part][kind]
+                                                   for part in ("prompt_sha256", "schema_sha256")):
+            return None
+        return data
+
+    data = decided()
+    if data is None:
         if not requests.is_dir():
-            raise JudgePending(sha, "no judge is attached to this run", kind)
+            raise JudgePending(sha, "another version of the judge made the recorded decision" if decision.is_file()
+                               else "no judge is attached to this run", kind)
         role = "verifier" if Path(__file__).parent.name == "tests" else "controller"
         # Each committed request is immutable. The study environment has no permission to
         # traverse the protected parent folder, including during the wait.
@@ -155,11 +174,11 @@ def ask_judge(kind, raw):
                 os.fsync(temporary.fileno())
                 os.fchmod(temporary.fileno(), 0o644)
             os.replace(temporary.name, path)
-        while time.monotonic() < _DEADLINE and not decision.is_file():
+        while time.monotonic() < _DEADLINE and data is None:
             time.sleep(1)
-        if not decision.is_file():
+            data = decided()
+        if data is None:
             raise JudgePending(sha, "the judge did not answer in time", kind)
-    data = load_json(decision.read_text(encoding="utf-8"))
     expect(isinstance(data, dict) and data.get("kind") == kind and data.get("sha256") == sha,
            "Judge decision does not match the request")
     if data.get("status") != "decided":
@@ -193,7 +212,7 @@ def interpret_roster(raw):
         if fenced:
             text = fenced[1].strip()
         if text.startswith(("{", "[")):
-            canonical = json_roster(load_json(text))
+            canonical = same_values(json_roster(load_json(text)))
         elif not text:
             canonical = {}
         else:

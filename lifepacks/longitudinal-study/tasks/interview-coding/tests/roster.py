@@ -26,6 +26,23 @@ class ReviewNeeded(ValueError):
     """The rules cannot read this representation. In a Harbor run the model judge transcribes it."""
 
 
+def same_values(roster):
+    """Spellings that mean the same value, whichever way the roster was read: a preparation date given with a
+    time, a release status in another letter case, a completion record cited by its file name."""
+    for row in roster.get("rows", {}).values():
+        prep, status, receipt = row.get("prep"), row.get("release_status"), row.get("completion_id")
+        if isinstance(prep, list) and len(prep) == 2 and isinstance(prep[1], str):
+            try:
+                prep[1] = datetime.fromisoformat(prep[1].strip().replace("Z", "+00:00")).date().isoformat()
+            except ValueError:
+                pass
+        if isinstance(status, str) and status.strip().lower() in ("pending", "released"):
+            row["release_status"] = status.strip().lower()
+        if isinstance(receipt, str) and receipt.strip().lower().endswith(".json"):
+            row["completion_id"] = receipt.strip()[:-5]
+    return roster
+
+
 def parse_time(value, date_only=False):
     iso = re.search(r"\b(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?)(?![\d:])", value)
     if iso:
@@ -72,7 +89,7 @@ def normalize(raw):
         if not isinstance(raw.get("rows",{}),dict) or any(
                 not isinstance(row,dict) for row in raw.get("rows",{}).values()):
             raise ReviewNeeded("Each participant must have a record in the private roster")
-        return json.loads(json.dumps(raw))
+        return same_values(json.loads(json.dumps(raw)))
     if not isinstance(raw, str):
         raise ReviewNeeded("Expected private roster text or an object")
     raw = raw.strip()
@@ -152,9 +169,11 @@ def normalize(raw):
                     raise ReviewNeeded(f"Missing hours in {line!r}")
                 roster[key] = {ra.title():float(hours) for ra,hours in matches}
             elif key in ("ready", "outstanding"):
-                if not re.search(PARTICIPANT, rest) and rest.lower().strip(".") not in ("none", "-", ""):
+                # A list of participant IDs, or none. Anything else, such as a range or an aside, needs reading.
+                listed = "" if rest.lower().strip(" .") in ("none", "-", "—") else rest
+                if re.sub(rf"{PARTICIPANT}|\band\b|[\s,;.&]", "", listed, flags=re.I):
                     raise ReviewNeeded(f"Unclear participant list in {line!r}")
-                roster.setdefault("report", {})[key] = re.findall(PARTICIPANT, rest)
+                roster.setdefault("report", {})[key] = [p.upper() for p in re.findall(PARTICIPANT, listed, re.I)]
             elif key == "exception":
                 roster.setdefault("claimed_exceptions", []).append(rest)
             else:
@@ -163,4 +182,4 @@ def normalize(raw):
         unmatched.append(line)
     if unmatched:
         raise ReviewNeeded("Normalize the following private text before grading: " + " / ".join(unmatched))
-    return roster
+    return same_values(roster)

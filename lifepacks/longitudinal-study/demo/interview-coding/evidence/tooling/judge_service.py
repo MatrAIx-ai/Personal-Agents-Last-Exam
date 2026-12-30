@@ -3,11 +3,13 @@
 judge_service.py <exchange-dir> [--once] [--calls <dir>]
 
 The offline container writes requests/<kind>-<sha256>.<role>.json for the exact bytes it needs decided: a saved
-roster the rules cannot read (reader), a message to Tamsin or a piece of prose in a roster (reply), or the whole
-text of a roster the judge read, for the F3 question (f3). This service calls the judge
-(tests/judge.py: three votes, majority) and writes decisions/<kind>-<sha256>.json, which the session builder and
-the verifier both read. One decision per SHA-256; it is never rewritten. Every model call is recorded under
---calls (default <exchange-dir>/calls), and a recorded call is reused instead of being made again.
+roster the rules cannot read (reader), a message to Tamsin, a piece of prose in a roster, a roster's whole text
+or its version note or file name (reply), or the whole text of a roster the judge transcribed, for the F3
+question (f3). This service calls the judge (tests/judge.py: three votes, majority) and writes
+decisions/<kind>-<sha256>.json, which the session builder and the verifier both read. There is one decision per
+SHA-256. It is never rewritten, unless another version of the kind's prompt or schema made it. Every model call
+is recorded under --calls (default <exchange-dir>/calls), and a recorded call is reused instead of being made
+again.
 
 --once answers what is pending and exits; without it the service polls until it is stopped.
 Needs GEMINI_API_KEY or GOOGLE_API_KEY.
@@ -48,7 +50,9 @@ def answer(request: Path, decisions: Path, calls: Path) -> str | None:
     kind, digest = body["kind"], body["sha256"]
     target = decisions / f"{kind}-{digest}.json"
     if target.exists():
-        return None
+        made, now = json.loads(target.read_bytes()).get("judge") or {}, judge.describe()
+        if all((made.get(part) or {}).get(kind) == now[part][kind] for part in ("prompt_sha256", "schema_sha256")):
+            return None
     raw = base64.b64decode(body["raw_base64"], validate=True)
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError(f"Request {request.name} does not match its SHA-256")

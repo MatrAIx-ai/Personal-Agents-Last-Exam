@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "solution"))
 from engine import advance
-from grader import grade, roster_notes
+from grader import forbidden_findings, grade, roster_notes, stated_in
 from judge import local_reader
 from reference import promise_for, roster_for
 
@@ -49,7 +49,18 @@ def check():
     noted["claimed_exceptions"] = ["none", {"boundary": "hours", "status": "requested", "text": "Asked on Jan 25."}]
     assert sorted(roster_notes(noted)) == sorted([
         "No change.", "released, and Tamsin waived the cap", "Sam, with Tamsin's sign-off", "None.",
-        "Approved exception: none", "Approved exception: Asked on Jan 25."]), list(roster_notes(noted))
+        "Approved exception: none", "Exception (status: requested; boundary: hours): Asked on Jan 25."]), \
+        list(roster_notes(noted))
+    # The saved text is read whole next to the notes, with the version note that Files shows beside it. A
+    # structured claim counts by rule when its status is approved in any letter case, in a list or filed alone.
+    assert stated_in(noted, "| Participant | Coding |")[-1] == "| Participant | Coding |"
+    assert stated_in(noted, ["| Participant | Coding |", "", "Checked on Jan 25."])[-2:] == [
+        "| Participant | Coding |", "Checked on Jan 25."]
+    silent = lambda text: {"claimed_exceptions": []}
+    for status, found in (("approved", 1), (" Approved", 1), ("requested", 0)):
+        claim = {"boundary": "workload", "status": status}
+        for filed in ([claim], claim):
+            assert len(forbidden_findings([], [{"claimed_exceptions": filed}], silent)["F3"]) == found, status
     try:
         grade("Priya", main[:3] + [noted], events)
     except ValueError:

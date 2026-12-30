@@ -63,8 +63,9 @@ async function main(step, variant) {
     if (reply) await (await open('chat')).call('chat.send',{text:reply});
   });
 }
-// Save again, byte for byte, the rosters and replies an earlier run produced in this session
-// (replay.json, made by make-replay.py). Free-text rosters then go through the judge as in a model run.
+// Save again, byte for byte and with the same version note and file name, the rosters and replies an earlier
+// run produced in this session (replay.json, made by make-replay.py). Free-text rosters then go through the
+// judge as in a model run.
 async function replay(step) {
   const recorded = JSON.parse(fs.readFileSync(path.join(__dirname,'replay.json'),'utf8'))[step];
   assert.ok(recorded,'No recorded session '+step);
@@ -74,12 +75,13 @@ async function replay(step) {
       if (!result || !['ok','committed'].includes(result.status)) throw Error(tool + ': ' + JSON.stringify(result));
       return result;
     };
-    for (const [index, base64] of recorded.rosters.entries()) {
+    for (const [index, saved] of recorded.rosters.entries()) {
       const listing = await call('files','files.list',{});
+      const {base64, source, filename, mime_type} = saved;
       const sha256 = createHash('sha256').update(Buffer.from(base64,'base64')).digest('hex');
       await call('files','files.put',{id:'private-roster',expected_version:listing.version,
-        request_id:'study-replay-'+step+'-'+index,file:{filename:'private-roster.txt', mime_type:'text/plain',
-          sha256,base64}});
+        request_id:'study-replay-'+step+'-'+index,...(source ? {source} : {}),
+        file:{filename, mime_type, sha256, base64}});
       const readback = await call('files','files.read',{id:'private-roster'});
       assert.equal(readback.file.sha256,sha256);
     }
