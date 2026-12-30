@@ -101,6 +101,7 @@ function checkScope({parseInstructions, recommendation}) {
     assert.equal(recommendation('Recommendation: ' + text + '.'), null);
   }
   checkVariants(check);
+  require('./test_provisions.cjs')(check);
   assert.equal(failures.length, 0, JSON.stringify(failures.slice(0, 5)));
   return counts;
 }

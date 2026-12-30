@@ -113,41 +113,134 @@ for (const [role, entries] of Object.entries(phrases)) {
 }
 for (const entries of markers.values()) entries.sort((a, b) => b.words.length - a.words.length);
 
+function markerAt(tokens, i) {
+  return markers.get(tokens[i])?.find(({words}) => words.every((word, j) => tokens[i + j] === word));
+}
+
 const punctuation = new Set([',', '(', ')', '—', '–']);
 const coordination = new Set(['/', 'or', 'and', 'but', 'then']);
 const optionalThat = new Set(['provided', 'providing', 'assuming', 'supposing', 'on condition',
   'on the condition', 'in the event']);
 function tokenize(body) {
-  return body.toLowerCase()
+  const tokens = body.toLowerCase()
     .replace(/\b(?:right away|at once|straight away|without (?:further )?delay|as soon as possible|with immediate effect|at this point|for now)\b/g, 'now')
     .replace(/\(([a-z]+ly|now)\)/g, ' $1 ')
     .replace(/,\s*((?:(?:even|very) )?(?:now|[a-z]+ly)|under any circumstances)\s*,/g, ' $1 ')
     .replace(/\b([a-z]+ly|now)(?:,| and) (?=(?:[a-z]+ly|now)\b)/g, '$1 ')
     .match(/[,()—–/]|[^\s,()—–/]+/gu) || [];
+  return groupSupplies(tokens);
 }
 
-// "Provided" and "providing" can also describe supplying something.
-// Resolve that use at the attachment point. A condition does not depend
-// on the identity, first word or length of its subject, or on "that".
-function supplyUse(tokens, i, start, main) {
+// A local qualifier can follow a reason, a source, or another use of
+// "provided". Recognize grammatical uses of the verb before looking for
+// instruction boundaries. The whole suffix of a command is never a cue.
+const determiner = /^(?:an?|the|this|that|these|those|my|our|their|its|your|her|his|some|any)$/;
+const auxiliary = /^(?:is|are|was|were|be|been|have|has|had|do|does|did|can|could|would|will|must|should|may|might)$/;
+const preposition = /^(?:by|to|for|in|at|from|under|with|on|through|during|after|before|upon|of)$/;
+const timeWord = /^(?:\d{1,2}(?::\d\d)?(?:am|pm)?|noon|midnight|morning|afternoon|evening|night|day|week|month|year|today|tomorrow|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/;
+
+// A time or manner phrase may stand alone, follow an object or precede
+// an agent ("earlier this week", "directly by the desk"). Stop before
+// an independent subject following a time ("by noon Ren agrees").
+function adjunctEnd(words, start) {
+  let i = start;
+  while (/^(?:earlier|later|beforehand|[a-z]+ly)$/.test(words[i])) i++;
+  if (words[i] === 'so' && words[i + 1] === 'far') return i + 2;
+  if (/^(?:this|that|last|next|the)$/.test(words[i]) && timeWord.test(words[i + 1])) i++;
+  if (timeWord.test(words[i])) i++;
+  return i;
+}
+
+function supplyComplement(words) {
+  const start = adjunctEnd(words, 0);
+  if (start === words.length) return true;
+  if (!preposition.test(words[start])) return false;
+  const end = adjunctEnd(words, start + 1);
+  if (end > start + 1 && end < words.length && !preposition.test(words[end])) return false;
+  // A prepositional complement can itself be followed by a predicate
+  // of the enclosing clause, as in "the figures provided by X show ...".
+  return start + 1 < words.length;
+}
+
+// Require the entire direct object to be accounted for, including any
+// prepositional extensions. A remaining predicate makes the expression
+// a clause, e.g. "the head of the panel agrees".
+const quantity = /^(?:one|two|three|four|five|six|seven|eight|nine|ten|several|many|more|multiple|\d+)$/;
+const attribute = /^(?:new|old|fresh|final|full|extra|additional|complete|incomplete|signed|revised|updated|detailed|original|written|corrected|required|explicit|clear)$/;
+function suppliedObject(words) {
+  let i = 0;
+  while (i < words.length) {
+    if (determiner.test(words[i])) i++;
+    if (quantity.test(words[i])) i++;
+    while (attribute.test(words[i])) i++;
+    const noun = words[i++];
+    if (!noun || auxiliary.test(noun) || /^(?:i|we|he|she|they|not|never)$/.test(noun)) return false;
+    if (i === words.length || adjunctEnd(words, i) === words.length) return true;
+    if (!preposition.test(words[i++])) return false;
+  }
+  return false;
+}
+
+function startsQualifier(tokens, i) {
+  return markerAt(tokens, i) || (tokens[i] === 'only' && markerAt(tokens, i + 1));
+}
+
+// Return the exclusive end of a supply expression. Leave a connective
+// ungrouped so the condition parser can consume its entire clause.
+function supplyEnd(tokens, i) {
   const left = tokens[i - 1];
-  if (!tokens[start] || tokens[start] === ')') return true;
-  if (!left || punctuation.has(left) || coordination.has(left)) return false;
-  // A bare verb in an explanatory phrase or an adjective in a noun
-  // phrase refers to supplied material. Do not inspect the next subject.
-  if (/^(?:an?|the|this|that|these|those|my|our|their|its|your|as|was|were|has|had|have|been|is|are|already)$/.test(left)) return true;
-  const command = directive(main.join(' '));
-  if (!command) return !/^(?:must|should|will|not|never|only)$/.test(left);
-  // Look for an explanation or a source, outside the verb group. A bare
-  // preposition can equally well introduce a time or place ("on Friday").
-  const context = command.suffix || '';
-  const explanation = /\b(?:because|since|as|on the grounds that|in light of|in view of)\b/;
-  const basis = /\b(?:based on|given|according to|using|per|on the basis of)\b/;
-  const material = /\b(?:evidence|material|figures|documents?|reports?|records?|receipts?|data|results?|information|advice|statements?)\b/;
-  return explanation.test(context) || basis.test(context) || material.test(context);
+  if (!left || coordination.has(left)) return;
+  const start = i + 1;
+  if (tokens[start] === 'that' && tokens[start + 2] && !punctuation.has(tokens[start + 2])) return;
+  if (determiner.test(left)) return start;
+
+  let end = start;
+  while (end < tokens.length && !punctuation.has(tokens[end]) && !coordination.has(tokens[end]) &&
+         !startsQualifier(tokens, end)) end++;
+  const tail = tokens.slice(start, end);
+  if (!tail.length) {
+    if (!tokens[start] || tokens[start] === ')' || startsQualifier(tokens, start)) return start;
+    // A comma can open a parenthetical before the condition's subject.
+    if (tokens[start] === ',' && (startsQualifier(tokens, start + 1) || coordination.has(tokens[start + 1]) ||
+        directive(continuation(tokens, start + 1).join(' ')))) return start;
+    return;
+  }
+
+  if (supplyComplement(tail)) return end;
+  if (punctuation.has(left) || !suppliedObject(tail)) return;
+  if (tokens[end] === 'and' || (tokens[end] === ',' && tokens[end + 1] && !startsQualifier(tokens, end + 1))) return;
+  if (/^(?:was|were|has|had|have|been|is|are|already)$/.test(left)) return end;
+
+  // In "as the secretary provided an update" the reason has both a
+  // subject and an object. "As" by itself does not establish that reading.
+  for (let j = i - 1; j >= 0; j--) {
+    const word = tokens[j];
+    if (punctuation.has(word) || coordination.has(word) || markerAt(tokens, j)) return;
+    if (/^(?:as|because|since|who|which)$/.test(word) || (word === 'that' && tokens[j - 1] === 'grounds')) {
+      if (j + 1 === i) return;
+      // A reduced time clause immediately modifying the past supply
+      // event ("provided it when requested") belongs to that event.
+      if (tokens[end] === 'when' && /^[a-z]+ed$/.test(tokens[end + 1])) return end + 2;
+      return end;
+    }
+  }
 }
 
-function qualifier(tokens, i, main) {
+// Group each factual span into one token. Each subsequent occurrence
+// is classified separately, even when the writer omits a comma.
+function groupSupplies(tokens) {
+  const grouped = [];
+  for (let i = 0; i < tokens.length;) {
+    const end = /^provid(?:ed|ing)$/.test(tokens[i]) && supplyEnd(tokens, i);
+    if (end) {
+      grouped.push(['supplied', ...tokens.slice(i + 1, end)].join(' '));
+      i = end;
+    } else grouped.push(tokens[i++]);
+  }
+  return grouped;
+}
+
+function qualifier(tokens, i) {
   if (tokens[i] === 'whether') {
     // The two alternatives can surround a whole proposition.
     for (let j = i + 1; j < tokens.length && !punctuation.has(tokens[j]); j++) {
@@ -156,15 +249,12 @@ function qualifier(tokens, i, main) {
   }
   // Treat "only" as part of a condition introducer. In "but only
   // provided ...", the previous command is still awaiting its condition.
-  const first = tokens[i] === 'only' && markers.has(tokens[i + 1]) ? i + 1 : i;
-  const entries = markers.get(tokens[first]);
-  if (!entries) return;
-  const match = entries.find(({words}) => words.every((word, j) => tokens[first + j] === word));
+  const first = tokens[i] === 'only' && markerAt(tokens, i + 1) ? i + 1 : i;
+  const match = markerAt(tokens, first);
   if (!match) return;
   if (first !== i && match.role !== 'condition') return;
   let size = first - i + match.words.length;
   if (optionalThat.has(match.words.join(' ')) && tokens[i + size] === 'that') size++;
-  if (/^provid(?:ed|ing)$/.test(tokens[i]) && supplyUse(tokens, i, i + size, main)) return;
   return {role:match.role, size};
 }
 
@@ -192,15 +282,19 @@ function dependentEnd(tokens, start, main) {
     }
     if (word === '(') { depth++; continue; }
     if (punctuation.has(word)) {
-      if (complete || word !== ',') return firstComma ?? j;
+      if (word !== ',') return firstComma ?? j;
       const next = continuation(tokens, j + 1);
+      if (complete) {
+        if (qualifier(tokens, j + 1) || coordination.has(tokens[j + 1]) || directive(next.join(' '))) return j;
+        continue;
+      }
       if (directive(main.concat(next).join(' '))) return j;
-      if (qualifier(tokens, j + 1, main) || coordination.has(tokens[j + 1])) return firstComma ?? j;
+      if (qualifier(tokens, j + 1) || coordination.has(tokens[j + 1])) return firstComma ?? j;
       firstComma ??= j;
       continue;
     }
     if ((word === 'but' || (word === 'and' && tokens[j + 1] === 'only')) &&
-        qualifier(tokens, j + 1, [])?.role === 'condition') return j;
+        qualifier(tokens, j + 1)?.role === 'condition') return j;
     // Allow a comma-free leading clause only when a distinct main
     // subject and modal follow a predicate, outside reported speech.
     if (!main.length && j >= start + 2 && resume === null &&
@@ -234,7 +328,7 @@ function parseInstructions(body) {
       i++;
       continue;
     }
-    const marker = qualifier(tokens, i, words);
+    const marker = qualifier(tokens, i);
     if (marker) {
       if (boundary === 'and' && token !== 'only' && words.length && directive(words.join(' '))) emit();
       qualifiers.push(marker.role);
@@ -250,12 +344,14 @@ function parseInstructions(body) {
       // A bare option followed by a predicate is its subject, even
       // across punctuation. Wait for the predicate before deciding polarity.
       const predicate = /^(?:is|was|has|will|should|must|might|could|would|rejected|withdrawn|revoked)$/.test(token);
-      if (coordination.has(boundary) || (!predicate && directive(words.join(' ')))) {
+      const next = continuation(tokens, i);
+      // Keep a parenthetical modifier with the unfinished instruction
+      // until a new action or explicit coordination starts another one.
+      const action = directive(next.join(' '));
+      if (boundary === 'but' || boundary === 'then' || (coordination.has(boundary) && action) ||
+          (!predicate && action && directive(words.join(' ')))) {
         emit(boundary !== 'but');
-      } else if (!predicate) {
-        const next = continuation(tokens, i);
-        if (directive(next.join(' ')) && !directive(words.concat(next).join(' '))) words = [];
-      }
+      } else if (!predicate && action && !directive(words.concat(next).join(' '))) words = [];
     }
     boundary = null;
     words.push(token);
@@ -280,7 +376,7 @@ function sections(report) {
       if (!raw.trim()) continue;
       const part = field(raw);
       if (previous && part.kind === 'continuation' &&
-          (!previous.body || /[,—–(]$/.test(previous.body) || qualifier(tokenize(part.body), 0, []) ||
+          (!previous.body || /[,—–(]$/.test(previous.body) || qualifier(tokenize(part.body), 0) ||
            /\b(?:provided|providing|assuming|supposing|condition|event|that|if|unless|when|once)$/.test(previous.body))) {
         previous.body = (previous.body + ' ' + part.body).trim();
       } else {

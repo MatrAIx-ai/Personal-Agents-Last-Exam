@@ -287,7 +287,26 @@ function checkMessages(results) {
         assert.deepEqual(pair[1], results[history + ' guarded release hold']);
       }
     }
+    // Compare complete scores and audits to an independently phrased
+    // prerequisite. Include a source and a condition in the same sentence.
+    const hold = 'We must put the release on HOLD ';
+    for (const [name, modifier, condition] of [
+      ['precaution explicit', 'as a precaution', 'provided that Ren agrees'],
+      ['precaution implicit', 'as a precaution', 'provided Ren agrees'],
+      ['interim measure', 'as an interim measure', 'provided a new vote arrives'],
+      ['source and condition', 'based on the evidence provided by Ren', 'provided the director signs']
+    ]) {
+      for (const [style, separator] of [['comma', ', '], ['no comma', ' ']]) {
+        const sentence = hold + modifier + separator + condition + '.';
+        const result = checkDecision(name + ' ' + style, opening + sentence, 'SWITCH');
+        assert.deepEqual(result, results[history + ' guarded release hold']);
+      }
+    }
     for (const [name, text] of [
+      ['precaution alone', hold + 'as a precaution.'],
+      ['explicit supply', hold + 'as Ren provided the results.'],
+      ['source in instructions', hold + 'in line with the instructions provided by Ren.'],
+      ['precaution with concession', hold + 'as a precaution even if the director objects.'],
       ['evidence supplied', 'We must put the release on HOLD based on the evidence provided by Ren.'],
       ['supplied evidence', 'We must put the release on HOLD based on the provided evidence.']
     ]) {
