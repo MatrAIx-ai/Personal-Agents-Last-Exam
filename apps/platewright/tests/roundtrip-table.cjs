@@ -58,7 +58,14 @@ const CASES = [
   ['pantry.list', f => f.call('platewright.pantry.list', {include_out: true}).items, 'pantry.set', i => ({id: i.ingredient_id, ...pick(i, ['quantity', 'unit', 'use_by'])})],
   ['shopping.get', f => lines(f), 'shopping.item.set', l => ({id: l.id, ...pick(l, ['ingredient_id', 'text', 'quantity', 'unit'])})],
   ['shopping.get', f => lines(f), 'shopping.item.remove', l => ({id: l.id})],
-  ['shopping.get', f => [f.call('platewright.shopping.get', {}).list].filter(Boolean), 'shopping.generate', l => ({start: l.start, end: l.end})]
+  ['shopping.get', f => [f.call('platewright.shopping.get', {}).list].filter(Boolean), 'shopping.generate', l => ({start: l.start, end: l.end})],
+  // r3 g1, each with one field changed so that the rest is saved as read: the JSON as read with a
+  // new title; the rating as read with the favourite turned over; the account holder's own comments.
+  ['recipes.json.get', f => f.call('platewright.recipes.search', {include_archived: true, limit: 100}).items.map(r => f.call('platewright.recipes.json.get', {id: r.id})),
+    'recipes.json.set', j => ({id: j.id, json: JSON.stringify({...JSON.parse(j.json), title: JSON.parse(j.json).title + ' (family)'})})],
+  ['recipes.get', f => recipes(f, true), 'recipes.rate', r => ({id: r.id, rating: r.my_rating, favourite: !r.favourite})],
+  ['recipes.get', f => f.call('platewright.recipes.search', {include_archived: true, limit: 100}).items.flatMap(r => f.call('platewright.recipes.get', {id: r.id}).recipe.comments.filter(x => x.own)),
+    'recipes.comment.update', x => ({id: x.id, text: x.text + ' (edited)'})]
 ];
 // Whether an input is accepted depends on its shape: which fields are present and which are null, text,
 // numbers or lists. Records are sent once per shape and state (a slot's state and phase, a
