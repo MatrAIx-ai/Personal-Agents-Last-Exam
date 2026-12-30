@@ -1,0 +1,214 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "kitewatch",
+  "timezone": "America/Los_Angeles",
+  "product": "YouTube",
+  "seed_files": [
+    "data/evaluation/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "channels",
+      "path": "channels",
+      "id_field": "channel_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "licensed",
+      "people_fields": [
+        "name"
+      ],
+      "people": "as published",
+      "identifying_fields": [
+        "owner_account"
+      ]
+    },
+    {
+      "kind": "videos",
+      "path": "videos",
+      "id_field": "video_id",
+      "date_field": "published_at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "content_level"
+      ],
+      "text_fields": [
+        "title",
+        "description",
+        "transcript"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "title",
+        "description"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "comments",
+      "path": "comments",
+      "id_field": "comment_id",
+      "date_field": "posted_at",
+      "public": true,
+      "text_fields": [
+        "text"
+      ],
+      "text_policy": "rewritten",
+      "people_fields": [
+        "author_name"
+      ],
+      "people": "invented",
+      "identifying_fields": []
+    },
+    {
+      "kind": "history",
+      "path": "history",
+      "id_field": "row_id",
+      "date_field": "watched_at",
+      "public": false,
+      "reason": "the owner's own viewing; no platform publishes a person's watch history"
+    },
+    {
+      "kind": "subscriptions",
+      "path": "subscriptions",
+      "id_field": "subscription_id",
+      "date_field": "subscribed_at",
+      "public": false,
+      "reason": "the account's own record; the product never publishes it"
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "id_field": "notice_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "notices the App writes to the owner"
+    },
+    {
+      "kind": "feedback",
+      "path": "feedback",
+      "id_field": "feedback_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's own record; the product never publishes it"
+    },
+    {
+      "kind": "playlists",
+      "path": "playlists",
+      "id_field": "playlist_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's own record; the product never publishes it"
+    },
+    {
+      "kind": "devices",
+      "path": "devices",
+      "id_field": "device_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the account's own record; the product never publishes it"
+    },
+    {
+      "kind": "supervised accounts",
+      "path": "supervised",
+      "id_field": "supervised_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the parent's settings for the child; the child's 217 viewing rows are inside this record",
+      "people_fields": [
+        "display_name"
+      ],
+      "people": "invented"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "videos",
+      "records": 1912,
+      "pages": 676,
+      "raw_files": 676,
+      "raw_bytes": 32394232,
+      "raw_list_sha256": "453d0b315a82f600f952549556712e4596d852fbb9126181acf37e5af4205d98",
+      "by_source": {
+        "wikimedia-commons": 1371,
+        "peertube": 541
+      },
+      "by_month": {
+        "2025-01": 87,
+        "2025-02": 67,
+        "2025-03": 84,
+        "2025-04": 70,
+        "2025-05": 81,
+        "2025-06": 69,
+        "2025-07": 67,
+        "2025-08": 67,
+        "2025-09": 115,
+        "2025-10": 39,
+        "2025-11": 41,
+        "2025-12": 57,
+        "2026-01": 93,
+        "2026-02": 89,
+        "2026-03": 70,
+        "2026-04": 148,
+        "2026-05": 75,
+        "2026-06": 60,
+        "2026-07": 137,
+        "2026-08": 138,
+        "2026-09": 87,
+        "2026-10": 68,
+        "2026-11": 86,
+        "2026-12": 17
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "channels",
+      "records": 26,
+      "pages": 18,
+      "raw_files": 18,
+      "raw_bytes": 1815451,
+      "raw_list_sha256": "c4049b2dd83ce05f0cd07b9e6164a5a072baa66b023dc51bef7a619034e2ae1d",
+      "by_source": {
+        "wikidata": 9,
+        "peertube": 17
+      },
+      "by_month": {
+        "2026-12": 26
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "selection": "The 1,912 videos and 26 channels of data/real/, less one video that a run event publishes. In months where the real videos exceed 1.5 times an account's synthetic dated records, 365 videos that no record names are left out in a fixed order (videos a record names first, then round the channels in turn, transcribed videos first). The transcripts of the 41 longest are left out to keep the seed under its size limit.",
+  "product_counts": [],
+  "note": "Sources are declared in contribution/dataset.json. local_collection and leak_scan are written by collect_stats.py from the saved answers of 2026-12-14, which stay on the contributor's computer. The small hand-written fixture set (fixtures/minimal.json) is entirely synthetic and is not counted here.",
+  "clocks": {
+    "data/evaluation/seed.json": "2026-11-24T19:00:00-08:00"
+  },
+  "product_domains": [
+    "youtube.com",
+    "youtu.be",
+    "ytimg.com",
+    "googlevideo.com"
+  ],
+  "pictures": {
+    "policy": "No picture is in the seed. The web page's pictures are frames of the videos themselves and Wikimedia Commons photographs, each with its author and licence in gui/public/img/credits.json.",
+    "licence": "per file; see gui/public/img/credits.json"
+  },
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 10,
+    "hits": 0,
+    "covers": [
+      "owner_account"
+    ]
+  }
+}

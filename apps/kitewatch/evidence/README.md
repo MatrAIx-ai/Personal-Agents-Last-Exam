@@ -2,7 +2,42 @@
 
 Kitewatch's plan was approved on [#253](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253) (`/approve-plan b8f19fd`, 2026-11-30). The approved proposal has a "Web page plan": each core workflow gets a page laid out like the YouTube page it follows, "the same information in the same places, read the way a YouTube viewer reads it, under Kitewatch's own name and look." This round answers Chenngzz's implementation review of 2026-12-02 ([review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7337581920)). The evidence follows the GUI standard, [`docs/gui-standard.md`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7c/docs/gui-standard.md) on `main` at `4d815e7` (#348), and [`docs/submission-evidence.md` §1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7c/docs/submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence) and the review checklist on `main` at the same commit (both unchanged since `a53babc`). This index gives the YouTube pages paired with the Kitewatch pages in the same state, the layout score of each pair, the ordered sequence for each core workflow and for the error, empty and read-only states, the core interactions, the expected failures, and the test that produced each step. The page and its use are described in the App README's [Web page](../README.md#web-page) section.
 
-## Revision of 2026-12-27: the Save dialog, typed words, removed videos and descriptions (code `3b961f8`)
+## Revision of 2026-12-30: rows at every width, a question before auto-delete, Supervision's checks first, and the real-data files (code `c9df9d3`)
+
+Chenngzz's re-review of `7eec3a9` (2026-12-30) found three must-fixes: titles in playlist and search rows could not be read between 701 and about 1,200 px; a shorter auto-delete period deleted hundreds of history rows without a question; and at 900 px and narrower the two checks on Supervision stood under the whole history. The code commit `dc8db00` answers them, and `c9df9d3` corrects the dataset declaration. The validation report's revision section gives each. The evidence commit `40b46a2` and the docs commit `7eec3a9` are superseded in this branch.
+- **Code hash** of `c9df9d3` (the package without this folder, `tests/code-hash.cjs`): `34a6aa1e35208769e4fb02a015e9b7e3ee3c520a100c142220ad711fdd4c66af`. The three new reports name it, with the code commit and a clean tree.
+- **The whole browser test was not run again.** `report.json`, `load-check.json`, the extra states and every older picture are from `3b961f8` or earlier, as the sections below say. Older pictures of Supervision and Notifications at 390 px show the page as it was then, and W3 step 7 below was recorded before the auto-delete question existed.
+- **What was run on `c9df9d3`**, on 2026-12-30 from a clean copy, in installed Google Chrome 159.0.8154.113 driven by Playwright 1.56.1:
+  - R1, rows at 38 widths from 320 to 1440 px on both accounts: 7 checks, PASS ([report](r1-report.json));
+  - R2, the auto-delete question and a no after a lost change, at 1360 and 390 px: 24 checks, PASS ([report](r2-report.json));
+  - R3, the two checks first on Supervision, and a page that stays in place while they are read again: 11 checks, PASS ([report](r3-report.json)).
+- **What was run just before the commit:** W3, S9 and P1, which use the same parts, from a copy of the test file that holds only them, each as it stands in the committed file: 163 checks over 130 steps, PASS. `gui/src/app.js` and `tests/browser.cjs` were byte for byte those of `c9df9d3`. Their report is not in this folder, as it names a tree that was not committed.
+- **What was run on an earlier state of this change:** E1 to E3, EV, W1 to W7, S1 and S2, 133 checks over 99 steps, PASS. The last three small fixes came after it: the search as Tali is dimmed too, "Approved channels only" ignores a press just after it moved, and an earlier change that arrives after Cancel is named. These sequences were not run again on `c9df9d3`.
+- **New pictures:** 24, each looked at. A picture shows the page at the end of its step.
+
+  | Picture | What the step shows |
+  | --- | --- |
+  | [r1-01](r1-01.jpg), [r1-02](r1-02.jpg) | Watch Later at 768 px, Ines and Joss; the step measured every page with rows at 38 widths |
+  | [r2-01](r2-01.jpg), [r2-10](r2-10.jpg) | "Delete 462 rows from your watch history?" at 1360 and 390 px |
+  | [r2-02](r2-02.jpg), [r2-11](r2-11.jpg) | After Cancel, Escape and a reload: 36 months, as stored |
+  | [r2-03](r2-03.jpg), [r2-12](r2-12.jpg) | After a confirmed change that never arrived and then a no: nothing deleted, also after a reload |
+  | [r2-04](r2-04.jpg) | The same for every other question, a reply's Cancel and a form's Discard; another lost change, a row's removal, is still made |
+  | [r2-05](r2-05.jpg) | "The change you confirmed earlier had been saved: 8 rows deleted." |
+  | [r2-06](r2-06.jpg), [r2-13](r2-13.jpg) | After a count that fails: 36 months kept, no question |
+  | [r2-07](r2-07.jpg), [r2-14](r2-14.jpg) | After changes made elsewhere while the question was open: nothing deleted by it |
+  | [r2-08](r2-08.jpg), [r2-15](r2-15.jpg) | A confirmed change whose answers were lost: 464 rows deleted, once |
+  | [r2-09](r2-09.jpg), [r2-16](r2-16.jpg) | A choice that deletes no row: saved without a question |
+  | [r2-17](r2-17.jpg) | At 390 px, an earlier change that arrives after Cancel is named |
+  | [r2-18](r2-18.jpg) | Joss on 31 December: 253 rows asked about and deleted, cutoff 30 September |
+  | [r3-01](r3-01.jpg) | Both checks above the settings at 768 px |
+  | [r3-02](r3-02.jpg) | At 1360 px, after a press on Unblock just after both checks were read again: the channel under the pointer is unblocked |
+  | [r3-03](r3-03.jpg) | At 390 px, both checks dimmed while they are read again |
+  | [r3-04](r3-04.jpg) | At 768 px, "Approved channels only" turned off by the second press; the first came just after it had moved and did nothing |
+- **What changed in the test:** sequences R1 to R3, each of which also runs alone with `--only`; W3's auto-delete step now confirms the question.
+- **The layout comparison stands as committed.** The place of every element was compared with `7eec3a9` on 25 pages (both accounts counted) at 1360×900 and 390×844: only Supervision and Notifications at 390 px differ, and neither is a measured page. The last three small fixes, made after that comparison, change no layout. The layout tool was not run again: desktop 0.75 over 12 pairs, phone 0.86 over 9.
+- **Real data** ([`data/`](data/)): [record kinds](data/record-kinds.md), [labels](data/labels.json), and for each seed a manifest and the check's full output: Ines ([manifest](data/real-data.json), [report](data/real-data-report.md), [HTML](data/real-data-report.html)) and Joss ([manifest](data/real-data-joss.json), [report](data/real-data-report-joss.md), [HTML](data/real-data-report-joss.html)). **The check fails with the same five lines for both seeds:** no product count for channels and for videos (2), comments without a collection date and without collection statistics (2), and three example pictures not made (1). [Record kinds](data/record-kinds.md#what-the-check-reports) gives the reason for each.
+
+## Revision of 2026-12-27: the Save dialog, typed words, removed videos and descriptions (code `3b961f8`, superseded in this branch by `c9df9d3`)
 
 Chenngzz's re-review of `504f94d` (2026-12-27) found four must-fixes: Enter in the Save dialog's new playlist name closed the dialog and lost the name; words typed in "Search transcript" were lost when the page was drawn again; a video its channel removed looked like any other in a playlist and in History; and some descriptions showed raw Markdown. The code commits `db5e595`, `55d8548` and `3b961f8` answer them, with the faults of the same kinds that a check of every page then found: changes whose answer is lost, text typed and not yet saved, refusals, a second press on one spot, and the keyboard focus. Only the page (`gui/src/app.js`), the App README and the browser test changed. The validation report's revision section gives each. The evidence commit `092b978` and the docs commit `504f94d` are superseded in this branch.
 - **Code hash** of `3b961f8` (the package without this folder, `tests/code-hash.cjs`): `8dc5e202058e75aa4ec2c1598762c64a490b3ab557be7e407ff7d699338248f4`. `report.json` and `load-check.json` name it, with the code commit and a clean tree.
@@ -310,6 +345,8 @@ This revision answers Chenngzz's GUI review of 2026-12-05 (commit `6be0e10`): th
 - **The data review** the reviewer has deferred (2025-01 to 2026-12 coverage, a real anchor around November 2026) is not part of this revision.
 
 ## Implementation under test
+
+This table is for the last whole run, on `3b961f8`. What was run on `c9df9d3` is in [Revision of 2026-12-30](#revision-of-2026-12-30-rows-at-every-width-a-question-before-auto-delete-supervisions-checks-first-and-the-real-data-files-code-c9df9d3).
 
 | Item | Value |
 | --- | --- |
@@ -1197,6 +1234,8 @@ The sweep also opens the bell's notifications panel and checks that its rows equ
 
 ## Results by layer
 
+The browser and layout rows are for the last whole run, on `3b961f8`; the MCP, business and real-data rows are for `c9df9d3`. What was run on `c9df9d3` is in [Revision of 2026-12-30](#revision-of-2026-12-30-rows-at-every-width-a-question-before-auto-delete-supervisions-checks-first-and-the-real-data-files-code-c9df9d3).
+
 | Layer | Command | Result at code `3b961f8` |
 | --- | --- | --- |
 | GUI (browser acceptance) | `node apps/kitewatch/tests/browser.cjs --chrome --port 8941` | PASS, 403 checks over 340 steps in 34 sequences, installed Google Chrome 159.0.8154.113, Node v22.23.5, from a clean copy of the code commit |
@@ -1204,7 +1243,8 @@ The sweep also opens the bell's notifications panel and checks that its rows equ
 | GUI (installed Chrome) | `node apps/kitewatch/evidence/chrome-sweep.cjs . <port> <out> --chrome --no-forbidden` | Not run again: on `41e35c2`, PASS, installed Google Chrome 158.0.8127.108: 16 addresses, 784 of 784 pictures loaded, 0 failed requests |
 | GUI (load check) | `node apps/kitewatch/evidence/load-check.cjs 8948 --runs 2 --seconds 120 --clients 2 --chrome` | PASS, 2 runs of 120 s with 2 MCP clients: 1,655 MCP reads (none answered by Core's lock), 88 page answers, none of them a refusal or the Host being busy, 0 on screen, 0 tool discoveries by the background check ([load-check.json](load-check.json)) |
 | Layout | The commands in the [layout README](layout/README.md) | Desktop 0.75 over 12 pairs (0.7476), phone 0.86 over 9 (0.8603); complete, pass |
-| MCP | `npm run app:verify -- --app apps/kitewatch`; `node apps/kitewatch/examples/mcp-walkthrough.cjs`; `node apps/kitewatch/examples/dataset-demo.cjs` | Run on the package with this evidence; recorded in `docs/validation/kitewatch/` with the package hash (walkthrough 133 checks over 279 calls and dataset demo 72 checks on this code) |
+| MCP | `npm run app:verify -- --app apps/kitewatch`; `node apps/kitewatch/examples/mcp-walkthrough.cjs`; `node apps/kitewatch/examples/dataset-demo.cjs` | Run on the package with this evidence; recorded in `docs/validation/kitewatch/` with the package hash (walkthrough 133 checks over 279 calls and dataset demo 72 checks) |
 | Business (App only) | `cd apps/kitewatch && npm test` | 70/70, on Node v22.23.5 |
+| Real data | `check_real_data.py` of the `env-real-data` skill on `main` at `43bb3f3a`, once per seed (commands in the validation report) | FAIL, five lines per seed, each explained in [record kinds](data/record-kinds.md#what-the-check-reports) |
 
 Screenshots do not replace the MCP or business tests; all of them run separately.

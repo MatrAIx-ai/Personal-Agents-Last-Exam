@@ -1,0 +1,2407 @@
+{
+  "schema": "kitewatch.browser-acceptance.v1",
+  "app_id": "kitewatch",
+  "code_sha256": "34a6aa1e35208769e4fb02a015e9b7e3ee3c520a100c142220ad711fdd4c66af",
+  "code_commit": "c9df9d3797f9e98bd7f77706c72e645a8a938a30",
+  "code_tree_clean": true,
+  "runtime_version": "1.6.0",
+  "host": "runtime/web/server.cjs (unmodified)",
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "example_clock": "2026-11-25T09:00:00-08:00",
+  "accounts": {
+    "ines": "kitewatch-ines",
+    "joss": "kitewatch-joss"
+  },
+  "started_at": "2026-12-30T19:58:01.557Z",
+  "runs": {
+    "browser-kitewatch-auto-delete-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "kitewatch-web-AAkif5"
+    },
+    "browser-kitewatch-auto-delete-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "kitewatch-web-2NZmzX"
+    },
+    "browser-kitewatch-late-arrival": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "kitewatch-web-ywmho6"
+    },
+    "browser-kitewatch-auto-delete-joss": {
+      "account": "joss",
+      "profile": "sandbox",
+      "clock": "2026-12-31T20:00:00-08:00",
+      "state_dir": "kitewatch-web-tgUxB9"
+    }
+  },
+  "checks": [
+    "R2 at 1360 px: a shorter period asks first, with the number of rows it deletes",
+    "R2 at 1360 px: Cancel, Escape and a reload leave the stored period shown and delete nothing",
+    "R2 at 1360 px: a no to the question also takes back an earlier confirmed change that never arrived ({\"cancel 3\":true,\"cancel 18\":true,\"escape 3\":true,\"back 3\":true,\"reload 3\":true})",
+    "R2 a no takes back the lost change it is about, on every question ({\"range\":true,\"row\":true,\"pause\":true,\"feedback\":true,\"subscription\":true,\"comment\":true,\"item\":true,\"playlist\":true,\"reply\":true,\"discard\":true})",
+    "R2 a no leaves another lost change alone",
+    "R2 Cancel never says that nothing was deleted when the earlier change had arrived",
+    "R2 at 1360 px: when the rows cannot be counted, nothing is sent, the stored period shows and the menu works again, twice in a row",
+    "R2 at 1360 px: a number that is no longer true deletes nothing, and a page left while counting asks nothing",
+    "R2 at 1360 px: the confirmed change deletes exactly the rows of the question, once, and the cutoff is the one they were counted by",
+    "R2 at 1360 px: a choice that deletes nothing is saved without a question",
+    "R2 at 390 px: a shorter period asks first, with the number of rows it deletes",
+    "R2 at 390 px: Cancel, Escape and a reload leave the stored period shown and delete nothing",
+    "R2 at 390 px: a no to the question also takes back an earlier confirmed change that never arrived ({\"cancel 3\":true,\"cancel 18\":true,\"escape 3\":true,\"back 3\":true,\"reload 3\":true})",
+    "R2 at 390 px: when the rows cannot be counted, nothing is sent, the stored period shows and the menu works again, twice in a row",
+    "R2 at 390 px: a number that is no longer true deletes nothing, and a page left while counting asks nothing",
+    "R2 at 390 px: the confirmed change deletes exactly the rows of the question, once, and the cutoff is the one they were counted by",
+    "R2 at 390 px: a choice that deletes nothing is saved without a question",
+    "R2 a change that arrives after Cancel is named, and “the same request is resent” is gone ({\"comment\":{\"old\":false,\"quietly\":true,\"words\":\"The change you confirmed earlier had been saved: Comment deleted.\"},\"range\":{\"old\":false,\"quietly\":true,\"words\":\"The change you confirmed earlier had been saved: 9 rows deleted.\"},\"period\":{\"old\":false,\"quietly\":true,\"words\":\"The change you confirmed earlier had been saved: Rows older than 3 months are deleted (462 rows removed now).\"}})",
+    "R2 the page counts by Kitewatch’s own cutoff over a month’s end and a change of clocks",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Each provoked failure is recorded with the message shown and the recovery (6)",
+    "Every aborted request other than a picture falls inside a window opened by a navigation of its page (0 of 0)",
+    "Every picture on screen at a step's end has loaded (142 pictures over 18 steps; 28 picture loads cancelled by the browser, counted apart)",
+    "No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock, lock-403, tool-discovery or timeout answers the page recovered from by asking again"
+  ],
+  "sequences": [
+    {
+      "id": "r2",
+      "title": "A shorter auto-delete period asks first, with the number of rows it deletes",
+      "reference": {
+        "product": "YouTube",
+        "page": "Watch history: rows by day, Remove, Pause watch history, auto-delete and delete by date"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On History at 1360 px, choose “After 3 months”.",
+          "expected": "A question says how many rows will be deleted; nothing is deleted yet.",
+          "observed": "Delete 462 rows from your watch history? Everything watched before Aug 24, 2026, 7:00 PM PDT is deleted now, and later rows once they are 3 months old. Choosing a longer period again does not bring them back. Cancel Delete",
+          "screenshot": "r2-01.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 2,
+          "action": "Choose it and click Cancel; choose it and press Escape; choose 18 months and reload the page with the question open.",
+          "expected": "Each time the menu shows 36 months, as stored, and nothing is deleted.",
+          "observed": "Rows: 545; period: 36 months.",
+          "screenshot": "r2-02.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 3,
+          "action": "Choose “After 3 months” and Delete while the change cannot reach Kitewatch; then choose it (or 18 months) again and press Cancel, Escape or Back, or reload; reload.",
+          "expected": "The menu shows 36 months, and nothing is deleted, also after the reload.",
+          "observed": "Rows: 545; period: 36 months.",
+          "screenshot": "r2-03.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 4,
+          "action": "For each question of the App, a reply’s Cancel and a panel’s Discard: the change is confirmed but never arrives; it is asked again and answered with Cancel; reload. Then a row’s removal is lost, and the auto-delete question cancelled.",
+          "expected": "None of them is made; the row’s removal, which was not asked about again, is.",
+          "observed": "range, row, pause, feedback, subscription, comment, item, playlist, reply, discard: unchanged; the row was removed.",
+          "screenshot": "r2-04.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 5,
+          "action": "Delete a day’s rows, with every answer lost after it was made; ask again and press Cancel while nothing is answered; then let answers through.",
+          "expected": "The page says it does not know, and then that the rows were deleted.",
+          "observed": "Kitewatch hasn’t answered, so it is not known whether the change you confirmed earlier was saved. It is not sent again: the page keeps checking and will show what is saved. / The change you confirmed earlier had been saved: 8 rows deleted.",
+          "screenshot": "r2-05.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 6,
+          "action": "Choose “After 3 months” twice while Kitewatch does not answer the count.",
+          "expected": "The page says that auto-delete was not changed; no question without a number, nothing sent.",
+          "observed": "Rows: 536; period: 36 months.",
+          "screenshot": "r2-06.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 7,
+          "action": "With the question open, delete a row over MCP, then move the clock, and confirm each time; delete a row over MCP while the rows are being counted; leave the page while they are counted.",
+          "expected": "The page says that something changed elsewhere and deletes nothing; a page left behind asks nothing.",
+          "observed": "Rows: 534; period: 36 months.",
+          "screenshot": "r2-07.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 8,
+          "action": "Choose “After 3 months” and press Delete twice quickly, with both answers to the change lost.",
+          "expected": "The rows of the question are deleted, once, and the page says how many.",
+          "observed": "Rows older than 3 months are deleted (464 rows removed now).",
+          "screenshot": "r2-08.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 9,
+          "action": "Choose 18 months, “Don’t auto-delete”, then 36 months.",
+          "expected": "Each is saved without a question: none deletes a row.",
+          "observed": "Message \"Rows older than 36 months are deleted.\"",
+          "screenshot": "r2-09.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 10,
+          "action": "On History at 390 px, choose “After 3 months”.",
+          "expected": "A question says how many rows will be deleted; nothing is deleted yet.",
+          "observed": "Delete 462 rows from your watch history? Everything watched before Aug 24, 2026, 7:00 PM PDT is deleted now, and later rows once they are 3 months old. Choosing a longer period again does not bring them back. Cancel Delete",
+          "screenshot": "r2-10.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 11,
+          "action": "Choose it and click Cancel; choose it and press Escape; choose 18 months and reload the page with the question open.",
+          "expected": "Each time the menu shows 36 months, as stored, and nothing is deleted.",
+          "observed": "Rows: 545; period: 36 months.",
+          "screenshot": "r2-11.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 12,
+          "action": "Choose “After 3 months” and Delete while the change cannot reach Kitewatch; then choose it (or 18 months) again and press Cancel, Escape or Back, or reload; reload.",
+          "expected": "The menu shows 36 months, and nothing is deleted, also after the reload.",
+          "observed": "Rows: 545; period: 36 months.",
+          "screenshot": "r2-12.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 13,
+          "action": "Choose “After 3 months” twice while Kitewatch does not answer the count.",
+          "expected": "The page says that auto-delete was not changed; no question without a number, nothing sent.",
+          "observed": "Rows: 545; period: 36 months.",
+          "screenshot": "r2-13.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 14,
+          "action": "With the question open, delete a row over MCP, then move the clock, and confirm each time; delete a row over MCP while the rows are being counted; leave the page while they are counted.",
+          "expected": "The page says that something changed elsewhere and deletes nothing; a page left behind asks nothing.",
+          "observed": "Rows: 543; period: 36 months.",
+          "screenshot": "r2-14.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 15,
+          "action": "Choose “After 3 months” and press Delete twice quickly, with both answers to the change lost.",
+          "expected": "The rows of the question are deleted, once, and the page says how many.",
+          "observed": "Rows older than 3 months are deleted (464 rows removed now).",
+          "screenshot": "r2-15.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 16,
+          "action": "Choose 18 months, “Don’t auto-delete”, then 36 months.",
+          "expected": "Each is saved without a question: none deletes a row.",
+          "observed": "Message \"Rows older than 36 months are deleted.\"",
+          "screenshot": "r2-16.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 17,
+          "action": "At 390 px, for a comment, a range and the auto-delete period: confirm while the change cannot reach Kitewatch, ask again and press Cancel; then the first request arrives.",
+          "expected": "After Cancel the page no longer offers to send it again; once it has arrived, the page says that it had been saved.",
+          "observed": "The change you confirmed earlier had been saved: Comment deleted. / The change you confirmed earlier had been saved: 9 rows deleted. / The change you confirmed earlier had been saved: Rows older than 3 months are deleted (462 rows removed now).",
+          "screenshot": "r2-17.jpg",
+          "url_route": "#/history"
+        },
+        {
+          "n": 18,
+          "action": "Joss, on 31 December: choose “After 3 months” and confirm.",
+          "expected": "The number in the question is the number deleted; the cutoff is 30 September.",
+          "observed": "253 rows asked about, 253 deleted; cutoff Sep 30, 2026, 8:00 PM PDT",
+          "screenshot": "r2-18.jpg",
+          "url_route": "#/history"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    }
+  ],
+  "requests": [
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660688594,
+      "started": 1798660688593,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660688594,
+      "started": 1798660688594,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660693746,
+      "started": 1798660693745,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660693747,
+      "started": 1798660693746,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660698261,
+      "started": 1798660698260,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660698262,
+      "started": 1798660698261,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660702809,
+      "started": 1798660702809,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660702810,
+      "started": 1798660702810,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704510,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-luanti-videos.jpg",
+      "expected": true,
+      "after_navigation_ms": 633,
+      "before_navigation_ms": 1,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704510,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203208587.jpg",
+      "expected": true,
+      "after_navigation_ms": 633,
+      "before_navigation_ms": 1,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704510,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-6mksZ1WSz1vu5rwvEaTU2v.jpg",
+      "expected": true,
+      "after_navigation_ms": 633,
+      "before_navigation_ms": 1,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704510,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204209925.jpg",
+      "expected": true,
+      "after_navigation_ms": 633,
+      "before_navigation_ms": 1,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704510,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203340715.jpg",
+      "expected": true,
+      "after_navigation_ms": 633,
+      "before_navigation_ms": 1,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704510,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true,
+      "after_navigation_ms": 633,
+      "before_navigation_ms": 1,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704510,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-pJBw9FQvwHRmgcML5qDi7i.jpg",
+      "expected": true,
+      "after_navigation_ms": 633,
+      "before_navigation_ms": 1,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203686104.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202772858.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203484537.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-p3v7bxTWXTXsmwUteM5WYV.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lunatics-wip.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203547779.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203472087.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202941774.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158679.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704509,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203445420.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203485456.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660704511,
+      "started": 1798660704510,
+      "route": "#/home",
+      "type": "image",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true,
+      "after_navigation_ms": 0,
+      "before_navigation_ms": 1755,
+      "while_loading": "navigation"
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660707213,
+      "started": 1798660707212,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660707214,
+      "started": 1798660707213,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660713313,
+      "started": 1798660713312,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660713314,
+      "started": 1798660713313,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660719326,
+      "started": 1798660719326,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660719327,
+      "started": 1798660719327,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660724873,
+      "started": 1798660724873,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660724873,
+      "started": 1798660724873,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660729869,
+      "started": 1798660729868,
+      "route": "#/feedback",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660729870,
+      "started": 1798660729869,
+      "route": "#/feedback",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660734178,
+      "started": 1798660734174,
+      "route": "#/subscriptions",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660734179,
+      "started": 1798660734178,
+      "route": "#/subscriptions",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660739668,
+      "started": 1798660739667,
+      "route": "#/video/vid-c202766198",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660739668,
+      "started": 1798660739668,
+      "route": "#/video/vid-c202766198",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660746149,
+      "started": 1798660746148,
+      "route": "#/playlist/pl-1cfbd4cdc565",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660746149,
+      "started": 1798660746149,
+      "route": "#/playlist/pl-1cfbd4cdc565",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660750561,
+      "started": 1798660750561,
+      "route": "#/playlist/pl-1cfbd4cdc565",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660750562,
+      "started": 1798660750561,
+      "route": "#/playlist/pl-1cfbd4cdc565",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660757372,
+      "started": 1798660757372,
+      "route": "#/video/vid-c202766198",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660757373,
+      "started": 1798660757372,
+      "route": "#/video/vid-c202766198",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660763833,
+      "started": 1798660763832,
+      "route": "#/playlists",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660763833,
+      "started": 1798660763833,
+      "route": "#/playlists",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660768114,
+      "started": 1798660768107,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660768117,
+      "started": 1798660768114,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660773536,
+      "started": 1798660773327,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660773680,
+      "started": 1798660773537,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660773683,
+      "started": 1798660773681,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660773683,
+      "started": 1798660773681,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660774090,
+      "started": 1798660774088,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660774136,
+      "started": 1798660774134,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660775095,
+      "started": 1798660775094,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660775138,
+      "started": 1798660775137,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660776985,
+      "started": 1798660776985,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660777270,
+      "started": 1798660777270,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660780787,
+      "started": 1798660780786,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660781187,
+      "started": 1798660781186,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660781187,
+      "started": 1798660781186,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660781458,
+      "started": 1798660781457,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660781619,
+      "started": 1798660781619,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660781620,
+      "started": 1798660781619,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660782605,
+      "started": 1798660782605,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660782605,
+      "started": 1798660782605,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660784653,
+      "started": 1798660784653,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660784688,
+      "started": 1798660784687,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660788210,
+      "started": 1798660788210,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660788550,
+      "started": 1798660788550,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660791904,
+      "started": 1798660791903,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660792321,
+      "started": 1798660792320,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660793392,
+      "started": 1798660793392,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660795204,
+      "started": 1798660795203,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660798955,
+      "started": 1798660798955,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660799272,
+      "started": 1798660799259,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660799680,
+      "started": 1798660799678,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660800809,
+      "started": 1798660800807,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660802733,
+      "started": 1798660802732,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660806342,
+      "started": 1798660806342,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660824686,
+      "started": 1798660824486,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-1360",
+      "page": 1,
+      "t": 1798660824824,
+      "started": 1798660824687,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660835970,
+      "started": 1798660835969,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660835970,
+      "started": 1798660835970,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660840520,
+      "started": 1798660840519,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660840520,
+      "started": 1798660840520,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660845023,
+      "started": 1798660845022,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660845023,
+      "started": 1798660845023,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660849523,
+      "started": 1798660849522,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660849523,
+      "started": 1798660849523,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660854039,
+      "started": 1798660854038,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660854040,
+      "started": 1798660854039,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660857639,
+      "started": 1798660857639,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660858114,
+      "started": 1798660858113,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660859087,
+      "started": 1798660859086,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660860898,
+      "started": 1798660860898,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660864902,
+      "started": 1798660864901,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660865238,
+      "started": 1798660865221,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660865685,
+      "started": 1798660865684,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660866802,
+      "started": 1798660866802,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660868610,
+      "started": 1798660868610,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660872841,
+      "started": 1798660872840,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660890789,
+      "started": 1798660890573,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-auto-delete-390",
+      "page": 2,
+      "t": 1798660890930,
+      "started": 1798660890789,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "t": 1798660898262,
+      "started": 1798660898261,
+      "route": "#/video/vid-c202766198",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "t": 1798660898263,
+      "started": 1798660898263,
+      "route": "#/video/vid-c202766198",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "t": 1798660907730,
+      "started": 1798660907730,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "t": 1798660907731,
+      "started": 1798660907731,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "t": 1798660916163,
+      "started": 1798660916163,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-late-arrival",
+      "page": 3,
+      "t": 1798660916164,
+      "started": 1798660916163,
+      "route": "#/history",
+      "type": "fetch",
+      "error": "net::ERR_FAILED",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_failures": [
+    {
+      "sequence": "r2",
+      "failure": "Confirmed changes were dropped before or after they were made",
+      "shown": "Kitewatch hasn’t answered, so it is not known whether the change you confirmed earlier was saved. It is not sent again: the page keeps checking and will show what is saved.",
+      "recovery": "Cancel, or the page’s own check"
+    },
+    {
+      "sequence": "r2",
+      "failure": "The count’s read was dropped (each try)",
+      "shown": "The connection to Kitewatch dropped before it answered. Auto-delete was not changed.",
+      "recovery": "Choose the period again"
+    },
+    {
+      "sequence": "r2",
+      "failure": "Both answers to the change were dropped after it was made",
+      "shown": "Rows older than 3 months are deleted (464 rows removed now).",
+      "recovery": "None needed: the page asked again and said what was saved"
+    },
+    {
+      "sequence": "r2",
+      "failure": "The count’s read was dropped (each try)",
+      "shown": "The connection to Kitewatch dropped before it answered. Auto-delete was not changed.",
+      "recovery": "Choose the period again"
+    },
+    {
+      "sequence": "r2",
+      "failure": "Both answers to the change were dropped after it was made",
+      "shown": "Rows older than 3 months are deleted (464 rows removed now).",
+      "recovery": "None needed: the page asked again and said what was saved"
+    },
+    {
+      "sequence": "r2",
+      "failure": "Confirmed changes were dropped, and arrived after Cancel",
+      "shown": "The change you confirmed earlier had been saved: Rows older than 3 months are deleted (462 rows removed now).",
+      "recovery": "None needed"
+    }
+  ],
+  "limits": [],
+  "controls": {
+    "routes": 0,
+    "visible": 0,
+    "kinds": 0,
+    "clicked": [],
+    "dead": [],
+    "disabled_without_reason": [],
+    "look_alikes": []
+  },
+  "account_time_zone": "America/Los_Angeles",
+  "visible_scan": {
+    "states": 18,
+    "times_seen": 1592,
+    "hits": [],
+    "ages_seen": 0
+  },
+  "pictures_on_screen": {
+    "steps": 18,
+    "pictures": 142,
+    "skipped": 0,
+    "not_loaded": []
+  },
+  "passed": true,
+  "retried_400s": [],
+  "aborted": {
+    "window_ms": 2000,
+    "total": 0,
+    "in_navigation_windows": 0,
+    "by_type": {},
+    "outside": []
+  },
+  "picture_cancelled": {
+    "total": 28,
+    "within_navigation_windows": 28,
+    "later": 0,
+    "navigated_while_loading": 28,
+    "redrawn_while_loading": 0,
+    "neither": 0,
+    "start_unknown": 0,
+    "later_list": []
+  },
+  "finished_at": "2026-12-30T20:02:07.717Z"
+}
