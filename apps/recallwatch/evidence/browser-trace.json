@@ -1,0 +1,83 @@
+{
+  "passed": true,
+  "browser": "Chrome/159.0.8154.6",
+  "node": "v20.18.1",
+  "viewport": "1280x900",
+  "reference_capture": "captured_live",
+  "screenshots": [
+    "01-ref-cpsc-recalls.png",
+    "02-recalls-view.png",
+    "02c-cpsc-detail-photo-credit.png",
+    "02d-honest-no-photo-item.png",
+    "02b-recalls-empty-state.png",
+    "03-inventory-view.png",
+    "04-watchlists-view.png",
+    "05a-claims-start-form.png",
+    "05-claims-proof-rejected.png",
+    "05b-claims-cancelled.png",
+    "06-claims-proof-submitted.png",
+    "07-claims-after-reload-and-mcp.png",
+    "08-mobile-recalls.png",
+    "09-mobile-claim-start.png",
+    "10-mobile-claim-proof-error.png",
+    "11-mobile-claim-receipt.png"
+  ],
+  "persisted_watchlist_removed_id": "wl-toys-digest",
+  "persisted_claim_id": "clm-33",
+  "persisted_receipt_id": "rcpt-clm-33",
+  "post_event_status": "approved_refund",
+  "forbidden_env_reset_status": 403,
+  "page_errors": 0,
+  "trace": [
+    {
+      "step": "load_recalls_catalog",
+      "loaded_cpsc_photos": 327,
+      "future_recall_hidden": true,
+      "screenshot": "02-recalls-view.png"
+    },
+    {
+      "step": "search_recalls",
+      "query": "Fire Pits",
+      "visible_matches": 3,
+      "matched_id": "CPSC-27082"
+    },
+    {
+      "step": "open_cpsc_detail",
+      "recall_id": "CPSC-27082",
+      "photo_loaded": true,
+      "source_url": "https://www.cpsc.gov/Recalls/2027/Allstar-Recalls-Sharper-Image-Tabletop-and-Infinity-Fire-Pits-Due-to-Risk-of-Serious-Injury-from-Burn-and-Fire-Hazards",
+      "scenario_policy_separated": true,
+      "screenshot": "02c-cpsc-detail-photo-credit.png"
+    },
+    {
+      "step": "open_no_photo_fallback",
+      "recall_id": "RW-2026-021",
+      "no_photo_box": true,
+      "broken_img_absent": true,
+      "screenshot": "02d-honest-no-photo-item.png"
+    },
+    {
+      "step": "watchlist_action_and_reload",
+      "removed_watchlist_id": "wl-toys-digest",
+      "active_before": 6,
+      "active_after_reload_ui": 5,
+      "active_after_reload_mcp": 5,
+      "mcp_rule_status": "deleted",
+      "screenshot": "04-watchlists-view.png"
+    },
+    {
+      "step": "claim_submit_reload_and_mcp_decision",
+      "claim_id": "clm-33",
+      "receipt_id": "rcpt-clm-33",
+      "persisted_after_reload": true,
+      "post_infra_event_status": "approved_refund",
+      "screenshots": [
+        "05a-claims-start-form.png",
+        "05-claims-proof-rejected.png",
+        "05b-claims-cancelled.png",
+        "06-claims-proof-submitted.png",
+        "07-claims-after-reload-and-mcp.png"
+      ]
+    }
+  ]
+}

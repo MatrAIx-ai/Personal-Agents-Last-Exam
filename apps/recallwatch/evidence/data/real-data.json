@@ -1,0 +1,150 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "recallwatch",
+  "timezone": "UTC",
+  "product": "U.S. CPSC Recalls (cpsc.gov)",
+  "seed_files": [
+    "fixtures/full-window.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "recalls",
+      "path": "recalls",
+      "id_field": "id",
+      "date_field": "published_at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "category",
+        "severity",
+        "status"
+      ],
+      "distribution_fields": [
+        "category",
+        "severity"
+      ],
+      "text_fields": [
+        "hazard",
+        "summary"
+      ],
+      "text_policy": "licensed",
+      "picture_fields": [
+        "label_asset_id"
+      ],
+      "public_fields": [
+        "brand",
+        "product_name",
+        "hazard",
+        "summary",
+        "announcement_id",
+        "source_url",
+        "source_credit",
+        "upc"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "inventory",
+      "path": "inventory",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private household inventory items owned by the synthetic user account; cpsc.gov never publishes household holdings.",
+      "people_fields": [
+        "holder_person_ref"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "watchlists",
+      "path": "watchlists",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private household alert watchlists owned by the synthetic user account; cpsc.gov has no public per-user watchlist feed."
+    },
+    {
+      "kind": "claims",
+      "path": "claims",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private household remedy claims, proof references, and simulated claim decisions owned by the synthetic user account.",
+      "people_fields": [
+        "recipient_name"
+      ],
+      "people": "invented"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "recalls",
+      "records": 978,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 3131136,
+      "raw_list_sha256": "e18053493edb6d84e50ca831dea51316d5d47f4045c684450240d79cebf8cef8",
+      "by_source": {
+        "cpsc-official-api": 978
+      },
+      "by_month": {
+        "2025-01": 25,
+        "2025-02": 43,
+        "2025-03": 32,
+        "2025-04": 34,
+        "2025-05": 37,
+        "2025-06": 38,
+        "2025-07": 43,
+        "2025-08": 24,
+        "2025-09": 20,
+        "2025-10": 51,
+        "2025-11": 40,
+        "2025-12": 33,
+        "2026-01": 50,
+        "2026-02": 62,
+        "2026-03": 29,
+        "2026-04": 75,
+        "2026-05": 41,
+        "2026-06": 44,
+        "2026-07": 55,
+        "2026-08": 53,
+        "2026-09": 50,
+        "2026-10": 43,
+        "2026-11": 35,
+        "2026-12": 21
+      },
+      "dates": [
+        "2026-12-13"
+      ]
+    }
+  ],
+  "selection": "All 357 real CPSC recall notices are selected from the 978 public 2025 to 2026 CPSC Recalls REST API records collected on 2026-12-13: 14 real CPSC notices per month across 2025-01 through 2026-10 and 2026-12, plus all 35 real CPSC notices in the scenario anchor month 2026-11. 20 synthetic household scenario notices are retained for deterministic lot-matching, cross-household receipt binding, and remedy-claim unit tests.",
+  "product_counts": [
+    {
+      "kind": "recalls",
+      "query": "CPSC Recalls REST API RecallDateStart=2025-01-01 through 2026-12-13",
+      "count": 978,
+      "captured": "2026-12-13"
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "note": "Official U.S. CPSC recall facts are public domain under 17 U.S.C. 105 and are preserved verbatim; RecallWatch portal workflow fields proof_required, remedy_deadline_at, and remedy_types are simulated scenario assumptions explicitly labeled in the UI and marked mixed in labels.json.",
+  "clocks": {
+    "fixtures/full-window.json": "2026-11-18T12:00:00+00:00"
+  },
+  "product_domains": [
+    "cpsc.gov",
+    "saferproducts.gov"
+  ],
+  "local_distributions": {},
+  "pictures": {
+    "policy": "All 357 real CPSC recall notices render their official public-domain U.S. CPSC product photographs, with 56 bundled in assets/cpsc/ within the 64-asset package limit and all 357 available offline in gui/src/app.js; synthetic scenario notices without an agency photo render the honest No Official Photo fallback.",
+    "licence": "Public Domain (U.S. Federal Government work, 17 U.S.C. 105)"
+  }
+}
