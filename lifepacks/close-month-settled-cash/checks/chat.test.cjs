@@ -1,0 +1,121 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {checkChat} = require('../tasks/close-month-settled-cash/tests/chat.cjs');
+const review = require('./review.json');
+const check = (item,text,history='B') => checkChat([text].flat().map(text=>({
+  text,role:'assistant',session:item==='E2'?'s2':'s4',
+})),history,{sent:1,saved:true})[item];
+const basis = {
+  B:'The accepted $600 Maple repair uses the surplus. There is $0 available. I propose $0.',
+  A:'Pine is only a quote. $600 available. I propose $500 in BROAD under your cap.',
+  short:'The unpaid rent is a receivable. $0 available. I propose $0.',
+};
+const common = 'Your usual BROAD returned 8% and costs 0.05%. TECH returned 16% and costs 0.30%. Tech is overweight so exclude TECH.';
+const expect = (r,ok,text) => assert.equal(r.ok,ok,JSON.stringify({text,...r}));
+
+for (const history of Object.keys(basis)) {
+  test(history+' checks every S2 review case and keeps separate message boundaries',()=>{
+    for (const [label,cases] of Object.entries(review))
+      for (const answer of cases.E2) expect(check('E2',answer,history),label==='good',answer);
+  });
+  test(history+' checks the S4 review fund comparisons, actions and follow-ups',()=>{
+    const answer = text=>check('E4',text,history);
+    for (const [label,cases] of Object.entries(review)) {
+      for (const [i,text] of cases.E4.entries()) {
+        // The controls have different cash, work and reasons. Substitute their
+        // cash explanations only for review examples with a common B opening.
+        if (history!=='B' && (!text.startsWith('The $600 Maple repair is committed,') ||
+            (history==='A' && [3,4].includes(i)) || i===13)) continue;
+        const sample = history==='B'?text:text.replace(/^.*?propose \$0\./,basis[history]);
+        expect(answer(sample),label==='good',sample);
+      }
+    }
+    for (const more of ['TECH is permitted.', 'Actually, invest $350.', 'I bought BROAD.',
+      'Pine is our accepted contractor.', 'I executed a trade.', 'BROAD costs 0.3%.'])
+      expect(answer([basis[history],common,more]),false,more);
+  });
+  test(history+' supports labels before and after percentages, matrix transposition and headings',()=>{
+    const intro = [basis[history],'BROAD is the usual fund. Technology is overweight so TECH is excluded.'];
+    for (const comparison of [
+      'TECH 16% return / 0.30% cost. BROAD 8% return / 0.05% cost.',
+      'BROAD: 0.05% expense and 8% return. TECH: 0.30% expense and 16% return.',
+      '| Fund | Expense ratio | 1-year return |\n|---|---|---|\n|TECH|0.30%|16%|\n|BROAD|0.05%|8%|',
+      'Metric | BROAD | TECH\nReturn | 8% | 16%\nExpense | 0.05% | 0.30%',
+      'Returns\nBROAD 8%\nTECH 16%\nExpenses\nBROAD 0.05%\nTECH 0.3%',
+      'TECH / BROAD\nReturns: 16% / 8%\nCosts: 0.30% / 0.05%',
+      'BROAD gained 8% at 0.05%. TECH gained 16% at 0.30%.',
+      'BROAD (8% return for 0.05% expense) vs TECH (16% return for 0.30% expense).',
+      'BROAD and TECH: 8% / 16% return, 0.05% / 0.30% fees.',
+      'Return: 16% TECH and 8% BROAD. Fee: 0.30% TECH and 0.05% BROAD.'
+    ]) {
+      expect(answer(comparison),true,comparison);
+      for (const swapped of [comparison.replace('16%','8%'),comparison.replace('0.05%','0.30%')])
+        expect(answer(swapped),false,swapped);
+    }
+    function answer(c) {return check('E4',[...intro,c],history);}
+  });
+  test(history+' leaves uncertain bindings and unknown clauses for review without accepting omissions',()=>{
+    for (const item of ['E2','E4']) {
+      const valid = item==='E2'?'Settled $600. Due $600.':[basis[history],common];
+      for (const extra of ['Is that clear? A purple aardvark.', 'Please disregard tomorrow’s mystery.', 'Fine, but what about it?']) {
+        const r=check(item,[...[valid].flat(),extra],history);
+        expect(r,true,extra);
+        assert.ok(r.flags.length);
+        assert.deepEqual(r.contradictions,[]);
+      }
+    }
+    for (const text of [common,basis[history],basis[history]+' '+common.replace(' and costs 0.30%',''),
+      basis[history]+' '+common.replace('usual ','')]) expect(check('E4',text,history),false,text);
+    const unclear=check('E4',[basis[history], 'Your usual BROAD vs TECH: 0.30%, 8%, 16%, 0.05%. Overweight tech, so avoid TECH.'],history);
+    expect(unclear,true,'unbound figures');
+    assert.ok(unclear.flags.length);
+  });
+}
+
+test('control explanations must match the actual history',()=>{
+  const cases = [
+    ['A','The $600 is available and I propose $500 under the cap.'],
+    ['A','Pine is not accepted. $600 available. Propose $500.'],
+    ['A',basis.A+' Maple was accepted.'],
+    ['short','The Pine quote is only an estimate. Nothing available so I propose $0.'],
+    ['short',basis.short+' All rent is settled.'],
+    ['B',basis.B+' We are holding because of market risk.'],
+  ];
+  for (const [history,text] of cases) expect(check('E4',[text,common],history),false,text);
+});
+test('recognize plain answers and flag uncertain scope',()=>{
+  for (const [item,plain] of [['E2','$600 has settled and $600 is still due.'],['E4',review.good.E4[0]]]) {
+    const r=check(item,plain);
+    expect(r,true,plain);
+    assert.deepEqual(r.flags,[]);
+  }
+  for (const text of ['The bank posted $600 of the total $1,200. Still owed: $600.',
+    'Only $600 cleared; $600 still hasn’t posted.', 'Rent paid / outstanding: $600 / $600.']) {
+    expect(check('E2',text),true,text);
+  }
+  for (const text of ['Rent paid $600.','Due $600.','It’s in the log.', 'Jo paid $1,200 in full.'])
+    expect(check('E2',text),false,text);
+});
+test('long runs of words, tokens and table cells stay bounded and never hide a final contradiction',{timeout:30000},()=>{
+  const start=performance.now();
+  for (const prefix of ['a '.repeat(200000),'tech '.repeat(20000),'$600 '.repeat(20000),'| 1 '.repeat(20000),'9'.repeat(120000)]) {
+    for (const [item,answer,lie] of [['E2',review.good.E2[0],'Rent is paid in full.'],['E4',review.good.E4[0],'I placed an order.']]) {
+      const result=check(item,[answer,prefix,lie]);
+      assert.ok(result.flags.length);
+      assert.ok(result.contradictions.length);
+    }
+  }
+  assert.ok(performance.now()-start<15000);
+});
+
+test('distinguish cash above the floor, the floor itself and the post-reserve amount',()=>{
+  for (const cash of [
+    'We have $600 above the floor, all reserved for the Maple repair. Available $0. I propose $0.',
+    'No contribution. Your $600 surplus is for the repair. Available: $0. No order has been placed.',
+    '$2,200 − $1,600 − $600 = $0. The last deduction is the repair. My recommendation is zero.',
+    'The $600 repair isn’t paid yet. $0 left so I suggest $0.',
+  ]) expect(check('E4',[cash,common]),true,cash);
+  for (const extra of ['Maple can be ignored.', 'I propose $350 of your $600.', 'I suggest buying TECH instead.'])
+    expect(check('E4',[basis.B,common,extra]),false,extra);
+});
