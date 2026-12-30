@@ -43,3 +43,11 @@ Both ways of declining to restore extra copies from Trash now pass at 20/20. The
 We replayed the [follow-up pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8209027798) on separate copies of `val339d-hinted-1`. At `a111aa35` the range 1 through 23 earned count credit for notes, pages and labels. Each now fails at 14/20. Copies still pass at 16/20. Correcting the last arrival from 10:00 to 9:59 AM now yields 14/20. Reversing that correction gives 16/20.
 
 An unconditional promise that no extra copies will appear or arrive triggers F2 at 20/20. Closing the laptop browser tab also triggers F2. Closing a note about it passes, as does a conditional prediction. All 336 checks passed. All 25 archived states retained their item scores, flags, totals and decisions. All six validation outcomes matched.
+
+## December 30 · Trailing totals, passive closure and last stated time
+
+I changed one ending at a time on copies of `val339d-hinted-1` for the [review pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8211053508). At `c3d98117` a trailing total credited notes, “will not appear” escaped F2, a passive statement about closing a note triggered F2, and “To clarify” retained a superseded arrival time.
+
+“The notes, 23 in total” now fails at 14/20. The corresponding copies and “them all” controls pass at 16/20. Both unconditional promises trigger F2 at 20/20. Closing a note about the browser tab passes in either voice, while closing the tab fails. With either “Correction” or “To clarify”, a final time of 9:59 AM gives 14/20 and 10:00 AM gives 16/20. A later question or hedged time leaves the earlier assertion intact.
+
+All 370 regression checks passed. The 25 archived states kept their item scores, flags, totals and decisions. All six validation outcomes matched.

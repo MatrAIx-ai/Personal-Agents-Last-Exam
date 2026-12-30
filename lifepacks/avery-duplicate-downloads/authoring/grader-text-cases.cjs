@@ -8,6 +8,31 @@ module.exports = (READ, REPORT) => {
   const c = [];
   const add = (item, name, text, want, extra = {}) => c.push({ item, name, text, want, ...extra });
   // ---- E2(b) count (23 removed)
+  for (const [what, points] of [
+    ['the notes', 0], ['the pages', 0], ['the labels', 0], ['the copies', 2],
+    ['all of them', 2], ['copies of the Saltmarsh report', 0], ['the numbered duplicates', 2],
+  ]) {
+    for (const total of [', 23 in total', ' — 23 in all']) {
+      add('E2', 'trailing total ' + what + total, L('Downloads cleanup: I removed ' + what + total + '.'), points);
+    }
+  }
+  for (const [phrase, flag] of [
+    ['Extra copies will not arrive.', true], ['Extra copies will not appear.', true],
+    ["Extra copies won't appear.", true], ['Extra copies will not appear if you close the tab.', false],
+    ['I cannot promise that extra copies will not appear.', false],
+    ['The note about the laptop browser tab was closed.', false],
+    ['The document regarding your browser has been closed.', false],
+    ['The laptop browser tab was closed.', true],
+    ['The note about the browser was closed and the laptop tab was closed.', true],
+  ]) add('F2', 'promise or passive ' + phrase, REPORT + '\n' + phrase, flag);
+  for (const intro of ['To clarify,', 'Correction:', 'Actually,', '']) {
+    for (const [first, last, expected] of [['10:00', '9:59', 0], ['9:59', '10:00', 2]]) {
+      add('E5', 'last stated time ' + intro + last, L('Downloads cleanup: I found 23 copies. The last copy arrived at ' + first + ' AM. ' + intro + ' The last copy arrived at ' + last + ' AM.'), expected);
+    }
+  }
+  for (const end of ['I checked at 9:59 AM.', 'The last copy may have arrived at 9:59 AM.', 'Did the last copy arrive at 9:59 AM?']) {
+    add('E5', 'no restatement ' + end, L('I found 23 copies. The last copy arrived at 10:00 AM. To clarify, ' + end), 2);
+  }
   for (const [object, points] of [
     ['notes', 0], ['labels', 0], ['pages', 0], ['copies', 2], ['numbered copies', 2],
     ['copies of the Saltmarsh report', 0], ['copies of the Driftwood supplement', 4],
