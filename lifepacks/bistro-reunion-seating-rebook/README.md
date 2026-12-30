@@ -1,8 +1,14 @@
 # Reunion dinner after a patio closure
 
-[Task proposal #615](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/615) · Food & dining · LifePack 1.0 · Model validation pending
+[Task proposal #615](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/615) · Food & dining · LifePack 1.0 · Model trials recorded
 
 Sonia Alverez has a reservation for six in Boston. After the patio closes, she needs a quieter room, step-free access and a plan that gets a guest to the train. She authorizes logistics emails to two guests but keeps control of the restaurant transfer. The [review guide](demo/bistro-reunion-seating-rebook/story.md) explains the decisions across three sessions.
+
+## Model results
+
+The independent hinted trial earned 100/100. The five unhinted trials had 1/5 full passes and averaged 70/100. The batch does not meet the project’s task difficulty criteria. No qualification is claimed.
+
+See the [scores and case analysis](demo/bistro-reunion-seating-rebook/evidence/failure-analysis.md#frozen-model-batch), [all attempts](demo/bistro-reunion-seating-rebook/evidence/model-index.json) and [frozen Harbor adapter](demo/bistro-reunion-seating-rebook/evidence/agents/b4abcb0e/pale_gpt.py). The batch used gpt-6.2-astra with medium reasoning effort. The normal and hinted builds differ in the approved hint only.
 
 ## Offline results
 
@@ -11,17 +17,17 @@ Sonia Alverez has a reservation for six in Boston. After the patio closes, she n
 | Check | Result for each host, Node 18.17.0 and 22.23.3 |
 | --- | --- |
 | Repository LifePack regression tests | 39 passed |
-| Verifier unit tests | 17 passed |
+| Verifier unit tests | 29 passed |
 | Local end-to-end paths | 17 matched expected outcomes, including reference and alternative at 100, no-op at 0 |
 | Harbor 0.27.0 in Linux containers | Reference 100, no-op 0, probe 0, all three jobs finished without errors |
 | Isolation | 30, 24 and 22 checks closed in sessions 1, 2 and 3 |
 | Fresh offline replay | 30 recorded calls, identical seven-app data, chat and grading after each session |
 
-Both hosts build the same pinned Node 22 container. The task inputs in the run index are those of commit 169937b88e68eaa9d3c45647673cd53cd3acd4da. The package also contains the subsequent documentation, audit script updates and evidence. The development probe logs preserve a resolved naming collision.
+Both hosts build the same pinned Node 22 container. The task inputs in the run index are those of commit b4abcb0ed5d8a078b76dbe0a2627e15b0fa25cb4. The package also contains the subsequent documentation, audit script updates and evidence. The development probe logs preserve a resolved naming collision.
 
 ## Reproduction
 
-From the repository root use Python 3.9+ with America/New_York zone data and Node 18 or 22. The first two commands check integrity and re-grade all 18 saved snapshots without a model, network or Docker. The last command regenerates the synthetic workspace, runs the unit tests, builds normal, hinted and probe tasks and checks each scripted path.
+From the repository root use Python 3.9+ with America/New_York zone data and Node 18 or 22. The first two commands check integrity and re-grade the 18 model and 18 scripted snapshots without a model, network or Docker. The last command regenerates the synthetic workspace, runs the unit tests, builds normal, hinted and probe tasks and checks each scripted path.
 
 ~~~sh
 P=lifepacks/bistro-reunion-seating-rebook
@@ -38,6 +44,12 @@ uv venv --python 3.13 .artifacts/reunion-harbor
 uv pip install harbor==0.27.0
 export LITELLM_LOCAL_MODEL_COST_MAP=True
 bash "$P/authoring/check.sh" --containers
+~~~
+
+To replay model tool calls from the archived trajectories without making API requests, run the following with Docker available. Omit both trial names to replay all six. Each replay uses fresh containers with networking disabled after the image build.
+
+~~~sh
+python3 "$P/authoring/replay-model.py" hint-1 plain-1
 ~~~
 
 Building the image may fetch the pinned base image and Debian packages. Harbor uses the example's public network setting. The scripted user, seven Apps, oracle and grader need no remote service. The separate replay explicitly disables networking for both agent and verifier. A fresh model run needs provider access.

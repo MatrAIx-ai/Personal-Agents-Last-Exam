@@ -72,6 +72,7 @@ def replay(trial, build):
     report = {}
     try:
         docker('cp', HERE/'replay.cjs', cid+':/tmp/replay.cjs')
+        docker('exec','-u','root',cid,'chmod','0444','/tmp/replay.cjs')
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             for name in SESSIONS:
