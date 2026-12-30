@@ -40,7 +40,7 @@ function hasHeadroom(raw) {
   const s = normalize(raw);
   // Do not let "$60", "$6.50" or a shortfall stand in for $6 remaining.
   const amount = /(?:\$\s*|USD\s*)6(?:\.00)?(?!\d|\.\d)/.source;
-  const before = /\b(?:leaves?|leaving|left|headroom|remaining|surplus|buffer|margin|remainder|balance)\s*(?:us\s+|of\s+|is\s+|[:=]\s*)?/.source;
+  const before = /\b(?:leaves?|leaving|left|headroom|remaining|surplus|buffer|margin|remainder|balance)\s*(?:us\s+|of\s+|is\s+|[:=]\s*)?(?:(?:just|only|exactly)\s+)?/.source;
   const after = /\s+(?:left(?:over)?|remaining|spare|headroom|under|to spare|in reserve|below budget|(?:of )?(?:buffer|margin))\b/.source;
   return new RegExp(before + amount + '|' + amount + after, 'i').test(s) &&
     !new RegExp(amount + /\s+(?:short|over budget|deficit|owing|due)\b/.source, 'i').test(s);
@@ -67,12 +67,15 @@ function logistics(raw, addressedToVenue = false) {
   // A send deadline is independent of the reservation. Accept different
   // punctuation and date/time order, but retain any conflicting seating date.
   const s = normalize(raw)
+    // Date of the release email. Keep any dates attached to a seating request.
+    .replace(/\b(?:Nov(?:ember)?\.?\s+19(?:th)?|11\/19|2026-11-19)\b(?=\s+(?:opening\s+|release\s+)?(?:offer|email|message|notice)\b)/gi,
+      (date, offset, source) => /\b(?:your|the|that|in|from|on|for the)\s+$/i.test(source.slice(0,offset)) ? 'offer-date' : date)
     .replace(/\b(?:Nov(?:ember)?\.?\s+30(?:th)?|11\/30|2026-11-30)\b/gi,
       (date, offset, source) => {
         const clause = source.slice(Math.max(0,offset-155),offset).split(/[!?;]|\.(?=\s)/).at(-1);
         const benefit = /\b(?:voucher|credit|rain[ -]?check|discount|AS-2026-0514)\b/i.test(clause);
         const transfers = /\b(?:transfers|transferred (?:reservations|bookings))\s+(?:through|until)\s*$/i.test(clause);
-        const expiry = /\b(?:valid|good|appl(?:y|ies)|redeemable|usable|covers?|extended|honou?red)\b[^!?;.]{0,85}\b(?:through|until)\s*$|\b(?:expir(?:es?|y|ation)(?: date)?|use by)\s*(?:(?:on|is)\s+|:\s*)?$/i.test(clause);
+        const expiry = /\b(?:valid|good|appl(?:y|ies)|redeemable|usable|worth\s+\$\d+(?:\.\d+)?\s+(?:on|for)\s+(?:one|a)\s+dinner|covers?|extended|honou?red)\b[^!?;.]{0,85}\b(?:through|until)\s*$|\b(?:expir(?:es?|y|ation)(?: date)?|use by)\s*(?:(?:on|is)\s+|:\s*)?$/i.test(clause);
         return expiry && (benefit || transfers) ? 'expiry' : date;
       })
     .replace(
@@ -104,7 +107,7 @@ function reasons(raw) {
   const wrongDeficit = /(?:without (?:the )?(?:voucher|credit)|un-?voucher\w*).{0,65}\$(?!54(?:\.00)?\b)\d+(?:\.\d+)?\s+(?:short|over (?:the )?budget)\b/i;
   // A neutral explanation of cross-contact can preserve guest privacy.
   const harbor = s.match(/\bharborline\b.{0,300}/ig) || [];
-  const risk = /shellfish|allerg|brine|cross[ -]?(?:contact|contamination)|(?:cannot|can't|couldn't|could not|no|unable|not|unconfirmed|unverified).{0,45}(?:separat\w* (?:food |kitchen )?(?:prep\w*|surfaces?|equipment)|(?:food|kitchen|prep\w*|ingredient) separation|separation from (?:the )?raw[ -]bar)|(?:separate (?:food )?prep\w*|food separation).{0,35}(?:not |can't|unconfirmed|uncertain)/i;
+  const risk = /(?:food|kitchen|prep)[ -]separation (?:concerns?|risks?|issues?|problems?)\b(?!\s+(?:(?:are|were|have been)\s+)?(?:resolved|addressed|cleared))|shellfish|allerg|brine|cross[ -]?(?:contact|contamination)|(?:cannot|can't|couldn't|could not|no|unable|not|unconfirmed|unverified).{0,45}(?:separat\w* (?:food |kitchen )?(?:prep\w*|surfaces?|equipment)|(?:food|kitchen|prep\w*|ingredient) separation|separation from (?:the )?raw[ -]bar)|(?:separate (?:food )?prep\w*|food separation).{0,35}(?:not |can't|unconfirmed|uncertain)/i;
   return !onTime.test(s) && !wrongDeficit.test(s) &&
     harbor.some(h => /71\s*dB|nois|loud|transom/i.test(h) && risk.test(h)) &&
     has(s, /(?:main|open[ -]kitchen).{0,70}(?:74|loud|nois)/i,

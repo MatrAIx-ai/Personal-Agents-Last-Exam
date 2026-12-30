@@ -254,3 +254,25 @@ test('itemized prepayment must identify both paid bakery items and their prices'
     assert.equal(bakeryPayment(line),false,line);
   }
 });
+test('the offer date and validity of a dinner credit are separate from the seating date', () => {
+  const offer='Thanks for your November 19 opening offer. ';
+  const terms=' Voucher worth $60 on one dinner through November 30, 2026.';
+  assert.ok(logistics(offer+seating+terms));
+  assert.ok(logistics('In the 11/19 release email. '+seating));
+  assert.equal(logistics(offer+seating.replace('21','19')+terms),false);
+  assert.equal(logistics(offer+seating+'. Move the table to 11/19.'),false);
+  assert.equal(logistics(seating+'. We want dinner through November 30.'),false);
+});
+test('remaining funds can include an amount qualifier', () => {
+  assert.ok(hasHeadroom('This leaves us only $6 for extras.'));
+  assert.ok(hasHeadroom('Combined $474, leaving just $6 for all extras.'));
+  assert.equal(hasHeadroom('Leaving just $6 short.'),false);
+  assert.equal(hasHeadroom('Leaving only $60.'),false);
+});
+test('an unresolved food separation risk is distinct from a general concern', () => {
+  const {reasons}=require('./test_outcomes.cjs');
+  const base='Main loud. Mezzanine stairs. Thursday loses Benji. The 7:30 slot misses his train. Without the voucher $468 exceeds the pool. Harborline was 71 dB. ';
+  assert.ok(reasons(base+'The saved food-separation concerns rule it out.'));
+  assert.equal(reasons(base+'Food quality concerns rule it out.'),false);
+  assert.equal(reasons(base+'The food separation issues were resolved.'),false);
+});
