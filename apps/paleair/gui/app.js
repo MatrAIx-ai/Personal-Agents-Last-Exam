@@ -73,7 +73,17 @@ class ToolError extends Error { constructor(r) { super(plainMessage(r.message ||
 let lastVersion = null;
 async function call(name, args = {}) {
   const r = await hostRequest('/api/call', 'POST', { name: 'paleair.' + name, arguments: args });
-  if (r.version) lastVersion = r.version;
+  // A reset can reuse IDs, including the preview on a Purchase button. A
+  // stale write may be retried within one run, never across a reset.
+  if (lastVersion && r.version && lastVersion.epoch !== r.version.epoch) {
+    unanswered.clear();
+    checkoutDrafts.length = 0;
+    if (stopLive) stopLive();
+    const error = new ToolError({ code: 'session_changed', message: 'This session has changed. Reload the page to continue.' });
+    showFatal(error);
+    throw error;
+  }
+  if (r.version && (!lastVersion || r.version.revision >= lastVersion.revision)) lastVersion = r.version;
   if (!['ok', 'committed'].includes(r.status)) throw new ToolError(r);
   return r;
 }
@@ -205,6 +215,9 @@ const route = (pattern, render) => routes.push({ pattern, render });
 // Keep offsets in this tab, indexed by visit so repeated URLs stay independent.
 history.scrollRestoration = 'manual';
 const scrollPositions = [];
+// Only the opaque entry number goes into browser history. Unsubmitted checkout
+// choices live in this document, never in the address, storage or history.state.
+const checkoutDrafts = [];
 let entry = history.state?.entry ?? 0;
 let navigated = false;
 function rememberPosition() {
@@ -221,6 +234,7 @@ function go(path, replace = false) {
     rememberPosition();
     history.pushState({ entry: entry + 1 }, '', path);
     entry++;
+    checkoutDrafts.length = entry;
     scrollPositions.length = entry; // A new branch discards the forward history.
   }
   navigated = true;
@@ -501,14 +515,15 @@ route(/^\/$/, async () => {
   const featureBox = el('div', { class: 'explore-feature' });
   const drawFeature = () => {
     const a = featured;
-    const href = '/flights?from=' + HUB + '&to=' + a.code + '&depart=' + depart + '&travelers=1';
+    const from = a.code === HUB ? (nonHub.find(x => x.code === 'PNR') || nonHub[0]).code : HUB;
+    const href = '/flights?from=' + from + '&to=' + a.code + '&depart=' + depart + '&travelers=1';
     fill(featureBox,
       placePhoto(a.code, 'explore-photo'),
       el('div', { class: 'explore-caption' },
         el('div', {},
           el('h3', {}, a.city + ' (' + a.code + ')'),
           el('p', {}, a.name + ' · ' + a.country)),
-        el('a', { class: 'btn', href, 'data-link': true }, 'Flights from ' + cityOf(HUB), el('span', { class: 'sr-only' }, ' to ' + a.city))));
+        el('a', { class: 'btn', href, 'data-link': true }, 'Flights from ' + cityOf(from), el('span', { class: 'sr-only' }, ' to ' + a.city))));
   };
   drawFeature();
   const byCountry = [...new Set(ref.airports.map((a) => a.country))].map((country) => ({
@@ -547,7 +562,7 @@ route(/^\/$/, async () => {
             el('h3', {}, grp.country),
             el('ul', { class: 'city-list' }, ...grp.airports.map((a) => el('li', {},
               el('div', { class: 'city-main' },
-                el('button', { type: 'button', class: 'city-pick', 'aria-pressed': String(a.code === featured.code), onclick: () => { featured = a; drawFeature(); boxUpdate(); } }, a.city + ' (' + a.code + ')'),
+                el('button', { type: 'button', class: 'city-pick', 'aria-pressed': String(a.code === featured.code), onclick: () => selectCity(a) }, a.city + ' (' + a.code + ')'),
                 el('span', { class: 'city-sub' }, a.code === HUB ? 'PaleAir\'s hub' : a.name)),
               a.code === HUB ? el('span', { class: 'badge' }, 'Hub') : el('a', { href: '/flights?from=' + HUB + '&to=' + a.code + '&depart=' + depart + '&travelers=1', 'data-link': true }, 'Flights', el('span', { class: 'sr-only' }, ' from ' + cityOf(HUB) + ' to ' + a.city)))))))),
       ),
@@ -555,7 +570,17 @@ route(/^\/$/, async () => {
         const ph = ref.photos?.airport.get(a.code);
         return ph ? [i ? ' · ' : '', a.code + ' ', photoCredit(ph)] : [];
       }))));
-  function boxUpdate() {
+  function selectCity(a) {
+    featured = a;
+    drawFeature();
+    const caption = featureBox.querySelector('.explore-caption');
+    const heading = caption.querySelector('h3');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    const rect = featureBox.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > innerHeight) {
+      (rect.height <= innerHeight ? featureBox : caption).scrollIntoView({ block: 'center' });
+    }
     document.querySelectorAll('.city-pick').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.textContent.includes('(' + featured.code + ')')));
     });
@@ -803,13 +828,18 @@ route(/^\/book\/review$/, async () => {
   // What the person chooses on this page. Any change drops the preview, which
   // froze the earlier choice. While a request is out, the choices are locked,
   // so the answer always matches what is on the page.
-  const chosen = new Set(ref.travelers.slice(0, search.travelers).map((t) => t.traveler_id));
-  const credits = new Set();
-  let label = ref.labels[0]?.label_id || '';
+  const visit = entry;
+  const draft = checkoutDrafts[visit] ??= {
+    people: ref.travelers.slice(0, search.travelers), card: ref.labels[0], credits: [],
+  };
+  let people = ref.travelers, cards = ref.labels;
+  const chosen = new Set(draft.people.map(t => t.traveler_id));
+  const credits = new Set(draft.credits.map(c => c.credit_id));
+  let label = draft.card?.label_id || '';
   let preview = null, previewNote = '', acting = false;
   // A purchase whose answer was lost: PaleAir may have booked it. Until it is
   // found or resent, the price stays as reviewed and the page looks for it.
-  let lostPurchase = null;
+  let lostPurchase = draft.lostPurchase || null;
   let options = [], usableCredits = [];
   const tripBox = el('div'), travelersBox = el('div'), creditsBox = el('div'), paymentBox = el('div'), rulesBox = el('div'), priceBox = el('div', { class: 'stack' });
   const error = el('p', { class: 'form-error', role: 'alert' });
@@ -821,13 +851,34 @@ route(/^\/book\/review$/, async () => {
     const current = begin();
     const args = { origin: search.from, destination: search.to, depart_date: search.depart, travelers: search.travelers };
     if (roundTrip) args.return_date = search.ret;
-    const [r, c] = await Promise.all([call('flights.search', args), call('credits.list')]);
+    const [r, c, tv] = await Promise.all([call('flights.search', args), call('credits.list'), call('travelers.list')]);
     if (!current()) return false;
     const picks = [r.outbound.options.find((o) => o.option_id === outId)];
     if (roundTrip) picks.push(r.return?.options.find((o) => o.option_id === backId));
     options = picks.map((o) => o ? { option: o, fare: o.fares.find((f) => f.fare_brand === brand) } : null);
     usableCredits = c.credits.filter((x) => x.status === 'usable');
-    for (const id of [...credits]) if (!usableCredits.some((x) => x.credit_id === id)) credits.delete(id);
+    people = tv.travelers;
+    cards = tv.payment_labels || [];
+    // Keep valid selections independently. An ID alone cannot establish that
+    // a saved passenger is still the same person after an account edit.
+    const unchanged = (items, old) => items.some(item => JSON.stringify(item) === JSON.stringify(old));
+    for (const person of draft.people) {
+      if (!unchanged(people, person)) {
+        chosen.delete(person.traveler_id);
+        drop('A selected traveler changed or was removed. Choose who will travel again.');
+      }
+    }
+    if (label && !unchanged(cards, draft.card)) {
+      label = '';
+      drop('Your saved card changed or was removed. Choose a payment method again.');
+    }
+    for (const credit of draft.credits) {
+      if (credit.traveler_id && !chosen.has(credit.traveler_id)) credits.delete(credit.credit_id);
+      else if (!unchanged(usableCredits, credit)) {
+        credits.delete(credit.credit_id);
+        drop('A travel credit changed or is no longer available. Check your credits and review the price again.');
+      }
+    }
     return true;
   }
   // What a reviewed price depends on: the flights as scheduled, the fare and
@@ -836,7 +887,7 @@ route(/^\/book\/review$/, async () => {
   const basis = () => JSON.stringify([bookable(),
     options.map((x) => x && [x.option.flights.map((f) => [f.listing_id, f.departs_at, f.arrives_at]), x.fare && [x.fare.price_per_traveler_cents, x.fare.offered, x.fare.available]]),
     usableCredits.filter((c) => credits.has(c.credit_id)).map((c) => [c.credit_id, c.remaining_cents])]);
-  const order = () => ref.travelers.map((t) => t.traveler_id).filter((id) => chosen.has(id));
+  const order = () => people.map((t) => t.traveler_id).filter((id) => chosen.has(id));
   const choiceKey = () => JSON.stringify([order(), label, [...credits].sort(), basis()]);
   const bookable = () => options.length && options.every((x) => x && x.fare && x.fare.offered && x.fare.available && x.fare.seats_left >= search.travelers);
   const perTraveler = () => options.reduce((n, x) => n + x.fare.price_per_traveler_cents, 0);
@@ -860,7 +911,7 @@ route(/^\/book\/review$/, async () => {
     fill(travelersBox, panel('Travelers',
       el('p', { class: 'panel-note' }, 'Choose ' + search.travelers + ' saved ' + (search.travelers === 1 ? 'traveler' : 'travelers') + ' (' + chosen.size + ' chosen). Names must match the travel ID.'),
       el('fieldset', { class: 'check-list' }, el('legend', { class: 'sr-only' }, 'Travelers'),
-        ...ref.travelers.map((t) => {
+        ...people.map((t) => {
           const on = chosen.has(t.traveler_id);
           return el('label', {}, el('input', { type: 'checkbox', checked: on, disabled: acting || (!on && full), onchange: (e) => {
             if (e.target.checked) chosen.add(t.traveler_id); else chosen.delete(t.traveler_id);
@@ -868,10 +919,10 @@ route(/^\/book\/review$/, async () => {
             drop(); drawAll();
           } }), el('span', {}, el('strong', {}, t.first_name + ' ' + t.last_name), el('small', {}, 'Born ' + fmtDateLong(t.date_of_birth).replace(/^\w+, /, '') + (t.known_traveler_number ? ' · Known Traveler Number on file' : ''))));
         })),
-      ref.travelers.length < search.travelers ? el('p', { class: 'page-error' }, 'Only ' + ref.travelers.length + ' travelers are saved. ', el('a', { href: '/account#travelers', 'data-link': true }, 'Add a traveler')) : el('p', { class: 'panel-note' }, el('a', { href: '/account#travelers', 'data-link': true }, 'Add or edit travelers'))));
+      people.length < search.travelers ? el('p', { class: 'page-error' }, 'Only ' + people.length + ' travelers are saved. ', el('a', { href: '/account#travelers', 'data-link': true }, 'Add a traveler')) : el('p', { class: 'panel-note' }, el('a', { href: '/account#travelers', 'data-link': true }, 'Add or edit travelers'))));
   }
   function drawCredits() {
-    const name = (id) => { const t = ref.travelers.find((x) => x.traveler_id === id); return t ? t.first_name + ' ' + t.last_name : id; };
+    const name = (id) => { const t = people.find((x) => x.traveler_id === id); return t ? t.first_name + ' ' + t.last_name : id; };
     const capped = credits.size >= MAX_CREDITS;
     fill(creditsBox, panel('Travel credits',
       usableCredits.length > MAX_CREDITS ? el('p', { class: 'panel-note' }, 'You can use up to ' + MAX_CREDITS + ' travel credits on one booking.') : null,
@@ -886,7 +937,7 @@ route(/^\/book\/review$/, async () => {
   function drawPayment() {
     fill(paymentBox, panel('Payment',
       el('fieldset', { class: 'check-list' }, el('legend', { class: 'sr-only' }, 'Saved cards'),
-        ...ref.labels.map((l) => el('label', {}, el('input', { type: 'radio', name: 'payment', value: l.label_id, checked: l.label_id === label, disabled: acting, onchange: () => { label = l.label_id; drop(); drawAll(); } }), el('span', {}, el('strong', {}, l.display))))),
+        ...cards.map((l) => el('label', {}, el('input', { type: 'radio', name: 'payment', value: l.label_id, checked: l.label_id === label, disabled: acting, onchange: () => { label = l.label_id; drop(); drawAll(); } }), el('span', {}, el('strong', {}, l.display))))),
       el('p', { class: 'panel-note' }, 'PaleAir charges a saved card; no card number is entered here. ' + policies.payment_holds)));
   }
   function drawRules() {
@@ -914,6 +965,7 @@ route(/^\/book\/review$/, async () => {
     }
     const p = preview;
     fill(priceBox, el('h2', {}, 'Price details'),
+      el('p', {}, 'Travelers: ' + listOf(draft.people.map(t => t.first_name + ' ' + t.last_name))),
       el('table', { class: 'price-table' }, el('tbody', {},
         row('Fare per traveler', money(p.per_traveler.base_cents)),
         row('Taxes and fees per traveler', money(p.per_traveler.tax_cents)),
@@ -927,7 +979,13 @@ route(/^\/book\/review$/, async () => {
       el('button', { type: 'button', class: 'btn secondary wide', disabled: acting, onclick: edit }, 'Edit choices'),
       error);
   }
-  function drawAll() { drawTrip(); drawTravelers(); drawCredits(); drawPayment(); drawRules(); drawPrice(); }
+  function drawAll() {
+    draft.people = people.filter(t => chosen.has(t.traveler_id));
+    draft.card = cards.find(c => c.label_id === label);
+    draft.credits = usableCredits.filter(c => credits.has(c.credit_id));
+    draft.lostPurchase = lostPurchase;
+    drawTrip(); drawTravelers(); drawCredits(); drawPayment(); drawRules(); drawPrice();
+  }
 
   async function act(fn) {
     acting = true; error.textContent = ''; drawAll();
@@ -940,22 +998,27 @@ route(/^\/book\/review$/, async () => {
       slices: options.map((x) => ({ listing_ids: x.option.flights.map((f) => f.listing_id) })),
       fare_brand: brand, traveler_ids: order(), payment_label_id: label, credit_ids: usableCredits.map((c) => c.credit_id).filter((id) => credits.has(id)),
     });
-    // A refresh that landed meanwhile may have changed the flights or credits.
+    // The backend protects against edits after the quote. Check for edits
+    // between drawing the choices and creating the quote as well.
+    if (!(await read()) || chosen.size !== search.travelers || !label) return;
     if (choiceKey() !== asked) { drop('The flights, fare or credits changed while the price was being reviewed. Review it again.'); return; }
     preview = r.preview; previewNote = ''; reviewed = basis();
     setStatus('Price reviewed');
   }).then(() => { if (preview) revealAside(page); });
   // The booking a lost purchase made, found by its request id (null if none).
   async function findPurchase() {
-    const { trips } = await call('trips.list');
-    const maybe = trips.filter((t) => LIVE_STATUSES.includes(t.status) && t.slices[0]?.origin === search.from && t.slices[0]?.destination === search.to);
+    const { trips } = await call('trips.list', { include_past: true });
+    const maybe = trips.filter((t) => t.slices[0]?.origin === search.from && t.slices[0]?.destination === search.to);
     for (const t of maybe.reverse()) {
       const full = (await call('trips.get', { trip_id: t.trip_id })).trip;
       if (full.history.some((h) => h.request_id === lostPurchase.requestId)) return full;
     }
     return null;
   }
-  const booked = (trip) => go('/trips/' + encodeURIComponent(trip.trip_id) + '/confirmation', true);
+  const booked = (trip) => {
+    delete checkoutDrafts[visit];
+    go('/trips/' + encodeURIComponent(trip.trip_id) + '/confirmation', true);
+  };
   const purchase = () => act(async () => {
     try {
       const r = await write('bookings.confirm', { preview_id: preview.preview_id });
@@ -997,20 +1060,29 @@ route(/^\/book\/review$/, async () => {
       el('div', { class: 'review-main' }, tripBox, travelersBox, creditsBox, paymentBox, rulesBox),
       el('aside', { class: 'price-box', 'aria-label': 'Price' }, reviewPhoto, priceBox)));
   frame('book', reviewStrip, page);
-  try { await read(); } catch (e) {
+  try {
+    if (lostPurchase) {
+      const trip = await findPurchase();
+      if (trip) return booked(trip);
+      lostPurchase = null;
+      drop('No booking was found after the connection dropped. Check your selections and review the price again.');
+    }
+    await read();
+  } catch (e) {
     if (!(e instanceof ToolError)) throw e;
     return badLink('book', e.message);
   }
   drawAll();
-  let last = JSON.stringify([options, usableCredits]), reviewed = basis();
+  let last = JSON.stringify([options, usableCredits, people, cards]), reviewed = basis();
   live(async () => {
     if (acting) return;
     if (lostPurchase) {
       const trip = await findPurchase();
-      if (trip) { booked(trip); return; }
+      if (trip) booked(trip);
+      return;
     }
     if (!(await read())) return;
-    const now = JSON.stringify([options, usableCredits]);
+    const now = JSON.stringify([options, usableCredits, people, cards]);
     if (now === last) return;
     last = now;
     // A reviewed price stands for the flights, fare and credits as they were.
@@ -1104,7 +1176,7 @@ route(/^\/trips\/([^/]+)\/confirmation$/, async (id) => {
     const seats = seatsAllowed(t, brands);
     const base = '/trips/' + encodeURIComponent(t.trip_id);
     fill(box,
-      tripBanner(t),
+      cancellationBanner(t, true, 'h1') || tripBanner(t),
       el('p', { class: 'locator' }, 'Confirmation number ', el('strong', {}, t.record_locator)),
       el('div', { class: 'review-layout' },
         el('div', { class: 'review-main' },
@@ -1138,16 +1210,30 @@ function tripTitle(t) {
   const s = t.slices[0];
   return s ? cityOf(s.origin) + ' to ' + cityOf(s.destination) : 'Trip ' + t.record_locator;
 }
-const seatsAllowed = (t, brands) => t.status === 'ticketed' && brands.find((b) => b.brand_id === t.fare_brand)?.settings.seat_selection === 'included';
+const canceledFlights = t => t.status === 'ticketed'
+  ? t.slices.flatMap(s => s.segments).filter(g => g.flight_status === 'canceled').map(g => g.flight_number)
+  : [];
+const refundRule = t => 'Cancel the trip for a refund of unused flights with no cancellation fee. Card payments go back to ' +
+  t.payment.display + '. Any part paid with travel credit comes back as travel credit.';
+function cancellationBanner(t, link = true, heading = 'h2') {
+  const flights = canceledFlights(t);
+  if (!flights.length) return null;
+  return el('div', { class: 'banner warn', role: 'status' },
+    el(heading, {}, 'PaleAir canceled ' + listOf(flights)),
+    el('p', {}, t.airline_refund_available ? refundRule(t) : 'The cancellation offer has ended. The standard fare rules apply again.'),
+    link ? el('a', { href: tripHref(t, 'cancel'), 'data-link': true }, 'Review cancellation options') : null);
+}
+const seatsAllowed = (t, brands) => t.status === 'ticketed' && t.slices.some(s => s.segments.some(segOpen)) && brands.find((b) => b.brand_id === t.fare_brand)?.settings.seat_selection === 'included';
 
 function tripCard(t, brands) {
   const b = brands.find((x) => x.brand_id === t.fare_brand);
-  const flights = t.slices.map((s) => s.segments.map((g) => g.flight_number).join(', ') + ' ' + s.origin + ' → ' + s.destination).join(' · ');
+  const flights = t.slices.map((s) => s.segments.map((g) => g.flight_number + (g.flight_status === 'canceled' ? ' (canceled)' : '')).join(', ') + ' ' + s.origin + ' → ' + s.destination).join(' · ');
   const dest = t.slices[0]?.destination;
   return el('article', { class: 'trip-card' + (dest && ref.photos?.airport.get(dest) ? ' with-photo' : ''), 'data-trip': t.trip_id },
     dest ? placePhoto(dest, 'trip-thumb') : null,
     el('div', { class: 'trip-card-head' },
       el('h2', {}, el('a', { href: tripHref(t), 'data-link': true }, tripTitle(t) + (t.trip_type === 'round_trip' ? ' (round trip)' : ''))),
+      canceledFlights(t).length ? el('span', { class: 'badge bad' }, 'Flight canceled') : null,
       statusBadge(t)),
     el('p', { class: 'trip-dates' }, tripDates(t)),
     el('dl', { class: 'facts' },
@@ -1486,7 +1572,7 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
       seatsAllowed(t, policies.fare_brands) ? link('seats', 'Choose seats') : null,
       t.status === 'ticketed' && b?.settings.change_allowed ? link('change', 'Change flight') : null,
       t.status === 'ticketed' && b && !b.settings.change_allowed ? el('p', { class: 'panel-note' }, 'PaleAir ' + b.name + ' fares cannot be changed.') : null,
-      t.status === 'ticketed' ? link('checkin', 'Check in') : null,
+      t.status === 'ticketed' && t.slices.some(s => s.segments.every(g => g.flight_status !== 'canceled')) ? link('checkin', 'Check in') : null,
       live ? link('cancel', t.status === 'on_hold' ? 'Cancel booking' : 'Cancel trip') : null,
       t.status === 'ticketed' ? el('p', { class: 'panel-note' }, 'Check-in opens ' + policies.checkin.opens_hours_before + ' hours before each flight and closes ' + policies.checkin.closes_minutes_before + ' minutes before departure.') : null,
       live ? el('fieldset', { class: 'alerts' }, el('legend', {}, 'Text and email notices'), alert('flight_delayed', 'Delay notices'), alert('gate_changed', 'Gate change notices'), note('alerts')) : null,
@@ -1506,6 +1592,7 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
       el('p', {}, el('a', { href: '/trips', 'data-link': true }, '‹ My trips')),
       el('div', { class: 'trip-head' }, el('h1', {}, tripTitle(t)), statusBadge(t)),
       el('p', { class: 'locator' }, 'Confirmation number ', el('strong', {}, t.record_locator), ' · ' + tripDates(t)),
+      cancellationBanner(t),
       t.slices[0] ? placePhoto(t.slices[0].destination, 'trip-photo') : null,
       t.status !== 'ticketed' ? tripBanner(t, 'h2') : null,
       ...open.map((o) => el('div', { class: 'banner warn' }, el('h2', {}, OFFER_TEXT[o.reason] || 'PaleAir has an offer for this trip.'),
@@ -2053,7 +2140,8 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
       return;
     }
     if (!b?.settings.change_allowed) {
-      fill(box, ...head, el('div', { class: 'banner warn', role: 'status' }, el('h2', {}, 'PaleAir ' + (b?.name || t.fare_brand) + ' fares cannot be changed'),
+      fill(box, ...head, cancellationBanner(t, false), offerFirst(t, 'changing flights'),
+        el('div', { class: 'banner warn', role: 'status' }, el('h2', {}, 'PaleAir ' + (b?.name || t.fare_brand) + ' fares cannot be changed'),
         el('p', {}, (b?.changes || '') + ' ', el('a', { href: tripHref(t, 'cancel'), 'data-link': true }, 'See what you get back if you cancel'))));
       return;
     }
@@ -2069,6 +2157,7 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
     fill(box, ...head,
       el('div', { class: 'review-layout' },
         el('div', { class: 'review-main' },
+          cancellationBanner(t),
           offerFirst(t, 'paying for a change'),
           panel('Choose a new flight',
             info ? el('p', { class: 'panel-note', role: 'status' }, info) : null,
@@ -2200,13 +2289,17 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
     const b = policies.fare_brands.find((x) => x.brand_id === t.fare_brand);
     const people = liveTravelers(t);
     fill(box, ...head,
+      cancellationBanner(t, false),
       hold ? null : offerFirst(t, 'canceling'),
       el('div', { class: 'review-layout' },
         el('div', { class: 'review-main' },
           ...t.slices.map((s) => panel((t.trip_type === 'round_trip' ? (s.slice_index === 0 ? 'Departing: ' : 'Returning: ') : 'Flight: ') + airportLabel(s.origin) + ' to ' + airportLabel(s.destination), ...s.segments.map(segmentLine))),
           panel('Travelers', el('ul', { class: 'plain' }, ...people.map((x) => el('li', {}, el('strong', {}, x.name), x.ticket_number ? ' · Ticket ' + x.ticket_number : '')))),
           panel('Cancellation rules: PaleAir ' + (b?.name || t.fare_brand),
-            el('ul', { class: 'rules' }, el('li', {}, FREE_CANCEL(policies)), b ? el('li', {}, b.cancellation) : null,
+            el('ul', { class: 'rules' },
+              hold ? el('li', {}, 'Canceling ends the hold without a charge.')
+                : t.airline_refund_available ? el('li', {}, refundRule(t))
+                : [el('li', {}, FREE_CANCEL(policies)), b ? el('li', {}, b.cancellation) : null],
               el('li', {}, 'Canceling cancels the whole trip for every traveler on it.')))),
         el('aside', { class: 'price-box', 'aria-label': 'What you get back' },
           el('h2', {}, preview ? CANCEL_MODE[preview.mode] || 'What you get back' : 'What you get back'),

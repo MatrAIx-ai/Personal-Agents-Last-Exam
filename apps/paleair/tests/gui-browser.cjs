@@ -2363,3 +2363,205 @@ test('flight cancellation releases a hold with the right reason and invalidates 
     noProblems(page);
   } finally { await ctx.close(); await run.close(); }
 });
+
+test('airline cancellation without an offer: explain the refund before any decision and return the fare once', T, async () => {
+  const run = await openRun('gui-refund');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    const id = 'trip-QKTQNF', path = '/trips/' + id;
+    await run.advance('2027-02-18T09:00:00-07:00');
+    await visit(page, run, '/trips');
+    const card = page.locator('[data-trip="' + id + '"]');
+    assert.ok(await card.getByText('Choose seats').isVisible());
+    await run.event('paleair.flight.canceled', { flight_id: 'op-PA301-2027-02-22' });
+    await refresh(page);
+    await card.getByText(/PA301.*canceled/i).first().waitFor();
+    assert.equal(await card.getByText('Choose seats').count(), 0);
+    assert.equal((await run.trip(id)).status, 'ticketed');
+    await visit(page, run, path + '/seats');
+    await see(page, 'Seats on this flight can no longer be changed');
+    assert.equal(await page.locator('button.seat:enabled').count(), 0);
+    for (const suffix of ['', '/confirmation', '/change', '/cancel']) {
+      await visit(page, run, path + suffix);
+      const banner = await page.locator('.banner.warn').first().innerText();
+      assert.match(banner, /PA301.*canceled|canceled.*PA301/i);
+      assert.match(banner, /refund/i);
+      assert.match(banner, /no (cancellation )?fee/i);
+      assert.match(banner, /Visa ending 4417/);
+      assert.equal(await page.getByText('Choose seats').count(), 0);
+      if (suffix === '/change') assert.ok(await page.locator('a[href="' + path + '/cancel"]').isVisible());
+    }
+    assert.doesNotMatch(await page.locator('.rules').innerText(), /24 hours|minus|less a fee/i);
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    const cancel = page.getByRole('button', { name: 'Cancel trip', exact: true });
+    await cancel.waitFor();
+    assert.match(await asideText(page), /\$297\.32/);
+    await cancel.click();
+    await see(page, 'Your trip is canceled');
+    await page.reload(); await idle(page);
+    const t = await run.trip(id);
+    assert.equal(t.status, 'canceled');
+    assert.deepEqual(t.refunds.map(r => r.amount_cents), [29732]);
+    assert.equal(t.paid_cents, 0);
+    assert.deepEqual(t.credits_issued, []);
+    assert.equal(await page.getByText('Review cancellation').count(), 0);
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});
+
+test('airline cancellation with an offer: expiry restores the fare rule and the return seat stays available', T, async () => {
+  const run = await openRun('gui-refund-offer');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    const t = await run.agentBook({ date: '2027-02-22', ret: '2027-02-24' });
+    const path = '/trips/' + t.trip_id, first = t.slices[0].segments[0];
+    const deadline = '2027-02-20T12:00:00-07:00';
+    await run.advance('2027-02-18T09:00:00-07:00');
+    await run.event('paleair.flight.canceled', { flight_id: 'op-' + first.listing_id,
+      offer: { offer_id: 'of-return', alternatives: [(await run.nonstop({ date: '2027-02-22', nth: 1 })).listing], expires_at: deadline } });
+    await visit(page, run, path);
+    await page.getByText('Choose seats', { exact: true }).click(); await idle(page);
+    assert.ok(await page.locator('button.seat:enabled').count() > 0);
+    await visit(page, run, path + '/cancel');
+    await see(page, 'Review PaleAir\'s offer');
+    assert.match(await page.locator('.rules').innerText(), /no (cancellation )?fee/i);
+    await run.advance(deadline);
+    await seeAfterRefresh(page, 'standard fare rules');
+    assert.equal(await page.getByText('Review PaleAir\'s offer').count(), 0);
+    await page.getByText('Review cancellation').click();
+    await page.getByRole('heading', { name: 'Travel credit', exact: true }).waitFor();
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});
+
+async function nonDefaultReview(page, run) {
+  const date = '2027-02-22';
+  const r = await run.read('flights.search', { origin: 'HBC', destination: 'PNR', depart_date: date, travelers: 1 });
+  const out = r.outbound.options.find(o => o.flights[0].listing_id === 'PA218-' + date);
+  await visit(page, run, '/book/review?' + new URLSearchParams({ from: 'HBC', to: 'PNR', depart: date, travelers: '1', brand: 'standard', out: out.option_id }));
+  await page.getByRole('checkbox', { name: /^Ana Morales/ }).uncheck();
+  await page.getByRole('checkbox', { name: /^Leo Morales/ }).check();
+  await page.getByRole('checkbox', { name: /for Leo Morales/ }).check();
+  await page.getByRole('radio', { name: /Mastercard/ }).check();
+  await page.getByText('Review price', { exact: true }).click();
+  await page.getByRole('button', { name: 'Purchase', exact: true }).waitFor();
+}
+
+test('checkout history preserves traveler, card and credit through account visits and charges exactly the reviewed amount', T, async () => {
+  const run = await openRun('gui-draft');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    await nonDefaultReview(page, run);
+    for (let i = 0; i < 2; ++i) {
+      await page.getByText('Add or edit travelers').click(); await idle(page);
+      await page.goBack(); await idle(page);
+      assert.ok(await page.getByRole('checkbox', { name: /^Leo Morales/ }).isChecked());
+      assert.ok(await page.getByRole('checkbox', { name: /for Leo Morales/ }).isChecked());
+      assert.ok(await page.getByRole('radio', { name: /Mastercard/ }).isChecked());
+      assert.equal(await page.getByText('Purchase', { exact: true }).count(), 0);
+    }
+    const request = page.waitForRequest(r => r.url().endsWith('/api/call') && r.postDataJSON()?.name === 'paleair.bookings.preview');
+    await page.getByText('Review price', { exact: true }).click();
+    const args = (await request).postDataJSON().arguments;
+    assert.deepEqual(args.traveler_ids, ['trv-2']);
+    assert.deepEqual(args.credit_ids, ['tc-2']);
+    assert.equal(args.payment_label_id, 'pl-mc-2210');
+    await page.getByText('Purchase', { exact: true }).waitFor();
+    assert.match(await asideText(page), /Mastercard ending 2210\s+\$58\.78/);
+    await page.getByText('Purchase', { exact: true }).click(); await idle(page);
+    const locator = await page.locator('.locator strong').innerText();
+    assert.equal((await run.trip(locator)).status, 'on_hold');
+    await run.event('paleair.payment.verified', { payment_label_id: 'pl-mc-2210' });
+    await seeAfterRefresh(page, 'Your trip is booked');
+    const t = await run.trip(locator);
+    assert.deepEqual(t.travelers.map(x => x.name), ['Leo Morales']);
+    assert.equal(t.payment.payment_label_id, 'pl-mc-2210');
+    assert.deepEqual(t.charges.map(c => c.amount_cents), [5878]);
+    assert.deepEqual(t.travel_credit_used, [{ credit_id: 'tc-2', amount_cents: 23425 }]);
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});
+
+test('checkout history refuses changed and removed travelers without substituting defaults', T, async () => {
+  const run = await openRun('gui-draft-changed');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    await nonDefaultReview(page, run);
+    await page.getByText('Add or edit travelers').click(); await idle(page);
+    const leo = (await run.read('travelers.list')).travelers[1];
+    await run.write('travelers.save', { traveler: { ...leo, first_name: 'Leon' } });
+    await page.goBack(); await idle(page);
+    const verify = async () => {
+      assert.equal(await page.locator('input[type=checkbox]:checked').count(), 0);
+      assert.ok(await page.getByRole('radio', { name: /Mastercard/ }).isChecked());
+      assert.ok(await page.getByText('Review price', { exact: true }).isDisabled());
+      assert.match(await page.locator('main').innerText(), /traveler.*changed or was removed/i);
+    };
+    await verify();
+    await page.getByRole('checkbox', { name: /^Grace/ }).check();
+    await page.getByText('Review price', { exact: true }).click();
+    await page.getByText('Purchase', { exact: true }).waitFor();
+    await run.write('travelers.remove', { traveler_id: 'trv-4' });
+    await seeAfterRefresh(page, 'changed or was removed');
+    await verify();
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});
+
+test('destination choices reveal the correct flight action at phone, narrow, breakpoint and desktop widths', T, async () => {
+  const run = await openRun('gui-explore');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    await loadEvaluation(run);
+    await visit(page, run, '/');
+    for (const width of [390, 768, 860, 861, 1280]) {
+      await page.setViewportSize({ width, height: 780 });
+      const feature = page.locator('.explore-feature');
+      assert.equal(await feature.evaluate(f => getComputedStyle(f.parentElement).gridTemplateColumns.split(' ').length), width <= 860 ? 1 : 2);
+      for (const pick of [page.locator('.city-pick').first(), page.locator('.city-pick').last(), page.locator('.city-pick', { hasText: '(HBC)' }), page.locator('.city-pick', { hasText: 'Frankfurt' })]) {
+        const name = await pick.innerText();
+        if (width === 768) await pick.press('Enter');
+        else await pick.click();
+        assert.equal(await feature.locator('h3').innerText(), name);
+        const action = feature.locator('a.btn');
+        const query = new URL(await action.getAttribute('href'), page.url()).searchParams;
+        assert.equal(query.get('to'), name.slice(-4, -1));
+        assert.notEqual(query.get('from'), query.get('to'));
+        assert.ok(await action.evaluate(a => {
+          const r = a.getBoundingClientRect(), h = a.closest('.explore-caption').getBoundingClientRect();
+          return h.top >= 0 && h.bottom <= innerHeight && a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) &&
+            document.documentElement.scrollWidth <= innerWidth;
+        }), name + ' visible at ' + width);
+      }
+    }
+    await page.locator('.explore-feature a.btn').click(); await idle(page);
+    assert.equal(new URL(page.url()).searchParams.get('to'), 'FRA');
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});
+
+test('checkout history cannot confirm a reused preview ID after the run resets', T, async () => {
+  const run = await openRun('gui-reset');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    await nonDefaultReview(page, run);
+    const snap = await run.infra.call('env.snapshot', {});
+    await run.infra.call('env.reset', { expected_version: snap.version, profile: 'sandbox' });
+    const other = await run.write('bookings.preview', { slices: [{ listing_ids: ['PA218-2027-02-22'] }],
+      fare_brand: 'standard', traveler_ids: ['trv-1'], payment_label_id: 'pl-visa-4417' });
+    assert.equal(other.preview.preview_id, snap.snapshot.data.previews.at(-1).preview_id);
+    await page.getByText('Purchase', { exact: true }).click();
+    await see(page, 'Reload the page to continue');
+    assert.deepEqual((await run.infra.call('env.snapshot', {})).version, other.version);
+    assert.equal(await page.getByText('Purchase', { exact: true }).count(), 0);
+    await page.reload(); await idle(page);
+    assert.ok(await page.getByText('Review price', { exact: true }).isVisible());
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});

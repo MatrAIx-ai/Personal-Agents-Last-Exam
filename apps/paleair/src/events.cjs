@@ -224,7 +224,7 @@ const handlers = {
         type: 'flight_canceled', at: ctx.virtual_now, trip, src: event,
         title: 'PaleAir ' + segs[0].flight_number + ' is canceled',
         text: segs[0].flight_number + ' on ' + localAt(data, f.departure_ms, f.origin) + ' is canceled.' +
-          // Without an offer, paleair.cancel.preview gives the refund with no fee (changes.cjs, airlineCanceled).
+          // Without an offer, paleair.cancel.preview gives the refund with no fee (derive.cjs, airlineCanceled).
           (p.offer ? ' You can rebook on ' + alternativesText(p.offer, f) + ' or another eligible flight at no charge, or take a refund to your original payment, until ' + deadline(data, f, p.offer.expires_at) + '.' : ' A refund to your original payment is available: cancel the trip to take it, with no fee.'),
       });
     }

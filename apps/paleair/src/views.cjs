@@ -114,6 +114,7 @@ function tripView(data, ctx, d, { detail = true } = {}) {
   const receipts = [...t.receipts, ...extra.receipts];
   return {
     ...view,
+    airline_refund_available: d.status === 'ticketed' && derive.airlineCanceled(data, t, d, now).length > 0,
     paid_cents: charges.reduce((a, c) => a + c.amount_cents, 0) - t.refunds.reduce((a, r) => a + r.amount_cents, 0),
     charges,
     refunds: t.refunds.map((r) => ({ ...r })),

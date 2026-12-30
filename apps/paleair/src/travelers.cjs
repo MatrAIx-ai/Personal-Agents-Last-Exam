@@ -31,6 +31,14 @@ function save(data, ctx, args) {
   checkDate(input.date_of_birth, now);
   let t = input.traveler_id ? data.travelers.find((x) => x.traveler_id === input.traveler_id) : null;
   if (input.traveler_id && !t) fail('not_found', 'Traveler ' + input.traveler_id + ' was not found.');
+  // A preview fixes traveler IDs, but a saved ID can acquire a different name
+  // or birth date. Invalidate pending purchases without storing another copy
+  // of the traveler's personal details.
+  if (t && FIELDS.some(k => input[k] !== undefined && t[k] !== input[k])) {
+    for (const p of data.previews) {
+      if (p.kind === 'booking' && !p.consumed_at && p.input.traveler_ids?.includes(t.traveler_id)) p.input.traveler_changed = true;
+    }
+  }
   if (!t) {
     t = { traveler_id: nextId(data, 'traveler', 'trv-') };
     data.travelers.push(t);

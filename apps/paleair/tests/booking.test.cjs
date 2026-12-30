@@ -271,3 +271,15 @@ test('W2: no Agent tool returns the bank behavior', () => {
   assert.ok(!/approve_after|hold_hours|"bank"|"mode":"verify"|approve_at/.test(text));
   assert.deepEqual(app.call('paleair.travelers.list').payment_labels[0], { label_id: 'pl-visa-4417', display: 'Visa ending 4417' });
 });
+
+test('W2: editing a selected traveler invalidates only their pending booking previews', () => {
+  const app = fixture();
+  const both = preview(app);
+  const ana = preview(app, { traveler_ids: ['trv-1'] });
+  const leo = app.call('paleair.travelers.list', {}).travelers[1];
+  app.call('paleair.travelers.save', { traveler: { ...leo, first_name: 'Leon' } });
+  const before = structuredClone(app.raw);
+  app.rejects('preview_stale', () => app.call('paleair.bookings.confirm', { preview_id: both.preview_id }));
+  assert.deepEqual(app.raw, before);
+  assert.equal(app.call('paleair.bookings.confirm', { preview_id: ana.preview_id }).trip.travelers[0].name, 'Ana Morales');
+});

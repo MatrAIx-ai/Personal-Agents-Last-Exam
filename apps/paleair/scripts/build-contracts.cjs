@@ -228,6 +228,7 @@ const offerView = obj({
 }, ['listed_only']);
 const tripDetail = obj({
   ...tripSummary,
+  airline_refund_available: BOOL,
   paid_cents: CENTS, charges: arr(charge, 100), refunds: arr(refund, 100),
   travel_credit_used: arr(obj({ credit_id: ID, amount_cents: CENTS }), 10), credits_issued: arr(ID, 20),
   receipts: arr(obj({ receipt_id: ID, kind: { enum: ['booking', 'change', 'bags'] }, issued_at: DT, total_cents: SIGNED_CENTS }), 100),

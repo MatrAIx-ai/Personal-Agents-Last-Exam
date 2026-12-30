@@ -136,6 +136,7 @@ function confirm(data, ctx, args) {
   const now = Date.parse(ctx.virtual_now);
   const at = ctx.virtual_now;
   const p = takePreview(data, args.preview_id, 'booking');
+  if (p.input.traveler_changed) fail('preview_stale', 'A selected traveler changed. Check the travelers and review the price again.');
   const q = recheck(p, () => quoteBooking(data, p.input, now));
   const label = money.label(data, q.payment_label_id);
   const bank = label.bank || { mode: 'approve' };

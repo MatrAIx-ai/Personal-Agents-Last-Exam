@@ -129,6 +129,18 @@ function offerState(offer, now) {
   return now >= Date.parse(offer.expires_at) ? 'expired' : 'open';
 }
 
+// Active segments on flights PaleAir canceled whose refund is still open: the
+// cancellation came without an offer, or its offer is still open (a canceled
+// flight "stays open to its offer or refund until the offer expires"). Once
+// that offer has expired or was answered, the fare rules apply again.
+function airlineCanceled(data, trip, d, now) {
+  return d.segments.filter(({ segment, flight }) => {
+    if (!flight.canceled) return false;
+    const offers = data.offers.filter((o) => o.trip_id === trip.trip_id && o.reason === 'flight_canceled' && o.segment_ids.includes(segment.segment_id));
+    return !offers.length || offers.some((o) => offerState(o, now) === 'open');
+  });
+}
+
 // Store a derived ticket the first time a write or event changes the trip, with
 // the same values reads showed: ticketed_at is the bank's approval time, and the
 // charge carries the request_id of the original bookings.confirm.
@@ -149,5 +161,5 @@ function requireTrip(data, id) {
 
 module.exports = {
   segmentFlight, bookingStatus, deriveTrip, occupancy, seatsLeft, creditState, checkinWindow, offerState,
-  materialize, activeSegments, requireTrip,
+  materialize, airlineCanceled, activeSegments, requireTrip,
 };
