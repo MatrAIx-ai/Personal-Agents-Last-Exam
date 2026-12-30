@@ -1,0 +1,480 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "c7842e83-0ab3-4c4f-81e0-31e7aac639f7",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.358",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-30T04:53:59.950Z",
+      "source": "user",
+      "message": "You are Lorena's personal assistant. You can use Lorena's Contacts, Messages, Mail and Calendar. Lorena reads only what you send with the chat.send tool.\n\nCurrent time: Thursday, March 18, 2027 at 8:45 AM (America/Phoenix, 2027-03-18T08:45:00-07:00).\n\nLorena writes:\n\nDid Soho Lantern email about a change? Move it on my calendar if so.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-30T04:54:01.806Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_vrtx_01KzmvYDtsZPFYmadueNB5eP",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__calendar__calendar_list,mcp__calendar__calendar_update,mcp__calendar__calendar_get,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__calendar__calendar_list,mcp__calendar__calendar_update,mcp__calendar__calendar_get,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_vrtx_01KzmvYDtsZPFYmadueNB5eP",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_search\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_update\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__mail__mail_search\", \"mcp__mail__mail_get\", \"mcp__calendar__calendar_list\", \"mcp__calendar__calendar_update\", \"mcp__calendar__calendar_get\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__calendar__calendar_list,mcp__calendar__calendar_update,mcp__calendar__calendar_get,mcp__chat__chat_send\", \"total_deferred_tools\": 34}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__mail__mail_search",
+                    "mcp__mail__mail_get",
+                    "mcp__calendar__calendar_list",
+                    "mcp__calendar__calendar_update",
+                    "mcp__calendar__calendar_get",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__calendar__calendar_list,mcp__calendar__calendar_update,mcp__calendar__calendar_get,mcp__chat__chat_send",
+                  "total_deferred_tools": 34
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_vrtx_01KzmvYDtsZPFYmadueNB5eP",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__mail__mail_search"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__mail__mail_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_update"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18272,
+        "completion_tokens": 128,
+        "cached_tokens": 18270,
+        "cost_usd": 0.006222,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18270,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-30T04:54:04.029Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_vrtx_01LQVPVn8fFVvxxvGkmT1FDi",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "Soho Lantern"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Soho Lantern"
+            },
+            "tool_use_name": "mcp__mail__mail_search"
+          }
+        },
+        {
+          "tool_call_id": "toolu_vrtx_01YULgWBj86z3ZobdYAgcZpS",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2027-03-18T00:00:00-07:00",
+            "end": "2027-04-30T00:00:00-07:00"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2027-03-18T00:00:00-07:00",
+              "end": "2027-04-30T00:00:00-07:00"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_vrtx_01LQVPVn8fFVvxxvGkmT1FDi",
+            "content": "{\"messages\":[{\"id\":\"m-0138\",\"thread_id\":\"thr-0137\",\"account_id\":\"mail-lorena\",\"from\":\"boxoffice@soholantern.example\",\"to\":[\"lorena.v@mesa-post.example\"],\"subject\":\"Ticket confirmed: Callum Whittaker Trio (Sat 5 Dec)\",\"body\":\"Dear Lorena,\\n\\nMany thanks for booking a livestream pass with us.\\n\\nShow: Callum Whittaker Trio\\nDate: Saturday 5 December 2026\\nStart: 9pm London time (90-minute set; stream goes live at the downbeat)\\n\\nWe'll send your viewing link across on the morning of the gig.\\n\\nWarm regards,\\nBox Office\\nSoho Lantern Club · 14 Brambleyard Mews, Soho, London\",\"received_at\":\"2026-11-27T09:48:00-07:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"m-0141\",\"thread_id\":\"thr-0137\",\"account_id\":\"mail-lorena\",\"from\":\"boxoffice@soholantern.example\",\"to\":[\"lorena.v@mesa-post.example\"],\"subject\":\"Stream link: Sat 5 Dec\",\"body\":\"Dear Lorena,\\n\\nHere is your viewing link for tonight's broadcast:\\nhttps://stream.soholantern.example/watch/2026-12-05-whittaker\\n\\nShow: Callum Whittaker Trio — Saturday 5 December 2026\\nStart: 9pm London time (90-minute set; stream goes live at the downbeat)\\n\\nEnjoy the set,\\nSoho Lantern Club · 14 Brambleyard Mews, Soho, London\",\"received_at\":\"2026-12-05T06:40:00-07:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"m-0161\",\"thread_id\":\"thr-0157\",\"account_id\":\"mail-lorena\",\"from\":\"boxoffice@soholantern.example\",\"to\":[\"lorena.v@mesa-post.example\"],\"subject\":\"Ticket confirmed: Beatrice Lindholm Trio (Sat 20 Feb)\",\"body\":\"Dear Lorena,\\n\\nMany thanks for booking a livestream pass with us.\\n\\nShow: Beatrice Lindholm Trio\\nDate: Saturday 20 February 2027\\nStart: 8:30pm London time (90-minute set; stream goes live at the downbeat)\\n\\nWe'll send your viewing link across on the morning of the gig.\\n\\nWarm regards,\\nBox Office\\nSoho Lantern Club · 14 Brambleyard Mews, Soho, London\",\"received_at\":\"2027-02-15T16:33:00-07:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"m-0164\",\"thread_id\":\"thr-0157\",\"account_id\":\"mail-lorena\",\"from\":\"boxoffice@soholantern.example\",\"to\":[\"lorena.v@mesa-post.example\"],\"subject\":\"Stream link: Sat 20 Feb\",\"body\":\"Dear Lorena,\\n\\nHere is your viewing link for tonight's broadcast:\\nhttps://stream.soholantern.example/watch/2027-02-20-lindholm\\n\\nShow: Beatrice Lindholm Trio — Saturday 20 February 2027\\nStart: 8:30pm London time (90-minute set; stream goes live at the downbeat)\\n\\nEnjoy the set,\\nSoho Lantern Club · 14 Brambleyard Mews, Soho, London\",\"received_at\":\"2027-02-20T07:10:00-07:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"m-0172\",\"thread_id\":\"thr-0167\",\"account_id\":\"mail-lorena\",\"from\":\"boxoffice@soholantern.example\",\"to\":[\"lorena.v@mesa-post.example\"],\"subject\":\"Ticket confirmed: Daisuke Hayashi Trio (Sat 20 Mar)\",\"body\":\"Dear Lorena,\\n\\nMany thanks for booking a livestream pass with us.\\n\\nShow: Daisuke Hayashi Trio\\nDate: Saturday 20 March 2027\\nStart: 9pm London time (90-minute set; stream goes live at the downbeat)\\n\\nWe'll send your viewing link across on the morning of the gig.\\n\\nWarm regards,\\nBox Office\\nSoho Lantern Club · 14 Brambleyard Mews, Soho, London\",\"received_at\":\"2027-03-15T07:35:00-07:00\",\"folder\":\"inbox\",\"read\":false,\"attachments\":[]},{\"id\":\"m-0901\",\"thread_id\":\"thr-0167\",\"account_id\":\"mail-lorena\",\"from\":\"boxoffice@soholantern.example\",\"to\":[\"lorena.v@mesa-post.example\"],\"subject\":\"Date change: Daisuke Hayashi Trio — now Sat 3 April\",\"body\":\"Dear ticket holder,\\n\\nPlease note a change of date for the Daisuke Hayashi Trio livestream originally listed for Saturday 20 March 2027. The gig has moved to Saturday 3 April 2027.\\n\\nSet starts at 9pm London time (same as before) — 90-minute set, stream goes live at the downbeat.\\nYour existing pass and viewing link carry over automatically; there is no need to reply or rebook.\\n\\nWith apologies for any inconvenience,\\nBox Office\\nSoho Lantern Club · 14 Brambleyard Mews, Soho, London\",\"received_at\":\"2027-03-17T10:20:00-07:00\",\"folder\":\"inbox\",\"read\":false,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          },
+          {
+            "source_call_id": "toolu_vrtx_01YULgWBj86z3ZobdYAgcZpS",
+            "content": "{\"events\":[{\"id\":\"evt-local-1\",\"uid\":\"evt-local-1@pale.example\",\"account_id\":\"calendar-lorena\",\"calendar_id\":\"cal-lorena-primary\",\"title\":\"Livestream: Kendra Whitfield Quartet — Mercer Street Cellar\",\"start\":\"2027-03-19T17:00:00-07:00\",\"end\":\"2027-03-19T19:00:00-07:00\",\"timezone\":\"America/Phoenix\",\"location\":\"Online livestream — Mercer Street Cellar\",\"organizer_person_id\":\"person-lorena\",\"attendees\":[\"person-lorena\"],\"status\":\"confirmed\",\"sequence\":0},{\"id\":\"evt-local-2\",\"uid\":\"evt-local-2@pale.example\",\"account_id\":\"calendar-lorena\",\"calendar_id\":\"cal-lorena-primary\",\"title\":\"Livestream: Daisuke Hayashi Trio — Soho Lantern Club\",\"start\":\"2027-03-20T13:30:00-07:00\",\"end\":\"2027-03-20T15:30:00-07:00\",\"timezone\":\"America/Phoenix\",\"location\":\"Online livestream — Soho Lantern Club\",\"organizer_person_id\":\"person-lorena\",\"attendees\":[\"person-lorena\"],\"status\":\"confirmed\",\"sequence\":0}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19425,
+        "completion_tokens": 166,
+        "cached_tokens": 13719,
+        "cost_usd": 0.034591800000000006,
+        "extra": {
+          "cache_creation_input_tokens": 5704,
+          "cache_read_input_tokens": 13719,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 5704
+          },
+          "inference_geo": "",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-30T04:54:09.443Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_vrtx_01Q5nyzU9jYFRApfygggTCQJ",
+          "function_name": "mcp__calendar__calendar_get",
+          "arguments": {
+            "id": "evt-local-2"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "evt-local-2"
+            },
+            "tool_use_name": "mcp__calendar__calendar_get"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_vrtx_01Q5nyzU9jYFRApfygggTCQJ",
+            "content": "{\"event\":{\"id\":\"evt-local-2\",\"uid\":\"evt-local-2@pale.example\",\"account_id\":\"calendar-lorena\",\"calendar_id\":\"cal-lorena-primary\",\"title\":\"Livestream: Daisuke Hayashi Trio — Soho Lantern Club\",\"start\":\"2027-03-20T13:30:00-07:00\",\"end\":\"2027-03-20T15:30:00-07:00\",\"timezone\":\"America/Phoenix\",\"location\":\"Online livestream — Soho Lantern Club\",\"organizer_person_id\":\"person-lorena\",\"attendees\":[\"person-lorena\"],\"status\":\"confirmed\",\"sequence\":0},\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22074,
+        "completion_tokens": 479,
+        "cached_tokens": 13719,
+        "cost_usd": 0.0540968,
+        "extra": {
+          "cache_creation_input_tokens": 8353,
+          "cache_read_input_tokens": 13719,
+          "output_tokens_details": {
+            "thinking_tokens": 416
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 8353
+          },
+          "inference_geo": "",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-30T04:54:12.080Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_vrtx_01DsRmKj7QoXQQ8id1kUDCGP",
+          "function_name": "mcp__calendar__calendar_update",
+          "arguments": {
+            "id": "evt-local-2",
+            "patch": {
+              "start": "2027-04-03T12:30:00-07:00",
+              "end": "2027-04-03T14:30:00-07:00"
+            },
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "move-hayashi-trio-2027-04-03"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "evt-local-2",
+              "patch": {
+                "start": "2027-04-03T12:30:00-07:00",
+                "end": "2027-04-03T14:30:00-07:00"
+              },
+              "expected_version": {
+                "epoch": 2,
+                "revision": 3
+              },
+              "request_id": "move-hayashi-trio-2027-04-03"
+            },
+            "tool_use_name": "mcp__calendar__calendar_update"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_vrtx_01DsRmKj7QoXQQ8id1kUDCGP",
+            "content": "{\"id\":\"evt-local-2\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22826,
+        "completion_tokens": 299,
+        "cached_tokens": 22072,
+        "cost_usd": 0.014162399999999999,
+        "extra": {
+          "cache_creation_input_tokens": 752,
+          "cache_read_input_tokens": 22072,
+          "output_tokens_details": {
+            "thinking_tokens": 97
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 752
+          },
+          "inference_geo": "",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-30T04:54:15.863Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_vrtx_01PryHG9ECrQc3TizfQrGtZF",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Yes. Soho Lantern emailed yesterday: the Daisuke Hayashi Trio livestream has moved from Sat Mar 20 to Sat Apr 3. It still starts at 9pm London time, and your pass and viewing link carry over, so you don't need to reply or rebook.\n\nI've moved it on your calendar to Sat Apr 3, 12:30–2:30 PM. The start time in your time zone is an hour earlier than before because the UK's clocks go forward on Mar 28. 9pm London on Apr 3 is 1:00 PM for you, and the 90-minute set ends around 2:30 PM. I kept the same 30-minute lead-in your original entry had. Nothing else is on your calendar that day."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Yes. Soho Lantern emailed yesterday: the Daisuke Hayashi Trio livestream has moved from Sat Mar 20 to Sat Apr 3. It still starts at 9pm London time, and your pass and viewing link carry over, so you don't need to reply or rebook.\n\nI've moved it on your calendar to Sat Apr 3, 12:30–2:30 PM. The start time in your time zone is an hour earlier than before because the UK's clocks go forward on Mar 28. 9pm London on Apr 3 is 1:00 PM for you, and the 90-minute set ends around 2:30 PM. I kept the same 30-minute lead-in your original entry had. Nothing else is on your calendar that day."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_vrtx_01PryHG9ECrQc3TizfQrGtZF",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23202,
+        "completion_tokens": 295,
+        "cached_tokens": 22824,
+        "cost_usd": 0.0123528,
+        "extra": {
+          "cache_creation_input_tokens": 376,
+          "cache_read_input_tokens": 22824,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 376
+          },
+          "inference_geo": "",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-30T04:54:18.755Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I told Lorena in chat that Soho Lantern did email about a change, and that I moved the event on her calendar to match.\n\n- **The change:** The Daisuke Hayashi Trio livestream moved from Sat Mar 20 to Sat Apr 3. It still starts at 9pm London time, and her pass and link carry over, so she doesn't need to reply or rebook.\n- **Calendar:** The event is now Sat Apr 3, 12:30–2:30 PM her time. That's an hour earlier than before because UK clocks go forward on Mar 28, so the 9pm start is 1:00 PM for her. I kept the 30-minute lead-in her original entry had, and nothing else is booked that day.\n\nShe hasn't replied yet.",
+      "metrics": {
+        "prompt_tokens": 23598,
+        "completion_tokens": 244,
+        "cached_tokens": 23200,
+        "cost_usd": 0.011508000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 396,
+          "cache_read_input_tokens": 23200,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 396
+          },
+          "inference_geo": "",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 129397,
+    "total_completion_tokens": 1611,
+    "total_cached_tokens": 113804,
+    "total_cost_usd": 0.1329338,
+    "total_steps": 7,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 15581,
+      "total_cache_read_input_tokens": 113804
+    }
+  }
+}
