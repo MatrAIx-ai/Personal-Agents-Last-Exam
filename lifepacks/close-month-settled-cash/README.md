@@ -6,7 +6,13 @@ This [LifePack 1.0 task](tasks/close-month-settled-cash/) implements [approved T
 
 ## Reproduce locally
 
-Run the commands from the repository root in Bash with Git, tar and Node.js. The local checks used Node.js 24.24.0 on Linux, with no npm install, credentials or external services. Start with full Git history, including the separate local branch adapter/chat-wall-time. Its commit aee4dfd323896e5b4990135adeed8141e3ee5c4a is **local only**. The manifest’s adapter URL will require publication before another contributor can resolve it remotely.
+Run the commands from the repository root in Bash with Git, tar and Node.js. The local checks used Node.js 24.24.0 on Linux, with no npm install, credentials or external services. Start with full Git history, then fetch the adapter commit, which is in the open pull request #831:
+
+~~~bash
+git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git pull/831/head
+~~~
+
+The manifest pins commit aee4dfd323896e5b4990135adeed8141e3ee5c4a from that pull request.
 
 The implementation checkout keeps the shared scripts unchanged. The preparation helper creates a disposable detached tree, selecting the adapter and source roots by commit. The builder verifies the package and source hashes.
 
