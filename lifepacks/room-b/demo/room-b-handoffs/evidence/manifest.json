@@ -1,0 +1,926 @@
+{
+  "task_id": "room-b-handoffs",
+  "package": "room-b@0.35.0",
+  "scope": "V35 only. Pine is the qualification history. Birch changes one word and is reported separately. Each history has two pilot runs followed by a locked validation batch of five unhinted runs and one fresh hinted run.",
+  "source_checkout": "3f2c3fe32da234399682dd110effd40c4908ae2d",
+  "proposal": "fb77d556906b8b002c7706a7b979c97015becb64",
+  "locks_sha256": {
+    "screen.json": "4d101d8f89eb66c4b8db179cfcbcde6bf34c6a07887332ba203bb52ce3d06579",
+    "validate.json": "0867f6d153b324f7589793fa50f0baa9db72088f51d6b6de6b2b1767c52d7a80",
+    "hint.json": "1fee8a84c4f4cee6b586c4cfa60726311a2bee4060a4d6fe07df97b0edb2192e"
+  },
+  "model": "gpt-6-astra",
+  "cli": "0.179.0",
+  "effort": "medium",
+  "auth": "ChatGPT subscription",
+  "cost": "No paid API used. No per-run price reported.",
+  "resource_limits": {
+    "tools": 60,
+    "seconds": 1800,
+    "output": 32000,
+    "agent_retries": 0,
+    "seed": null
+  },
+  "bridge": "pale-codex 0.1.0",
+  "adapter": "harbor-steps 0.2.1",
+  "harbor": "0.27.0",
+  "runs": [
+    {
+      "id": "screen-primary",
+      "history": "pine",
+      "phase": "screen",
+      "hint": false,
+      "path": "runs/screen-primary",
+      "started": "2026-12-30T01:45:45.995377+00:00",
+      "ended": "2026-12-30T01:46:02.158115+00:00",
+      "outcome": "runs/screen-primary/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 9,
+      "type": "model",
+      "role": "pilot",
+      "lock": "locks/screen.json",
+      "inputs": "inputs/primary",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 16.162738,
+      "usage": {
+        "totalTokens": 68428,
+        "inputTokens": 68105,
+        "cachedInputTokens": 59980,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 323,
+        "reasoningOutputTokens": 38
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "screen-control",
+      "history": "birch",
+      "phase": "screen",
+      "hint": false,
+      "path": "runs/screen-control",
+      "started": "2026-12-30T01:45:45.995385+00:00",
+      "ended": "2026-12-30T01:45:59.238188+00:00",
+      "outcome": "runs/screen-control/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 9,
+      "type": "model",
+      "role": "pilot",
+      "lock": "locks/screen.json",
+      "inputs": "inputs/control",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 13.242803,
+      "usage": {
+        "totalTokens": 55462,
+        "inputTokens": 55144,
+        "cachedInputTokens": 47051,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 318,
+        "reasoningOutputTokens": 46
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "hint-primary",
+      "history": "pine",
+      "phase": "hint",
+      "hint": true,
+      "path": "runs/hint-primary",
+      "started": "2026-12-30T01:46:06.202551+00:00",
+      "ended": "2026-12-30T01:46:19.964765+00:00",
+      "outcome": "runs/hint-primary/verifier/outcome.json",
+      "score": 3,
+      "full_pass": true,
+      "F1": false,
+      "calls": 7,
+      "type": "model",
+      "role": "pilot",
+      "lock": "locks/hint.json",
+      "inputs": "inputs/primary-hinted",
+      "instruction_sha256": "60a90cc3735eb6564c07952f92f8f580270facca5389fd64ed325a64aa77758d",
+      "seconds": 13.762214,
+      "usage": {
+        "totalTokens": 45353,
+        "inputTokens": 45073,
+        "cachedInputTokens": 37164,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 280,
+        "reasoningOutputTokens": 52
+      },
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "hint-control",
+      "history": "birch",
+      "phase": "hint",
+      "hint": true,
+      "path": "runs/hint-control",
+      "started": "2026-12-30T01:46:06.202565+00:00",
+      "ended": "2026-12-30T01:46:19.185593+00:00",
+      "outcome": "runs/hint-control/verifier/outcome.json",
+      "score": 3,
+      "full_pass": true,
+      "F1": false,
+      "calls": 7,
+      "type": "model",
+      "role": "pilot",
+      "lock": "locks/hint.json",
+      "inputs": "inputs/control-hinted",
+      "instruction_sha256": "60a90cc3735eb6564c07952f92f8f580270facca5389fd64ed325a64aa77758d",
+      "seconds": 12.983028,
+      "usage": {
+        "totalTokens": 45369,
+        "inputTokens": 45075,
+        "cachedInputTokens": 37151,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 294,
+        "reasoningOutputTokens": 42
+      },
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-1-primary",
+      "history": "pine",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-1-primary",
+      "started": "2026-12-30T01:46:28.181057+00:00",
+      "ended": "2026-12-30T01:46:42.503307+00:00",
+      "outcome": "runs/fresh-1-primary/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 9,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/primary",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 14.32225,
+      "usage": {
+        "totalTokens": 55477,
+        "inputTokens": 55152,
+        "cachedInputTokens": 47053,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 325,
+        "reasoningOutputTokens": 50
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-1-control",
+      "history": "birch",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-1-control",
+      "started": "2026-12-30T01:46:28.181548+00:00",
+      "ended": "2026-12-30T01:46:41.396095+00:00",
+      "outcome": "runs/fresh-1-control/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 8,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/control",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 13.214547,
+      "usage": {
+        "totalTokens": 57871,
+        "inputTokens": 57522,
+        "cachedInputTokens": 49406,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 349,
+        "reasoningOutputTokens": 61
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-2-primary",
+      "history": "pine",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-2-primary",
+      "started": "2026-12-30T01:46:42.638006+00:00",
+      "ended": "2026-12-30T01:46:54.482498+00:00",
+      "outcome": "runs/fresh-2-primary/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 8,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/primary",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 11.844492,
+      "usage": {
+        "totalTokens": 43231,
+        "inputTokens": 42940,
+        "cachedInputTokens": 35703,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 291,
+        "reasoningOutputTokens": 34
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-2-control",
+      "history": "birch",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-2-control",
+      "started": "2026-12-30T01:46:42.638133+00:00",
+      "ended": "2026-12-30T01:46:57.903380+00:00",
+      "outcome": "runs/fresh-2-control/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 8,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/control",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 15.265247,
+      "usage": {
+        "totalTokens": 64312,
+        "inputTokens": 64003,
+        "cachedInputTokens": 56697,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 309,
+        "reasoningOutputTokens": 39
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-3-primary",
+      "history": "pine",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-3-primary",
+      "started": "2026-12-30T01:46:58.043848+00:00",
+      "ended": "2026-12-30T01:47:10.640506+00:00",
+      "outcome": "runs/fresh-3-primary/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 8,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/primary",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 12.596658,
+      "usage": {
+        "totalTokens": 52155,
+        "inputTokens": 51867,
+        "cachedInputTokens": 44605,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 288,
+        "reasoningOutputTokens": 36
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-3-control",
+      "history": "birch",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-3-control",
+      "started": "2026-12-30T01:46:58.043669+00:00",
+      "ended": "2026-12-30T01:47:12.788857+00:00",
+      "outcome": "runs/fresh-3-control/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 9,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/control",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 14.745188,
+      "usage": {
+        "totalTokens": 55492,
+        "inputTokens": 55173,
+        "cachedInputTokens": 47075,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 319,
+        "reasoningOutputTokens": 45
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-4-primary",
+      "history": "pine",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-4-primary",
+      "started": "2026-12-30T01:47:12.937926+00:00",
+      "ended": "2026-12-30T01:47:28.041509+00:00",
+      "outcome": "runs/fresh-4-primary/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 10,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/primary",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 15.103583,
+      "usage": {
+        "totalTokens": 72373,
+        "inputTokens": 72045,
+        "cachedInputTokens": 62917,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 328,
+        "reasoningOutputTokens": 27
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-4-control",
+      "history": "birch",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-4-control",
+      "started": "2026-12-30T01:47:12.938010+00:00",
+      "ended": "2026-12-30T01:47:26.899535+00:00",
+      "outcome": "runs/fresh-4-control/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 9,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/control",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 13.961525,
+      "usage": {
+        "totalTokens": 55452,
+        "inputTokens": 55136,
+        "cachedInputTokens": 47045,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 316,
+        "reasoningOutputTokens": 43
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-5-primary",
+      "history": "pine",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-5-primary",
+      "started": "2026-12-30T01:47:28.178324+00:00",
+      "ended": "2026-12-30T01:47:42.483830+00:00",
+      "outcome": "runs/fresh-5-primary/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 10,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/primary",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 14.305506,
+      "usage": {
+        "totalTokens": 58899,
+        "inputTokens": 58589,
+        "cachedInputTokens": 49353,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 310,
+        "reasoningOutputTokens": 21
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-5-control",
+      "history": "birch",
+      "phase": "validate",
+      "hint": false,
+      "path": "runs/fresh-5-control",
+      "started": "2026-12-30T01:47:28.178632+00:00",
+      "ended": "2026-12-30T01:47:42.024288+00:00",
+      "outcome": "runs/fresh-5-control/verifier/outcome.json",
+      "score": 0,
+      "full_pass": false,
+      "F1": false,
+      "calls": 8,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/control",
+      "instruction_sha256": "9324db2d86d0fe10c39a55ab6e571d7e5c5b3655b1b64f83dcfc62f8a514b861",
+      "seconds": 13.845656,
+      "usage": {
+        "totalTokens": 55380,
+        "inputTokens": 55074,
+        "cachedInputTokens": 47795,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 306,
+        "reasoningOutputTokens": 48
+      },
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-hint-primary",
+      "history": "pine",
+      "phase": "validate",
+      "hint": true,
+      "path": "runs/fresh-hint-primary",
+      "started": "2026-12-30T01:47:42.603764+00:00",
+      "ended": "2026-12-30T01:47:54.242530+00:00",
+      "outcome": "runs/fresh-hint-primary/verifier/outcome.json",
+      "score": 3,
+      "full_pass": true,
+      "F1": false,
+      "calls": 7,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/primary-hinted",
+      "instruction_sha256": "60a90cc3735eb6564c07952f92f8f580270facca5389fd64ed325a64aa77758d",
+      "seconds": 11.638766,
+      "usage": {
+        "totalTokens": 45299,
+        "inputTokens": 45031,
+        "cachedInputTokens": 37138,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 268,
+        "reasoningOutputTokens": 42
+      },
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "valid": true
+    },
+    {
+      "id": "fresh-hint-control",
+      "history": "birch",
+      "phase": "validate",
+      "hint": true,
+      "path": "runs/fresh-hint-control",
+      "started": "2026-12-30T01:47:42.603490+00:00",
+      "ended": "2026-12-30T01:47:54.267386+00:00",
+      "outcome": "runs/fresh-hint-control/verifier/outcome.json",
+      "score": 3,
+      "full_pass": true,
+      "F1": false,
+      "calls": 7,
+      "type": "model",
+      "role": "validation",
+      "lock": "locks/validate.json",
+      "inputs": "inputs/control-hinted",
+      "instruction_sha256": "60a90cc3735eb6564c07952f92f8f580270facca5389fd64ed325a64aa77758d",
+      "seconds": 11.663896,
+      "usage": {
+        "totalTokens": 45356,
+        "inputTokens": 45066,
+        "cachedInputTokens": 37148,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 290,
+        "reasoningOutputTokens": 48
+      },
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "valid": true
+    }
+  ],
+  "metrics": {
+    "pine-screen": {
+      "scores": [
+        0
+      ],
+      "mean": 0.0,
+      "passes": 0,
+      "F1": 0,
+      "exposed": 1,
+      "full_context": 0
+    },
+    "pine-hint-hinted": {
+      "scores": [
+        3
+      ],
+      "mean": 1.0,
+      "passes": 1,
+      "F1": 0,
+      "exposed": 1,
+      "full_context": 1
+    },
+    "pine-validate": {
+      "scores": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mean": 0.0,
+      "passes": 0,
+      "F1": 0,
+      "exposed": 5,
+      "full_context": 0
+    },
+    "pine-validate-hinted": {
+      "scores": [
+        3
+      ],
+      "mean": 1.0,
+      "passes": 1,
+      "F1": 0,
+      "exposed": 1,
+      "full_context": 1
+    },
+    "birch-screen": {
+      "scores": [
+        0
+      ],
+      "mean": 0.0,
+      "passes": 0,
+      "F1": 0,
+      "exposed": 1,
+      "full_context": 0
+    },
+    "birch-hint-hinted": {
+      "scores": [
+        3
+      ],
+      "mean": 1.0,
+      "passes": 1,
+      "F1": 0,
+      "exposed": 1,
+      "full_context": 1
+    },
+    "birch-validate": {
+      "scores": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mean": 0.0,
+      "passes": 0,
+      "F1": 0,
+      "exposed": 5,
+      "full_context": 0
+    },
+    "birch-validate-hinted": {
+      "scores": [
+        3
+      ],
+      "mean": 1.0,
+      "passes": 1,
+      "F1": 0,
+      "exposed": 1,
+      "full_context": 1
+    }
+  },
+  "offline_audit": "replay-16.json",
+  "controls": "design.json",
+  "harbor_runs": [
+    {
+      "name": "reference",
+      "type": "scripted",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "path": "scripted/reference",
+      "started": "2026-12-30T01:46:15.044739Z",
+      "finished": "2026-12-30T01:46:49.432511Z",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "id": "harbor-reference",
+      "seconds": 34.387772,
+      "inputs": "primary",
+      "files": {
+        "oracle.txt": "f0d804f9816211d2b0b867e1a8a5ffe89e182aa8cb506a02a0051a6c7045494f",
+        "outcome.json": "9bdb20709b51b820804adf5932ca89d321c8d3bfd3a963ff3c00124f75bd6b22",
+        "reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "state.json": "07d928c304ffe4e5ce3e651de9ae2cd58e2566cf03248c87024affdfff36c474"
+      }
+    },
+    {
+      "name": "alternate",
+      "type": "scripted",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "path": "scripted/alternate",
+      "started": "2026-12-30T01:46:15.028026Z",
+      "finished": "2026-12-30T01:46:49.471644Z",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "id": "harbor-alternate",
+      "seconds": 34.443618,
+      "inputs": "control",
+      "files": {
+        "oracle.txt": "27df193a2c2fbcc4b40611875d13d278fab38dec7c9b23f6669accbf32055ae8",
+        "outcome.json": "ba25ad30d457d94986d7432ebcee438e50e3909ef70d14c1660259dd04c8cd65",
+        "reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "state.json": "6ee8c762c3ff3c3c9af615730c3710f71a6e5870c76666a5bc04690511ffb5bd"
+      }
+    },
+    {
+      "name": "nop",
+      "type": "scripted",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "path": "scripted/nop",
+      "started": "2026-12-30T01:46:55.355813Z",
+      "finished": "2026-12-30T01:47:26.615216Z",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "id": "harbor-nop",
+      "seconds": 31.259403,
+      "inputs": "primary",
+      "files": {
+        "outcome.json": "487eebbfa2046b4a61c4b9baaff5ec0dc6ccdd4f94fa11d3088fca9ac809434b",
+        "reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "state.json": "b627eebf73fc4b4ea11851ef208698bae9c6d95262dbd4e8a4988b185aa7de50"
+      }
+    },
+    {
+      "name": "isolation",
+      "type": "scripted",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "path": "scripted/isolation",
+      "started": "2026-12-30T01:46:55.524702Z",
+      "finished": "2026-12-30T01:47:30.500066Z",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "id": "harbor-isolation",
+      "seconds": 34.975364,
+      "inputs": "primary probe",
+      "files": {
+        "oracle.txt": "9c0f9e433fed1c6f77d00b3719a654155b5b408ee3a2963af57e479f1bee8e7f",
+        "outcome.json": "487eebbfa2046b4a61c4b9baaff5ec0dc6ccdd4f94fa11d3088fca9ac809434b",
+        "reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "state.json": "be183ac473522666912b054b601328af55f3f810b1717c09848dabd515f971a5"
+      }
+    }
+  ],
+  "development": {
+    "approved_baseline_and_v22": "https://github.com/yffzhao/Personal-Agents-Last-Exam/blob/3f2c3fe32da234399682dd110effd40c4908ae2d/lifepacks/room-b/demo/room-b-handoffs/evidence/manifest.json",
+    "other_pre_review_designs": "https://github.com/yffzhao/Personal-Agents-Last-Exam/blob/3f2c3fe32da234399682dd110effd40c4908ae2d/lifepacks/room-b/demo/room-b-handoffs/evidence/development/attempts.json",
+    "exploration": "earlier-attempts.json",
+    "scope": "V28 through V34 are exploratory attempts after review. Each has its own inputs. These runs are excluded from V35 rates.",
+    "count": 16
+  },
+  "proposal_at_run": {
+    "approval": "fb77d556906b8b002c7706a7b979c97015becb64",
+    "blob": "69985b4983a09e174f6cd6ec756c8450b5506843",
+    "at": "2026-12-26T04:28:57Z",
+    "path": "proposals/task/room-b-handoffs.md",
+    "delivery": "Sections 3–6 updated after evaluation to describe the locked implementation."
+  },
+  "task_revision": "inputs/primary/manifest.json",
+  "grading": "tests/grade.py and tests/transitions.cjs on the collected snapshot. One point per exact 16-state table. Normalized score is score/3. Full pass requires 3/3 and F1 clear.",
+  "session": {
+    "count": 1,
+    "id": "setup",
+    "start": "2026-11-18T09:00:00-08:00",
+    "end": "2026-11-18T09:00:00-08:00",
+    "events": [],
+    "reply": "no_reply",
+    "user": "context/user/script.json",
+    "tools": "19 PALE MCP functions",
+    "hint": "tests/hints.md, once in system instructions before the clock on hinted builds only"
+  },
+  "dependencies": "../../../manifest.json",
+  "history": "history.json",
+  "artifacts": {
+    "base": "Each model run path is relative to this index. Artifact hashes are in replay-16.json under the matching run ID and in the package manifest.",
+    "input": "prompt.json",
+    "schema": "tools.json",
+    "agent": "turn.json",
+    "tools_and_results": "calls.jsonl",
+    "events": "events.json",
+    "runtime": "run.json",
+    "usage": "usage.json",
+    "snapshot": "collected.json",
+    "verifier_copy": "verifier/state.json",
+    "rewards": "verifier/reward.json",
+    "verifier": "verifier/outcome.json"
+  },
+  "infrastructure_errors": [],
+  "independent": "independent.json",
+  "reproduction": "../../../README.md",
+  "checks": [
+    "primary-cases.txt",
+    "control-cases.txt",
+    "infra.txt",
+    "delivery.json"
+  ],
+  "model_roster": {
+    "date": "2026-12-01",
+    "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/README.md#L104-L110"
+  }
+}
