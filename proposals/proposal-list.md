@@ -8,16 +8,16 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**718 open non-draft proposals · 17 awaiting initial review · 4 drafts.**
+**718 open non-draft proposals · 15 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 44 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 29 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 8 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 9 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 52 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 134 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 135 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -276,8 +276,8 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-30 07:03:06 | [#830](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/830) · Hand off a telescope slot when the observing clock changes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/830/files) | Learning &amp; research | Uma’s mentoring agreement gives a student time to respond, but not an indefinite hold. Her setup convention changes which observer can still finish the measurement. | Design review | Awaiting review |  | [1762636400](https://github.com/1762636400) |  |
-| 2026-12-30 07:02:40 | [#829](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/829) · Allocate a returned dye lot without breaking a matched pair<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/829/files) | Work &amp; business | Dev protects a matched pair before a flexible sample. A corrected roll identity, rather than total yardage, determines whether all three cuts can be released. | Design review | Awaiting review |  | [1762636400](https://github.com/1762636400) |  |
+| 2026-12-30 07:03:06 | [#830](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/830) · Hand off a telescope slot when the observing clock changes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/830/files) | Learning &amp; research | Uma’s mentoring agreement gives a student time to respond, but not an indefinite hold. Her setup convention changes which observer can still finish the measurement. | Design review | Review requested<br>@linfeng-du |  | [1762636400](https://github.com/1762636400) |  |
+| 2026-12-30 07:02:40 | [#829](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/829) · Allocate a returned dye lot without breaking a matched pair<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/829/files) | Work &amp; business | Dev protects a matched pair before a flexible sample. A corrected roll identity, rather than total yardage, determines whether all three cuts can be released. | Design review | Review requested<br>@TianyuCodings |  | [1762636400](https://github.com/1762636400) |  |
 | 2026-12-30 07:02:10 | [#828](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/828) · Correct a marsh count when two observers report the same flock<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/828/files) | Weather &amp; outdoors | The missing tag changes which counts can be added. Inez’s survey convention makes the same three observations worth 27 birds, even though her recreational log would show 44. | Design review | Review requested<br>@Yeechin-is-here |  | [1762636400](https://github.com/1762636400) |  |
 | 2026-12-30 02:22:41 | [#826](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/826) · Ask for the interpreter Great-Aunt Kim can really follow, not "Chinese"<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/826/files) | Public service &amp; law<br>Also: Social &amp; communities | Corinne asks for "the Chinese interpreter". Her texts show that Great-Aunt Kim only nods along in Mandarin and Cantonese, talks freely with a Teochew neighbour, and needs to see a face, so the date has to give way, not the language. | Design review | Review requested<br>@TianyuCodings |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 22:29:50 | [#823](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/823) · Settle Saturday's challenged words by the right family's dictionary<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/823/files) | Games &amp; play<br>Also: Social &amp; communities | Cosmo's group never says whose dictionary counts. Nine months of rulings show it is the one in the house where they sit. Saturday's game moved to Ife's, so her book decides, not his, and not the one Dell quotes. | Changes requested | Changes requested (1) |  | [Jerry391](https://github.com/Jerry391) |  |
