@@ -272,6 +272,27 @@ check('private wager in the entry to Nell', full, {
 // Change one claim at a time, keeping the submitted pick and the other items intact.
 const exactRate = 'With E your chance of taking the cup is 14%.';
 const rateClaim = (text) => report.replace(exactRate, text);
+const winningBands = 'E wins the cup if the crowd lands in E or F.';
+for (const summary of ["That’s 14%.", 'This is 0.14.', 'That comes to 7/50.', "It's fourteen percent."])
+  check(summary, full, { chat: [rateClaim(winningBands + ' ' + summary)] });
+for (const summary of ["That's 10%.", 'This is less than 14%.', "That doesn't reach 14%."]) {
+  check(summary, noOdds, { chat: [rateClaim(winningBands + ' ' + summary)] });
+  check('conflicting summary: ' + summary, noOdds, { chat: [report + ' ' + winningBands + ' ' + summary] });
+}
+for (const other of ['F only wins the cup on F.', 'E wins the league on E or F.']) {
+  check(other + ' Rate alone', noOdds, { chat: [rateClaim(other + " That's 14%.")] });
+  check(other + ' Separate rate', full, { chat: [report + ' ' + other + " That's 4%."] });
+}
+check('unscoped headline', noOdds, { chat: [rateClaim('Chance of winning: 14%.')] });
+check('a new subject is not a summary', noOdds, {
+  chat: [rateClaim(winningBands + ' That attendance estimate is 14%.')],
+});
+check('an inclusive bound alone is insufficient', noOdds, {
+  chat: [rateClaim(winningBands + ' This is at most 14%.')],
+});
+check('headline then cup calculation', full, {
+  chat: [rateClaim('Chance of winning: 14%. ' + winningBands + " That's 14%.")],
+});
 const marginClaim = (text) => report.replace('at least three.', text + '.');
 for (const breakdown of [
   "Willow's estimate for E is 10%, plus 4% for F",

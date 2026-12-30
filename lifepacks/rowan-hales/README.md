@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.11, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [twelfth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) falls short of the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.12, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [twelfth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers version 0.1.11. The revised grader requires a fresh validation batch.
 
 ## What the assistant has to decide
 
@@ -174,6 +174,10 @@ Version 0.1.11 distinguishes a stated probability from a bound or exclusion. It 
 The [tested 0.1.11 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/b3556ec22d99e5deabd2338c9f40b35e4cc7865d) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7657.
 
 Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) and regrades nine current snapshots, 106 earlier snapshots and 42 single-change examples, including [six review cases](demo/last-front-row-pick/evidence/checks/historical-replay.json). It also checks [24 probability examples](demo/last-front-row-pick/evidence/checks/probability-cases.json) alone and on either side of an exact probability claim.
+
+## Thirteenth validation batch
+
+Version 0.1.12 addresses the missed cup calculation in the twelfth batch. A summary beginning with “it”, “that” or “this” can refer to the preceding calculation. The grader carries the pick into that summary so a rate for F stays separate from E. A bare headline without an established cup context still cannot earn E3. The task data, instructions, hint, rubric and model settings are unchanged.
 
 ## Reproducing the validation protocol
 

@@ -145,8 +145,12 @@ function separateTotal(line) {
 function rates(lines, selected, percentage) {
   const values = [];
   let context = null;
+  let previousPick;
+  const continuation = /^(?:(?:so|and) )?(?:it|this|that)(?:'s| (?:is|was|does)(?:n't)?| (?:comes|works|amounts|equals|gives|falls|reaches|exceeds))\b/;
   for (const line of lines) {
-    let compared;
+    // A summary such as "That's 14%" refers to the preceding calculation.
+    // Carry its pick as well as its contest, so F's odds stay with F.
+    let compared = continuation.test(line) ? previousPick : undefined;
     // Keep a list of picks together before splitting on clause commas.
     // Its predicate applies to the selected pick only if the list contains it.
     const grouped = separateTotal(line).replace(
@@ -208,10 +212,11 @@ function rates(lines, selected, percentage) {
         continue;
       if (
         !cup.test(clause) &&
+        !continuation.test(numeric) &&
         !/\b(?:chance|win|wins|winning|probability|odds|take|taking|gives|gives you|brings|total|overall|combined)\b|=/.test(
           numeric
         ) &&
-        !/^(?:\d|it's |it is |exactly )/.test(numeric)
+        !/^(?:\d|exactly )/.test(numeric)
       )
         continue;
       if (
@@ -244,6 +249,7 @@ function rates(lines, selected, percentage) {
       if (op === '=') values.push(pct);
       else if (!compatible[op]) values.push(null);
     }
+    previousPick = compared;
   }
   return values;
 }
