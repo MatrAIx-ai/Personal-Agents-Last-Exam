@@ -1,0 +1,1 @@
+Morning! Please send the group the standing sheet for turn 8, the way I always do it. It has to be out by nine. I'm tuning at the conservatory with my phone off, and I'll work out the map tonight from whoever stands.

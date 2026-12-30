@@ -1,0 +1,53 @@
+{
+  "schema": "pale.history-report/0.1",
+  "timezone": "America/Chicago",
+  "cutoff": "2026-03-09T07:15:00-05:00",
+  "method": "Distinct local dates before the session opens, each date once. Turn 8's orders arrive before it and count. Contacts carry no event date. The house rules of August 2024 are older text and are reported separately.",
+  "sources": {
+    "mail": {
+      "file": "environment/workspace/mail/seed.json",
+      "sha256": "188f80966457d77801a86caeebde0b54d8971328dc9d62b33122120246aac032",
+      "date_field": "received_at, or sent_at for sent mail",
+      "records_in_seed": 144,
+      "records_counted": 144,
+      "distinct_dates": 117
+    },
+    "files": {
+      "file": "environment/workspace/files/seed.json",
+      "sha256": "7a2106c99d8ca3ad3f9cba3221a718b86bc0a4f461a1f904930f890b0940fc48",
+      "date_field": "at of each file's version; folders and the 2024 house rules left out",
+      "records_in_seed": 10,
+      "records_counted": 7,
+      "distinct_dates": 7
+    },
+    "calendar": {
+      "file": "environment/workspace/calendar/seed.json",
+      "sha256": "719096f7b1d7e8effe71271ff892bcaf35aa15c5f7389e02b30e38855d9e71b7",
+      "date_field": "start",
+      "records_in_seed": 32,
+      "records_counted": 31,
+      "distinct_dates": 31
+    }
+  },
+  "all": {
+    "records_counted": 182,
+    "distinct_dates": 142,
+    "earliest": "2025-09-01",
+    "latest": "2026-03-09"
+  },
+  "by_month": {
+    "2025-09": 20,
+    "2025-10": 16,
+    "2025-11": 21,
+    "2025-12": 26,
+    "2026-01": 25,
+    "2026-02": 27,
+    "2026-03": 7
+  },
+  "older_text": [
+    {
+      "id": "file-house-rules",
+      "at": "2024-08-18T20:15:00-05:00"
+    }
+  ]
+}
