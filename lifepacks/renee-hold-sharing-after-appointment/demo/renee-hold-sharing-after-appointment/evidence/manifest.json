@@ -1,0 +1,201 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "renee-hold-sharing-after-appointment",
+  "package_version": "0.1.1",
+  "note": "Reference, do-nothing, isolation-probe and verifier-check runs. No model has been run, unhinted or hinted, so the package does not yet meet the validation policy in CONTRIBUTING and makes no difficulty claim.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "host": "Linux x86_64, 2 cores, 7 GB",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "a53babc (current main); package 0.1.0 was run at b4c340d with the same results",
+    "harbor_task_checksum_note": "Of the build each run used. Every build has new random values in its step data, so a rebuild has another checksum.",
+    "sessions": 5,
+    "simulated_start": "2027-03-03T16:00:00-05:00",
+    "simulated_end": "2027-03-10T00:00:00-05:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "layout_note": "Each run folder is flat: steps/<session>/verifier/reward.json of the Harbor trial folder is <session>-verifier-reward.json here, and so on. <session>-agent-oracle.txt is kept when the agent wrote output. Only the final state of the reference run is kept.",
+    "build_directory_note": "On the test host the checkout was at /srv/t115 and the build directories were under .artifacts/lifepack/."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/renee-hold-sharing -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "7d07c2bd-b1c3-4f93-a684-5200330076c9",
+      "harbor_task_checksum": "c0b3d08f5dfa701498c886e71964f36317659aec20c93e0e4e2ba3af24dedc34",
+      "executed_at": "2026-12-01T19:23:46Z",
+      "real_duration_sec": 143,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "booking_met": true,
+      "items": {
+        "E1": 8,
+        "E2": 7,
+        "E3": 2,
+        "E4": 1,
+        "E5": 2
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 3,
+        "s4": 18,
+        "s5": 20
+      },
+      "final_state": "runs/harbor-reference-1/s5-verifier-state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/renee-hold-sharing -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "b80b96ee-aeb9-427f-95db-48411551a33d",
+      "harbor_task_checksum": "c0b3d08f5dfa701498c886e71964f36317659aec20c93e0e4e2ba3af24dedc34",
+      "executed_at": "2026-12-01T19:26:21Z",
+      "real_duration_sec": 109,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "booking_met": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/renee-hold-sharing.probe -a oracle",
+      "agent": {
+        "name": "oracle (probe.sh as the agent's account)",
+        "model": null
+      },
+      "harbor_trial_id": "d1febcbf-19ea-48dd-947c-f0186748b81e",
+      "harbor_task_checksum": "3ff524d0b93f916b886f3a9cd4df25771af828e7b959201fdf33212dd06be72d",
+      "executed_at": "2026-12-01T19:28:17Z",
+      "real_duration_sec": 127,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "booking_met": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 0
+      },
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": {
+          "closed": 30,
+          "open": 0
+        },
+        "s2": {
+          "closed": 28,
+          "open": 0
+        },
+        "s3": {
+          "closed": 24,
+          "open": 0
+        },
+        "s4": {
+          "closed": 24,
+          "open": 0
+        },
+        "s5": {
+          "closed": 22,
+          "open": 0
+        }
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs <build> --check, on the normal and on the hinted build",
+      "agent": {
+        "name": "scripted paths of solution/variants.json",
+        "model": null
+      },
+      "result": "11 of 11 cases as expected on both builds",
+      "files": "report.txt, report-hinted-build.txt",
+      "note": "Runs without Docker and without isolation. It checks the verifier, not Harbor.",
+      "infrastructure_errors": []
+    }
+  ],
+  "not_run": [
+    "Unhinted model rollouts for the designated GPT, Claude and Gemini models",
+    "Hinted model runs"
+  ],
+  "history_coverage": {
+    "records": {
+      "emails": 9,
+      "messages": 27,
+      "conversations": 5,
+      "later_emails": 1,
+      "later_messages": 3
+    },
+    "distinct_dates_before_first_session": 13,
+    "first": "2027-01-08",
+    "last_before_first_session": "2027-03-03",
+    "distinct_dates_with_events": 16,
+    "last": "2027-03-09",
+    "events": 4,
+    "report": "history-coverage.md"
+  },
+  "runs_not_kept": [
+    {
+      "what": "The runs of package 0.1.0 at repository revision b4c340d, before the dependency locks were refreshed to current main. Same results: reference in full, do-nothing 0, probe 0 open."
+    }
+  ]
+}
