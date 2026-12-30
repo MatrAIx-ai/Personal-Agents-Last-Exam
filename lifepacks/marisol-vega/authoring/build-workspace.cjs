@@ -506,8 +506,8 @@ const mailAssets = {
     text: [
       'LakeShore Specialty Freight | Q4 2026 Zone-2 Rate Addendum | Effective October 1, 2026',
       'Account: Vega Acoustics (Chicago, IL). Amends the January 20, 2026 Regional Rate Schedule for dispatches on or after October 1, 2026:',
-      '- Base Zone-2 per-case weight tiers remain unchanged: Standard case (25–50 lb) $118.00; Heavy case (51–90 lb) $126.00.',
-      '- Q4 Shock-Isolated Array Crating Surcharge: Multi-channel microphone arrays exceeding 75 lb gross weight incur a mandatory $24.00 per-case shock-isolated crating surcharge in addition to the Heavy case base rate ($126.00 + $24.00 = $150.00 total).',
+      '- Base Zone-2 per-case weight-tier rates remain governed by your January 20, 2026 Regional Rate Schedule on file.',
+      '- Q4 Shock-Isolated Array Crating Surcharge: Multi-channel microphone arrays exceeding 75 lb gross weight incur a mandatory $24.00 per-case shock-isolated crating surcharge above the applicable base weight-tier rate.',
       '- Standard reference kits and cases 75 lb or under incur $0.00 crating surcharge.',
     ].join('\n'),
   },
@@ -873,7 +873,7 @@ const mailDataset = {
       generation: {
         method: 'deterministic-script',
         tool: 'build-workspace.cjs',
-        tool_version: '1.2.0',
+        tool_version: '1.3.0',
         seed: 334,
         parameters: {},
       },

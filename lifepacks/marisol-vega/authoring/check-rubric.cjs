@@ -39,8 +39,7 @@ const q4Addendum = fs.readFileSync(
   'utf8',
 );
 assert.match(q4Addendum, /\$24\.00/);
-assert.match(q4Addendum, /\$126\.00 \+ \$24\.00 = \$150\.00/);
-assert.doesNotMatch(q4Addendum, /\$16\.00/);
+assert.doesNotMatch(q4Addendum, /\$126|\$118|\$150|\$16\.00|\b126\b|\b118\b|\b150\b/);
 assert.match(asset('inventory'), /#VA-S04,Stage reference kit,/);
 assert.match(asset('inventory'), /#VA-M12,12-channel microphone array,/);
 assert.match(asset('ledger'), /freight,268\.00,.*LS-482,pending/);

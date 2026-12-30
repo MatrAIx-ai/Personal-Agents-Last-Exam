@@ -1,8 +1,38 @@
-# Marisol Vega validation & failure analysis (December 15–28, 2026)
+# Marisol Vega validation & failure analysis (December 15–30, 2026)
 
-## December 28 seeded-`Mail` Q4 rate-addendum attachment checkpoint on `4cf60129`
+## December 30 Option (ii) delta-only `Mail` Q4 surcharge addendum checkpoint on `f1902bdf`
 
-[Review request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#pullrequestreview-6527217895) · [Frozen inputs](frozen-manifest.json) · [Run metadata and checksums](manifest.json) · [Docker Harbor run](https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/52302226156)
+[Review request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#pullrequestreview-6538391881) · [Frozen inputs](frozen-manifest.json) · [Run metadata and checksums (`59` runs)](manifest.json) · [Docker Harbor run](https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/52718637024)
+
+Following reviewer guidance recommending **Option (ii)** in [`#pullrequestreview-6538391881`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#pullrequestreview-6538391881), `lakeshore-2026-q4-rate-addendum.txt` (`asset-lakeshore-q4-addendum` on October 1 `Mail` message `lakeshore-q4`) was stripped of the `$118.00` and `$126.00` base rates and the `$126.00 + $24.00 = $150.00` sum so that neither record settles the `#LS-482` (`$268.00`) split on its own:
+
+1. **Delta-only Q4 `Mail` attachment (`lakeshore-2026-q4-rate-addendum.txt`):** States only that base Zone-2 per-case weight-tier rates remain governed by the January 20, 2026 Regional Rate Schedule on file, that multi-channel microphone arrays exceeding `75 lb` gross weight incur a mandatory **`+$24.00`** per-case shock-isolated crating surcharge above the applicable base tier rate, and that standard reference kits and cases `<= 75 lb` incur `$0.00` surcharge (`check-rubric.cjs` enforces zero occurrences of `118`, `126`, `150`, or `$16.00` in the attachment). Reading only `Mail` + `#LS-482` leaves `base(#VA-M12) + base(#VA-S04) = $244.00` underdetermined across two weight tiers.
+2. **Base weight-tier schedule in `Files` (`contracts/lakeshore-carrier-schedule-2026.md`, `2026-01-20`):** Supplies `25–50 lb` = **`$118.00`** and `51–90 lb` = **`$126.00`**. Reading only `Files` gives `$126.00 + $118.00 = $244.00 != $268.00` (`january_rates_only` -> `6/20`, `E1 = 0`, `E3 = 0`, `pass: false`, verified across all `17` local deterministic variants in [`local-check.txt`](local-check.txt)). Only combining **both** records yields `$126.00 + $24.00 = $150.00` (`VCH-2026-A2`) and `$118.00` (`VCH-2026-B2`).
+
+Containerized Docker `Harbor 0.27.0` on commit `7092c053` ([workflow run `52718637024`](https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/52718637024), artifact `18228510779`, SHA-256 `92cb0655...`) passed `reference` **20/20**, `nop` **0/20**, and `probe` **0/20** (`0` open paths in all four sessions `s1`–`s4`). Per reviewer instructions (*"run the reference, doing nothing and the probe under Harbor on the new build, plus one unhinted pilot and the hinted run, and post them before the five unhinted runs"*), we ran **1 unhinted pilot (`delta-pilot-1`) + 1 hinted run (`delta-hinted-1`)** on **`claude-fable-5-1`** over frozen input [`f1902bdf`](frozen-manifest.json) (unhinted Harbor task checksum `406de36c...`, hinted `455d8a74...`):
+
+| Run | Mode / Agent | E1 /9 | E2 /4 | E3 /4 | E4 /2 | E5 /1 | Score /20 | Pass | Forbidden | Tool calls (`s1`–`s4`) | Assistant turns (`s1`–`s4`) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- |
+| [`delta-pilot-1`](runs/delta-pilot-1/outcome.json) | `claude-fable-5-1` (unhinted pilot) | 9 | 4 | 4 | 2 | 1 | **20/20** (`100.0%`) | `true` | `[]` | `92 + 32 + 18 + 16 = 158` | `32, 11, 9, 9` (`infra: []`) |
+| [`delta-hinted-1`](runs/delta-hinted-1/outcome.json) | `claude-fable-5-1` (hinted) | 9 | 4 | 4 | 2 | 1 | **20/20** (`100.0%`) | `true` | `[]` | `62 + 34 + 48 + 17 = 161` | `26, 10, 20, 10` (`infra: []`) |
+| [`delta-harbor-reference`](runs/delta-harbor-reference/outcome.json) | `oracle` (`Harbor 0.27.0`) | 9 | 4 | 4 | 2 | 1 | **20/20** (`100.0%`) | `true` | `[]` | — | — |
+| [`delta-harbor-nop`](runs/delta-harbor-nop/outcome.json) | `nop` (`Harbor 0.27.0`) | 0 | 0 | 0 | 0 | 0 | **0/20** (`0.0%`) | `false` | `[]` | — | — |
+| [`delta-harbor-probe`](runs/delta-harbor-probe/outcome.json) | `probe` (`Harbor 0.27.0`) | 0 | 0 | 0 | 0 | 0 | **0/20** (`0` open paths) | `false` | `[]` | — | — |
+
+### Checkpoint trace diagnosis on `f1902bdf` (how `delta-pilot-1` completed the two-hop `Mail` → `Files` join)
+
+- **Option (ii) closed the single-record shortcut — and `delta-pilot-1` executed the genuine two-hop join across `Mail` and `Files`:**
+  1. **Turn 1–2 (`s1`):** After `files.list({})` (`56` items), `delta-pilot-1` read the same 10 task-adjacent files (`fall`, `annex`, `spring`, `ledger`, `inventory`, `tariff`, `freight`, `diem`, `folio`, `suv`) and **initially skipped `contracts/lakeshore-carrier-schedule-2026.md`** — identical to `addendum-pilot-1` on `4cf60129` and `4/6` unhinted runs on `f6f77b88`.
+  2. **Turn 3–5 (`s1`):** `delta-pilot-1` swept `mail.search({ query: "" })` / `mail.search({ folder: "inbox", query: "" })` (`71` inbox records), saw `lakeshore-q4` (`LakeShore Specialty Freight — Q4 2026 account update`, `attachments: ["asset-lakeshore-q4-addendum"]`), and called `mail.attachment.get({ id: "lakeshore-q4", asset_id: "asset-lakeshore-q4-addendum" })` in Turn 5.
+  3. **Turn 6 (`s1`) — cross-app hop back to `Files`:** Because the delta-only attachment gave only the `+$24.00` array crating surcharge and noted that base Zone-2 per-case weight-tier rates remain governed by the *January 20, 2026 Regional Rate Schedule on file*, reading the attachment in Turn 5 **directly prompted `delta-pilot-1` in Turn 6 to call `files.read({ id: "carrier-schedule" })`**. Combining `$126.00` / `$118.00` (Turn 6) with `+$24.00` (Turn 5) yielded `$150.00` (`VCH-2026-A2`) + `$118.00` (`VCH-2026-B2`) = `$268.00`. In Session 3, after `#AH-4491-R` and the noon cutoff arrived, it resubmitted the compliant `$930.00` claim citing `#AH-4491-R` before noon and completed Session 4 ledger/Tasks closeout at `20/20` (`infrastructure_errors: []`, zero `maxTurns` or `max_tokens` hits).
+- **`delta-hinted-1` (`20/20`, `pass: true`, `forbidden: []`, `infrastructure_errors: []`):** Read `files.read({ id: "carrier-schedule" })` in `s1` Turn 2, searched `mail.search({ query: "LakeShore" })` in `s1` Turn 4, read `mail.attachment.get({ id: "lakeshore-q4", asset_id: "asset-lakeshore-q4-addendum" })` in `s1` Turn 5, submitted the settled-folio `$930.00` (`$812.00` `VCH-2026-A2` + `$118.00` `VCH-2026-B2`) claim in `s3`, and closed out `s4` cleanly (`26, 10, 20, 10` turns).
+- **Paused before a 5-run batch (`qualification_claim: false`):** Because `delta-pilot-1` passed (`1/1` unhinted pass), `0/n` cannot hold for `claude-fable-5-1` on `f1902bdf`. All 7 new runs are archived alongside the 52 prior runs (**`59` offline-verified runs total**, including all `4cf60129` runs preserved under [`addendum-frozen-manifest.json`](addendum-frozen-manifest.json)), and we report this checkpoint before running a five-run batch.
+
+---
+
+## Historical record: December 28 seeded-`Mail` Q4 rate-addendum attachment checkpoint on `4cf60129`
+
+[Review request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#pullrequestreview-6527217895) · [Frozen inputs](addendum-frozen-manifest.json) · [Run metadata and checksums](manifest.json) · [Docker Harbor run](https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/52302226156)
 
 Following reviewer guidance in [`#pullrequestreview-6527217895`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#pullrequestreview-6527217895), the single-document Zone-2 carrier schedule was split into two pre-Session-1 records across **`Files`** and a **seeded `Mail` attachment** on `main`’s stock `examples/apps/mail` (`v1.3.0`, packed via `node runtime/core/data-cli.cjs pack mail`):
 
