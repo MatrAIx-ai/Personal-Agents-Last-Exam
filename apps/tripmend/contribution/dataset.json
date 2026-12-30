@@ -1,0 +1,476 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "tripmend-minimal",
+  "version": "1.0.0",
+  "description": "Hand-written synthetic smoke fixture: one policyholder account with three travelers, two policies, three claims and eight documents with bytes. Core loads it with the package. The evaluation dataset of twelve accounts is described in dataset.evaluation.json and stored in data/evaluation/.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-written synthetic records of a fictional insurer. Every name, carrier and amount is invented, and the card number is masked and starts with 9. The public sites of Allianz Travel Insurance and World Nomads were read for the plausibility of the workflows only; no wording, plan terms, prices or data were copied.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Tripmend fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "documents",
+      "kind": "synthetic",
+      "description": "Small synthetic PDF, PNG and text documents written from fixed text by scripts/fixture-documents.cjs. Business names and addresses are invented and use .example.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "script",
+        "tool": "apps/tripmend/scripts/fixture-documents.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "photo-hero-home",
+      "kind": "reused",
+      "description": "Photograph for the hero picture of the home page, served as apps/tripmend/gui/public/images/hero-home.jpg. Wikimedia Commons File:Embraer190Wing.jpg, by Raysonho @ Open Grid Scheduler / Grid Engine; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). An airliner wing with a plain white winglet above a layer of clouds under a blue sky. Resized to 1280 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Embraer190Wing.jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-hero-alerts",
+      "kind": "reused",
+      "description": "Photograph for the hero picture of the coverage alerts page, served as apps/tripmend/gui/public/images/hero-alerts.jpg. Wikimedia Commons File:Hurricane Isabel from ISS.jpg, by Image courtesy of Mike Trenchard, Earth Sciences & Image Analysis Laboratory, NASA Johnson Space Center.; licence public domain, as the file page states. Hurricane Isabel photographed from the International Space Station in September 2003. Resized to 1280 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Hurricane_Isabel_from_ISS.jpg",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-hero-claims",
+      "kind": "reused",
+      "description": "Photograph for the hero picture of the claims center page, served as apps/tripmend/gui/public/images/hero-claims.jpg. Wikimedia Commons File:Stack of luggages (Unsplash).jpg, by Erwan Hesry erwanhesry; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). A stack of old leather and canvas suitcases with a few small travel stickers. Resized to 1280 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Stack_of_luggages_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-hero-plans",
+      "kind": "reused",
+      "description": "Photograph for the hero picture of the plans page, served as apps/tripmend/gui/public/images/hero-plans.jpg. Wikimedia Commons File:Sunset from a plane (Unsplash).jpg, by Paul-Vincent Roll paviro; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). An airliner wing seen from a cabin window at sunset, above an orange and pink haze. Resized to 1280 pixels wide and re-encoded as JPEG without metadata. The file came to Commons from Unsplash, and its Commons licence review was still pending on the access date. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Sunset_from_a_plane_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T16:42:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-band-why",
+      "kind": "reused",
+      "description": "Photograph for the \"Why protect your trip?\" band of the home page, served as apps/tripmend/gui/public/images/band-why.jpg. Wikimedia Commons File:Mountain Road Trip (Unsplash).jpg, by Jonatan Pie r3dmax; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). A winding road through moss-covered lava fields toward a misty mountain on the Snæfellsnes peninsula, Iceland. Resized to 1280 pixels wide and re-encoded as JPEG without metadata. The file came to Commons from Unsplash, and its Commons licence review was still pending on the access date. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Mountain_Road_Trip_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T16:42:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-plan-basic",
+      "kind": "reused",
+      "description": "Photograph for the Basic plan card, served as apps/tripmend/gui/public/images/plan-basic.jpg. Wikimedia Commons File:Shroud Cay Beach (3426293980).jpg, by cogdogblog; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). An empty white-sand beach beside turquoise water on Shroud Cay in the Bahamas. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Shroud_Cay_Beach_(3426293980).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-plan-plus",
+      "kind": "reused",
+      "description": "Photograph for the Plus plan card, served as apps/tripmend/gui/public/images/plan-plus.jpg. Wikimedia Commons File:Peaceful mountain lake (Unsplash).jpg, by Héctor J. Rivas hjrc33; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). A calm mountain lake below forested slopes and rocky peaks. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Peaceful_mountain_lake_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-plan-premier",
+      "kind": "reused",
+      "description": "Photograph for the Premier plan card, served as apps/tripmend/gui/public/images/plan-premier.jpg. Wikimedia Commons File:Ol City of Korcula (Unsplash).jpg, by Hilthart Pedersen h3p; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The walled old town of Korčula, Croatia, seen across clear blue water. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Ol_City_of_Korcula_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-pt",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region PT, served as apps/tripmend/gui/public/images/region-pt.jpg. Wikimedia Commons File:Lisbon, Portugal (Unsplash Brj1YY8FoD4).jpg, by David Marcu davidmarcu; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). A Lisbon street of tall old buildings with tram tracks under a sunset sky. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Lisbon,_Portugal_(Unsplash_Brj1YY8FoD4).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-ca-on",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region CA-ON, served as apps/tripmend/gui/public/images/region-ca-on.jpg. Wikimedia Commons File:Toronto Islands, Toronto, Canada (Unsplash).jpg, by Austin Lee censor; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The Toronto skyline and CN Tower seen across a calm lagoon from the Toronto Islands. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Toronto_Islands,_Toronto,_Canada_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-ie",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region IE, served as apps/tripmend/gui/public/images/region-ie.jpg. Wikimedia Commons File:Dingle cliff (Unsplash).jpg, by Ian Schneider goian; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). Green sea cliffs and a rocky shoreline near Dingle, Ireland. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Dingle_cliff_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-jp",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region JP, served as apps/tripmend/gui/public/images/region-jp.jpg. Wikimedia Commons File:Zen Garden (Unsplash).jpg, by pepe nero pepe_nero; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). A traditional wooden pavilion beside a raked gravel garden in Tokyo. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Zen_Garden_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-gr",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region GR, served as apps/tripmend/gui/public/images/region-gr.jpg. Wikimedia Commons File:Blue and white Greek rooftops (Unsplash).jpg, by Alan Bicknell bickers175; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). Blue-domed white churches above the sea in Oia, Santorini. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Blue_and_white_Greek_rooftops_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-is",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region IS, served as apps/tripmend/gui/public/images/region-is.jpg. Wikimedia Commons File:Wild Iceland (Unsplash).jpg, by Martin Jernberg martinjphoto; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). Kirkjufellsfoss waterfall with Kirkjufell mountain behind it in Iceland. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Wild_Iceland_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-gb",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region GB, served as apps/tripmend/gui/public/images/region-gb.jpg. Wikimedia Commons File:Cloudy London skyline (Unsplash).jpg, by Rob Bye robertbye; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The City of London skyline, including the Gherkin, under a cloudy sky. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Cloudy_London_skyline_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-mx-roo",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region MX-ROO, served as apps/tripmend/gui/public/images/region-mx-roo.jpg. Wikimedia Commons File:Ocean washing ashore (Unsplash).jpg, by Joe Cooke joecooke; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). Turquoise Caribbean waves washing onto a white-sand beach in Cancún. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Ocean_washing_ashore_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-es",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region ES, served as apps/tripmend/gui/public/images/region-es.jpg. Wikimedia Commons File:Toledo, Spain (Unsplash).jpg, by Greta Schölderle Møller schoelderle; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The Alcázar of Toledo rising above the old city of Toledo, Spain. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Toledo,_Spain_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-us-fl",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region US-FL, served as apps/tripmend/gui/public/images/region-us-fl.jpg. Wikimedia Commons File:Drone view of the coastline (Unsplash).jpg, by Lance Asper lance_asper; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). An aerial view of the Atlantic beach and coastline near St. Augustine, Florida. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Drone_view_of_the_coastline_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-cr",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region CR, served as apps/tripmend/gui/public/images/region-cr.jpg. Wikimedia Commons File:La Fortuna Waterfall, La Fortuna de San Carlos, Costa Rica (Unsplash).jpg, by Isabella Jusková bellaskova; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). La Fortuna Waterfall falling through dense rainforest in Costa Rica. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:La_Fortuna_Waterfall,_La_Fortuna_de_San_Carlos,_Costa_Rica_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-us-hi",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region US-HI, served as apps/tripmend/gui/public/images/region-us-hi.jpg. Wikimedia Commons File:Napali Coast 1 (Unsplash).jpg, by Brian Heimann bjheimann; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). An aerial view of the green, ridged cliffs of the Nā Pali Coast on Kauaʻi, Hawaii. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Napali_Coast_1_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-fr",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region FR, served as apps/tripmend/gui/public/images/region-fr.jpg. Wikimedia Commons File:Notre Dame and Seine River (Unsplash).jpg, by Paul Dufour bill_bokeh; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). Notre-Dame de Paris seen across the Seine from the Île Saint-Louis side. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Notre_Dame_and_Seine_River_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-pr",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region PR, served as apps/tripmend/gui/public/images/region-pr.jpg. Wikimedia Commons File:Walk along the historic fort wall at night to see garitas in the city. (f09454fd-bdea-4a54-8198-d85eb5491909).JPG, by Victoria Stauffenberg; licence public domain, as the file page states. A Spanish sentry box on the old fort wall of San Juan, Puerto Rico, at night. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Walk_along_the_historic_fort_wall_at_night_to_see_garitas_in_the_city._(f09454fd-bdea-4a54-8198-d85eb5491909).JPG",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-bs",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region BS, served as apps/tripmend/gui/public/images/region-bs.jpg. Wikimedia Commons File:Tropic of Cancer, Little Exuma, Bahamas.jpg, by Venture Minimalists; licence public domain, as the file page states. Clear turquoise water lapping a white-sand beach at Little Exuma in the Bahamas. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Tropic_of_Cancer,_Little_Exuma,_Bahamas.jpg",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-jm",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region JM, served as apps/tripmend/gui/public/images/region-jm.jpg. Wikimedia Commons File:Strand von Negril.JPG, by Alphakaya; licence public domain, as the file page states. The long sandy beach and turquoise water at Negril, Jamaica. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Strand_von_Negril.JPG",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-it",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region IT, served as apps/tripmend/gui/public/images/region-it.jpg. Wikimedia Commons File:Positano's sunset (Unsplash).jpg, by Ricardo Gomez Angel ripato; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The hillside town of Positano on the Amalfi Coast at sunset. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Positano%27s_sunset_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-ca-bc",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region CA-BC, served as apps/tripmend/gui/public/images/region-ca-bc.jpg. Wikimedia Commons File:Vancouver waterfront (Unsplash).jpg, by Gabriel Santiago gabrielssantiago; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The downtown Vancouver skyline reflected in the harbour at dusk. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Vancouver_waterfront_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T07:27:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-de",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region DE, served as apps/tripmend/gui/public/images/region-de.jpg. Wikimedia Commons File:Neuschwanstein Castle 2024-02.jpg, by Wilfredo Rodríguez (Wilfredor); licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). Neuschwanstein Castle above the forest at Schwangau in Bavaria, Germany. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_2024-02.jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T16:42:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-nl",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region NL, served as apps/tripmend/gui/public/images/region-nl.jpg. Wikimedia Commons File:Windmills at Zaanse Schans, Zaanstad, 2022.jpg, by DimiTalen; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). Wooden windmills on a grassy bank at Zaanse Schans, the Netherlands. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Windmills_at_Zaanse_Schans,_Zaanstad,_2022.jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T16:42:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-us-ca",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region US-CA, served as apps/tripmend/gui/public/images/region-us-ca.jpg. Wikimedia Commons File:Golden Gate Bridge at Purple sunset.jpg, by Umer Sayyam; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The Golden Gate Bridge in San Francisco under a purple sunset sky, with waves on the rocky shore. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_at_Purple_sunset.jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T16:42:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-us-ny",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region US-NY, served as apps/tripmend/gui/public/images/region-us-ny.jpg. Wikimedia Commons File:Manhattan skyline viewed at sundown from North Hempstead Town Dock, January 2, 2024.jpg, by D. Benjamin Miller; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The Manhattan skyline in silhouette at sundown, seen across the water from North Hempstead on Long Island. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Manhattan_skyline_viewed_at_sundown_from_North_Hempstead_Town_Dock,_January_2,_2024.jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T16:42:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-ch",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region CH, served as apps/tripmend/gui/public/images/region-ch.jpg. Wikimedia Commons File:Matterhorn sunset 2016 (Unsplash).jpg, by Sam Ferrara samferrara; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The Matterhorn in Switzerland at sunset, with snow and cloud on its slopes. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T16:42:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "photo-region-au",
+      "kind": "reused",
+      "description": "Photograph for the destination picture for region AU, served as apps/tripmend/gui/public/images/region-au.jpg. Wikimedia Commons File:Sydney Harbour including Harbour bridge and Opera House.jpg, by Gibrate1; licence CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/deed.en). The Sydney Harbour Bridge and the Sydney Opera House at sunset, seen across the harbour. Resized to 800 pixels wide and re-encoded as JPEG without metadata. It is a page picture, not an App record or asset.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_including_Harbour_bridge_and_Opera_House.jpg",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded with the author's approval from the Wikimedia Commons file page",
+        "collected_at": "2026-12-28T16:42:17Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Timestamps carry the America/New_York offset in force on each date; records and the asset catalog are declared separately."
+  ],
+  "expected_counts": {
+    "records": 5,
+    "assets": 8
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

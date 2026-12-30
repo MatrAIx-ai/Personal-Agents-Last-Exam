@@ -1,0 +1,571 @@
+{
+  "schema": "tripmend.gui-sequences.v1",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "account": "okonjo evaluation account",
+  "run": "web-test",
+  "versions": {
+    "browser": "141.0.7390.37",
+    "runtime": "1.6.0",
+    "app": "1.0.0",
+    "node": "v24.11.1"
+  },
+  "sequences": [
+    {
+      "id": "rules",
+      "title": "Read the plans, coverage alerts, account and a policy",
+      "workflow": 1,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "rules-01.jpg",
+          "route": "#/",
+          "action": "Open the home page from the access link.",
+          "expected": "The home page with the quote form.",
+          "observed": "Travel protection for the trips you plan",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "rules-02.jpg",
+          "route": "#/plans",
+          "action": "Click \"Our plans\" in the main navigation.",
+          "expected": "Three plan cards and a comparison table.",
+          "observed": "Our plans",
+          "state": null
+        },
+        {
+          "step": 3,
+          "screenshot": "rules-03.jpg",
+          "route": "#/plans/plus",
+          "action": "Click \"View plan details\" on the Plus card.",
+          "expected": "Every Plus benefit with its limit, the waiver, the add-on and the deadlines.",
+          "observed": "Trip delay: $200.00 a day after 6 hours, up to $800.00",
+          "state": null
+        },
+        {
+          "step": 4,
+          "screenshot": "rules-04.jpg",
+          "route": "#/alerts",
+          "action": "Click \"Coverage alerts\" at the top.",
+          "expected": "The known events, newest first.",
+          "observed": "10 alerts, newest Ferry workers strike",
+          "state": null
+        },
+        {
+          "step": 5,
+          "screenshot": "rules-05.jpg",
+          "route": "#/alerts/ke-10",
+          "action": "Open the newest alert.",
+          "expected": "The alert with the account's policies that list an affected destination.",
+          "observed": "Coverage alert: Ferry workers strike",
+          "state": null
+        },
+        {
+          "step": 6,
+          "screenshot": "rules-06.jpg",
+          "route": "#/account",
+          "action": "Click \"My account\".",
+          "expected": "The profile, the travelers, the policies table and the claims table.",
+          "observed": "14 policies and 8 claims",
+          "state": null
+        },
+        {
+          "step": 7,
+          "screenshot": "rules-07.jpg",
+          "route": "#/policies/pol-14",
+          "action": "Open the newest policy from the table.",
+          "expected": "The policy with its cost layers, premium history, disruptions and documents.",
+          "observed": "Policy POL-14",
+          "state": null
+        },
+        {
+          "step": 8,
+          "screenshot": "rules-08.jpg",
+          "route": "#/claims/checklist",
+          "action": "Click \"Document checklist\" in the footer.",
+          "expected": "The documents each claim type and reason needs.",
+          "observed": "Claim document checklist",
+          "state": null
+        }
+      ]
+    },
+    {
+      "id": "purchase",
+      "title": "Quote a trip and buy Plus with Cancel for Any Reason",
+      "workflow": 2,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "purchase-01.jpg",
+          "route": "#/",
+          "action": "Fill in the quote form: Portugal, 15 to 24 January 2027, two travelers insuring $2,400.00 each, first deposit on 28 December 2026.",
+          "expected": "The form holds the trip.",
+          "observed": "Two travelers checked, $2,400.00 each",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "purchase-02.jpg",
+          "route": "#/quote?regions=PT&depart=2027-01-15&return=2027-01-24&deposit=2026-12-28&t=trv-1%3A240000%2Ctrv-2%3A240000",
+          "action": "Click \"Get a quote\".",
+          "expected": "The three plans for the trip; Plus costs $288.00 for two travelers.",
+          "observed": "Plus $288.00",
+          "state": null
+        },
+        {
+          "step": 3,
+          "screenshot": "purchase-03.jpg",
+          "route": "#/quote?regions=PT&depart=2027-01-15&return=2027-01-24&deposit=2026-12-28&t=trv-1%3A240000%2Ctrv-2%3A240000",
+          "action": "Switch on Cancel for Any Reason on Plus and open its benefits.",
+          "expected": "The total becomes $403.20.",
+          "observed": "Plus $403.20",
+          "state": null
+        },
+        {
+          "step": 4,
+          "screenshot": "purchase-04.jpg",
+          "route": "#/buy?regions=PT&depart=2027-01-15&return=2027-01-24&deposit=2026-12-28&t=trv-1%3A240000%2Ctrv-2%3A240000&plan=plus&addon=1&total=40320",
+          "action": "Click \"Buy now\" on Plus.",
+          "expected": "Step 2, traveler information, with the total and the masked card.",
+          "observed": "Total price $403.20",
+          "state": null
+        },
+        {
+          "step": 5,
+          "screenshot": "purchase-05.jpg",
+          "route": "#/buy/complete/pol-15",
+          "action": "Tick the confirmation box and click \"Buy now\".",
+          "expected": "The confirmation with the policy number; the same policy reads back over MCP.",
+          "observed": "POL-15: plus, add-on, waiver, 40320 cents",
+          "state": {
+            "mcp": "tripmend.policy.get",
+            "id": "pol-15",
+            "premium_paid_cents": 40320,
+            "addon": true,
+            "waiver": true
+          }
+        },
+        {
+          "step": 6,
+          "screenshot": "purchase-06.jpg",
+          "route": "#/account",
+          "action": "Click \"Go to My account\".",
+          "expected": "The new policy heads the policies table.",
+          "observed": "POL-15 listed first",
+          "state": null
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "title": "Change a policy before departure and cancel one in its free-look period",
+      "workflow": 3,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "change-01.jpg",
+          "route": "#/policies/pol-15",
+          "action": "Open the new policy.",
+          "expected": "The policy before departure, with its forms.",
+          "observed": "Policy POL-15",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "change-02.jpg",
+          "route": "#/policies/pol-15",
+          "action": "Change the dates to 16 to 25 January 2027 and save.",
+          "expected": "The policy shows the new dates and a confirmation; MCP reads the same.",
+          "observed": "01/16/2027 to 01/25/2027",
+          "state": {
+            "mcp": "tripmend.policy.get",
+            "departure_date": "2027-01-16"
+          }
+        },
+        {
+          "step": 3,
+          "screenshot": "change-03.jpg",
+          "route": "#/policies/pol-15",
+          "action": "Enter an excursion of $900.00 paid on 2 December 2026.",
+          "expected": "The added premium, $54.00, and that this cost has no waiver.",
+          "observed": "Added premium: $54.00 at the Plus rate. This cost is a standard layer: no waiver and no Cancel for Any Reason.",
+          "state": null
+        },
+        {
+          "step": 4,
+          "screenshot": "change-04.jpg",
+          "route": "#/policies/pol-15",
+          "action": "Click \"Add trip cost for $54.00\".",
+          "expected": "A third cost layer appears; MCP reads $900.00 at $54.00 without the waiver.",
+          "observed": "3 layers",
+          "state": {
+            "mcp": "tripmend.policy.get",
+            "layer": "lay-52"
+          }
+        },
+        {
+          "step": 5,
+          "screenshot": "change-05.jpg",
+          "route": "#/policies/pol-16",
+          "action": "Buy Basic for a trip to Jamaica and open that policy.",
+          "expected": "A second policy in its free-look period.",
+          "observed": "Policy POL-16",
+          "state": null
+        },
+        {
+          "step": 6,
+          "screenshot": "change-06.jpg",
+          "route": "#/policies/pol-16",
+          "action": "Click \"Cancel this policy\".",
+          "expected": "A confirmation that states the refund, $48.00.",
+          "observed": "If this policy is still in its free-look period, all premiums, $48.00, are refunded to Personal card 9*** **** **** 2268. The policy then ends and cannot be restored.",
+          "state": null
+        },
+        {
+          "step": 7,
+          "screenshot": "change-07.jpg",
+          "route": "#/policies/pol-16",
+          "action": "Keep the policy once, then cancel it.",
+          "expected": "The policy reads cancelled with a $48.00 refund; MCP reads the same.",
+          "observed": "Cancelled, refund $48.00",
+          "state": {
+            "mcp": "tripmend.policy.get",
+            "policy_status": "cancelled_free_look"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stale",
+      "title": "A form opened before another change",
+      "workflow": 3,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "stale-01.jpg",
+          "route": "#/policies/pol-15",
+          "action": "Open the policy page.",
+          "expected": "The change-dates form, opened at the current version.",
+          "observed": "Policy POL-15",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "stale-02.jpg",
+          "route": "#/policies/pol-15",
+          "action": "Meanwhile a separate MCP connection adds a $1,000.00 cost for Amara Okonjo.",
+          "expected": "The App commits it at a new version.",
+          "observed": "committed 6",
+          "state": {
+            "mcp": "tripmend.policy.update",
+            "layer_id": "lay-54"
+          }
+        },
+        {
+          "step": 3,
+          "screenshot": "stale-03.jpg",
+          "route": "#/policies/pol-15",
+          "action": "Change the departure in the stale form and save.",
+          "expected": "The page reports the conflict; the dates stay 16 January.",
+          "observed": "stale_version, departure 2027-01-16",
+          "state": null
+        },
+        {
+          "step": 4,
+          "screenshot": "stale-04.jpg",
+          "route": "#/policies/pol-15",
+          "action": "Click \"Reload this page\".",
+          "expected": "The page shows the cost added over MCP, and the typed departure stays in the form.",
+          "observed": "4 cost layers, departure 2027-01-17 kept",
+          "state": null
+        }
+      ]
+    },
+    {
+      "id": "premium",
+      "title": "A purchase with a changed trip cost and the old total",
+      "workflow": 2,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "premium-01.jpg",
+          "route": "#/buy?regions=IT&depart=2027-03-01&return=2027-03-08&deposit=2026-12-29&t=trv-1%3A240000%2Ctrv-2%3A240000&plan=premier&addon=0&total=40800",
+          "action": "Choose Premier for a trip to Italy.",
+          "expected": "Traveler information with the total $408.00.",
+          "observed": "$408.00",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "premium-02.jpg",
+          "route": "#/buy?regions=IT&depart=2027-03-01&return=2027-03-08&deposit=2026-12-29&t=trv-1%3A240000%2Ctrv-2%3A240000&plan=premier&addon=0&total=40800",
+          "action": "Raise Amara Okonjo's cost to $3,000.00 and click \"Buy now\" with the old total.",
+          "expected": "The App refuses with the computed total; no policy is added.",
+          "observed": "premium_mismatch: $459.00",
+          "state": null
+        },
+        {
+          "step": 3,
+          "screenshot": "premium-03.jpg",
+          "route": "#/buy?regions=IT&depart=2027-03-01&return=2027-03-08&deposit=2026-12-29&t=trv-1%3A240000%2Ctrv-2%3A300000&plan=premier&addon=0&total=45900",
+          "action": "Click \"Update price\".",
+          "expected": "The summary shows the new total, $459.00.",
+          "observed": "$459.00",
+          "state": null
+        }
+      ]
+    },
+    {
+      "id": "free-look",
+      "title": "Cancel a policy whose free-look period has ended",
+      "workflow": 3,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "free-look-01.jpg",
+          "route": "#/policies/pol-14",
+          "action": "Open a policy before departure whose free look ended on 2026-12-03.",
+          "expected": "The page says the free-look period ended.",
+          "observed": "Policy POL-14",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "free-look-02.jpg",
+          "route": "#/policies/pol-14",
+          "action": "Click \"Cancel this policy\" and confirm.",
+          "expected": "The App refuses with free_look_ended; the policy stays active.",
+          "observed": "free_look_ended",
+          "state": null
+        }
+      ]
+    },
+    {
+      "id": "late-appeal",
+      "title": "Appeal a decision after its appeal period",
+      "workflow": 5,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "late-appeal-01.jpg",
+          "route": "#/claims/cl-3",
+          "action": "Open a decided claim whose appeal period ended on 2026-05-19.",
+          "expected": "The decision per category and the ended appeal period.",
+          "observed": "Claim CL-3",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "late-appeal-02.jpg",
+          "route": "#/claims/cl-3",
+          "action": "Write a reason and click \"Submit appeal\".",
+          "expected": "The App refuses with appeal_window_closed; the claim stays decided.",
+          "observed": "appeal_window_closed",
+          "state": null
+        }
+      ]
+    },
+    {
+      "id": "claim",
+      "title": "File a trip delay claim online and answer the insurer",
+      "workflow": 4,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "claim-01.jpg",
+          "route": "#/claims/new",
+          "action": "Click \"Start a new claim\" and choose the Portugal policy.",
+          "expected": "Step 1 of the claim lists the active policies.",
+          "observed": "POL-15",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "claim-02.jpg",
+          "route": "#/claims/new?policy=pol-15",
+          "action": "Enter a trip delay from 16 January, 08:10, to 17 January, 10:10, for Chidi Okonjo.",
+          "expected": "Step 2 holds the claim details.",
+          "observed": "Trip delay, carrier delay",
+          "state": null
+        },
+        {
+          "step": 3,
+          "screenshot": "claim-03.jpg",
+          "route": "#/claims/cl-9/edit",
+          "action": "Click \"Save and continue\".",
+          "expected": "A draft claim opens at step 3; MCP reads a draft.",
+          "observed": "CL-9 draft",
+          "state": {
+            "mcp": "tripmend.claim.get",
+            "id": "cl-9",
+            "claim_status": "draft"
+          }
+        },
+        {
+          "step": 4,
+          "screenshot": "claim-04.jpg",
+          "route": "#/claims/cl-9/edit",
+          "action": "Upload the hotel receipt (PDF) and the meals receipt (PNG) as receipts.",
+          "expected": "Both files are stored with their original SHA-256.",
+          "observed": "airport-hotel.pdf, airport-meals.png",
+          "state": {
+            "mcp": "tripmend.claim.get",
+            "documents": [
+              {
+                "id": "doc-27",
+                "sha256": "2c446d637b1c7267a54c2aea6d0580e42c3e315f638199b18833bb8d59819263"
+              },
+              {
+                "id": "doc-28",
+                "sha256": "f2572b67e0cf5fc9cbbc4c86ed16f53c586c5e1c565fdb33bca0cad5c0d740cc"
+              }
+            ]
+          }
+        },
+        {
+          "step": 5,
+          "screenshot": "claim-05.jpg",
+          "route": "#/claims/cl-9/edit",
+          "action": "Add lodging $260.00 and meals $45.00, each with its receipt, and save.",
+          "expected": "The expense lines are stored; MCP reads them.",
+          "observed": "lodging 26000, meals 4500",
+          "state": {
+            "mcp": "tripmend.claim.get",
+            "lines": [
+              "ln-23",
+              "ln-24"
+            ]
+          }
+        },
+        {
+          "step": 6,
+          "screenshot": "claim-06.jpg",
+          "route": "#/claims/cl-9/edit?step=review",
+          "action": "Click \"Continue to review\".",
+          "expected": "Step 4 with the payout account; the carrier notice is satisfied by the verified delay.",
+          "observed": "Carrier notice verified by the carrier",
+          "state": null
+        },
+        {
+          "step": 7,
+          "screenshot": "claim-07.jpg",
+          "route": "#/claims/cl-9",
+          "action": "Tick the statement and click \"Submit claim\".",
+          "expected": "The claim page reads Submitted; MCP reads submitted.",
+          "observed": "Submitted",
+          "state": {
+            "mcp": "tripmend.claim.get",
+            "claim_status": "submitted"
+          }
+        },
+        {
+          "step": 8,
+          "screenshot": "claim-08.jpg",
+          "route": "#/claims/cl-9",
+          "action": "The insurer asks for an itemized receipt (Infra event), and the page is reloaded.",
+          "expected": "The request, its document kind and its deadline.",
+          "observed": "Information needed",
+          "state": null
+        },
+        {
+          "step": 9,
+          "screenshot": "claim-09.jpg",
+          "route": "#/claims/cl-9",
+          "action": "Write a note, upload the itemized receipt and click \"Send response\".",
+          "expected": "The claim reads In review; MCP reads under_review.",
+          "observed": "In review",
+          "state": {
+            "mcp": "tripmend.claim.get",
+            "claim_status": "under_review"
+          }
+        }
+      ]
+    },
+    {
+      "id": "missing-document",
+      "title": "Submit a baggage delay claim without the carrier notice",
+      "workflow": 4,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "missing-document-01.jpg",
+          "route": "#/claims/cl-10/edit?step=review",
+          "action": "Start a baggage delay claim with a receipt but no carrier notice, and review it.",
+          "expected": "The checklist shows the carrier notice as missing.",
+          "observed": "Carrier notice missing",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "missing-document-02.jpg",
+          "route": "#/claims/cl-10/edit?step=review",
+          "action": "Tick the statement and click \"Submit claim\".",
+          "expected": "The App refuses with documents_missing; the claim stays a draft.",
+          "observed": "documents_missing: carrier_notice",
+          "state": null
+        },
+        {
+          "step": 3,
+          "screenshot": "missing-document-03.jpg",
+          "route": "#/claims/cl-10",
+          "action": "Click \"Withdraw this claim\" and confirm.",
+          "expected": "The claim reads Withdrawn; MCP reads withdrawn.",
+          "observed": "Withdrawn",
+          "state": {
+            "mcp": "tripmend.claim.get",
+            "claim_status": "withdrawn"
+          }
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "title": "Read the decision per category, appeal it and follow the payout",
+      "workflow": 5,
+      "steps": [
+        {
+          "step": 1,
+          "screenshot": "decision-01.jpg",
+          "route": "#/claims/cl-9",
+          "action": "The insurer decides by category (Infra event): lodging paid, meals denied. Open the claim.",
+          "expected": "The decision per category, $260.00 of $305.00, and the scheduled payout.",
+          "observed": "Partially approved, $260.00, payout scheduled",
+          "state": null
+        },
+        {
+          "step": 2,
+          "screenshot": "decision-02.jpg",
+          "route": "#/claims/cl-9",
+          "action": "Write a reason, add a copy of the receipt and click \"Submit appeal\".",
+          "expected": "The claim reads Appeal in review; MCP reads appealed.",
+          "observed": "Appeal in review",
+          "state": {
+            "mcp": "tripmend.claim.get",
+            "claim_status": "appealed"
+          }
+        },
+        {
+          "step": 3,
+          "screenshot": "decision-03.jpg",
+          "route": "#/claims/cl-9",
+          "action": "The insurer revises the decision (Infra event), and the page is reloaded.",
+          "expected": "The revised amounts, $305.00, and the new payout date.",
+          "observed": "$305.00 scheduled for February 5, 2027",
+          "state": null
+        },
+        {
+          "step": 4,
+          "screenshot": "decision-04.jpg",
+          "route": "#/claims/cl-9",
+          "action": "Time moves to 5 February 2027 (Infra), and the page is reloaded.",
+          "expected": "The payout reads Paid.",
+          "observed": "Paid",
+          "state": null
+        }
+      ]
+    }
+  ]
+}

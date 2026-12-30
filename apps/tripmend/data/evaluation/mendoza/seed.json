@@ -1,0 +1,2347 @@
+{
+ "account_id": "tripmend-mendoza",
+ "owner_person_id": "person-ana",
+ "account": {
+  "time_zone": "America/Los_Angeles",
+  "state_of_residence": "WA",
+  "travelers": [
+   {
+    "id": "trv-1",
+    "person_id": "person-ana",
+    "relationship": "self"
+   },
+   {
+    "id": "trv-2",
+    "person_id": "person-luz",
+    "relationship": "parent"
+   },
+   {
+    "id": "trv-3",
+    "person_id": "person-theo",
+    "relationship": "partner"
+   }
+  ],
+  "payment_card": {
+   "label": "Personal card",
+   "masked_number": "9*** **** **** 5591",
+   "expires": "01/30"
+  },
+  "payout_account": {
+   "label": "Checking account",
+   "masked_number": "******0342"
+  }
+ },
+ "rules": {
+  "plans": {
+   "basic": {
+    "name": "Basic",
+    "rate_basis_points": 400,
+    "min_premium_cents": 2000,
+    "cancellation_percent": 100,
+    "interruption_percent": 100,
+    "trip_delay": {
+     "threshold_minutes": 720,
+     "daily_cents": 10000,
+     "max_cents": 30000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 1440,
+     "max_cents": 10000
+    },
+    "waiver_days": null,
+    "addon_available": false
+   },
+   "plus": {
+    "name": "Plus",
+    "rate_basis_points": 600,
+    "min_premium_cents": 3000,
+    "cancellation_percent": 100,
+    "interruption_percent": 150,
+    "trip_delay": {
+     "threshold_minutes": 360,
+     "daily_cents": 20000,
+     "max_cents": 80000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 720,
+     "max_cents": 30000
+    },
+    "waiver_days": 14,
+    "addon_available": true
+   },
+   "premier": {
+    "name": "Premier",
+    "rate_basis_points": 850,
+    "min_premium_cents": 4000,
+    "cancellation_percent": 100,
+    "interruption_percent": 175,
+    "trip_delay": {
+     "threshold_minutes": 180,
+     "daily_cents": 25000,
+     "max_cents": 150000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 360,
+     "max_cents": 60000
+    },
+    "waiver_days": 21,
+    "addon_available": true
+   }
+  },
+  "addon": {
+   "premium_percent": 40,
+   "payout_percent": 75,
+   "min_notice_hours": 48,
+   "reasons": [
+    "change_of_plans",
+    "work_obligation",
+    "fear_of_travel"
+   ]
+  },
+  "purchase_days_before_departure": 1,
+  "max_trip_days": 90,
+  "max_insured_cents_per_traveler": 2500000,
+  "free_look_days": 10,
+  "pre_existing_lookback_days": 60,
+  "claim_deadline_days": 90,
+  "info_response_days": 30,
+  "appeal_days": 60,
+  "covered_reasons": [
+   "sickness_injury",
+   "carrier_weather_cancellation",
+   "jury_duty_subpoena",
+   "layoff",
+   "home_uninhabitable",
+   "named_storm"
+  ],
+  "claim_types": {
+   "cancellation": {
+    "reasons": [
+     "sickness_injury",
+     "carrier_weather_cancellation",
+     "jury_duty_subpoena",
+     "layoff",
+     "home_uninhabitable",
+     "named_storm",
+     "change_of_plans",
+     "work_obligation",
+     "fear_of_travel"
+    ],
+    "categories": [
+     "prepaid_cost",
+     "refund_or_credit"
+    ],
+    "required_documents": [
+     "cancellation_confirmation"
+    ],
+    "documents_by_reason": {
+     "sickness_injury": [
+      "medical_statement"
+     ],
+     "carrier_weather_cancellation": [
+      "carrier_notice"
+     ],
+     "jury_duty_subpoena": [
+      "court_summons"
+     ],
+     "layoff": [
+      "termination_letter"
+     ],
+     "home_uninhabitable": [
+      "damage_report"
+     ]
+    },
+    "line_documents": {
+     "prepaid_cost": "invoice",
+     "refund_or_credit": "refund_statement"
+    }
+   },
+   "interruption": {
+    "reasons": [
+     "sickness_injury",
+     "carrier_weather_cancellation",
+     "jury_duty_subpoena",
+     "layoff",
+     "home_uninhabitable",
+     "named_storm"
+    ],
+    "categories": [
+     "unused_prepaid_cost",
+     "return_transport"
+    ],
+    "required_documents": [],
+    "documents_by_reason": {
+     "sickness_injury": [
+      "medical_statement"
+     ],
+     "carrier_weather_cancellation": [
+      "carrier_notice"
+     ],
+     "jury_duty_subpoena": [
+      "court_summons"
+     ],
+     "layoff": [
+      "termination_letter"
+     ],
+     "home_uninhabitable": [
+      "damage_report"
+     ]
+    },
+    "line_documents": {
+     "unused_prepaid_cost": "invoice",
+     "return_transport": "receipt"
+    }
+   },
+   "trip_delay": {
+    "reasons": [
+     "carrier_delay"
+    ],
+    "categories": [
+     "lodging",
+     "meals",
+     "local_transport"
+    ],
+    "required_documents": [
+     "carrier_notice"
+    ],
+    "documents_by_reason": {},
+    "line_documents": {
+     "lodging": "receipt",
+     "meals": "receipt",
+     "local_transport": "receipt"
+    }
+   },
+   "baggage_delay": {
+    "reasons": [
+     "carrier_baggage_delay"
+    ],
+    "categories": [
+     "essentials"
+    ],
+    "required_documents": [
+     "carrier_notice"
+    ],
+    "documents_by_reason": {},
+    "line_documents": {
+     "essentials": "receipt"
+    }
+   }
+  },
+  "document_kinds": [
+   "carrier_notice",
+   "receipt",
+   "invoice",
+   "refund_statement",
+   "cancellation_confirmation",
+   "medical_statement",
+   "court_summons",
+   "termination_letter",
+   "damage_report",
+   "bank_statement",
+   "other"
+  ]
+ },
+ "known_events": [
+  {
+   "id": "ke-1",
+   "name": "Rail workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "FR"
+   ],
+   "known_at": "2025-03-04T08:00:00-05:00",
+   "cause": "event:mendoza-evt-2"
+  },
+  {
+   "id": "ke-2",
+   "name": "Ash cloud over the Reykjanes peninsula",
+   "kind": "volcanic_ash",
+   "regions": [
+    "IS"
+   ],
+   "known_at": "2025-04-16T06:30:00-04:00",
+   "cause": "event:mendoza-evt-3"
+  },
+  {
+   "id": "ke-3",
+   "name": "Tropical Storm Lisandra",
+   "kind": "named_storm",
+   "regions": [
+    "BS",
+    "US-FL"
+   ],
+   "known_at": "2025-08-21T11:00:00-04:00",
+   "cause": "event:mendoza-evt-8"
+  },
+  {
+   "id": "ke-4",
+   "name": "Hurricane Corvin",
+   "kind": "named_storm",
+   "regions": [
+    "MX-ROO",
+    "JM"
+   ],
+   "known_at": "2025-09-12T17:00:00-04:00",
+   "cause": "event:mendoza-evt-10"
+  },
+  {
+   "id": "ke-5",
+   "name": "Protests in the old town",
+   "kind": "civil_unrest",
+   "regions": [
+    "GR"
+   ],
+   "known_at": "2025-11-03T09:00:00-05:00",
+   "cause": "event:mendoza-evt-14"
+  },
+  {
+   "id": "ke-6",
+   "name": "Air traffic controllers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "IT",
+    "ES"
+   ],
+   "known_at": "2026-02-10T07:15:00-05:00",
+   "cause": "event:mendoza-evt-18"
+  },
+  {
+   "id": "ke-7",
+   "name": "Port workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "PT"
+   ],
+   "known_at": "2026-05-27T08:45:00-04:00",
+   "cause": "event:mendoza-evt-22"
+  },
+  {
+   "id": "ke-8",
+   "name": "Tropical Storm Odalys",
+   "kind": "named_storm",
+   "regions": [
+    "PR",
+    "BS"
+   ],
+   "known_at": "2026-08-14T14:00:00-04:00",
+   "cause": "event:mendoza-evt-24"
+  },
+  {
+   "id": "ke-9",
+   "name": "Hurricane Tarrant",
+   "kind": "named_storm",
+   "regions": [
+    "US-FL",
+    "BS"
+   ],
+   "known_at": "2026-09-30T05:00:00-04:00",
+   "cause": "event:mendoza-evt-26"
+  },
+  {
+   "id": "ke-10",
+   "name": "Ferry workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "GR"
+   ],
+   "known_at": "2026-11-18T10:30:00-05:00",
+   "cause": "event:mendoza-evt-28"
+  }
+ ],
+ "policies": [
+  {
+   "id": "pol-1",
+   "plan": "premier",
+   "regions": [
+    "JP"
+   ],
+   "departure_date": "2025-03-16",
+   "return_date": "2025-03-24",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2",
+    "trv-3"
+   ],
+   "first_deposit_date": "2025-01-02",
+   "purchased_at": "2025-01-18T08:44:00-08:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-1",
+     "traveler_id": "trv-1",
+     "amount_cents": 370000,
+     "deposit_date": "2025-01-02",
+     "insured_at": "2025-01-18T08:44:00-08:00",
+     "base_premium_cents": 31450,
+     "addon_premium_cents": 12580,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-1"
+    },
+    {
+     "id": "lay-2",
+     "traveler_id": "trv-2",
+     "amount_cents": 80000,
+     "deposit_date": "2025-01-02",
+     "insured_at": "2025-01-18T08:44:00-08:00",
+     "base_premium_cents": 6800,
+     "addon_premium_cents": 2720,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-1"
+    },
+    {
+     "id": "lay-3",
+     "traveler_id": "trv-3",
+     "amount_cents": 340000,
+     "deposit_date": "2025-01-02",
+     "insured_at": "2025-01-18T08:44:00-08:00",
+     "base_premium_cents": 28900,
+     "addon_premium_cents": 11560,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-1"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-01-18T08:44:00-08:00",
+     "kind": "premium",
+     "amount_cents": 94010,
+     "layer_ids": [
+      "lay-1",
+      "lay-2",
+      "lay-3"
+     ],
+     "cause": "request:mendoza-1"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-1",
+     "filename": "pol-1-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 134,
+     "sha256": "9924679798f5e1a2fe8df7d3352d6d2ef70d02cc44fa654e365d31e7e950c5c1",
+     "asset_id": null,
+     "issued_at": "2025-01-18T08:49:00-08:00",
+     "cause": "event:mendoza-evt-1"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-01-18T08:44:00-08:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-1",
+     "fields": []
+    },
+    {
+     "at": "2025-01-18T08:49:00-08:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-1",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-2",
+   "plan": "plus",
+   "regions": [
+    "JP"
+   ],
+   "departure_date": "2025-06-12",
+   "return_date": "2025-06-20",
+   "traveler_ids": [
+    "trv-1",
+    "trv-3"
+   ],
+   "first_deposit_date": "2025-04-11",
+   "purchased_at": "2025-05-25T15:50:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-4",
+     "traveler_id": "trv-1",
+     "amount_cents": 180000,
+     "deposit_date": "2025-04-11",
+     "insured_at": "2025-05-25T15:50:00-07:00",
+     "base_premium_cents": 10800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-2"
+    },
+    {
+     "id": "lay-5",
+     "traveler_id": "trv-3",
+     "amount_cents": 350000,
+     "deposit_date": "2025-04-11",
+     "insured_at": "2025-05-25T15:50:00-07:00",
+     "base_premium_cents": 21000,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-2"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-05-25T15:50:00-07:00",
+     "kind": "premium",
+     "amount_cents": 31800,
+     "layer_ids": [
+      "lay-4",
+      "lay-5"
+     ],
+     "cause": "request:mendoza-2"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-2",
+     "filename": "pol-2-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 131,
+     "sha256": "3800f8cb925b790c2a32cbbfaba3bd8e8c642b982b2c2e1f3f0214147462409d",
+     "asset_id": null,
+     "issued_at": "2025-05-25T16:06:00-07:00",
+     "cause": "event:mendoza-evt-4"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-05-25T15:50:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-2",
+     "fields": []
+    },
+    {
+     "at": "2025-05-25T16:06:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-4",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-06-13T00:39:00-07:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:mendoza-evt-5",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-3",
+   "plan": "basic",
+   "regions": [
+    "CA-BC"
+   ],
+   "departure_date": "2025-07-13",
+   "return_date": "2025-07-16",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-06-15",
+   "purchased_at": "2025-07-02T15:37:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-6",
+     "traveler_id": "trv-1",
+     "amount_cents": 220000,
+     "deposit_date": "2025-06-15",
+     "insured_at": "2025-07-02T15:37:00-07:00",
+     "base_premium_cents": 8800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-7"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-07-02T15:37:00-07:00",
+     "kind": "premium",
+     "amount_cents": 8800,
+     "layer_ids": [
+      "lay-6"
+     ],
+     "cause": "request:mendoza-7"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-3",
+     "filename": "pol-3-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 727,
+     "sha256": "76bff8030e82216dce054d16457fabd88e8a86fa3a588ce336d46f27424bcc5f",
+     "asset_id": null,
+     "issued_at": "2025-07-02T16:09:00-07:00",
+     "cause": "event:mendoza-evt-6"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-07-02T15:37:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-7",
+     "fields": []
+    },
+    {
+     "at": "2025-07-02T16:09:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-6",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-4",
+   "plan": "basic",
+   "regions": [
+    "JP"
+   ],
+   "departure_date": "2025-10-09",
+   "return_date": "2025-10-11",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-08-08",
+   "purchased_at": "2025-09-05T09:25:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-7",
+     "traveler_id": "trv-1",
+     "amount_cents": 460000,
+     "deposit_date": "2025-08-08",
+     "insured_at": "2025-09-05T09:25:00-07:00",
+     "base_premium_cents": 18400,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-8"
+    },
+    {
+     "id": "lay-8",
+     "traveler_id": "trv-2",
+     "amount_cents": 140000,
+     "deposit_date": "2025-08-08",
+     "insured_at": "2025-09-05T09:25:00-07:00",
+     "base_premium_cents": 5600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-8"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-09-05T09:25:00-07:00",
+     "kind": "premium",
+     "amount_cents": 24000,
+     "layer_ids": [
+      "lay-7",
+      "lay-8"
+     ],
+     "cause": "request:mendoza-8"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-4",
+     "filename": "pol-4-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 132,
+     "sha256": "17196c7f88619ff01b2b6f1c224b1efd1a60be89ff5672e9eaed0a0eb8625345",
+     "asset_id": null,
+     "issued_at": "2025-09-05T09:37:00-07:00",
+     "cause": "event:mendoza-evt-9"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-09-05T09:25:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-8",
+     "fields": []
+    },
+    {
+     "at": "2025-09-05T09:37:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-9",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-10-10T19:53:00-07:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:mendoza-evt-12",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-5",
+   "plan": "premier",
+   "regions": [
+    "CA-BC"
+   ],
+   "departure_date": "2025-12-02",
+   "return_date": "2025-12-06",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-10-01",
+   "purchased_at": "2025-10-05T21:13:00-07:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-9",
+     "traveler_id": "trv-1",
+     "amount_cents": 280000,
+     "deposit_date": "2025-10-01",
+     "insured_at": "2025-10-05T21:13:00-07:00",
+     "base_premium_cents": 23800,
+     "addon_premium_cents": 9520,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-9"
+    },
+    {
+     "id": "lay-10",
+     "traveler_id": "trv-1",
+     "amount_cents": 63000,
+     "deposit_date": "2025-10-01",
+     "insured_at": "2025-10-15T22:13:00-07:00",
+     "base_premium_cents": 5355,
+     "addon_premium_cents": 2142,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-13"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-10-05T21:13:00-07:00",
+     "kind": "premium",
+     "amount_cents": 33320,
+     "layer_ids": [
+      "lay-9"
+     ],
+     "cause": "request:mendoza-9"
+    },
+    {
+     "at": "2025-10-15T22:13:00-07:00",
+     "kind": "premium",
+     "amount_cents": 7497,
+     "layer_ids": [
+      "lay-10"
+     ],
+     "cause": "request:mendoza-13"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-5",
+     "filename": "pol-5-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 729,
+     "sha256": "5a16c78ea9c0403e0fbb90539706bf674a835168d749c2ca5aa4c0a4487b1fde",
+     "asset_id": null,
+     "issued_at": "2025-10-05T21:48:00-07:00",
+     "cause": "event:mendoza-evt-11"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-10-05T21:13:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-9",
+     "fields": []
+    },
+    {
+     "at": "2025-10-05T21:48:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-11",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-10-15T22:13:00-07:00",
+     "operation": "tripmend.policy.update",
+     "cause": "request:mendoza-13",
+     "fields": [
+      "layers",
+      "charges"
+     ]
+    },
+    {
+     "at": "2025-12-03T05:27:00-08:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:mendoza-evt-15",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-6",
+   "plan": "plus",
+   "regions": [
+    "CA-BC"
+   ],
+   "departure_date": "2026-02-19",
+   "return_date": "2026-03-01",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2",
+    "trv-3"
+   ],
+   "first_deposit_date": "2025-12-19",
+   "purchased_at": "2026-01-24T08:08:00-08:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-11",
+     "traveler_id": "trv-1",
+     "amount_cents": 330000,
+     "deposit_date": "2025-12-19",
+     "insured_at": "2026-01-24T08:08:00-08:00",
+     "base_premium_cents": 19800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-19"
+    },
+    {
+     "id": "lay-12",
+     "traveler_id": "trv-2",
+     "amount_cents": 210000,
+     "deposit_date": "2025-12-19",
+     "insured_at": "2026-01-24T08:08:00-08:00",
+     "base_premium_cents": 12600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-19"
+    },
+    {
+     "id": "lay-13",
+     "traveler_id": "trv-3",
+     "amount_cents": 470000,
+     "deposit_date": "2025-12-19",
+     "insured_at": "2026-01-24T08:08:00-08:00",
+     "base_premium_cents": 28200,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-19"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-01-24T08:08:00-08:00",
+     "kind": "premium",
+     "amount_cents": 60600,
+     "layer_ids": [
+      "lay-11",
+      "lay-12",
+      "lay-13"
+     ],
+     "cause": "request:mendoza-19"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-6",
+     "filename": "pol-6-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 134,
+     "sha256": "8874283057edef45187ce93aac0c6dc33a2da8a93eb12b31e6a06aa91c678be9",
+     "asset_id": null,
+     "issued_at": "2026-01-24T08:24:00-08:00",
+     "cause": "event:mendoza-evt-17"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-01-24T08:08:00-08:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-19",
+     "fields": []
+    },
+    {
+     "at": "2026-01-24T08:24:00-08:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-17",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-7",
+   "plan": "plus",
+   "regions": [
+    "MX-ROO"
+   ],
+   "departure_date": "2026-04-15",
+   "return_date": "2026-04-24",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2026-02-18",
+   "purchased_at": "2026-03-02T07:39:00-08:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-14",
+     "traveler_id": "trv-1",
+     "amount_cents": 390000,
+     "deposit_date": "2026-02-18",
+     "insured_at": "2026-03-02T07:39:00-08:00",
+     "base_premium_cents": 23400,
+     "addon_premium_cents": 9360,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-20"
+    },
+    {
+     "id": "lay-15",
+     "traveler_id": "trv-2",
+     "amount_cents": 320000,
+     "deposit_date": "2026-02-18",
+     "insured_at": "2026-03-02T07:39:00-08:00",
+     "base_premium_cents": 19200,
+     "addon_premium_cents": 7680,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-20"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-03-02T07:39:00-08:00",
+     "kind": "premium",
+     "amount_cents": 59640,
+     "layer_ids": [
+      "lay-14",
+      "lay-15"
+     ],
+     "cause": "request:mendoza-20"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-7",
+     "filename": "pol-7-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 135,
+     "sha256": "75364c66547d4d6bfe3ee76ec5828bde69a7fc7c173dfb4067ebb0e0e2336bc8",
+     "asset_id": null,
+     "issued_at": "2026-03-02T08:18:00-08:00",
+     "cause": "event:mendoza-evt-19"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-03-02T07:39:00-08:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-20",
+     "fields": []
+    },
+    {
+     "at": "2026-03-02T08:18:00-08:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-19",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-8",
+   "plan": "plus",
+   "regions": [
+    "ES"
+   ],
+   "departure_date": "2026-06-16",
+   "return_date": "2026-06-18",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2",
+    "trv-3"
+   ],
+   "first_deposit_date": "2026-05-20",
+   "purchased_at": "2026-05-21T21:06:00-07:00",
+   "addon": true,
+   "status": "cancelled_free_look",
+   "cancelled_at": "2026-05-30T23:06:00-07:00",
+   "layers": [
+    {
+     "id": "lay-16",
+     "traveler_id": "trv-1",
+     "amount_cents": 210000,
+     "deposit_date": "2026-05-20",
+     "insured_at": "2026-05-21T21:06:00-07:00",
+     "base_premium_cents": 12600,
+     "addon_premium_cents": 5040,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-25"
+    },
+    {
+     "id": "lay-17",
+     "traveler_id": "trv-2",
+     "amount_cents": 190000,
+     "deposit_date": "2026-05-20",
+     "insured_at": "2026-05-21T21:06:00-07:00",
+     "base_premium_cents": 11400,
+     "addon_premium_cents": 4560,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-25"
+    },
+    {
+     "id": "lay-18",
+     "traveler_id": "trv-3",
+     "amount_cents": 470000,
+     "deposit_date": "2026-05-20",
+     "insured_at": "2026-05-21T21:06:00-07:00",
+     "base_premium_cents": 28200,
+     "addon_premium_cents": 11280,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-25"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-05-21T21:06:00-07:00",
+     "kind": "premium",
+     "amount_cents": 73080,
+     "layer_ids": [
+      "lay-16",
+      "lay-17",
+      "lay-18"
+     ],
+     "cause": "request:mendoza-25"
+    },
+    {
+     "at": "2026-05-30T23:06:00-07:00",
+     "kind": "refund",
+     "amount_cents": 73080,
+     "layer_ids": [
+      "lay-16",
+      "lay-17",
+      "lay-18"
+     ],
+     "cause": "request:mendoza-26"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-8",
+     "filename": "pol-8-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 723,
+     "sha256": "ceec45aa8fed8fd74c50f9ef948f4fa983d776311dae3be9f52c5d18e56615b5",
+     "asset_id": null,
+     "issued_at": "2026-05-21T21:19:00-07:00",
+     "cause": "event:mendoza-evt-21"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-05-21T21:06:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-25",
+     "fields": []
+    },
+    {
+     "at": "2026-05-21T21:19:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-21",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-05-30T23:06:00-07:00",
+     "operation": "tripmend.policy.cancel",
+     "cause": "request:mendoza-26",
+     "fields": [
+      "status",
+      "cancelled_at",
+      "charges"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-9",
+   "plan": "premier",
+   "regions": [
+    "CA-BC"
+   ],
+   "departure_date": "2026-09-16",
+   "return_date": "2026-09-23",
+   "traveler_ids": [
+    "trv-1",
+    "trv-3"
+   ],
+   "first_deposit_date": "2026-07-28",
+   "purchased_at": "2026-08-13T13:48:00-07:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-19",
+     "traveler_id": "trv-1",
+     "amount_cents": 210000,
+     "deposit_date": "2026-07-28",
+     "insured_at": "2026-08-13T13:48:00-07:00",
+     "base_premium_cents": 17850,
+     "addon_premium_cents": 7140,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-27"
+    },
+    {
+     "id": "lay-20",
+     "traveler_id": "trv-3",
+     "amount_cents": 470000,
+     "deposit_date": "2026-07-28",
+     "insured_at": "2026-08-13T13:48:00-07:00",
+     "base_premium_cents": 39950,
+     "addon_premium_cents": 15980,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-27"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-08-13T13:48:00-07:00",
+     "kind": "premium",
+     "amount_cents": 80920,
+     "layer_ids": [
+      "lay-19",
+      "lay-20"
+     ],
+     "cause": "request:mendoza-27"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-9",
+     "filename": "pol-9-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 137,
+     "sha256": "077fbee0dc155a8030bc8ef177fb7716e07a3cf929324f90552acf7a5672bb7d",
+     "asset_id": "att-8c3d3c3882772834b0b67c7719307ae1f0369b16",
+     "issued_at": "2026-08-13T14:21:00-07:00",
+     "cause": "event:mendoza-evt-23"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-08-13T13:48:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-27",
+     "fields": []
+    },
+    {
+     "at": "2026-08-13T14:21:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-23",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-10",
+   "plan": "premier",
+   "regions": [
+    "CA-BC"
+   ],
+   "departure_date": "2026-11-01",
+   "return_date": "2026-11-04",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2",
+    "trv-3"
+   ],
+   "first_deposit_date": "2026-08-19",
+   "purchased_at": "2026-08-25T12:58:00-07:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-21",
+     "traveler_id": "trv-1",
+     "amount_cents": 240000,
+     "deposit_date": "2026-08-19",
+     "insured_at": "2026-08-25T12:58:00-07:00",
+     "base_premium_cents": 20400,
+     "addon_premium_cents": 8160,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-28"
+    },
+    {
+     "id": "lay-22",
+     "traveler_id": "trv-2",
+     "amount_cents": 300000,
+     "deposit_date": "2026-08-19",
+     "insured_at": "2026-08-25T12:58:00-07:00",
+     "base_premium_cents": 25500,
+     "addon_premium_cents": 10200,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-28"
+    },
+    {
+     "id": "lay-23",
+     "traveler_id": "trv-3",
+     "amount_cents": 190000,
+     "deposit_date": "2026-08-19",
+     "insured_at": "2026-08-25T12:58:00-07:00",
+     "base_premium_cents": 16150,
+     "addon_premium_cents": 6460,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:mendoza-28"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-08-25T12:58:00-07:00",
+     "kind": "premium",
+     "amount_cents": 86870,
+     "layer_ids": [
+      "lay-21",
+      "lay-22",
+      "lay-23"
+     ],
+     "cause": "request:mendoza-28"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-10",
+     "filename": "pol-10-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 730,
+     "sha256": "bd0db0afbc95177122d5d706da27e6d5c334900578b4b029dca6e75e0e777f44",
+     "asset_id": "att-b7e2b2ee320399e34822b0e7e8f116b416d36d7a",
+     "issued_at": "2026-08-25T13:14:00-07:00",
+     "cause": "event:mendoza-evt-25"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-08-25T12:58:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-28",
+     "fields": []
+    },
+    {
+     "at": "2026-08-25T13:14:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-25",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-09-30T18:58:00-07:00",
+     "operation": "tripmend.policy.update",
+     "cause": "request:mendoza-29",
+     "fields": [
+      "departure_date",
+      "return_date"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-11",
+   "plan": "basic",
+   "regions": [
+    "JP"
+   ],
+   "departure_date": "2026-12-31",
+   "return_date": "2027-01-10",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2",
+    "trv-3"
+   ],
+   "first_deposit_date": "2026-10-16",
+   "purchased_at": "2026-11-14T20:59:00-08:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-24",
+     "traveler_id": "trv-1",
+     "amount_cents": 440000,
+     "deposit_date": "2026-10-16",
+     "insured_at": "2026-11-14T20:59:00-08:00",
+     "base_premium_cents": 17600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-30"
+    },
+    {
+     "id": "lay-25",
+     "traveler_id": "trv-2",
+     "amount_cents": 270000,
+     "deposit_date": "2026-10-16",
+     "insured_at": "2026-11-14T20:59:00-08:00",
+     "base_premium_cents": 10800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-30"
+    },
+    {
+     "id": "lay-26",
+     "traveler_id": "trv-3",
+     "amount_cents": 320000,
+     "deposit_date": "2026-10-16",
+     "insured_at": "2026-11-14T20:59:00-08:00",
+     "base_premium_cents": 12800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:mendoza-30"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-11-14T20:59:00-08:00",
+     "kind": "premium",
+     "amount_cents": 41200,
+     "layer_ids": [
+      "lay-24",
+      "lay-25",
+      "lay-26"
+     ],
+     "cause": "request:mendoza-30"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-11",
+     "filename": "pol-11-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 133,
+     "sha256": "50ae43558768ffbfce0df82092afbc184e295e2ac1d02299be7ebc1bee163f5b",
+     "asset_id": "att-055e1e272f2371f5f77c68161a9a17edecd0a45c",
+     "issued_at": "2026-11-14T21:26:00-08:00",
+     "cause": "event:mendoza-evt-27"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-14T20:59:00-08:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:mendoza-30",
+     "fields": []
+    },
+    {
+     "at": "2026-11-14T21:26:00-08:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:mendoza-evt-27",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  }
+ ],
+ "disruptions": [
+  {
+   "id": "dr-1",
+   "carrier": "Larkspur Air",
+   "service_number": "LK 781",
+   "kind": "delay",
+   "starts_at": "2025-06-12T12:24:00-07:00",
+   "ends_at": "2025-06-12T23:59:00-07:00",
+   "reported_at": "2025-06-13T00:39:00-07:00",
+   "policy_ids": [
+    "pol-2"
+   ],
+   "cause": "event:mendoza-evt-5"
+  },
+  {
+   "id": "dr-2",
+   "carrier": "Cinder Coast Air",
+   "service_number": "CC 358",
+   "kind": "baggage_delay",
+   "starts_at": "2025-10-09T17:33:00-07:00",
+   "ends_at": "2025-10-10T19:06:00-07:00",
+   "reported_at": "2025-10-10T19:53:00-07:00",
+   "policy_ids": [
+    "pol-4"
+   ],
+   "cause": "event:mendoza-evt-12"
+  },
+  {
+   "id": "dr-3",
+   "carrier": "Larkspur Air",
+   "service_number": "LK 147",
+   "kind": "delay",
+   "starts_at": "2025-12-02T07:34:00-08:00",
+   "ends_at": "2025-12-03T04:15:00-08:00",
+   "reported_at": "2025-12-03T05:27:00-08:00",
+   "policy_ids": [
+    "pol-5"
+   ],
+   "cause": "event:mendoza-evt-15"
+  }
+ ],
+ "claims": [
+  {
+   "id": "cl-1",
+   "policy_id": "pol-2",
+   "type": "trip_delay",
+   "reason": "carrier_delay",
+   "traveler_ids": [
+    "trv-3"
+   ],
+   "incident_at": null,
+   "delay_starts_at": "2025-06-12T12:24:00-07:00",
+   "delay_ends_at": "2025-06-12T23:59:00-07:00",
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "A delayed departure for Theo Grant.",
+   "status": "decided",
+   "created_at": "2025-06-19T02:59:00-07:00",
+   "submitted_at": "2025-06-22T06:59:00-07:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-1",
+     "category": "lodging",
+     "traveler_id": "trv-3",
+     "amount_cents": 14300,
+     "date": "2025-06-12",
+     "document_id": "doc-1"
+    },
+    {
+     "id": "ln-2",
+     "category": "meals",
+     "traveler_id": "trv-3",
+     "amount_cents": 5700,
+     "date": "2025-06-12",
+     "document_id": "doc-2"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-1",
+     "kind": "receipt",
+     "filename": "receipt-1.pdf",
+     "mime_type": "application/pdf",
+     "size": 711,
+     "sha256": "edaf76ec60decc81a2962e98c4a28b52d313e3f39298f65c8e0112cef28f54b6",
+     "asset_id": null,
+     "added_at": "2025-06-19T03:09:00-07:00",
+     "submitted_at": "2025-06-22T06:59:00-07:00",
+     "cause": "request:mendoza-4"
+    },
+    {
+     "id": "doc-2",
+     "kind": "receipt",
+     "filename": "receipt-2.png",
+     "mime_type": "image/png",
+     "size": 4688,
+     "sha256": "30bd1551f7e88295daff1627118db706bdc7e81fa629ad45d0a04e2a3d0015e3",
+     "asset_id": null,
+     "added_at": "2025-06-19T03:09:00-07:00",
+     "submitted_at": "2025-06-22T06:59:00-07:00",
+     "cause": "request:mendoza-4"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2025-07-07T07:59:00-07:00",
+    "basis": {
+     "categories": [
+      {
+       "category": "lodging",
+       "action": "pay",
+       "reason": "paid_in_full"
+      },
+      {
+       "category": "meals",
+       "action": "pay",
+       "reason": "paid_in_full"
+      }
+     ]
+    },
+    "categories": [
+     {
+      "category": "lodging",
+      "claimed_cents": 14300,
+      "approved_cents": 14300,
+      "reason": "paid_in_full"
+     },
+     {
+      "category": "meals",
+      "claimed_cents": 5700,
+      "approved_cents": 5700,
+      "reason": "paid_in_full"
+     }
+    ],
+    "claimed_cents": 20000,
+    "total_cents": 20000,
+    "outcome": "approved",
+    "payout_on": "2025-07-14",
+    "cause": "event:mendoza-evt-7"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2025-06-19T02:59:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:mendoza-3",
+     "fields": []
+    },
+    {
+     "at": "2025-06-19T03:09:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:mendoza-4",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-06-19T03:19:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:mendoza-5",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2025-06-22T06:59:00-07:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:mendoza-6",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-07-07T07:59:00-07:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:mendoza-evt-7",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-2",
+   "policy_id": "pol-4",
+   "type": "baggage_delay",
+   "reason": "carrier_baggage_delay",
+   "traveler_ids": [
+    "trv-2"
+   ],
+   "incident_at": null,
+   "delay_starts_at": "2025-10-09T17:33:00-07:00",
+   "delay_ends_at": "2025-10-10T19:06:00-07:00",
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "A checked bag arrived late for Luz Mendoza.",
+   "status": "decided",
+   "created_at": "2025-10-14T00:06:00-07:00",
+   "submitted_at": "2025-10-17T05:06:00-07:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-3",
+     "category": "essentials",
+     "traveler_id": "trv-2",
+     "amount_cents": 7000,
+     "date": "2025-10-09",
+     "document_id": "doc-3"
+    },
+    {
+     "id": "ln-4",
+     "category": "essentials",
+     "traveler_id": "trv-2",
+     "amount_cents": 1500,
+     "date": "2025-10-10",
+     "document_id": "doc-4"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-3",
+     "kind": "receipt",
+     "filename": "receipt-3.pdf",
+     "mime_type": "application/pdf",
+     "size": 714,
+     "sha256": "1966fc8ce9a78bb057eb62db5cc9095cd3534d33ac34b4955e32fd375cb52bce",
+     "asset_id": null,
+     "added_at": "2025-10-14T00:16:00-07:00",
+     "submitted_at": "2025-10-17T05:06:00-07:00",
+     "cause": "request:mendoza-11"
+    },
+    {
+     "id": "doc-4",
+     "kind": "receipt",
+     "filename": "receipt-4.pdf",
+     "mime_type": "application/pdf",
+     "size": 708,
+     "sha256": "92bf87dad36cb080c368cdb02125c22104f4e4e79d35b5e73600e84ebe5b4706",
+     "asset_id": null,
+     "added_at": "2025-10-14T00:16:00-07:00",
+     "submitted_at": "2025-10-17T05:06:00-07:00",
+     "cause": "request:mendoza-11"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2025-10-30T06:06:00-07:00",
+    "basis": {
+     "categories": [
+      {
+       "category": "essentials",
+       "action": "pay_up_to",
+       "amount_cents": 4250,
+       "reason": "receipt_not_itemized"
+      }
+     ]
+    },
+    "categories": [
+     {
+      "category": "essentials",
+      "claimed_cents": 8500,
+      "approved_cents": 4250,
+      "reason": "receipt_not_itemized"
+     }
+    ],
+    "claimed_cents": 8500,
+    "total_cents": 4250,
+    "outcome": "partially_approved",
+    "payout_on": "2025-11-05",
+    "cause": "event:mendoza-evt-13"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2025-10-14T00:06:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:mendoza-10",
+     "fields": []
+    },
+    {
+     "at": "2025-10-14T00:16:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:mendoza-11",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-10-14T00:26:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:mendoza-12",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2025-10-17T05:06:00-07:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:mendoza-14",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-10-30T06:06:00-07:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:mendoza-evt-13",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-3",
+   "policy_id": "pol-5",
+   "type": "trip_delay",
+   "reason": "carrier_delay",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "incident_at": null,
+   "delay_starts_at": "2025-12-02T07:34:00-08:00",
+   "delay_ends_at": "2025-12-03T04:15:00-08:00",
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "A delayed departure for Ana Mendoza.",
+   "status": "decided",
+   "created_at": "2025-12-08T08:15:00-08:00",
+   "submitted_at": "2025-12-11T09:15:00-08:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-5",
+     "category": "lodging",
+     "traveler_id": "trv-1",
+     "amount_cents": 11800,
+     "date": "2025-12-02",
+     "document_id": "doc-5"
+    },
+    {
+     "id": "ln-6",
+     "category": "meals",
+     "traveler_id": "trv-1",
+     "amount_cents": 1800,
+     "date": "2025-12-02",
+     "document_id": "doc-6"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-5",
+     "kind": "receipt",
+     "filename": "receipt-5.pdf",
+     "mime_type": "application/pdf",
+     "size": 701,
+     "sha256": "fa1bc1cf572dd2226fd6e093e09f8e0068d33547d387bfc02557066016928182",
+     "asset_id": null,
+     "added_at": "2025-12-08T08:25:00-08:00",
+     "submitted_at": "2025-12-11T09:15:00-08:00",
+     "cause": "request:mendoza-16"
+    },
+    {
+     "id": "doc-6",
+     "kind": "receipt",
+     "filename": "receipt-6.pdf",
+     "mime_type": "application/pdf",
+     "size": 709,
+     "sha256": "f96d8172c8f3a0be3effc2c2913757e42359f58c9a3af1493f06f3c615943b35",
+     "asset_id": null,
+     "added_at": "2025-12-08T08:25:00-08:00",
+     "submitted_at": "2025-12-11T09:15:00-08:00",
+     "cause": "request:mendoza-16"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2025-12-30T11:15:00-08:00",
+    "basis": {
+     "categories": [
+      {
+       "category": "lodging",
+       "action": "pay",
+       "reason": "paid_in_full"
+      },
+      {
+       "category": "meals",
+       "action": "deny",
+       "reason": "receipt_not_itemized"
+      }
+     ]
+    },
+    "categories": [
+     {
+      "category": "lodging",
+      "claimed_cents": 11800,
+      "approved_cents": 11800,
+      "reason": "paid_in_full"
+     },
+     {
+      "category": "meals",
+      "claimed_cents": 1800,
+      "approved_cents": 0,
+      "reason": "receipt_not_itemized"
+     }
+    ],
+    "claimed_cents": 13600,
+    "total_cents": 11800,
+    "outcome": "partially_approved",
+    "payout_on": "2026-01-05",
+    "cause": "event:mendoza-evt-16"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2025-12-08T08:15:00-08:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:mendoza-15",
+     "fields": []
+    },
+    {
+     "at": "2025-12-08T08:25:00-08:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:mendoza-16",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-12-08T08:35:00-08:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:mendoza-17",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2025-12-11T09:15:00-08:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:mendoza-18",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-12-30T11:15:00-08:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:mendoza-evt-16",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-4",
+   "policy_id": "pol-7",
+   "type": "cancellation",
+   "reason": "layoff",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "incident_at": "2026-03-07T14:00:00-08:00",
+   "delay_starts_at": null,
+   "delay_ends_at": null,
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "The trip was cancelled for Ana Mendoza and Luz Mendoza.",
+   "status": "decided",
+   "created_at": "2026-03-13T19:00:00-07:00",
+   "submitted_at": "2026-03-14T21:00:00-07:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-7",
+     "category": "prepaid_cost",
+     "traveler_id": "trv-1",
+     "amount_cents": 382200,
+     "date": "2026-03-07",
+     "document_id": "doc-9"
+    },
+    {
+     "id": "ln-8",
+     "category": "prepaid_cost",
+     "traveler_id": "trv-2",
+     "amount_cents": 304000,
+     "date": "2026-03-07",
+     "document_id": "doc-10"
+    },
+    {
+     "id": "ln-9",
+     "category": "refund_or_credit",
+     "traveler_id": "trv-1",
+     "amount_cents": 76400,
+     "date": "2026-03-07",
+     "document_id": "doc-11"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-7",
+     "kind": "cancellation_confirmation",
+     "filename": "cancellation-confirmation-7.txt",
+     "mime_type": "text/plain",
+     "size": 135,
+     "sha256": "b87f5aa0a7eff86322310cc6a9f9412480ef04cc2df0e5b74d5fb69afecfffc8",
+     "asset_id": null,
+     "added_at": "2026-03-13T19:10:00-07:00",
+     "submitted_at": "2026-03-14T21:00:00-07:00",
+     "cause": "request:mendoza-22"
+    },
+    {
+     "id": "doc-8",
+     "kind": "termination_letter",
+     "filename": "termination-letter-8.pdf",
+     "mime_type": "application/pdf",
+     "size": 740,
+     "sha256": "af0a4c5a389f25090eb62eb32afeecdb37ce8b7e9472e32616868c241c1e7b35",
+     "asset_id": null,
+     "added_at": "2026-03-13T19:10:00-07:00",
+     "submitted_at": "2026-03-14T21:00:00-07:00",
+     "cause": "request:mendoza-22"
+    },
+    {
+     "id": "doc-9",
+     "kind": "invoice",
+     "filename": "invoice-9.pdf",
+     "mime_type": "application/pdf",
+     "size": 820,
+     "sha256": "179d17f907d42c99f39bb3d9c76d88140dbb789e21c6ce0686770159e9b327d3",
+     "asset_id": null,
+     "added_at": "2026-03-13T19:10:00-07:00",
+     "submitted_at": "2026-03-14T21:00:00-07:00",
+     "cause": "request:mendoza-22"
+    },
+    {
+     "id": "doc-10",
+     "kind": "invoice",
+     "filename": "invoice-10.pdf",
+     "mime_type": "application/pdf",
+     "size": 820,
+     "sha256": "a1af3c0090cc3ac9eeeba3c843d7b5751a3571ef8d6b3cb702126d106fff4e1c",
+     "asset_id": null,
+     "added_at": "2026-03-13T19:10:00-07:00",
+     "submitted_at": "2026-03-14T21:00:00-07:00",
+     "cause": "request:mendoza-22"
+    },
+    {
+     "id": "doc-11",
+     "kind": "refund_statement",
+     "filename": "refund-statement-11.txt",
+     "mime_type": "text/plain",
+     "size": 127,
+     "sha256": "c0fb959aacf3151f51d7e49d687a3c178571ebeaed89ebbe06ce8331bb3d2a4f",
+     "asset_id": null,
+     "added_at": "2026-03-13T19:10:00-07:00",
+     "submitted_at": "2026-03-14T21:00:00-07:00",
+     "cause": "request:mendoza-22"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2026-03-24T22:00:00-07:00",
+    "basis": {
+     "categories": [
+      {
+       "category": "prepaid_cost",
+       "action": "pay_up_to",
+       "amount_cents": 304900,
+       "reason": "receipt_not_itemized"
+      }
+     ]
+    },
+    "categories": [
+     {
+      "category": "prepaid_cost",
+      "claimed_cents": 609800,
+      "approved_cents": 304900,
+      "reason": "receipt_not_itemized"
+     }
+    ],
+    "claimed_cents": 609800,
+    "total_cents": 304900,
+    "outcome": "partially_approved",
+    "payout_on": "2026-04-01",
+    "cause": "event:mendoza-evt-20"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2026-03-13T19:00:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:mendoza-21",
+     "fields": []
+    },
+    {
+     "at": "2026-03-13T19:10:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:mendoza-22",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-03-13T19:20:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:mendoza-23",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2026-03-14T21:00:00-07:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:mendoza-24",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-03-24T22:00:00-07:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:mendoza-evt-20",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  }
+ ],
+ "notices": [
+  {
+   "id": "tripmend-aa8e85d4",
+   "type": "policy_purchased",
+   "at": "2025-01-18T08:44:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-1",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-1 is active",
+   "text": "Your Premier policy for the trip from March 16, 2025 to March 24, 2025 is active. The premium charged was $940.10. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on January 28, 2025."
+  },
+  {
+   "id": "tripmend-ddb2736d",
+   "type": "policy_documents_issued",
+   "at": "2025-01-18T08:49:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-1",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-1",
+   "text": "Tripmend issued one document for your Premier policy for the trip from March 16, 2025 to March 24, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-e830c2e6",
+   "type": "policy_purchased",
+   "at": "2025-05-25T15:50:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-2",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-2 is active",
+   "text": "Your Plus policy for the trip from June 12, 2025 to June 20, 2025 is active. The premium charged was $318.00. The free-look period ends on June 4, 2025."
+  },
+  {
+   "id": "tripmend-7e5be6af",
+   "type": "policy_documents_issued",
+   "at": "2025-05-25T16:06:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-2",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-2",
+   "text": "Tripmend issued one document for your Plus policy for the trip from June 12, 2025 to June 20, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-dc578843",
+   "type": "policy_purchased",
+   "at": "2025-07-02T15:37:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-3",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-3 is active",
+   "text": "Your Basic policy for the trip from July 13, 2025 to July 16, 2025 is active. The premium charged was $88.00. The free-look period ends on July 12, 2025."
+  },
+  {
+   "id": "tripmend-f9cbe0ec",
+   "type": "policy_documents_issued",
+   "at": "2025-07-02T16:09:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-3",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-3",
+   "text": "Tripmend issued one document for your Basic policy for the trip from July 13, 2025 to July 16, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-f9d0eb09",
+   "type": "claim_decided",
+   "at": "2025-07-07T07:59:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-1",
+   "seq": 1,
+   "title": "A decision on your claim CL-1",
+   "text": "Your trip delay claim was approved. The insurer will pay $200.00 on July 14, 2025."
+  },
+  {
+   "id": "tripmend-c6f351df",
+   "type": "policy_purchased",
+   "at": "2025-09-05T09:25:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-4",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-4 is active",
+   "text": "Your Basic policy for the trip from October 9, 2025 to October 11, 2025 is active. The premium charged was $240.00. The free-look period ends on September 15, 2025."
+  },
+  {
+   "id": "tripmend-58015e87",
+   "type": "policy_documents_issued",
+   "at": "2025-09-05T09:37:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-4",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-4",
+   "text": "Tripmend issued one document for your Basic policy for the trip from October 9, 2025 to October 11, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-089bff1d",
+   "type": "policy_purchased",
+   "at": "2025-10-05T21:13:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-5 is active",
+   "text": "Your Premier policy for the trip from December 2, 2025 to December 6, 2025 is active. The premium charged was $333.20. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on October 15, 2025."
+  },
+  {
+   "id": "tripmend-59c42ef8",
+   "type": "policy_documents_issued",
+   "at": "2025-10-05T21:48:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-5",
+   "text": "Tripmend issued one document for your Premier policy for the trip from December 2, 2025 to December 6, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-1e01c487",
+   "type": "policy_changed",
+   "at": "2025-10-15T22:13:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 3,
+   "title": "Your Tripmend policy POL-5 was changed",
+   "text": "An added trip cost of $630.00 is now insured on your Premier policy for the trip from December 2, 2025 to December 6, 2025. The premium charged was $74.97."
+  },
+  {
+   "id": "tripmend-db9aba66",
+   "type": "claim_decided",
+   "at": "2025-10-30T06:06:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-2",
+   "seq": 1,
+   "title": "A decision on your claim CL-2",
+   "text": "Your baggage delay claim was partially approved. The insurer will pay $42.50 on November 5, 2025. Please sign in to Tripmend to see the decision on each expense category."
+  },
+  {
+   "id": "tripmend-8e1892c1",
+   "type": "claim_decided",
+   "at": "2025-12-30T11:15:00-08:00",
+   "object_type": "claim",
+   "object_id": "cl-3",
+   "seq": 1,
+   "title": "A decision on your claim CL-3",
+   "text": "Your trip delay claim was partially approved. The insurer will pay $118.00 on January 5, 2026. Please sign in to Tripmend to see the decision on each expense category."
+  },
+  {
+   "id": "tripmend-ff347c18",
+   "type": "policy_purchased",
+   "at": "2026-01-24T08:08:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-6",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-6 is active",
+   "text": "Your Plus policy for the trip from February 19, 2026 to March 1, 2026 is active. The premium charged was $606.00. The free-look period ends on February 3, 2026."
+  },
+  {
+   "id": "tripmend-fbe3c71e",
+   "type": "policy_documents_issued",
+   "at": "2026-01-24T08:24:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-6",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-6",
+   "text": "Tripmend issued one document for your Plus policy for the trip from February 19, 2026 to March 1, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-d5e70d1c",
+   "type": "policy_purchased",
+   "at": "2026-03-02T07:39:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-7",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-7 is active",
+   "text": "Your Plus policy for the trip from April 15, 2026 to April 24, 2026 is active. The premium charged was $596.40. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on March 12, 2026."
+  },
+  {
+   "id": "tripmend-b50a155d",
+   "type": "policy_documents_issued",
+   "at": "2026-03-02T08:18:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-7",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-7",
+   "text": "Tripmend issued one document for your Plus policy for the trip from April 15, 2026 to April 24, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-1158a9b8",
+   "type": "claim_decided",
+   "at": "2026-03-24T22:00:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-4",
+   "seq": 1,
+   "title": "A decision on your claim CL-4",
+   "text": "Your trip cancellation claim was partially approved. The insurer will pay $3,049.00 on April 1, 2026. Please sign in to Tripmend to see the decision on each expense category."
+  },
+  {
+   "id": "tripmend-a5584b3d",
+   "type": "policy_purchased",
+   "at": "2026-05-21T21:06:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-8 is active",
+   "text": "Your Plus policy for the trip from June 16, 2026 to June 18, 2026 is active. The premium charged was $730.80. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on May 31, 2026."
+  },
+  {
+   "id": "tripmend-7674bc64",
+   "type": "policy_documents_issued",
+   "at": "2026-05-21T21:19:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-8",
+   "text": "Tripmend issued one document for your Plus policy for the trip from June 16, 2026 to June 18, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-24eeba34",
+   "type": "policy_cancelled_free_look",
+   "at": "2026-05-30T23:06:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 3,
+   "title": "Your Tripmend policy POL-8 was cancelled",
+   "text": "Your Plus policy for the trip from June 16, 2026 to June 18, 2026 was cancelled in its free-look period. All premiums, $730.80 in total, will be refunded."
+  },
+  {
+   "id": "tripmend-f0b3caa5",
+   "type": "policy_purchased",
+   "at": "2026-08-13T13:48:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-9",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-9 is active",
+   "text": "Your Premier policy for the trip from September 16, 2026 to September 23, 2026 is active. The premium charged was $809.20. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on August 23, 2026."
+  },
+  {
+   "id": "tripmend-9ca6817e",
+   "type": "policy_documents_issued",
+   "at": "2026-08-13T14:21:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-9",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-9",
+   "text": "Tripmend issued one document for your Premier policy for the trip from September 16, 2026 to September 23, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-c60ed786",
+   "type": "policy_purchased",
+   "at": "2026-08-25T12:58:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-10",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-10 is active",
+   "text": "Your Premier policy for the trip from October 29, 2026 to November 1, 2026 is active. The premium charged was $868.70. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on September 4, 2026."
+  },
+  {
+   "id": "tripmend-df2dae0c",
+   "type": "policy_documents_issued",
+   "at": "2026-08-25T13:14:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-10",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-10",
+   "text": "Tripmend issued one document for your Premier policy for the trip from October 29, 2026 to November 1, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-a5c63000",
+   "type": "policy_changed",
+   "at": "2026-09-30T18:58:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-10",
+   "seq": 3,
+   "title": "Your Tripmend policy POL-10 was changed",
+   "text": "The trip of your Premier policy now runs from November 1, 2026 to November 4, 2026."
+  },
+  {
+   "id": "tripmend-56ee7edb",
+   "type": "policy_purchased",
+   "at": "2026-11-14T20:59:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-11",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-11 is active",
+   "text": "Your Basic policy for the trip from December 31, 2026 to January 10, 2027 is active. The premium charged was $412.00. The free-look period ends on November 24, 2026."
+  },
+  {
+   "id": "tripmend-d896c90e",
+   "type": "policy_documents_issued",
+   "at": "2026-11-14T21:26:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-11",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-11",
+   "text": "Tripmend issued one document for your Basic policy for the trip from December 31, 2026 to January 10, 2027. Please sign in to Tripmend to read it."
+  }
+ ],
+ "counters": {
+  "pol": 11,
+  "lay": 26,
+  "cl": 4,
+  "ln": 9,
+  "doc": 11,
+  "pd": 11
+ }
+}

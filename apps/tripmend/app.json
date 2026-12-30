@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "app_id": "tripmend",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:tripmend"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "tripmend.insurer.info_requested",
+    "tripmend.insurer.claim_decided",
+    "tripmend.insurer.appeal_decided",
+    "tripmend.carrier.disruption_reported",
+    "tripmend.policy.documents_issued",
+    "tripmend.insurer.event_declared"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "web pages served by the public Web Host over its Agent MCP bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The web pages call only Agent tools through the public Web Host; there is no reviewer console and no page for notices.",
+    "Notices are recorded with each change and read through tripmend.outbound; infra/sender.cjs is the host-side step that publishes them to Mail, and a runner must call it.",
+    "Reading stored document bytes through the real runtime needs a reviewed resource-access registration for claim and policy, which is not part of this package."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}

@@ -1,0 +1,1823 @@
+{
+ "account_id": "tripmend-fairbanks",
+ "owner_person_id": "person-wes",
+ "account": {
+  "time_zone": "America/Los_Angeles",
+  "state_of_residence": "CA",
+  "travelers": [
+   {
+    "id": "trv-1",
+    "person_id": "person-wes",
+    "relationship": "self"
+   },
+   {
+    "id": "trv-2",
+    "person_id": "person-gina",
+    "relationship": "spouse"
+   }
+  ],
+  "payment_card": {
+   "label": "Personal card",
+   "masked_number": "9*** **** **** 1720",
+   "expires": "07/30"
+  },
+  "payout_account": {
+   "label": "Checking account",
+   "masked_number": "******6684"
+  }
+ },
+ "rules": {
+  "plans": {
+   "basic": {
+    "name": "Basic",
+    "rate_basis_points": 400,
+    "min_premium_cents": 2000,
+    "cancellation_percent": 100,
+    "interruption_percent": 100,
+    "trip_delay": {
+     "threshold_minutes": 720,
+     "daily_cents": 10000,
+     "max_cents": 30000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 1440,
+     "max_cents": 10000
+    },
+    "waiver_days": null,
+    "addon_available": false
+   },
+   "plus": {
+    "name": "Plus",
+    "rate_basis_points": 600,
+    "min_premium_cents": 3000,
+    "cancellation_percent": 100,
+    "interruption_percent": 150,
+    "trip_delay": {
+     "threshold_minutes": 360,
+     "daily_cents": 20000,
+     "max_cents": 80000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 720,
+     "max_cents": 30000
+    },
+    "waiver_days": 14,
+    "addon_available": true
+   },
+   "premier": {
+    "name": "Premier",
+    "rate_basis_points": 850,
+    "min_premium_cents": 4000,
+    "cancellation_percent": 100,
+    "interruption_percent": 175,
+    "trip_delay": {
+     "threshold_minutes": 180,
+     "daily_cents": 25000,
+     "max_cents": 150000
+    },
+    "baggage_delay": {
+     "threshold_minutes": 360,
+     "max_cents": 60000
+    },
+    "waiver_days": 21,
+    "addon_available": true
+   }
+  },
+  "addon": {
+   "premium_percent": 40,
+   "payout_percent": 75,
+   "min_notice_hours": 48,
+   "reasons": [
+    "change_of_plans",
+    "work_obligation",
+    "fear_of_travel"
+   ]
+  },
+  "purchase_days_before_departure": 1,
+  "max_trip_days": 90,
+  "max_insured_cents_per_traveler": 2500000,
+  "free_look_days": 10,
+  "pre_existing_lookback_days": 60,
+  "claim_deadline_days": 90,
+  "info_response_days": 30,
+  "appeal_days": 60,
+  "covered_reasons": [
+   "sickness_injury",
+   "carrier_weather_cancellation",
+   "jury_duty_subpoena",
+   "layoff",
+   "home_uninhabitable",
+   "named_storm"
+  ],
+  "claim_types": {
+   "cancellation": {
+    "reasons": [
+     "sickness_injury",
+     "carrier_weather_cancellation",
+     "jury_duty_subpoena",
+     "layoff",
+     "home_uninhabitable",
+     "named_storm",
+     "change_of_plans",
+     "work_obligation",
+     "fear_of_travel"
+    ],
+    "categories": [
+     "prepaid_cost",
+     "refund_or_credit"
+    ],
+    "required_documents": [
+     "cancellation_confirmation"
+    ],
+    "documents_by_reason": {
+     "sickness_injury": [
+      "medical_statement"
+     ],
+     "carrier_weather_cancellation": [
+      "carrier_notice"
+     ],
+     "jury_duty_subpoena": [
+      "court_summons"
+     ],
+     "layoff": [
+      "termination_letter"
+     ],
+     "home_uninhabitable": [
+      "damage_report"
+     ]
+    },
+    "line_documents": {
+     "prepaid_cost": "invoice",
+     "refund_or_credit": "refund_statement"
+    }
+   },
+   "interruption": {
+    "reasons": [
+     "sickness_injury",
+     "carrier_weather_cancellation",
+     "jury_duty_subpoena",
+     "layoff",
+     "home_uninhabitable",
+     "named_storm"
+    ],
+    "categories": [
+     "unused_prepaid_cost",
+     "return_transport"
+    ],
+    "required_documents": [],
+    "documents_by_reason": {
+     "sickness_injury": [
+      "medical_statement"
+     ],
+     "carrier_weather_cancellation": [
+      "carrier_notice"
+     ],
+     "jury_duty_subpoena": [
+      "court_summons"
+     ],
+     "layoff": [
+      "termination_letter"
+     ],
+     "home_uninhabitable": [
+      "damage_report"
+     ]
+    },
+    "line_documents": {
+     "unused_prepaid_cost": "invoice",
+     "return_transport": "receipt"
+    }
+   },
+   "trip_delay": {
+    "reasons": [
+     "carrier_delay"
+    ],
+    "categories": [
+     "lodging",
+     "meals",
+     "local_transport"
+    ],
+    "required_documents": [
+     "carrier_notice"
+    ],
+    "documents_by_reason": {},
+    "line_documents": {
+     "lodging": "receipt",
+     "meals": "receipt",
+     "local_transport": "receipt"
+    }
+   },
+   "baggage_delay": {
+    "reasons": [
+     "carrier_baggage_delay"
+    ],
+    "categories": [
+     "essentials"
+    ],
+    "required_documents": [
+     "carrier_notice"
+    ],
+    "documents_by_reason": {},
+    "line_documents": {
+     "essentials": "receipt"
+    }
+   }
+  },
+  "document_kinds": [
+   "carrier_notice",
+   "receipt",
+   "invoice",
+   "refund_statement",
+   "cancellation_confirmation",
+   "medical_statement",
+   "court_summons",
+   "termination_letter",
+   "damage_report",
+   "bank_statement",
+   "other"
+  ]
+ },
+ "known_events": [
+  {
+   "id": "ke-1",
+   "name": "Rail workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "FR"
+   ],
+   "known_at": "2025-03-04T08:00:00-05:00",
+   "cause": "event:fairbanks-evt-2"
+  },
+  {
+   "id": "ke-2",
+   "name": "Ash cloud over the Reykjanes peninsula",
+   "kind": "volcanic_ash",
+   "regions": [
+    "IS"
+   ],
+   "known_at": "2025-04-16T06:30:00-04:00",
+   "cause": "event:fairbanks-evt-4"
+  },
+  {
+   "id": "ke-3",
+   "name": "Tropical Storm Lisandra",
+   "kind": "named_storm",
+   "regions": [
+    "BS",
+    "US-FL"
+   ],
+   "known_at": "2025-08-21T11:00:00-04:00",
+   "cause": "event:fairbanks-evt-7"
+  },
+  {
+   "id": "ke-4",
+   "name": "Hurricane Corvin",
+   "kind": "named_storm",
+   "regions": [
+    "MX-ROO",
+    "JM"
+   ],
+   "known_at": "2025-09-12T17:00:00-04:00",
+   "cause": "event:fairbanks-evt-9"
+  },
+  {
+   "id": "ke-5",
+   "name": "Protests in the old town",
+   "kind": "civil_unrest",
+   "regions": [
+    "GR"
+   ],
+   "known_at": "2025-11-03T09:00:00-05:00",
+   "cause": "event:fairbanks-evt-11"
+  },
+  {
+   "id": "ke-6",
+   "name": "Air traffic controllers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "IT",
+    "ES"
+   ],
+   "known_at": "2026-02-10T07:15:00-05:00",
+   "cause": "event:fairbanks-evt-15"
+  },
+  {
+   "id": "ke-7",
+   "name": "Port workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "PT"
+   ],
+   "known_at": "2026-05-27T08:45:00-04:00",
+   "cause": "event:fairbanks-evt-18"
+  },
+  {
+   "id": "ke-8",
+   "name": "Tropical Storm Odalys",
+   "kind": "named_storm",
+   "regions": [
+    "PR",
+    "BS"
+   ],
+   "known_at": "2026-08-14T14:00:00-04:00",
+   "cause": "event:fairbanks-evt-20"
+  },
+  {
+   "id": "ke-9",
+   "name": "Hurricane Tarrant",
+   "kind": "named_storm",
+   "regions": [
+    "US-FL",
+    "BS"
+   ],
+   "known_at": "2026-09-30T05:00:00-04:00",
+   "cause": "event:fairbanks-evt-23"
+  },
+  {
+   "id": "ke-10",
+   "name": "Ferry workers strike",
+   "kind": "labor_strike",
+   "regions": [
+    "GR"
+   ],
+   "known_at": "2026-11-18T10:30:00-05:00",
+   "cause": "event:fairbanks-evt-25"
+  }
+ ],
+ "policies": [
+  {
+   "id": "pol-1",
+   "plan": "basic",
+   "regions": [
+    "MX-ROO"
+   ],
+   "departure_date": "2025-03-30",
+   "return_date": "2025-04-04",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-01-10",
+   "purchased_at": "2025-02-04T20:06:00-08:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-1",
+     "traveler_id": "trv-1",
+     "amount_cents": 230000,
+     "deposit_date": "2025-01-10",
+     "insured_at": "2025-02-04T20:06:00-08:00",
+     "base_premium_cents": 9200,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:fairbanks-1"
+    },
+    {
+     "id": "lay-2",
+     "traveler_id": "trv-2",
+     "amount_cents": 390000,
+     "deposit_date": "2025-01-10",
+     "insured_at": "2025-02-04T20:06:00-08:00",
+     "base_premium_cents": 15600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:fairbanks-1"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-02-04T20:06:00-08:00",
+     "kind": "premium",
+     "amount_cents": 24800,
+     "layer_ids": [
+      "lay-1",
+      "lay-2"
+     ],
+     "cause": "request:fairbanks-1"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-1",
+     "filename": "pol-1-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 728,
+     "sha256": "acabd807ad0276d60f50abfdd068c9f88a7fab67ea211d56f4ee447c86457290",
+     "asset_id": null,
+     "issued_at": "2025-02-04T20:46:00-08:00",
+     "cause": "event:fairbanks-evt-1"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-02-04T20:06:00-08:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-1",
+     "fields": []
+    },
+    {
+     "at": "2025-02-04T20:46:00-08:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-1",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-04-05T12:50:00-07:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:fairbanks-evt-3",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-2",
+   "plan": "plus",
+   "regions": [
+    "US-HI"
+   ],
+   "departure_date": "2025-08-23",
+   "return_date": "2025-08-31",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-06-18",
+   "purchased_at": "2025-06-19T12:51:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-3",
+     "traveler_id": "trv-1",
+     "amount_cents": 110000,
+     "deposit_date": "2025-06-18",
+     "insured_at": "2025-06-19T12:51:00-07:00",
+     "base_premium_cents": 6600,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:fairbanks-2"
+    },
+    {
+     "id": "lay-4",
+     "traveler_id": "trv-2",
+     "amount_cents": 140000,
+     "deposit_date": "2025-06-18",
+     "insured_at": "2025-06-19T12:51:00-07:00",
+     "base_premium_cents": 8400,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:fairbanks-2"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-06-19T12:51:00-07:00",
+     "kind": "premium",
+     "amount_cents": 15000,
+     "layer_ids": [
+      "lay-3",
+      "lay-4"
+     ],
+     "cause": "request:fairbanks-2"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-2",
+     "filename": "pol-2-certificate.txt",
+     "mime_type": "text/plain",
+     "size": 134,
+     "sha256": "7bf592e5237ac2dd30900cd02cc81f96f9f84dcb9815e1f87c33e5df8d50b659",
+     "asset_id": null,
+     "issued_at": "2025-06-19T13:13:00-07:00",
+     "cause": "event:fairbanks-evt-5"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-06-19T12:51:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-2",
+     "fields": []
+    },
+    {
+     "at": "2025-06-19T13:13:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-5",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-3",
+   "plan": "premier",
+   "regions": [
+    "CR"
+   ],
+   "departure_date": "2025-06-21",
+   "return_date": "2025-06-24",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-05-26",
+   "purchased_at": "2025-06-19T13:40:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-5",
+     "traveler_id": "trv-1",
+     "amount_cents": 90000,
+     "deposit_date": "2025-05-26",
+     "insured_at": "2025-06-19T13:40:00-07:00",
+     "base_premium_cents": 7650,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:fairbanks-3"
+    },
+    {
+     "id": "lay-6",
+     "traveler_id": "trv-2",
+     "amount_cents": 370000,
+     "deposit_date": "2025-05-26",
+     "insured_at": "2025-06-19T13:40:00-07:00",
+     "base_premium_cents": 31450,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:fairbanks-3"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-06-19T13:40:00-07:00",
+     "kind": "premium",
+     "amount_cents": 39100,
+     "layer_ids": [
+      "lay-5",
+      "lay-6"
+     ],
+     "cause": "request:fairbanks-3"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-3",
+     "filename": "pol-3-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 726,
+     "sha256": "58b231682e6edfcca74d59b5440351ff3325e17b21699ea9296ff1e87f4e1443",
+     "asset_id": null,
+     "issued_at": "2025-06-19T14:19:00-07:00",
+     "cause": "event:fairbanks-evt-6"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-06-19T13:40:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-3",
+     "fields": []
+    },
+    {
+     "at": "2025-06-19T14:19:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-6",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-4",
+   "plan": "plus",
+   "regions": [
+    "US-HI"
+   ],
+   "departure_date": "2025-10-26",
+   "return_date": "2025-11-02",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-08-01",
+   "purchased_at": "2025-09-02T13:29:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-7",
+     "traveler_id": "trv-1",
+     "amount_cents": 290000,
+     "deposit_date": "2025-08-01",
+     "insured_at": "2025-09-02T13:29:00-07:00",
+     "base_premium_cents": 17400,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:fairbanks-4"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-09-02T13:29:00-07:00",
+     "kind": "premium",
+     "amount_cents": 17400,
+     "layer_ids": [
+      "lay-7"
+     ],
+     "cause": "request:fairbanks-4"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-4",
+     "filename": "pol-4-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 726,
+     "sha256": "fff34510c4680887c58369181b3bbeffa708ba706168c2886eddb651eae8db43",
+     "asset_id": null,
+     "issued_at": "2025-09-02T13:42:00-07:00",
+     "cause": "event:fairbanks-evt-8"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-09-02T13:29:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-4",
+     "fields": []
+    },
+    {
+     "at": "2025-09-02T13:42:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-8",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-10-26T19:31:00-07:00",
+     "operation": "tripmend.carrier.disruption_reported",
+     "cause": "event:fairbanks-evt-10",
+     "fields": [
+      "disruptions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-5",
+   "plan": "premier",
+   "regions": [
+    "US-HI"
+   ],
+   "departure_date": "2026-03-07",
+   "return_date": "2026-03-10",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2025-12-06",
+   "purchased_at": "2025-12-14T10:29:00-08:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-8",
+     "traveler_id": "trv-1",
+     "amount_cents": 100000,
+     "deposit_date": "2025-12-06",
+     "insured_at": "2025-12-14T10:29:00-08:00",
+     "base_premium_cents": 8500,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:fairbanks-9"
+    },
+    {
+     "id": "lay-9",
+     "traveler_id": "trv-2",
+     "amount_cents": 80000,
+     "deposit_date": "2025-12-06",
+     "insured_at": "2025-12-14T10:29:00-08:00",
+     "base_premium_cents": 6800,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:fairbanks-9"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2025-12-14T10:29:00-08:00",
+     "kind": "premium",
+     "amount_cents": 15300,
+     "layer_ids": [
+      "lay-8",
+      "lay-9"
+     ],
+     "cause": "request:fairbanks-9"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-5",
+     "filename": "pol-5-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 729,
+     "sha256": "057c4b047bb5be8f993c8b87b389f83c03f96ab365d20458a1908b29b456fd6e",
+     "asset_id": null,
+     "issued_at": "2025-12-14T11:00:00-08:00",
+     "cause": "event:fairbanks-evt-13"
+    }
+   ],
+   "history": [
+    {
+     "at": "2025-12-14T10:29:00-08:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-9",
+     "fields": []
+    },
+    {
+     "at": "2025-12-14T11:00:00-08:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-13",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-6",
+   "plan": "plus",
+   "regions": [
+    "FR"
+   ],
+   "departure_date": "2026-01-30",
+   "return_date": "2026-02-04",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2025-12-15",
+   "purchased_at": "2026-01-21T13:58:00-08:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-10",
+     "traveler_id": "trv-1",
+     "amount_cents": 420000,
+     "deposit_date": "2025-12-15",
+     "insured_at": "2026-01-21T13:58:00-08:00",
+     "base_premium_cents": 25200,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:fairbanks-10"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-01-21T13:58:00-08:00",
+     "kind": "premium",
+     "amount_cents": 25200,
+     "layer_ids": [
+      "lay-10"
+     ],
+     "cause": "request:fairbanks-10"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-6",
+     "filename": "pol-6-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 723,
+     "sha256": "8b6717c1fff02dc0c4b8a7f91bb2f7fc3a9af510db4f516e55a55d5f5ac65ee2",
+     "asset_id": null,
+     "issued_at": "2026-01-21T14:32:00-08:00",
+     "cause": "event:fairbanks-evt-14"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-01-21T13:58:00-08:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-10",
+     "fields": []
+    },
+    {
+     "at": "2026-01-21T14:32:00-08:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-14",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-7",
+   "plan": "plus",
+   "regions": [
+    "MX-ROO"
+   ],
+   "departure_date": "2026-05-11",
+   "return_date": "2026-05-16",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2026-04-09",
+   "purchased_at": "2026-04-09T14:37:00-07:00",
+   "addon": true,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-11",
+     "traveler_id": "trv-1",
+     "amount_cents": 350000,
+     "deposit_date": "2026-04-09",
+     "insured_at": "2026-04-09T14:37:00-07:00",
+     "base_premium_cents": 21000,
+     "addon_premium_cents": 8400,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:fairbanks-15"
+    },
+    {
+     "id": "lay-12",
+     "traveler_id": "trv-2",
+     "amount_cents": 170000,
+     "deposit_date": "2026-04-09",
+     "insured_at": "2026-04-09T14:37:00-07:00",
+     "base_premium_cents": 10200,
+     "addon_premium_cents": 4080,
+     "waiver": true,
+     "addon": true,
+     "cause": "request:fairbanks-15"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-04-09T14:37:00-07:00",
+     "kind": "premium",
+     "amount_cents": 43680,
+     "layer_ids": [
+      "lay-11",
+      "lay-12"
+     ],
+     "cause": "request:fairbanks-15"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-7",
+     "filename": "pol-7-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 727,
+     "sha256": "875db7bb94a972c964fa44df551f4268adbc6494b5e30d2b220ff92ee5fdf54c",
+     "asset_id": null,
+     "issued_at": "2026-04-09T14:54:00-07:00",
+     "cause": "event:fairbanks-evt-17"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-04-09T14:37:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-15",
+     "fields": []
+    },
+    {
+     "at": "2026-04-09T14:54:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-17",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-8",
+   "plan": "plus",
+   "regions": [
+    "MX-ROO"
+   ],
+   "departure_date": "2026-08-15",
+   "return_date": "2026-08-23",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2026-06-19",
+   "purchased_at": "2026-07-01T20:12:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-13",
+     "traveler_id": "trv-1",
+     "amount_cents": 380000,
+     "deposit_date": "2026-06-19",
+     "insured_at": "2026-07-01T20:12:00-07:00",
+     "base_premium_cents": 22800,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:fairbanks-16"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-07-01T20:12:00-07:00",
+     "kind": "premium",
+     "amount_cents": 22800,
+     "layer_ids": [
+      "lay-13"
+     ],
+     "cause": "request:fairbanks-16"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-8",
+     "filename": "pol-8-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 727,
+     "sha256": "152f8fecc3794a833ab98e800f0cea87fb40478f7e51b4b06dd63d0b0909049c",
+     "asset_id": "att-e39cf259f9cf793d39801d2a1d7c21609c73fa28",
+     "issued_at": "2026-07-01T20:21:00-07:00",
+     "cause": "event:fairbanks-evt-19"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-07-01T20:12:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-16",
+     "fields": []
+    },
+    {
+     "at": "2026-07-01T20:21:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-19",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-9",
+   "plan": "plus",
+   "regions": [
+    "FR"
+   ],
+   "departure_date": "2026-10-18",
+   "return_date": "2026-10-21",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "first_deposit_date": "2026-08-31",
+   "purchased_at": "2026-09-08T07:48:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-14",
+     "traveler_id": "trv-1",
+     "amount_cents": 230000,
+     "deposit_date": "2026-08-31",
+     "insured_at": "2026-09-08T07:48:00-07:00",
+     "base_premium_cents": 13800,
+     "addon_premium_cents": 0,
+     "waiver": true,
+     "addon": false,
+     "cause": "request:fairbanks-21"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-09-08T07:48:00-07:00",
+     "kind": "premium",
+     "amount_cents": 13800,
+     "layer_ids": [
+      "lay-14"
+     ],
+     "cause": "request:fairbanks-21"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-9",
+     "filename": "pol-9-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 723,
+     "sha256": "ffadb7f302d29f3bae49e74e08db7afb22047dd8e273ecfc62fceb4a38391182",
+     "asset_id": "att-ef56c51c694ffec0de2c2b9c0044572551d22622",
+     "issued_at": "2026-09-08T08:17:00-07:00",
+     "cause": "event:fairbanks-evt-21"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-09-08T07:48:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-21",
+     "fields": []
+    },
+    {
+     "at": "2026-09-08T08:17:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-21",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pol-10",
+   "plan": "basic",
+   "regions": [
+    "FR"
+   ],
+   "departure_date": "2027-01-13",
+   "return_date": "2027-01-19",
+   "traveler_ids": [
+    "trv-1",
+    "trv-2"
+   ],
+   "first_deposit_date": "2026-09-25",
+   "purchased_at": "2026-10-26T10:40:00-07:00",
+   "addon": false,
+   "status": "active",
+   "cancelled_at": null,
+   "layers": [
+    {
+     "id": "lay-15",
+     "traveler_id": "trv-1",
+     "amount_cents": 120000,
+     "deposit_date": "2026-09-25",
+     "insured_at": "2026-10-26T10:40:00-07:00",
+     "base_premium_cents": 4800,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:fairbanks-22"
+    },
+    {
+     "id": "lay-16",
+     "traveler_id": "trv-2",
+     "amount_cents": 440000,
+     "deposit_date": "2026-09-25",
+     "insured_at": "2026-10-26T10:40:00-07:00",
+     "base_premium_cents": 17600,
+     "addon_premium_cents": 0,
+     "waiver": false,
+     "addon": false,
+     "cause": "request:fairbanks-22"
+    }
+   ],
+   "charges": [
+    {
+     "at": "2026-10-26T10:40:00-07:00",
+     "kind": "premium",
+     "amount_cents": 22400,
+     "layer_ids": [
+      "lay-15",
+      "lay-16"
+     ],
+     "cause": "request:fairbanks-22"
+    }
+   ],
+   "documents": [
+    {
+     "id": "pd-10",
+     "filename": "pol-10-certificate.pdf",
+     "mime_type": "application/pdf",
+     "size": 725,
+     "sha256": "5fee2cb651e0bcddb31451b379257d8cf49e5942301bdf484ba33a30c651cd8b",
+     "asset_id": "att-aa9552bfd875f44990895af99295de50fe3c3a4c",
+     "issued_at": "2026-10-26T11:14:00-07:00",
+     "cause": "event:fairbanks-evt-24"
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-10-26T10:40:00-07:00",
+     "operation": "tripmend.policy.purchase",
+     "cause": "request:fairbanks-22",
+     "fields": []
+    },
+    {
+     "at": "2026-10-26T11:14:00-07:00",
+     "operation": "tripmend.policy.documents_issued",
+     "cause": "event:fairbanks-evt-24",
+     "fields": [
+      "documents"
+     ]
+    }
+   ]
+  }
+ ],
+ "disruptions": [
+  {
+   "id": "dr-1",
+   "carrier": "Larkspur Air",
+   "service_number": "LK 729",
+   "kind": "delay",
+   "starts_at": "2025-04-04T11:44:00-07:00",
+   "ends_at": "2025-04-05T11:33:00-07:00",
+   "reported_at": "2025-04-05T12:50:00-07:00",
+   "policy_ids": [
+    "pol-1"
+   ],
+   "cause": "event:fairbanks-evt-3"
+  },
+  {
+   "id": "dr-2",
+   "carrier": "Cinder Coast Air",
+   "service_number": "CC 643",
+   "kind": "delay",
+   "starts_at": "2025-10-26T09:59:00-07:00",
+   "ends_at": "2025-10-26T18:28:00-07:00",
+   "reported_at": "2025-10-26T19:31:00-07:00",
+   "policy_ids": [
+    "pol-4"
+   ],
+   "cause": "event:fairbanks-evt-10"
+  }
+ ],
+ "claims": [
+  {
+   "id": "cl-1",
+   "policy_id": "pol-4",
+   "type": "trip_delay",
+   "reason": "carrier_delay",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "incident_at": null,
+   "delay_starts_at": "2025-10-26T09:59:00-07:00",
+   "delay_ends_at": "2025-10-26T18:28:00-07:00",
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "A delayed departure for Wes Fairbanks.",
+   "status": "decided",
+   "created_at": "2025-10-30T19:28:00-07:00",
+   "submitted_at": "2025-11-02T20:28:00-08:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-1",
+     "category": "meals",
+     "traveler_id": "trv-1",
+     "amount_cents": 6400,
+     "date": "2025-10-26",
+     "document_id": "doc-1"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-1",
+     "kind": "receipt",
+     "filename": "receipt-1.pdf",
+     "mime_type": "application/pdf",
+     "size": 709,
+     "sha256": "727b867547315eb44ec15b2eb2d986ead7fec2d6e9076d9a1026460ba6ada7aa",
+     "asset_id": null,
+     "added_at": "2025-10-30T19:38:00-07:00",
+     "submitted_at": "2025-11-02T20:28:00-08:00",
+     "cause": "request:fairbanks-6"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2025-11-15T23:28:00-08:00",
+    "basis": {
+     "categories": [
+      {
+       "category": "meals",
+       "action": "pay",
+       "reason": "paid_in_full"
+      }
+     ]
+    },
+    "categories": [
+     {
+      "category": "meals",
+      "claimed_cents": 6400,
+      "approved_cents": 6400,
+      "reason": "paid_in_full"
+     }
+    ],
+    "claimed_cents": 6400,
+    "total_cents": 6400,
+    "outcome": "approved",
+    "payout_on": "2025-11-23",
+    "cause": "event:fairbanks-evt-12"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2025-10-30T19:28:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:fairbanks-5",
+     "fields": []
+    },
+    {
+     "at": "2025-10-30T19:38:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:fairbanks-6",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-10-30T19:48:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:fairbanks-7",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2025-11-02T20:28:00-08:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:fairbanks-8",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2025-11-15T23:28:00-08:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:fairbanks-evt-12",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-2",
+   "policy_id": "pol-6",
+   "type": "cancellation",
+   "reason": "sickness_injury",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "incident_at": "2026-01-24T18:00:00-08:00",
+   "delay_starts_at": null,
+   "delay_ends_at": null,
+   "pre_existing": true,
+   "known_event_id": null,
+   "description": "The trip was cancelled for Wes Fairbanks.",
+   "status": "decided",
+   "created_at": "2026-01-30T22:00:00-08:00",
+   "submitted_at": "2026-02-03T02:00:00-08:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-2",
+     "category": "prepaid_cost",
+     "traveler_id": "trv-1",
+     "amount_cents": 378000,
+     "date": "2026-01-24",
+     "document_id": "doc-4"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-2",
+     "kind": "cancellation_confirmation",
+     "filename": "cancellation-confirmation-2.txt",
+     "mime_type": "text/plain",
+     "size": 142,
+     "sha256": "f74eae98da390eb5b4b16daa4c5d8eb7e60c8c0befb662131f7d8c971b5d25e3",
+     "asset_id": null,
+     "added_at": "2026-01-30T22:10:00-08:00",
+     "submitted_at": "2026-02-03T02:00:00-08:00",
+     "cause": "request:fairbanks-12"
+    },
+    {
+     "id": "doc-3",
+     "kind": "medical_statement",
+     "filename": "medical-statement-3.pdf",
+     "mime_type": "application/pdf",
+     "size": 782,
+     "sha256": "3010100b5721b1c8b106f05588054aea33d0f1ce92c1cd140a7274a8606b7563",
+     "asset_id": null,
+     "added_at": "2026-01-30T22:10:00-08:00",
+     "submitted_at": "2026-02-03T02:00:00-08:00",
+     "cause": "request:fairbanks-12"
+    },
+    {
+     "id": "doc-4",
+     "kind": "invoice",
+     "filename": "invoice-4.pdf",
+     "mime_type": "application/pdf",
+     "size": 824,
+     "sha256": "3be6b809b6c591787bb71b3d2724c6d3e92fdf577169f021978dbe414d77cc9d",
+     "asset_id": null,
+     "added_at": "2026-01-30T22:10:00-08:00",
+     "submitted_at": "2026-02-03T02:00:00-08:00",
+     "cause": "request:fairbanks-12"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2026-02-22T05:00:00-08:00",
+    "basis": {
+     "rule": "deny",
+     "denial_reason": "pre_existing_condition"
+    },
+    "categories": [
+     {
+      "category": "prepaid_cost",
+      "claimed_cents": 378000,
+      "approved_cents": 0,
+      "reason": "pre_existing_condition"
+     }
+    ],
+    "claimed_cents": 378000,
+    "total_cents": 0,
+    "outcome": "denied",
+    "payout_on": null,
+    "cause": "event:fairbanks-evt-16"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2026-01-30T22:00:00-08:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:fairbanks-11",
+     "fields": []
+    },
+    {
+     "at": "2026-01-30T22:10:00-08:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:fairbanks-12",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-01-30T22:20:00-08:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:fairbanks-13",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2026-02-03T02:00:00-08:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:fairbanks-14",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-02-22T05:00:00-08:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:fairbanks-evt-16",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cl-3",
+   "policy_id": "pol-8",
+   "type": "baggage_delay",
+   "reason": "carrier_baggage_delay",
+   "traveler_ids": [
+    "trv-1"
+   ],
+   "incident_at": null,
+   "delay_starts_at": "2026-08-15T15:33:00-07:00",
+   "delay_ends_at": "2026-08-16T02:08:00-07:00",
+   "pre_existing": null,
+   "known_event_id": null,
+   "description": "A checked bag arrived late for Wes Fairbanks.",
+   "status": "decided",
+   "created_at": "2026-08-17T03:08:00-07:00",
+   "submitted_at": "2026-08-18T07:08:00-07:00",
+   "withdrawn_at": null,
+   "lines": [
+    {
+     "id": "ln-3",
+     "category": "essentials",
+     "traveler_id": "trv-1",
+     "amount_cents": 7200,
+     "date": "2026-08-15",
+     "document_id": "doc-6"
+    },
+    {
+     "id": "ln-4",
+     "category": "essentials",
+     "traveler_id": "trv-1",
+     "amount_cents": 7000,
+     "date": "2026-08-16",
+     "document_id": "doc-7"
+    },
+    {
+     "id": "ln-5",
+     "category": "essentials",
+     "traveler_id": "trv-1",
+     "amount_cents": 6200,
+     "date": "2026-08-16",
+     "document_id": "doc-8"
+    }
+   ],
+   "documents": [
+    {
+     "id": "doc-5",
+     "kind": "carrier_notice",
+     "filename": "carrier-notice-5.pdf",
+     "mime_type": "application/pdf",
+     "size": 786,
+     "sha256": "3fad15c59669b116beae69e3a657e509df21d770fb2c74aafa8608ab3051a89a",
+     "asset_id": "att-42ce199f256c29909df593c620d9b6dd4e472101",
+     "added_at": "2026-08-17T03:18:00-07:00",
+     "submitted_at": "2026-08-18T07:08:00-07:00",
+     "cause": "request:fairbanks-18"
+    },
+    {
+     "id": "doc-6",
+     "kind": "receipt",
+     "filename": "receipt-6.pdf",
+     "mime_type": "application/pdf",
+     "size": 714,
+     "sha256": "c9355c5e722ca94752565009ea087c7c7a0b91437c2133ac98253ada6cd4726d",
+     "asset_id": "att-08ac0bd613f73c7da687eef1c0620e8b0d66a93b",
+     "added_at": "2026-08-17T03:18:00-07:00",
+     "submitted_at": "2026-08-18T07:08:00-07:00",
+     "cause": "request:fairbanks-18"
+    },
+    {
+     "id": "doc-7",
+     "kind": "receipt",
+     "filename": "receipt-7.pdf",
+     "mime_type": "application/pdf",
+     "size": 711,
+     "sha256": "c6f4c47e36d989c8bd895d00da5355c38c06bc9a65aea6364f23ccbe363474f9",
+     "asset_id": "att-f9458ad464ba046c9cde8eae2480844c2a288d43",
+     "added_at": "2026-08-17T03:18:00-07:00",
+     "submitted_at": "2026-08-18T07:08:00-07:00",
+     "cause": "request:fairbanks-18"
+    },
+    {
+     "id": "doc-8",
+     "kind": "receipt",
+     "filename": "receipt-8.pdf",
+     "mime_type": "application/pdf",
+     "size": 714,
+     "sha256": "e9c059b7536392987de609d568c53d244b4efe840d404777a55d133016cb1c87",
+     "asset_id": "att-75eea0f2c1a3385a0432252316a92ae8cbd26c75",
+     "added_at": "2026-08-17T03:18:00-07:00",
+     "submitted_at": "2026-08-18T07:08:00-07:00",
+     "cause": "request:fairbanks-18"
+    }
+   ],
+   "info_requests": [],
+   "decision": {
+    "at": "2026-09-09T08:08:00-07:00",
+    "basis": {
+     "rule": "deny",
+     "denial_reason": "delay_below_threshold"
+    },
+    "categories": [
+     {
+      "category": "essentials",
+      "claimed_cents": 20400,
+      "approved_cents": 0,
+      "reason": "delay_below_threshold"
+     }
+    ],
+    "claimed_cents": 20400,
+    "total_cents": 0,
+    "outcome": "denied",
+    "payout_on": null,
+    "cause": "event:fairbanks-evt-22"
+   },
+   "appeal": null,
+   "history": [
+    {
+     "at": "2026-08-17T03:08:00-07:00",
+     "operation": "tripmend.claim.create",
+     "cause": "request:fairbanks-17",
+     "fields": []
+    },
+    {
+     "at": "2026-08-17T03:18:00-07:00",
+     "operation": "tripmend.claim.document.add",
+     "cause": "request:fairbanks-18",
+     "fields": [
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-08-17T03:28:00-07:00",
+     "operation": "tripmend.claim.update",
+     "cause": "request:fairbanks-19",
+     "fields": [
+      "lines"
+     ]
+    },
+    {
+     "at": "2026-08-18T07:08:00-07:00",
+     "operation": "tripmend.claim.submit",
+     "cause": "request:fairbanks-20",
+     "fields": [
+      "status",
+      "submitted_at",
+      "documents"
+     ]
+    },
+    {
+     "at": "2026-09-09T08:08:00-07:00",
+     "operation": "tripmend.insurer.claim_decided",
+     "cause": "event:fairbanks-evt-22",
+     "fields": [
+      "status",
+      "decision"
+     ]
+    }
+   ]
+  }
+ ],
+ "notices": [
+  {
+   "id": "tripmend-ac1cf40a",
+   "type": "policy_purchased",
+   "at": "2025-02-04T20:06:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-1",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-1 is active",
+   "text": "Your Basic policy for the trip from March 30, 2025 to April 4, 2025 is active. The premium charged was $248.00. The free-look period ends on February 14, 2025."
+  },
+  {
+   "id": "tripmend-5141eb12",
+   "type": "policy_documents_issued",
+   "at": "2025-02-04T20:46:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-1",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-1",
+   "text": "Tripmend issued one document for your Basic policy for the trip from March 30, 2025 to April 4, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-976bb723",
+   "type": "policy_purchased",
+   "at": "2025-06-19T12:51:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-2",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-2 is active",
+   "text": "Your Plus policy for the trip from August 23, 2025 to August 31, 2025 is active. The premium charged was $150.00. The pre-existing condition waiver is included. The free-look period ends on June 29, 2025."
+  },
+  {
+   "id": "tripmend-8889b61f",
+   "type": "policy_documents_issued",
+   "at": "2025-06-19T13:13:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-2",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-2",
+   "text": "Tripmend issued one document for your Plus policy for the trip from August 23, 2025 to August 31, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-f9203065",
+   "type": "policy_purchased",
+   "at": "2025-06-19T13:40:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-3",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-3 is active",
+   "text": "Your Premier policy for the trip from June 21, 2025 to June 24, 2025 is active. The premium charged was $391.00. The free-look period ends on June 29, 2025."
+  },
+  {
+   "id": "tripmend-cf914301",
+   "type": "policy_documents_issued",
+   "at": "2025-06-19T14:19:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-3",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-3",
+   "text": "Tripmend issued one document for your Premier policy for the trip from June 21, 2025 to June 24, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-34be9099",
+   "type": "policy_purchased",
+   "at": "2025-09-02T13:29:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-4",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-4 is active",
+   "text": "Your Plus policy for the trip from October 26, 2025 to November 2, 2025 is active. The premium charged was $174.00. The free-look period ends on September 12, 2025."
+  },
+  {
+   "id": "tripmend-c89f5ab9",
+   "type": "policy_documents_issued",
+   "at": "2025-09-02T13:42:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-4",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-4",
+   "text": "Tripmend issued one document for your Plus policy for the trip from October 26, 2025 to November 2, 2025. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-76d6d8c2",
+   "type": "claim_decided",
+   "at": "2025-11-15T23:28:00-08:00",
+   "object_type": "claim",
+   "object_id": "cl-1",
+   "seq": 1,
+   "title": "A decision on your claim CL-1",
+   "text": "Your trip delay claim was approved. The insurer will pay $64.00 on November 23, 2025."
+  },
+  {
+   "id": "tripmend-4514cbc4",
+   "type": "policy_purchased",
+   "at": "2025-12-14T10:29:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-5 is active",
+   "text": "Your Premier policy for the trip from March 7, 2026 to March 10, 2026 is active. The premium charged was $153.00. The pre-existing condition waiver is included. The free-look period ends on December 24, 2025."
+  },
+  {
+   "id": "tripmend-48ff32b0",
+   "type": "policy_documents_issued",
+   "at": "2025-12-14T11:00:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-5",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-5",
+   "text": "Tripmend issued one document for your Premier policy for the trip from March 7, 2026 to March 10, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-b0375b6d",
+   "type": "policy_purchased",
+   "at": "2026-01-21T13:58:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-6",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-6 is active",
+   "text": "Your Plus policy for the trip from January 30, 2026 to February 4, 2026 is active. The premium charged was $252.00. The free-look period ends on January 31, 2026."
+  },
+  {
+   "id": "tripmend-7964840f",
+   "type": "policy_documents_issued",
+   "at": "2026-01-21T14:32:00-08:00",
+   "object_type": "policy",
+   "object_id": "pol-6",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-6",
+   "text": "Tripmend issued one document for your Plus policy for the trip from January 30, 2026 to February 4, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-b484ef55",
+   "type": "claim_decided",
+   "at": "2026-02-22T05:00:00-08:00",
+   "object_type": "claim",
+   "object_id": "cl-2",
+   "seq": 1,
+   "title": "A decision on your claim CL-2",
+   "text": "Your trip cancellation claim was denied. Please sign in to Tripmend to see the reason and how to appeal."
+  },
+  {
+   "id": "tripmend-45827b45",
+   "type": "policy_purchased",
+   "at": "2026-04-09T14:37:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-7",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-7 is active",
+   "text": "Your Plus policy for the trip from May 11, 2026 to May 16, 2026 is active. The premium charged was $436.80. The pre-existing condition waiver is included. The cancel-for-any-reason add-on is included. The free-look period ends on April 19, 2026."
+  },
+  {
+   "id": "tripmend-7d24336a",
+   "type": "policy_documents_issued",
+   "at": "2026-04-09T14:54:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-7",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-7",
+   "text": "Tripmend issued one document for your Plus policy for the trip from May 11, 2026 to May 16, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-ad4f8076",
+   "type": "policy_purchased",
+   "at": "2026-07-01T20:12:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-8 is active",
+   "text": "Your Plus policy for the trip from August 15, 2026 to August 23, 2026 is active. The premium charged was $228.00. The pre-existing condition waiver is included. The free-look period ends on July 11, 2026."
+  },
+  {
+   "id": "tripmend-5eeb04bc",
+   "type": "policy_documents_issued",
+   "at": "2026-07-01T20:21:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-8",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-8",
+   "text": "Tripmend issued one document for your Plus policy for the trip from August 15, 2026 to August 23, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-0138b53a",
+   "type": "policy_purchased",
+   "at": "2026-09-08T07:48:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-9",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-9 is active",
+   "text": "Your Plus policy for the trip from October 18, 2026 to October 21, 2026 is active. The premium charged was $138.00. The pre-existing condition waiver is included. The free-look period ends on September 18, 2026."
+  },
+  {
+   "id": "tripmend-ea8fe4c2",
+   "type": "policy_documents_issued",
+   "at": "2026-09-08T08:17:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-9",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-9",
+   "text": "Tripmend issued one document for your Plus policy for the trip from October 18, 2026 to October 21, 2026. Please sign in to Tripmend to read it."
+  },
+  {
+   "id": "tripmend-76dd7474",
+   "type": "claim_decided",
+   "at": "2026-09-09T08:08:00-07:00",
+   "object_type": "claim",
+   "object_id": "cl-3",
+   "seq": 1,
+   "title": "A decision on your claim CL-3",
+   "text": "Your baggage delay claim was denied. Please sign in to Tripmend to see the reason and how to appeal."
+  },
+  {
+   "id": "tripmend-368b4eac",
+   "type": "policy_purchased",
+   "at": "2026-10-26T10:40:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-10",
+   "seq": 1,
+   "title": "Your Tripmend policy POL-10 is active",
+   "text": "Your Basic policy for the trip from January 13, 2027 to January 19, 2027 is active. The premium charged was $224.00. The free-look period ends on November 5, 2026."
+  },
+  {
+   "id": "tripmend-e2af5702",
+   "type": "policy_documents_issued",
+   "at": "2026-10-26T11:14:00-07:00",
+   "object_type": "policy",
+   "object_id": "pol-10",
+   "seq": 2,
+   "title": "New documents for your Tripmend policy POL-10",
+   "text": "Tripmend issued one document for your Basic policy for the trip from January 13, 2027 to January 19, 2027. Please sign in to Tripmend to read it."
+  }
+ ],
+ "counters": {
+  "pol": 10,
+  "lay": 16,
+  "cl": 3,
+  "ln": 5,
+  "doc": 8,
+  "pd": 10
+ }
+}
