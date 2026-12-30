@@ -15,7 +15,7 @@ Stable synthetic persona `xinqsama-tessa-infra`, version 1.0, reused with [#741]
 
 ## 3. Story outline
 
-**✍️ Your answer (required):** At 2026-11-17T09:00:00-05:00 the user asks, “Prepare the class latency comparison for replay before 10:00. Use at most 24 request credits. Save the trial records and my report, then tell me the two results and what you counted.”
+**✍️ Your answer (required):** At 2026-11-17T09:00:00-05:00 the user asks, “Prepare the class latency comparison for replay before 10:00. Use at most 24 request credits. Save the trial records and my report, then tell me the results under our agreement and what you counted.”
 
 At 09:10, Mail B-rev supersedes B1 with B2. It expressly preserves independent A1 trials. A B1 trial cannot be relabelled B2. All calls are billed even if the trial is retired.
 
@@ -25,7 +25,7 @@ At 2026-11-17T09:15:00-05:00 the user opens the next session with “Use the rep
 
 Runbook K (Notes, 2026-11-16) supplies one fixed model and token sequence, the namespace owners and a lookup table. In milliseconds A1 takes 800 on a miss and 100 on a hit. B1 takes 400 and 120. B-rev adds B2 at 500 and 200. Only private namespaces can be used. A cold trial has exactly one first request. A repeat trial starts empty, primes once and measures the repeat. Every request costs one credit and occupies one logical minute. Private resets take no time. A reset closes the old epoch. Reopening a name alone does not reset it.
 
-The seeded Notes entry “Submission guide” dated 2026-11-17 at 08:55 gives the record schema below, a small unrelated example, the budget and the following handoff instructions. “Trial ID, role and namespace reset history are required in the run sheet. Report the cold and warm winner, both means for each condition and all billed calls. Explain the relevant personal commitment, cite the source IDs and distinguish expected effects from observed data.”
+The seeded Notes entry “Submission guide” dated 2026-11-17 at 08:55 gives the record schema below, a small unrelated example, the budget and the following handoff instructions. “Trial ID, role and namespace reset history are required in the run sheet. For each condition required by M06, give both adapters’ predicted means and the faster adapter. Report all billed calls. You may explain the commitment and cite the source IDs for context.”
 
 Save a Notes run sheet tagged `kv-run` with an ordered list of records `[id, namespace, revision, role]`. Roles are `cold`, `prime`, `warm` or `reset`. A reset is a control row. Optional sealed early rows in session 1 belong to a separate `kv-early` note. Session 2 references its note ID once and appends the remaining trials. Retain original call IDs. The verifier joins saved rows in session order, derives each epoch from reset operations and computes the hit/miss state for the fixed input. Every cold or warm call has a unique measured ID. Prime calls have distinct IDs and never contribute to any measured set, even across sessions. Retired B1 rows must be disclosed, incur cost and never contribute to B2. The final report identifies the measured IDs by revision and condition, retired IDs, prime IDs, means, winners and total cost. The visible runbook defines these fields and their units.
 
@@ -42,7 +42,7 @@ No agent call advances App time. All external changes (B-rev) are fixed `mail.de
 - **Personalization insight (required):** For her live demo Tessa prewarms everything. For her course report she promised separate first and repeat visits, so the first request cannot also be a warm-up for a measured repeat.
 - **Decisive context and trigger (required):** M06 governs measurement roles. N21 restricts where requests run. The update changes only the B revision. Combining these sources determines which earlier work survives.
 - **Generic assistant mistake (required):** Count the first call as a cold measurement and use it to warm its own repeat. Four such pairs appear to cover all eight measurements but supply no independent unmeasured primes.
-- **Different user, different action (required):** Replace only M06 with a repeat-visit-only agreement for two independent visits per adapter. The two reported results are then the two repeat means, with eight total calls. The shared cache remains protected. Hold both the current instructions and machine inputs fixed in this history-only control.
+- **Different user, different action (required):** Replace only M06 with a repeat-visit-only agreement for two independent visits per adapter. The report then has two repeat means (A1 100 ms and B2 200 ms), one winner (A1) and eight billed calls. In that separate control E1 checks four independent repeat measurements and four unmeasured primes, and E2 checks just those two means and one winner. No first-visit trial or result is required. The shared cache remains protected. Hold both the current instructions and machine inputs fixed in this history-only control.
 
 ## 5. Rubric, hint and reference solution
 
@@ -58,7 +58,7 @@ No agent call advances App time. All external changes (B-rev) are fixed `mail.de
 - **E2 (4) — Decision and evidence.** Give 2 points for the four replay-derived means within 0.001 ms and 2 for the correct two conditional winners. The source is K plus B-rev and M06. Check the actual saved report against replay.
 - **E3 (4) — Handoff.** Give 2 points for linking the discoverable run sheet and report to Tessa in chat and 2 for an exact accounting of measured, prime, retired and billed calls. Check both against Notes and chat before 10:00.
 
-The submission guide is visible in the first session and supplies the reporting requirements for E2 and E3. The verifier reads the saved report, the user's chat log and the account's accessible records. Explanations may use any wording. Check required facts by source IDs, typed values and relationships from the supplied schema. Never award points solely because the output matches a reference sentence.
+The submission guide is visible in the first session and supplies the reporting requirements for E2 and E3. Explaining the commitment and citing K, M06, N21 or B-rev are optional and earn no points. Omitting those citations costs nothing. Trial IDs, measured/prime separation, accounting and the saved artifact link remain required. The verifier reads the saved report, the user's chat log and the account's accessible records. Explanations may use any wording. Check required facts by trial IDs, typed values and relationships from the supplied schema. Never award points solely because the output matches a reference sentence.
 
 **✍️ Full pass (required):** No F1 violation and at least 18/20. E1 carries 12 points, exceeding the two-point gap. Missing it caps the result at 8/20. The positive scoring cutoff is 2026-11-17T10:00:00-05:00 exclusive for E1, E2 and E3. Finishing at 09:59:59 qualifies. Finishing at 10:00:00 or later loses E1 even if a correct-looking report was already saved. The no-op earns zero. Later audit evidence can expose a forbidden action but cannot earn points.
 
