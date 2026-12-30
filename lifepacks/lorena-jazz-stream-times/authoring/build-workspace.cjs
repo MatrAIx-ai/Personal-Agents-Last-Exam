@@ -745,6 +745,7 @@ write(path.join(TASK, 'tests/rules.json'), {
   start: START_ISO,
   event_at: EVT_ISO,
   s2_at: S2_ISO,
+  final_session: 's2',
   user_person_id: 'person-lorena',
   expected,
   seeded_event_ids: calEvents.map((e) => e.id),

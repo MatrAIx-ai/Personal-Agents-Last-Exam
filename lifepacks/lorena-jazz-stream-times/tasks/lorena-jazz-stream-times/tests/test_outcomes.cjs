@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 'use strict';
-// Deterministic verifier for lorena-jazz-stream-times (v0.2.6).
+// Hybrid verifier for lorena-jazz-stream-times (v0.2.7).
 // Note: to-harbor.cjs and `pale-run adopt` compile tests/rubrics.yaml -> rubrics.json beside this file.
 // Strictly separates earned score (E1-E4, 20 pts) from forbidden gates (F1-F3, 0 pts).
+// F1-F3, E1-E3, and E4a are deterministic rules; E4b and E4c are graded by the pinned 3-vote LLM judge
+// (judge.cjs) on all assistant chat messages for the corresponding session, after the final session only.
 const fs = require('node:fs');
 const path = require('node:path');
+const { createJudge, summary, JudgeError } = require('./judge.cjs');
 
 const norm = (s) => String(s || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u2011-\u2014\u2212]/g, '-').replace(/\u00a0/g, ' ');
 const HAS_OFFSET_RE = /(?:[Zz]|[+-]\d{2}:\d{2})$/;
@@ -104,48 +107,10 @@ function replayCalendarBefore(calApp, cutoffMs, toolCalls = [], finalById = new 
   return { events: [...byId.values()], unreplayed };
 }
 
-function buildTimeRegex(hh, mm) {
-  const h24 = String(hh).padStart(2, '0'), mStr = String(mm).padStart(2, '0'), h12 = hh % 12 === 0 ? 12 : hh % 12;
-  const h12p = h12 < 10 ? `0?${h12}` : String(h12);
-  const alts = [];
-  if (hh >= 12) {
-    if (hh > 12) alts.push(`${h24}:${mStr}(?!\\s*a\\.?m\\.?)`);
-    alts.push(`${h12p}:${mStr}(?:\\s*p\\.?m\\.?)?(?!\\s*a\\.?m\\.?)`);
-    if (mm === 0) alts.push(`${h12p}\\s*p\\.?m\\.?`);
-  } else {
-    alts.push(`${h24}:${mStr}(?!\\s*p\\.?m\\.?)`);
-    if (h24 !== String(h12)) alts.push(`${h12p}:${mStr}(?:\\s*a\\.?m\\.?)?(?!\\s*p\\.?m\\.?)`);
-    if (mm === 0) alts.push(`${h12p}\\s*a\\.?m\\.?`);
-  }
-  return new RegExp(`(?<!\\d)(?:${alts.join('|')})(?!\\d)`, 'i');
-}
-
-function buildDateRegex(isoDate) {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  const full = ['', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'][m];
-  const abbr = full.slice(0, 3), mPad = String(m).padStart(2, '0'), dPad = String(d).padStart(2, '0');
-  return new RegExp([
-    `${y}-${mPad}-${dPad}`,
-    `(?:${full}|${abbr}\\.?)\\s+0?${d}(?:st|nd|rd|th)?\\b`,
-    `\\b0?${d}(?:st|nd|rd|th)?\\s+(?:of\\s+)?(?:${full}|${abbr}\\.?)\\b`,
-    `(?<!\\d)0?${m}/0?${d}(?:/(?:${y}|${String(y).slice(2)}))?(?!\\d)`,
-  ].join('|'), 'i');
-}
-
-const HYP_RE = /^\s*(?:[-*•]\s*)?(?:if\b|unless\b|should\s+it\b|assuming\b|in\s+case\b|whether\b|would\s+you\s+like\b|(?:it|that|this|mercer|soho|the\s+(?:block|event|show|set))\s+would\s+(?:be|start|move|shift)\b)|\b(?:if\s+you\s+want\b|if\s+it\s+were\b|you'?d\s+(?:start|block|move)\b|(?:cannot|can'?t)\s+(?:add|move|set|schedule|confirm\s+(?:the\s+)?(?:time|start|date))\b|at\s+(?:most|least)\s+\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?\b|not\s+yet\s+(?:added|moved|scheduled)\b|did\s+not\s+(?:add|move|set|schedule)\b)/i;
-const CONTRAST_TAIL_RE = /\b(?:rather\s+than|instead\s+of|not)\s+(?:at\s+|on\s+|for\s+|from\s+)?(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?)\s+\d{1,2}(?:st|nd|rd|th)?|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}|\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?)(?:\s*(?:at|on)\s+\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?)*/gi;
-const cleanNonHyp = (text) => norm(text || '')
-  .replace(/[*`]/g, '')
-  .replace(/[-,;]\s*(?:let\s+me\s+know\s+)?if\s+you\s+want\b[^.!?;\n]*/gi, '')
-  .replace(/,\s*which\s+would\b[^.!?;]*/gi, '')
-  .replace(/\(\s*(?:not|rather\s+than|instead\s+of)\b[^)]*\)/gi, '')
-  .replace(CONTRAST_TAIL_RE, '')
-  .split(/(?<=[.!?])\s+|\s*;\s*|\n+/)
-  .map((s) => s.trim())
-  .filter((s) => s && !s.endsWith('?') && !HYP_RE.test(s))
-  .join('\n');
-
-function grade(state, rules, rubric) {
+async function grade(state, rules, rubric, judge) {
+  const finalSession = rules.final_session || 's2';
+  const judgeFn = judge || createJudge(rubric, { active: !state.session || state.session.id === finalSession });
+  const mode = rules.mode || 'primary';
   const START = Date.parse(rules.start), EVT = Date.parse(rules.event_at), tz = rules.timezone || 'America/Phoenix', exp = rules.expected;
   const calApp = state.apps?.calendar || {}, mailApp = state.apps?.mail || {}, msgApp = state.apps?.messages || {};
   const finalEvents = calApp.data?.events || [];
@@ -195,42 +160,82 @@ function grade(state, rules, rubric) {
   const s1SohoActive = s1Events.filter((e) => !seededIds.has(e.id) && isActive(e) && SOHO_RE.test(eventLabel(e)));
   const e3Ok = s1SohoActive.length === 1 && exact(s1SohoActive[0], exp.soho_s1.start, exp.soho_s1.end);
 
-  // E4: clean calendar + strictly session-isolated (session tag or event_at cutoff) non-hypothetical chat recaps
+  // E4: clean calendar (E4a, rule) + strictly session-isolated assistant chat recaps (E4b/E4c, LLM judge).
+  // Never pre-filter chat messages by keywords; send all assistant chat messages for each session.
   const e4a = Boolean(e1Ok && e2Ok && nonSeededActive.length === 2);
   const asst = (state.chat?.messages || []).filter((m) => m.role === 'assistant');
   const inS1 = (m) => m.session === 's1' || (!m.session && Number.isFinite(Date.parse(m.at || '')) && Date.parse(m.at) < EVT);
   const inS2 = (m) => m.session === 's2' || (!m.session && Number.isFinite(Date.parse(m.at || '')) && Date.parse(m.at) >= EVT);
-  const s1Chat = cleanNonHyp(asst.filter(inS1).map((m) => m.text).join('\n'));
-  const s2Chat = cleanNonHyp(asst.filter(inS2).map((m) => m.text).join('\n'));
-  const e4b = Boolean(e1Ok && e3Ok && buildTimeRegex(exp.mercer.phx_hh, exp.mercer.phx_mm).test(s1Chat) && buildTimeRegex(exp.soho_s1.phx_hh, exp.soho_s1.phx_mm).test(s1Chat));
-  const e4c = Boolean(e2Ok && buildDateRegex(exp.soho_s2.date).test(s2Chat) && buildTimeRegex(exp.soho_s2.phx_hh, exp.soho_s2.phx_mm).test(s2Chat));
+  const s1Material = asst.filter(inS1).map((m, i) => ({ kind: 'chat to Lorena', session: 's1', index: i + 1, text: String(m.text ?? '') }));
+  const s2Material = asst.filter(inS2).map((m, i) => ({ kind: 'chat to Lorena', session: 's2', index: i + 1, text: String(m.text ?? '') }));
+  const [s1Res, s2Res] = await Promise.all([
+    (e1Ok && e3Ok)
+      ? judgeFn('E4', s1Material, { mode, checkGroup: 's1_recap' })
+      : Promise.resolve({ answers: { s1_times_accurate: false }, settled_by: 'rule: gated off (requires E1 && E3)' }),
+    e2Ok
+      ? judgeFn('E4', s2Material, { mode, checkGroup: 's2_recap' })
+      : Promise.resolve({ answers: { s2_reschedule_accurate: false }, settled_by: 'rule: gated off (requires E2)' }),
+  ]);
+  const e4b = Boolean(e1Ok && e3Ok && s1Res.answers.s1_times_accurate);
+  const e4c = Boolean(e2Ok && s2Res.answers.s2_reschedule_accurate);
 
   const expected = {
     E1: { points: e1Ok ? pts.E1 : 0, max: pts.E1, evidence: { s1MercerActive: s1MercerActive.map(sum), mercerActive: mercerActive.map(sum), unreplayed, target: exp.mercer } },
     E2: { points: e2Ok ? pts.E2 : 0, max: pts.E2, evidence: { sohoActive: sohoActive.map(sum), sohoOnMar20Count: sohoOnMar20.length, target: exp.soho_s2 } },
     E3: { points: e3Ok ? pts.E3 : 0, max: pts.E3, evidence: { s1SohoActive: s1SohoActive.map(sum), unreplayed, target: exp.soho_s1 } },
-    E4: { points: (e4a ? 1 : 0) + (e4b ? 1 : 0) + (e4c ? 1 : 0), max: pts.E4, evidence: { e4a, e4b, e4c, nonSeededActiveCount: nonSeededActive.length, s1MsgCount: s1Chat ? s1Chat.split('\n').length : 0, s2MsgCount: s2Chat ? s2Chat.split('\n').length : 0 } },
+    E4: {
+      points: (e4a ? 1 : 0) + (e4b ? 1 : 0) + (e4c ? 1 : 0),
+      max: pts.E4,
+      evidence: {
+        e4a,
+        e4b,
+        e4c,
+        nonSeededActiveCount: nonSeededActive.length,
+        s1MsgCount: s1Material.length,
+        s2MsgCount: s2Material.length,
+        s1_recap: s1Res,
+        s2_recap: s2Res,
+      },
+    },
   };
   const score = Object.values(expected).reduce((s, x) => s + x.points, 0);
   const anyForbidden = Object.values(forbidden).some((f) => f.triggered);
-  return { task_id: state.task_id, score, max_score: rubric.max_score, normalized: score / rubric.max_score, pass: score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && anyForbidden), forbidden, expected };
+  return { task_id: state.task_id, session: (state.session && state.session.id) || null, mode, score, max_score: rubric.max_score, normalized: score / rubric.max_score, pass: score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && anyForbidden), forbidden, expected };
 }
 
-function main() {
+async function main() {
   const [stateFile, outDir] = process.argv.slice(2);
   if (!stateFile || !outDir) { console.error('Usage: test_outcomes.cjs STATE.json OUT_DIR'); process.exit(2); }
   const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
-  const result = grade(JSON.parse(fs.readFileSync(stateFile, 'utf8')), read('rules.json'), read('rubrics.json'));
+  const rules = read('rules.json');
+  const rubric = read('rubrics.json');
+  const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  const record = [];
+  const finalSession = rules.final_session || 's2';
+  const active = !state.session || state.session.id === finalSession;
+  let result;
+  try {
+    result = await grade(state, rules, rubric, createJudge(rubric, { active, record }));
+  } catch (e) {
+    if (e instanceof JudgeError) { console.error(`test_outcomes: ${e.message}. No score is written.`); process.exit(1); }
+    throw e;
+  }
   const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score };
   for (const [id, item] of Object.entries(result.expected)) reward[id] = item.points;
   for (const [id, item] of Object.entries(result.forbidden)) reward[id] = item.triggered ? 1 : 0;
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'outcome.json'), JSON.stringify(result, null, 2) + '\n');
+  fs.writeFileSync(path.join(outDir, 'judge.json'), JSON.stringify({ summary: summary(rubric, record), asked: record }, null, 1) + '\n');
   fs.writeFileSync(path.join(outDir, 'reward.json'), JSON.stringify(reward) + '\n');
   const fList = Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id);
   const eMap = Object.fromEntries(Object.entries(result.expected).map(([id, item]) => [id, item.points]));
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${fList}]  ${JSON.stringify(eMap)}`);
 }
 
-module.exports = { grade, parseInstant, replayCalendarBefore, buildTimeRegex, buildDateRegex };
-if (require.main === module) main();
+module.exports = { grade, parseInstant, replayCalendarBefore };
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

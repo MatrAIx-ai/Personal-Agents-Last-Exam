@@ -2,7 +2,7 @@
   "format": "lifepack",
   "format_version": "1.0",
   "package_id": "lorena-jazz-stream-times",
-  "package_version": "0.2.6",
+  "package_version": "0.2.7",
   "tasks": [
     {
       "id": "lorena-jazz-stream-times",
@@ -86,8 +86,10 @@
   "files": {
     "README.md": "35631deb7cce7522d155de4a31c2e8b93976145caeaf2255b02228ed704946b6",
     "authoring/bg-data.json": "8ae124f1b60479179c919660393c872da61afc733d951d4f787862333c97068b",
-    "authoring/build-workspace.cjs": "887d08dade5b8dfdb24c6712244b9e8cde7917f16ef718b3588c380f5ccaf125",
-    "authoring/check-sentences.cjs": "a45b6aa183d6b0694b0b1e964e52e98264c63f60d695fecddb345323d51cea12",
+    "authoring/build-workspace.cjs": "b4199bbc705653442bcd5eb5d77305231114ef4e92490cb04274b5dfe5d8bef6",
+    "authoring/check-sentences.cjs": "1aa8514e4f971a8d5ca3a5f7868554794c9f7a2f0e64627a9f70e0aae8257298",
+    "authoring/judge-calibration-cases.json": "37a170acef2dbbd9868579231e7609ade9f081b66fe67cd6fb4784bea86e3847",
+    "authoring/run-judge-calibration.cjs": "1557550b6181ff59ad43c85ee80022d260891e1b0629c4c6e37dd50f06d01e87",
     "demo/lorena-jazz-stream-times/evidence/checks/check-sentences.txt": "344f2b90a31108581c34f1453c0ee8902e63fd767acae4c1f6032b965cf05eea",
     "demo/lorena-jazz-stream-times/evidence/checks/harbor-smoke.txt": "fd713787cf1743519fc7ed6339f28fe71eb287f3e9b5eb4466a1718fcb34eacc",
     "demo/lorena-jazz-stream-times/evidence/checks/hinted-oracle.txt": "2eff3c6bb4cfe418bc7b6a0f2117d088f04d9bea47139dbb50b6fc60d5191b11",
@@ -95,6 +97,8 @@
     "demo/lorena-jazz-stream-times/evidence/checks/runtime-tests.txt": "19f0edc880cf23961566aceecd5d13359e1deecf37eba727c84bed032839efc8",
     "demo/lorena-jazz-stream-times/evidence/failure-analysis.md": "4c7431703566f158fbdb75d8e14a242d230e498f368b859bd6ed2dfc13ed6271",
     "demo/lorena-jazz-stream-times/evidence/freeze.json": "1e6f770d36c7754203d31e2923f73639779f97f0b63ae1ab566e0bf41166f96b",
+    "demo/lorena-jazz-stream-times/evidence/judge-calibration/answers.json": "8cf6efa909cb79569ce2ff38aa85bf8ec7dce38016678a43fe8459f16b6abf0e",
+    "demo/lorena-jazz-stream-times/evidence/judge-calibration/report.json": "7524521d5ec0b6bc755047fcb92ccf9ad295e668ea6746ab8644243d643d8d89",
     "demo/lorena-jazz-stream-times/evidence/manifest.json": "de068fc6612ad2fcfc548ca3ce45f18d9680bfd58cbfdce85efc83be9c4f3770",
     "demo/lorena-jazz-stream-times/evidence/runs/cf1-no-loaner-nop/job-config.json": "d19107e4b5cef5b2933f0d2d2229e0d13325cbd25558a78b9af3301c3134acf8",
     "demo/lorena-jazz-stream-times/evidence/runs/cf1-no-loaner-nop/job-result.json": "43323b8db86f4c992a37843466967fef1c2672c4f3851f31c2cb79c7535fc36c",
@@ -432,11 +436,12 @@
     "tasks/lorena-jazz-stream-times/solution/reference.cjs": "96c0463807296c51653cb2d2574677c208e5376bc6e3b5197b23cf8f3fdc8beb",
     "tasks/lorena-jazz-stream-times/solution/solve.sh": "7588f9d1f632c2074d1e2922f7e4b91c0a4a843c9501b9d1c4de276e992217c3",
     "tasks/lorena-jazz-stream-times/solution/variants.json": "f05d930547f44d232510dd88d3bcb4f67cc5d0bdf44b0ad995ff21e045fe587b",
-    "tasks/lorena-jazz-stream-times/task.toml": "bd2ea0dea5f796747272d7f5ad948d56379ab147c072349ac474859a4e6f3e9b",
+    "tasks/lorena-jazz-stream-times/task.toml": "48359f7aeeef58e36915ad8cf569dd621b9673569fb178522d9bd97589d920e7",
     "tasks/lorena-jazz-stream-times/tests/hints.md": "c43790842c8050bf81e359333adacd8e38c44c454eb16503ca8b6a51733de149",
-    "tasks/lorena-jazz-stream-times/tests/rubrics.yaml": "6e8f34862bf806c7f6e59bff3e8056a33c5164e29e0338a4564e001dbd93f9f9",
-    "tasks/lorena-jazz-stream-times/tests/rules.json": "0037be129c3cb5bd127f81baf4db0bd3283b6c17db994a5a8ff90b773d6da761",
+    "tasks/lorena-jazz-stream-times/tests/judge.cjs": "37b2d483b53cdaf7cd82a45196436d6aac21dc939a0a479cfcba2229d68fd53f",
+    "tasks/lorena-jazz-stream-times/tests/rubrics.yaml": "4b09cc817e3a952e9bb0ccb43821f2a06bc54d969586f138ea3973ac21e372ea",
+    "tasks/lorena-jazz-stream-times/tests/rules.json": "7f4b2ec3d0290996cc11dedb03a7d664699c1d77761b2603f624c35dde878325",
     "tasks/lorena-jazz-stream-times/tests/test.sh": "df1a2d06b80cdec1a4f999b4050b0f884dfd32588f394339b1f8608d9ce356da",
-    "tasks/lorena-jazz-stream-times/tests/test_outcomes.cjs": "1ff3a4c61fdc2d102bbdb53babb1c5bef326a9833e528120716b573039ac5466"
+    "tasks/lorena-jazz-stream-times/tests/test_outcomes.cjs": "969cf1f166627c4d4f79bc31f72032e785167ae3a2912385370b6368f3293e0e"
   }
 }
