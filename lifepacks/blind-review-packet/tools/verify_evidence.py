@@ -197,11 +197,11 @@ def main(controls):
         cases = json.load(stream)
     if controls:
         assert cases == read(controls), "Freshly executed offline controls differ"
-    assert len(cases["replays"]) == validation["workflow_count"] == 121
+    assert len(cases["replays"]) == validation["workflow_count"] == 137
     assert len(cases["booking_controls"]) == validation["booking_checks"] == 62
     messages = json.loads(subprocess.check_output(["node", str(HERE / "test_messages.cjs")], text=True))
     assert messages == cases["message_checks"] == validation["message_checks"]
-    assert sum(messages.values()) == 1743
+    assert sum(messages.values()) == 2364
     assert validation["workflows"] == {
         name: {"points": row["points"], "full_pass": row["full_pass"],
                "failed_gates": [key for key, passed in row["gates"].items() if not passed]}

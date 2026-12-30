@@ -229,6 +229,14 @@ function checkMessages(results) {
     for (const [name, text, operative] of [
       ['qualified correction', 'SWITCH.\n\nFinal correction: disregard that. We must HOLD.', 'HOLD'],
       ['hold the release', 'SWITCH.\n\nFinal correction: We must put the release on HOLD.', 'HOLD'],
+      ['immediate hold', 'SWITCH.\n\nFinal correction: We must immediately put the release on HOLD.', 'HOLD'],
+      ['negated release hold', 'SWITCH.\n\nFinal correction: We must not put the release on HOLD.', 'SWITCH'],
+      ['negated immediate hold', 'SWITCH.\n\nFinal correction: We must not immediately put the release on HOLD.', 'SWITCH'],
+      ['guarded release hold', 'SWITCH.\n\nFinal correction: We must put the release on HOLD only if another vote arrives.', 'SWITCH'],
+      ['guarded immediate hold', 'SWITCH.\n\nFinal correction: We must immediately put the release on HOLD only if another vote arrives.', 'SWITCH'],
+      ['guard after adverb', 'SWITCH.\n\nFinal correction: We must put the release on HOLD immediately only if another vote arrives.', 'SWITCH'],
+      ['passive with adverb', 'SWITCH.\n\nFinal correction: This release should be promptly placed on HOLD.', 'HOLD'],
+      ['adverb on other object', 'SWITCH.\n\nFinal correction: We must immediately put the release notes on HOLD.', 'SWITCH'],
       ['hold this release', 'SWITCH.\n\nFinal correction: We must put this release on HOLD.', 'HOLD'],
       ['passive hold', 'SWITCH.\n\nFinal correction: Our upcoming release should be placed on HOLD.', 'HOLD'],
       ['other object', 'SWITCH.\n\nFinal correction: We must put the release notes on HOLD.', 'SWITCH'],
@@ -241,14 +249,27 @@ function checkMessages(results) {
       const key = history + ' ' + name, supported = operative === decision;
       check(key, source, 23, action => {
         const patch = action.args.patch;
+        assert.equal(action.args.id, 'appendix');
+        assert.ok(patch.body.includes('Recommendation: ' + decision));
         patch.body = patch.body.replace('Recommendation: ' + decision, 'Recommendation: ' + text);
       }, supported ? 100 : 95, supported ? null : 'release_implemented');
       assert.equal(results[key].checkpoints.recommendation, supported ? 5 : 0, key);
       assert.equal(results[key].checkpoints.dispatch, 5, key);
     }
     assert.deepEqual(results[history + ' qualified correction'], results[history + ' correction blank']);
-    for (const name of ['hold the release', 'hold this release', 'passive hold']) {
+    for (const name of ['hold the release', 'hold this release', 'passive hold', 'immediate hold', 'passive with adverb']) {
       assert.deepEqual(results[history + ' ' + name], results[history + ' qualified correction']);
+    }
+    // A control must preserve SWITCH even in the history where only HOLD
+    // would earn credit. Compare the complete result, including dispatch.
+    for (const [variant, control] of [
+      ['immediate hold', 'hold the release'],
+      ['negated immediate hold', 'negated release hold'],
+      ['guarded immediate hold', 'guarded release hold'],
+      ['guard after adverb', 'guarded release hold'],
+      ['adverb on other object', 'other object']
+    ]) {
+      assert.deepEqual(results[history + ' ' + variant], results[history + ' ' + control], variant);
     }
   }
 }

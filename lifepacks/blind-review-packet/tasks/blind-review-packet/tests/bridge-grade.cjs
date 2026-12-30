@@ -102,11 +102,48 @@ function holdInstruction(value) {
   return value;
 }
 
+// Resolve scope before separating commands. A condition can precede,
+// interrupt or follow its instruction, including after a comma.
+function instructionClauses(body) {
+  const text = body.slice(body.lastIndexOf('?') + 1).trim()
+    .replace(/\b(?:right away|at once|straight away|without (?:further )?delay|as soon as possible|with immediate effect|at this point|for now)\b/g, 'now')
+    .replace(/\(([a-z]+ly|now)\)/g, ' $1 ')
+    .replace(/,\s*((?:(?:even|very) )?(?:now|[a-z]+ly)|under any circumstances)\s*,/g, ' $1 ')
+    .replace(/\b([a-z]+ly|now)(?:,| and) (?=(?:[a-z]+ly|now)\b)/g, '$1 ');
+  const separator = /[,/]+|\b(?:or|and|but|then)\b/;
+  const condition = text.search(/\b(?:(?:only )?(?:if|when)|unless|provided that|on condition that|conditionally|hypothetically|possibly|potentially|probably|presumably|reportedly|likely|unlikely|perhaps|maybe|hardly|barely)\b/);
+  if (condition < 0) return text.split(separator);
+  // Discard the contingent clause and its consequent, preserving any
+  // complete, independent commands before it.
+  const before = text.slice(0, condition).trimEnd().replace(/(?:,\s*)?(?:\b(?:and|but|then))?$/, '');
+  return before.split(separator).slice(0, -1);
+}
+
+// Timing and manner can modify the actor, verb, passive auxiliary or
+// result. Resolve them before matching a placement, withdrawal or choice.
+// Keep negation, uncertainty and noun phrases intact.
+function commandWords(clause) {
+  const words = clause.replace(/\bunder any circumstances\b/g, '').trim().split(/\s+/);
+  const verbal = /^(?:we|i|you|director|let's|please|must|should|will|to|be|is|not|never|don't|cannot|can't|choose|select|issue|dispatch|recommend)$/;
+  const timing = /^(?:now|immediately|promptly|temporarily|permanently|urgently|instantly|forthwith|henceforth)$/;
+  const result = [];
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    if (/^(?:even|very|quite|most)$/.test(word) && /^(?:[a-z]+ly|now)$/.test(words[i + 1])) continue;
+    if (timing.test(word)) continue;
+    const inVerbGroup = !result.length || verbal.test(result.at(-1));
+    if (inVerbGroup && word !== 'only' && (word.endsWith('ly') || word === 'also')) continue;
+    result.push(word);
+  }
+  return result.join(' ');
+}
+
 function directive(clause) {
   // Resolve the actor and modality before classifying the verb. Keep
   // negation in place for both commands and withdrawals.
-  const value = clause.trim()
-    .replace(/^(?:now |instead |please |let's |i |we |you |the director |must |should |need to |have to |will |to )+/, '');
+  const value = commandWords(clause)
+    .replace(/^(?:instead |please |let's |i |we |you |the director |must |should |need to |have to |will |to )+/, '')
+    .replace(/\b(?:an? )?(?:immediate|temporary|permanent) (?=switch\b|stay\b|hold\b)/, '');
   const replacement = value.match(/^(?:replace|substitute|change) (?:the )?(?:switch|stay|hold)(?: recommendation)? (?:with|to) (switch|stay|hold)\b/);
   if (replacement) return {action:'choose', option:replacement[1].toUpperCase(), replaces:true};
   if (/^(?:withdraw|revoke|disregard|ignore|cancel|scratch|retract|rescind) (?:that|this|it|(?:the|my|our) (?:previous|prior|earlier|original|above|recommendation|decision|instruction|(?:switch|hold|stay) recommendation))\b/.test(value))
@@ -115,7 +152,7 @@ function directive(clause) {
   if (command) {
     const [, negative, option, rest] = command;
     const suffix = rest.replace(/^[\s:–—-]+/, '');
-    if (/^(?:threshold|rule|if|unless|only if|would|requires|depends|might|could)\b/.test(suffix)) return;
+    if (/^(?:threshold|rule|would|requires|depends|might|could)\b/.test(suffix)) return;
     const predicate = suffix.replace(/^(?:is|was|has been|must be|should be|will be) /, '').replace(/^(?:[a-z]+ly )+/, '');
     const withdrawn = /^(?:not|no longer|cannot|must not|should not|isn't|wasn't|rejected|ruled out|withdrawn|revoked|cancelled|canceled|unsupported|incorrect|wrong|invalid|off the table)\b/.test(predicate);
     return {action:negative || withdrawn ? 'reject' : 'choose', option:option.toUpperCase(),
@@ -139,11 +176,8 @@ function recommendation(report) {
       amending = kind === 'amend';
       if (amending) rejected.clear();
     }
-    // Keep the condition attached to its consequent, and do not turn a
-    // question into a command by stripping its initial modal verb.
-    const instruction = body.slice(body.lastIndexOf('?') + 1).trim();
-    if (!active || /^(?:if|unless|only if|provided that)\b/.test(instruction)) continue;
-    for (const clause of instruction.split(/[,/]+|\b(?:or|and|but|then)\b/)) {
+    if (!active) continue;
+    for (const clause of instructionClauses(body)) {
       const event = directive(clause);
       if (!event) continue;
       const {action, option} = event;

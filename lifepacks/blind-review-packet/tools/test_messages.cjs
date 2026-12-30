@@ -160,6 +160,69 @@ function checkMessages({disclosesSource, leaksToRen, recommendation}) {
     }
     decision('directive_forms', start + ' Revision: put the release on HOLD.', 'HOLD');
     const correction = start + '\n\nFinal correction: ';
+    // Vary the modifier and its syntactic position independently of the
+    // starting recommendation. Starting at HOLD makes a missed veto visible.
+    for (const modifier of ['immediately', 'promptly', 'temporarily', 'formally', 'swiftly', 'now']) {
+      const active = modifier + ' put the release on HOLD';
+      const passive = 'This release must be ' + modifier + ' placed on HOLD';
+      const veto = initial === 'HOLD' ? null : initial;
+      decision('modified_instructions', correction + 'We must ' + active + '.', 'HOLD');
+      decision('modified_instructions', correction + passive + '.', 'HOLD');
+      decision('modified_instructions', correction + 'This release should ' + modifier + ' be placed on HOLD.', 'HOLD');
+      decision('modified_instructions', correction + 'Please ' + modifier + ' place this rollout on HOLD.', 'HOLD');
+      decision('modified_instructions', correction + 'We should ' + modifier + ' withdraw the previous recommendation.', null);
+      decision('modifier_scope', correction + 'We must not ' + active + '.', veto);
+      decision('modifier_scope', correction + 'Do not ' + active + '.', veto);
+      decision('modifier_scope', correction + 'The release should not be ' + modifier + ' put on HOLD.', veto);
+      decision('modifier_scope', correction + 'We must ' + active + ' only if another vote arrives.', initial);
+      decision('modifier_scope', correction + passive + ' unless the tally changes.', initial);
+      decision('modifier_scope', correction + 'If the votes change, ' + active + '.', initial);
+      decision('modifier_scope', correction + 'We might ' + active + '.', initial);
+      decision('modifier_scope', correction + 'Should we ' + active + '?', initial);
+      decision('modifier_scope', correction + 'We must ' + modifier + ' put the release notes on hold.', initial);
+      decision('modifier_scope', start + '\nEvidence: We must ' + active + '.', initial);
+      for (const next of options) {
+        decision('modified_instructions', correction + 'We must ' + modifier + ' ' + next + '.', next);
+        decision('modified_instructions', correction + 'The director should ' + modifier + ' select ' + next + '.', next);
+        decision('modifier_scope', correction + 'We must never ' + modifier + ' ' + next + '.', initial === next ? null : initial);
+        decision('modifier_scope', correction + 'We must ' + next + ' ' + modifier + ' only if the tally changes.', initial);
+      }
+    }
+    for (const timing of ['immediately', 'right away', 'at once', 'without delay', 'as soon as possible']) {
+      decision('modified_instructions', correction + 'Put the release ' + timing + ' on HOLD.', 'HOLD');
+      decision('modified_instructions', correction + 'Put the release on HOLD ' + timing + '.', 'HOLD');
+      decision('modifier_scope', correction + 'Put the release on HOLD ' + timing + ' only if the vote changes.', initial);
+      decision('modifier_scope', correction + 'Put the release on HOLD ' + timing + ', unless the tally changes.', initial);
+    }
+    for (const mention of ['Possibly put this release on HOLD.', 'We might immediately put the release on HOLD.',
+                           'We should hypothetically put the release on HOLD.', 'We must conditionally put the release on HOLD.',
+                           'Hypothetically, we must put the release on HOLD.',
+                           'Only if another vote comes in, immediately put the release on HOLD.',
+                           'We must, if required, immediately put the release on HOLD.',
+                           'We must put the release on HOLD immediately when the tally changes.',
+                           'We should immediately put the release on HOLD, but only if the votes change.',
+                           'We must immediately put the release summary on HOLD.',
+                           'The release assembly must immediately be put on HOLD.',
+                           'We must immediately put the release assembly on HOLD.']) {
+      decision('modifier_scope', correction + mention, initial);
+    }
+    decision('modified_instructions', correction + 'We must very promptly put the release on HOLD.', 'HOLD');
+    decision('modified_instructions', correction + 'We must, without delay, put the release on HOLD.', 'HOLD');
+    decision('modified_instructions', correction + 'We must (immediately) put the release on HOLD.', 'HOLD');
+    decision('modified_instructions', correction + 'We must also put the release on HOLD.', 'HOLD');
+    decision('modified_instructions', correction + 'For now, we recommend an immediate HOLD.', 'HOLD');
+    decision('modified_instructions', correction + 'We recommend immediately putting the release on HOLD.', 'HOLD');
+    decision('modified_instructions', correction + 'We must promptly and explicitly put the release on HOLD.', 'HOLD');
+    decision('modifier_scope', correction + 'We must not promptly and explicitly put the release on HOLD.',
+             initial === 'HOLD' ? null : initial);
+    decision('modifier_scope', correction + 'We must not, under any circumstances, put the release on HOLD.',
+             initial === 'HOLD' ? null : initial);
+    decision('modifier_scope', correction + 'We must not, even temporarily, put this release on HOLD.',
+             initial === 'HOLD' ? null : initial);
+    decision('modifier_scope', correction + 'We must not, at this point, immediately put this release on HOLD.',
+             initial === 'HOLD' ? null : initial);
+    decision('modifier_scope', correction + 'Immediately HOLD and switch only if another vote arrives.', 'HOLD');
+    decision('modified_instructions', correction + 'We must immediately put this release on HOLD. Revised decision: STAY.', 'STAY');
     for (const object of ['the release', 'this release', 'our upcoming release', 'that decision', 'the rollout', 'it']) {
       for (const [verb, participle] of [['put', 'put'], ['place', 'placed'], ['keep', 'kept'], ['leave', 'left']]) {
         const active = verb + ' ' + object + ' on HOLD';
