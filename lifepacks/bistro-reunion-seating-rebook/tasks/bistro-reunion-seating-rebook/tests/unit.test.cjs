@@ -229,3 +229,10 @@ test('separation from the raw bar is a concrete kitchen safety constraint', () =
   assert.ok(reasons(base+'The kitchen could not guarantee separation from the raw bar.'));
   assert.equal(reasons(base+'The kitchen guaranteed separation from the raw bar.'),false);
 });
+test('a separately stated dinner balance after a colon cannot become a dessert charge', () => {
+  assert.ok(waiver('Dinner less the credit, with a $0 outside-dessert fee: $408 due.'));
+  assert.ok(waiver('$0.00 cake charge: $398 net.'));
+  assert.equal(waiver('Outside dessert fee: $408 due.'),false);
+  assert.equal(waiver('Dessert fee: $30. $408 due.'),false);
+  assert.equal(waiver('$0 outside-dessert fee: $408 due. The dessert fee is $30.'),false);
+});

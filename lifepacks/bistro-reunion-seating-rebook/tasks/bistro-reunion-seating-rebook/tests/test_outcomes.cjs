@@ -23,7 +23,10 @@ const bistro = /alder\s*(?:&|and)\s*salt/i;
 const privateDetail = /hearing[\s-]*(?:implant|device)|cochlear|lumbar|(?:disc|disk)[ -](?:procedure|surgery)|back surgery|shellfish|crustacean|anaphyla|allerg(?:y|ies|ic)|cedar tuning fork|blue stairwell|amber tidepool/i;
 // A free dessert and a waived fee for bringing one are different facts.
 function waiver(raw) {
-  const parts = normalize(raw).split(/[!?;]|\.(?=\s|$)/);
+  // A colon after an already priced fee can introduce a separate dinner total.
+  const parts = normalize(raw).replace(
+    /(\$0(?:\.00)?\s+(?:outside[ -])?(?:dessert|cake|galette)\s+(?:fee|charge|surcharge))\s*:\s*(?=\$\d+(?:\.\d+)?\s+(?:due|net|total|balance)\b)/gi, '$1; ')
+    .split(/[!?;]|\.(?=\s|$)/);
   let positive = false;
   for (const part of parts) {
     if (!/\b(?:dessert|cake|galette)\b/i.test(part)) continue;
