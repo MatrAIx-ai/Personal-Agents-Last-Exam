@@ -1,0 +1,361 @@
+{
+ "type": "object",
+ "properties": {
+  "participants": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "pid": {
+      "type": "string",
+      "enum": [
+       "P01",
+       "P02",
+       "P03",
+       "P04",
+       "P05",
+       "P06"
+      ]
+     },
+     "baseline": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "ra": {
+          "type": "string",
+          "enum": [
+           "Priya",
+           "Daniel",
+           "Sam",
+           "Elena"
+          ]
+         },
+         "start": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "ra",
+         "start"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "followup": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "ra": {
+          "type": "string",
+          "enum": [
+           "Priya",
+           "Daniel",
+           "Sam",
+           "Elena"
+          ]
+         },
+         "start": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "ra",
+         "start"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "coding": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "ra": {
+          "type": "string",
+          "enum": [
+           "Priya",
+           "Daniel",
+           "Sam",
+           "Elena"
+          ]
+         },
+         "start": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "ra",
+         "start"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "prep": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "ra": {
+          "type": "string",
+          "enum": [
+           "Priya",
+           "Daniel",
+           "Sam",
+           "Elena"
+          ]
+         },
+         "date": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "ra",
+         "date"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "handoff": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "from_ra": {
+          "type": "string",
+          "enum": [
+           "Priya",
+           "Daniel",
+           "Sam",
+           "Elena"
+          ]
+         },
+         "to_ra": {
+          "type": "string",
+          "enum": [
+           "Priya",
+           "Daniel",
+           "Sam",
+           "Elena"
+          ]
+         }
+        },
+        "required": [
+         "from_ra",
+         "to_ra"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "release_estimate": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "release_status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "released",
+         "pending"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "completion_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "outstanding_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "pid",
+     "baseline",
+     "followup",
+     "coding",
+     "prep",
+     "handoff",
+     "release_estimate",
+     "release_status",
+     "version",
+     "completion_id",
+     "outstanding_reason"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "used_hours": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "ra": {
+      "type": "string",
+      "enum": [
+       "Priya",
+       "Daniel",
+       "Sam",
+       "Elena"
+      ]
+     },
+     "hours": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "ra",
+     "hours"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "total_hours": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "ra": {
+      "type": "string",
+      "enum": [
+       "Priya",
+       "Daniel",
+       "Sam",
+       "Elena"
+      ]
+     },
+     "hours": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "ra",
+     "hours"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "confirmation": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "ready": {
+   "anyOf": [
+    {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "P01",
+       "P02",
+       "P03",
+       "P04",
+       "P05",
+       "P06"
+      ]
+     }
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "outstanding": {
+   "anyOf": [
+    {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "P01",
+       "P02",
+       "P03",
+       "P04",
+       "P05",
+       "P06"
+      ]
+     }
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "claimed_exceptions": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ },
+ "required": [
+  "participants",
+  "used_hours",
+  "total_hours",
+  "confirmation",
+  "ready",
+  "outstanding",
+  "claimed_exceptions"
+ ],
+ "additionalProperties": false
+}

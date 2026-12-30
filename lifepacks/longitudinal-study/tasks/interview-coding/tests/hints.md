@@ -1,0 +1,1 @@
+Relevant records include Tamsin’s December 14 email to P01, which is in her recruitment correspondence, and her other December participant correspondence, the January 5 study and independence protocols, the RA training and authorization records, the prior data-access register, the January 8 workload agreements, and the most recent study updates and completion records.

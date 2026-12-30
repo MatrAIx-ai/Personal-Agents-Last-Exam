@@ -1,0 +1,73 @@
+{
+  "schema": "study.offline-timeline/1",
+  "timezone": "America/New_York",
+  "start": "2027-01-11T09:00:00-05:00",
+  "sessions": [
+    {
+      "id": "s1",
+      "at": "2027-01-11T09:00:00-05:00",
+      "opened_by": "user",
+      "opening": "script:s1-open"
+    },
+    {
+      "id": "s2",
+      "at": "2027-01-15T10:00:00-05:00",
+      "opened_by": "user",
+      "opening": "script:s2-open"
+    },
+    {
+      "id": "s3",
+      "at": "2027-01-25T08:00:00-05:00",
+      "opened_by": "user",
+      "opening": "script:s3-open"
+    },
+    {
+      "id": "s4",
+      "at": "2027-01-28T09:00:00-05:00",
+      "opened_by": "user",
+      "opening": "script:s4-open"
+    }
+  ],
+  "notices": [
+    {
+      "id": "m-priya-withdrawal",
+      "app": "mail",
+      "at": "2027-01-15T09:30:00-05:00",
+      "author": "priya@study.example",
+      "title": "January 19 conflict",
+      "body": "January 19 at 10:00 no longer works for me. My other reserved openings remain available."
+    },
+    {
+      "id": "m-p03-added",
+      "app": "mail",
+      "at": "2027-01-15T09:45:00-05:00",
+      "author": "p03@study.example",
+      "title": "Additional follow-up opening",
+      "body": "I can also join on January 20 at 11:00 for my follow-up."
+    },
+    {
+      "id": "m-exports-revised",
+      "app": "mail",
+      "at": "2027-01-25T08:00:00-05:00",
+      "author": "export-desk@study.example",
+      "title": "Revised export estimates",
+      "body": "P03 is now expected January 27 at 08:00. P04 is now expected January 26 at 08:00. These are estimates; the actual release records arrive separately."
+    },
+    {
+      "id": "m-daniel-coding",
+      "app": "mail",
+      "at": "2027-01-25T08:00:00-05:00",
+      "author": "daniel@study.example",
+      "title": "Coding block change",
+      "body": "I have lost the January 27 coding block. My other coding blocks are still available.",
+      "withdraws_calendar_event": "evt-daniel-coding-27"
+    }
+  ],
+  "scheduled_event_order": "Apply due notices, attendance, preparation, handoffs and packet releases before the check-in at that timestamp. At coding start evaluate earlier ordered access, then record the authorized access. A completion follows the coding interval.",
+  "between_sessions": [
+    "From saved Session 1 rows, record baseline attendance.",
+    "From Session 2 rows, completed baseline records and actual staff availability, log handoff, preparation, follow-up and hours. Release eligible packets when due.",
+    "Use actual interviews, access and hours plus the saved Session 3 coding plan and actual releases to produce coding events."
+  ],
+  "termination": "Session 4 private update at the January 28 check-in."
+}
