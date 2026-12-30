@@ -25,7 +25,20 @@ Classify meaningful record kinds as public or private and static, chronological,
 
 ### Standard city set
 
-**Pending maintainer confirmation in this draft.** Insert the agreed ten cities with unambiguous region/country identifiers before marking this PR ready. Do not invent substitute cities or claim the city requirement passed before this list is finalized.
+The standard set is fixed to these ten U.S. cities, not a dynamically updated population ranking. For applicable geographic coverage, count at least 50 distinct real points **in each city** (at least 500 total, without double counting). Extra cities may be included but cannot replace a missing standard city without a recorded scope exception.
+
+| City | State | Country |
+| --- | --- | --- |
+| New York City | New York (NY) | United States |
+| Los Angeles | California (CA) | United States |
+| Chicago | Illinois (IL) | United States |
+| Houston | Texas (TX) | United States |
+| Phoenix | Arizona (AZ) | United States |
+| Philadelphia | Pennsylvania (PA) | United States |
+| San Antonio | Texas (TX) | United States |
+| San Diego | California (CA) | United States |
+| Dallas | Texas (TX) | United States |
+| San Jose | California (CA) | United States |
 
 Multiple observations on one date count once toward distinct dates. For geographic points count distinct source-grounded locations, not repeated snapshots or duplicate records. A mixed record counts only if the relevant date/location/point is unchanged from the source. Synthetic or filled values, collection timestamps, and generated future availability do not count as observed facts. Respect access permissions, privacy, site terms and source licenses.
 
@@ -43,7 +56,7 @@ Submit an evidence index pinned to candidate SHA, hosted URL/run instructions, r
 
 ## 4. Reviewer checklist
 
-For each applicable item record **passed / failed / not run / not applicable**, scope, command/browser action, observed result, artifact and gap/owner. An honest deferred button passes only UI affordance, not business functionality.
+Use the [Environment implementation evidence and review template](review/environment-implementation-evidence-template.md), which follows the existing implementation acceptance report format. For each applicable item record **passed / failed / not run / not applicable**, scope, command/browser action, observed result, artifact and gap/owner. An honest deferred button passes only UI affordance, not business functionality.
 
 - [ ] Actual reference and candidate pages compared: controls, layout, states, images and maps.
 - [ ] Required/claimed workflows execute end to end; secondary deferred controls respond honestly and are documented. No dead buttons or false success.
