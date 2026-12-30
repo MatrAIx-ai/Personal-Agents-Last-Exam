@@ -160,6 +160,77 @@ function checkMessages({disclosesSource, leaksToRen, recommendation}) {
     }
     decision('directive_forms', start + ' Revision: put the release on HOLD.', 'HOLD');
     const correction = start + '\n\nFinal correction: ';
+    // Change just the subordinate clause. Vary the original decision so a
+    // missed veto and an ignored replacement cannot both look correct.
+    for (const [clause, binding] of [
+      ['even if another vote arrives', true],
+      ['regardless of whether another vote arrives', true],
+      ['irrespective of whether another vote arrives', true],
+      ['whether or not another vote arrives', true],
+      ['whether another vote arrives or not', true],
+      ['even when the tally changes', true],
+      ['no matter whether the tally changes', true],
+      ['even in the event that the tally changes', true],
+      ['even if the director prefers SWITCH or STAY', true],
+      ['if another vote arrives', false],
+      ['only if another vote arrives', false],
+      ['unless another vote arrives', false],
+      ['provided that the tally changes', false],
+      ['provided another vote arrives', false],
+      ['in the event that the tally changes', false],
+      ['as long as the tally changes', false],
+      ['subject to another vote', false],
+      ['only when the tally changes', false]
+    ]) {
+      const expected = binding ? 'HOLD' : initial;
+      decision('clause_scope', correction + 'We must put the release on HOLD ' + clause + '.', expected);
+      decision('clause_scope', correction + clause + ', we must put the release on HOLD.', expected);
+      decision('clause_scope', correction + 'We must, ' + clause + ', put the release on HOLD.', expected);
+      decision('clause_scope', correction + 'The release must immediately be placed on HOLD, ' + clause + '.', expected);
+      decision('clause_scope', correction + 'We must (' + clause + ') put the release on HOLD.', expected);
+      decision('clause_scope', correction + 'We must not, ' + clause + ', put the release on HOLD.',
+               binding && initial === 'HOLD' ? null : initial);
+      decision('clause_scope', correction + 'We must put the release notes on HOLD ' + clause + '.', initial);
+      for (const next of options) {
+        decision('clause_scope', correction + 'Please select ' + next + ' ' + clause + '.', binding ? next : initial);
+        decision('clause_scope', correction + clause + ', we must not ' + next + '.',
+                 binding && initial === next ? null : initial);
+      }
+    }
+    for (const [instruction, expected] of [
+      ['Even if the desk asks us to SWITCH, we must still HOLD.', 'HOLD'],
+      ['Even if the vote arrives we must HOLD.', 'HOLD'],
+      ['Regardless of whether the vote arrives we must HOLD.', 'HOLD'],
+      ['We must HOLD regardless if another vote arrives.', 'HOLD'],
+      ['Even if a vote arrives, we should nevertheless put the release on HOLD.', 'HOLD'],
+      ['Even if we must HOLD.', initial],
+      ['Even if the desk says we must HOLD.', initial],
+      ['We must still HOLD even if we could SWITCH or STAY.', 'HOLD'],
+      ['We must HOLD, even if someone says SWITCH or STAY.', 'HOLD'],
+      ['We must HOLD regardless of whether we might SWITCH or STAY.', 'HOLD'],
+      ['We must HOLD (even if the desk says SWITCH or STAY).', 'HOLD'],
+      ['We must — even if the vote changes — put this release on HOLD.', 'HOLD'],
+      ['We must not, even if the vote changes, immediately HOLD.', initial === 'HOLD' ? null : initial],
+      ['Even if we must put the release on HOLD, keep the notes.', initial],
+      ['Even if the vote changes, HOLD only if instructed.', initial],
+      ['HOLD only if instructed, even if the vote changes.', initial],
+      ['HOLD even if the vote changes, but only if instructed.', initial],
+      ['HOLD even if the vote changes but only if instructed.', initial],
+      ['HOLD even if the vote changes and only if instructed.', initial],
+      ['HOLD only in case the tally changes.', initial],
+      ['HOLD if and only if another vote arrives.', initial],
+      ['HOLD on the condition that the tally changes.', initial],
+      ['HOLD — is rejected.', initial === 'HOLD' ? null : initial],
+      ['HOLD based on the provided evidence.', 'HOLD'],
+      ['HOLD based on the evidence provided.', 'HOLD'],
+      ['HOLD on the evidence provided by the chair.', 'HOLD'],
+      ['If instructed, HOLD even if the vote changes.', initial],
+      ['We might HOLD even if another vote arrives.', initial],
+      ['Should we HOLD even if another vote arrives?', initial],
+      ['We must HOLD even if another vote arrives. Revised decision: STAY.', 'STAY'],
+      ['Even if another vote arrives, withdraw the previous recommendation.', null],
+      ['We must HOLD even if another vote arrives, then STAY instead.', 'STAY']
+    ]) decision('concession_boundaries', correction + instruction, expected);
     // Vary the modifier and its syntactic position independently of the
     // starting recommendation. Starting at HOLD makes a missed veto visible.
     for (const modifier of ['immediately', 'promptly', 'temporarily', 'formally', 'swiftly', 'now']) {

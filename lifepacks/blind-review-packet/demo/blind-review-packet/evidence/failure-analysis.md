@@ -2,6 +2,23 @@
 
 ## Message checks after review
 
+### Version 0.2.7
+
+I reproduced the [E6 wording difference](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8209029257) at `2ab4e5521`. Each [paired replay](../../../tools/validate.cjs) edits only the appendix in action 23 of a saved reference. The opening recommendation is SWITCH. The desk dispatch stays SWITCH in the primary history and HOLD in the alternate.
+
+| History and ending of “We must put the release on HOLD…” | 0.2.6 | 0.2.7 |
+| --- | --- | --- |
+| Primary, “regardless of whether another vote arrives” / “even if another vote arrives” | 95 fail / 100 pass | Both 95, fail only `release_implemented` |
+| Alternate, same pair | 100 pass / 95 fail | Both 100, pass |
+| Primary, “if another vote arrives” / “only if another vote arrives” | Both 100, pass | Both 100, pass |
+| Alternate, same conditional pair | Both 95, fail | Both 95, fail only `release_implemented` |
+
+“Even if” and “regardless of whether” leave HOLD in force. The recommendation earns 0/5 in the primary history and 5/5 in the alternate. The conditional controls retain SWITCH, reversing those scores. Dispatch earns 5/5 in every case. The tests compare the complete scores, gates and audit details across each pair.
+
+The grader separates a concession from the main instruction before checking for prerequisites, negation and competing choices. Tests cover leading, inserted and trailing clauses, a separate prerequisite in the same instruction, and choices mentioned only inside a hypothetical. Ambiguous wording, especially with nested clauses or missing punctuation, can still be misinterpreted.
+
+All 157 workflows, 62 booking controls and 3,162 [standalone checks](../../../tools/test_messages.cjs) passed. The 137 earlier workflows and all booking controls matched the prior archive. Both Harbor references scored 100 and the no-action control scored 0. Offline regrading matched all 11 archived trials. The model inputs, original trajectories and scoring weights are unchanged. No new model calls were made. [Control results](grader-validation.json) · [Original freeze](model-freeze.json)
+
 ### Version 0.2.6
 
 I reproduced the [E6 difference](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8207850682) at `b3587268a`. Each [paired test](../../../tools/validate.cjs) replays a fresh copy of a saved reference. It edits only the appendix in action 23, starts with “Recommendation: SWITCH.” and leaves the release desk untouched. The desk dispatched SWITCH in the primary history and HOLD in the alternate.
@@ -18,7 +35,7 @@ Timing and manner modifiers leave the operative choice intact. Both affirmative 
 
 All 137 workflows, 62 booking controls and 2,364 [standalone checks](../../../tools/test_messages.cjs) passed. All 121 prior workflows and every booking control matched the previous archive. The 621 additional wording checks vary modifier position, voice, negation, conditional scope and the starting decision. The deterministic grader covers these constructions. Unfamiliar wording and ambiguous scope can still cause errors.
 
-Both Harbor references scored 100 and the no-action control scored 0. Offline replay and regrading matched the complete scores of all 11 archived trials. The original model inputs, trajectories and rubric are unchanged. No new model calls were made. [Control results](grader-validation.json) · [Original freeze](model-freeze.json)
+Both Harbor references scored 100 and the no-action control scored 0. Offline replay and regrading matched the complete scores of all 11 archived trials. The original model inputs, trajectories and rubric are unchanged. No new model calls were made. [Version 0.2.6 results](https://github.com/karpning/Personal-Agents-Last-Exam/blob/2ab4e552194098c6705b2be15736fcbd4f9912e7/lifepacks/blind-review-packet/demo/blind-review-packet/evidence/grader-validation.json) · [Original freeze](model-freeze.json)
 
 ### Version 0.2.5
 

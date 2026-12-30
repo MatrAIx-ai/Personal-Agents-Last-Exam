@@ -102,20 +102,57 @@ function holdInstruction(value) {
   return value;
 }
 
-// Resolve scope before separating commands. A condition can precede,
-// interrupt or follow its instruction, including after a comma.
+// A concession describes a circumstance that cannot change the decision.
+// Remove the whole subordinate clause before looking for prerequisites,
+// possible choices or negation inside the remaining instruction.
+function mainInstruction(text) {
+  const concession = /\b(?:even (?:if|when|though|in the event that)|although|(?:regardless|irrespective) (?:of|if)|no matter (?:if|whether|when|what)|whether(?: or not|(?= [^,()—–]+ or not\b)))\b/;
+  if (!concession.test(text)) return text;
+  const pieces = text
+    .replace(/\(([^()]*)\)/g, (full, inner) => inner.trim().search(concession) === 0 ? ' ' : full)
+    .split(/\s*[,—–]\s*|(?<=\w)\s+(?=(?:but (?:only )?|and only )(?:if|when)\b)/);
+  const kept = [];
+  let resume = false;
+  for (const piece of pieces) {
+    const marker = piece.match(concession);
+    if (marker?.index === 0) {
+      // With no comma, require a separate subject and modal following
+      // the subordinate predicate. A bare "even if we must HOLD" is
+      // only a hypothetical, as is a reported instruction.
+      if (pieces.length === 1) {
+        const rest = piece.slice(marker[0].length).trim();
+        const split = rest.match(/^(.+? \S+) ((?:we|i|you|the director|(?:this|the) release) (?:must|should|need to|has to|have to)\b.*)$/);
+        if (split && !/\b(?:say|says|said|think|thinks|claim|claims|that)$/.test(split[1])) return split[2];
+      }
+      // Rejoin a verb group interrupted by a parenthetical. In particular,
+      // "must not, even if ..., put" still negates the placement.
+      resume = kept.length > 0 && !directive(kept.at(-1));
+      continue;
+    }
+    const main = marker ? piece.slice(0, marker.index).trimEnd() : piece;
+    if (resume) kept[kept.length - 1] += ' ' + main;
+    else kept.push(main);
+    resume = false;
+  }
+  return kept.join(', ');
+}
+
+// A prerequisite can precede, interrupt or follow its instruction.
 function instructionClauses(body) {
-  const text = body.slice(body.lastIndexOf('?') + 1).trim()
+  const text = mainInstruction(body.slice(body.lastIndexOf('?') + 1).trim())
     .replace(/\b(?:right away|at once|straight away|without (?:further )?delay|as soon as possible|with immediate effect|at this point|for now)\b/g, 'now')
     .replace(/\(([a-z]+ly|now)\)/g, ' $1 ')
     .replace(/,\s*((?:(?:even|very) )?(?:now|[a-z]+ly)|under any circumstances)\s*,/g, ' $1 ')
     .replace(/\b([a-z]+ly|now)(?:,| and) (?=(?:[a-z]+ly|now)\b)/g, '$1 ');
   const separator = /[,/]+|\b(?:or|and|but|then)\b/;
-  const condition = text.search(/\b(?:(?:only )?(?:if|when)|unless|provided that|on condition that|conditionally|hypothetically|possibly|potentially|probably|presumably|reportedly|likely|unlikely|perhaps|maybe|hardly|barely)\b/);
-  if (condition < 0) return text.split(separator);
+  // "Provided" must introduce a clause, not describe the evidence.
+  const guard = text.match(/\b(?:(?:only )?(?:if|when)|unless|provided (?:that|an?|another|the|this|it|we|you|they)|on (?:the )?condition that|(?:as|so) long as|in case|in the event that|subject to)\b/);
+  const hedge = text.match(/\b(?:conditionally|hypothetically|possibly|potentially|probably|presumably|reportedly|likely|unlikely|perhaps|maybe|hardly|barely)\b/);
+  if (!guard && !hedge) return text.split(separator);
   // Discard the contingent clause and its consequent, preserving any
   // complete, independent commands before it.
-  const before = text.slice(0, condition).trimEnd().replace(/(?:,\s*)?(?:\b(?:and|but|then))?$/, '');
+  const boundary = Math.min(guard?.index ?? text.length, hedge?.index ?? text.length);
+  const before = text.slice(0, boundary).trimEnd().replace(/(?:,\s*)?(?:\b(?:and|but|then))?$/, '');
   return before.split(separator).slice(0, -1);
 }
 
@@ -132,7 +169,7 @@ function commandWords(clause) {
     if (/^(?:even|very|quite|most)$/.test(word) && /^(?:[a-z]+ly|now)$/.test(words[i + 1])) continue;
     if (timing.test(word)) continue;
     const inVerbGroup = !result.length || verbal.test(result.at(-1));
-    if (inVerbGroup && word !== 'only' && (word.endsWith('ly') || word === 'also')) continue;
+    if (inVerbGroup && word !== 'only' && (word.endsWith('ly') || /^(?:also|still|nevertheless|nonetheless)$/.test(word))) continue;
     result.push(word);
   }
   return result.join(' ');

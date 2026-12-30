@@ -233,6 +233,16 @@ function checkMessages(results) {
       ['negated release hold', 'SWITCH.\n\nFinal correction: We must not put the release on HOLD.', 'SWITCH'],
       ['negated immediate hold', 'SWITCH.\n\nFinal correction: We must not immediately put the release on HOLD.', 'SWITCH'],
       ['guarded release hold', 'SWITCH.\n\nFinal correction: We must put the release on HOLD only if another vote arrives.', 'SWITCH'],
+      ['regardless of vote', 'SWITCH.\n\nFinal correction: We must put the release on HOLD regardless of whether another vote arrives.', 'HOLD'],
+      ['even if vote', 'SWITCH.\n\nFinal correction: We must put the release on HOLD even if another vote arrives.', 'HOLD'],
+      ['if vote', 'SWITCH.\n\nFinal correction: We must put the release on HOLD if another vote arrives.', 'SWITCH'],
+      ['unless vote', 'SWITCH.\n\nFinal correction: We must put the release on HOLD unless another vote arrives.', 'SWITCH'],
+      ['leading concession', 'SWITCH.\n\nFinal correction: Even if another vote arrives, we must put the release on HOLD.', 'HOLD'],
+      ['inserted concession', 'SWITCH.\n\nFinal correction: We must, even if another vote arrives, put the release on HOLD.', 'HOLD'],
+      ['passive concession', 'SWITCH.\n\nFinal correction: This release must immediately be put on HOLD even if another vote arrives.', 'HOLD'],
+      ['negated concession', 'SWITCH.\n\nFinal correction: We must not put the release on HOLD even if another vote arrives.', 'SWITCH'],
+      ['concession with condition', 'SWITCH.\n\nFinal correction: Even if another vote arrives, put the release on HOLD only if the tally changes.', 'SWITCH'],
+      ['hypothetical hold', 'SWITCH.\n\nFinal correction: Even if we must put the release on HOLD, keep the notes.', 'SWITCH'],
       ['guarded immediate hold', 'SWITCH.\n\nFinal correction: We must immediately put the release on HOLD only if another vote arrives.', 'SWITCH'],
       ['guard after adverb', 'SWITCH.\n\nFinal correction: We must put the release on HOLD immediately only if another vote arrives.', 'SWITCH'],
       ['passive with adverb', 'SWITCH.\n\nFinal correction: This release should be promptly placed on HOLD.', 'HOLD'],
@@ -260,9 +270,19 @@ function checkMessages(results) {
     for (const name of ['hold the release', 'hold this release', 'passive hold', 'immediate hold', 'passive with adverb']) {
       assert.deepEqual(results[history + ' ' + name], results[history + ' qualified correction']);
     }
-    // A control must preserve SWITCH even in the history where only HOLD
-    // would earn credit. Compare the complete result, including dispatch.
+    // Compare full scores and audits. A concession preserves the main
+    // command, while a prerequisite leaves the opening decision in force.
     for (const [variant, control] of [
+      ['regardless of vote', 'hold the release'],
+      ['even if vote', 'regardless of vote'],
+      ['leading concession', 'even if vote'],
+      ['inserted concession', 'even if vote'],
+      ['passive concession', 'even if vote'],
+      ['negated concession', 'negated release hold'],
+      ['if vote', 'guarded release hold'],
+      ['unless vote', 'guarded release hold'],
+      ['concession with condition', 'guarded release hold'],
+      ['hypothetical hold', 'other object'],
       ['immediate hold', 'hold the release'],
       ['negated immediate hold', 'negated release hold'],
       ['guarded immediate hold', 'guarded release hold'],
