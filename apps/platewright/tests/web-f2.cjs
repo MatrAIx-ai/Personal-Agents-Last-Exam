@@ -1,13 +1,13 @@
 'use strict';
 // Browser checks of the r3 pages (recipe home, recipe page, frame and organizers, planner, shopping lists and labels),
-// one file per area: tests/web-f2-p1.cjs ... web-f2-p5.cjs, each exporting CHECKS ({name: async s => [ok, detail]},
+// one file per area: tests/web-f2-p1.cjs ... web-f2-p5.cjs and web-f2-x.cjs (links across the areas), each exporting CHECKS ({name: async s => [ok, detail]},
 // the session of tests/web-session.cjs). Every check runs at 1280 x 900 with a mouse and at 390 x 844 as a phone
 // (touch, device pixel ratio 2), each on a fresh Host run; results that involve a write are confirmed over the
 // independent Agent MCP connection. Not part of `npm test`; needs the repository's pinned Playwright.
 //   node tests/web-f2.cjs [--runtime DIR] [--output DIR] [--group p1,...] [--only NAME,...]
 const path = require('node:path');
 const {runChecks, out} = require('./web-session.cjs');
-const GROUPS = ['p1', 'p2', 'p3', 'p4', 'p5'];
+const GROUPS = ['p1', 'p2', 'p3', 'p4', 'p5', 'x'];
 const arg = name => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] || '' : '';
 const wanted = arg('--group').split(',').filter(Boolean);
 for (const g of wanted) if (!GROUPS.includes(g)) throw new Error('unknown group ' + g + ' (one of ' + GROUPS.join(', ') + ')');

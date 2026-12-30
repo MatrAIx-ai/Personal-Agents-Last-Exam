@@ -60,6 +60,13 @@ function optimistic(value,show,save){
 // Five stars (Mealie's rating). Without onRate a picture of the value (average: halves shown, as Mealie's averages);
 // with onRate five buttons "Rate n stars": a press on another star rates it, a press on the star already rated clears
 // the rating (onRate(null)). onRate(next, before) returns the write's promise.
+// The shared client disables every button of the record pane while a write or a read runs. A toggle that counts every
+// press (stars, heart) must stay pressable then, so that a second press during the first write is counted and sent
+// after it (optimistic() queues it); these buttons are therefore never left disabled by the client.
+function countsEveryPress(node){
+ const free=()=>{for(const b of node.querySelectorAll('button'))if(b.disabled)b.disabled=false;if(node.disabled)node.disabled=false;};
+ new MutationObserver(free).observe(node,{attributes:true,attributeFilter:['disabled'],subtree:true});return node;
+}
 const starName=(i,v)=>v!=null&&v>=i+1?'star':v!=null&&v>=i+0.5?'star-half-full':'star-outline';
 function stars(value,{onRate,average=false,size=18,label='Rating'}={}){
  if(!onRate){const v=value==null?null:average?Math.round(value*2)/2:Math.round(value);
@@ -70,7 +77,7 @@ function stars(value,{onRate,average=false,size=18,label='Rating'}={}){
  const show=v=>buttons.forEach((b,i)=>{b.replaceChildren(icon(starName(i,v),{size}));b.setAttribute('aria-pressed',String(v===i+1));});
  const press=optimistic(value??null,show,onRate);
  buttons.forEach((b,i)=>b.addEventListener('click',e=>{e.stopPropagation();press(v=>v===i+1?null:i+1);}));
- return box;
+ return countsEveryPress(box);
 }
 // The heart (Mealie's favourite): a toggle button named "Favorite", pressed when on; onToggle(next, before) returns
 // the write's promise.
@@ -78,7 +85,7 @@ function heartButton(on,onToggle,{size=24,label='Favorite'}={}){
  const b=el('button',{type:'button',class:'pw-round pw-heart',title:label,'aria-label':label});
  const press=optimistic(!!on,v=>{b.replaceChildren(icon(v?'heart':'heart-outline',{size}));b.setAttribute('aria-pressed',String(v));},onToggle);
  b.addEventListener('click',e=>{e.stopPropagation();press(v=>!v);});
- return b;
+ return countsEveryPress(b);
 }
 // Layout of these widgets (class names pw-icon, pw-round, pw-kebab, pw-kmenu, pw-stars, pw-star, pw-heart).
 addCss(`

@@ -575,13 +575,13 @@ for(const tool of [TOOLS.rulesSet,TOOLS.rulesRemove])registerWriteTarget(tool,{
 // outlined cards with Edit and Delete. A rule's filter is the cookbook filter of the App (categories, tags, tools).
 const RULE_KINDS=[['categories','Categories','category_ids','require_all_categories','category'],['tags','Tags','tag_ids','require_all_tags','tag'],['tools','Tools','tool_ids','require_all_tools','tool']];
 const WEEKDAY_NAMES=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
-const orgName=(kind,id)=>{const list=UI.aux.organizers?.[kind]||[];return list.find(o=>o.id===id)?.name||'an organizer no longer in the household';};
+const planOrgName=(kind,id)=>{const list=UI.aux.organizers?.[kind]||[];return list.find(o=>o.id===id)?.name||'an organizer no longer in the household';};
 function ruleTitle(r){
  if(!r)return '';
  return (r.day==='any'?'every day':'on '+cap(r.day)+'s')+', '+(r.meal==='any'?'every meal':r.meal);
 }
 function ruleFilterText(f){
- const parts=RULE_KINDS.filter(([k,,ids])=>f[ids]?.length).map(([k,label,ids,all])=>label+' '+(f[all]?'is all of':'is one of')+' '+f[ids].map(id=>orgName(k,id)).join(', '));
+ const parts=RULE_KINDS.filter(([k,,ids])=>f[ids]?.length).map(([k,label,ids,all])=>label+' '+(f[all]?'is all of':'is one of')+' '+f[ids].map(id=>planOrgName(k,id)).join(', '));
  if(f.query)parts.push('Title or text contains “'+f.query+'”');
  if(f.favourites_of)parts.push('Favourites of '+memberName(f.favourites_of));
  return parts.length?parts.join(' · '):'Any recipe';
@@ -598,7 +598,7 @@ function ruleForm(rule){
   const k=select(RULE_KINDS.map(([v,l])=>[v,l]),kind,{'aria-label':'Field'}),op=select([['any','is one of'],['all','is all of']],all?'all':'any',{'aria-label':'Operator'});
   const chosen=[...ids],chips=el('div',{class:'pw-pchips'}),pick=el('select',{'aria-label':'Value'});
   const fill=()=>{const list=UI.aux.organizers?.[k.value]||[];pick.replaceChildren(el('option',{value:''},list.length?'Add…':'None in the household'),...list.filter(o=>!chosen.includes(o.id)).map(o=>el('option',{value:o.id},o.name)));};
-  const draw=()=>{chips.replaceChildren(...chosen.map((id,i)=>el('span',{class:'pw-chip'},orgName(k.value,id),button(icon('close',{size:16}),()=>{chosen.splice(i,1);draw();},{'aria-label':'Remove '+orgName(k.value,id)}))));fill();};
+  const draw=()=>{chips.replaceChildren(...chosen.map((id,i)=>el('span',{class:'pw-chip'},planOrgName(k.value,id),button(icon('close',{size:16}),()=>{chosen.splice(i,1);draw();},{'aria-label':'Remove '+planOrgName(k.value,id)}))));fill();};
   k.addEventListener('change',()=>{chosen.length=0;draw();});
   pick.addEventListener('change',()=>{if(pick.value&&!chosen.includes(pick.value))chosen.push(pick.value);draw();});
   const row=el('div',{class:'pw-plan-frow','data-filter-row':''},el('span',{class:'pw-plan-fdrag','aria-hidden':'true'},icon('drag',{size:20})),k,op,el('div',{class:'pw-plan-fvals'},chips,pick),

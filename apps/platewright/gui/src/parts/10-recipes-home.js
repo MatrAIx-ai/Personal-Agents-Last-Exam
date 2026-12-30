@@ -326,10 +326,10 @@ const homeRateTarget={
   return null;
  }
 };
-// Cards and the full page share one target. Give a recipe-page registration, if present, precedence.
+// Cards and the recipe page share this one target: it compares only the field pressed.
+registerWriteTarget(TOOLS.rate,homeRateTarget);
 const homeSaving=new Map();
 function homeFooter(r,ui){
- if(!WRITE_TARGETS.has(TOOLS.rate))registerWriteTarget(TOOLS.rate,homeRateTarget);
  // Keep the optimistic controls while a later press is still queued. Release them before the last
  // refresh so it also picks up changes to the other field, including after a refused press.
  if(homeSaving.has(r.id))return homeSaving.get(r.id);
@@ -385,18 +385,23 @@ function homeFooter(r,ui){
  return footer;
 }
 
-// The recipe page owns Add to List. Read the full recipe for it, including each line's written amount.
-// Until the page part is integrated, the card can also perform the same batch with the shared write queue.
+// Add to List, from a card's menu and from the recipe page's menu (one dialog for both): the shopping lists from
+// shopping.lists.get (main list chosen), the recipe's lines all ticked, one queued shopping.item.set per ticked line in
+// display order. A card adds the amounts as written; the recipe page adds the amounts it shows (its Serves choice).
+// When the App refuses some lines the dialog stays open with only those ticked, so a second press sends them alone.
 async function homeAddToList(id){
  const since=moves;
  const {recipe}=await UI.call(TOOLS.recipe,{id});
  if(moved(since))return;
- if(typeof addToListDialog==='function')return addToListDialog(recipe);
+ return addToListDialog(recipe,null,since);
+}
+const writtenLines=recipe=>recipe.lines.map(l=>({ingredient_id:l.ingredient_id,name:l.name,quantity:l.as_written.quantity,unit:l.as_written.unit}));
+async function addToListDialog(recipe,shownLines,since=moves){
  const {lists}=await UI.call(TOOLS.listsGet,{});if(moved(since))return;
  const list=select(lists.map(l=>[l.id,l.name]),lists.find(l=>l.main)?.id,{'aria-label':'Shopping list'});
- const lines=recipe.lines.map(line=>{
+ const lines=(shownLines||writtenLines(recipe)).map(line=>{
   const input=el('input',{type:'checkbox',checked:true});
-  return {input,line,label:el('label',{},input,el('span',{},qty(line.as_written.quantity,line.as_written.unit)+' '+line.name))};
+  return {input,line,label:el('label',{},input,el('span',{},(qty(line.quantity,line.unit)?qty(line.quantity,line.unit)+' ':'')+line.name))};
  });
  homeForm({title:'Add to List',glyph:'cart-check',tool:TOOLS.lineSet,since,
   fields:[field('Shopping list',list),el('div',{class:'pw-checks pw-home-lines'},lines.map(l=>l.label))],
@@ -404,7 +409,7 @@ async function homeAddToList(id){
    const selected=lines.filter(l=>l.input.checked);
    if(!selected.length)throw Error('Choose at least one ingredient.');
    const args=selected.map(({line})=>({...(lists.find(l=>l.id===list.value)?.main?{}:{list_id:list.value}),
-    ingredient_id:line.ingredient_id,quantity:line.as_written.quantity,unit:line.as_written.unit}));
+    ingredient_id:line.ingredient_id,quantity:line.quantity,unit:line.unit}));
    for(const a of args){const problem=schemaProblem(schemas.get(TOOLS.lineSet),a);if(problem)throw Error(problem);}
    const results=await Promise.allSettled(args.map(a=>write(TOOLS.lineSet,a,{silent:true})));
    const failures=[];

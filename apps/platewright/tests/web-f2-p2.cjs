@@ -221,16 +221,20 @@ const CHECKS = {
     const list = await s.mcp.call(P + 'shopping.lists.set', {name: 'Market', expected_version: v, request_id: 'p2-r12-list'});
     await s.go('#/recipes/rec-green-curry');
     await openMenu(s); await tap(s, menuItem(s, 'Add to List'));
-    const d = s.page.locator('dialog[open].pw-rp-addlist'); await d.waitFor(WAIT);
-    const options = await d.locator('select[aria-label=List] option').allInnerTexts();
-    await d.locator('select[aria-label=List]').selectOption(list.id);
-    const boxes = d.locator('.pw-rp-lines input[type=checkbox]'), n = await boxes.count();
+    // One Add to List dialog serves the card menu and the recipe page (the amounts shown on the page are added).
+    const d = s.page.getByRole('dialog', {name: 'Add to List', exact: true}); await d.waitFor(WAIT);
+    const sel = d.locator('select[aria-label="Shopping list"]');
+    const options = await sel.locator('option').allInnerTexts();
+    const overview = (await s.mcp.call(P + 'shopping.lists.get', {})).lists;
+    const mainChosen = (await sel.inputValue()) === overview.find(l => l.main).id;
+    await sel.selectOption(list.id);
+    const boxes = d.locator('input[type=checkbox]'), n = await boxes.count();
     for (let i = 2; i < n; i++) await boxes.nth(i).uncheck();
     await tap(s, d.locator('button[type=submit]')); await d.waitFor({state: 'detached', ...WAIT}); await settle(s);
     const got = await s.mcp.call(P + 'shopping.lists.get', {id: list.id});
     const names = (got.list?.lines || []).map(l => l.ingredient_id).sort();
     const st = await s.status();
-    return [options[0].includes('main list') && n === 8 && JSON.stringify(names) === JSON.stringify(['ing-coconut-milk', 'ing-green-curry-paste']) && /2 ingredients added to Market/.test(st.text) &&
+    return [mainChosen && JSON.stringify(options) === JSON.stringify(overview.map(l => l.name)) && n === 8 && JSON.stringify(names) === JSON.stringify(['ing-coconut-milk', 'ing-green-curry-paste']) && /Added 2 ingredients to Market/.test(st.text) &&
       (await s.page.locator('.pw-rhead h2').innerText()) === 'Sweet potato green curry', {options, n, names, st, list: list.id}];
   },
 };

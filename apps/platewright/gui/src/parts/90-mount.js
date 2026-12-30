@@ -177,6 +177,12 @@ const config={
   for(const f of document.querySelectorAll('.pw-formpage'))if(f.dataset.section!==ui.section){f.dataset.left='1';f.close();}
   frameTop();sheetDone();
   if(!ready(ui))return el('div',{class:'empty'},el('h3',{},'Loading…'));
+  // The shared client's list read holds the first page of recipes only; when the recipe that is open (or being edited)
+  // is not on it, the client would select the first recipe after any read (a write, a closed editor). The open recipe
+  // is selected again instead (the client's own selection starts first, so this later one wins).
+  const keep=keepRecipe!==undefined?keepRecipe:ui.selected?.id;
+  if(!wantRecipe&&keep&&(recipeOpen||routeEdit)&&['recipes','archived'].includes(ui.section)&&!shown.some(r=>r.id===keep))
+   reselecting=new Promise(done=>setTimeout(()=>ui.select(keep).then(()=>{if(recipeOpen)document.body.dataset.pwRecipe='open';scheduleSync();}).catch(()=>{}).finally(done),0));
   if(wantRecipe&&['recipes','archived'].includes(ui.section)){const id=wantRecipe;wantRecipe=null;setTimeout(()=>ui.select(id).then(()=>{document.body.dataset.pwRecipe='open';window.scrollTo(0,0);scheduleSync();}).catch(ui.error),0);}
   else scheduleSync();
   return (viewSpec(ui.section)?.render||{week:weekView,shopping:shoppingView,pantry:pantryView,household:householdView,activity:activityView}[ui.section]||recipeList)(shown,ui);

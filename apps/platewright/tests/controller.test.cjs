@@ -105,3 +105,11 @@ test('the controller parts: file names in order, the icon table complete for eve
   assert.match(notices, /Apache License\s+Version 2\.0, January 2004/); assert.match(notices, /END OF TERMS AND CONDITIONS/);
   assert.match(fs.readFileSync(path.join(root, 'README.md'), 'utf8'), /THIRD-PARTY-NOTICES\.md/, 'the README points to the notices');
 });
+
+test('no two controller parts declare the same top-level name (the parts are joined into one module)', () => {
+  const seen = new Map();
+  for (const p of parts()) for (const m of p.text.matchAll(/^(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)/mg)) {
+    assert.ok(!seen.has(m[1]), m[1] + ' is declared in ' + seen.get(m[1]) + ' and ' + p.name);
+    seen.set(m[1], p.name);
+  }
+});

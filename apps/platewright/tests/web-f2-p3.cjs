@@ -668,7 +668,8 @@ const CHECKS = {
     const card = p.locator('.pw-org-grid [data-record-id]').last();
     await card.scrollIntoViewIfNeeded();
     const id = await card.getAttribute('data-record-id'), at = await p.evaluate(() => scrollY);
-    await card.focus(); await p.keyboard.press('Enter');
+    // The shared card (recipe home) opens from its picture-and-title button; heart, stars and menu are separate.
+    await card.locator('.pw-home-open').focus(); await p.keyboard.press('Enter');
     await wait('#/recipes/' + id, 'body[data-pw-recipe=open]');
     await p.goBack(); await wait(hash, '.pw-org-grid');
     await p.waitForFunction(({id, at}) => document.activeElement?.closest('[data-record-id]')?.dataset.recordId === id && Math.abs(scrollY - at) < 4, {id, at}, WAIT);

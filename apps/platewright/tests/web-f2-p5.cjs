@@ -96,7 +96,9 @@ async function createInDrawer(s, name) {
   const items = s.page.locator('.pw-create [role=menuitem]');
   const names = await items.allInnerTexts();
   assert.deepEqual(names.slice(-2).map(t => t.split('\n')[0]), ['Shopping list', 'Label']);
-  await press(s, items.filter({has: s.page.getByText(name, {exact: true})}));
+  // Each Create item carries its hint under the name (the frame's menu): pick the item whose first line is the name.
+  const at = names.findIndex(t => t.split('\n')[0] === name);assert.ok(at >= 0, name + ' in Create');
+  await press(s, items.nth(at));
 }
 async function fit(s, where) {
   const {width, height} = s.page.viewportSize();

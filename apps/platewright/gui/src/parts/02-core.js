@@ -2,7 +2,7 @@
 // ---- Small helpers --------------------------------------------------------------------------------
 let UI=null,schemas=new Map(),weekStart=null,activityDays=45;
 // Page state only (what is open or chosen on screen); no business data is kept between reads.
-let recipeOpen=false,pastOpen=false,basketOpen=false,savedScroll=0,activityWho='',activityKind='',shopOpen=false,routeEdit=false;
+let keepRecipe,reselecting=null,recipeOpen=false,pastOpen=false,basketOpen=false,savedScroll=0,activityWho='',activityKind='',shopOpen=false,routeEdit=false;
 // The recipe box loads its cards a page at a time, as Mealie's recipe home does (32 a page, recipes.search offset / next_offset).
 const PAGE=32;
 let recipeMore={items:[],next:null,loading:false};
@@ -65,7 +65,7 @@ const moved=since=>since!==moves;
 // that read; if it changed, nothing is saved and the message says what changed (a form keeps what was typed).
 let writeQueue=Promise.resolve(),writesWaiting=0,batchError=null;
 const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
-function write(tool,args,{before,success,silent,settle}={}){
+function write(tool,args,{before,success,silent,settle,stay}={}){
  if(!writesWaiting)batchError=null;
  writesWaiting++;
  let settled=false;const done=()=>{if(!settled){settled=true;settle?.();}};
@@ -75,8 +75,10 @@ function write(tool,args,{before,success,silent,settle}={}){
    const a=typeof args==='function'?args():args;
    if(a==null){done();if(!batchError&&writesWaiting===1)announce('All changes saved');return null;}
    const b=before===undefined?pageRecord(tool,a):typeof before==='function'?before():before;
-   const result=await sendWrite(tool,a,b,done);
-   if(batchError)UI.error(batchError);else if(success)announce(typeof success==='function'?success(result):success);
+   const result=await sendWrite(tool,a,b,done,stay);
+   // While later writes wait, the status line keeps "Saving…" (a person, and a check, sees the page is not done);
+   // the success words of the last write follow.
+   if(batchError)UI.error(batchError);else if(writesWaiting>1)announce('Saving…');else if(success)announce(typeof success==='function'?success(result):success);
    return result;
   }catch(e){done();if(!silent){batchError=e;UI.error(e);}else if(batchError)UI.error(batchError);else announce('');throw e;}
   finally{writesWaiting--;}
@@ -84,7 +86,7 @@ function write(tool,args,{before,success,silent,settle}={}){
  writeQueue=job.catch(()=>{});
  return job;
 }
-async function sendWrite(tool,args,before,sent){
+async function sendWrite(tool,args,before,sent,stay){
  let result=null;
  try{result=await UI.perform(tool,args,{refreshAfter:false});}
  catch(e){
@@ -99,8 +101,26 @@ async function sendWrite(tool,args,before,sent){
   if(!result)throw Object.assign(Error('Other changes kept arriving, so nothing was saved. Try again in a moment.'),{code:'stale_version'});
  }
  sent?.();
- await UI.refresh(result.id||UI.selected?.id);
+ const want=stay||afterWrite(result.id);
+ keepRecipe=want;
+ try{await UI.refresh(want);}finally{keepRecipe=undefined;}
+ if(reselecting&&!batchError)announce('Saving…');
+ // The open recipe selected again after the read (90-mount renderList) is drawn before the write counts as done, so
+ // the caller puts the focus back into the page that stays.
+ while(reselecting){const r=reselecting;reselecting=null;await r;}
  return result;
+}
+// The record the page shows after a write (write(...,{stay:id}) names it: the recipe page and its editor stay on their
+// recipe whatever the write returns). Otherwise: a write returns the ID of the record it made or changed. The page moves
+// to that record only when the write made a new record of the kind the open view lists (a new recipe or variant on the
+// recipe pages); otherwise it stays on the record it was on: a comment, a timeline entry, a shopping line or a meal
+// written from the recipe page, or a rating of another recipe's card, never moves it. The kind is the ID's prefix
+// (`rec-`, `cmt-`, `li-`, a date for a meal).
+const idKind=id=>String(id||'').split(/[-:]/)[0];
+function afterWrite(id){
+ const here=UI.selected?.id;
+ if(!id||!here||id===here)return id||here;
+ return idKind(id)===idKind(here)&&!UI.records.some(r=>r.id===id)?id:here;
 }
 // The record a write changes, as the page last showed it: undefined when the page did not show it (then only
 // the App's own rules decide), null when the page showed there was none.
