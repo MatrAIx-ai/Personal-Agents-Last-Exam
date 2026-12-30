@@ -76,13 +76,18 @@ async function main() {
     // ---- area: frame ----
     // Mealie's frame: an app bar of 48 px (drawer button, name, search pill), the 256 px drawer below it with the
     // account holder, Create and the items in Mealie's order, and one content container.
-    const drawerItems = (await page.locator('.sidebar nav button').allInnerTexts()).map(t => t.replace(/^\S+\s*/, '').trim());
-    check('The drawer lists Mealie\'s items in Mealie\'s order, then the collection and the household items at its foot',
-      JSON.stringify(drawerItems) === JSON.stringify(['Recipes', 'Meal Planner', 'Shopping Lists', 'Timeline', 'Archived recipes', 'Pantry', 'Household']) &&
+    const bookNames = (await mcp.call(P + 'cookbooks.list', {})).cookbooks.map(b => b.name);
+    await page.waitForSelector('.pw-nav-books:not([aria-busy])', {state: 'attached', ...WAIT});
+    const drawerItems = (await page.locator('.sidebar .pw-nav-rail button:visible').allInnerTexts()).map(t => t.trim());
+    check('The drawer lists Mealie\'s items in order, then each cookbook, the archive, Pantry and Settings',
+      JSON.stringify(drawerItems) === JSON.stringify(['Recipes', 'Recipe Finder', 'Meal Planner', 'Shopping Lists', 'Timeline', 'Cookbooks', 'Organizers',
+        ...bookNames, 'Archived recipes', 'Pantry', 'Settings']) &&
+      await page.locator('.sidebar .pw-nav-rail button:visible svg').count() >= drawerItems.length &&
+      await page.locator('.sidebar .pw-nav-favorites').innerText() === 'Favorite Recipes' &&
       await page.locator('.sidebar .pw-create button').innerText().then(t => t.includes('Create')), drawerItems);
     await page.click('.pw-create button');
     const createMenu = await page.locator('.pw-menu').innerText();
-    check('Create opens a menu of what can be created', ['Recipe', 'Meal', 'Shopping list item', 'Pantry item'].every(x => createMenu.includes(x)), createMenu);
+    check('Create opens a menu of what can be created', ['Recipe', 'Meal', 'Shopping list item', 'Pantry item', 'Cookbook'].every(x => createMenu.includes(x)), createMenu);
     await page.click('.pw-create button');
     await nav('Meal Planner');
     check('The week opens on the loaded week at #/mealplan', (await page.textContent('.pw-bar h3')).includes('2 Nov') && page.url().endsWith('#/mealplan'), page.url());
