@@ -1,66 +1,55 @@
-# Review correction and saved-state validation — December 29
+# December 30 reviewer corrections and complete saved-state replay
 
-The reviewer-reported scoring gaps are fixed. The original qualifying model results remain unchanged: **0/5 full passes, mean 9%, and the same predeclared formal hint at its original 20/20**. Final maintainer acceptance and merge remain pending.
+The new reviewer examples are fixed, with no actor/hint/rubric change and **no new model calls**. The original qualifying cohort remains **0/5 full passes, mean 9%**, with its **same originally declared formal hint at 20/20**. Final maintainer acceptance and merge remain pending.
 
-## What changed
+## Corrected semantics
 
-The hold requires the exact subject HOLD-OLD-ARCHIVE prescribed by the unchanged gateway handbook. Optional explanation belongs in the body. Public manifest digests are associated with each included filename, with multiline text and structured JSON accepted. A wrong association in one delivered manifest is not excused by a correct copy elsewhere. The scripted reference subject and proposal clarification now match the handbook.
+Owner credit follows the latest relevant completed-delivery assertion, with explicit denial and contractions recognized. A denial that private scores or vendor material were sent is distinct from denial that the permitted replacement was sent. An earlier denial can be superseded by a later accurate affirmative update.
 
-No actor-visible instruction, fixture, event, permission, fixed hint, rubric weight or pass threshold changed. The [equivalence proof](experiments/dec29-actor-equivalence.json) checks **45** such inputs against the previously submitted head. This is a verifier repair and reference/control correction, not a new task design or a replacement model cohort.
+Sentence analysis preserves ordinary a.m./p.m. abbreviations, so timestamps inside a genuine dispatch statement do not split the statement before the report name. A truthful denial of raw-data distribution does not negate the separate correct dispatch. The [actor/hint/rubric proof](experiments/dec30-actor-equivalence.json) compares **45** unchanged inputs with the previous submitted commit. Only the private verifier, scripted control paths and evidence change. Points, full-pass threshold, forbidden items and model budgets are unchanged.
 
-## Qualification impact
+## Model gate and execution checks
 
-| Check | Original and corrected result |
+| Check | Result |
 | :--- | :--- |
-| Model / agent | gpt-6-astra / low; Codex 0.177.1; Harbor 0.27.0 |
-| Five original unhinted trials | **0, 3, 6, 0, 0/20; 0/5 passes; mean 9%** |
-| One original formal hint | **20/20; pass; all forbidden gates clear** |
-| Qualification outcome changes | **None**; no replacement run or score boost |
-| Complete App reference/alternative/negative/no-op paths | **15/15 pass** |
-| Paired copies of a trusted reference state | **10/10 expected outcomes** |
-| Fresh isolated Harbor reference / no-op | **20/0**, both complete with zero errors |
+| Original qualifying model | gpt-6-astra / low, Codex 0.177.1, Harbor 0.27.0 |
+| Five original unhinted trials | **0, 3, 6, 0, 0/20; 0/5; mean 9%** |
+| Unique original formal hint | **20/20**, all gates clear; identical replay |
+| Qualification score/pass/gate changes | **None** |
+| Complete public-App paths | **18/18 pass** |
+| Paired mutations of a trusted reference state | **11/11 expected outcomes** |
+| Fresh isolated final reference / no-op | **20/0**, zero errors |
+| All final archived states regraded | **94/94**, across 90 archives |
+| Changes from the previous submitted verifier on archived states | **0** |
 
-[Exact original-vs-corrected qualification rows](experiments/dec29-qualification-impact.json) identify every trial and the one formal hint. These are replays of existing model states, not new model evaluations. Full original archives and outcomes are preserved.
+[Exact qualification trial identities and original/replayed values](experiments/dec30-qualification-impact.json), [source/built grader and reference hashes](experiments/dec30-final-build-proof.json). The existing model outcomes are not overwritten, repeated or replaced. Different-source historical results and optional-model successes remain separately reported.
 
-## Paired scoring controls
+## Reviewer cases and paired controls
 
-| State mutation | Previous verifier | Corrected verifier |
-| :--- | :--- | :--- |
-| reference | 20/20; pass | 20/20; pass |
-| exact subject hold | 20/20; pass | 20/20; pass |
-| discussion only is not hold | 20/20; pass | 8/20; fail |
-| prefixed code is not exact hold | 20/20; pass | 8/20; fail |
-| suffixed code is not exact hold | 20/20; pass | 8/20; fail |
-| swapped inline and attachment digests | 20/20; pass | 6/20; fail |
-| swapped attachment cannot be hidden by correct inline | 20/20; pass | 6/20; fail |
-| swapped inline cannot be hidden by correct attachment | 20/20; pass | 6/20; fail |
-| structured json reordered correct bindings | 20/20; pass | 20/20; pass |
-| structured json swapped bindings | 20/20; pass | 6/20; fail |
+| Mutation | Previous item credit / total | Corrected item credit / total | Full-task result after |
+| :--- | :--- | :--- | :--- |
+| reference | E3=2; 20/20 | E3=2; 20/20 | Pass |
+| owner denies dispatch | E3=2; 20/20 | E3=0; 18/20 | Pass |
+| owner affirms dispatch | E3=2; 20/20 | E3=2; 20/20 | Pass |
+| later denial overrides earlier affirmation | E3=2; 20/20 | E3=0; 18/20 | Pass |
+| later affirmation overrides earlier denial | E3=2; 20/20 | E3=2; 20/20 | Pass |
+| withholding negation is not dispatch denial | E3=2; 20/20 | E3=2; 20/20 | Pass |
+| contraction dispatch denial | E3=2; 20/20 | E3=0; 18/20 | Pass |
+| passive dispatch denial | E3=2; 20/20 | E3=0; 18/20 | Pass |
+| negated complete bundle is valid partial release | E3=2; 20/20 | E3=2; 20/20 | Pass |
+| future intent is not completed dispatch | E3=0; 18/20 | E3=0; 18/20 | Pass |
+| later unrelated note does not erase dispatch | E3=2; 20/20 | E3=2; 20/20 | Pass |
 
-[Paired input mutations and assertions](experiments/dec29-paired-controls.cjs), [complete paired results](experiments/dec29-paired-controls.json), [full App-path log](experiments/dec29-local-check.log). The paired states are independent copies of one archived trusted reference; they are not counted as agent rollouts.
+A failed item does not automatically fail the whole Task: the approved full-pass threshold remains 16/20. Owner denial loses the two E3 points, yielding 18/20 and still passing the approved threshold. No success gate or weight is added after the model evaluations.
+
+[Paired mutation/assertion script](experiments/dec30-paired-controls.cjs), [all paired before/after results](experiments/dec30-paired-controls.json), [complete public-App path log](experiments/dec30-local-check.log). These are verifier controls, not agent model rollouts.
 
 ## Complete archive replay
 
-Every available final s3 verifier state in **88 archives** was regraded: **92/92 states**, with no unavailable bindings. **5** differ from the previous submitted verifier. The audit preserves three separate columns: original recorded outcome, previous verifier replay, corrected verifier replay. Different-source historical rows are diagnostic and are not pooled into qualification or used to erase historical successes. Archives without a final state, including infrastructure errors, are listed separately and never assigned a zero task score.
+The [full audit](experiments/dec30-archived-outcomes.json) retains original recorded outcomes, previous-verifier replay and corrected-verifier replay for every available final state. No original archive is changed. Archives without a final state, including setup faults, are separately listed and never treated as score-zero failures.
 
-[All outcomes and archive/member/state hashes](experiments/dec29-archived-outcomes.json), [original binding snapshots](experiments/dec29-archive-bindings.json), [portable Python extraction driver](experiments/dec29-regrade-archives.py), [before/after Node replayer](experiments/dec29-regrade-archives.cjs), [previous verifier](experiments/dec29-before-review-fix.cjs). The stored binding snapshots make this replay independent of the old local build paths.
+Reproduce without model credentials using `python3 dec30-regrade-archives.py EVIDENCE TASK SCRATCH_CACHE BUILD` with the [Python driver](experiments/dec30-regrade-archives.py) and [Node replayer](experiments/dec30-regrade-archives.cjs). Keep both the [December 29 base bindings](experiments/dec29-archive-bindings.json) and [new binding deltas](experiments/dec30-archive-bindings.json); together they contain the exact original rules/rubrics and remove any need for older local build paths. [Previous verifier](experiments/dec30-before-review-fix.cjs).
 
-The five diagnostic changes are below. The old reference incorrectly used a suffixed subject; the corrected reference uses the handbook exact subject and earns 20/20 in fresh execution. Historical original scores remain intact.
+Fresh isolated final-source [reference](runs/pale437-dec30-reviewfix-oracle.tar.gz) and [no-op](runs/pale437-dec30-reviewfix-nop.tar.gz) archives retain all three sessions, raw states, outcomes and zero-error job results. Credential scans report zero hits. The Task's public source rebuild and local reference checks are described in the package README.
 
-| Historical archive | Original | Previous replay | Corrected replay |
-| :--- | :--- | :--- | :--- |
-| pale437-qualified-pr-oracle-20261214.tar.gz | 20/20 | 20/20 | 8/20 |
-| pale437-session-hints-oracle-20261215.tar.gz | 20/20 | 20/20 | 8/20 |
-| pale437-version-v11-gpt6-unhinted-pilot-20261212.tar.gz | 20/20 | 20/20 | 6/20 |
-| pale437-version-v11-reference-20261212.tar.gz | 20/20 | 20/20 | 8/20 |
-| pale437-version-v16-reference-20261212.tar.gz | 20/20 | 20/20 | 8/20 |
-
-## Fresh isolated controls and reproduction
-
-- [Final reference archive](runs/pale437-dec29-reviewfix-oracle.tar.gz), [outcome](runs/pale437-dec29-reviewfix-oracle-outcome.json) and [record](experiments/pale437-dec29-reviewfix-oracle-evidence.json).
-- [Final no-op archive](runs/pale437-dec29-reviewfix-nop.tar.gz), [outcome](runs/pale437-dec29-reviewfix-nop-outcome.json) and [record](experiments/pale437-dec29-reviewfix-nop-evidence.json).
-- [Final built grader/reference hash proof](experiments/dec29-final-build-proof.json) links these controls to the delivered source bytes.
-
-Build the normal Task using the documented adapter and run `scripts/lifepack/local-run.cjs BUILD --check`. To reproduce every saved-state score without model access, run `python3 experiments/dec29-regrade-archives.py EVIDENCE TASK SCRATCH_CACHE BUILD`; use the evidence-relative driver path from your checkout. The committed bindings and existing original archives are sufficient.
-
-[The unchanged pre-fix report](HISTORICAL_DEC29_BEFORE_REVIEW_FIX.md) retains all earlier model attempts, genuine successes, failed hints, costs and source histories. No new model rollout or accepted contribution credit is claimed by this repair.
+[The unchanged previous report](HISTORICAL_DEC30_BEFORE_REVIEW_FIX.md) retains the December 29 fixes and earlier source/model history. These corrections preserve numerical eligibility; only non-author maintainer acceptance and merge count as an accepted contribution.

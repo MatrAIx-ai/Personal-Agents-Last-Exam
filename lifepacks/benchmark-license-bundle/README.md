@@ -21,3 +21,7 @@ See the [reviewer results](demo/benchmark-license-bundle/evidence/RESULTS.md), [
 ## December 29 review correction
 
 The verifier repairs preserve all original qualification scores: 0/5, mean 9%, and the same formal hint at 20/20. Fresh isolated reference/no-op controls are 20/0. All 15 complete App paths and 10 paired state controls pass. [Current results, original outcomes and reviewer-case tables](demo/benchmark-license-bundle/evidence/RESULTS.md) report every archival impact; the actor data, fixed hint and rubric are unchanged. Final maintainer acceptance remains pending.
+
+## December 30 review correction
+
+Owner credit follows the latest relevant completed-delivery assertion, with explicit denial and contractions recognized. A denial that private scores or vendor material were sent is distinct from denial that the permitted replacement was sent. An earlier denial can be superseded by a later accurate affirmative update. All 18 complete App paths and 11 paired controls pass; fresh isolated reference/no-op are 20/0. Every archived final state replays unchanged from the prior submitted verifier, including the original 0/5, mean 9% cohort and same formal 20/20 hint. [Latest reviewer table and complete archive audit](demo/benchmark-license-bundle/evidence/RESULTS.md). Final maintainer acceptance remains pending.
