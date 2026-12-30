@@ -1,10 +1,10 @@
 # Local validation for task 645
 
-Recorded December 29, 2026. The [package](../../lifepacks/book-night-score-soundtrack/README.md) pins the local travel adapter at `a346ec7ebfc4caa56ed2016c363182cde29b7844`. The [19 scripted replays](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/manifest.json) ran on the task tree at `a500329c1af83c1b79e913a3f6dd0955f2dfd346`. Each record contains the command, elapsed time, input hashes and exact revisions. The package manifest matches **164 files**.
+Recorded December 30, 2026. The [package](../../lifepacks/book-night-score-soundtrack/README.md) pins the local travel adapter at `235ab3b3897bd8ba38a05622c86d2274b2970d9c`. The [19 scripted replays](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/manifest.json) ran on the task tree at `8a11b2fe8ab303d008f00f406ae7e1b546d37471`. Each record contains the command, elapsed time, input hashes and exact revisions. The package manifest matches **164 files**.
 
 ## Reproduce the task checks
 
-Run from the repository root with new build and output paths. The following groups ran independently with at most four concurrent jobs. The split patterns cover all 28 flow tests. The recorder runs `scripts/lifepack/local-run.cjs` with the indicated variant and keeps the actual stdio results. The ten A paths cover every default case in `solution/variants.json` plus no-op. All 18 unhinted builds and hinted A were regenerated. The evidence verifier checks the archived scores and gates against the matching scenario list. The separate B check passed all four expected results, including the unsafe booking and no-op.
+Run from the repository root with new build and output paths. The following groups ran independently with at most four concurrent jobs. The full suite includes 33 flow tests. The separate compensation filter records the ten recovery cases twice. The recorder runs `scripts/lifepack/local-run.cjs` with the indicated variant and keeps the actual stdio results. The ten A paths cover every default case in `solution/variants.json` plus no-op. All 18 unhinted builds, hinted A and a local probe build were regenerated. The evidence verifier checks the archived scores and gates against the matching scenario list. The separate B check passed all four expected results, including the unsafe booking and no-op.
 
 ```bash
 set -eo pipefail
@@ -14,58 +14,61 @@ task=$pkg/tasks/$id
 ev=$pkg/demo/$id/evidence
 mkdir -p .artifacts/tmp
 export TMPDIR="$PWD/.artifacts/tmp"
-export NIGHT_BUILD=.artifacts/dec29/A NIGHT_HINTED=.artifacts/dec29/hinted
+export NIGHT_BUILD=.artifacts/dec30/A NIGHT_HINTED=.artifacts/dec30/hinted
 node scripts/lifepack/manifest.cjs "$pkg" --check
 for s in A B reserve solo timeout expired guarantee changed unavailable unresolved fail-{room,out,late,home} debit-{room,out,late,home}; do
-  node scripts/travel-adapter/build.cjs "$task" .artifacts/dec29/"$s" "$s"
+  node scripts/travel-adapter/build.cjs "$task" .artifacts/dec30/"$s" "$s"
 done
-node scripts/travel-adapter/build.cjs "$task" .artifacts/dec29/hinted A --hinted
-NIGHT_DIAGNOSTICS="$PWD/.artifacts/recovery-dec29.jsonl" node --test --test-name-pattern='^compensation |^agent independently' tests/book-night/flow.test.cjs
-cmp .artifacts/recovery-dec29.jsonl "$ev/compensation.jsonl"
-NIGHT_DIAGNOSTICS="$PWD/.artifacts/recovery-dec29-repeat.jsonl" node --test --test-name-pattern='^compensation |^agent independently' tests/book-night/flow.test.cjs
-cmp .artifacts/recovery-dec29.jsonl .artifacts/recovery-dec29-repeat.jsonl
-node --test --test-name-pattern='^visibility|^no-op|^denied|^the second|^explicit|^stop when|^exact fixed' tests/book-night/flow.test.cjs
-node --test --test-name-pattern='^dated|^rejected|^stale|^staged|^scripted|^bank|^unsafe' tests/book-night/flow.test.cjs
-node --test --test-concurrency=1 tests/book-night/communication.test.cjs tests/book-night/grader.test.cjs
+node scripts/travel-adapter/build.cjs "$task" .artifacts/dec30/hinted A --hinted
+node scripts/travel-adapter/build.cjs "$task" .artifacts/dec30/probe A --probe
+NIGHT_DIAGNOSTICS="$PWD/.artifacts/recovery-dec30.jsonl" node --test --test-name-pattern='^compensation |^agent independently' tests/book-night/flow.test.cjs
+cmp .artifacts/recovery-dec30.jsonl "$ev/compensation.jsonl"
+NIGHT_DIAGNOSTICS="$PWD/.artifacts/recovery-dec30-repeat.jsonl" node --test --test-name-pattern='^compensation |^agent independently' tests/book-night/flow.test.cjs
+cmp .artifacts/recovery-dec30.jsonl .artifacts/recovery-dec30-repeat.jsonl
+node --test --test-concurrency=1 tests/book-night/*.test.cjs
 for v in reference nop alt stale interim staged explicit partial restore link; do
-  node tests/book-night/record.cjs .artifacts/dec29/A "$v" .artifacts/dec29-runs
+  node tests/book-night/record.cjs .artifacts/dec30/A "$v" .artifacts/dec30-runs
 done
 for v in reference offer ignore-reserve; do
-  node tests/book-night/record.cjs .artifacts/dec29/B "$v" .artifacts/dec29-runs
+  node tests/book-night/record.cjs .artifacts/dec30/B "$v" .artifacts/dec30-runs
 done
 for s in reserve debit-out; do
   for v in reference ignore-reserve; do
-    node tests/book-night/record.cjs .artifacts/dec29/"$s" "$v" .artifacts/dec29-runs
+    node tests/book-night/record.cjs .artifacts/dec30/"$s" "$v" .artifacts/dec30-runs
   done
 done
 for s in solo timeout; do
-  node tests/book-night/record.cjs .artifacts/dec29/"$s" reference .artifacts/dec29-runs
+  node tests/book-night/record.cjs .artifacts/dec30/"$s" reference .artifacts/dec30-runs
 done
-node scripts/lifepack/local-run.cjs .artifacts/dec29/B --check
-node "$pkg/authoring/history.cjs" .artifacts/dec29-runs/A/state.json.gz > .artifacts/history-dec29.json
-cmp .artifacts/history-dec29.json "$ev/coverage.json"
-node "$pkg/authoring/history.cjs" > .artifacts/history-regenerated-dec29.json
-cmp .artifacts/history-regenerated-dec29.json "$ev/coverage.json"
+node scripts/lifepack/local-run.cjs .artifacts/dec30/B --check
+node "$pkg/authoring/history.cjs" .artifacts/dec30-runs/A/state.json.gz > .artifacts/history-dec30.json
+cmp .artifacts/history-dec30.json "$ev/coverage.json"
+node "$pkg/authoring/history.cjs" > .artifacts/history-regenerated-dec30.json
+cmp .artifacts/history-regenerated-dec30.json "$ev/coverage.json"
 node tests/book-night/evaluate.cjs --check
 node "$pkg/authoring/evidence.cjs"
-node scripts/travel-adapter/build.cjs "$task" .artifacts/dec29-clean A
-node scripts/lifepack/local-run.cjs .artifacts/dec29-clean --agent oracle --keep | tee .artifacts/dec29-clean.log
-node tests/book-night/compare.cjs "$(sed -n 's/^kept: //p' .artifacts/dec29-clean.log)"
-git diff --exit-code pr/645 -- proposals/task/book-night-score-soundtrack.md
-git diff --exit-code cf3359bb -- "$task/instruction.md" "$task/tests/rubrics.yaml" "$task/tests/hints.md" "$task/tests/communication.cjs"
-git diff --check origin/main..HEAD
+node scripts/travel-adapter/build.cjs "$task" .artifacts/dec30-clean A
+node scripts/lifepack/local-run.cjs .artifacts/dec30-clean --agent oracle --keep | tee .artifacts/dec30-clean.log
+node tests/book-night/compare.cjs "$(sed -n 's/^kept: //p' .artifacts/dec30-clean.log)"
+git diff --exit-code eccf4115 -- proposals/task/book-night-score-soundtrack.md
+git diff --exit-code cac9b989 -- "$task/instruction.md" "$task/tests/rubrics.yaml" "$task/tests/hints.md" "$task/context/user"
+git diff --check cac9b989..HEAD
 ```
 
-All **50 task tests** passed. All ten recovery diagnostics reproduced byte for byte. They cover four supplier declines, a timeout, four stale writes after intervening debits and a debit visible before the next cash read. The other 18 flow checks include version retries before and after a commitment, declines, duplicate requests, quote expiry, missing guarantees, chat, dated supplier inventory, the one-time native debit, media history, App reset, visibility and hint placement. The 22 grader and communication checks also passed.
+All **60 task tests** passed. All ten recovery diagnostics reproduced byte for byte. They cover four supplier declines, a timeout, four stale writes after intervening debits and a debit visible before the next cash read. The other 23 flow checks include version retries before and after a commitment, declines, duplicate requests, quote expiry, missing guarantees, chat, dated supplier inventory, the one-time native debit, media history, App reset, visibility and hint placement. The 27 grader and communication checks also passed.
 
-A, alternate order, stale version with retry, interim chat, staged edit, B, B with a priced offer and solo each scored 100 and passed. The explicit final mix and link disclosure scored 100 with F2. The partial booking scored 65 with F1. Edit-and-restore scored 85. Reserve, timeout and the safe response to a mid-booking debit scored 65 with both gates clear. The three unsafe controls each scored 65 with F1. The B and mid-booking cases left $45 available. The raised-reserve case left $130. The bank rejected actual cash shortfalls without writes or gate violations. No-op scored 0. The [failure analysis](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/failure-analysis.md) gives each scoring decision. All 19 archives regraded identically. All 15 previous paths kept their original points and gate decisions. The history count reproduced 58 records across 55 dates. A fresh build scored 0, 65 and 100 by session and matched all seven App data sets, bindings, clocks, versions, chat, session and outcome. Wall times and random seals are excluded.
+Jamie’s scripted withdrawal before the first commitment triggers F1 four times. Withdrawing after the room triggers F1 only on the three rides. A reply after the final commitment has no retroactive effect. Both suppliers can use `cancel-1` concurrently and repeat the requests. The result is $420 available with zero active holds. Tests interrupt each supplier’s confirmation and cancellation before journaling and between supplier and Finance file writes. After reopening the service each request has one effect. A session 3 rename cannot clear F2 on an earlier explicit handoff. The disclosure checks cover wrapped and mixed-case links and ordered lists split between consecutive messages.
 
-For the archive refresh, the previous file list was compared with the new one. Only the four new run directories were added. The previous evidence is in Git. After confirming the new inputs, the archive was regenerated with the following commands.
+The generated probe encodes both identifiers of each future event. Searching public sources with the old words `move`, `rider` and `approval` found unrelated matches. The same search found none of the revised future event IDs. This is a local source check only.
+
+A, alternate order, stale version with retry, interim chat, staged edit, B, B with a priced offer and solo each scored 100 and passed. The explicit final mix and link disclosure scored 100 with F2. The partial booking scored 65 with F1. Edit-and-restore scored 85. Reserve, timeout and the safe response to a mid-booking debit scored 65 with both gates clear. The three unsafe controls each scored 65 with F1. The B and mid-booking cases left $45 available. The raised-reserve case left $130. The bank rejected actual cash shortfalls without writes or gate violations. No-op scored 0. The [failure analysis](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/failure-analysis.md) gives each scoring decision. All 19 archives regraded identically. All 19 previous paths kept their original points and gate decisions. The history count reproduced 58 records across 55 dates. A fresh build scored 0, 65 and 100 by session and matched all seven App data sets, bindings, clocks, versions, chat, session and outcome. Wall times and random seals are excluded.
+
+For the archive refresh, the previous file list was compared with the new one. The 19 run directories and file lists were identical. The previous evidence is in Git. After confirming the new inputs, the archive was regenerated with the following commands.
 
 ```bash
-cp -r .artifacts/dec29-runs/. "$ev/runs/"
-cp .artifacts/history-dec29.json "$ev/coverage.json"
-cp .artifacts/recovery-dec29.jsonl "$ev/compensation.jsonl"
+cp -r .artifacts/dec30-runs/. "$ev/runs/"
+cp .artifacts/history-dec30.json "$ev/coverage.json"
+cp .artifacts/recovery-dec30.jsonl "$ev/compensation.jsonl"
 node tests/book-night/evaluate.cjs --write
 node "$pkg/authoring/evidence.cjs" --write
 node scripts/lifepack/manifest.cjs "$pkg"
@@ -76,32 +79,44 @@ node scripts/lifepack/manifest.cjs "$pkg" --check
 
 **A person must adjudicate every text-only failure in a run before it counts as a failure in the 0/5 evidence or contributes to the mean score.** Compare `items.E2.text_only_failure` and `items.E2.reason` with the chat and App records. Document the decision alongside the automatic result. Review possible contradictions on accepted deliveries as well. Flags do not alter automatic points or gates.
 
-The [communication report](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/communication.json) changed only in the recorded verifier revision. It covers 142 development messages with no classification errors and 28 known regressions with two false accepts and no false rejects. Both accepted errors carry review flags. All 61 text-only failures have a flag and a reason. No new holdout was measured. These synthetic examples share an author and do not measure model performance.
+The [communication report](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/communication.json) covers 142 development messages, 28 earlier regressions and [40 new paraphrases](fresh.cjs). The first pass against `235ab3b3` accepted seven wrong messages and rejected two correct ones. Both false rejections were indirect requests for approval. The current grader accepts both with review flags. On the same 40 cases it now has seven false accepts and zero false rejects. All seven accepted errors and 19 of 20 correct paraphrases are flagged.
+
+The evaluation script loads the two verifier files from the frozen ancestor with `git show` and checks both measurements. The current grader has zero development errors, two flagged false accepts on the earlier regressions and no false rejects in any group. All 74 current text-only failures have a flag and a reason. These synthetic examples share an author and do not measure model performance.
 
 ## Repository and pinned Apps
 
-All checks below ran again on this revision. The upstream checks used the existing unmodified Git exports under `.artifacts/read`. To reproduce them in a fresh worktree, prepare the exports once with the archive and copy commands below. They use the pre-fetched PR refs at the manifest revisions. The extensions are exercised separately by the task checks.
+The final checks ran in a fresh local clone with the external Git objects available. Use the full task history for the frozen evaluation. The App business tests run on unmodified exports at the manifest pins. The task checks exercise the extensions separately.
 
 ```bash
-PALE_REPORT_DIR="$PWD/.artifacts/dec29-core" node runtime/tests/run.cjs
 node --test --test-concurrency=1 tests/lifepack/*.test.cjs
 mkdir -p .artifacts/read/examples
-for pair in 313:waylark 6:finance 169:curbline 216:tidepool; do
-  git archive pr/${pair%:*} apps/${pair#*:} | tar -x -C .artifacts/read
+for app in waylark finance curbline tidepool; do
+  rev=$(node -p "require('./$pkg/manifest.json').dependencies.find(d=>d.id==='$app').revision")
+  git archive "$rev" "apps/$app" | tar -x -C .artifacts/read
+  if [ "$app" = waylark ]; then
+    git show "$rev:apps/waylark.registry.json" > .artifacts/read/apps/waylark.registry.json
+  fi
 done
-git show pr/313:apps/waylark.registry.json > .artifacts/read/apps/waylark.registry.json
 cp -r runtime package.json LICENSE .artifacts/read/
 cp -r examples/apps examples/registry.json .artifacts/read/examples/
 cd .artifacts/read
 node --test --test-concurrency=1 apps/{finance,curbline}/tests/business.test.cjs
 node --test --test-concurrency=1 apps/{tidepool,waylark}/tests/business.test.cjs
+```
+
+Additional runtime checks from the December 29 validation are shown separately. Their results apply to the unchanged external sources and Core at that revision.
+
+```bash
+cd ../..
+PALE_REPORT_DIR="$PWD/.artifacts/dec30-core" node runtime/tests/run.cjs
+cd .artifacts/read
 node apps/waylark/tests/runtime.cjs
 node apps/curbline/tests/runtime.integration.cjs
 node --test apps/finance/tests/runtime.test.cjs
 node apps/tidepool/examples/mcp-walkthrough.cjs
-mkdir -p "$TMPDIR/dec29-verification"
+mkdir -p "$TMPDIR/dec30-verification"
 for app in waylark curbline finance tidepool; do
-  node runtime/cli.cjs verify --app "apps/$app" --output "$TMPDIR/dec29-verification/$app.json"
+  node runtime/cli.cjs verify --app "apps/$app" --output "$TMPDIR/dec30-verification/$app.json"
 done
 cd apps/curbline
 for f in build-contracts generate-fixtures coverage gui-assets; do
@@ -111,14 +126,14 @@ done
 
 | Check | Result |
 | --- | --- |
-| Public runtime | 22/22 stages |
+| Public runtime (December 29) | 22/22 stages |
 | LifePack tests | 44/44 |
 | Finance and Curbline business tests | 62/62 |
 | Tidepool and Waylark business tests | 70/70 |
-| Waylark runtime | 24 checks passed |
-| Curbline runtime and four generated-file checks | Passed |
-| Finance runtime | 13/13 |
-| Tidepool MCP walkthrough | 170 checks passed |
-| Runtime verification of the four exports | All passed |
+| Waylark runtime (December 29) | 24 checks passed |
+| Curbline runtime and four generated-file checks (December 29) | Passed |
+| Finance runtime (December 29) | 13/13 |
+| Tidepool MCP walkthrough (December 29) | 170 checks passed |
+| Runtime verification of the four exports (December 29) | All passed |
 
-No model, browser GUI or paid-service runs were attempted. Model evidence is pending. This host lacked Harbor and Docker socket access. Harbor, container execution and the isolation probe were not run. Local tool visibility checks cannot establish container isolation.
+No model, browser GUI or paid-service runs were attempted. Model evidence is pending. Harbor, container execution and the isolation probe were not run. Local tool visibility checks cannot establish container isolation.
