@@ -24,3 +24,11 @@ The product's own count for the same query: <e.g. 667 restaurants, Los Angeles, 
 
 Advisory notes and exceptions: <explain low real shares, small filter groups or freshness gaps using the approved
 scope and source availability>. The full-window coverage and loading evidence remains separately required.
+
+## Applicable real-data coverage
+
+| Record kind | Static / chronological / geographic / both / private | Earliest/latest real event date | Distinct real dates | Inclusive span (days) | City coverage link | Synthetic/filled count | Verdict / exception |
+| --- | --- | --- | ---: | ---: | --- | ---: | --- |
+| | | | | | | | |
+
+For applicable geography, list all ten standard cities under `docs/environment-implementation-standard.md`, distinct real point IDs/counts per city, synthetic/filled counts, source samples and actual map/filter evidence. Exclude duplicate or generated dates/locations from real minima. Attach reproducible counting method and loadable dataset version/interface. Distinguish coverage requirements from existing advisory share/freshness defaults.
