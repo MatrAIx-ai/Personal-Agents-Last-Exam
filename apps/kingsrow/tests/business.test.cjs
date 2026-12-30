@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const plugin = require('../plugin.cjs');
 const {fixture, refused} = require('./harness.cjs');
 const scenario = require('../examples/scenario.json');
-const seed = require('../fixtures/minimal.json');
+const seed = require('../fixtures/smoke.json');
 
 const T = (day, hm) => `2026-${day}T${hm}:00-06:00`;
 const ev = (id, at, operation, payload) => ({event_id: id, at, operation, payload: {effective_at: at, ...payload}});
@@ -287,6 +287,8 @@ test('W4: first puzzle attempts are rated, repeats are not (PuzzleFinisher.scala
   const repeat = f.call('kingsrow.puzzles.attempt', {puzzle_id: 'pz-smoke-2', moves: ['h5f7']}).attempt;
   assert.deepEqual([repeat.win, repeat.rated], [true, false]);
   assert.equal(f.call('kingsrow.puzzles.dashboard', {days: 7}).dashboard.rating, after);
+  // Both attempts carry the same virtual time; the history lists the later one first.
+  assert.deepEqual(f.call('kingsrow.puzzles.history', {limit: 2}).attempts.map(x => x.rated), [false, true]);
   refused(f, () => f.call('kingsrow.puzzles.attempt', {puzzle_id: 'pz-smoke-1', moves: ['a1a8', 'a8b8']}), 'invalid_arguments');
   refused(f, () => f.call('kingsrow.puzzles.attempt', {puzzle_id: 'pz-smoke-1', moves: ['a1h8']}), 'illegal_move');
   refused(f, () => f.call('kingsrow.puzzles.next', {theme: 'zugzwang'}), 'no_more_puzzles');

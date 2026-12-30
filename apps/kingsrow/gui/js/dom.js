@@ -15,3 +15,12 @@ export function h(tag, attrs = {}, ...children) {
 }
 export const link = (href, attrs, ...children) => h('a', {href, 'data-link': '', ...attrs}, ...children);
 export function clear(node, ...children) { node.replaceChildren(...children.flat(Infinity).filter(c => c != null && c !== false)); return node; }
+
+// Inline confirmation in place of window.confirm: a question with a confirm and a cancel button,
+// shown inside `slot`. The question and the outcome stay on the page.
+export function ask(slot, question, yesLabel, onYes) {
+  clear(slot, h('div.confirm-box', {role: 'alertdialog', 'aria-label': question},
+    h('p', {}, question),
+    h('button.button.danger-fill', {type: 'button', onclick: () => { clear(slot); onYes(); }}, yesLabel),
+    h('button.button.button-empty', {type: 'button', onclick: () => clear(slot)}, 'Cancel')));
+}

@@ -1,0 +1,78 @@
+# Kingsrow evidence index
+
+Scope: the approved plan, [`proposals/environment/kingsrow.md`](../../../proposals/environment/kingsrow.md) (PR #550, approved 2026-12-28 at `76c0c86`). Required modes: MCP and an interactive web GUI. No App integrations are delivered in v1 (Mail is listed as future), so section 2 of `docs/submission-evidence.md` does not apply.
+
+Versions: Kingsrow 1.0.0, Core API 1.2.0, PALE runtime 1.6.0, Node.js 22.24.0 (the App also targets Node 18), chess.js 1.4.0 (vendored), Playwright 1.56.1 with Chromium headless shell build 1194 for screenshots. Viewport 1440×900.
+
+## Reproduce
+
+From the repository root, after `npm ci`:
+
+```sh
+npm run app:verify -- --app apps/kingsrow --output .artifacts/kingsrow.json   # public runtime verification
+cd apps/kingsrow
+npm test                 # App-only business tests
+npm run test:mcp         # real MCP: duplicate and conflicting request IDs, stale versions, App errors, events, reset
+npm run test:browser     # GUI sequences in Chromium on the delivery seed; writes evidence/sequences/
+npm run example          # the example event on the fixture
+npm run check            # generated files, coverage, real-data evidence and puzzle catalogue match the committed data
+npm run check:dataset    # full replay of the seed and every partition
+node dev/load-check.cjs  # loads the seed and every partition through env.load_seed (Infra MCP) and queries each (Agent MCP)
+node dev/build-seed.cjs --as-of 2026-03-01T09:00:00-06:00 --out /tmp/seed.json   # a seed cut at another time
+python3 ../../skills/env/skills/env-real-data/scripts/check_real_data.py --app . --html evidence/data/real-data-report.html
+```
+
+The scripts under `dev/data/` need the author's raw extracts and are not part of the reproduction.
+
+## Business and MCP tests
+
+`npm test` runs 23 App-only tests in `tests/business.test.cjs`, one or more per acceptance row of the plan:
+
+| Acceptance row | Test |
+| --- | --- |
+| W1 games (Example 1, lock, deadline, `outoftime`); controls `not_your_turn`, `illegal_move`, `preview_stale` | `W1 games: Example 1, …`; `W1 games: wrong turn, illegal move and stale resignation preview change nothing` |
+| W1 prewritten moves | `W1 prewritten moves: only the reply to the move actually played applies`; `… replies due before the player moves are refused` |
+| W2 outgoing challenge; `rated_requires_no_assistance`, `challenge_pref` | `W2 outgoing challenge: answer by opponent creates the game …`; `W2 outgoing challenge: friends-only preference needs a mutual follow` |
+| W2 one open challenge per opponent | `W2 one open challenge per opponent` |
+| W2 answer with no match | `W2 answer with no match is refused` |
+| W2 incoming challenge; `not_open` after expiry | `W2 incoming challenge: the event chooses the game ID that later events use` |
+| W3 Swiss (Example 3); `entry_conditions_not_met`, `registration_closed` | `W3 Swiss: Example 3, join, pairing and finished game`; `W3 Swiss: entry conditions …`; `W3 Swiss: late joining closes after half the rounds` |
+| W3 pairings | `W3 pairings: a round must name exactly the active players` |
+| W4 (Example 2, puzzle rating); `position_from_ongoing_game`, `study_full` | `W4: Example 2, …`; `W4: the lock covers chapter edits; the chapter limit holds`; `W4: first puzzle attempts are rated, repeats are not`; `W4: study deletion needs a fresh preview` |
+| Events, activity, seed validation | `Events: …`; `Activity rows …`; `Seed validation rejects broken references` |
+
+`npm run test:mcp` (`tests/mcp.test.cjs`) runs through Core over real MCP connections on the fixture: a committed write; its identical retry, deduplicated with no second change; the same request ID for a different request (`idempotency_conflict`); a stale `expected_version` (`stale_version`, with the current version); an App error (`not_your_turn`) that leaves the version unchanged; Example 1 as an Infra event, its deduplicated retry and a refused changed payload; the Agent refused `env.reset`; and Infra's reset restoring the baseline.
+
+`npm run app:verify` (52 checks and the 2 standalone stages, all passed; package SHA-256 in `.artifacts/kingsrow.json`) checks the package, real MCP discovery and calls, the Agent/Infra split (the Agent cannot load history, inject events, move the clock or reset), history loading and rejection, event deduplication and conflicting event IDs, reset to the loaded baseline, persistence across MCP processes, and runs the business tests and the example standalone.
+
+## Dataset
+
+| Evidence | File or command | Result |
+| --- | --- | --- |
+| Coverage by kind, month and source, deduplicated over the seed and all partitions | [`data/evaluation/coverage.json`](../data/evaluation/coverage.json), rebuilt byte for byte by `node dev/coverage.cjs --check` | 2025-01-01 to 2026-12-31 in America/Chicago: every date of the window carries records; no month without games, Swiss events, daily puzzles or attempts |
+| Sources, extract hashes, selection, exclusions | [`data/evaluation/manifest.json`](../data/evaluation/manifest.json), [`contribution/dataset.json`](../contribution/dataset.json) | 23 monthly exports and the puzzle database (CC0), each extract's SHA-256 |
+| Consistency | `npm run check:dataset` | every game, puzzle and chapter replays legally; stored results and FENs match; moves within deadlines; size ≤ 1.8 MiB per file |
+| Loading | `node dev/load-check.cjs` | the seed and the 13 partitions load (`ready`) and answer reads at their own clocks; the example event commits on the seed |
+| Real data by record kind (`env-real-data` skill) | [`data/record-kinds.md`](data/record-kinds.md), [`data/real-data-report.md`](data/real-data-report.md), [HTML report](data/real-data-report.html), drawn examples in [`data/examples/`](data/examples/) | evidence checks PASS on the default seed; every public record `real` or `mixed` except 2 example games and 3 upcoming events; 4 advisory notes, each explained in `record-kinds.md` |
+| Puzzle catalogue against the database | [`data/puzzle-catalogue.md`](data/puzzle-catalogue.md) | 2,604 puzzles over 73 themes |
+| Leak check (usernames, game, event and puzzle IDs, links) | `leak_scan` in [`data/real-data.json`](data/real-data.json) (the skill's `collect_stats.py`, seed) and [`data/leak-check.json`](data/leak-check.json) (`dev/data/leak_check.py`: seed, partitions, fixtures, GUI, 799 swept MCP responses) | 0 of 191,372 real values found in either scan; no Lichess domain except the About page's credit to database.lichess.org |
+
+## GUI
+
+Started with `node runtime/web/server.cjs --app kingsrow --registry apps/kingsrow.registry.json --run kingsrow-demo --profile sandbox` from the repository root.
+
+| Evidence | Location | Status |
+| --- | --- | --- |
+| Reference pictures of Lichess, one per workflow | `reference/` | not yet: the author's captures (MHTML from a signed-out session and the author's new free account) are in progress |
+| Layout pairs, 13 pages, `gui-layout-compare` | `layout/` | not yet run; needs the references |
+| Ordered sequences: opponent move → locked analysis → resignation → study chapter; challenge with `assistance: allowed` → accepted → game; puzzle attempt → rating and dashboard; Swiss join → round start → pairing → result. Each includes refused cases, and the first a stale write and a cancelled confirmation | [`sequences/README.md`](sequences/README.md): 29 steps on the delivery seed, each checked again through Agent MCP, no browser console errors (`npm run test:browser`) | passed; to be rerun after the GUI is refined against the references |
+
+## Delivery evidence index
+
+| Workflow | Scope | Reference | Sequence | Business and MCP tests | Dependencies | Data | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| W1 correspondence games | required | pending | [w1-game-to-study](sequences/README.md) | passed (`npm test`, `app:verify`) | N/A (none in v1) | coverage, load check | layout pairs pending |
+| W2 challenges and follows | required | pending | [w2-challenge](sequences/README.md) | passed | N/A | as above | layout pairs pending |
+| W3 teams and Swiss | required | pending | [w3-swiss](sequences/README.md) | passed | N/A | as above | layout pairs pending |
+| W4 puzzles, studies and analysis | required | pending | [w1-game-to-study, w4-puzzles](sequences/README.md) | passed | N/A | as above | layout pairs pending |
+| Evaluation dataset 2025-01 to 2026-12 | required | N/A | N/A | `check:dataset`, load check | N/A | `coverage.json`, real-data report | passed; advisory notes in the report |

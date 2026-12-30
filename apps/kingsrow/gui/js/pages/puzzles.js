@@ -26,7 +26,7 @@ export async function puzzle(ctx, mode) {
       const a = r.attempt;
       clear(feedback, h('div', {class: a.win ? 'good' : 'bad'}, h('strong', {}, a.win ? 'Success!' : 'Puzzle failed'),
         a.rated ? h('p', {}, 'Puzzle rating ' + a.rating_after + ' (' + f.diff(a.rating_after - a.rating_before) + ')') : h('p.muted', {}, 'Already played: not rated'),
-        h('p', {}, 'Solution: ' + r.solution.join(' ')), link('/training', {class: 'button'}, 'Next puzzle')));
+        h('p', {}, 'Solution: ' + (r.solution_san || r.solution).join(' ')), link('/training', {class: 'button'}, 'Next puzzle')));
       fen = solutionFen(p, r.solution); last = r.solution[r.solution.length - 1];
       draw();
     } catch (e) { moves.pop(); clear(feedback, h('p.bad', {}, e.message)); }

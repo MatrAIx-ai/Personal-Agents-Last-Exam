@@ -1,6 +1,6 @@
 // Home (correspondence lobby), game page, analysis board and challenge page.
 import {read, write} from '../bridge.js';
-import {h, link, clear} from '../dom.js';
+import {h, link, clear, ask} from '../dom.js';
 import {board, miniBoard} from '../board.js';
 import * as f from '../fmt.js';
 
@@ -50,7 +50,7 @@ export async function game(ctx, id) {
   const {game: g, now} = await read('games.get', {game_id: id});
   const orientation = g.my_color || 'white';
   const top = orientation === 'white' ? 'black' : 'white', bottom = orientation;
-  const status = h('p.status', {role: 'status'});
+  const status = h('p.status', {role: 'status'}), confirmSlot = h('div.confirm-slot');
   const refresh = () => ctx.render();
   async function act(name, args) {
     try { await write(name, {game_id: g.id, ...args}); await refresh(); }
@@ -61,7 +61,8 @@ export async function game(ctx, id) {
   const clock = color => {
     if (g.kind !== 'correspondence') return h('div.clock', {}, f.tc(g));
     const running = g.status === 'started' && g.turn === color;
-    return h('div.clock', {class: running ? 'running' : ''}, running ? f.remaining(g.move_deadline, Date.parse(now)) : f.tc(g));
+    // As on Lichess, the side to move shows its time left; the other side its full allowance.
+    return h('div.clock', {class: running ? 'running' : ''}, running ? f.remaining(g.move_deadline, Date.parse(now)) : f.plural(g.days_per_move, 'day'));
   };
   const box = color => h('div.player-box', {class: color}, playerLine(g[color], g[color].rating_diff != null ? h('span.diff', {class: g[color].rating_diff >= 0 ? 'good' : 'bad'}, f.diff(g[color].rating_diff)) : null), clock(color));
   const pairs = [];
@@ -74,8 +75,8 @@ export async function game(ctx, id) {
     h('button', {type: 'button', onclick: async () => {
       try {
         const p = await write('games.resign_preview', {game_id: g.id});
-        if (confirm('Resign? Result ' + p.result + (g.rated ? ', rating change ' + f.diff(p.rating_change) : '') + '.')) await act('games.resign', {preview_id: p.preview_id});
-      } catch (e) { status.textContent = e.message; }
+        ask(confirmSlot, 'Resign this game? Result ' + p.result + (g.rated ? ', rating ' + f.diff(p.rating_change) : '') + '.', 'Resign', () => act('games.resign', {preview_id: p.preview_id}));
+      } catch (e) { status.textContent = e.message; status.classList.add('error'); }
     }}, 'Resign')) : null;
   const offer = playable && offerFromOpponent ? h('div.draw-offer', {}, h('p', {}, 'Your opponent offers a draw'),
     h('button', {type: 'button', onclick: () => act('games.respond_draw', {accept: true})}, 'Accept'), h('button', {type: 'button', onclick: () => act('games.respond_draw', {accept: false})}, 'Decline')) : null;
@@ -94,7 +95,7 @@ export async function game(ctx, id) {
     h('section.round-table', {},
       box(top),
       h('div.moves', {role: 'log', 'aria-label': 'Moves'}, pairs, result),
-      offer, controls, status,
+      offer, controls, confirmSlot, status,
       h('div.analysis-link', {}, g.analysis_locked
         ? h('span.locked', {title: 'Analysis opens when this unassisted game ends.'}, 'Analysis locked until the game ends')
         : link(analysisHref, {class: 'button button-empty'}, 'Analysis board')),

@@ -154,7 +154,7 @@ const tools = [
   tool('swiss.join', false, 'Join a Swiss tournament of a team you belong to, if you meet its entry conditions and registration is open (current round at most half the rounds).', {swiss_id: ID}, {swiss_id: ID, my_state: TEXT(20, 1)}),
   tool('swiss.withdraw', false, 'Withdraw from a Swiss tournament; you are not paired again. Games already paired stand.', {swiss_id: ID}, {swiss_id: ID, my_state: TEXT(20, 1)}),
   tool('puzzles.attempt', false, 'Submit your moves for a puzzle in UCI, from the start. A wrong move ends the attempt as a loss; the full solution is a win; a correct but unfinished line returns the opponent reply in next and records nothing yet. Only the first finished attempt of a puzzle is rated.',
-    {puzzle_id: ID, moves: {type: 'array', items: UCI, minItems: 1, maxItems: 20}}, {attempt: nul(ANY), solution: nul(arr(UCI, 40)), next: nul(obj({reply: UCI, fen: TEXT(100, 10), remaining: INT(1)}))}),
+    {puzzle_id: ID, moves: {type: 'array', items: UCI, minItems: 1, maxItems: 20}}, {attempt: nul(ANY), solution: nul(arr(UCI, 40)), solution_san: nul(arr(TEXT(12, 2), 40)), next: nul(obj({reply: UCI, fen: TEXT(100, 10), remaining: INT(1)}))}),
   tool('studies.create', false, 'Create a study with one empty chapter.', {name: TEXT(100, 1), visibility: en('public', 'unlisted', 'private')}, {study: ANY}),
   tool('studies.update', false, 'Rename a study, change its visibility or reorder its chapters.', {study_id: ID, name: TEXT(100, 1), visibility: en('public', 'unlisted', 'private'), chapter_order: arr(ID, 64)},
     {study: ANY}, ['study_id', ...WREQ]),

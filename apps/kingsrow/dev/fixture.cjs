@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Builds the small synthetic smoke fixture (fixtures/minimal.json) and the example
+// Builds the small synthetic smoke fixture (fixtures/smoke.json) and the example
 // event (examples/scenario.json). It is not the delivery dataset (data/evaluation/).
 const fs = require('node:fs'), path = require('node:path');
 const chess = require('../src/chesslib.cjs');
@@ -111,7 +111,7 @@ const scenario = {event_id: 'evt-g09-m28', at: at('12-09', '20:15'), operation: 
   payload: {game_id: 'g-marek-09', ply: 28, reply_to: 'f1e1', uci: 'd6h2', effective_at: at('12-09', '20:12')}};
 
 const out = (rel, v) => fs.writeFileSync(path.join(root, rel), JSON.stringify(v, null, 2) + '\n');
-out('fixtures/minimal.json', data);
+out('fixtures/smoke.json', data);
 out('examples/scenario.json', scenario);
 out('fixtures/clock.json', {initial_time: at('12-09', '20:00')});
 out('fixtures/binding.json', {people: [{person_id: 'person-daniela', name: 'Daniela Ruiz'}, {person_id: 'person-marek', name: 'Marek Halloran'}, {person_id: 'person-jonah', name: 'Jonah Pike'}],

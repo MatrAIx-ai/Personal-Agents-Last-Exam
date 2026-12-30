@@ -4,7 +4,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const B = require('./build_dataset.cjs');
 const chess = require('../../src/chesslib.cjs');
 const glicko = require('../../src/glicko.cjs');
-const fixture = require('../../fixtures/minimal.json');
+const fixture = require('../../fixtures/smoke.json');
 const LIMIT = 1.8 * 1024 * 1024;
 
 function main() {
@@ -34,6 +34,12 @@ function main() {
     byDate.set(day, {...p, daily_date: day, provenance: {label: 'mixed', source_id: 'lichess-puzzles', changed_fields: ['daily_date'], date_shifted_from: null}});
   }
   const poolPuzzles = poolLeft.map(p => ({...p, daily_date: null, provenance: {label: 'real', source_id: 'lichess-puzzles', changed_fields: [], date_shifted_from: null}}));
+  // Lichess puzzle IDs stay in the local provenance map: daily puzzles in date order, then the pool.
+  [...[...byDate.values()].sort((a, b) => a.daily_date.localeCompare(b.daily_date)), ...poolPuzzles].forEach((p, i) => {
+    const id = 'pz-' + String(i + 1).padStart(4, '0');
+    B.provenance.push({source: 'lichess-puzzles', source_puzzle: p.id, source_game: B.puzzleGameUrl.get(p.id) || null, kingsrow_id: id});
+    p.id = id;
+  });
   const me = players.get('p-daniela');
   let pr = {rating: 1760, rd: 80, vol: 0.06, games: 300};
   const attempts = [], triedOnce = new Set();
@@ -82,6 +88,29 @@ function main() {
   const jonah = finished.filter(g => g.id.startsWith('g-jonah-'));
   if (jonah.length) addStudy('st-jonah', 'Games with Jonah', 'unlisted', jonah.map((g, i) => chapter('st-jonah', i + 1, 'Game ' + (i + 1), pgnOf(g, 'Ask Jonah what he was planning here.'), 'white', g.id, g.ended_at)));
 
+  // ---------- challenges (synthetic): one accepted challenge per correspondence game, plus unanswered ones ----------
+  const challenges = [];
+  const messages = [null, null, null, 'Rematch?', 'Same time control as last time?', 'Slow game over the holidays?', null, 'Your move first this time.'];
+  for (const g of corr) {
+    const opp = g.white_id === 'p-daniela' ? g.black_id : g.white_id, mine = rnd('from' + g.id) < 0.5;
+    const answered = Date.parse(g.created_at), created = answered - Math.round((1 + rnd('ask' + g.id) * 30) * B.H);
+    const fromColor = mine ? (g.white_id === 'p-daniela' ? 'white' : 'black') : (g.white_id === opp ? 'white' : 'black');
+    const id = 'ch-' + g.id.slice(2);
+    challenges.push({id, from_id: mine ? 'p-daniela' : opp, to_id: mine ? opp : 'p-daniela', color: rnd('col' + g.id) < 0.6 ? 'random' : fromColor, days_per_move: g.days_per_move,
+      rated: g.rated, assistance: g.assistance, message: pick(messages, 'msg' + g.id), created_at: B.chicagoMs(created), status: 'accepted', answered_at: g.created_at, game_id: g.id});
+    g.challenge_id = id;
+  }
+  const others = [...new Set(corr.map(g => g.white_id === 'p-daniela' ? g.black_id : g.white_id))].sort();
+  for (let i = 0; i < 16; i++) {
+    const at = Date.parse('2025-01-20T02:00:00Z') + Math.round((i + rnd('lone' + i)) * 42 * DAY);
+    if (at > Date.parse(CLOCK) - 20 * DAY) break;
+    const opp = pick(others, 'opp' + i), mine = i % 2 === 0, status = pick(['declined', 'declined', 'expired', 'cancelled'], 'st' + i);
+    const answered = status === 'expired' ? null : B.chicagoMs(at + Math.round((2 + rnd('ans' + i) * 40) * B.H));
+    challenges.push({id: 'ch-x-' + String(i + 1).padStart(2, '0'), from_id: mine ? 'p-daniela' : opp, to_id: mine ? opp : 'p-daniela', color: 'random', days_per_move: pick([1, 2, 3, 5, 7], 'd' + i),
+      rated: true, assistance: 'none', message: null, created_at: B.chicagoMs(at), status: mine && status === 'cancelled' ? 'cancelled' : status === 'cancelled' ? 'declined' : status, answered_at: answered, game_id: null});
+  }
+  challenges.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+
   // ---------- follows, notifications ----------
   const follows = [...B.followed.map(id => ['p-daniela', id]), ['p-marek', 'p-daniela'], ['p-wendell', 'p-daniela'], ['p-ines', 'p-daniela'], ...B.members.slice(8, 16).map(id => [id, 'p-daniela'])]
     .filter(([a, b]) => a !== b).map(([a, b], i) => ({follower_id: a, followed_id: b, created_at: B.chicagoMs(Date.parse('2025-01-15T02:00:00Z') + i * 30 * DAY)}));
@@ -118,7 +147,7 @@ function main() {
   const idsOf = (gs, ss) => new Set(['p-daniela', ...B.members, ...B.team2.members.map(m => m.player_id), ...gs.flatMap(g => [g.white_id, g.black_id]), ...ss.flatMap(s => s.players.map(p => p.player_id))]);
   const seedGames = [...corr, ...present, ...mineSwissGames];
   const seed = {...account, players: playerList(new Set([...idsOf(seedGames, [...seedSwiss, ...upcoming]), ...follows.flatMap(f => [f.follower_id, f.followed_id])])),
-    ...empty, follows, games: seedGames, swiss: [...seedSwiss, ...upcoming], puzzles: seedPuzzles, puzzle_attempts: seedAttempts, studies, notifications};
+    ...empty, follows, games: seedGames, challenges, swiss: [...seedSwiss, ...upcoming], puzzles: seedPuzzles, puzzle_attempts: seedAttempts, studies, notifications};
 
   const partitions = [];
   for (const [label, from, to] of [['2025-q1', '2025-01-01', '2025-04-01'], ['2025-q2', '2025-04-01', '2025-07-01'], ['2025-q3', '2025-07-01', '2025-10-01'], ['2025-q4', '2025-10-01', '2026-01-01'],
@@ -130,7 +159,11 @@ function main() {
   for (const [label, from, to] of [['2025-h1', '2025-01-01', '2025-07-01'], ['2025-h2', '2025-07-01', '2026-01-01'], ['2026-h1', '2026-01-01', '2026-07-01'], ['2026-h2', '2026-07-01', '2027-01-01']]) {
     const at = attempts.filter(a => a.at.slice(0, 10) >= from && a.at.slice(0, 10) < to);
     const ps = new Map([...allDaily.filter(p => p.daily_date >= from && p.daily_date < to), ...at.map(a => puzzleIndex.get(a.puzzle_id))].map(p => [p.id, p]));
-    partitions.push({id: 'puzzles-' + label, clock: label === '2026-h2' ? CLOCK : B.chicago(to, '00:00'), data: {...account, players: playerList(['p-daniela']), ...empty, teams: [], puzzles: [...ps.values()], puzzle_attempts: at}});
+    // Unplayed pool puzzles, so puzzles.next has something to offer at the partition's clock.
+    const fresh = poolPuzzles.filter(p => !ps.has(p.id) && !attempts.some(a => a.puzzle_id === p.id && a.at.slice(0, 10) < to)).slice(0, 60);
+    // The clock is the half-year's last evening, so its daily puzzle is in the same file.
+    const last = new Date(Date.parse(to + 'T12:00:00Z') - DAY).toISOString().slice(0, 10);
+    partitions.push({id: 'puzzles-' + label, clock: label === '2026-h2' ? CLOCK : B.chicago(last, '20:00'), data: {...account, players: playerList(['p-daniela']), ...empty, teams: [], puzzles: [...ps.values(), ...fresh], puzzle_attempts: at}});
   }
   partitions.push({id: 'puzzle-pool', clock: CLOCK, data: {...account, players: playerList(['p-daniela']), ...empty, teams: [], puzzles: poolPuzzles}});
 
@@ -140,31 +173,18 @@ function main() {
   const files = [write('seed.json', seed), ...partitions.map(p => ({...write('partitions/' + p.id + '.json', p.data), clock: p.clock}))];
   write('clock.json', {virtual_now: CLOCK, partitions: Object.fromEntries(partitions.map(p => [p.id, p.clock]))});
 
-  // ---------- coverage (whole dataset, America/Chicago months) ----------
-  const local = iso => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago', year: 'numeric', month: '2-digit'}).format(new Date(iso));
-  const cov = {};
-  const add = (kind, when, label, source) => { const m = local(when); const row = ((cov[kind] ||= {})[m] ||= {real: 0, mixed: 0, synthetic: 0, sources: {}}); row[label]++; row.sources[source] = (row.sources[source] || 0) + 1; };
-  for (const g of [...corr, ...present]) add('correspondence_games', g.started_at, g.provenance.label, g.provenance.source_id);
-  for (const s of [...swissAll, ...upcoming]) add('swiss_events', s.starts_at, s.provenance.label, s.provenance.source_id);
-  for (const g of B.allGames.filter(g => g.kind === 'swiss')) add('swiss_games', g.started_at, g.provenance.label, g.provenance.source_id);
-  for (const p of allDaily) add('daily_puzzles', p.daily_date + 'T12:00:00Z', p.provenance.label, p.provenance.source_id);
-  for (const a of attempts) add('puzzle_attempts', a.at, 'synthetic', 'kingsrow-synthetic');
-  for (const f of follows) add('follows', f.created_at, 'synthetic', 'kingsrow-synthetic');
-  for (const s of studies) for (const c of s.chapters) add('study_chapters', c.created_at, c.source_game_id ? 'mixed' : 'synthetic', c.source_game_id ? 'kingsrow-from-games' : 'kingsrow-synthetic');
-  const window = []; for (const m of B.months) window.push(m);
-  const coverage = {counting_zone: 'America/Chicago', window: ['2025-01-01', '2026-12-31'], kinds: Object.fromEntries(Object.entries(cov).map(([k, rows]) => [k, {
-    months: Object.fromEntries(window.map(m => [m, rows[m] || {real: 0, mixed: 0, synthetic: 0, sources: {}}])),
-    gaps: window.filter(m => !rows[m] || !(rows[m].real + rows[m].mixed + rows[m].synthetic)), distinct_dates: null}]))};
-  write('coverage.json', coverage);
+  // ---------- coverage: rebuilt from the written files by dev/coverage.cjs ----------
+  write('coverage.json', require('../coverage.cjs').build(OUT));
 
   const manifest = {schema: 'kingsrow.dataset-manifest.v1', built_at: new Date().toISOString().slice(0, 10), collected_at: B.collectedAt, counting_zone: 'America/Chicago', seed_clock: CLOCK,
     license_record: {source: 'https://database.lichess.org/', checked: '2026-12-11', text: 'Database exports are released under the Creative Commons CC0 license'},
-    sources: [...B.sources, {source_id: 'lichess-puzzles', url: 'https://database.lichess.org/lichess_db_puzzle.csv.zst', license: 'CC0-1.0', daily_date_column: hasDaily, last_daily_date: lastDaily, ...fileFacts(path.join(B.RAW, 'lichess_db_puzzle.csv.zst'))},
+    sources: [...B.sources.map(x => ({...x, collected_at: collectedOf(Object.keys(x.extracts))})), {source_id: 'lichess-puzzles', url: 'https://database.lichess.org/lichess_db_puzzle.csv.zst', license: 'CC0-1.0',
+      daily_date_column: hasDaily, last_daily_date: lastDaily, collected_at: collectedOf(['lichess_db_puzzle.csv.zst']), ...fileFacts(path.join(B.RAW, 'lichess_db_puzzle.csv.zst')), database: B.puzzleDb},
       {source_id: 'kingsrow-cast', kind: 'synthetic', description: 'Fictional players, teams and follows'}, {source_id: 'kingsrow-fixture', kind: 'synthetic', description: 'Present-day example objects (Dec 2026)'}],
     selection: {correspondence: '6 games per source month (3 date-shifted for 2026-12) with Termination Normal or Time forfeit, 20-55 moves, one side rated 1550-1850 (becomes Daniela)',
       swiss: 'one complete real rapid event (5-9 rounds, 8-29 players) per Thursday 2025-01-02..2026-12-03 and one blitz event per Thursday 2026-10-01..2026-12-03, from the same source month; Daniela takes a participant rated 1550-1850 who played every round on 85% of Thursdays',
       puzzles: 'all daily puzzles dated 2025-01-01..2026-12-31, then dates without one are filled from a 2,000-puzzle pool stratified by rating band and first theme (label mixed)'},
-    counts: {correspondence_games: corr.length, swiss_events: swissAll.length, swiss_games: B.allGames.filter(g => g.kind === 'swiss').length, daily_puzzles: allDaily.length, pool_puzzles: poolPuzzles.length,
+    counts: {challenges: challenges.length, correspondence_games: corr.length, swiss_events: swissAll.length, swiss_games: B.allGames.filter(g => g.kind === 'swiss').length, daily_puzzles: allDaily.length, pool_puzzles: poolPuzzles.length,
       attempts: attempts.length, studies: studies.length, chapters: studies.reduce((n, s) => n + s.chapters.length, 0), players: players.size},
     excluded: B.excluded, files, provenance_map: {path: 'local only', sha256: null}};
   const map = JSON.stringify(B.provenance);
@@ -173,6 +193,12 @@ function main() {
   write('manifest.json', manifest);
   for (const f of files) if (f.bytes > LIMIT) console.error('TOO LARGE: ' + f.file + ' ' + f.bytes);
   console.log(JSON.stringify({counts: manifest.counts, files: files.map(f => f.file + ' ' + (f.bytes / 1048576).toFixed(2) + ' MiB'), excluded: B.excluded.length}, null, 1));
+}
+
+// When a source was collected: the newest modification time of its raw files, in UTC.
+function collectedOf(names) {
+  const times = names.map(n => path.join(B.RAW, n)).filter(f => fs.existsSync(f)).map(f => fs.statSync(f).mtimeMs);
+  return times.length ? new Date(Math.max(...times)).toISOString().replace(/\.\d+Z$/, 'Z') : null;
 }
 
 function fileFacts(file) {

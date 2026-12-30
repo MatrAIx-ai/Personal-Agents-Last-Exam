@@ -10,7 +10,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const chess = require('../../src/chesslib.cjs');
 const glicko = require('../../src/glicko.cjs');
 const {readPgn} = require('./pgn.cjs');
-const fixture = require('../../fixtures/minimal.json');
+const fixture = require('../../fixtures/smoke.json');
 
 const APP = path.resolve(__dirname, '../..');
 const RAW = path.resolve(process.argv[2] || path.join(APP, '../../.artifacts/kingsrow-raw'));
@@ -82,7 +82,10 @@ const team = structuredClone(fixture.teams[0]);
 const members = team.members.map(m => m.player_id);
 while (members.length < 30) { const p = addPlayer('p-h', 1350 + members.length * 25, 'rapid'); members.push(p.id); team.members.push({player_id: p.id, status: 'member', since: '2024-09-05T19:00:00-05:00'}); }
 const team2 = {id: 't-lakeshore', name: 'Lakeshore Correspondence Club', description: 'Slow chess by email-era rules: one move a day, no engines, long post-mortems.', leaders: ['p-marek'],
-  created_at: '2019-04-02T20:00:00-05:00', members: ['p-marek', 'p-daniela', ...followed.slice(5)].map(id => ({player_id: id, status: 'member', since: '2023-02-01T20:00:00-06:00'}))};
+  created_at: '2019-04-02T20:00:00-05:00', members: [{player_id: 'p-marek', status: 'member', since: '2019-04-02T20:00:00-05:00'}, {player_id: 'p-daniela', status: 'member', since: '2025-02-11T21:40:00-06:00'},
+    // The correspondence club grows during the window: one new member about every three months.
+    ...followed.slice(5).map((id, i) => ({player_id: id, status: 'member', since: chicagoMs(Date.parse('2025-03-20T02:00:00Z') + i * 91 * DAY + Math.floor(rnd('lk' + id) * 20) * DAY)})),
+    {player_id: 'p-wendell', status: 'left', since: '2026-04-07T19:15:00-05:00'}, {player_id: 'p-ines', status: 'requested', since: '2026-12-02T08:30:00-06:00'}]};
 
 // ---------- sources ----------
 const sources = [], provenance = [], labels = {real: 0, mixed: 0, synthetic: 0};
@@ -119,7 +122,11 @@ function reconstruct(month) {
     const elo = new Map();
     for (const g of list) { elo.set(g.headers.White, Number(g.headers.WhiteElo) || 1500); elo.set(g.headers.Black, Number(g.headers.BlackElo) || 1500); }
     const everyRound = [...ids].filter(u => rounds.every(r => r.games.some(g => g.headers.White === u || g.headers.Black === u)));
-    const daniela = everyRound.filter(u => elo.get(u) >= 1550 && elo.get(u) <= 1850).sort((a, b) => Math.abs(elo.get(a) - 1700) - Math.abs(elo.get(b) - 1700))[0] || null;
+    // Daniela takes a 1550-1850 participant from the middle of the field (rating percentile
+    // 0.25-0.75), so her expected score is near 50% and her recomputed rating stays near her own.
+    const pct = u => [...ids].filter(v => v !== u && elo.get(v) < elo.get(u)).length / (ids.size - 1);
+    const daniela = everyRound.filter(u => elo.get(u) >= 1550 && elo.get(u) <= 1850 && Math.abs(pct(u) - 0.5) <= 0.25)
+      .sort((a, b) => Math.abs(pct(a) - 0.5) - Math.abs(pct(b) - 0.5) || a.localeCompare(b))[0] || null;
     events.push({sid, month, cat, clock, rounds, players: [...ids], elo, daniela});
   }
   return events.sort((a, b) => a.sid.localeCompare(b.sid));
@@ -161,7 +168,9 @@ function buildSwiss(events, perf, slots, playsShare) {
     // Real participants -> team members by rating order; Daniela takes her matched participant.
     const order = ev.players.filter(u => !(plays && u === ev.daniela)).sort((a, b) => ev.elo.get(b) - ev.elo.get(a));
     const pool = members.filter(id => id !== 'p-daniela').sort((a, b) => (players.get(b).ratings[perf]?.rating || 1500) - (players.get(a).ratings[perf]?.rating || 1500));
-    const map = new Map(order.map((u, i) => [u, pool[i]]));
+    // Spread the field over the whole cast by rating percentile, so a mid-field participant
+    // becomes a mid-cast member whatever the field size.
+    const map = new Map(order.map((u, i) => [u, pool[Math.floor((i + 0.5) * pool.length / order.length)]]));
     if (plays) map.set(ev.daniela, 'p-daniela');
     const id = 'sw-' + perf + '-' + day.replace(/-/g, '').slice(2);
     const s = {id, team_id: 't-halsted', name: 'Halsted Thursday ' + (perf === 'rapid' ? 'Rapid' : 'Blitz'), perf, rated: true, clock: ev.clock, nb_rounds: ev.rounds.length, starts_at: startsAt,
@@ -253,6 +262,9 @@ function buildCorrespondence() {
 }
 
 // ---------- puzzles ----------
+const puzzleGameUrl = new Map();
+// Whole-database counts, for the evidence: rows, pool candidates, rows per theme and per 200-point rating band.
+const puzzleDb = {rows: 0, pool_candidates: 0, by_theme: {}, by_rating_band: {}};
 function buildPuzzles() {
   const file = path.join(RAW, 'lichess_db_puzzle.csv.zst');
   if (!fs.existsSync(file)) return {daily: [], pool: [], hasDaily: false};
@@ -270,19 +282,25 @@ function buildPuzzles() {
     const text = line(i);
     if (!text) continue;
     const f = text.split(',');
+    puzzleDb.rows++;
+    for (const t of f[col('Themes')].split(' ')) if (t) puzzleDb.by_theme[t] = (puzzleDb.by_theme[t] || 0) + 1;
+    const band = Math.floor(Number(f[col('Rating')]) / 200) * 200;
+    puzzleDb.by_rating_band[band] = (puzzleDb.by_rating_band[band] || 0) + 1;
     const row = {id: f[col('PuzzleId')], fen: f[col('FEN')], moves: f[col('Moves')].split(' '), rating: Number(f[col('Rating')]), rd: Number(f[col('RatingDeviation')]),
       popularity: Number(f[col('Popularity')]), nb_plays: Number(f[col('NbPlays')]), themes: f[col('Themes')].split(' ').filter(Boolean).slice(0, 30),
-      opening_tags: (f[col('OpeningTags')] || '').split(' ').filter(Boolean).slice(0, 10), daily_date: null};
+      opening_tags: (f[col('OpeningTags')] || '').split(' ').filter(Boolean).slice(0, 10).map(t => t.replace(/_/g, ' ')), daily_date: null};
     // DailyDate is the epoch time (ms) at which Lichess made it the daily puzzle; its UTC date is used.
     const stamp = iDaily >= 0 && f[iDaily] ? Number(f[iDaily]) : NaN;
     if (Number.isFinite(stamp)) {
       const day = new Date(stamp).toISOString().slice(0, 10);
-      if (day >= '2025-01-01' && day <= '2026-12-31' && !dailyDays.has(day)) { dailyDays.add(day); row.daily_date = day; daily.push(row); continue; }
+      if (day >= '2025-01-01' && day <= '2026-12-31' && !dailyDays.has(day)) { dailyDays.add(day); row.daily_date = day; daily.push(row); puzzleGameUrl.set(row.id, f[col('GameUrl')]); continue; }
     }
     if (row.nb_plays < 1000 || row.popularity < 80 || row.moves.length > 8) continue;
+    puzzleDb.pool_candidates++;
     const key = Math.floor(row.rating / 200) + ':' + row.themes.filter(t => !['short', 'long', 'veryLong', 'oneMove', 'middlegame', 'endgame', 'opening', 'advantage', 'crushing'].includes(t))[0];
     const r = rnd(row.id), list = strata.get(key) || [];
-    if (list.length < 6) list.push([r, row]); else { list.sort((a, b) => a[0] - b[0]); if (r < list[5][0]) list[5] = [r, row]; }
+    // The source game link stays in the local provenance map, never in a record.
+    if (list.length < 6) { list.push([r, row]); puzzleGameUrl.set(row.id, f[col('GameUrl')]); } else { list.sort((a, b) => a[0] - b[0]); if (r < list[5][0]) { list[5] = [r, row]; puzzleGameUrl.set(row.id, f[col('GameUrl')]); } }
     strata.set(key, list);
   }
   const pool = [...strata.values()].flat().sort((a, b) => a[0] - b[0]).slice(0, 2000).map(x => x[1]);
@@ -305,5 +323,5 @@ function rateAll() {
 }
 
 module.exports = {reconstruct, buildSwiss, buildCorrespondence, buildPuzzles, rateAll, thursdays, chicago, chicagoMs, iso, rnd, pick, months, sourceMonths, players, team, team2, followed, members,
-  allGames, excluded, provenance, sources, coverage, count, labels, collectedAt, RAW, OUT, CLOCK, DAY, H};
+  allGames, excluded, provenance, sources, coverage, count, labels, collectedAt, puzzleGameUrl, puzzleDb, RAW, OUT, CLOCK, DAY, H};
 if (require.main === module) require('./write_dataset.cjs').main();

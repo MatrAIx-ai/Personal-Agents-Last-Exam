@@ -1,6 +1,6 @@
 // Studies list, study page (chapters, PGN with comments) and the About page.
 import {read, write} from '../bridge.js';
-import {h, link, clear} from '../dom.js';
+import {h, link, clear, ask} from '../dom.js';
 import {board} from '../board.js';
 import * as f from '../fmt.js';
 
@@ -36,8 +36,8 @@ function movetext(pgn) {
 export async function study(ctx, id, chapterId) {
   const {study: s} = await read('studies.get', {study_id: id, ...(chapterId ? {chapter_id: chapterId} : {})});
   const chapter = s.chapters.find(c => c.id === s.mainline.chapter_id);
-  const status = h('p.status', {role: 'status'});
-  const act = async (name, args, after) => { try { const r = await write(name, {study_id: s.id, ...args}); after ? ctx.go(after(r)) : ctx.render(); } catch (e) { status.textContent = e.message; } };
+  const status = h('p.status', {role: 'status'}), confirmSlot = h('div.confirm-slot'), chapterConfirm = h('div.confirm-slot');
+  const act = async (name, args, after) => { try { const r = await write(name, {study_id: s.id, ...args}); after ? ctx.go(after(r)) : ctx.render(); } catch (e) { status.textContent = e.message; status.classList.add('error'); } };
   const comments = movetext(chapter.pgn);
   const line = s.mainline.moves;
   const boardWrap = h('div.study-board');
@@ -65,8 +65,8 @@ export async function study(ctx, id, chapterId) {
       h('div.study-settings', {}, h('label', {}, 'Visibility ', h('select', {onchange: e => act('studies.update', {visibility: e.target.value})},
         ['private', 'unlisted', 'public'].map(v => h('option', {value: v, selected: v === s.visibility}, v)))),
         h('button.button.button-empty.danger', {type: 'button', onclick: async () => {
-          try { const p = await write('studies.delete_preview', {study_id: s.id}); if (confirm('Delete "' + p.name + '" and its ' + p.chapters + ' chapters?')) act('studies.delete', {preview_id: p.preview_id}, () => '/study'); } catch (e) { status.textContent = e.message; }
-        }}, 'Delete study')), status),
+          try { const p = await write('studies.delete_preview', {study_id: s.id}); ask(confirmSlot, 'Delete "' + p.name + '" and its ' + f.plural(p.chapters, 'chapter') + '?', 'Delete study', () => act('studies.delete', {preview_id: p.preview_id}, () => '/study')); } catch (e) { status.textContent = e.message; status.classList.add('error'); }
+        }}, 'Delete study')), confirmSlot, status),
     boardWrap,
     h('section.study-tools.box', {}, h('h2', {}, chapter.name), h('div.nav-buttons', {},
       h('button', {type: 'button', 'aria-label': 'First move', onclick: () => show(0)}, '⏮'), h('button', {type: 'button', 'aria-label': 'Previous move', onclick: () => show(Math.max(0, ply - 1))}, '◀'),
@@ -74,7 +74,7 @@ export async function study(ctx, id, chapterId) {
       tree,
       h('details.edit-pgn', {}, h('summary', {}, 'Edit PGN and comments'), pgnBox,
         h('button.button', {type: 'button', onclick: () => act('studies.update_chapter', {chapter_id: chapter.id, pgn: pgnBox.value})}, 'Save chapter'),
-        s.chapters.length > 1 ? h('button.button.button-empty.danger', {type: 'button', onclick: () => { if (confirm('Delete this chapter?')) act('studies.delete_chapter', {chapter_id: chapter.id}, () => '/study/' + s.id); }}, 'Delete chapter') : null)));
+        s.chapters.length > 1 ? h('button.button.button-empty.danger', {type: 'button', onclick: () => ask(chapterConfirm, 'Delete chapter "' + chapter.name + '"?', 'Delete chapter', () => act('studies.delete_chapter', {chapter_id: chapter.id}, () => '/study/' + s.id))}, 'Delete chapter') : null, chapterConfirm)));
 }
 
 export async function about() {

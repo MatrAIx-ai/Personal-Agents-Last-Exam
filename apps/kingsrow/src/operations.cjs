@@ -1,7 +1,7 @@
 'use strict';
 // MCP business tools. Core supplies request_id/expected_version checks, receipts and
 // commits; this module validates business rules and returns {data, result}.
-const {fail, copy, ms, DAY, RULES, isoAt, nextId, findOr, isFollowing, mutual, activity, log} = require('./common.cjs');
+const {fail, copy, ms, DAY, RULES, isoAt, nextId, findOr, isFollowing, mutual, activity, log, newestFirst} = require('./common.cjs');
 const d = require('./domain.cjs');
 const v = require('./views.cjs');
 const chess = require('./chesslib.cjs');
@@ -29,7 +29,7 @@ const READS = {
     if (a.filter === 'finished') games = games.filter(g => !d.isOngoing(g));
     if (a.opponent_id) games = games.filter(g => g.white_id === a.opponent_id || g.black_id === a.opponent_id);
     if (a.before) games = games.filter(g => ms(g.started_at) < ms(a.before));
-    games.sort((x, y) => ms(y.started_at) - ms(x.started_at));
+    games = newestFirst(games, x => x.started_at);
     const total = games.length;
     return {games: games.slice(0, a.limit || 50).map(g => v.gameSummary(data, g)), total, now: ctx.virtual_now};
   },
@@ -40,7 +40,7 @@ const READS = {
     if (a.direction === 'incoming') list = list.filter(c => c.to_id === data.player_id);
     if (a.direction === 'outgoing') list = list.filter(c => c.from_id === data.player_id);
     if (a.status !== 'all') list = list.filter(c => c.status === 'open');
-    return {challenges: list.sort((x, y) => ms(y.created_at) - ms(x.created_at)).map(c => v.challengeView(data, c))};
+    return {challenges: newestFirst(list, x => x.created_at).map(c => v.challengeView(data, c))};
   },
   'kingsrow.players.get'(data, a) { return {player: v.playerView(data, player(data, a.player_id === 'me' ? data.player_id : a.player_id))}; },
   'kingsrow.following.list'(data) {
@@ -80,7 +80,7 @@ const READS = {
     return {puzzle: v.puzzleView(p, data.puzzle_attempts.some(x => x.puzzle_id === p.id))};
   },
   'kingsrow.puzzles.history'(data, a) {
-    let list = [...data.puzzle_attempts].sort((x, y) => ms(y.at) - ms(x.at));
+    let list = newestFirst(data.puzzle_attempts, x => x.at);
     if (a.before) list = list.filter(x => ms(x.at) < ms(a.before));
     return {attempts: list.slice(0, a.limit || 50).map(x => ({...x, themes: data.puzzles.find(p => p.id === x.puzzle_id)?.themes || []})), total: list.length};
   },
@@ -99,7 +99,7 @@ const READS = {
       rating: rating ? Math.round(rating.rating) : null,
       themes: [...byTheme.values()].sort((x, y) => y.puzzles - x.puzzles || x.theme.localeCompare(y.theme))}};
   },
-  'kingsrow.studies.list'(data) { return {studies: [...data.studies].sort((x, y) => ms(y.updated_at) - ms(x.updated_at)).map(v.studySummary)}; },
+  'kingsrow.studies.list'(data) { return {studies: newestFirst(data.studies, x => x.updated_at).map(v.studySummary)}; },
   'kingsrow.studies.get'(data, a) {
     const s = study(data, a.study_id);
     const c = a.chapter_id ? s.chapters.find(x => x.id === a.chapter_id) : s.chapters[0];
@@ -131,7 +131,7 @@ const READS = {
   'kingsrow.notifications.list'(data, a, ctx) {
     let list = [...data.notifications, ...d.reminders(data, ctx.virtual_now)];
     if (a.unread_only) list = list.filter(n => !n.read);
-    list.sort((x, y) => ms(y.at) - ms(x.at));
+    list = newestFirst(list, x => x.at);
     return {notifications: list.slice(0, a.limit || 50).map(n => ({...n, actor: n.actor_id ? v.playerRef(data, n.actor_id) : null})), unread: list.filter(n => !n.read).length, now: ctx.virtual_now};
   }
 };
@@ -298,7 +298,7 @@ const WRITES = {
     }
     if (win && played * 2 + 1 < p.moves.length) {
       // Correct so far: like Lichess, the opponent replies and the attempt continues.
-      return {result: {attempt: null, solution: null, next: {reply: p.moves[2 * played], fen: b.fen(), remaining: Math.floor(p.moves.length / 2) - played}},
+      return {result: {attempt: null, solution: null, solution_san: null, next: {reply: p.moves[2 * played], fen: b.fen(), remaining: Math.floor(p.moves.length / 2) - played}},
         row: {object_type: 'puzzle', object_id: p.id, before: null, after: {correct_moves: played}}};
     }
     const meP = d.me(data);
@@ -310,7 +310,7 @@ const WRITES = {
     const attempt = {id: nextId(data.puzzle_attempts, 'pa-'), puzzle_id: p.id, at: ctx.virtual_now, win, rated, moves: a.moves.slice(0, played),
       rating_before: rated ? Math.round(beforeR.rating) : null, rating_after: rated ? Math.round(after.rating) : null};
     data.puzzle_attempts.push(attempt);
-    return {result: {attempt, solution: p.moves.slice(1), next: null}, row: {object_type: 'puzzle_attempt', object_id: attempt.id, before: {puzzle_rating: Math.round(beforeR.rating)}, after: {puzzle_rating: Math.round((meP.ratings.puzzle || beforeR).rating), win, rated}}};
+    return {result: {attempt, solution: p.moves.slice(1), solution_san: chess.replay(p.fen, p.moves).sans.slice(1), next: null}, row: {object_type: 'puzzle_attempt', object_id: attempt.id, before: {puzzle_rating: Math.round(beforeR.rating)}, after: {puzzle_rating: Math.round((meP.ratings.puzzle || beforeR).rating), win, rated}}};
   },
   'kingsrow.studies.create'(data, a, ctx) {
     const s = {id: nextId(data.studies, 'st-'), owner_id: data.player_id, name: a.name, visibility: a.visibility, created_at: ctx.virtual_now, updated_at: ctx.virtual_now, rev: 1,

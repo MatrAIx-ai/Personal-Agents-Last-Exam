@@ -1,6 +1,6 @@
 // Player profile (with the challenge form), following list, team list and team page.
 import {read, write} from '../bridge.js';
-import {h, link, clear} from '../dom.js';
+import {h, link, clear, ask} from '../dom.js';
 import * as f from '../fmt.js';
 
 const PREF = {everyone: 'Accepts challenges from everyone', friends: 'Accepts challenges from friends only', nobody: 'Does not accept challenges'};
@@ -86,12 +86,12 @@ export async function teams(ctx) {
 
 export async function team(ctx, id) {
   const {team: t} = await read('teams.get', {team_id: id});
-  const status = h('p.status', {role: 'status'});
-  const act = async (name) => { try { await write(name, {team_id: t.id}); ctx.render(); } catch (e) { status.textContent = e.message; } };
+  const status = h('p.status', {role: 'status'}), confirmSlot = h('div.confirm-slot');
+  const act = async (name) => { try { await write(name, {team_id: t.id}); ctx.render(); } catch (e) { status.textContent = e.message; status.classList.add('error'); } };
   return h('div.team-show', {},
     h('section.box.team-head', {}, h('h1', {}, t.name), h('p', {}, f.plural(t.members, 'member')),
-      h('div.actions', {}, t.my_status === 'member' ? h('button.button.button-empty', {type: 'button', onclick: () => { if (confirm('Leave ' + t.name + '?')) act('teams.leave'); }}, 'Quit this team')
-        : t.my_status === 'requested' ? h('span.tag', {}, 'Join request pending') : h('button.button', {type: 'button', onclick: () => act('teams.request_join')}, 'Join team')), status),
+      h('div.actions', {}, t.my_status === 'member' ? h('button.button.button-empty', {type: 'button', onclick: () => ask(confirmSlot, 'Quit ' + t.name + '?', 'Quit', () => act('teams.leave'))}, 'Quit this team')
+        : t.my_status === 'requested' ? h('span.tag', {}, 'Join request pending') : h('button.button', {type: 'button', onclick: () => act('teams.request_join')}, 'Join team')), confirmSlot, status),
     h('div.team-body', {},
       h('section.box.team-info', {}, h('p.description', {}, t.description), h('h2', {}, 'Leaders'), h('ul', {}, t.leaders.map(l => h('li', {}, link('/@/' + l.id, {}, l.display_name))))),
       h('section.box.team-swiss', {}, h('h2', {}, 'Tournaments'), h('table.slist', {}, h('tbody', {}, t.swiss.map(s => h('tr', {class: s.status},

@@ -3,6 +3,9 @@
 // Dataset demo through the public runtime: loads the default seed and every partition
 // with env.load_seed over the Infra MCP connection, queries each at its own clock, then
 // applies the example event to the default seed and times the Agent calls.
+//   node dev/load-check.cjs [file id] [--sweep]
+// --sweep also calls every read tool across each file's records and saves the Agent-facing
+// responses to .artifacts/kingsrow-load/responses.jsonl for dev/data/leak_check.py.
 const path = require('node:path'), fs = require('node:fs');
 const repo = path.resolve(__dirname, '../../..');
 const {Client} = require(path.join(repo, 'runtime/client.cjs'));
@@ -22,7 +25,10 @@ async function timed(label, fn) { const t = Date.now(); const r = await fn(); re
 
 (async () => {
   const rows = [];
-  const files = [['seed', 'seed.json', clocks.virtual_now], ...Object.entries(clocks.partitions).map(([id, clock]) => [id, 'partitions/' + id + '.json', clock])].filter(([id]) => !process.argv[2] || id === process.argv[2]);
+  const only = process.argv.slice(2).find(a => !a.startsWith('--')), sweep = process.argv.includes('--sweep');
+  const files = [['seed', 'seed.json', clocks.virtual_now], ...Object.entries(clocks.partitions).map(([id, clock]) => [id, 'partitions/' + id + '.json', clock])].filter(([id]) => !only || id === only);
+  const dump = path.join(stateDir, 'responses.jsonl');
+  if (sweep) { fs.mkdirSync(stateDir, {recursive: true}); fs.writeFileSync(dump, ''); }
   for (const [id, file, clock] of files) {
     const s = await session('load-' + id.replace(/[^a-z0-9-]/gi, '') + '-' + Date.now());
     const data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
@@ -33,6 +39,15 @@ async function timed(label, fn) { const t = Date.now(); const r = await fn(); re
     const puzzles = await timed('puzzles.history', () => s.agent.call('kingsrow.puzzles.history', {limit: 5}));
     rows.push({file, bytes: fs.statSync(path.join(dir, file)).size, clock, load: load.status, load_ms: load.ms, games: games.r.total, swiss: swiss.r.total, attempts: puzzles.r.total,
       read_ms: Math.max(games.ms, swiss.ms, puzzles.ms)});
+    if (sweep) {
+      const reads = [['games.list', {limit: 50}], ['swiss.list', {limit: 50}], ['puzzles.history', {limit: 50}], ['puzzles.daily', {}], ['puzzles.next', {}], ['puzzles.dashboard', {days: 30}],
+        ['challenges.list', {}], ['following.list', {}], ['teams.list', {}], ['studies.list', {}], ['notifications.list', {limit: 50}],
+        ...data.games.slice(0, 25).flatMap(g => [['games.get', {game_id: g.id}], ['games.export_pgn', {game_id: g.id}]]),
+        ...data.swiss.slice(0, 6).map(x => ['swiss.get', {swiss_id: x.id}]), ...data.players.slice(0, 12).map(p => ['players.get', {player_id: p.id}]),
+        ...data.teams.map(t => ['teams.get', {team_id: t.id}]), ...data.studies.map(x => ['studies.get', {study_id: x.id}])];
+      for (const [tool, args] of reads) fs.appendFileSync(dump, JSON.stringify({file, tool, args, response: await s.agent.call('kingsrow.' + tool, args)}) + '\n');
+      rows.push({file, sweep: reads.length});
+    }
     if (id === 'seed') {
       const event = require('../examples/scenario.json');
       const applied = await timed('apply_event', () => s.infra.call('env.apply_event', {expected_version: load.r.version, event}));

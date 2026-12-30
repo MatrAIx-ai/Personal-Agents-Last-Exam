@@ -81,4 +81,10 @@ function log(ctx, step, details) {
   try { if (typeof ctx?.log === 'function') ctx.log(step, details); } catch { /* best effort */ }
 }
 
-module.exports = {fail, copy, ms, DAY, RULES, isoAt, nextId, indexBy, findOr, me, isFollowing, mutual, activity, log};
+// Newest first by a time field. Records written at the same virtual time (the clock moves only
+// through Infra) keep their order of writing, latest first.
+function newestFirst(list, time) {
+  return list.map((x, i) => [x, i]).sort(([x, i], [y, j]) => ms(time(y)) - ms(time(x)) || j - i).map(([x]) => x);
+}
+
+module.exports = {fail, copy, ms, DAY, RULES, isoAt, nextId, indexBy, findOr, me, isFollowing, mutual, activity, log, newestFirst};

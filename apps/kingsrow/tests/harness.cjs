@@ -12,7 +12,7 @@ const eventValid = compile(require('../schemas/events.schema.json'), path.join(r
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, root)]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, root)]));
 
-function fixture(seed = require('../fixtures/minimal.json'), now = require('../fixtures/clock.json').initial_time) {
+function fixture(seed = require('../fixtures/smoke.json'), now = require('../fixtures/clock.json').initial_time) {
   let data = structuredClone(seed), seq = 0;
   const ctx = {app_id: 'kingsrow', role: 'agent', virtual_now: now, binding: structuredClone(require('../fixtures/binding.json')), log() {}};
   const validate = value => { assert.ok(seedValid(value), 'Seed schema'); plugin.validateSeed(ctx, value); };

@@ -2,7 +2,7 @@
 'use strict';
 // Full consistency check of a seed: replays every game, puzzle and study chapter with
 // the rules library and checks what per-call validation cannot afford (proposal §4).
-// usage: node dev/check-dataset.cjs [seed.json ...]   (default fixtures/minimal.json)
+// usage: node dev/check-dataset.cjs [seed.json ...]   (default fixtures/smoke.json)
 const fs = require('node:fs'), path = require('node:path');
 const chess = require('../src/chesslib.cjs');
 const {RULES, DAY} = require('../src/common.cjs');
@@ -56,7 +56,7 @@ function check(file) {
   return {file: path.relative(process.cwd(), file), bytes: Buffer.byteLength(text), games: data.games.length, puzzles: data.puzzles.length, problems};
 }
 
-const files = process.argv.slice(2).length ? process.argv.slice(2) : [path.join(__dirname, '../fixtures/minimal.json')];
+const files = process.argv.slice(2).length ? process.argv.slice(2) : [path.join(__dirname, '../fixtures/smoke.json')];
 let failed = false;
 for (const f of files) {
   const r = check(f);
