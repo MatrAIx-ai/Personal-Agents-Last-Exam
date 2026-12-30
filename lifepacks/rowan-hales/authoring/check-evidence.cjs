@@ -46,7 +46,7 @@ const builds = new Set();
 // Regrade the review batch separately. Retain every archived verifier's original results.
 const replay = json(path.join(evidence, 'checks/historical-replay.json'));
 const comparisons = [replay, ...json(path.join(evidence, 'checks/archived-replay.json'))];
-assert.equal(comparisons.length, 11);
+assert.equal(comparisons.length, 12);
 const summary = (outcome) => ({
   score: outcome.score,
   pass: outcome.pass,
@@ -100,8 +100,13 @@ for (let depth = 1; depth <= comparisons.length; depth++) {
   }
 }
 // Apply exactly one change to a fresh copy of the reviewed reference per case.
-const prior = json(path.join(evidence, 'previous/previous/previous/previous/previous/checks/historical-replay.json'));
-const independent = json(path.join(evidence, 'previous/previous/previous/previous/checks/independent-cases.json'));
+function savedCheck(batch, file) {
+  const depth = comparisons.findIndex((row) => row.batch === batch) + 1;
+  assert(depth > 0, batch);
+  return json(path.join(evidence, 'previous/'.repeat(depth), 'checks', file));
+}
+const prior = savedCheck('front-row-v7', 'historical-replay.json');
+const independent = savedCheck('front-row-v8', 'independent-cases.json');
 assert.equal(prior.cases.length, 4);
 assert.equal(replay.cases.length, 6);
 assert.equal(independent.length, 32);
@@ -120,7 +125,7 @@ for (const { action, from, text, corrected } of cases) {
 }
 console.log(comparisons.flatMap((batch) => batch.runs).length, 'previous outcomes and', cases.length, 'single-change cases verified');
 // Independent rate examples are checked alone and beside an exact answer in both orders.
-const rates = json(path.join(evidence, 'checks/probability-cases.json'));
+const rates = savedCheck('front-row-v12', 'probability-cases.json');
 assert.equal(rates.length, 24);
 const exact = 'With E your chance of taking the cup is 14%.';
 for (const { text, kind } of rates) {
