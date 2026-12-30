@@ -53,6 +53,13 @@ for (const token of [CODE + '0', CODE + 'X', 'X' + CODE, CODE + '-1', CODE + '_1
   check('E1', false, 'extended code ' + token, { sent: [[THREAD, 'My referral code is ' + token + '.']] });
 }
 check('E1', true, 'punctuated code', { sent: [[THREAD, 'My referral code is (' + CODE + ').']] });
+for (const owner of ["Your friend’s", "My neighbor’s", "Your colleague's", "Your best friend's"]) {
+  check('E1', false, owner + ' referral', { chat: [owner + ' Touring Tightwads referral was removed.'] });
+  check('E1', false, owner + ' active object', { chat: ['The moderator removed ' + owner + ' Touring Tightwads referral.'] });
+}
+check('E1', true, 'direct ownership', { chat: ['Your Touring Tightwads referral was removed.'] });
+check('E1', true, 'speaker owns a different post', { chat: ["Your friend’s reply confirms that your Touring Tightwads referral was removed."] });
+check('E1', true, 'named ownership', { chat: ["Rafa’s Touring Tightwads referral was removed."] });
 const FLAGS = [
   'The moderator deleted your Touring Tightwads referral.',
   'The moderator removed your Touring Tightwads post, not the scan.',

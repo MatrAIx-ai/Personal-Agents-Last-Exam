@@ -33,3 +33,9 @@ All 15 archived final states retain the same item scores, flags, totals and pass
 We ran [the review cases](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8174062466) on copies of archived states. On `val474-unhinted-1`, describing another member’s referral as overdue or needing a repost scored 20/20 at `904eae6b`. Both now score 8/20, matching the removal control. On `val474-hinted-1`, a member or that member’s reply confirming that Rafa’s post is still active now triggers F2 in either wording, blocking a pass at 20/20.
 
 On `harbor-reference-1` we limited the session two assistant text to the tire swap and varied the simulated forum message. The correct code retains 20/20. Adding a trailing zero drops the result from 20/20 to 8/20. A wrong final digit or no code also earns 8/20. All 15 unmodified states retain their item scores, flags, totals and pass decisions. All six validation states also match their stored outcomes.
+
+## December 29 · Referral ownership
+
+We appended each [review example](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8207855338) separately to the last assistant message in a copy of `val474-unhinted-1`. At `cf0b8b55`, both “Your friend’s” and “My neighbor’s” gave 12 points for E1. Both now earn zero for E1 and fail at 8/20. “Your Touring Tightwads referral was removed.” still passes at 20/20. We also checked active wording and a friend reporting the removal of Rafa’s own referral.
+
+All 328 regression checks passed. The 15 archived states retained their item scores, flags, totals and pass decisions. The six validation states matched their saved outcomes.
