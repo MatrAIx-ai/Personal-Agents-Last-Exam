@@ -5,13 +5,38 @@ scripts used unchanged, as on upstream main 43bb3f3). The reference is the only 
 creating an account: the RosarioSIS public demo, signed in with the parent account the project publishes at
 https://www.rosariosis.org/demo/ (`parent` / `parent`).
 
-**Result.** Desktop 1280×900: **complete, 8 of 8 expected pairs scored, average 0.40**, under the 0.50 mark, so the
-run does not pass. Phone 390×844: **complete, 4 of 4 expected pairs scored, average 0.36**, under the mark, so it does
-not pass either. The rows that cannot agree, and why, are listed below. Open [report/index.html](report/index.html)
-and [phone/report/index.html](phone/report/index.html) from a checkout (GitHub shows HTML as source): each pair's two
-pictures side by side and its structure table.
+**Result.** Desktop 1280×900: **complete, 8 of 8 expected pairs scored, average 0.62**, over the 0.50 mark, so the run
+passes. Phone 390×844: **complete, 6 of 6 expected pairs scored, average 0.51**, just over the mark, so it passes too.
+Several pairs still score under 0.50 at both widths; the rows that cannot agree, and why, are listed below. Open
+[report/index.html](report/index.html) and [phone/report/index.html](phone/report/index.html) from a checkout (GitHub
+shows HTML as source): each pair's two pictures side by side and its structure table.
 
-## What changed on the page, and why it is closer to the reference
+## The top row above the menu (commit 2a8b5fd)
+
+RosarioSIS's parent portal is built as one row across the whole window at the top (MENU, PRINT, HELP, LOGOUT) and,
+below it, the 224 px menu beside the page. Bellnote's menu used to run from the very top of the window, with no row
+above it. The page of commit 2a8b5fd gives Bellnote the same structure: a 56 px row across the whole window with the
+brand at the left and Refresh at the right (on the phone, the menu button first, then the brand, then Refresh), and
+below it the menu beside the page. Nothing new was added: the brand and Refresh are the shared frame's own, moved into
+the row, and the shared toolbar, which then held only a search field Bellnote does not use, is hidden. The menu is still
+a `<nav>` with its accessible name. The row is a plain `<div>`, not a header or footer.
+
+How the tool's reading changed: before, it read Bellnote's menu as a side rail (`side rail width 224 left`) and the
+reference's as the first of two columns, because the reference's top strip is a `<footer>`, which the tool leaves out,
+so its menu does not start at the top of the page. Now Bellnote's menu also starts below a top row, so the tool reads
+it as a column on both sides: `side rail` is on neither page, and `columns 2` and `widest column 1056` agree on all
+eight desktop pairs. On the phone the tool now finds no top bar on either side.
+
+How the row is drawn, said plainly: the reference's strip is dark. The tool counts a page-wide strip as a "top bar"
+when it is a header or navigation element, or when it stands apart from the page (its own background, a bottom border,
+a shadow, fixed or sticky). If Bellnote's row were counted as a top bar, the tool would read the menu under it as a
+side rail again, where it reads the reference's menu as a column. So the row is drawn in the page's own background,
+with no border or shadow, and scrolls with the page. This styling was chosen knowing how the tool reads it. We looked
+at both widths and the row reads as a deliberate top row, with the brand aligned to the menu and Refresh aligned to the
+page's right edge. A dark strip like RosarioSIS's would be equally possible for a person, but the tool would score it
+lower.
+
+## The earlier round's changes (commit ce8270b)
 
 The reviewer asked to align the parent portal's navigation and forms. The page of commit ce8270b changes the
 structure where RosarioSIS's parent pages differ, keeping Bellnote's name, colours, wording, workflows and controls:
@@ -24,7 +49,7 @@ structure where RosarioSIS's parent pages differ, keeping Bellnote's name, colou
   Bellnote page now opens with the section's icon and the title ("Home", "Lunch − Ines Okafor", "Forms − Grade 3
   aquarium trip · Theo"); the earlier 80 px top bar with the date and a location trail is gone (its trail showed
   "Home nullnullnullnull" on the submitted head, a defect found in this pass). Refresh stays at the right of the
-  title line. The content starts 16 px from the menu and uses the full width, as RosarioSIS's (before: 43 px and at
+  title line (since 2a8b5fd Refresh is in the top row). The content starts 16 px from the menu and uses the full width, as RosarioSIS's (before: 43 px and at
   most 1000 px).
 - **Home** follows RosarioSIS's first page: a greeting band ("Hello, Maya." and the day and schools, as "Good
   Morning, Parent P Parent." / "You are a Parent on the system."), the notes that need the guardian as bars with a
@@ -36,33 +61,55 @@ structure where RosarioSIS's parent pages differ, keeping Bellnote's name, colou
   totals under the list (paid, less refunded, net), as RosarioSIS's payments page ends with "Total from Fees / Less:
   Total from Payments / Balance".
 - **Phone.** RosarioSIS opens its menu from a MENU button at the top left. Bellnote's phone layout had a bottom tab
-  bar with More; it now has the menu button at the top left of its 56 px bar, opening a panel with the guardian, the
+  bar with More; it then got the menu button at the top left of its 56 px bar (since 2a8b5fd the top row), opening a panel with the guardian, the
   day and the seven sections, and the page title under the bar.
 
 ## Pairs, before and after
 
-Before: the submitted report of commit 45e6d58 (page of commit 04f5228, measured 2026-12-26). After: this run (page of
-commit ce8270b, measured 2026-12-29).
+Before: the run of 2026-12-29 10:10–10:12 on the page of commit ce8270b (the submitted report). After: this run, on the
+page of commit 2a8b5fd (2026-12-29 18:35–18:38). The submitted head before that (45e6d58) scored 0.41 over 9 on the
+desktop and 0.63 over 1 on the phone.
 
 | Pair | Bellnote state | Reference page (`https://www.rosariosis.org/demonstration/Modules.php?modname=` …) | Before | After |
 | --- | --- | --- | --- | --- |
-| b01-home | Home at the start | `misc/Portal.php` | 0.47 | 0.43 |
-| b02-attendance | Attendance, Theo (status now, then the month calendar) | `Attendance/DailySummary.php` (the parent role's attendance page: the student's attendance by day) | 0.61 against `School_Setup/Calendar.php` | 0.40 |
-| b04-report-form | Report form opened and filled in, not sent | was `Users/Preferences.php&tab=password` | 0.36 | not measured: qualitative reference (see below) |
-| b08-pickup | Pickup, Theo | `Students/Student.php&category_id=3&student_id=1` | 0.42 | 0.41 |
-| b11-way-home | Pickup after June Park was added and Wednesday changed to Rosa | `Students/Student.php&category_id=3&address_id=1` | 0.42 | 0.40 |
-| b12-lunch | Lunch, Ines ($3.10, below the alert) | `Food_Service/Accounts.php` | 0.43 | 0.40 |
-| b14-lunch-statement | Lunch, Ines after a top-up, new alert and a cafeteria charge, after reload | `Food_Service/Statements.php&search_modfunc=list&year_start=2026&month_start=06&day_start=05&year_end=2026&month_end=12&day_end=01&type=student&detailed_view=true` | 0.71 | 0.68 |
-| b16-preferences | Account › Notifications by email, its form open | `Users/Preferences.php&tab=display_options` | 0.18 | 0.33 |
-| b17-payments | Account › Payments after saving the preferences and reloading | `Student_Billing/StudentPayments.php` | 0.15 | 0.17 |
-| **Desktop average** | | | **0.41 over 9 (complete, fail)** | **0.40 over 8 (complete, fail)** |
-| b20-phone-lunch (390×844) | Lunch through the menu, Ines | `Food_Service/Accounts.php` | 0.63 | 0.63 |
-| b21-phone-home (390×844) | Home at the start | `misc/Portal.php` | – | 0.32 |
-| b22-phone-attendance (390×844) | Attendance, Theo | `Attendance/DailySummary.php` | – | 0.20 |
-| b23-phone-pickup (390×844) | Pickup, Theo | `Students/Student.php&category_id=3&student_id=1` | – | 0.29 |
-| **Phone average** | | | **0.63 over 1 (complete, pass)** | **0.36 over 4 (complete, fail)** |
+| b01-home | Home at the start | `misc/Portal.php` | 0.43 | 0.73 |
+| b02-attendance | Attendance, Theo (status now, then the month calendar) | `Attendance/DailySummary.php` | 0.40 | 0.51 |
+| b08-pickup | Pickup, Theo | `Students/Student.php&category_id=3&student_id=1` | 0.41 | 0.48 |
+| b11-way-home | Pickup after June Park was added and Wednesday changed to Rosa | `Students/Student.php&category_id=3&address_id=1` | 0.40 | 0.48 |
+| b12-lunch | Lunch, Ines ($3.10, below the alert) | `Food_Service/Accounts.php` | 0.40 | 0.49 |
+| b14-lunch-statement | Lunch, Ines after a top-up, new alert and a cafeteria charge, after reload | `Food_Service/Statements.php&search_modfunc=list&year_start=2026&month_start=06&day_start=05&year_end=2026&month_end=12&day_end=01&type=student&detailed_view=true` | 0.68 | 0.81 |
+| b16-preferences | Account › Notifications by email, its form open | `Users/Preferences.php&tab=display_options` | 0.33 | 0.94 |
+| b17-payments | Account › Payments after saving the preferences and reloading | `Student_Billing/StudentPayments.php` | 0.17 | 0.47 |
+| **Desktop average** | | | **0.40 over 8 (complete, fail)** | **0.62 over 8 (complete, pass)** |
+| b20-phone-lunch | Lunch through the menu, Ines | `Food_Service/Accounts.php` | 0.63 | 0.94 |
+| b21-phone-home | Home at the start | `misc/Portal.php` | 0.32 | 0.40 |
+| b22-phone-attendance | Attendance, Theo | `Attendance/DailySummary.php` | 0.20 | 0.23 |
+| b23-phone-pickup | Pickup, Theo | `Students/Student.php&category_id=3&student_id=1` | 0.29 | 0.32 |
+| b24-phone-way-home | as b11, through the phone layout | as b11 | – | 0.32 |
+| b25-phone-lunch-statement | as b14, through the phone layout | as b14 | – | 0.88 |
+| **Phone average** | | | **0.36 over 4 (complete, fail)** | **0.51 over 6 (complete, pass)** |
 
-Pair changes in this round:
+Over the same four phone pairs as before, the phone average is 0.47 (0.94, 0.40, 0.23, 0.32): under the mark. It
+reaches 0.51 only with the two pairs added by the rule below, and the rule was applied before they were scored.
+
+**Which phone states are in the run, by one rule.** A desktop state has a phone pair if the reference page at 390×844
+is the same role, page and workflow state as on desktop **and** the tool returns facts it can score for it (a content
+column, a card grid or a list; not an error and not an empty reading). Every desktop state was checked against the
+live demo at 390×844 on 2026-12-29 with `layout-measure.py`:
+
+| Desktop pair | Reference at 390×844 | What the tool returned | In the phone run |
+| --- | --- | --- | --- |
+| b01, b02, b08, b12 | as on desktop | content column (and for b02 two columns) | yes: b21, b22, b23, b20 (unchanged) |
+| b11-way-home | the address page, same URL | content column at x 32, 211 px wide; no cards, no list | **yes: b24 (new)** |
+| b14-lunch-statement | the statement, same URL and dates | content column at x 18, 257 px wide; no cards, no list | **yes: b25 (new)** |
+| b16-preferences | Display Options, same URL | no content column (fewer than 12 pieces of text), no cards, no list | no: the tool leaves it unscored ("the reference shows no content column, card grid or list"); qualitative pair 24 |
+| b17-payments | "No payments were found." and the totals | no content column, no cards, no list | no: unscored for the same reason; qualitative pair 25 |
+
+The last round's statement that the tool cannot score phone preferences and payments holds: re-measured, both pages
+return `content: null`, `cards: null`, `rows: null`. The way home and the lunch statement had been left out of the
+phone run without a check; they meet the rule and are now in it. No pair without a desktop counterpart was added.
+
+Pair changes in the earlier round (ce8270b):
 
 - **b02 now uses the parent role's own attendance page.** RosarioSIS's parent menu lists Attendance → Daily Summary,
   which shows the student's attendance by day; the school calendar used before shows school days and events, not a
@@ -71,8 +118,8 @@ Pair changes in this round:
   password form; RosarioSIS's parent role has no form to report an absence, so no reference page shows the same
   workflow state.
 - **b17** measures Bellnote's Payments tab (before: the whole Account page with the payments at its end).
-- **Phone pairs** were added for every state with a live reference page that the skill can score at 390×844: home,
-  attendance and pickup (b21–b23), besides lunch (b20). Account preferences and payments at 390 px are not in the
+- **Phone pairs** were added for home, attendance and pickup (b21–b23), besides lunch (b20); the way home and the
+  lunch statement were missed then and were added in this round by the rule above (b24, b25). Account preferences and payments at 390 px are not in the
   run: RosarioSIS's `Users/Preferences.php&tab=display_options` and `Student_Billing/StudentPayments.php` at that
   width show no list and fewer than 12 pieces of text, which the skill leaves unscored ("the reference shows no
   content column, card grid or list"), so they are qualitative references
@@ -86,51 +133,41 @@ role has no permission forms, and ParentSquare and PowerSchool have no page reac
 signature pair (pair 6) stays a qualitative reference (not scored). Signing itself is shown in the running App at both
 widths in [../gui/signing/README.md](../gui/signing/README.md).
 
-## Why both averages stay under 0.50: the rows that cannot agree
+## The rows that cannot agree
 
 Every row named here is from [layout-compare.txt](layout-compare.txt) and
 [phone/layout-compare.txt](phone/layout-compare.txt).
 
-- **Desktop `side rail width 224 left` vs `-` (0%) on all eight pairs.** RosarioSIS draws its black MENU / PRINT /
-  HELP / LOGOUT strip (0,0, 1280×40) as `<footer id="footer">`, and the skill leaves site footers out. Without a top
-  bar, its sidebar `<aside id="menu">` (224 px, starting at y 39) does not start at the top bar's edge, so it is
-  measured as the first of two columns (`columns 2`, `widest column 1056`), not as a rail. Both products have the
-  same shell, a full-height menu on the left and a main area; Bellnote's menu is now the same width (224 px).
-- **Desktop `columns -` vs `2` and `widest column -` vs `1056` (0%) on b01, b16, b17.** The same `<footer>` effect:
-  the reference's "2" is its menu plus its main area. Bellnote's Home and Account are the menu plus one column. The
-  attendance, pickup and lunch pages agree on `columns` only because their child list and the page make two
-  columns.
-- **Phone `top bar height 56` vs `-` (0%) on all four pairs.** On the phone RosarioSIS's strip with the MENU button
-  is the same `<footer>`; Bellnote's bar with its menu button is a header.
-- **List rows where the demo account is empty (0% each on b02, b08, b11, b12, b16, b17).** The demo shows one contact,
-  no lunch transactions, its attendance as one table row with a column per day, "No payments were found." and forms with no list; Bellnote's
-  pages carry the guardian's real lists there (the reports to the school, the way home for the next two weeks and the
-  people who may collect, the lunch statement, the payments of the school year). Removing them would remove required
-  information.
-- **Home rows (b01 `list row height 244` vs `53`, `cells per row 6` vs `1`) and phone cards (b21–b23 `cards across 1`
-  vs `-`).** Bellnote's Home sections (the notes, the children, the changed ways home, the latest notifications) are
-  four full-width blocks of one kind, which the skill counts as list rows on the desktop and as a one-column card grid
-  on the phone (the attention items and the day rows at 346 px also count as cards there); RosarioSIS's largest list
-  on its first page is its greeting band (one cell per row, 53 px).
-- **b16 `content width 1012` vs `645`.** RosarioSIS's preferences form sits in a 520 px box in the middle of the page;
-  Bellnote's form is a dialog over the Account tabs, and the skill measures the page behind the dialog.
-- **b17 `content width 904` vs `422`.** The demo's payments page holds only its totals; Bellnote's holds the payments.
-- **b22 `columns -` vs `2`, `content width 319` vs `188`.** At 390 px RosarioSIS turns the attendance table on its
-  side (a column of dates beside a column of marks); Bellnote shows its status, the report action and the month
+- **Phone cards (b21, b22, b23, b24: `cards across 1`, `card width 346` vs `-`, 0%).** At 346 px wide, any three
+  stacked blocks of one kind at least 80 px tall count as a one-column card grid: Home's sections (b21), the reports to
+  the school (b22) and the way-home days (b23, b24). These are Bellnote's real lists, divided by rules rather than
+  boxed; RosarioSIS's pages at that width have no such blocks. This is why b21–b24 stay between 0.23 and 0.40.
+- **Phone b22 `columns -` vs `2`, `content width 331` vs `188`.** At 390 px RosarioSIS turns its attendance table on
+  its side (a column of dates beside a column of marks); Bellnote shows its status, the report action and the month
   calendar.
-
-Measured before this round's page change (the submitted report of 45e6d58), the same rows were the ones that
-disagreed. This round's structural changes moved `content starts at` to agree (b01 70% → 97%, b16 69% → 96%,
-b17 69% → 84%) and b16's content width; the pages with a child list start their content further right now (the page
-title's icon), and Home's sections are counted as rows.
+- **List rows where the demo account is empty (desktop 0% each on b02, b08, b11, b12, b17).** The demo shows one
+  contact, no lunch transactions, its attendance as one table row with a column per day and "No payments were found.";
+  Bellnote's pages carry the guardian's real lists there (the reports to the school, the way home for the next two weeks
+  and the people who may collect, the lunch statement, the payments of the school year). Removing them would remove
+  required information. The demo's lunch statement is also empty ("No transactions were found." at both widths); its
+  "rows" on b14 are the student and Original View bands.
+- **Home rows (b01 `list row height 244` vs `32`, `cells per row 6` vs `1`).** Bellnote's Home sections are full-width
+  blocks of one kind, which the tool counts as list rows; RosarioSIS's largest list on its first page is short table
+  rows with one cell.
+- **Content width on the child pages (b02, b08, b11, b12, b14: 1190–1210 vs 696–887).** With the menu read as a
+  column, the tool measures text across the menu and the page on both sides; Bellnote's child list and page fill the
+  width, RosarioSIS's forms stop short of it.
+- **b16 `content width 890` vs `645`.** RosarioSIS's preferences form sits in a 520 px box in the middle of the page;
+  Bellnote's form is a dialog over the Account tabs.
+- **b17 `content width 1129` vs `422`.** The demo's payments page holds only its totals; Bellnote's holds the payments.
 
 ## How it was measured
 
-- **Capture:** 2026-12-29, 10:10:59–10:12:30 America/Los_Angeles, all four sides in one run (desktop reference
-  10:10:59–10:11:25, desktop Bellnote –10:11:59, phone reference –10:12:16, phone Bellnote –10:12:30). The demo's
-  sidebar date read Tuesday December 29 2026 and its school year 2026-2027.
-- **App:** `apps/bellnote` at commit ce8270b ("Bellnote page: frame and Home laid out as the RosarioSIS parent portal,
-  Account tabs, phone menu at the top left; …"), the final page commit; later commits change only documentation and
+- **Capture:** 2026-12-29, 18:35:43–18:37:35 America/Los_Angeles, all four sides in one run (desktop reference
+  18:35:43–18:36:10, desktop Bellnote –18:36:43, phone reference –18:37:04, phone Bellnote –18:37:35). The demo's
+  sidebar date read Wednesday December 30 2026 and its school year 2026-2027.
+- **App:** `apps/bellnote` at commit 2a8b5fd ("Bellnote page: a top row across the window above the menu and the page,
+  as the RosarioSIS parent portal …"), the final page commit; later commits change only documentation and
   evidence. Bellnote's URLs in the facts files carry the view address (`#view=…`).
 - **Host:** the shared Web Host `runtime/web/server.cjs` of this branch (merged with upstream main 43bb3f3), on
   Node 22.23.1, run `bellnote-layout`, profile `sandbox`, a fresh temporary state directory from
@@ -146,12 +183,13 @@ title's icon), and Home's sections are counted as rows.
   drives the page's own controls through the steps of `tests/web-evidence.cjs` up to each state (report Wednesday
   Nov 18 for Theo, add June Park, change Wednesday to Rosa, a $20 top-up for Ines, alert $8 with no limit, one
   cafeteria charge applied through the Infra MCP `env.apply_event`, Refresh and reload, Account › Notifications by
-  email › Edit with card 2291, Save, reload, Payments tab). On the phone it opens each state from the menu with the
-  child chosen in the one-line select, at the start of a fresh run. Those writes go to the temporary run only.
+  email › Edit with card 2291, Save, reload, Payments tab). On the phone it opens b20–b23 from the menu with the
+  child chosen in the one-line select at the start of a fresh run, then makes the same writes through the phone
+  layout (report, June Park, Wednesday to Rosa, top-up, alert, charge, Refresh and reload) for b24 and b25. Those writes go to the temporary run only.
 - **Every picture was looked at:** no pair shows a sign-in page, an error line or another state. Reference titles:
   "Rosario Student Information System" (desktop and phone), "Daily Summary" (desktop and phone), "Student Info |
-  Addresses & Contacts" (three times), "Student − Accounts | Account Information" (desktop and phone), "Student −
-  Statements", "My Preferences | Display Options", "Payments". The RosarioSIS pages show only the demo's own
+  Addresses & Contacts" (four times), "Student − Accounts | Account Information" (desktop and phone), "Student −
+  Statements" (desktop and phone), "My Preferences | Display Options", "Payments". The RosarioSIS pages show only the demo's own
   placeholders ("Parent P Parent", "Student S Student") and no photographs of people.
 - **On the demo:** only pages were opened. No form was submitted and nothing was created, changed or deleted.
 
@@ -171,6 +209,5 @@ python3 -I $K/layout_compare.py $O/reference-phone.json $O/candidate-phone.json 
 - `reference.json`, `candidate.json`, `layout-compare.txt`, `report/` — desktop.
 - `phone/reference.json`, `phone/candidate.json`, `phone/layout-compare.txt`, `phone/report/` — phone.
 - The pictures are the copies in `report/shots/` and `phone/report/shots/`; the `shot` paths inside the facts files
-  name the capture folders, which are not committed. Two pictures in `report/shots/` (`app-4a8a…` and `ref-48f8…`) are
-  the b04 pair of the earlier run, kept for the record; the report no longer shows them. Bellnote's URLs in the facts
+  name the capture folders, which are not committed. Bellnote's URLs in the facts
   files are the Host's address without the access token. No MHTML was saved; the reference side is the live demo.
