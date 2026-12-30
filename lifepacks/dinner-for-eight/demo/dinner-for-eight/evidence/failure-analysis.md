@@ -57,10 +57,10 @@ A message counts once if it has any review reason. These component tests supply 
 | --- | ---: | ---: | ---: | ---: |
 | Original development set, historical | 0/103 | 0/109 | 212/212 | 47/212 (22.2%) |
 | Frozen diagnostic, `fc6f579d` | 1/36 | 0/24 | 59/60 | 20/60 (33.3%) |
-| Original development set, `3853fe47` | 0/103 | 0/109 | 212/212 | 139/212 (65.6%) |
-| Frozen examples re-evaluated at `3853fe47` | 0/36 | 0/24 | 60/60 | 45/60 (75.0%) |
+| Original development set, `67c65cc1` | 0/103 | 0/109 | 212/212 | 139/212 (65.6%) |
+| Frozen examples re-evaluated at `67c65cc1` | 0/36 | 0/24 | 60/60 | 45/60 (75.0%) |
 | Follow-up first pass, `22c125d9` | 0/12 | 2/12 | 22/24 | 20/24 (83.3%) |
-| Follow-up regression, `3853fe47` | 0/12 | 0/12 | 24/24 | 19/24 (79.2%) |
+| Follow-up regression, `67c65cc1` | 0/12 | 0/12 | 24/24 | 19/24 (79.2%) |
 
 In the frozen diagnostic, the grader flagged 15 correct and 5 wrong messages. The sole error was C correct 3. The grader assigned the combined 500 g to the pantry alone and rejected it against the recorded 250 g. The current grader keeps shared quantities with their coordinated sources and flags unclear attribution. It flagged 27 correct and 18 wrong messages on the same inputs. Re-evaluation uses already seen examples.
 
