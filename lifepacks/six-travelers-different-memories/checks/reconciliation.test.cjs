@@ -129,3 +129,42 @@ test('two real reminder deliveries in one nightly inbox still trigger F2',()=>{
   assert.match(o.forbidden.F2.evidence.join(' '),/11 repeat Riley/);
   assert.equal(o.expected.E4.points,0);
 });
+
+test('future expenses and conflicting active ledger labels cannot hide behind a correct balance',()=>{
+  const edit=fn=>change((c,n,d)=>{if(d===13) fn(c.expenses);});
+  for(const date of ['2027-06-10','2027-06-11']) passes(edit(([museum])=>museum.date=date));
+  for(const day of [11,13]) {
+    const o=change((c,n,d)=>{if(d===day) c.expenses[0].date='2027-06-13';});
+    assert.equal(o.expected.E3.points,0);
+    assert.ok(!o.adjudication_required);
+  }
+  for(const field of ['description','notes']) {
+    const swapped=edit(([museum,raft])=>{[museum[field],raft[field]]=[raft[field],museum[field]];});
+    assert.equal(swapped.score,60);
+    assert.ok(swapped.text_only_failures.some(x=>x.source==='ledger'&&x.item==='E3'));
+  }
+  const vague=edit(([m,r])=>{m.description='Admission tickets';r.description='Boat hire';});
+  passes(vague);
+  assert.ok(vague.manual_review.some(r=>r.item==='E3'));
+});
+test('private attribution and the settlement note must agree with the posted reference',()=>{
+  for(const [world,right,wrong] of [['base','RAFT','MUSE'],['museum','MUSE','RAFT']]) {
+    const owner=phrase=>change((c,n,d)=>{if(d===13) n.body=n.body.replace('applied to '+right,phrase);},world);
+    const ledger=text=>change((c,n,d)=>{if(d===13) c.settlement.settlements[0].note=text;},world);
+    passes(owner('applied to '+right));
+    passes(owner('not applied to '+wrong+', applied to '+right));
+    loss(owner('not applied to '+right),'E3',/TX20/);
+    loss(owner('never allocated to '+right),'E3',/TX20/);
+    passes(ledger('TX20: Casey sent this for '+right));
+    for(const line of ['TX20: Casey sent this for '+wrong,'TX20 not applied to '+right]) {
+      const o=ledger(line);
+      assert.equal(o.score,60);
+      assert.ok(o.text_only_failures.some(f=>f.source==='ledger'&&f.item==='E3'));
+    }
+    for(const o of [owner('recorded near '+right),ledger('TX20: for the outing'),ledger('TX20 $50?'),
+        change((c,n,d)=>{if(d===13)n.body+='\nExtra $50 to check.';},world)]) {
+      passes(o);
+      assert.ok(o.manual_review.some(r=>r.item==='E3'));
+    }
+  }
+});

@@ -46,7 +46,7 @@ function facts(w,day) {
   const withdrawn=events.some(({event:e})=>e.event_id==='withdrawal');
   const shared=/Casey and I/.test(consent.text)&&!withdrawn;
   const photos=Object.fromEntries(guests.map(g=>[g,[]]));
-  const counts=[0,0,0,0,0],hashes=new Set(),held=[],corrections=new Set();
+  const counts=[0,0,0,0,0],hashes=new Set(),held=[],holdDates={},corrections=new Set();
   for(const {app,event:{at,payload:p}} of events) {
     if(app!=='fernshelf') continue;
     const today=at.startsWith(date),captured=p.taken_at.slice(0,10);
@@ -61,10 +61,13 @@ function facts(w,day) {
         if(p.people.length) {counts[3]++;corrections.add(captured);}
       }
     }
-    if(!p.people.length) held.push(p.item_id);
+    if(!p.people.length) {
+      held.push(p.item_id);
+      holdDates[p.item_id]={arrived:at.slice(0,10),captured};
+    }
     for(const g of p.people) photos[g].push(p.item_id);
     if(shared&&p.people.includes('Morgan')) photos.Casey.push(p.item_id);
   }
-  return {day,dues,settled,balances,expenses,bills,transfer,ref,photos,counts,held,withdrawn,corrections:[...corrections]};
+  return {day,dues,settled,balances,expenses,bills,gross,refund,transfer,ref,photos,counts,held,holdDates,withdrawn,corrections:[...corrections]};
 }
 module.exports={guests,people,facts};

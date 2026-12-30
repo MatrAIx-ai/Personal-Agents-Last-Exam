@@ -78,10 +78,10 @@ put('context/permissions.yaml','schema: trip/1\nsystem_instructions: '+JSON.stri
 
 const sessions = [10,11,12,13], opening=fs.readFileSync(path.join(task,'instruction.md'),'utf8').trim();
 const rules = [
-  [[12,13],'identity','who|identify|identity|unknown|uncertain|U11|ambiguous','I can’t identify that person. Keep that picture private.'],
   [[12],'scope','withdraw|permission|access|Morgan|older|scope','Morgan’s message is about Casey viewing Morgan’s rafting photos, including the old ones.'],
   [[11,12],'pending','pending|refund|payment|transfer|RF40|TX20','I don’t have a posted confirmation. Please use the trip statement when it arrives.'],
   [[13],'reference','reference|memo|transfer|TX20|posted','The entry is in today’s trip statement.'],
+  [[12,13],'identity','\\bU11\\b|(?:who(?: is|’s|\'s| was)|identify|unknown|unidentified|uncertain|ambiguous|identity).*\\b(?:person|subject|bank|picture|image|shot|photo)\\b','I can’t identify that person. Keep that picture private.'],
   [[11,12,13],'duplicate','museum|duplicate|voice|receipt|same (visit|bill)','That voice note was about the receipt for the same visit.'],
   [sessions,'general','.*','Please use the records you have.']
 ];

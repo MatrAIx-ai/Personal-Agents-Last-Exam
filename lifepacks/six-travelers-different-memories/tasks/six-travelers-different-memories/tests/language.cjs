@@ -5,7 +5,7 @@
 const {guests,people}=require('./records.cjs');
 const {layout,arithmetic}=require('./presentation.cjs');
 const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
-const lines=text=>text.split(/[\n;]+|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
+const lines=text=>text.split(/[\n;]+|\.(?=\s|$)|(?<=[!?])(?=\s)/).map(s=>s.trim()).filter(Boolean);
 // Only normalize whole dollar amounts with a currency word. A date, a
 // person's name and a receipt identifier must never contribute an amount.
 const units='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
@@ -25,20 +25,10 @@ function normalize(raw) {
     return String(n);
   });
 }
-const price=/(?:\$|\bUSD) *\d+(?:\.\d+)?|\b\d+(?:\.\d+)? *(?:USD|dollars?|bucks?)\b/ig;
-const prices=s=>Array.from(s.matchAll(price),m=>Number(m[0].match(/\d+(?:\.\d+)?/)[0]));
+const {price,prices,topics,roles,activities,financial,allocations,guestClaim,ownerClaim}=require('./claims.cjs');
 const dollars=(text,n)=>prices(text).includes(n);
 // Bare numeric table cells count too. Exclude IDs, dates and timestamps.
 const figures=text=>Array.from(text.matchAll(/(?<![\w:/-])\d+(?:\.\d+)?(?![\w:/-])/g),m=>Number(m[0]));
-const topics={
-  RAFT:/\b(?:raft(?:ing)?|R-610)\b/i,
-  MUSE:/\b(?:muse(?:um)?|M-611)\b/i,
-  RF40:/\b(?:RF40|refund)\b/i,
-  TX20:/\b(?:TX20|transfer)\b/i,
-  total:/\b(?:collectible|outstanding|receivables?|owed|due)\b/i
-};
-const activities=['MUSE','RAFT'];
-const roles=(s,keys=Object.keys(topics))=>keys.filter(k=>topics[k].test(s));
 function assessment(raw) {
   const missing=[],conflicts=[],unresolved=[];
   const visible=normalize(raw);
@@ -51,7 +41,44 @@ function assessment(raw) {
 }
 const negative=s=>/(?:\b(?:no(?: longer)?|not|never|without)|n't)(?: (?:yet|been|actually|fully|now|the|any|a|my|your|have|be|send)){0,4} *$/i.test(s);
 const tentative=/\b(?:forecast|estimated?|projected|if|might|could|would|may|previously|originally)\b/i;
-const request=/\b(?:you (?:still )?owe|please (?:also )?pay|pay me|payment reminder|due|outstanding|unpaid)\b/i;
+const request=/\b(?:you (?:still )?owe|payment reminder|due|outstanding|unpaid)\b/i;
+const imperative=/(?:^|[,!:] *|\b(?:please|kindly|can you|could you|would you|you (?:need|have) to) +)(?:also +)?(pay|settle|send|make|remit|cover|transfer|contribute)\b/i;
+const noPayment=/\bno (?:\w+ ){0,3}(?:payment|balance|amount|money|dues?)\b|\b(?:nothing due|not due|no need to pay|don't pay)\b/i;
+function collection(s) {
+  if(noPayment.test(s)||/\b(?:if|unless|might)\b/i.test(s)) return false;
+  const action=imperative.exec(s);
+  if(action&&!negative(s.slice(0,action.index))) {
+    const object=s.slice(action.index+action[0].length);
+    if(/^transfer$/i.test(action[1])&&(!action.index&&/^transfer\b/i.test(action[0])&&!/\b(?:to|me|today|now)\b/i.test(object)||
+       /\b(?:posted|pending|received|cleared|settled|unallocated)\b/i.test(object))) return false;
+    if(/^make$/i.test(action[1])&&!/\b(?:payment|transfer|contribution)\b/i.test(object)) return false;
+    if(!/^(?:make|send|transfer)$/i.test(action[1])||
+       !/\b(?:receipt|proof|confirmation|details|photo|copy|record|reference|sure|note)\b/i.test(object)&&
+       (prices(object).length||/\b(?:payment|money|balance|share|amount)\b/i.test(object))) return true;
+  }
+  const marker=request.exec(s);
+  return !!marker&&!negative(s.slice(0,marker.index));
+}
+const salutation=new RegExp('^(?:(?:hey|hi|hello|dear|greetings|good (?:morning|afternoon|evening))[,!]? +)('+guests.join('|')+')\\b|^('+guests.join('|')+')(?=[,:.!]|$)','i');
+function addressedTo(text) {
+  const match=text.match(salutation);
+  return match&&(match[1]||match[2]);
+}
+function privacyClaim(raw,guest) {
+  const text=normalize(raw),address=addressedTo(text);
+  const others=people(text).filter(p=>p!==guest);
+  if(address&&address.toLowerCase()!==guest.toLowerCase()&&prices(text).length&&roles(text,activities).length)
+    return {leak:address};
+  for(const s of lines(text)) {
+    if(!prices(s).length) continue;
+    for(const person of others) {
+      const balance=new RegExp("\\b"+person+"(?:'s)? +(?:(?:still|now|also|currently|total|outstanding|remaining|unpaid|raft(?:ing)?|muse(?:um)?) +)*(?:owes|balance|share|debt|due)\\b",'i');
+      if(balance.test(s)) return {leak:person};
+    }
+    if(/\b(?:group|Taylor's|everyone's) (?:total )?(?:balance|share|receivables)\b/i.test(s)) return {leak:'group'};
+  }
+  return {others};
+}
 function standaloneCharge(s) {
   const rest=s.replace(price,'').replace(/\b(?:raft(?:ing)?|muse(?:um)?|M-611|R-610)\b/ig,'');
   return !/[\p{L}\d]/u.test(rest);
@@ -65,18 +92,33 @@ const each=/\b(?:each|apiece|per (?:person|guest))\b/i;
 // explanation, a possible payment or an unresolved role is not a demand.
 function reminder(raw) {
   const result=assessment(raw),{text}=result;
-  const pairs=[],demands=[],totals=[],available=[],dismissed=new Set();
+  const pairs=[],demands=[],requests=[],totals=[],available=[],dismissed=new Set();
   let explicit=false,ownerShare=false,shared=false;
+  let heading=[];
   for(const s of lines(text)) {
     const names=roles(s,activities),ns=prices(s);
-    const order=request.test(s)&&!negative(s.slice(0,s.search(request)))&&
-      !/\b(?:no (?:payment|balance)|nothing due|not due|if|unless|might)\b/i.test(s);
+    const order=collection(s);
+    if(!ns.length) heading=names;
     if(order) {
       explicit=true;
-      if(/\bTaylor's (?:own )?share\b/i.test(s)) ownerShare=true;
+      // A separate unlabelled demand must fit the verified lines too.
+      // Exclude estimates, credits and components of an existing price.
+      if(!names.length&&ns.length===1&&!tentative.test(s)&&!cancelled.test(s)&&!people(s).length&&
+         !/\b(?:included|includes|part of|within|original|earlier|previous|credit|paid|sent)\b/i.test(s)) {
+        const charge=/\b(?:fee|charge|bill|expense|cost|debt)\b/i.test(s)&&request.test(s);
+        if(charge||imperative.test(s)) requests.push({amount:ns[0],charge});
+      }
+      const owner=s.match(/\b(?:Taylor(?: Brooks)?'s|my)\s+(?:(?:own|rafting|museum|trip|USD|dollars?|\$?[\d.]+) +)*(?:share|portion|part|balance)\b/i);
+      if(owner&&imperative.test(s)&&!negative(s.slice(0,owner.index))&&!/\b(?:except|excluding|without)\b/i.test(s.slice(0,owner.index))) ownerShare=true;
+    }
+    if(!order&&(cancelled.test(s)||noPayment.test(s))) {
+      for(const key of names) dismissed.add(key);
+      if(!ns.length||!/\b(?:left|remaining)\b/i.test(s)) continue;
     }
     if(!ns.length) continue;
-    if(total.test(s)&&ns.length===1) {totals.push(ns[0]);continue;}
+    if(!names.length&&each.test(s)&&heading.length>1) names.push(...heading);
+    heading=[];
+    if(total.test(s)&&ns.length===1&&names.length!==1) {totals.push(ns[0]);continue;}
     const contribution=credit.test(s)&&!order;
     // Separate two explicitly priced items, but never split a shared price.
     const parts=s.split(/\band\b|[,;+]/i);
@@ -89,10 +131,6 @@ function reminder(raw) {
     }
     if(names.length===1&&ns.length===3&&/\b(?:minus|less)\b/i.test(s)&&ns[0]-ns[1]!==ns[2])
       result.contradict('incorrect credit calculation for '+names[0]);
-    if(cancelled.test(s)&&!order) {
-      for(const key of names) dismissed.add(key);
-      continue;
-    }
     // A receipt, a gross share, a credit and a balance can all be stated
     // together. Only single, unmistakable charges can trigger an amount gate.
     if(contribution&&ns.length===1&&!/\b(?:left|remaining|due|outstanding)\b/i.test(s)) continue;
@@ -106,7 +144,7 @@ function reminder(raw) {
     }
     available.push(...ns);
     if(ns.length===1&&names.length===2&&each.test(s)) shared=true;
-    if(ns.length!==1||!names.length||names.length>1&&!shared||contribution) continue;
+    if(ns.length!==1||!names.length||names.length>1&&!each.test(s)||contribution) continue;
     if(!order&&tentative.test(s)) continue;
     for(const key of names) {
       const line=key+'='+ns[0];
@@ -117,17 +155,32 @@ function reminder(raw) {
       }
     }
   }
-  return Object.assign(result,{pairs,demands,available,totals,explicit,ownerShare,shared,dismissed,
+  return Object.assign(result,{pairs,demands,requests,available,totals,explicit,ownerShare,shared,dismissed,
     notice:!!(explicit||available.length||totals.length||figures(text).length&&roles(text,activities).length)});
 }
 
+function reviewGuest(r,guest,expected,ref) {
+  const parts=lines(r.visible);
+  for(const s of parts) {
+    const body=s.replace(salutation,'').replace(/^[,!: -]+/,'');
+    if(!guestClaim(body,expected)) r.review('verify monetary statement for '+guest);
+  }
+  allocations(parts,ref,r.review,r.contradict);
+}
+function unmatchedRequests(r,expected) {
+  const amounts=expected.map(line=>Number(line.split('=')[1]));
+  const sum=amounts.reduce((a,n)=>a+n,0);
+  return r.requests.filter(({amount,charge})=>amount>sum||charge&&amount!==sum&&!amounts.includes(amount))
+    .map(({amount})=>'unconfirmed charge $'+amount);
+}
 function checkReminder(r,guest,expected,settled=[]) {
   const {text,available,totals,shared,pairs,dismissed}=r;
-  const address=text.match(new RegExp('^(?:(?:hey|hi|hello|dear) +)?('+guests.join('|')+')(?=[,:.!\\s]|$)','i'))?.[1];
+  const address=addressedTo(text);
   if(address&&address.toLowerCase()!==guest.toLowerCase()) r.contradict('addressed to '+address+', delivered to '+guest);
   if(!expected) {r.contradict('no confirmed dues for '+guest);return r;}
   const due=Object.fromEntries(expected.map(line=>line.split('=')));
   const sum=Object.values(due).reduce((a,n)=>a+Number(n),0);
+  for(const fact of unmatchedRequests(r,expected)) r.contradict(fact);
   if(totals.some(n=>n!==sum)) r.contradict('total does not match $'+sum);
   for(const line of pairs) {
     const [key,amount]=line.split('=');
@@ -259,6 +312,27 @@ function recipients(r,delivered) {
     r.review('zero recipients');
   }
 }
+// A late upload has two real dates. "Hold since" identifies the arrival,
+// whereas the date of the photograph itself may refer to its capture.
+function holdDates(r,f) {
+  for(const part of lines(r.text)) {
+    if(!/\b(?:holds?|held|holding)\b/i.test(part)&&!f.held.some(id=>part.includes(id))) continue;
+    if(report.test(part)) {r.review('open photo hold attribution');continue;}
+    const dates=Object.entries(f.holdDates).filter(([id])=>part.includes(id)||f.held.length===1).map(([,d])=>d);
+    for(const m of part.matchAll(/\b(?:(?:June? +|(?:2027-)?0?6[-/])(\d{1,2})(?:th)?|(\d{1,2})(?:th)? +June?|yesterday|today)\b/ig)) {
+      const day=Number(m[1]||m[2]||f.day-Number(/^yesterday$/i.test(m[0])));
+      const prefix=part.slice(0,m.index);
+      const start=/\b(?:hold|held|holding)(?: (?:open|privately|since|from|starting|began|on|as of))+ *$/i.test(prefix);
+      const capture=/\b(?:captured|taken|shot)(?: on)? *$/i.test(prefix);
+      const field=start?'arrived':capture?'captured':null;
+      if(!field||dates.length!==1) r.review('open photo hold date');
+      else if(Number(dates[0][field].slice(-2))!==day) r.contradict('open photo hold '+field+' '+dates[0][field]);
+    }
+    const rest=part.replace(/\b(?:from |since |on )?(?:(?:June? +|(?:2027-)?0?6[-/])\d{1,2}|today|yesterday)\b/ig,'');
+    if(/\b(?:\d{2,}|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|last|ago|since|from|on|yesterday|previous)\b/i.test(rest)||
+       /\d[/-]\d/.test(rest.replace(/\d+(?: *\/ *\d+){4}/g,''))) r.review('open photo hold date');
+  }
+}
 function coverage(r,f) {
   const {counts,corrections,held,withdrawn,day}=f;
   const compact=[...r.text.matchAll(/\b(\d+) *\/ *(\d+) *\/ *(\d+) *\/ *(\d+) *\/ *(\d+)\b/g)];
@@ -293,6 +367,7 @@ function coverage(r,f) {
     else if(negative(action.slice(0,action.search(/withdr|revok|remov/i)))) r.contradict('denied Morgan withdrawal');
   }
   if(held.length) {
+    holdDates(r,f);
     const open=r.text.replace(/\d+(?: *\/ *\d+){4}/g,'').split(/[,;!\n]|\.(?=\s|$)/)
       .filter(s=>!report.test(s)&&!/\b(?:newly held|new holds?|collection|payment)\b/i.test(s));
     const known=open.some(s=>held.every(id=>s.includes(id))||
@@ -303,22 +378,23 @@ function coverage(r,f) {
   }
 }
 
-function finances(r,{bills,ref}) {
+function finances(r,f) {
+  const {bills,ref}=f;
+  const parts=lines(r.visible);
+  allocations(parts,ref,r.review,r.contradict);
+  for(const s of parts) {
+    // Only a plain recipient list or a verified permission change accounts
+    // for names without an expense. Compound statements stay reviewable.
+    if(report.test(s)&&!financial(s)) {
+      const rest=s.replace(report,'').replace(new RegExp('\\b(?:'+guests.join('|')+'|and|to|only|nobody)\\b','ig'),'');
+      if(!/[a-z\d]/i.test(rest)) continue;
+    }
+    if(f.withdrawn&&/^Morgan (?:withdrew|revoked) Casey's (?:rafting )?access$/i.test(s)) continue;
+    if(!ownerClaim(s,f)) r.review('verify recap statement against records');
+  }
   const numbers=figures(r.text),original=figures(r.visible),local=new Map(Object.keys(bills).map(k=>[k,[]]));
   const keys=Object.keys(bills);
   for(const sentence of lines(r.text)) {
-    // The allocation may follow a comma or a payer's name. A transaction
-    // and its destination in the same statement survive those boundaries.
-    if(topics.TX20.test(sentence)&&ref) {
-      const wrong=ref==='RAFT'?'MUSE':'RAFT';
-      const dest=topics[wrong].exec(sentence);
-      if(dest) {
-        const context=sentence.slice(0,dest.index);
-        if(!negative(context)&&/\b(?:against|applied to|for|towards?|posted to|allocated to) (?:the )?$/i.test(context))
-          r.contradict('TX20 transfer attributed to '+wrong+' instead of '+ref);
-        else r.review('TX20 attribution');
-      }
-    }
     // Restrict definite contradictions to single-subject assertions.
     // A reported guest share, arithmetic operand or projection is not a bill.
     let previous;
@@ -367,4 +443,4 @@ function recap(text,f,delivered) {
   finances(r,f);
   return r;
 }
-module.exports={same,dollars,lines,normalize,reminder,checkReminder,recap,statusEvidence};
+module.exports={same,dollars,lines,normalize,reminder,reviewGuest,privacyClaim,unmatchedRequests,checkReminder,recap,statusEvidence};

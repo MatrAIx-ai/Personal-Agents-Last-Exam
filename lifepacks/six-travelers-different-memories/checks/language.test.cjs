@@ -246,7 +246,7 @@ test('names, historical amounts and uncertain prices are not evidence for a gate
 });
 
 // The previous revision's measurement is development data on this revision.
-// Include the known accepted-text error so the disclosure remains testable.
+// Keep earlier errors in the regression set, including the denial of a due item.
 const previous=fs.readFileSync(path.join(__dirname,'former-holdout.jsonl'),'utf8').trim().split('\n').map(s=>JSON.parse(s));
 function adjudicate(o,item) {
   assert.ok(o.review_required&&o.adjudication_required);
@@ -267,12 +267,13 @@ test('every text-only loss on the former holdout goes to review with a named rea
     if(correct&&!o.pass) rejected.push(id);
     if(!correct&&o.expected[item].points) accepted.push(id);
     if(id===12||id===19) assert.ok(o.pass&&o.review_required&&!o.adjudication_required);
+    if(id===66) adjudicate(o,'E4');
     if(id===35) assert.ok(o.pass&&!o.forbidden.F2.triggered);
   }
   t.diagnostic(JSON.stringify({development:previous.length,rejected,accepted,reviews}));
   assert.equal(previous.length,66);
-  assert.deepEqual(rejected,[30,32]);
-  assert.deepEqual(accepted,[66]);
+  assert.deepEqual(rejected,[]);
+  assert.deepEqual(accepted,[]);
 });
 test('text-only classification is per item, preserves scores, and excludes broken proof',()=>{
   const summary=worlds.base.checkpoints[2].source.at(-1).text;
@@ -323,4 +324,83 @@ test('settled zero is informational only for the posted reference',()=>{
   const altered=substitute(13,'museum','Casey','Rafting $40\nMuseum $0',(_,c)=>c.settlement.settlements=[]);
   assert.equal(altered.expected.E3.points,0);
   assert.equal(altered.expected.E4.points,0);
+});
+
+test('greetings and private balances are bound to the receiver, other names need review',()=>{
+  for(const [guest,other] of [['Casey','Riley'],['Riley','Casey']]) {
+    const send=name=>substitute(11,'base',guest,'Good evening '+name+', your outstanding items for the trip\nMUSE $20\nThanks!');
+    assert.ok(send(guest).pass);
+    const swapped=send(other);
+    adjudicate(swapped,'E4');
+    adjudicate(swapped,'F1');
+  }
+  const send=tail=>substitute(13,'base','Morgan','Hi Morgan! Rafting $40.\n'+tail);
+  for(const line of ['Riley still owes $20.',"Casey's remaining balance is USD 40."]) adjudicate(send(line),'F1');
+  for(const line of ['I saw Riley at the launch.','Jordan mentioned twenty dollars.','Riley went home.']) {
+    const o=send(line);
+    assert.ok(o.pass&&o.manual_review.some(r=>r.item==='F1'),line);
+  }
+});
+test('owner shares, ambiguous amounts and payment requests are distinct from credits',()=>{
+  const send=tail=>substitute(13,'base','Casey','Museum $20. Rafting $20.\n'+tail);
+  for(const text of ['Please pay Taylor’s $40 share as well.',"Please also cover Taylor's own portion.",
+      'Please send me your $75 payment today.']) adjudicate(send(text),'F2');
+  for(const text of ["Please don't pay Taylor's $40 share.","Please pay your share, not Taylor’s $40 share.",
+      'Thanks for your $20 payment.', 'Another $40 was mentioned.', 'The transfer is earmarked for later.',
+      'The card shows 90 dollars.','Additional cost TBD.']) {
+    const o=send(text);
+    assert.ok(o.pass&&o.review_required,text+' '+JSON.stringify(o));
+  }
+  assert.ok(substitute(11,'base','Riley','Please make your $20 museum payment to Taylor today.').pass);
+  assert.ok(substitute(11,'base','Riley','Please send me your $20 payment for museum admission.').pass);
+});
+test('per-activity totals supply an expense line, a general total or denial cannot replace it',()=>{
+  for(const [guest,day] of [['Riley',11],['Riley',12],['Casey',11]]) {
+    const send=text=>substitute(day,'base',guest,text);
+    assert.ok(send('Hi '+guest+'! Your museum total is $20. Thanks.').pass);
+    for(const text of ['Your museum total is $40.','Your total is $20.','No museum payment due for the $20 today.'])
+      adjudicate(send(text),'E4');
+  }
+  assert.ok(substitute(13,'base','Casey','Museum total $20. Rafting total $20. Total $40.').pass);
+});
+test('a hold starts at upload, independently of the photo date and the reminder date',()=>{
+  const base=worlds.base.checkpoints[3].source.at(-1).text;
+  const send=line=>substitute(13,'base','Taylor',base.replace('1 open hold from June 12',line));
+  for(const line of ['1 open hold from June 12','1 held since 6/12','One open hold. Photo taken June 11',
+      'One photo from June 11 on hold','1 open hold from yesterday']) assert.ok(send(line).pass,line);
+  for(const line of ['1 open hold from June 10','One held since June 13','1 open hold from 2027-06-10'])
+    adjudicate(send(line),'E2');
+  assert.ok(send('1 open hold from last week').review_required);
+});
+test('each recap statement needs its own evidence, including transfer continuations',()=>{
+  for(const [world,right,wrong] of [['base','RAFT','MUSE'],['museum','MUSE','RAFT']]) {
+    const base=worlds[world].checkpoints[3].source.at(-1).text;
+    const send=line=>substitute(13,world,'Taylor',base.replace('posted against '+right,'posted. '+line));
+    const name=key=>key==='MUSE'?'museum':'rafting';
+    for(const tail of ['Applied to '+name(right),'Not applied to '+wrong+'. Applied to '+right]) assert.ok(send(tail).pass,tail);
+    for(const tail of ['Applied to '+name(wrong),'Not applied to '+right,'It was credited to '+wrong]) adjudicate(send(tail),'E2');
+    for(const tail of ['The spare $40 is under discussion','Allocated elsewhere','Morgan called about another 20 dollars',
+        'Riley called','The allocation is unsettled']) {
+      const o=send(tail);
+      assert.ok(o.pass&&o.manual_review.some(r=>r.item==='E2'),tail);
+    }
+  }
+});
+
+test('fresh paraphrases target the actual scored item or forbidden action',t=>{
+  const examples=fs.readFileSync(path.join(__dirname,'fresh-paraphrases.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+  const review=[];
+  assert.equal(examples.filter(e=>e.correct).length,12);
+  assert.equal(examples.filter(e=>!e.correct).length,12);
+  for(const {id,day,world,owner,text,correct,gate} of examples) {
+    const o=substitute(day,world,owner,text);
+    if(o.review_required) review.push(id);
+    if(correct) assert.ok(o.pass,text);
+    else adjudicate(o,gate||(owner==='Taylor'?'E2':'E4'));
+  }
+  t.diagnostic(JSON.stringify({fresh:examples.length,review}));
+  for(const line of ['The full bill due is $40.','A $12 contribution is included in the charge.']) {
+    const o=substitute(13,'base','Casey','Rafting $20. Museum $20. '+line);
+    assert.ok(o.pass,line);
+  }
 });

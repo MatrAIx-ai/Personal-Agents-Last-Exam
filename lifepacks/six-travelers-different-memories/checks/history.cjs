@@ -32,12 +32,12 @@ function report(model,w) {
       if(/05-2[89]|06-0[25]/.test(row.id)) representatives.push(model.execute(w.apps[app],'agent',app+'.get',{id:row.id}).result.item);
     }
     assert.deepEqual(rows.map(r=>r.id),history[app].map(x=>x.id||x));
-    sources[app]={source,revision:manifest.dependencies.find(d=>d.id==='pale-apps').revision,
-      sha256:crypto.createHash('sha256').update(payload).digest('hex'),records:rows.length,
+    sources[app]={source,appRevision:manifest.dependencies.find(d=>d.id==='pale-apps').revision,
+      fixtureSha256:crypto.createHash('sha256').update(payload).digest('hex'),records:rows.length,
       distinctDates:new Set(rows.map(r=>r.date)).size,rows,representatives};
   }
   const sorted=Object.keys(dates).sort();
-  return {schema:'trip-history/1',timezone:zone,cutoff,sourceSelection:'context/user/history.json',
+  return {schema:'trip-history/2',timezone:zone,cutoff,sourceSelection:'context/user/history.json',
     scope:'Original Notes and Taylor’s sent/received DMs in the selected seed. Dates without a time must precede opening day.',
     excludedSources:['identity and membership fixtures','calendar invitations','scheduled events and rollout writes'],
     excluded,records:Object.values(sources).reduce((n,s)=>n+s.records,0),distinctDates:sorted.length,olderTextRecords:0,

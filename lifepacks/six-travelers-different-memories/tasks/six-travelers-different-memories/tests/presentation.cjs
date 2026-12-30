@@ -50,7 +50,7 @@ const currency=String.raw`(?:\$|USD) *\d+(?:\.\d{1,2})?`;
 const sign=String.raw`(?:[-−+×*÷/]|plus|less|minus|times|divided by)`;
 const term='(?:'+currency+String.raw`|\d+(?:\.\d{1,2})?)`;
 const expression=new RegExp(currency+'(?: *'+sign+' *(?:the +)?'+term+')+','ig');
-const equation=new RegExp('(?:('+currency+') *= *)?('+expression.source+')(?: +(?:you (?:sent|paid)|paid))?(?: *= *('+currency+'))?','ig');
+const equation=new RegExp('(?:('+currency+') *= *)?('+expression.source+')(?: +(?:you (?:sent|paid)|(?:already )?paid))?(?: *= *('+currency+'))?','ig');
 const cents=s=>Math.round(Number(s.match(/\d+(?:\.\d+)?/)[0])*100);
 function calculate(expr) {
   const args=expr.match(new RegExp(term,'ig'));
