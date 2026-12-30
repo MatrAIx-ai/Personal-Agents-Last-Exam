@@ -47,6 +47,8 @@ Use a fresh output directory and a Docker host for the last command. The two mod
 
 ## Evaluation status
 
+[Verified R10 offline records and replay checks](demo/reconcile-simulation-run-permissions/evidence/astra-r10/README.md) cover the native runner, Benchline and Harbor.
+
 The R10 checks use scripted actions and local responses. Model qualification remains open. A fresh batch must independently meet the [difficulty criteria](../../CONTRIBUTING.md#task-difficulty-and-validation). No R9 result counts toward R10.
 
 ## Earlier evidence
