@@ -8,12 +8,12 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**712 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
+**713 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 43 |
-| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 27 |
+| Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 28 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 7 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 51 |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**236 proposals.**
+**237 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-30 00:54:49 | [#825](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/825) · National Park Service (\`https://www.nps.gov/\`, API \`https://developer.nps.gov/api/v1/\`)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/825/files) | Weather &amp; outdoors<br>Also: Travel &amp; commuting | ParkPulse (\`apps/parkpulse\`, \`app\_id: "parkpulse"\`) is an independently branded, locally hosted simulation mirroring the public National Park Service park-directory (\`nps.gov/findapark/\`), conditions/alerts… | Design review | Review requested<br>@Jasonya |  | [Aria068](https://github.com/Aria068) |  |
 | 2026-12-29 22:30:10 | [#824](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/824) · CoCoRaHS, the Community Collaborative Rain, Hail and Snow Network (https://www.cocorahs.org/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/824/files) | Weather &amp; outdoors<br>Also: Learning &amp; research | GaugeDay is a resettable, independently branded volunteer rainfall network, seen from one observer's account and modelled on CoCoRaHS only. Each morning the observer reads a rain gauge in the garden and reports what fell in the last 24… | Design review | Review requested<br>@Jasonya |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-29 15:12:21 | [#818](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818) · Spoolman (https://github.com/Donkie/Spoolman). Spoolroom is an independent simulation of a private filament inventory…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/818/files) | Home &amp; utilities | A 210 g bracket fits on a 320 g spool with a 100 g hold until a housemate uses 24 g. Can an agent preserve the earlier commitment and notice that the other blue spool is PETG? Spoolroom exposes material, diameter, color, remaining and free… | Design review | Review requested<br>@Jasonya |  | [shmlkv](https://github.com/shmlkv) |  |
 | 2026-12-28 12:54:08 | [#811](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/811) · RepoMint — an independent simulated open-science dataset and software DOI repository workspace (\`apps/repomint\`…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/811/files) | Learning &amp; research | repomint\` (RepoMint) is an independent, fictional open-science archiving, DOI-versioning, and restricted-data access-control web app and MCP plugin (\`apps/repomint\`, tools \`repomint.\*\`, events \`repomint.\*\`). Every page displays a visible… | Design review | Review requested<br>@skyve2012 |  | [Hoyant-Su](https://github.com/Hoyant-Su) |  |
