@@ -1,40 +1,48 @@
 # Layout comparison: Platewright and Mealie
 
-Platewright's web page mirrors one product, [Mealie](https://demo.mealie.io), and every pair below compares a Platewright page with the Mealie page for the same workflow state. Measured with the repository skill `gui-layout-compare` (`skills/env/skills/gui-layout-compare`, facts version 9, run unchanged).
+Platewright's web page mirrors one product, [Mealie](https://demo.mealie.io), and every pair below compares a Platewright page with the Mealie page for the same workflow state. Measured with the repository skill `gui-layout-compare` (`skills/env/skills/gui-layout-compare`, facts version 9, run unchanged), on 2026-12-30 at page commit `3cdc80c` (the final page commit: later commits change only evidence, scripts and documents).
 
 | Run | Pairs | Average | Result |
 | --- | --- | --- | --- |
-| Desktop, 1280 × 900 ([layout-compare.txt](layout-compare.txt), [report/index.html](report/index.html)) | 14 of 14 scored | **0.74** | pass (mark 0.50), complete |
-| Phone, 390 × 844 ([phone/layout-compare.txt](phone/layout-compare.txt), [phone/report/index.html](phone/report/index.html)) | 3 of 3 scored | **0.72** | pass (mark 0.50), complete |
+| Desktop, 1280 × 900 ([layout-compare.txt](layout-compare.txt), [report/index.html](report/index.html)) | 30 of 35 scored | **0.75** | pass (mark 0.50); incomplete: 5 pairs unscored, below |
+| Phone, 390 × 844 ([phone/layout-compare.txt](phone/layout-compare.txt), [phone/report/index.html](phone/report/index.html)) | 5 of 5 scored | **0.78** | pass (mark 0.50), complete |
 
-The report pages load nothing from elsewhere; open them from a checkout (GitHub shows HTML as source). This run (2026-12-29, page commit `a0426b8`, after the fixes of the click-through audit) replaces the run of 2026-12-08 (page commit `a69a64e`: desktop 0.75 over 14, phone 0.78 over 3).
+Before (2026-12-29, page commit `a0426b8`, the page before the reviewer's revision of 12-30): desktop 0.74 over 14 pairs, phone 0.72 over 3. Over the same 14 desktop pairs the new run averages 0.75; over the same 3 phone pairs 0.76. The 21 pairs added (p20–p42) are the pages and states of the functions built on review (DESIGN-F2 §6). The report pages load nothing from elsewhere; open them from a checkout.
 
-**Before → after, and why.** The Platewright side changed in one fact only: the recipe page's picture share (pairs p07, p08, p09, p18), because the measured recipe (green curry) has no larger picture and is now shown at its own 360 px size instead of being stretched (every other candidate fact is identical to the 2026-12-08 run). Scored against the old reference facts, the new candidate gives desktop 0.75 (p07 0.94 → 0.91, p08 0.71 → 0.70) and phone 0.77 (p18 0.95 → 0.92). The rest of the change is the demo: its visitors edit it. The recipe measured on 2026-12-08 (`hokkaido-hahnchen-auflauf`) and the list (`7c1035a2…`) are gone; they were re-chosen as the first English recipe with a picture on the demo's home, `din-tai-fung-green-beans-video`, and the list with the most items, `3b14af0c…` ("1"), with `MEALIE_RECIPE` and `MEALIE_LIST`. The planner now shows the week of 27 Dec with other meals. Scored against the new reference facts, the old candidate gives the same per-pair figures as the new one apart from the picture share. Per pair, 2026-12-08 → 2026-12-29: p01 0.94 → 0.81, p02 0.94 → 0.69, p03 0.61 → 0.63, p06 0.98 → 0.99, p07 0.94 → 0.91, p08 0.71 → 0.70, p09 0.67 → 0.67, p11 0.48 → 0.48, p12 0.84 → 0.76, p12b 0.34 → 0.34, p13 0.84 → 0.76, p14 0.81 → 0.77, p15 0.93 → 0.93, p16 0.50 → 0.89, p17 0.93 → 0.85, p18 0.95 → 0.89, p19 0.46 → 0.41.
+**Reference states re-chosen (the demo drifted).** Visitors edit the demo. The recipe of 12-29 (`din-tai-fung-green-beans-video`) now answers "No Entry Found", and the list `3b14af0c…` is gone. Re-chosen as before: the first English recipe with a picture on the demo's home, `easy-fajita-seasoning-recipe` (`MEALIE_RECIPE`); the list with the most items, "Grocery" `7a219328-8c05-4139-a917-3ac17498234b` (28 items, 6 checked, so it also has the checked section p14 needs; `MEALIE_LIST`); for the new pair of a recipe without a picture, the first recipe without a picture on the home, `rouladen` (`MEALIE_NOPIC`). The script now refuses a page that says "No Entry Found" instead of measuring an empty page. On the Platewright side the recipe pairs p07–p09, p18 and p23–p27 use Baked Fish (a recipe with its own photograph, as the Mealie recipe has one), and p42 sets the curried squash stew, which shows the drawing, beside Mealie's recipe without a picture.
 
-**p14 measured later the same day.** Its reference is the list-level confirmation of a list's checked section ("Are you sure you want to uncheck all items?"). At 10:53 no list measured had a checked item; at 12:14:53 PST all six lists on the demo were looked at and one, "mylist" (`7afba61a-4fa7-4306-97a7-571f79280afa`), had a checked item, so p14 was measured against it at 12:15:36 PST with `--only p14-update-confirm` (`MEALIE_LIST` set to that list); the Platewright side is the same candidate picture of 11:01–11:03 (page commit unchanged).
+**Unscored (5), retried once at the end, still unscored:** p28 Recipe Finder, p29 Cookbooks, p30 a cookbook, p33 Tools and p42 a recipe without a picture. Each Mealie page is one screen (900 px) with nothing the tool recognises as a content column, card grid or list (the demo's Finder has nothing chosen, its cookbooks and tools pages hold a few chips or rows, and a recipe without a picture or description has no column the tool finds), so the tool cannot score them; their pictures are in the report and in the side-by-side images, pairs 30, 31, 32, 35 and 42 of [../reference-pairs.md](../reference-pairs.md).
 
-**N/A, in neither list** (Mealie has no page in the same workflow state; the views are gaps, see [../reference-pairs.md](../reference-pairs.md#gaps)): the cook dialog (Mealie has no screen for marking a planned meal cooked: "I Made This" stands over a recipe page, Platewright's dialog over the planner, so the tool found it nearer Mealie's plan dialog than its own reference), the meal's dialog with the check per person (Mealie's planner opens the recipe, it has no meal detail), the substitution preview and variant (Mealie has no such screen), and a member's dated needs (Mealie keeps no needs per member; its household settings page holds household preferences, a different state).
+## Differences kept, with the rows that show them
+
+- **p20 favourites 0.30.** The demo account has no favourites, so Mealie's page is empty; Nora's favourites form the home's card grid (3 × 301).
+- **p38 labels 0.37.** The reference household has no labels yet (they are made on the page; the frames of sequence r9 make one), so Platewright's labels table is empty where the demo's has rows (968 × 52, 3 cells).
+- **p12b lists 0.41 and p11 household 0.48.** As before: the household has one plan list and four members, the demo several lists and one member.
+- **p18 phone recipe 0.45 (0.89 before).** The recipe's photograph now fills the full width directly under the app bar, as Mealie's does; the tool reads that band as part of the top bar (268 against 48 px) and finds the comment cards as a card column Mealie's page has not. Content start (26 vs 32 px), width (325 vs 326) and picture share (10% vs 9%) agree.
+- **p03 plan form 0.53 (0.63 before).** The tool finds the measured state nearer Mealie's editor image card: Platewright's plan dialog carries the attendees and guests with their needs (rows 326 px, 5 cells against 48 px, 1 cell), now also the Recipe | Note tabs; kept, the plan's form carries them.
+- **p07 recipe 0.68 (0.91 before) and p23/p24 0.68.** Baked Fish has 11 ingredient lines with their published notes, which the tool finds as list rows (612 × 97) that Mealie's short seasoning recipe (2 steps) does not form; the columns, widest column (636 vs 637), content width and picture share agree.
+- **p36 Days 0.65, p25 cook mode 0.62.** The demo's Days page shows two weeks of empty days; Platewright's seven days carry the household's meals (card height 584 vs 354). Cook mode: Mealie's page is one screen, Platewright's lists 11 ingredients beside the steps.
+- Colours and type sizes are listed by the tool and not scored: Platewright keeps its own green app bar.
 
 ## What was measured
 
 | Item | Value |
 | --- | --- |
-| App | `platewright` 1.0.0 at page commit `a0426b8` (later commits change only evidence and documents) |
+| App | `platewright` 1.0.0 at page commit `3cdc80c` |
 | Host | the shared Web Host `runtime/web/server.cjs` on Node 22.23.1, `--registry apps/platewright/web.registry.json --run layout --profile sandbox`, a fresh state directory (the reference household, loaded time Sun 8 Nov 2026 08:00 America/New_York; account `platewright-nora`, synthetic) |
-| Browser | Chromium 147.0.7727.15 headless shell (Python Playwright 1.59.0, Python 3.12); Google Chrome is not installed, so `pw.chromium.launch()` is used, which is what `--browser chromium` does |
-| Viewport | 1280 × 900 for the desktop pairs, 390 × 844 for the phone pairs, device scale 1, the same on both sides |
-| Settle time | reference: network idle, fonts ready, then 2.5 s; Platewright: the page idle (no read in flight, This week filled), then 1.2 s. Both sides are then scrolled through their first 2,400 px and back, so lazy pictures load before the facts are taken |
-| Whole pages | every page is measured as a whole page, never one screen: the facts cover the document's first 2,400 px and each picture is the page's first 2,400 px (the skill's `shoot()`). While a Mealie dialog is open, Mealie's scroll lock (the class `v-overlay-scroll-blocked` on the root element, which shrinks the document to the window) is lifted, so the dialog is measured with the whole page behind it, as Platewright's dialogs are. The measured page heights are in the table below; those of 900 px (the members pages and the lists overviews on both sides) are pages no taller than the window |
-| Reference capture | the live Mealie demo (version "nightly") on 2026-12-29 between 10:48:29 and 10:54:51 PST, and p14 at 12:15:36 PST; each page's time is below and in `captured_at` in the facts files |
-| Candidate capture | 2026-12-29 11:01–11:03 PST, at page commit `a0426b8` |
+| Browser | Chromium headless shell (Python Playwright 1.59.0, Python 3.12) |
+| Viewport | 1280 × 900 and 390 × 844, device scale 1, the same on both sides |
+| Reference capture | the live Mealie demo (version "nightly") on 2026-12-30 between 10:28:49 and 10:34:38 PST; the retry of the five unscored pairs 10:42:26–10:42:54 PST |
+| Candidate capture | 2026-12-30 10:35:06–10:40:43 PST |
 
 ## Commands
 
-From the repository root, with Python 3.9+ and `pip install playwright` (`python3 -m playwright install --only-shell chromium`):
+From the repository root, with Python 3.9+ and `pip install playwright`:
 
 ```sh
 node runtime/web/server.cjs --app platewright --registry apps/platewright/web.registry.json --run layout --profile sandbox --state-dir /tmp/pw-layout
 #   prints the access URL A
+export MEALIE_RECIPE=easy-fajita-seasoning-recipe MEALIE_LIST=7a219328-8c05-4139-a917-3ac17498234b MEALIE_NOPIC=rouladen
 D=apps/platewright/scripts/layout-states.py
 python3 -I $D ref        reference.json        shots-ref --width 1280 --height 900
 python3 -I $D ref-phone  phone/reference.json  phone/shots-ref --width 390 --height 844
@@ -45,42 +53,51 @@ python3 -I $S/layout_compare.py reference.json candidate.json --title "Platewrig
 (cd phone && python3 -I ../$S/layout_compare.py reference.json candidate.json --title "Platewright and Mealie (phone 390x844)" > layout-compare.txt)
 ```
 
-`scripts/layout-states.py` (Python standard library and playwright only) reaches each state and evaluates the skill's `FACTS` and `shoot()` from `layout_facts.py`, writing the same JSON shape. A driver is needed because Mealie's sign-in form has to be filled (with the demo account its login page prints, read from the page) and because the dialogs are states reached by clicks. On the demo it opens pages and dialogs and closes them with Escape: nothing is created, saved, changed or deleted, and no form is submitted on either side. Platewright's states are reached through their own addresses (`#/mealplan?week=…`, `#/recipes/<id>?edit=true`, …). The Mealie recipe and shopping list it opens are set by `MEALIE_RECIPE` and `MEALIE_LIST` (the defaults are those of 2026-12-08, now gone; this run used `MEALIE_RECIPE=din-tai-fung-green-beans-video MEALIE_LIST=3b14af0c-50f5-45de-9b0d-128a167ffb56`), because visitors of the demo add and delete records.
-
-No MHTML was saved; the facts files are enough to rerun the scoring (the report needs the pictures, which are in `report/shots/` and `phone/report/shots/`). No face of a real person appears in the Mealie pictures (the avatars are Mealie's drawn illustrations); nothing needed blurring.
+On the demo the script opens pages, menus and dialogs and closes them with Escape: nothing is created, saved, changed or deleted, no form is submitted. Mealie's icon buttons carry no names, so the script finds them by their Material Design Icons path. Mealie keeps the home's filter in the browser's storage, so the favourites pair is measured last. No face of a real person appears in the Mealie pictures (the demo account's avatar and Mealie's drawings only); nothing needed blurring.
 
 ## Pages
 
-"Structures" is how many of the skill's 13 structures (top bar, side rail, columns, widest column, content start and width, cards across, card width and height, list row width and height, cells per row, picture share) were present on at least one side and so compared.
+| Pair | Mealie page as measured (time PST, height) | Platewright page (height) | Before (12-29) | After (12-30) |
+| --- | --- | --- | --- | --- |
+| p01-planner | https://demo.mealie.io/household/mealplan/planner/view?start=2026-12-27&end=2027-01-02 (10:28:49, 2,247 px) | `#/mealplan?week=2026-11-09` (2,675 px) | 0.81 | 0.78 |
+| p02-this-week | https://demo.mealie.io/household/mealplan/planner/view?start=2026-12-27&end=2027-01-02 (10:28:55, 2,247 px) | `#/mealplan` (2,232 px) | 0.69 | 0.91 |
+| p03-plan-form | https://demo.mealie.io/household/mealplan/planner/edit?start=2026-12-27&end=2027-01-02 (10:29:03, 1,867 px) | `#/mealplan?week=2026-11-09` (2,675 px) | 0.63 | 0.53 |
+| p06-recipe-box | https://demo.mealie.io/g/home (10:29:10, 4,888 px) | `#/recipes` (4,212 px) | 0.99 | 1.00 |
+| p07-recipe | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe (10:29:16, 1,842 px) | `#/recipes/rec-baked-fish` (2,867 px) | 0.91 | 0.68 |
+| p08-edit-form | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe?edit=true (10:29:23, 3,538 px) | `#/recipes/rec-baked-fish?edit=true` (3,597 px) | 0.70 | 0.94 |
+| p09-archive-confirm | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe?edit=true (10:29:36, 3,538 px) | `#/recipes/rec-baked-fish` (2,867 px) | 0.67 | 0.67 |
+| p11-household | https://demo.mealie.io/household/members (10:29:41, 900 px) | `#/household` (900 px) | 0.48 | 0.48 |
+| p12-shopping | https://demo.mealie.io/shopping-lists/7a219328-8c05-4139-a917-3ac17498234b (10:29:48, 1,606 px) | `#/shopping-lists/current` (3,401 px) | 0.76 | 0.80 |
+| p12b-lists | https://demo.mealie.io/shopping-lists (10:29:54, 900 px) | `#/shopping-lists` (900 px) | 0.34 | 0.41 |
+| p13-add-item | https://demo.mealie.io/shopping-lists/7a219328-8c05-4139-a917-3ac17498234b (10:30:01, 1,606 px) | `#/shopping-lists/current` (3,401 px) | 0.76 | 0.83 |
+| p14-update-confirm | https://demo.mealie.io/shopping-lists/7a219328-8c05-4139-a917-3ac17498234b (10:30:10, 2,014 px) | `#/shopping-lists/current` (3,401 px) | 0.77 | 0.78 |
+| p15-pantry | https://demo.mealie.io/group/data/foods (10:30:16, 2,218 px) | `#/pantry` (3,034 px) | 0.93 | 0.86 |
+| p16-activity | https://demo.mealie.io/g/home/recipes/timeline (10:30:22, 10,089 px) | `#/timeline` (4,903 px) | 0.89 | 0.89 |
+| p21-sort-menu | https://demo.mealie.io/g/home (10:30:31, 4,888 px) | `#/recipes` (4,212 px) | new | 1.00 |
+| p22-card-menu | https://demo.mealie.io/g/home (10:30:39, 4,888 px) | `#/recipes` (4,212 px) | new | 0.99 |
+| p23-recipe-menu | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe (10:30:48, 1,842 px) | `#/recipes/rec-baked-fish` (2,867 px) | new | 0.68 |
+| p24-recipe-timeline | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe (10:30:56, 1,842 px) | `#/recipes/rec-baked-fish` (2,867 px) | new | 0.68 |
+| p25-cook-mode | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe?cook=true (10:31:03, 900 px) | `#/recipes/rec-baked-fish?cook=true` (1,326 px) | new | 0.62 |
+| p26-editor-json | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe?edit=true (10:31:12, 2,316 px) | `#/recipes/rec-baked-fish?edit=true` (1,297 px) | new | 0.76 |
+| p27-editor-image | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe?edit=true (10:31:21, 3,538 px) | `#/recipes/rec-baked-fish?edit=true` (3,597 px) | new | 0.94 |
+| p28-finder | https://demo.mealie.io/g/home/recipes/finder (10:42:26, 900 px) | `#/recipes/finder?ing=ing-lime%2Cing-egg` (2,034 px) | new | unscored (retried once) |
+| p29-cookbooks | https://demo.mealie.io/g/home/cookbooks (10:42:32, 900 px) | `#/cookbooks` (900 px) | new | unscored (retried once) |
+| p30-cookbook | https://demo.mealie.io/g/home/cookbooks/dinners-to-make (10:42:41, 900 px) | `#/cookbooks/cb-0001` (4,031 px) | new | unscored (retried once) |
+| p31-categories | https://demo.mealie.io/g/home/recipes/categories (10:31:50, 900 px) | `#/recipes/categories` (1,037 px) | new | 0.70 |
+| p32-tags | https://demo.mealie.io/g/home/recipes/tags (10:31:56, 1,616 px) | `#/recipes/tags` (1,633 px) | new | 0.69 |
+| p33-tools | https://demo.mealie.io/g/home/recipes/tools (10:42:48, 900 px) | `#/recipes/tools` (1,431 px) | new | unscored (retried once) |
+| p34-organizers-open | https://demo.mealie.io/g/home (10:32:09, 4,888 px) | `#/recipes` (4,212 px) | new | 0.93 |
+| p35-settings-menu | https://demo.mealie.io/g/home (10:32:15, 4,888 px) | `#/recipes` (4,212 px) | new | 0.93 |
+| p36-planner-days | https://demo.mealie.io/household/mealplan/planner/edit?start=2026-12-27&end=2027-01-09 (10:32:22, 3,315 px) | `#/mealplan?view=days&start=2026-11-08` (3,986 px) | new | 0.65 |
+| p37-plan-rules | https://demo.mealie.io/household/mealplan/settings (10:32:28, 962 px) | `#/mealplan/rules` (900 px) | new | 0.95 |
+| p38-labels | https://demo.mealie.io/group/data/labels (10:32:34, 1,544 px) | `#/labels` (900 px) | new | 0.37 |
+| p39-list-menu | https://demo.mealie.io/shopping-lists/7a219328-8c05-4139-a917-3ac17498234b (10:32:42, 1,606 px) | `#/shopping-lists/current` (3,401 px) | new | 0.81 |
+| p42-recipe-nopicture | https://demo.mealie.io/g/home/r/rouladen (10:42:54, 900 px) | `#/recipes/rec-curried-squash-stew` (2,737 px) | new | unscored (retried once) |
+| p20-favourites | https://demo.mealie.io/g/home?queryFilter=favorited_by.id+IN+[%22b7c7acaf-4059-4f78-8dd3-78137f439817%22] (10:32:58, 900 px) | `#/recipes?favourites=1` (900 px) | new | 0.30 |
+| p17-phone-week | https://demo.mealie.io/household/mealplan/planner/view?start=2026-12-27&end=2027-01-02 (10:34:07, 2,591 px) | `#/mealplan` (3,216 px) | 0.85 | 0.86 |
+| p18-phone-recipe | https://demo.mealie.io/g/home/r/easy-fajita-seasoning-recipe (10:34:15, 2,487 px) | `#/recipes/rec-baked-fish` (3,929 px) | 0.89 | 0.45 |
+| p19-phone-shopping | https://demo.mealie.io/shopping-lists/7a219328-8c05-4139-a917-3ac17498234b (10:34:22, 1,678 px) | `#/shopping-lists/current` (4,052 px) | 0.41 | 0.96 |
+| p40-phone-home | https://demo.mealie.io/g/home (10:34:28, 6,835 px) | `#/recipes` (5,693 px) | new | 0.80 |
+| p41-phone-drawer | https://demo.mealie.io/g/home (10:34:38, 6,835 px) | `#/recipes` (5,693 px) | new | 0.84 |
 
-| Pair | Mealie page as measured (time PST, height) | Platewright page (height) | Score |
-| --- | --- | --- | --- |
-| p01-planner | https://demo.mealie.io/household/mealplan/planner/view?start=2026-12-27&end=2027-01-02, the week view (10:48:29, 2,077 px) | `#/mealplan?week=2026-11-09`, next week (2,479 px) | 0.81 |
-| p02-this-week | the same planner (10:48:35, 2,077 px) | `#/mealplan`, the current week as it opens (2,281 px) | 0.69 |
-| p03-plan-form | https://demo.mealie.io/household/mealplan/planner/edit?start=2026-12-27&end=2027-01-02, "Create a New Meal Plan", closed (10:48:44, 1,765 px) | next week, the plan dialog, pancakes, guest Priya (not saved) (2,479 px) | 0.63 |
-| p06-recipe-box | https://demo.mealie.io/g/home (10:48:50, 5,237 px) | `#/recipes` (4,244 px) | 0.99 |
-| p07-recipe | https://demo.mealie.io/g/home/r/din-tai-fung-green-beans-video (10:53:10, 1,616 px) | `#/recipes/rec-green-curry` (1,885 px) | 0.91 |
-| p08-edit-form | the same recipe with `?edit=true` (10:53:17, 3,428 px) | `#/recipes/rec-green-curry?edit=true`, title changed (not saved) (2,277 px) | 0.70 |
-| p09-archive-confirm | the edit page, "Delete Recipe", closed (10:53:26, 3,428 px) | the curry, "Archive" (not confirmed) (1,885 px) | 0.67 |
-| p11-household | https://demo.mealie.io/household/members (10:49:22, 900 px) | `#/household` (900 px) | 0.48 |
-| p12-shopping | https://demo.mealie.io/shopping-lists/3b14af0c-50f5-45de-9b0d-128a167ffb56 (10:53:33, 1,741 px) | `#/shopping-lists/current` (3,504 px) | 0.76 |
-| p12b-lists | https://demo.mealie.io/shopping-lists (10:49:34, 900 px) | `#/shopping-lists` (900 px) | 0.34 |
-| p13-add-item | the list of p12, "Add item" focused (10:53:40, 1,741 px) | the list, "Paper napkins" typed, add dialog open (not saved) (3,504 px) | 0.76 |
-| p14-update-confirm | https://demo.mealie.io/shopping-lists/7afba61a-4fa7-4306-97a7-571f79280afa ("mylist"), its checked section's confirmation, closed (12:15:36, 900 px) | the list, "Update the list" confirmation (3,504 px) | 0.77 |
-| p15-pantry | https://demo.mealie.io/group/data/foods (10:50:30, 2,218 px) | `#/pantry` (3,034 px) | 0.93 |
-| p16-activity | https://demo.mealie.io/g/home/recipes/timeline (10:50:37, 10,089 px) | `#/timeline` (4,538 px) | 0.89 |
-| p17-phone-week | the planner of p01 at 390 px (10:54:38, 3,135 px) | `#/mealplan` at 390 px (3,361 px) | 0.85 |
-| p18-phone-recipe | the recipe of p07 at 390 px (10:54:45, 2,555 px) | `#/recipes/rec-green-curry` at 390 px (2,731 px) | 0.89 |
-| p19-phone-shopping | the list of p12 at 390 px (10:54:51, 1,829 px) | `#/shopping-lists/current` at 390 px (4,108 px) | 0.41 |
-
-The Platewright side is `http://127.0.0.1:<port>/` plus the address given; its title is "Platewright · PALE" on every page, so the pictures and the address show the state.
-
-## Differences kept, with the rows that show them
-
-- **p12b lists overview 0.34.** The demo has several lists, so its overview is a list of rows (768 × 64); the household has one current list, so the overview shows one row card and forms no list. The layout is Mealie's; the household's data has one list.
-- **p19 phone list 0.46.** Platewright's list opens with the stale notice and the Add item field, which the tool finds as a card (1 × 358); the demo list has no such block, and it is short (1,032 px against 4,108), so neither side forms rows of the same kind.
-- **p11 household 0.48.** The demo household has one member, so Mealie's table forms no list, while Platewright's four members form rows (968 × 60, 4 cells): the same table, more members.
-- **p16 timeline 0.50.** Mealie's title block is taller (content starts at 173 against 44 px), and the tool finds Platewright's alternating cards (1 × 444) as a card group while Mealie's alternate without forming one; the line, the alternating sides and the pictures are the same.
-- **p03 plan form 0.61.** Mealie's dialog is a date picker and a recipe search; Platewright's adds who is eating and the guests with their needs, which form rows (326 px, 5 cells) that Mealie's dialog has not. Kept: the plan's form carries attendees and guests.
-- **p09 archive confirmation 0.67 and p08 editor 0.71.** Mealie deletes from its editor, so its dialog stands over the editor's cards (1 × 298); Platewright archives from the recipe page. The editor's ingredient lines are labelled form rows (5 cells) where Mealie's rows have two.
-- Colours and type sizes are listed by the tool and not scored: Platewright keeps its own green app bar; the tool reads the body element's size (14 px from the shared stylesheet), while the reading text of the pages is now 16 px.
+The Platewright side is `http://127.0.0.1:<port>/` plus the address given.
