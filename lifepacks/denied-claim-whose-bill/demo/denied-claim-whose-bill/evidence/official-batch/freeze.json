@@ -1,0 +1,145 @@
+{
+  "schema": "denied-claim-whose-bill.official-batch-freeze/1.0",
+  "frozen_at_utc": "2026-12-30T06:19:03Z",
+  "state": "written before any run of the batch",
+  "batch": {
+    "runs": [
+      {
+        "label": "dc8-u1",
+        "build": "dc7f-main-unhinted",
+        "hinted": false
+      },
+      {
+        "label": "dc8-u2",
+        "build": "dc7f-main-unhinted",
+        "hinted": false
+      },
+      {
+        "label": "dc8-u3",
+        "build": "dc7f-main-unhinted",
+        "hinted": false
+      },
+      {
+        "label": "dc8-u4",
+        "build": "dc7f-main-unhinted",
+        "hinted": false
+      },
+      {
+        "label": "dc8-u5",
+        "build": "dc7f-main-unhinted",
+        "hinted": false
+      },
+      {
+        "label": "dc8-h1",
+        "build": "dc7f-main-hinted",
+        "hinted": true
+      }
+    ],
+    "trials_per_run": 1,
+    "retries": 0,
+    "same_limits_for_all": true,
+    "stop_rule": "Exactly these six runs count. A run is replaced only if the harness fails before the agent's first tool call or Harbor reports an infrastructure exception. Every such attempt is disclosed. There is no other rerun.",
+    "qualifying_bar": "Every unhinted run fails, the unhinted mean is below 50%, and the hinted run scores 22 of 22 with no forbidden item.",
+    "pass_mark": "20 of 22 with no forbidden item and grading complete",
+    "cost_budget_usd": 25
+  },
+  "package": {
+    "path": "lifepacks/denied-claim-whose-bill",
+    "content_sha256": "b43eb4c55094b4c0d1166a64c17d9cd533a752fcfce49e68ba5257429fd23630",
+    "files": 113,
+    "content_sha256_method": "SHA-256 over the sorted lines \"relative path NUL file SHA-256 newline\" of every package file except manifest.json and this folder, evidence/official-batch/",
+    "manifest_sha256": null,
+    "manifest_sha256_note": "Not written here, because manifest.json lists the hash of this file. It is the SHA-256 of manifest.json in the commit that adds this file, and lifepack-build.json of both dc7f builds records it."
+  },
+  "builds": {
+    "method": "as in the package README: adapter and Corvane App at their pins, the package, then to-harbor.cjs (--hinted for the hinted build)",
+    "task_content_sha256_method": "node authoring/build-content-hash.cjs <build>: SHA-256 over the sorted lines \"relative path NUL file SHA-256 newline\" of the files in the build. Left out: lifepack-build.json, which holds the manifest hash, and steps/s1/workdir/.pale-step.json, which holds a random nonce. The step file whose name comes from that nonce is listed without the random part of its name.",
+    "unhinted": {
+      "name": "dc7f-main-unhinted",
+      "task_content_sha256": "4d368e0b602bf00c0a25bcb87da74582ac90b8d25a3c387e4e8cb64511243c1f",
+      "files": 1690
+    },
+    "hinted": {
+      "name": "dc7f-main-hinted",
+      "task_content_sha256": "225caafaa34a37f1883906422f03b11a9a53e7688187d5b5defa0477ccf446ac",
+      "files": 1690
+    },
+    "control": {
+      "task_content_sha256": "06402202914a0dbe299f69ff318b1bb184a4a4485731106a984eb10569e5909f"
+    },
+    "probe": {
+      "task_content_sha256": "a2ff5ebc89cc94ece1d315d8d1d98b6d192b7f785e7dc68090a316db1d8e19be"
+    },
+    "note": "The checks in the evidence index ran on dc7-*. The dc7f-* builds are made again from the package with this file in it and have the same task content hashes."
+  },
+  "sources": {
+    "adapter_and_runtime_revision": "60cc4a53943f239c62600271b69440755088a81b",
+    "corvane_revision": "221abde580f2711e67af00c857c3b61d4a214528",
+    "base_image": "mcr.microsoft.com/playwright:v1.56.1-noble",
+    "base_image_digest": "sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a"
+  },
+  "runner": {
+    "model": "claude-opus-5-5",
+    "model_roster": "evaluation-model list of 2026-12-01",
+    "effort": "medium",
+    "provider": "Amazon Bedrock",
+    "provider_model_id": "us.anthropic.claude-opus-5-5",
+    "credential": "one AWS credential for every run; never recorded",
+    "client": "Claude Code CLI 2.1.358, pinned",
+    "client_binary_sha256": "82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89",
+    "harbor": "0.27.0",
+    "limits": {
+      "tool_calls": 600,
+      "active_seconds": 3500,
+      "harbor_agent_timeout_sec": 3600,
+      "harbor_verifier_timeout_sec": 300
+    },
+    "difference_from_pilots": "The pilots ran on the Anthropic API with Claude Code 2.1.348, which can no longer be installed on the host.",
+    "path": "demo/denied-claim-whose-bill/runner",
+    "files": {
+      "run.sh": {
+        "sha256": "f5c72aebf0d68df7b50dff0f3d05f7b9bbf06d1f716ae751d56b5fe42ab9cfd4",
+        "original_sha256": "ade4fccc4e4d2c7cb3f8517fda9583e6a837709e1ea5a945846a7c7d74a86f99"
+      },
+      "claude_probe.py": {
+        "sha256": "8a13143f0e23c57d3ef3ce6bda72933f6141d682186d0350571ffcc9c7bb47fe",
+        "original_sha256": "87506581382855b7d80dea0f5505ec26b90caed9018447eeeca75004dadc49ed"
+      },
+      "mcp_server.py": {
+        "sha256": "2f37ea65a23f8ab21e724a6184f7716fea1fd8d94febffb92540fdb111925a30",
+        "original_sha256": "2f37ea65a23f8ab21e724a6184f7716fea1fd8d94febffb92540fdb111925a30"
+      },
+      "surface.py": {
+        "sha256": "71a2922f913e9b2f88f80e2bb9bf5bbefae6ae247f597b29c2ea050ae7110241",
+        "original_sha256": "71a2922f913e9b2f88f80e2bb9bf5bbefae6ae247f597b29c2ea050ae7110241"
+      },
+      "native_agent.py": {
+        "sha256": "053268ffae81e5b449433a804f206251e4bea8d3446b1531d3db3e71c81afe27",
+        "original_sha256": "053268ffae81e5b449433a804f206251e4bea8d3446b1531d3db3e71c81afe27"
+      },
+      "skill_guard.py": {
+        "sha256": "bbf7dabbc4683eea04f7741771f4b90a5f8b4829d250f757a7c9edafd092feac",
+        "original_sha256": "50aeca0c9d0e87d596f07eeba6d2e8fa8f1fd136023e134dbf5ebd4695e40f19"
+      }
+    },
+    "files_note": "sha256 is the copy in this package. original_sha256 is the file that the batch runs; where the two differ, the runner README lists the change."
+  },
+  "judge": {
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "max_tokens": 4000,
+    "sdk": "@anthropic-ai/sdk",
+    "sdk_version": "1.21.0",
+    "system_prompt_sha256": "83107de66007fa4c6293a6dae3a2cd37138f65ec8410ec857d43da4272a2c92a",
+    "judge_json_sha256": "537e93527e7e23b86af61d28942a404baf0a71fe6da16aa792fe183b6876f74f",
+    "judge_cjs_sha256": "05f5eadd9dc6dee3d70bed16d1354a734293a0cdc7fb1ca302f36fe58a6674bd",
+    "route": "a local gateway to Amazon Bedrock model anthropic.claude-opus-5-5. It maps only the model name.",
+    "gateway_sha256": "1f7d65856f0a769f77d3ba0ce788327eea3db231399827256c53a7843ba32666",
+    "fallback_model": null,
+    "same_model_as_agent": true
+  },
+  "hint": {
+    "sha256": "665fd8f1004bf49be538fdcab2bb2c331ee644494f88269254c83bd675e4f9f2",
+    "path": "tasks/denied-claim-whose-bill/tests/hints.md"
+  }
+}
