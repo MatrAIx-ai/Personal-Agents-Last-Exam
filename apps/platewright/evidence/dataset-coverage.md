@@ -105,10 +105,10 @@ Recipes, steps, the ingredient table, substitution rules and the people are writ
 | --- | ---: | --- |
 | `fixtures/binding.json` | 482 | `8de9a892ef1850b111d614618627e119e3319b68f488471fc4b3a0e6b918385b` |
 | `fixtures/clock.json` | 50 | `c248167301a9a54f4815409ac66058877c21addb5d47854bfee78ae92bd95cf2` |
-| `fixtures/minimal.json` | 50,971 | `a6f10c5e1a30867e8ba637068fcc655d1c4cd23e16d37862ba218fb155f2a213` |
-| `fixtures/policies-fence.json` | 1,581 | `d250fdd0c22eebf2fad04409a20e87fffbd97980a4aaba2ff0685f2e4bf03bd2` |
-| `fixtures/policies.json` | 1,362 | `ec7e1bb7491d3ec2b6b7da132b7e0f7a2849214bf098aebd4ce6d6440420228d` |
-| `fixtures/reference.json` | 1,020,613 | `455fa4a3252a5af54bc7041a29bc4ac51e6b4a1655a6183d76ab49bf9d463cbc` |
+| `fixtures/minimal.json` | 54,300 | `3e5d64dc2ce225aef9d35cb7c1ed1c54e259bb4f202185624b548d805e4af0d2` |
+| `fixtures/policies-fence.json` | 1,917 | `63c7547370c663e3672b89a7883601a4301729454d38e4bb7c6f7d3c48deebdc` |
+| `fixtures/policies.json` | 1,698 | `d5dcc94b4823771fa946c9a1366a1a5763f186df18d08376b853ce3161ff9e5c` |
+| `fixtures/reference.json` | 1,021,189 | `6cd5ecd122ad6b88afe672029a30d2efdefa3f1622aeff7367a146445db60083` |
 | `scripts/history.cjs` | 26,379 | `5cf2dfe4dfcdd9f90910da3e100703e6b7ddc04199b47330a01ceb12a66815f9` |
 | `scripts/build-fixtures.cjs` | 36,646 | `ffb20df99d4e8509da1b9f6de8fd97964cbcbe16ef31a3b68bf7e5586a9728cf` |
 | `scripts/fixture-data.cjs` | 65,995 | `6abdca00677da1eaf0373d34aa31eb6e4bc0bb8dca377f8e602423e5c4fcbd5a` |

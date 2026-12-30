@@ -77,10 +77,11 @@ defs.slot = obj({id: SLOT, date: DATE, meal: en(C.MEALS), state: en(['planned', 
     dishes: arr(ref('dish')), attendees: arr(ID), guest_ids: arr(ID)}), {minItems: 1, maxItems: 500})});
 defs.pantry_item = obj({ingredient_id: ID, quantity: POS, unit: UNIT, use_by: nul(DATE), updated_at: TS,
   history: arr(obj({...ORIGIN, action: en(['seed', 'set', 'event', 'cooked']), quantity: POS, unit: UNIT, use_by: nul(DATE), slot_id: nul(SLOT)}), {maxItems: 500})});
-const LINE_ROW = obj({...ORIGIN, action: en(['derived', 'added', 'changed', 'ticked', 'unticked', 'excluded', 'included', 'surplus', 'needed_again'])});
+const LINE_ROW = obj({...ORIGIN, action: en(['derived', 'added', 'changed', 'ticked', 'unticked', 'excluded', 'included', 'surplus', 'needed_again', 'labelled'])});
 defs.shopping_line = obj({id: ID, kind: en(['derived', 'manual']), ingredient_id: nul(ID), text: nul(str(200)), quantity: nul(POS), unit: nul(UNIT),
   exact: nul(POS), needed_total: nul(POS), from_pantry: nul(POS), state: en(['needed', 'ticked', 'excluded']), excluded_reason: nul(str(300)),
-  surplus: BOOL, slots: arr(SLOT), first_needed: nul(DATE), origin: ref('origin'), history: arr(LINE_ROW, {minItems: 1, maxItems: 200})});
+  surplus: BOOL, slots: arr(SLOT), first_needed: nul(DATE), origin: ref('origin'), history: arr(LINE_ROW, {minItems: 1, maxItems: 200}),
+  label_id: nul(ID)}, ['label_id']);
 defs.shopping = obj({id: ID, start: DATE, end: DATE, generated_at: TS, generation: INT(1), fingerprint: str(64, 64), next_line: INT(1),
   lines: arr(ref('shopping_line'), {maxItems: 1000}),
   optional_lines: arr(obj({ingredient_id: ID, name: str(120), quantity: POS, unit: UNIT, exact: POS, slot_id: SLOT, recipe_id: ID})),
@@ -198,8 +199,9 @@ const SLOT_VIEW = obj({id: SLOT, date: DATE, meal: en(C.MEALS), state: SLOT_SEED
   leftovers: arr(obj({recipe_id: ID, portions_left: NUM, taken_by: arr(obj({slot_id: SLOT, portions: NUM})), unclaimed: NUM, usable_until: DATE})),
   cooked: SLOT_SEED.properties.cooked, flags: arr(FLAG), history: SLOT_SEED.properties.history, updated_at: TS});
 const LINE_SEED = inline(ref('shopping_line')), LIST_SEED = inline(ref('shopping'));
-const LINE_VIEW = {...LINE_SEED, properties: {...LINE_SEED.properties, name: nul(str(200))}, required: [...LINE_SEED.required, 'name']};
-const SHOPPING_VIEW = nul({...LIST_SEED, properties: {...LIST_SEED.properties, stale: BOOL, lines: arr(LINE_VIEW)}, required: [...LIST_SEED.required, 'stale']});
+const LINE_VIEW = {...LINE_SEED, properties: {...LINE_SEED.properties, name: nul(str(200))}, required: [...LINE_SEED.required, 'name', 'label_id']};
+const SHOPPING_VIEW = nul(obj({...LIST_SEED.properties, stale: BOOL, lines: arr(LINE_VIEW),
+  name: {const: 'Shopping list'}, groups: arr(ref('shopping_group'))}));
 const PANTRY_VIEW = obj({ingredient_id: ID, name: str(120), quantity: POS, unit: UNIT, use_by: nul(DATE), state: en(['in_stock', 'out']),
   freshness: en(['fresh', 'use_soon', 'expired', 'no_date']), days_left: nul({type: 'integer'}), updated_at: TS, history: inline(ref('pantry_item')).properties.history});
 
@@ -279,11 +281,12 @@ tool('pantry.set', 'Set the pantry quantity of an ingredient (id = ingredient_id
 tool('shopping.generate', 'Generate (or regenerate) the shopping list for a window of at most 28 days from the planned slots and the pantry. Manual lines, ticks and exclusions survive; derived lines no longer needed are dropped, or kept as surplus when ticked.',
   {start: DATE, end: DATE}, {id: ID, state: {const: 'current'}, start: DATE, end: DATE, generation: INT(1), line_count: INT(0),
     added: arr(ID), kept: arr(ID), dropped: arr(ID), surplus: arr(ID)});
-tool('shopping.item.set', 'Without id: add a manual line (ingredient_id or text, quantity up to 1,000,000, unit). With id: change a manual line, tick or untick a line, or exclude a derived line with a reason (or include it again).',
-  {id: ID, ...SHOP_TOOL, ticked: BOOL, excluded: BOOL, reason: str(300)}, {id: ID, state: en(['needed', 'ticked', 'excluded']), kind: en(['derived', 'manual'])},
-  {optional: ['id', 'ingredient_id', 'text', 'quantity', 'unit', 'ticked', 'excluded', 'reason']});
-tool('shopping.item.remove', 'Remove a manual line; a derived line is excluded instead (derived_line).',
-  {id: ID}, {id: ID, state: {const: 'removed'}, kind: {const: 'manual'}});
+tool('shopping.item.set', 'On list_id (default main), add a manual line without id (ingredient_id or text, quantity up to 1,000,000, unit). With id, edit a manual line, tick or untick, or exclude a derived line with a reason (or include it again). Set label_id on any line, or null to clear it.',
+  {id: ID, ...SHOP_TOOL, ticked: BOOL, excluded: BOOL, reason: str(300),
+    list_id: ID, label_id: nul(ID)}, {id: ID, state: en(['needed', 'ticked', 'excluded']), kind: en(['derived', 'manual'])},
+  {optional: ['id', 'ingredient_id', 'text', 'quantity', 'unit', 'ticked', 'excluded', 'reason', 'list_id', 'label_id']});
+tool('shopping.item.remove', 'Remove a manual line from list_id (default main). A derived line must be excluded instead (derived_line).',
+  {id: ID, list_id: ID}, {id: ID, state: {const: 'removed'}, kind: {const: 'manual'}}, {optional: ['list_id']});
 
 // Tools of the extension groups, appended after the base 22 in group order.
 const H_TOOLS = () => ({...H, tool, inline, PAGE, PAGE_OUT, RECIPE_SUMMARY, SHOWN_LINE, NUTRITION_VIEW, VERDICT, FLAG, SLOT_VIEW, LINE_VIEW, SHOPPING_VIEW,
