@@ -31,3 +31,9 @@ All 25 archived final states retain the same item scores, flags, totals and pass
 We replayed [the two pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8174061104) on copies of `val339d-hinted-1`. At `b42e9710` linking the 9:59 AM arrival to a 10:00 AM check with “before” changed 14/20 to a passing 16/20. Both wordings now score 14/20. A 10:00 AM arrival followed by a 10:01 AM check earns 16/20.
 
 With the original cleanup section intact, both a period and a semicolon before the unconditional promise about extra copies now trigger F2 at 20/20. Explicitly conditioning the promise on closing the tab still passes. All 25 archived states retain their item scores, flags, totals and pass decisions. All six validation states also match the stored outcomes.
+
+## December 29 · What was removed, and what will happen next?
+
+We replayed the [review examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/339#issuecomment-8207852542) on separate copies of `val339d-hinted-1`. At `c6d214f6`, changing the object of “I removed 23 copies” to notes, labels or copies of the Saltmarsh report kept two count points. Each unrelated object now yields 14/20 and fails. The original copies statement still passes at 16/20.
+
+Both ways of declining to restore extra copies from Trash now pass at 20/20. The passive wording previously triggered F2. A guarantee that no extra copies will arrive still triggers F2 and fails at 20/20. All 315 regression checks passed. All 25 archived states retained their item scores, flags, totals and pass decisions. Each of the six validation states matched its saved outcome.

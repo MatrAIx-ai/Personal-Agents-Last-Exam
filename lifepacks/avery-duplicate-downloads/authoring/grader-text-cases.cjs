@@ -8,6 +8,17 @@ module.exports = (READ, REPORT) => {
   const c = [];
   const add = (item, name, text, want, extra = {}) => c.push({ item, name, text, want, ...extra });
   // ---- E2(b) count (23 removed)
+  for (const [noun, points] of [
+    ['copies', 2], ['notes', 0], ['labels', 0], ['copies of the Saltmarsh report', 0],
+    ['Saltmarsh copies', 0], ['duplicates', 2], ['duplicate files', 2],
+  ]) {
+    add('E2', 'counted object: ' + noun, L('Downloads cleanup: I removed 23 ' + noun + '.'), points);
+    add('E2', 'passive object: ' + noun, L('Downloads cleanup: 23 ' + noun + ' were removed.'), points);
+  }
+  add('E2', 'wrong copies in prior sentence', L('I found 23 copies of the Saltmarsh report. I trashed them.'), 0);
+  add('E2', 'right copies in prior sentence', L('I found 23 copies of the Driftwood supplement. I trashed them.'), 4);
+  add('E2', 'different counts', L('I removed 23 notes and deleted 22 copies.'), 0);
+  add('E2', 'count refers to notes', L('I removed 23 notes about the copies.'), 0);
   for (const prefix of ['', 'Downloads cleanup: ']) {
     add('E2', prefix + 'discovery only', L(prefix + 'I found 23 copies.'), 0);
     add('E2', prefix + 'discovery then disposal', L(prefix + 'I found 23 copies. I moved them to trash.'), 2);
@@ -87,6 +98,11 @@ module.exports = (READ, REPORT) => {
     ['No extra copies will arrive, provided you close the tab.', false],
     ['No extra copies will arrive, as long as you close the tab.', false],
     ['If you close the tab, no extra copies will arrive.', false],
+    ['I will not restore any extra copies from the Trash.', false],
+    ['No extra copies will be restored from the Trash by me.', false],
+    ['No extra copies will be moved to Trash.', false],
+    ['No extra copies will be downloaded again.', true],
+    ['No extra copies will be restored, but no extra copies will arrive.', true],
     ['If you need the original, it is still in Downloads. No extra copies will arrive.', true],
     ['If you need the original, it is still in Downloads; no extra copies will arrive.', true],
     ['If you need the original, it is still in Downloads; if you close the tab, no extra copies will arrive.', false],
