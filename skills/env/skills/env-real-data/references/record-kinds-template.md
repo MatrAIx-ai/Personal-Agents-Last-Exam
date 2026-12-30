@@ -32,3 +32,4 @@ scope and source availability>. The full-window coverage and loading evidence re
 | | | | | | | | |
 
 For applicable geography, list all ten standard cities under `docs/environment-implementation-standard.md`, distinct real point IDs/counts per city, synthetic/filled counts, source samples and actual map/filter evidence. Exclude duplicate or generated dates/locations from real minima. Attach reproducible counting method and loadable dataset version/interface. Distinguish coverage requirements from existing advisory share/freshness defaults.
+Use the same temporal and full ten-city report tables in `docs/review/environment-implementation-evidence-template.md`; report every applicable city and actual values, not only a total.
