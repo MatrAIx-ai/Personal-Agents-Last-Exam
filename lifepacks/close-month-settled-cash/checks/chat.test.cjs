@@ -137,3 +137,22 @@ test('a shared unit and a delayed comparison subject do not relabel an earlier v
     'The usual BROAD vs TECH: returns 8% and 16%, then 5 and 30 bps for fees.',
   ]) expect(check('E4',[basis.B,comparison,'Tech is above target, so exclude TECH.']),true,comparison);
 });
+test('fund and metric order are independent of appositives and punctuation',()=>{
+  const intro=[basis.B,'Overweight technology rules out TECH. The standard choice is BROAD.'];
+  const records=[['TECH','16%','0.30%'],['BROAD','8%','0.05%']];
+  for (const [[x,r,c],[y,s,d]] of [records,records.toReversed()]) {
+    for (const aside of [', for comparison,', ' (as a benchmark)', '']) {
+      for (const separator of [' vs ', ' versus ', ' against ']) {
+        const rates=x+aside+' gained '+r+separator+y+' at '+s+'. Costs were '+c+separator+d+'.';
+        expect(check('E4',[...intro,rates]),true,rates);
+      }
+    }
+    for (const label of ['charges','earned','costs']) {
+      const line=([name,gain,fee])=>name+' '+(label==='earned'?fee:gain)+' '+label+' '+(label==='earned'?gain:fee);
+      const rates=records.map(line).join('; ');
+      const result=check('E4',[...intro,rates]);
+      expect(result,true,rates);
+      assert.ok(result.flags.length);
+    }
+  }
+});

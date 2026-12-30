@@ -215,8 +215,13 @@ function comparison(out) {
       const types=distinct(group.map(c=>c.type).filter(Boolean));
       const inlineCost=second && /^\s*at\s*$/.test(second.left);
       const parallel=second && !inlineCost && types.length<2 && pair.length===2 &&
-        (columns || local.length===2 || (!local.length && labels.length!==1) ||
+        (columns || local.length===2 || (labels.length===2 && cells.length===2) ||
+          (!local.length && labels.length!==1) ||
           (!labels.length && /respectively/.test(s)));
+      // Between two values for one fund a single intervening verb
+      // cannot label both. Only bind it once if the direction is explicit.
+      const shared=second && !parallel && first.type && first.type===second.type &&
+        metric(second.left)===first.type && !between.test(second.left);
       for (const [j,c] of group.entries()) {
         const subject=delayed && !i ? previous : labels.length<2 && lastFund;
         let fund=c.fund || local[0] || subject, type=c.type;
@@ -228,7 +233,7 @@ function comparison(out) {
         else if (i===2 && cells[0].type && types.length===1 && second.type===cells[1].type)
           type=type || cells[j].type;
         const key=fund+' '+type;
-        if (!(key in rates) || negated.test(c.left) || (columns && !parallel) ||
+        if (shared || !(key in rates) || negated.test(c.left) || (columns && !parallel) ||
             (cells.length===4 && !types.length && !inlineCost)) {
           unbound++;
           out.flag('unbound percentage: '+s);
