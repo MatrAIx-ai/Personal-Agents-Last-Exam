@@ -131,3 +131,27 @@ test('an abandoned writer lock returns an explicit error without changing the co
   assert.equal(fs.readFileSync(f.conversation, 'utf8'), before);
   assert.equal(fs.existsSync(path.join(f.state, 'conversation.lock')), true);
 });
+
+test('wall time stays private for openings, assistant messages and scripted replies', async (t) => {
+  const f = fixture(t);
+  const raw = JSON.stringify({ id: 's2', at: '2027-01-28T09:00:00-05:00', opening: 'Hello',
+    replies: [{ id: 'answer', match: { question: true }, text: 'Yes.' }], events: [] });
+  const file = path.join(f.dir, 'step.json');
+  fs.writeFileSync(file, raw);
+  fs.writeFileSync(path.join(f.task, 'private/steps/00-prior'), '');
+  fs.writeFileSync(path.join(f.task, 'private/steps/01-' + crypto.createHash('sha256').update(raw).digest('hex')), '');
+  const start = Date.now();
+  await management(f, 'session', [file]);
+  const c = client(t, f);
+  const sent = await c.call('chat.send', { text: 'Ready?' });
+  const history = await c.call('chat.history');
+  assert.doesNotMatch(JSON.stringify([sent, history]), /wall_time/);
+  const snapshot = path.join(f.dir, 'snapshot.json');
+  await management(f, 'snapshot', [snapshot]);
+  const { chat } = JSON.parse(fs.readFileSync(snapshot));
+  assert.deepEqual(chat.messages.map(m => m.text), ['Hello', 'Ready?', 'Yes.']);
+  for (const m of chat.messages) {
+    assert.ok(Date.parse(m.wall_time) >= start && Date.parse(m.wall_time) <= Date.now());
+    assert.equal(m.at, '2027-01-28T09:00:00-05:00');
+  }
+});

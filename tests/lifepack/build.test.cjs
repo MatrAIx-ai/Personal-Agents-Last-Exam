@@ -37,12 +37,14 @@ function addTaskApp(root, task, { appId = 'tasknotes', reuseExisting = false } =
       if (entry.isDirectory()) visit(file);
       else if (entry.isFile() && /\.(?:json|cjs|md|txt)$/.test(entry.name)) {
         const content = fs.readFileSync(file, 'utf8');
+        // review.notes is part of the shared dataset contract, independent of the App ID.
+        if (entry.name === 'dataset.schema.json') continue;
         if (path.extname(file) === '.json') {
           const replaceValues = (value) => {
             if (typeof value === 'string') return value.replaceAll('notes', appId);
             if (Array.isArray(value)) return value.map(replaceValues);
             if (value && typeof value === 'object') {
-              return Object.fromEntries(Object.entries(value).map(([key, item]) => [key.replaceAll('notes', appId), replaceValues(item)]));
+              return Object.fromEntries(Object.entries(value).map(([key, item]) => [path.basename(file) === 'dataset.json' ? key : key.replaceAll('notes', appId), replaceValues(item)]));
             }
             return value;
           };

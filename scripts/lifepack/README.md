@@ -179,6 +179,8 @@ One run, step by step:
 
 ### Conversation consistency
 
+Verifier snapshots include a UTC `wall_time` on each chat message for comparison with Core audit records. Neither chat tool exposes it. The simulated time stays in `at`. Millisecond ties cannot establish order across services.
+
 The private `conversation.json` stores session metadata, reply-use counters and messages in one atomic replacement. All chat processes, session changes and snapshot reads share a filesystem lock. Multiple connections cannot acknowledge a message and then silently overwrite it with another connection's state. Normal errors and connection closure release the lock. A waiting operation errors after five seconds; if a process dies while holding the lock, reset the rollout instead of deleting the lock during a live run. This serializes conversation state, not all App operations across services.
 
 Version 0.2.1 changes the private on-disk conversation format. Rebuild and start a fresh trial; old internal `session.json`/`chat.json` state is not migrated. Exported verifier snapshots still contain the same `session` and `chat` fields.
