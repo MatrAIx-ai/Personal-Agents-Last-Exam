@@ -1,0 +1,60 @@
+{
+  "schema": "pale.history-report/0.1",
+  "timezone": "Europe/London",
+  "cutoff": "2026-05-21T09:30:00+01:00",
+  "method": "Distinct local dates before the session opens, each date once, as planned in the proposal: Mail by received_at or sent_at, Files by the date of each transcript's version, Notes by created_at, Calendar by start.",
+  "sources": {
+    "mail": {
+      "file": "environment/workspace/mail/seed.json",
+      "sha256": "fbf3321b738454d0344e8825cb568c2f02b3eaf5edf24dfd970c77ed7f3b68f2",
+      "date_field": "received_at, or sent_at for sent mail",
+      "records_in_seed": 125,
+      "records_counted": 125,
+      "distinct_dates": 115
+    },
+    "files": {
+      "file": "environment/workspace/files/seed.json",
+      "sha256": "3b6d3653feaef23e00e2be736e80e799a1b8c7a38923c10453c39340d0701a14",
+      "date_field": "at of each transcript's version; folders left out",
+      "records_in_seed": 15,
+      "records_counted": 13,
+      "distinct_dates": 13
+    },
+    "notes": {
+      "file": "environment/workspace/notes/seed.json",
+      "sha256": "9052b441582f532629365ad481823b3eaa16e4d9b528501bc2bc949fad095da4",
+      "date_field": "created_at",
+      "records_in_seed": 63,
+      "records_counted": 63,
+      "distinct_dates": 63
+    },
+    "calendar": {
+      "file": "environment/workspace/calendar/seed.json",
+      "sha256": "65d05bb0fe04f6e7a538e9583c9fc53b35b35e8b0993047d26599050a25d4ca8",
+      "date_field": "start",
+      "records_in_seed": 29,
+      "records_counted": 27,
+      "distinct_dates": 27
+    }
+  },
+  "all": {
+    "records_counted": 228,
+    "distinct_dates": 204,
+    "earliest": "2025-06-02",
+    "latest": "2026-05-20"
+  },
+  "by_month": {
+    "2025-06": 18,
+    "2025-07": 20,
+    "2025-08": 17,
+    "2025-09": 16,
+    "2025-10": 19,
+    "2025-11": 17,
+    "2025-12": 18,
+    "2026-01": 18,
+    "2026-02": 15,
+    "2026-03": 18,
+    "2026-04": 18,
+    "2026-05": 10
+  }
+}

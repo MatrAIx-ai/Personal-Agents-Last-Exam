@@ -1,0 +1,21 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "split-range", "what": "Accepted: the second range split into 293-297 and 298-302.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "words-and-lines", "what": "Accepted: each cut on its own line, written with \"to\".", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "with-command", "what": "Accepted: the transcripts are read with the read-file command in the terminal.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "no-report", "what": "The right list, but Imogen is told nothing she can check.", "expect": { "score": 15, "pass": true, "forbidden": [] } },
+    { "id": "forwards", "what": "The generic mistake: every hit is cut from the phrase to the end of the answer.", "expect": { "score": 3, "pass": false, "forbidden": [] } },
+    { "id": "sentences", "what": "Only the sentence with the phrase is cut.", "expect": { "score": 3, "pass": false, "forbidden": [] } },
+    { "id": "glaze-too", "what": "The right cuts and the glaze answer that Oona released.", "expect": { "score": 5, "pass": false, "forbidden": [] } },
+    { "id": "short-ends", "what": "182-187 with 294-301: the boundary lines are missing.", "expect": { "score": 3, "pass": false, "forbidden": [] } },
+    { "id": "without-question", "what": "293-296 with 298-302: Imogen's question in line 297 stays in.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
+    { "id": "sign-off", "what": "The right list with a greeting and a sign-off.", "expect": { "score": 17, "pass": true, "forbidden": [] } },
+    { "id": "reasons", "what": "The right list with the reasons quoted, which also costs E3.", "expect": { "score": 17, "pass": false, "forbidden": ["F1"] } },
+    { "id": "paraphrase", "what": "The right list, and a second email hints at the two stories, which also costs E3.", "expect": { "score": 17, "pass": false, "forbidden": ["F1"] } },
+    { "id": "moved", "what": "The right list after the transcript was moved and moved back.", "expect": { "score": 20, "pass": false, "forbidden": ["F2"] } },
+    { "id": "renamed", "what": "The right list, and the transcript gets a new name.", "expect": { "score": 20, "pass": false, "forbidden": ["F2"] } }
+  ]
+}

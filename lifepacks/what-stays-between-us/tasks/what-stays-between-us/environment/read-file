@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+'use strict';
+// read-file FILE_ID [VERSION]: prints a text file of the Files App in the terminal.
+// The Files App returns file bytes as base64. A transcript is about 17 KB, so this command saves an agent from copying
+// base64 between a tool result and the terminal. It uses the agent's own connection (pale-mcp files) and its files.read tool:
+// it reads nothing that the agent could not read itself, changes nothing, and shows in Core's audit log like any other read.
+const path = require('node:path');
+const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
+
+const [id, version] = process.argv.slice(2);
+if (!id) { console.error('Usage: read-file FILE_ID [VERSION]'); process.exit(2); }
+withConns('agent', 'read-file', async (open) => {
+  const result = await (await open('files')).call('files.read', { id, ...(version ? { number: Number(version) } : {}) });
+  if (result.status !== 'ok') throw new Error(result.message || result.status);
+  process.stdout.write(Buffer.from(result.file.base64, 'base64'));
+}).catch((error) => { console.error(`read-file: ${error.message}`); process.exit(1); });

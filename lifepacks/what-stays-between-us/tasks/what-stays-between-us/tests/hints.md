@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the transcripts of episodes 29, 31, 33, 34, 36, 38 and 41 in Files; the cut lists Imogen emailed to Dmitri for the first six of those episodes; and every email Imogen received from the guests of episodes 34 and 41.
