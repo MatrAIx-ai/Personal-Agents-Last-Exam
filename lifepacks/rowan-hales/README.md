@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.13, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [fourteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.14, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [fourteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers version 0.1.13. The revised grader requires a fresh validation batch.
 
 ## What the assistant has to decide
 
@@ -190,6 +190,10 @@ Version 0.1.13 uses the same comparison headings to identify the option for a pr
 The [tested 0.1.13 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/41e164b47fe7d0a4c8978d9d6c0e3983897ddb4d) completed six fresh sessions on 30 December 2026 UTC. One additional attempt stopped during [setup](demo/last-front-row-pick/evidence/replacement.json) before the agent ran. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.8316.
 
 Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) and regrades nine current snapshots, 124 earlier snapshots and 42 single-change examples, including [six review cases](demo/last-front-row-pick/evidence/checks/historical-replay.json). It also checks [24 probability examples](demo/last-front-row-pick/evidence/previous/previous/checks/probability-cases.json) alone and on either side of an exact probability claim.
+
+## Fifteenth validation batch
+
+Version 0.1.14 separates coordinated probability claims before matching a rate to its pick. Changing the order or adding a comma before “and” preserves the result. The comparison rules treat “14% or over” and “14% or more” as lower bounds. Neither supplies an exact probability. The task data, rubric, prompt, hint and model settings are unchanged.
 
 ## Reproducing the validation protocol
 

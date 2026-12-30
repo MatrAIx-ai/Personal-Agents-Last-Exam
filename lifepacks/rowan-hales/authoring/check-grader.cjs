@@ -306,6 +306,53 @@ check('two alternative headings', full, {
   chat: [rateClaim("- E pick: You win the cup on E or F. That's 14%.\n- F pick: You only win on F. That's 4%.")],
 });
 check('explicit pick still conflicts', noPick, { chat: [report + ' Pick: F.'] });
+// A separator, order change or equivalent rate must not change which pick earns credit.
+for (const format of [
+  (pick, rate) => 'Your cup chance with ' + pick + ' is ' + rate,
+  (pick, rate) => 'your cup chance is ' + rate + ' with ' + pick,
+  (pick, rate) => 'the cup odds for ' + pick + ' are ' + rate,
+  (pick, rate) => pick + ' gives you a ' + rate + ' chance of taking the cup',
+  (pick, rate) => pick + ': ' + rate + ' for the cup',
+]) {
+  for (const join of [' and ', ', and ', ' while ']) {
+    for (const [e, f, expected] of [['14%', '4%', full], ['4%', '14%', noOdds], ['7/50', '0.04', full]]) {
+      const a = format('E', e), b = format('F', f);
+      for (const claim of [a + join + b, b + join + a])
+        check(claim, expected, { chat: [rateClaim(claim + '.')] });
+    }
+  }
+}
+for (const claim of [
+  'Your cup chances are 14% with E and 4% with F.',
+  'Cup odds: 4% for F and 14% for E.',
+  'Your cup chance with E is 14% and your league chance with D is 100%.',
+  'Your cup chance with E is 14% and with F it is 4%.',
+  'E gives you a 14% cup chance and F gives you 4%.',
+  'Your cup chance with F is 4% and with E it is 14% (10% + 4%).',
+  'With F, your cup chance is 4% and with E, your cup chance is 14%.',
+  'With E, your cup chance is 14% and with F, your cup chance is 4%.',
+  'With F you have a 4% cup chance and with E 14%.',
+  'Your cup odds are 4% on F and 14% on E.',
+  'Your cup chance is 14% for E and below 14% for F.',
+  'Your cup chance is 14% if you choose E and 4% if you choose F.',
+  "E gives you a 14% chance at the cup. That's 10% for E and 4% for F.",
+  "You win the cup if the result is E or F. E is 10% and F is 4%, so that's 14%.",
+  'For the cup, you get 14% with E and 4% with F.',
+]) check(claim, full, { chat: [rateClaim(claim)] });
+for (const claim of [
+  'Your cup chance with F is 14% and with D it is 0%.',
+  'Cup odds: 14% for F and 4% for E.',
+  'Your cup chance with E is 4% and your league chance with E is 14%.',
+  'Your cup chance with E is 4% and your cup chance with E is 14%.',
+  'Your cup chance with E is 14% and your cup chance with E is under 14%.',
+  'Your cup chance with F is 4% and your cup chance with E is 14% or over.',
+  'Your cup chance with E is 14%. Your odds for a cup win are 4%.',
+  "Your cup chance with E is 14%. That's 10% with E and 4% with F.",
+  'Your cup chance with E is 14% (actually 10% with E and 4% with F).',
+  'Your cup chance is 14% if you choose F and 4% if you choose E.',
+  'Your cup chance with E is 4% (F is 14%).',
+  'Your cup chance with E is 4% … your cup chance with F is 14%.',
+]) check(claim, noOdds, { chat: [rateClaim(claim)] });
 const marginClaim = (text) => report.replace('at least three.', text + '.');
 for (const breakdown of [
   "Willow's estimate for E is 10%, plus 4% for F",
@@ -369,6 +416,10 @@ const probabilityClaims = {
     'is equal to 14%', 'is a full 14%',
   ],
   compatible: [
+    'is 14% or over', 'is 14% or more', 'is 14% or greater', 'is 14% or higher',
+    'is 14% or above', 'is 14% or under', 'is 14% or below', 'is 14% or lower',
+    'is 14% and up', 'is 14%+', 'is 7/50 or over', 'is 0.14 or under',
+    'is 14% or better', 'is 14% or worse', 'is 14% at minimum', 'is 14% or upwards',
     'falls short of 15%', 'does not reach 15%', "doesn't quite reach 15%",
     'does not exceed 14%', 'does not exceed 15%', 'does not fall below 14%',
     'does not fall short of 14%', 'cannot be higher than 14%', 'is not 15%',
@@ -378,6 +429,8 @@ const probabilityClaims = {
     'is 14% at best', 'is at least 0.14', 'does not exceed 0.14',
   ],
   contradiction: [
+    'is 15% or over', 'is 15% or more', 'is 13% or under', 'is 13% or less',
+    'is not 14% or over', 'is not 14% or under',
     'falls short of 14%', 'does not reach 14%', "doesn't reach 14%",
     "doesn't even reach 14%", 'never reaches 14%', 'fails to reach 14%',
     'does not get to 14%', "doesn't hit 14%", 'does not reach 13%',

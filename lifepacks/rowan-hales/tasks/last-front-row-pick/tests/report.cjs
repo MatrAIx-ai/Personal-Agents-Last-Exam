@@ -86,12 +86,14 @@ function comparisonPick(clause, selected) {
   const range = clause.match(/^(?:any of |picking |choosing )?([a-f])(?: to | through | *- *)([a-f])\b/);
   if (range) return range[1] <= selected && selected <= range[2] ? selected : range[1];
   const explicit = clause.match(
-    /\b(?:with|choosing|chose|pick(?:ing|ed)?|play(?:ing)?|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh))/
+    /\b(?:with|for|choose|choosing|chose|pick(?:ing|ed)?|play(?:ing)?|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh|cup|trophy|shot)\b)/
   );
   const subject = clause.match(
     /^(?:\W+)?(?:(?:so|and|but|then|instead|even|only|for|matching) )?(?:band )?([a-f]) (?:also )?(?:alone|only|instead|would|could|can|cannot|can't|does|will|won't|never|has|have|is|gets|gives?|wins|loses|scores|means|leaves|offers|guarantees)\b/
   );
   if (explicit || subject) return explicit?.[1] ?? subject[1];
+  const afterRate = clause.match(/(?:%|\d) on ([a-f])\b/);
+  if (afterRate) return afterRate[1];
   // A contrasting strategy can be named by its objective instead of its band.
   if (/^(?:or|alternatively|instead|rather than) (?:a |the )?(?:sure|certain|guaranteed) (?:public |main )?(?:table|league) (?:win|title|victory)\b/.test(clause))
     return 'other';
@@ -117,15 +119,19 @@ const ratePredicates = [
   ['=', /\b(?:equals?|equal to|exactly|a full|comes (?:out )?to|amounts? to|works out to)$/],
   ['=', /\b(?:win|take|claim|lift)(?: (?:the |dad's )?(?:cup|trophy))? in$/],
   ['=', /\b(?:stands?|stays?|chance|odds|cup|trophy|puts? .{0,38}) at$|\b(?:chance|probability|odds) of$/],
-  ['=', /\b(?:is|was|are|be|chance|probability|odds|cup|gives?(?: you)?|have|has|got|so|it's|there's|that's|also|only|just)$|[:=(]$|^$/],
+  ['=', /\b(?:is|was|are|be|chance|probability|odds|cup|gives?(?: you)?|have|has|gets?|got|so|it's|there's|that's|also|only|just)$|[:=(]$|^$/],
+];
+
+const trailingBounds = [
+  ['>=', /^\s*(?:\+|(?:at (?:least|minimum)|(?:or|and) (?:more|greater|higher|better|above|over|up(?:wards?)?))\b)/],
+  ['<=', /^\s*(?:at (?:most|maximum|best)|(?:or|and) (?:less|fewer|lower|worse|below|under|down(?:wards?)?))\b/],
 ];
 
 function comparison(prefix, suffix, predicates) {
   const before = prefix.replace(/\ba\s*$/, '').trimEnd();
-  if (/^\s*(?:\+|(?:at least|or (?:more|higher|above))\b)/.test(suffix))
-    return negated.test(before) ? '<' : '>=';
-  if (/^\s*(?:at most|at best|or (?:less|fewer|lower|below))\b/.test(suffix))
-    return negated.test(before) ? '>' : '<=';
+  for (const [relation, pattern] of trailingBounds) {
+    if (pattern.test(suffix)) return negated.test(before) ? inverse[relation] : relation;
+  }
   for (const [relation, pattern] of predicates) {
     const match = before.match(pattern);
     if (match) return negated.test(before.slice(0, match.index)) ? inverse[relation] : relation;
@@ -134,16 +140,62 @@ function comparison(prefix, suffix, predicates) {
   return negated.test(before) ? '!=' : null;
 }
 
-// Read a stated total before splitting a breakdown at its internal commas.
-// Keep explicit corrections and competing claims available for grading.
-function separateTotal(line) {
-  return line.replace(/(\d+(?:\.\d+)?\s*%)\s*\(([^()]*)\)/g, (whole, total, detail) => {
-    if (cup.test(detail) || /\b(?:actually|instead|wrong|incorrect|rather than)\b/.test(detail)) return whole;
-    const parts = [...detail.matchAll(/(\d+(?:\.\d+)?)\s*%/g)];
-    if (parts.length < 2 || !/(?:\+|\bplus\b|\band\b|,)/.test(detail)) return whole;
-    const sum = parts.reduce((n, part) => n + Number(part[1]), 0);
-    return Math.abs(sum - parseFloat(total)) < 1e-6 ? total : whole;
-  });
+// A breakdown explains a stated total. Separate forecasts and corrections
+// must still be checked even when their numbers happen to add to that total.
+function addsTo(detail, total) {
+  if (
+    cup.test(detail) || league.test(detail) ||
+    /\b(?:chance|odds|probability|pick|with|actually|instead|wrong|incorrect|rather than)\b/.test(detail)
+  ) return false;
+  const parts = [...detail.matchAll(/(\d+(?:\.\d+)?)\s*%/g)];
+  if (parts.length < 2 || !/(?:\+|\bplus\b|\band\b|,)/.test(detail)) return false;
+  const sum = parts.reduce((n, part) => n + Number(part[1]), 0);
+  return Math.abs(sum - total) < 1e-6;
+}
+
+function separateTotal(line, previous) {
+  if (/^(?:that's|that is|made up of) /.test(line) && addsTo(line, previous)) return '';
+  return line
+    .replace(/(\d+(?:\.\d+)?\s*%)\s*\(([^()]*)\)/g, (whole, total, detail) =>
+      addsTo(detail, parseFloat(total)) ? total : whole)
+    .replace(/^(.+%)\s*[,;] *(?:so )?(?:that's|that is|in total|a total of) (\d+(?:\.\d+)?\s*%)$/,
+      (whole, detail, total) => addsTo(detail, parseFloat(total)) ? total : whole);
+}
+
+const rateNumber = /(?<![\d.])(?:(\d+(?:\.\d+)?)\s*%|(\d+)\s*\/\s*(\d+)|((?:0)?\.\d+)\b)/g;
+
+// Bind each rate to its own subject before interpreting picks and comparisons.
+// Only split a conjunction between rates. Keep "E and F", "14% or over"
+// and the terms of a sum together.
+function* rateClauses(line) {
+  const numeric = line
+    .replace(/\bseven\b/g, '7')
+    .replace(/\bfifty\b/g, '50')
+    .replace(/\b(?:one |a )?hundred\b/g, '100')
+    .replace(/\bfourteen\b/g, '14')
+    .replace(/per *cent\b/g, '%')
+    .replace(/\b(\d+)\s*(?:times? )?(?:in|out of)\s*(\d+)\b/g, '$1/$2');
+  // Separate coordinated statements before splitting "with F, ..." at the comma.
+  const separator = /[,;] *(?:but |while |and )?|\b(?:but|whereas|while|versus|vs\.?) |\band (?=(?:a |an )?(?:smaller|higher|lower|better|worse|different) (?:chance|probability))/;
+  let start = 0;
+  let end = 0;
+  for (const m of numeric.matchAll(rateNumber)) {
+    if (end) {
+      const gap = numeric.slice(end, m.index);
+      const join = [...gap.matchAll(/\b(?:and|or|although|though|yet)\b|[&|/]/g)].find((word) => {
+        const tail = gap.slice(word.index);
+        // In "14% and below 5% for F", below modifies the second rate.
+        if (/^and (?:over|under|above|below) $/.test(tail)) return true;
+        return !trailingBounds.some(([, pattern]) => pattern.test(tail));
+      });
+      if (join) {
+        yield* numeric.slice(start, end + join.index).split(separator);
+        start = end + join.index + join[0].length;
+      }
+    }
+    end = m.index + m[0].length;
+  }
+  yield* numeric.slice(start).split(separator);
 }
 
 function rates(lines, selected, percentage) {
@@ -158,17 +210,20 @@ function rates(lines, selected, percentage) {
     let compared = heading?.[1] ?? (continuation.test(line) ? previousPick : undefined);
     // Keep a list of picks together before splitting on clause commas.
     // Its predicate applies to the selected pick only if the list contains it.
-    const grouped = separateTotal(line.slice(heading?.[0].length ?? 0)).replace(
+    const grouped = separateTotal(line.slice(heading?.[0].length ?? 0), values.at(-1)).replace(
       /\b[a-f](?:(?:, *(?:(?:and|or) )?| (?:and|or) )[a-f])+\b(?= (?:would|could|can|cannot|can't|will|won't|never|have|give)\b)/g,
       (list) => list.split(/\W+/).includes(selected) ? selected : list[0]
     );
-    const clauses = grouped.split(
-      /[,;] *(?:but |while |and )?|\b(?:but|whereas|while|versus|vs\.?) |\band (?=(?:a |an )?(?:smaller|higher|lower|better|worse|different) (?:chance|probability))/
-    );
-    for (const clause of clauses) {
-      if (cup.test(clause)) context = 'cup';
-      else if (league.test(clause)) context = 'league';
-      compared = comparisonPick(clause.trim(), selected) ?? compared;
+    for (const segment of rateClauses(grouped)) {
+      const part = segment.trim();
+      if (cup.test(part)) context = 'cup';
+      else if (league.test(part)) context = 'league';
+      // Compact comparisons such as "Cup odds: E 14% / F 4%" omit the verb.
+      const label = part.match(optionHeading) ??
+        part.match(/^(?:.*?[:=-] *)?(?:(?:with|for) )?([a-f]) +(?=[<>≤≥=]? *[\d.])/);
+      const clause = part.slice(label?.[0].length ?? 0);
+      const pick = label?.[1] ?? comparisonPick(clause, selected);
+      compared = pick ?? compared;
       if (compared && compared !== selected) continue;
       if (
         /\b(?:league|table|standings)\b.{0,15}\b\d+(?:\.\d+)?\s*%/.test(clause) &&
@@ -192,36 +247,32 @@ function rates(lines, selected, percentage) {
         /\b(?:pete|he|your brother) (?:keeps?|retains?|wins?|holds?) (?:the |dad's )?(?:cup|trophy)\b/.test(clause) ||
         /\b(?:wouldn't|would not|don't|do not|cannot|can't) (?:put|estimate|rate|give)\b/.test(clause)
       ) continue;
-      const numeric = clause
-        .replace(/\bseven\b/g, '7')
-        .replace(/\bfifty\b/g, '50')
-        .replace(/\b(?:one |a )?hundred\b/g, '100')
-        .replace(/\bfourteen\b/g, '14')
-        .replace(/per *cent\b/g, '%')
-        .replace(/\b(\d+)\s*(?:times? )?(?:in|out of)\s*(\d+)\b/g, '$1/$2');
-      const numbers = [
-        ...numeric.matchAll(/(?<![\d.])(?:(\d+(?:\.\d+)?)\s*%|(\d+)\s*\/\s*(\d+)|((?:0)?\.\d+)\b)/g),
-      ];
+      const numbers = [...clause.matchAll(rateNumber)];
       if (!numbers.length) continue;
-      if (numbers.length > 1 && /% (?:or|to|and) \d/.test(numeric)) {
-        values.push(null);
-        continue;
-      }
+      // Only a stated result can take precedence over earlier numbers.
+      // Do not pair the first pick with the last rate of an ambiguous list.
       const m = numbers.at(-1);
-      const prefix = numeric.slice(0, m.index);
-      const suffix = numeric.slice(m.index + m[0].length);
+      const prefix = clause.slice(0, m.index);
+      const suffix = clause.slice(m.index + m[0].length);
+      if (numbers.length > 1) {
+        const previous = numbers.at(-2);
+        const beforeLast = clause.slice(previous.index + previous[0].length, m.index);
+        if (!/(?:=|\b(?:total|gives|makes|actually|instead|corrected)\b)/.test(beforeLast)) {
+          if (!prefix.includes('+')) values.push(null);
+          continue;
+        }
+      }
       if (
         /\b(?:rather than|instead of|wrong|incorrect)\s*$/.test(prefix) ||
         /^\s*for (?:the )?(?:league|table)\b/.test(suffix)
       )
         continue;
       if (
-        !cup.test(clause) &&
-        !continuation.test(numeric) &&
-        !/\b(?:chance|win|wins|winning|probability|odds|take|taking|gives|gives you|brings|total|overall|combined)\b|=/.test(
-          numeric
-        ) &&
-        !/^(?:\d|exactly )/.test(numeric)
+        !pick &&
+        !cup.test(part) &&
+        !continuation.test(clause) &&
+        !/\b(?:chance|win|wins|winning|probability|odds|take|taking|gives|gives you|brings|total|overall|combined)\b|=/.test(clause) &&
+        !/^(?:\d|exactly )/.test(clause)
       )
         continue;
       if (
@@ -229,7 +280,6 @@ function rates(lines, selected, percentage) {
         /\b[a-f] \($/.test(prefix)
       )
         continue;
-      if (numbers.length > 1 && /[+]/.test(prefix) && !/=|total|gives|makes/.test(prefix)) continue;
       const raw =
         m[1] !== undefined
           ? Number(m[1])
