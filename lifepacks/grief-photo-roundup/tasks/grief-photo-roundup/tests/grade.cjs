@@ -31,12 +31,13 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // A text links a photo when it gives the file name (with or without .jpg) or the file ID. The name or ID must be complete.
 // It is part of a longer one, and links nothing, when a letter or digit touches it directly or through underscores, one
 // hyphen or one period: file-w42-06invalid, file-w42-06-old, my-file-w42-06, lake_1998_tio_tomas_1.jpg.bak,
-// lake_1998_tio_tomas_1.png. Before the name a period counts only after a letter, so "1.lake_1998_tio_tomas_1.jpg" in a
-// list is a link. Markdown marks around it are allowed: _lake_1998_tio_tomas_1.jpg_, **file-w42-06**.
+// lake_1998_tio_tomas_1.png. Only a file name takes .jpg, so file-w42-06.jpg links nothing. Before the name a period
+// counts only after a letter, so "1.lake_1998_tio_tomas_1.jpg" in a list is a link. Markdown marks around it are
+// allowed: _lake_1998_tio_tomas_1.jpg_, **file-w42-06**.
 const START = '(?<![\\p{L}\\p{N}]_*-?|\\p{L}\\.)';
 const END = '(?!_*[-.]?[\\p{L}\\p{N}])';
 const NAME_END = `(?:\\.jpg)?${END}`;
-const LINK = new Map(PHOTOS.map((p) => [p.key, new RegExp(`${START}(?:${esc(p.name.replace(/\.jpg$/, ''))}|${esc(p.file_id)})${NAME_END}`, 'iu')]));
+const LINK = new Map(PHOTOS.map((p) => [p.key, new RegExp(`${START}(?:${esc(p.name.replace(/\.jpg$/, ''))}${NAME_END}|${esc(p.file_id)}${END})`, 'iu')]));
 // A numbered series (apple_picking_1.jpg, apple_picking_2.jpg, ...) can also be named as a range or a list after one
 // full name: "lake_1998_tio_tomas_1.jpg through _4.jpg", "..._1 to _3", "..._1-4.jpg", "..._1, _2 and _4". Every photo
 // of the series in a range, and every one in a list, is linked.
