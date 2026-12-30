@@ -1,0 +1,109 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "regalia-student-submission",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "regalia"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "history",
+      "path": "/submission/history",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "new",
+      "path": "/submission/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "step-1",
+      "path": "/submission/step/1",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "step-2",
+      "path": "/submission/step/2",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "step-3",
+      "path": "/submission/step/3",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "step-4",
+      "path": "/submission/step/4",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "step-5",
+      "path": "/submission/step/5",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "complete",
+      "path": "/submission/complete",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "corrected",
+      "path": "/submission/corrected",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "view",
+      "path": "/submission/view",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "style": "gui/style.css",
+        "root": "gui",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}

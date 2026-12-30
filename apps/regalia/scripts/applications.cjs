@@ -1,0 +1,43 @@
+'use strict';
+// What each student of the evaluation dataset wrote in the submission application. Everything is invented; phone
+// numbers are in the reserved 555-01xx range and addresses are in towns that do not exist.
+// message: [index of the returned version it answers, text]; extra: [type, file name, text] of one more file.
+module.exports = {
+  amara: {college: 'College of Engineering', school: 'School of the Built Environment', phone: '312-555-0112', address: '77 Culvert Lane, Harrow Mills, IL 60998', mail: 'amara.nwosu@mail.example',
+    abstract: 'Bridge piers fail when a flood removes the bed around them. This dissertation combines 31 years of gauge records from nine rivers with flume tests at two scales and shows that scour depth follows the length of a flood more closely than its peak. A design rule based on flood duration is proposed and checked against 14 inspected bridges.',
+    keywords: ['bridge scour', 'flood duration', 'sediment transport'], subjects: ['Engineering, Civil', 'Hydrology'], embargo: 0,
+    extra: ['supplemental', 'flume_test_runs.txt', 'Flume test runs\n\nrun  depth_mm  duration_h  scour_mm\n01   180       4           61\n02   180       9           88\n03   240       4           74\n04   240       9           113\n'],
+    message: [1, 'The flood maps are now split over facing pages. The list of tables was rebuilt from the headings.']},
+  lukas: {college: 'College of Science', school: '', phone: '312-555-0127', address: '5 Prism Court, Apt 2B, Fairmont, IL 60999', mail: 'l.brenner@mail.example',
+    abstract: 'Light in a lattice of coupled waveguides can be guided along the edge without scattering. This dissertation drives such lattices periodically and measures edge states that have no static counterpart. Interferometry on 46 samples gives their dispersion, and a tight-binding model with one fitted parameter reproduces it within four percent.',
+    keywords: ['photonic lattices', 'edge states', 'periodic driving', 'waveguides'], subjects: ['Physics, Optics', 'Physics, Condensed Matter'], embargo: 12,
+    published: 'Chapter 3 contains material from a journal article of which I am the first author.', extra: ['administrative', 'permission_statement.txt', 'Statement of permission\n\nThe article reused in Chapter 3 is reproduced with the permission of its publisher. The author holds the right to include it in a dissertation.\n'],
+    message: [2, 'I added the statement of permission to the front matter and attached a copy here.']},
+  sofia: {college: 'College of Arts and Letters', school: '', phone: '312-555-0134', address: '1290 Landing Road, Port Ellery, IL 60997', mail: 'sofia.marquezlind@mail.example',
+    abstract: 'Between 1840 and 1890 small towns on the upper river lived from ferries before bridges replaced them. Using licenses, account books and court files from eleven county archives, this dissertation follows who held the ferry rights and how those families moved into town government. It argues that the loss of the ferries changed who voted on roads long before it changed trade.',
+    keywords: ['ferries', 'river towns', 'nineteenth century', 'local government'], subjects: ['History, United States'], embargo: 6,
+    extra: ['supplemental', 'ferry_licenses_index.txt', 'Index of ferry licenses consulted\n\nCounty A  1841-1866  27 licenses\nCounty B  1844-1879  35 licenses\nCounty C  1852-1888  19 licenses\n'],
+    message: [1, 'Every photograph now has a source line. Two archives asked for a longer wording, so those captions run to three lines.']},
+  kenji: {college: 'College of Science', school: '', phone: '312-555-0141', address: '33 Beaker Street, Fairmont, IL 60999', mail: 'kenji.arakawa@mail.example',
+    abstract: 'Turning carbon dioxide into carbon monoxide needs a catalyst that ignores water. This dissertation prepares 22 cobalt complexes that differ only in one ligand arm and measures their selectivity under the same conditions. A bulky, weakly donating arm raises selectivity from 61 to 97 percent, and spectroscopy shows that it blocks the site where water binds.',
+    keywords: ['carbon dioxide reduction', 'cobalt catalysts', 'ligand design'], subjects: ['Chemistry, Inorganic'], embargo: 24,
+    message: [1, 'The spectra in Appendix A were exported again from the instrument files and replace the scans.']},
+  priyanka: {college: 'College of Social Sciences', school: '', phone: '312-555-0159', address: '640 Granary Avenue, Unit 4, Fairmont, IL 60999', mail: 'priyanka.deshmukh@mail.example',
+    abstract: 'Small farms often lose the planting season while they wait for credit. This dissertation follows 1,870 farms through three monsoon seasons after a bank changed the date of its loan decisions. Farms that heard earlier planted nine days earlier and invested more in wells, while the size of the loan made little difference.',
+    keywords: ['agricultural credit', 'small farms', 'monsoon', 'investment'], subjects: ['Economics, Agricultural', 'Economics, Finance'], embargo: 12,
+    message: [0, 'The tables in Chapter 4 are now in 9-point type and turned sideways. Please tell me if the landscape pages are acceptable.']},
+  tomasz: {college: 'College of Engineering', school: 'School of Computing', phone: '312-555-0163', address: '208 Lambda Way, Fairmont, IL 60999', mail: 't.wieczorek@mail.example',
+    abstract: 'A compiler for probabilistic programs must preserve distributions and not only results. This dissertation defines such a correctness statement, proves it for a compiler of 14 passes in a proof assistant, and tests the extracted compiler on 120 published models. The proof found two errors in passes that had been in use for years.',
+    keywords: ['compiler verification', 'probabilistic programming', 'proof assistants'], subjects: ['Computer Science'], embargo: 0,
+    extra: ['source', 'README_proofs.txt', 'Proof development\n\nThe archive of the proof scripts is held by the department. This file lists its 14 modules, one for each compiler pass, in the order of Chapter 4.\n'],
+    message: [0, 'All fonts are embedded now. I also shortened the listings in Chapter 3 so that they stay inside the margin.']},
+  hannah: {college: 'College of Arts and Letters', school: '', phone: '312-555-0148', address: '418 Alder Street, Fairmont, IL 60999', mail: 'hannah.okoye.strand@mail.example',
+    abstract: 'This dissertation describes how speakers of three contact varieties of the Upper Guinea Coast mark the source of what they say. It draws on 62 hours of recorded conversation and on elicitation with 41 speakers, and argues that the reportative marker spread through market talk and not through the coastal lingua franca.',
+    keywords: ['evidentiality', 'language contact', 'Upper Guinea Coast'], subjects: ['Language, Linguistics', 'African Studies'], embargo: 24,
+    message: [3, 'Examples are numbered by chapter throughout, and the abstract now comes before the acknowledgments.']},
+  rafael: {college: 'College of Engineering', school: '', phone: '312-555-0176', address: '9 Foundry Row, Harrow Mills, IL 60998', mail: 'rafael.quintana@mail.example',
+    abstract: 'Metal lattices printed layer by layer are light and stiff, but they crack early under repeated load. This dissertation tests 210 titanium lattice specimens and links their fatigue life to the roughness of the lowest strut faces. A chemical polish of 40 seconds triples the life without a measurable loss of stiffness.',
+    keywords: ['additive manufacturing', 'fatigue', 'lattice structures', 'titanium'], subjects: ['Engineering, Mechanical', 'Engineering, Materials Science'], embargo: 6,
+    extra: ['supplemental', 'specimen_list.txt', 'Specimen list (extract)\n\nid    cell_mm  polish_s  cycles\nT-01  4        0         41000\nT-02  4        40        126000\nT-03  6        0         38000\nT-04  6        40        119000\n'],
+    message: [2, 'The table of contents stops at the third level now.']}
+};

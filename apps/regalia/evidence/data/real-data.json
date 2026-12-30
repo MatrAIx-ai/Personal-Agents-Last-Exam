@@ -1,0 +1,133 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "regalia",
+  "timezone": "America/Chicago",
+  "product": "University graduate-degree and thesis-deposit portals, such as ProQuest ETD Administrator (interaction references only)",
+  "record_counts": {
+    "people": 48,
+    "documents": 21,
+    "committee proposals": 15,
+    "defenses": 10,
+    "submissions": 47,
+    "delay requests": 4,
+    "deposits": 6,
+    "notices": 62
+  },
+  "seed_files": [
+    "datasets/evaluation/amara/seed.json",
+    "datasets/evaluation/lukas/seed.json",
+    "datasets/evaluation/sofia/seed.json",
+    "datasets/evaluation/kenji/seed.json",
+    "datasets/evaluation/priyanka/seed.json",
+    "datasets/evaluation/tomasz/seed.json",
+    "datasets/evaluation/hannah/seed.json",
+    "datasets/evaluation/rafael/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "id_field": "person_id",
+      "kind": "people",
+      "path": "people",
+      "date_field": null,
+      "people_fields": [
+        "name",
+        "email"
+      ],
+      "people": "invented",
+      "reason": "invented faculty and outside members this student may name to a committee, at an invented university; they stand for no real person or directory",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "id_field": "id",
+      "kind": "documents",
+      "path": "documents",
+      "date_field": "created_at",
+      "reason": "the student's dissertation with all its versions, before deposit: exists only inside one student's account with the graduate office; no university publishes it",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "id_field": "id",
+      "kind": "committee proposals",
+      "path": "proposals",
+      "date_field": "created_at",
+      "reason": "the student's proposed committees, with the members' responses and the office's decision: exists only inside one student's account with the graduate office; no university publishes it",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "id_field": "id",
+      "kind": "defenses",
+      "path": "defenses",
+      "date_field": "created_at",
+      "reason": "the student's defense requests, their changes and results: exists only inside one student's account with the graduate office; no university publishes it",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "id_field": "id",
+      "kind": "submissions",
+      "path": "submissions",
+      "date_field": "created_at",
+      "reason": "committee copies and format submissions, with the reviewer's notes: exists only inside one student's account with the graduate office; no university publishes it",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "id_field": "id",
+      "kind": "delay requests",
+      "path": "delays",
+      "date_field": "created_at",
+      "reason": "the student's requests to send the committee copy late: exists only inside one student's account with the graduate office; no university publishes it",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "id_field": "id",
+      "kind": "deposits",
+      "path": "deposits",
+      "date_field": "created_at",
+      "reason": "the student's deposit receipt and embargo choice: exists only inside one student's account with the graduate office; no university publishes it",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "id_field": "id",
+      "kind": "notices",
+      "path": "notices",
+      "date_field": "at",
+      "reason": "messages the graduate office sent this student: exists only inside one student's account with the graduate office; no university publishes it",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    }
+  ],
+  "local_collection": [],
+  "selection": "No records were collected. Each seed is the whole history of one invented student, 2025-01-01 through 2026-12-31, replayed through the App handlers by scripts/generate-dataset.cjs; every record of the 8 seeds is delivered.",
+  "product_counts": [],
+  "clocks": {
+    "datasets/evaluation/amara/seed.json": "2027-01-04T09:00:00-06:00",
+    "datasets/evaluation/lukas/seed.json": "2027-01-04T09:00:00-06:00",
+    "datasets/evaluation/sofia/seed.json": "2027-01-04T09:00:00-06:00",
+    "datasets/evaluation/kenji/seed.json": "2027-01-04T09:00:00-06:00",
+    "datasets/evaluation/priyanka/seed.json": "2027-01-04T09:00:00-06:00",
+    "datasets/evaluation/tomasz/seed.json": "2027-01-04T09:00:00-06:00",
+    "datasets/evaluation/hannah/seed.json": "2027-01-04T09:00:00-06:00",
+    "datasets/evaluation/rafael/seed.json": "2027-01-04T09:00:00-06:00"
+  },
+  "product_domains": [
+    "etdadmin.com",
+    "proquest.com"
+  ],
+  "people": "invented",
+  "note": "The approved design (proposals/environment/regalia.md, Section 4) collects nothing and makes all data synthetic. Every kind is private, so public_fields is empty for every kind; there is no collection, so identifying_fields is empty and the identifier scan has zero terms. The records' one source, \"authored\", is declared in contribution/dataset.json and in each seed's dataset.json."
+}

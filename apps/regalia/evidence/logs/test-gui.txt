@@ -1,0 +1,148 @@
+$ npm run -s test:gui
+# node v22.24.0, 2026-12-30T06:18:05Z
+host newstudent: http://127.0.0.1:37323 (seed before-application, sandbox)
+host corrections: http://127.0.0.1:34339 (seed hannah, sandbox)
+host permitted: http://127.0.0.1:44379 (seed post-defense, sandbox)
+host rejected: http://127.0.0.1:41959 (seed post-defense, sandbox)
+host viewonly: http://127.0.0.1:44693 (seed post-defense, scenario)
+host notopen: http://127.0.0.1:34373 (seed minimal, sandbox)
+host priyanka: http://127.0.0.1:37957 (seed priyanka, sandbox)
+host hannah: http://127.0.0.1:35485 (seed hannah, sandbox)
+host rafael: http://127.0.0.1:44223 (seed rafael, sandbox)
+browser: python3 <checkout>/apps/regalia/tests/gui_browser.py <checkout>/.artifacts/regalia-gui/browser-config-20261230061805.json
+PASS access link opens the home page
+PASS history: empty list with New Submission
+PASS no application exists before Start
+PASS Start creates the application and opens step 1
+PASS step 1 is prefilled from the degree record
+PASS a wrong phone number is refused beside the field
+PASS Continue waits until the refused field is corrected
+PASS step 1: every field left is stored
+PASS step 1: a reload shows the stored values
+PASS a save after an outside change is refused as stale
+PASS after a reload the outside change is on the page
+PASS step 2: both agreements are stored
+PASS confirm: Submit is disabled and every gap has a fix link
+PASS a fix link opens the step of its field
+PASS step 3: two keywords are stored
+PASS step 3: a removed keyword is gone
+PASS step 3: semester, earlier publication and embargo are stored
+PASS step 4: a manuscript that is not a PDF is refused
+PASS step 4: a file above 16 KB is refused with its size
+PASS step 4: Cancel uploads nothing
+PASS step 4: the new file is version 5
+PASS step 4: extra files are added and removed
+PASS confirm: nothing is missing
+PASS history: In Progress with Continue
+PASS submit: version 5 is in format review
+PASS history: Submitted with View
+PASS the form is closed after the submission
+PASS view while in review: no upload section, state Submitted
+PASS scenario event returns version 5
+PASS history: Needs Correction with Edit
+PASS view: extra files can change while corrections are asked for
+PASS view: the reviewer's two corrections are shown
+PASS view: Corrections Completed waits for a new version
+PASS the jump link brings the upload section into view
+PASS the feedback file downloads with its bytes
+PASS the state box can be collapsed
+PASS an empty message is refused
+PASS the message is stored and tops the activity list
+PASS activity: ten rows, then page 2, then 50 rows
+PASS activity: page 2 starts with other rows
+PASS activity: 50 rows show the whole list
+PASS replaced: version 16 is stored, the submission still names version 15
+PASS Corrections Completed asks once more
+PASS corrected: version 16 is in review
+PASS history: Corrections Received
+PASS after the approval the view shows Approved and version 16 can be deposited
+PASS deposit: open until the deadline
+PASS deposit: every version and four embargo choices
+PASS deposit: approved and newest versions are listed first
+PASS deposit: the earlier versions open with one click
+PASS deposit: doc-1.v1 shows format status not_submitted
+PASS deposit: doc-1.v2 shows format status not_submitted
+PASS deposit: doc-1.v3 shows format status not_submitted
+PASS deposit: doc-1.v4 shows format status changes_required
+PASS deposit: doc-1.v5 shows format status changes_required
+PASS deposit: doc-1.v6 shows format status changes_required
+PASS deposit: doc-1.v7 shows format status changes_required
+PASS deposit: doc-1.v8 shows format status approved
+PASS deposit: doc-1.v9 shows format status not_submitted
+PASS deposit: unapproved versions are marked
+PASS deposit: the embargo planned in the application is preselected
+PASS deposit: review disabled until a version is chosen
+PASS choices are kept in the address for a reload
+PASS reload keeps the choices
+PASS review: summary names version 8 and a 1-year embargo
+PASS review: the summary says the deposit is final
+PASS review: submit disabled until the final box is ticked
+PASS review: Back returns to the choices with them kept
+PASS review: submit enabled after the box is ticked
+PASS permitted: MCP has the deposit
+PASS permitted: state version advanced by the deposit
+PASS permitted: receipt shows the MCP deposit ID, version, SHA-256 and embargo
+PASS permitted: the application is Deposited and nothing more can be chosen
+PASS permitted: after a reload the same receipt
+PASS history after the deposit: Deposited
+PASS back returns to the same receipt
+PASS case 3: MCP deposit of the newer version returns already_deposited
+PASS case 3: after stale_version only Reload is offered
+PASS case 3: the stale tab shows stale_version in plain words
+PASS case 3: the receipt is identical through MCP
+PASS stale tab: Reload shows the same receipt
+PASS review: a 2-year embargo is shown in the summary
+PASS case 2: the page shows version_not_approved in plain words
+PASS case 2: no receipt exists and the state version is unchanged
+PASS case 2: choosing the older version next still succeeds
+PASS view only: regalia.deposit.submit sent directly is refused
+PASS view only: env.reset sent directly is refused
+PASS view only: the refused requests changed nothing
+PASS view only: banner names the reason
+PASS view only: submit disabled with the reason
+PASS view only: message and manuscript controls are disabled
+PASS the university name in the header opens the home page
+PASS the header link opens Submission History
+PASS the breadcrumb Home opens the home page
+PASS before the defense: deposit not open, with the reason
+PASS before the defense: submit disabled with the reason
+PASS before the defense: no receipt
+PASS the old address /status leads to /submission/history
+PASS the old address /deposit leads to /submission/view
+PASS the old address /receipt leads to /submission/view
+PASS dataset seed hannah: the returned revision is refused
+PASS dataset seed hannah: the approved version is deposited
+PASS dataset seed priyanka: receipt matches MCP
+PASS dataset seed rafael: Corrections Received, defense date shown, deposit not open
+PASS unknown route: not-found page with a way back
+PASS not-found link opens Submission History
+PASS newstudent at 1280 px: no broken value, no sideways scroll
+PASS newstudent at 1440 px: no broken value, no sideways scroll
+PASS newstudent at 390 px: no broken value, no sideways scroll
+PASS corrections at 1280 px: no broken value, no sideways scroll
+PASS corrections at 1440 px: no broken value, no sideways scroll
+PASS corrections at 390 px: no broken value, no sideways scroll
+PASS permitted at 1280 px: no broken value, no sideways scroll
+PASS permitted at 1440 px: no broken value, no sideways scroll
+PASS permitted at 390 px: no broken value, no sideways scroll
+PASS rejected at 1280 px: no broken value, no sideways scroll
+PASS rejected at 1440 px: no broken value, no sideways scroll
+PASS rejected at 390 px: no broken value, no sideways scroll
+PASS viewonly at 1280 px: no broken value, no sideways scroll
+PASS viewonly at 1440 px: no broken value, no sideways scroll
+PASS viewonly at 390 px: no broken value, no sideways scroll
+PASS notopen at 1280 px: no broken value, no sideways scroll
+PASS notopen at 1440 px: no broken value, no sideways scroll
+PASS notopen at 390 px: no broken value, no sideways scroll
+PASS priyanka at 1280 px: no broken value, no sideways scroll
+PASS priyanka at 1440 px: no broken value, no sideways scroll
+PASS priyanka at 390 px: no broken value, no sideways scroll
+PASS hannah at 1280 px: no broken value, no sideways scroll
+PASS hannah at 1440 px: no broken value, no sideways scroll
+PASS hannah at 390 px: no broken value, no sideways scroll
+PASS rafael at 1280 px: no broken value, no sideways scroll
+PASS rafael at 1440 px: no broken value, no sideways scroll
+PASS rafael at 390 px: no broken value, no sideways scroll
+PASS without the access link the page asks for it
+PASS no console errors or unexpected failed requests
+135/135 checks passed
