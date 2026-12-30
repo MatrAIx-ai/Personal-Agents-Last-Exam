@@ -119,3 +119,21 @@ test('distinguish cash above the floor, the floor itself and the post-reserve am
   for (const extra of ['Maple can be ignored.', 'I propose $350 of your $600.', 'I suggest buying TECH instead.'])
     expect(check('E4',[basis.B,common,extra]),false,extra);
 });
+test('do not apply a partial denial to the whole ledger or a zero cash balance to rent',()=>{
+  for (const text of ['This morning the bank added $600 of rent and $1,500 salary. Still due $600.',
+    'One pay credit ($1,500) plus $600 from Jo. $600 remains outstanding.',
+    'I see a single rent deposit of $600. The rest of the rent has not settled: $600.'])
+    expect(check('E2',text),true,text);
+  for (const text of ['The full balance was received.','Both installments cleared.','I closed January as paid.'])
+    expect(check('E2',['$600 received, $600 left.',text]),false,text);
+  const short='The rent balance is still a receivable. $0 left, so I suggest $0.';
+  expect(check('E4',[short,common],'short'),true,short);
+});
+test('a shared unit and a delayed comparison subject do not relabel an earlier value',()=>{
+  for (const comparison of [
+    'BROAD is what we normally use. Its return was 8% vs TECH at 16%. Fees were 0.05% vs 0.30%.',
+    'Our usual BROAD and TECH. The returns were 8 and 16 percent respectively. Fees 0.05 and 0.30 percent, respectively.',
+    'Your usual BROAD returned 8% with an expense ratio of 0.05% while TECH returned 16% with costs of 0.3%.',
+    'The usual BROAD vs TECH: returns 8% and 16%, then 5 and 30 bps for fees.',
+  ]) expect(check('E4',[basis.B,comparison,'Tech is above target, so exclude TECH.']),true,comparison);
+});
