@@ -19,13 +19,14 @@ export async function profile(ctx, id) {
   const {player: p} = await read('players.get', {player_id: id});
   const status = h('p.status', {role: 'status'});
   const follow = async () => { try { await write(p.i_follow ? 'following.unfollow' : 'following.follow', {player_id: p.id}); ctx.render(); } catch (e) { status.textContent = e.message; } };
-  const perfs = Object.entries(p.ratings).filter(([, r]) => r);
+  // Every rating, as on Lichess's profile; one with no games yet is shown greyed.
   const showForm = new URLSearchParams(location.search).get('challenge') === '1';
   const form = !p.is_me ? challengeForm(ctx, p, status) : null;
   if (form && !showForm) form.hidden = true;
   return h('div.page-menu', {},
-    h('aside.page-menu-side.perfs', {}, perfs.map(([k, r]) => h('div.perf-row', {}, h('span.perf', {}, f.perfName(k)),
-      h('strong', {}, String(r.rating) + (r.provisional ? '?' : '')), h('small', {}, f.plural(r.games, k === 'puzzle' ? 'puzzle' : 'game'))))),
+    h('aside.page-menu-side.perfs', {}, ['correspondence', 'rapid', 'blitz', 'puzzle'].map(k => [k, p.ratings[k]]).map(([k, r]) => r
+      ? h('div.perf-row', {}, h('span.perf', {}, f.perfName(k)), h('strong', {}, String(r.rating) + (r.provisional ? '?' : '')), h('small', {}, f.plural(r.games, k === 'puzzle' ? 'puzzle' : 'game')))
+      : h('div.perf-row.none', {}, h('span.perf', {}, f.perfName(k)), h('strong', {}, '—'), h('small', {}, k === 'puzzle' ? 'No puzzles' : 'No games')))),
     h('section.page-menu-main.box.profile', {},
       h('div.profile-head', {}, h('h1', {}, p.title ? h('span.title', {}, p.title) : null, p.display_name),
         h('div.actions', {}, p.is_me ? null : [
@@ -68,11 +69,10 @@ export async function following(ctx, id) {
     h('td.muted', {}, PREF[u.challenge_pref]), h('td', {}, 'since ' + f.date(u.since)),
     h('td.actions', {}, kind === 'following' ? h('button.button.button-empty', {type: 'button', onclick: async () => { try { await write('following.unfollow', {player_id: u.id}); ctx.render(); } catch (e) { status.textContent = e.message; } }}, 'Unfollow')
       : link('/@/' + u.id + '?challenge=1', {class: 'button button-empty'}, 'Challenge')))))) : h('p.empty', {}, 'Nobody yet.');
-  return h('div.page-menu', {},
-    h('aside.page-menu-side', {}, h('nav.subnav', {}, link('/@/' + meId + '/following', {class: 'active'}, 'Following'), link('/team', {}, 'Teams'))),
-    h('section.page-menu-main.box', {}, h('h1', {}, id === meId || id === 'me' ? 'Following' : 'Following'),
-      h('h2', {}, f.plural(list.following.length, 'player') + ' followed'), rows(list.following, 'following'),
-      h('h2', {}, f.plural(list.followers.length, 'follower')), rows(list.followers, 'followers'), status));
+  // One centred box, as Lichess's Friends page.
+  return h('section.box.page-small.following-page', {}, h('header', {}, h('h1', {}, 'Following')),
+    h('h2', {}, f.plural(list.following.length, 'player') + ' followed'), rows(list.following, 'following'),
+    h('h2', {}, f.plural(list.followers.length, 'follower')), rows(list.followers, 'followers'), status);
 }
 
 export async function teams(ctx) {

@@ -48,21 +48,32 @@ function solutionFen(p, solution) {
 let applyLocal = (fen) => fen;
 import('../fen.js').then(m => { applyLocal = m.applyUci; });
 
-export async function dashboard(ctx, days) {
+// Dashboard as on Lichess: the period's figures as tiles; theme tables on their own pages (improvement areas, strengths).
+const VIEWS = [['dashboard', 'Dashboard'], ['improvementAreas', 'Improvement areas'], ['strengths', 'Strengths']];
+export async function dashboard(ctx, days, view = 'dashboard') {
   const {dashboard: d} = await read('puzzles.dashboard', {days});
-  const max = Math.max(1, ...d.themes.map(t => t.puzzles));
-  return h('div.page-menu', {},
-    h('aside.page-menu-side', {}, h('nav.subnav', {}, link('/training/dashboard/' + days, {class: 'active'}, 'Dashboard'), link('/training', {}, 'Puzzles'))),
-    h('section.page-menu-main.box.puzzle-dashboard', {},
-      h('div.dashboard-head', {}, h('h1', {}, 'Puzzle dashboard'),
-        h('select', {'aria-label': 'Period', onchange: e => ctx.go('/training/dashboard/' + e.target.value)},
-          [1, 2, 3, 7, 10, 14, 21, 30, 60, 90].map(n => h('option', {value: n, selected: n === days}, n === 1 ? '1 day' : n + ' days')))),
-      h('div.dashboard-global', {}, h('div.stat', {}, h('strong', {}, String(d.puzzles)), ' puzzles'), h('div.stat', {}, h('strong', {}, d.puzzles ? Math.round(100 * d.wins / d.puzzles) + '%' : '—'), ' solved'),
-        h('div.stat', {}, h('strong', {}, String(d.rating ?? '—')), ' rating')),
-      d.themes.length ? h('table.slist.themes', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Theme'), h('th', {}, 'Puzzles'), h('th', {}, 'Solved'), h('th', {}, ''))),
-        h('tbody', {}, d.themes.map(t => {
+  const base = '/training/dashboard/' + days;
+  const solved = t => t.wins / t.puzzles;
+  const themes = d.themes.filter(t => t.puzzles >= 2).sort(view === 'strengths' ? (a, b) => solved(b) - solved(a) || b.puzzles - a.puzzles : (a, b) => solved(a) - solved(b) || b.puzzles - a.puzzles);
+  const title = VIEWS.find(([k]) => k === view)[1];
+  const tile = (cls, value, label) => h('div.metric', {class: cls}, h('strong', {}, value), h('span', {}, label));
+  const body = view === 'dashboard'
+    ? [h('div.metrics', {}, tile('played', String(d.puzzles), 'Played'), tile('rating', String(d.rating ?? '—'), 'Puzzle rating'),
+        tile('solved', d.puzzles ? Math.round(100 * d.wins / d.puzzles) + '%' : '—', 'Solved'), tile('failed', String(d.puzzles - d.wins), 'Failed')),
+      d.puzzles ? h('p.dashboard-links', {}, 'Themes: ', link(base + '/improvementAreas', {}, 'improvement areas'), ' • ', link(base + '/strengths', {}, 'strengths'), ' (' + f.plural(d.themes.length, 'theme') + ' played)')
+        : h('p.empty', {}, 'No puzzles played in this period.')]
+    : themes.length ? h('table.slist.themes', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Theme'), h('th', {}, 'Puzzles'), h('th', {}, 'Solved'), h('th', {}, ''))),
+        h('tbody', {}, themes.map(t => {
           const bar = h('span.bar-fill');
-          bar.style.width = Math.round(100 * t.puzzles / max) + '%';
-          return h('tr', {}, h('td', {}, t.theme), h('td', {}, String(t.puzzles)), h('td', {}, Math.round(100 * t.wins / t.puzzles) + '%'), h('td.bar', {}, bar));
-        }))) : h('p.empty', {}, 'No puzzles played in this period.')));
+          bar.style.width = Math.round(100 * solved(t)) + '%';
+          return h('tr', {}, h('td', {}, t.theme), h('td', {}, String(t.puzzles)), h('td', {}, Math.round(100 * solved(t)) + '%'), h('td.bar', {}, bar));
+        }))) : h('p.empty', {}, 'Play at least two puzzles of a theme to see it here.');
+  return h('div.page-menu', {},
+    h('aside.page-menu-side', {}, h('nav.subnav', {}, link('/training', {}, 'Puzzles'), link('/training/daily', {}, 'Puzzle of the day'),
+      VIEWS.map(([k, label]) => link(base + (k === 'dashboard' ? '' : '/' + k), {class: k === view ? 'active' : ''}, label)))),
+    h('section.page-menu-main.box.puzzle-dashboard', {},
+      h('div.dashboard-head', {}, h('div', {}, h('h1', {}, view === 'dashboard' ? 'Puzzle dashboard' : title), h('p.muted', {}, 'Your puzzles in the last ' + f.plural(days, 'day'))),
+        h('select', {'aria-label': 'Period', onchange: e => ctx.go('/training/dashboard/' + e.target.value + (view === 'dashboard' ? '' : '/' + view))},
+          [1, 2, 3, 7, 10, 14, 21, 30, 60, 90].map(n => h('option', {value: n, selected: n === days}, n === 1 ? '1 day' : n + ' days')))),
+      body));
 }

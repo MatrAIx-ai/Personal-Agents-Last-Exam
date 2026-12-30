@@ -17,6 +17,7 @@ npm run test:mcp         # real MCP through this checkout's runtime: request IDs
 npm run example          # applies examples/scenario.json to the fixture
 npm run check            # generated tools/schemas, coverage, real-data evidence and puzzle catalogue match the committed files
 npm run check:dataset    # replays every game, puzzle and chapter in the seed and partitions; size limit 1.8 MiB
+npm run test:browser     # GUI sequences in Chromium on the delivery seed (needs `npm ci` and Playwright at the root)
 ```
 
 From the repository root:

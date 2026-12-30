@@ -5,14 +5,18 @@ import {board} from '../board.js';
 import * as f from '../fmt.js';
 
 export async function studies(ctx) {
-  const {studies: list} = await read('studies.list');
+  const {studies: all} = await read('studies.list');
+  // Lichess's side menu of study lists; here the owner's studies by visibility.
+  const only = new URLSearchParams(location.search).get('visibility');
+  const list = only ? all.filter(s => s.visibility === only) : all;
+  const menu = [[null, 'My studies'], ['public', 'My public studies'], ['unlisted', 'My unlisted studies'], ['private', 'My private studies']];
   const status = h('p.status', {role: 'status'});
   const name = h('input', {type: 'text', required: true, maxlength: '100', placeholder: 'Study name'});
   const vis = h('select', {}, ['private', 'unlisted', 'public'].map(v => h('option', {value: v}, v[0].toUpperCase() + v.slice(1))));
   return h('div.page-menu', {},
-    h('aside.page-menu-side', {}, h('nav.subnav', {}, link('/study', {class: 'active'}, 'My studies'), link('/analysis', {}, 'Analysis board'))),
+    h('aside.page-menu-side', {}, h('nav.subnav', {}, menu.map(([v, label]) => link('/study' + (v ? '?visibility=' + v : ''), {class: v === only ? 'active' : ''}, label)), link('/analysis', {}, 'Analysis board'))),
     h('section.page-menu-main.box.studies', {},
-      h('div.box-top', {}, h('h1', {}, 'My studies'), h('form.new-study', {onsubmit: async e => {
+      h('div.box-top', {}, h('h1', {}, menu.find(([v]) => v === only)?.[1] || 'My studies'), h('form.new-study', {onsubmit: async e => {
         e.preventDefault();
         try { const r = await write('studies.create', {name: name.value.trim(), visibility: vis.value}); ctx.go('/study/' + r.study.id); } catch (err) { status.textContent = err.message; }
       }}, name, vis, h('button.button', {type: 'submit'}, 'Create study'))), status,
