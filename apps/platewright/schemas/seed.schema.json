@@ -1656,7 +1656,9 @@
                     "skipped",
                     "guest_added",
                     "guest_changed",
-                    "guest_removed"
+                    "guest_removed",
+                    "moved_out",
+                    "moved_in"
                   ]
                 },
                 "dishes": {
@@ -1725,6 +1727,29 @@
                     "type": "string",
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                   }
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "moved": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -1742,6 +1767,18 @@
             },
             "minItems": 1,
             "maxItems": 500
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2603,6 +2640,100 @@
         "additionalProperties": false
       },
       "maxItems": 20000
+    },
+    "plan_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pr-[0-9]{4}$"
+          },
+          "day": {
+            "enum": [
+              "sunday",
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "any"
+            ]
+          },
+          "meal": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "snack",
+              "dinner",
+              "any"
+            ]
+          },
+          "filter": {
+            "type": "object",
+            "properties": {
+              "category_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "uniqueItems": true,
+                "maxItems": 20
+              },
+              "tag_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "uniqueItems": true,
+                "maxItems": 20
+              },
+              "tool_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "uniqueItems": true,
+                "maxItems": 20
+              },
+              "require_all_categories": {
+                "type": "boolean"
+              },
+              "require_all_tags": {
+                "type": "boolean"
+              },
+              "require_all_tools": {
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "day",
+          "meal",
+          "filter",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
     }
   },
   "required": [

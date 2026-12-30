@@ -45,7 +45,7 @@ const CASES = [
   // The same with the title changed, so the unchanged lines (notes included) are saved as a revision.
   ['recipes.get', f => recipes(f, false),
     'recipes.update', r => ({id: r.id, patch: {title: r.title + ' (family)', lines: r.lines.map(l => pick(l, ['ingredient_id', 'quantity', 'unit', 'optional', 'note']))}})],
-  ['plan.get', f => plan(f), 'plan.slot.set', s => ({id: s.id, dishes: s.dishes.map(dishOf), attendees: s.attendees, guests: guestsOf(s), note: s.note})],
+  ['plan.get', f => plan(f), 'plan.slot.set', s => ({id: s.id, dishes: s.dishes.map(dishOf), attendees: s.attendees, guests: guestsOf(s), note: s.note, title: s.title})],
   ['plan.get', f => plan(f).filter(s => s.cooked), 'plan.slot.mark',
     s => ({id: s.id, status: 'cooked', portions: s.cooked.portions.map(p => pick(p, ['recipe_id', 'made', 'eaten'])), deduct_pantry: s.cooked.deducted})],
   ['plan.get', f => plan(f).filter(s => s.guests.length && s.dishes.length), 'recipes.check',
@@ -58,7 +58,12 @@ const CASES = [
   ['pantry.list', f => f.call('platewright.pantry.list', {include_out: true}).items, 'pantry.set', i => ({id: i.ingredient_id, ...pick(i, ['quantity', 'unit', 'use_by'])})],
   ['shopping.get', f => lines(f), 'shopping.item.set', l => ({id: l.id, ...pick(l, ['ingredient_id', 'text', 'quantity', 'unit'])})],
   ['shopping.get', f => lines(f), 'shopping.item.remove', l => ({id: l.id})],
-  ['shopping.get', f => [f.call('platewright.shopping.get', {}).list].filter(Boolean), 'shopping.generate', l => ({start: l.start, end: l.end})]
+  ['shopping.get', f => [f.call('platewright.shopping.get', {}).list].filter(Boolean), 'shopping.generate', l => ({start: l.start, end: l.end})],
+  ['plan.rules.list', planRules, 'plan.rules.set', r => pick(r, ['id', 'day', 'meal', 'filter'])],
+  ['plan.rules.list', planRules, 'plan.rules.remove', r => ({id: r.id})],
+  ['plan.get', f => plan(f).filter(s => !s.leftovers.some(l => l.taken_by.length)), 'plan.slot.move',
+    s => ({id: s.id, to: require('../src/common.cjs').addDays(s.date, 42) + ':' + s.meal})],
+  ['plan.get', f => plan(f), 'plan.slot.random', s => ({id: s.id})]
 ];
 // Whether an input is accepted depends on its shape: which fields are present and which are null, text,
 // numbers or lists. Records are sent once per shape and state (a slot's state and phase, a
@@ -82,6 +87,13 @@ function recipes(f, includeArchived) {
 // Every slot of the reference household's last six weeks and the minimal household's plan.
 function plan(f) {
   return [['2026-10-04', '2026-11-14'], ['2026-11-15', '2026-12-26']].flatMap(([start, end]) => f.call('platewright.plan.get', {start, end}).slots);
+}
+// Older households may have no rules. Add one through its write before exercising both pairs.
+function planRules(f) {
+  const rows = f.call('platewright.plan.rules.list').rules;
+  if (rows.length) return rows;
+  f.call('platewright.plan.rules.set', {day: 'monday', meal: 'dinner', filter: {}});
+  return f.call('platewright.plan.rules.list').rules;
 }
 // The list's lines; the minimal household starts without a list, so one is made from its week first.
 function lines(f) {

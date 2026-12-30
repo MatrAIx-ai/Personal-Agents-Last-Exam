@@ -10,7 +10,7 @@ const Pantry = require('./pantry.cjs');
 const S = require('./shopping.cjs');
 const Rec = require('./records.cjs');
 const {log} = require('./diagnostics.cjs');
-const {fail, copy} = c;
+const {fail} = c;
 
 const nameOf = (data, id) => (id ? data.members.find(m => m.person_id === id).display_name : 'A household member');
 const ingName = (data, id) => data.ingredients.find(i => i.id === id).name;
@@ -42,16 +42,17 @@ const HANDLERS = {
     return {object_id: r.id, title: `${nameOf(data, who.by)} added a recipe`, body: `${r.title} (serves ${r.servings}) is now in the recipe box.`};
   },
   'plan.changed'(data, p, who, today) {
-    const slot = P.setSlot(data, p.id, {dishes: p.action === 'clear' ? [] : p.dishes, attendees: p.attendees, guests: p.guests, note: p.note}, who, today);
+    const slot = P.setSlot(data, p.id, p.action === 'clear' ? {dishes: []} : p, who, today);
     const titles = slot.dishes.map(d => data.recipes.find(r => r.id === d.recipe_id).title);
     return {object_id: slot.id, title: `${nameOf(data, who.by)} ${p.action === 'clear' ? 'cleared' : 'changed'} ${meal(slot)}`,
-      body: p.action === 'clear' ? `Nothing is planned for ${meal(slot)} any more.` : `Now planned for ${meal(slot)}: ${titles.join(', ')}.`};
+      body: p.action === 'clear' ? `Nothing is planned for ${meal(slot)} any more.` : `Now planned for ${meal(slot)}: ${slot.title ?? titles.join(', ')}.`};
   },
   'guest.changed'(data, p, who, today) {
     const slot = P.slotOf(data, p.id);
     if (!slot) fail('not_found', `Nothing is planned for ${c.slotText(p.id)}.`);
     if (slot.date < today) fail('past_slot', `The ${meal(slot)} has passed.`);
     if (slot.state !== 'planned') fail('invalid_state', `The ${meal(slot)} is ${slot.state}; guests change only on a planned meal.`);
+    P.checkRoom(data, slot);
     let action, guestName;
     if (p.action === 'set') {
       const [guest] = H.normalizeGuests(data, [p.guest]);
@@ -67,8 +68,7 @@ const HANDLERS = {
       guestName = guest.name;
     }
     slot.updated_at = who.at;
-    slot.history.push({at: who.at, actor: who.actor, by: who.by, action, request_id: null, event_id: who.event_id,
-      dishes: copy(slot.dishes), attendees: copy(slot.attendees), guest_ids: slot.guests.map(g => g.guest_id)});
+    slot.history.push(P.historyRow(who, action, slot));
     const verb = {guest_added: 'is coming to', guest_changed: 'changed their needs for', guest_removed: 'is no longer coming to'}[action];
     return {object_id: slot.id, title: `Guest update for ${meal(slot)}`, body: `${guestName} ${verb} ${meal(slot)}.`};
   },
