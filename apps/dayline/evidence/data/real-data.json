@@ -1,0 +1,230 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "dayline",
+  "product": "Google News",
+  "note": "Two data sets, loaded by different commands and never together: data/real-news/seed.json is the snapshot of real news; data/evaluation/seed.json is invented. Because the check adds up a record kind over every seed file, its totals mix the two; record-kinds.md gives them apart. The snapshot's sources are declared in contribution/dataset.json and, with the choice of items, in data/real-news/dataset.json. No timezone is given: a Wikipedia item has a day and no time, stored as midnight UTC, and any zone west of UTC would move items of the 1st into the month before; without a zone each record counts in the month it states.",
+  "seed_files": [
+    "data/real-news/seed.json",
+    "data/evaluation/seed.json"
+  ],
+  "clocks": {
+    "data/real-news/seed.json": "2026-12-30T00:08:02Z",
+    "data/evaluation/seed.json": "2026-10-14T07:00:00-07:00"
+  },
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "editions",
+      "path": "editions",
+      "id_field": "edition_id",
+      "date_field": "published_at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "section",
+        "outlet_id"
+      ],
+      "text_fields": [
+        "headline",
+        "text"
+      ],
+      "text_policy": "licensed",
+      "people_fields": [
+        "byline"
+      ],
+      "people": "as published",
+      "picture_fields": [
+        "source.image"
+      ],
+      "public_fields": [
+        "byline",
+        "source.url",
+        "source.licence_url"
+      ],
+      "identifying_fields": [],
+      "people_note": "As published for the snapshot (a credit the licences ask for); invented in data/evaluation/seed.json."
+    },
+    {
+      "kind": "stories",
+      "path": "stories",
+      "id_field": "story_id",
+      "date_field": null,
+      "public": true,
+      "text_fields": [
+        "title"
+      ],
+      "text_policy": "licensed",
+      "identifying_fields": []
+    },
+    {
+      "kind": "outlets",
+      "path": "outlets",
+      "id_field": "outlet_id",
+      "date_field": null,
+      "public": true,
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "rewritten",
+      "public_fields": [
+        "name",
+        "source.homepage_url",
+        "source.feed_url",
+        "source.licence_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "front_pages",
+      "path": "front_pages",
+      "id_field": "front_page_id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": []
+    },
+    {
+      "kind": "reading_history",
+      "path": "reading_history",
+      "id_field": "read_at",
+      "date_field": "read_at",
+      "public": false,
+      "reason": "what one reader has read; it exists only inside that reader's account",
+      "id_note": "A read has no ID of its own; edition_id would collide with the edition's label."
+    },
+    {
+      "kind": "reading_list",
+      "path": "reading_list",
+      "id_field": "saved_at",
+      "date_field": "saved_at",
+      "public": false,
+      "reason": "what one reader has saved; it exists only inside that reader's account",
+      "id_note": "As for reading_history."
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "editions",
+      "records": 598,
+      "by_source": {
+        "wikinews": 190,
+        "wikipedia-current-events": 171,
+        "global-voices": 98,
+        "gov-uk": 98,
+        "federal-reserve": 28,
+        "nasa": 7,
+        "usgs": 5,
+        "cdc": 1
+      },
+      "by_month": {
+        "2025-01": 18,
+        "2025-02": 27,
+        "2025-03": 29,
+        "2025-04": 51,
+        "2025-05": 45,
+        "2025-06": 26,
+        "2025-07": 22,
+        "2025-08": 19,
+        "2025-09": 20,
+        "2025-10": 16,
+        "2025-11": 22,
+        "2025-12": 27,
+        "2026-01": 23,
+        "2026-02": 21,
+        "2026-03": 26,
+        "2026-04": 16,
+        "2026-05": 11,
+        "2026-06": 12,
+        "2026-07": 14,
+        "2026-08": 12,
+        "2026-09": 12,
+        "2026-10": 13,
+        "2026-11": 14,
+        "2026-12": 102
+      },
+      "dates": [
+        "2026-12-03",
+        "2026-12-11",
+        "2026-12-14",
+        "2026-12-29"
+      ],
+      "basis": "Two parts. Until 2026-12-14: 197 items ever taken into the snapshot, counted from the refresh log (data/real-news/refresh-report.json) and dev/real-news-sources.json, not by collect_stats.py: the 177 still in the seed, 15 declined at the picture review and 5 NASA teaching pages dropped by rule. Months of the 20 items no longer in the seed: 6 are archive items, counted by the log's four a month; the other 14 are December 2026, because every other portal page read by then is of 1 to 11 December and the feed items came from the refresh of 2026-12-11, which took nothing older than 7 days. On 2026-12-29: 401 articles read and usable, counted by collect_stats.py from the saved pages (collected_2026_12_29); 161 of them are in the seed.",
+      "collected_2026_12_29": {
+        "kind": "editions",
+        "records": 401,
+        "pages": 401,
+        "raw_files": 401,
+        "raw_bytes": 45647481,
+        "raw_list_sha256": "75eb463e37b2babe0dc279d4c82971b74d4bc6cc9b2a6b59d3a67c6e7c2fe326",
+        "by_source": {
+          "wikinews": 190,
+          "gov-uk": 98,
+          "global-voices": 90,
+          "federal-reserve": 23
+        },
+        "by_month": {
+          "2025-01": 14,
+          "2025-02": 23,
+          "2025-03": 24,
+          "2025-04": 47,
+          "2025-05": 41,
+          "2025-06": 22,
+          "2025-07": 18,
+          "2025-08": 15,
+          "2025-09": 16,
+          "2025-10": 12,
+          "2025-11": 18,
+          "2025-12": 23,
+          "2026-01": 19,
+          "2026-02": 17,
+          "2026-03": 22,
+          "2026-04": 12,
+          "2026-05": 7,
+          "2026-06": 8,
+          "2026-07": 10,
+          "2026-08": 8,
+          "2026-09": 8,
+          "2026-10": 9,
+          "2026-11": 8
+        },
+        "dates": [
+          "2026-12-29"
+        ]
+      },
+      "missing": "pages, raw_files, raw_bytes and raw_list_sha256 are given for 2026-12-29 only: the earlier raw answers were not kept, and nothing was rebuilt in their place."
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 0,
+    "hits": 0,
+    "covers": [],
+    "basis": "collect_stats.py over the 2026-12-29 pages. No kind declares an identifying field, so there was nothing to search for."
+  },
+  "raw_files_status": {
+    "kept_from_before_2026_12_29": 0,
+    "kept_from_2026_12_29": 1018,
+    "checked": "2026-12-29",
+    "request_log": {
+      "file": "data/real-news/refresh-report.json",
+      "answers_with_status_200": 523,
+      "distinct_answers": 285,
+      "bytes_of_distinct_answers": 15524397,
+      "answers_that_labels_point_to": 77
+    },
+    "archive_items_read_and_chosen": [
+      1564,
+      92
+    ],
+    "note": "page_sha256 in labels.json is the hash the refresh recorded when it read the page. For items read before 2026-12-29 it cannot be checked against a file, because the files are gone, and the numbers under request_log are the log's, not a count of files. The pages read on 2026-12-29 are kept by the contributor outside the repository, and dev/import-real-news.cjs refuses one whose bytes no longer match."
+  },
+  "selection": "Snapshot: every item of the last days before each refresh that passed the source rules, up to a limit per source (Wikipedia 30, NASA, USGS and Federal Reserve 5 each, Global Voices 8); for each month from January 2025 to November 2026, four Wikipedia items from the portal pages of days 4, 11, 18 and 25, taken in rotation over the sections and within a section by a hash of the item, never by content; and five items added by hand so that three stories have two outlets. Items without a suitable picture were removed. On 2026-12-29 161 article pages of Wikinews, Global Voices, GOV.UK and the Federal Reserve were added (dev/real-news-imports.json): first articles about an event another outlet here also covers, then others by a hash of their address, never by content; they have no picture. Evaluation data: all generated or written by hand.",
+  "pictures": {
+    "policy": "Wikimedia Commons stock photographs, maps and flags, each with author and licence in its sidecar file in gui/public/real/; none is the source's own picture; the articles added on 2026-12-29 have none",
+    "licence": "CC0, public domain, CC BY or CC BY-SA, per file"
+  },
+  "product_domains": [
+    "news.google.com",
+    "gstatic.com",
+    "googleusercontent.com"
+  ]
+}

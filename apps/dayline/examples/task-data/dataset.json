@@ -1,0 +1,135 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "dayline-morning-ben",
+  "version": "1.0.0",
+  "description": "Hand-authored synthetic news editions, story groups, front pages and two reader histories for a fictional Wednesday morning (Oct. 14, 2026). English and Spanish text. Not a benchmark task.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original fictional text authored for this package by @byshail. Every record is written by hand as a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing in it is drawn at random. All outlets, people, places, teams and events are invented; no external articles were collected, translated or adapted.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "wikipedia-current-events",
+      "kind": "collected",
+      "description": "Real-news set only (data/real-news/, 158 editions, loaded by examples/web.cjs --data real-news; never by a Task or the evaluation data). Wikipedia's Current events portal: one-sentence summaries written by Wikipedia contributors, each citing the news reports it rests on. The raw answers read before 2026-12-29 were not kept: only their addresses, sizes and SHA-256 are recorded, in data/real-news/refresh-report.json.",
+      "uri": "https://en.wikipedia.org/w/api.php",
+      "license": "CC-BY-SA-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "MediaWiki API (action=parse), day pages read on 2026-12-03, 2026-12-11 and 2026-12-14 (the time given is the last review that read any)",
+        "collected_at": "2026-12-14T04:30:41Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nasa",
+      "kind": "collected",
+      "description": "Real-news set only (data/real-news/, 2 editions, loaded by examples/web.cjs --data real-news; never by a Task or the evaluation data). NASA news releases. Works of the U.S. government; NASA is credited, and its insignia is not used. The raw answers read before 2026-12-29 were not kept: only their addresses, sizes and SHA-256 are recorded, in data/real-news/refresh-report.json.",
+      "uri": "https://www.nasa.gov/news-release/feed/",
+      "license": "LicenseRef-US-Gov-PD",
+      "usage": "permitted",
+      "collection": {
+        "method": "RSS feed on 2026-12-03 and 2026-12-11, none of whose items remain; the two releases kept were each read by its address through NASA's API on 2026-12-14",
+        "collected_at": "2026-12-14T02:57:41Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "usgs",
+      "kind": "collected",
+      "description": "Real-news set only (data/real-news/, 5 editions, loaded by examples/web.cjs --data real-news; never by a Task or the evaluation data). USGS news releases. Works of the U.S. government, credited to the USGS. The raw answers read before 2026-12-29 were not kept: only their addresses, sizes and SHA-256 are recorded, in data/real-news/refresh-report.json.",
+      "uri": "https://www.usgs.gov/news/all/feed",
+      "license": "LicenseRef-US-Gov-PD",
+      "usage": "permitted",
+      "collection": {
+        "method": "RSS feed, read on 2026-12-03 and 2026-12-11",
+        "collected_at": "2026-12-11T20:36:15Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "federal-reserve",
+      "kind": "collected",
+      "description": "Real-news set only (data/real-news/, 28 editions, loaded by examples/web.cjs --data real-news; never by a Task or the evaluation data). Press releases of the Board of Governors of the Federal Reserve System. Works of the U.S. government. The raw answers read before 2026-12-29 were not kept: only their addresses, sizes and SHA-256 are recorded, in data/real-news/refresh-report.json. The raw pages read on 2026-12-29 are kept by the contributor outside the repository; their addresses, times and SHA-256 are in data/real-news/refresh-report.json.",
+      "uri": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "license": "LicenseRef-US-Gov-PD",
+      "usage": "permitted",
+      "collection": {
+        "method": "RSS feed, read on 2026-12-03 and 2026-12-11; and 23 article pages chosen in dev/real-news-imports.json, each read once by its address (2026-12-29T22:09:05Z to 2026-12-29T22:10:17Z) and added by dev/import-real-news.cjs",
+        "collected_at": "2026-12-29T22:10:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "global-voices",
+      "kind": "collected",
+      "description": "Real-news set only (data/real-news/, 53 editions, loaded by examples/web.cjs --data real-news; never by a Task or the evaluation data). Global Voices reporting, by its named authors, under CC BY 3.0. Each item's page is read for its authors and for a republication note; partner content is not taken. Pictures are not taken: their licences vary. The raw answers read before 2026-12-29 were not kept: only their addresses, sizes and SHA-256 are recorded, in data/real-news/refresh-report.json. The raw pages read on 2026-12-29 are kept by the contributor outside the repository; their addresses, times and SHA-256 are in data/real-news/refresh-report.json.",
+      "uri": "https://globalvoices.org/feed/",
+      "license": "CC-BY-3.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "RSS feed, read on 2026-12-03 and 2026-12-11; and each item's own page, for the authors it names (\"Written by\", or a guest post's own author), whether it is republished partner content, and the publication time it states (article:published_time) where the feed gives only a midnight placeholder; and 46 article pages chosen in dev/real-news-imports.json, each read once by its address (2026-12-29T21:58:58Z to 2026-12-29T22:28:26Z) and added by dev/import-real-news.cjs",
+        "collected_at": "2026-12-29T22:28:26Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikinews",
+      "kind": "collected",
+      "description": "Real-news set only (data/real-news/, 46 editions, loaded by examples/web.cjs --data real-news; never by a Task or the evaluation data). Wikinews articles by volunteer contributors, under CC BY 4.0 (articles published after 16 December 2024). Most articles are written from the published reports they cite; those Wikinews files as original reporting also hold its contributors' own. The site closed to new articles in May 2026. Pictures are not taken. The raw pages read on 2026-12-29 are kept by the contributor outside the repository; their addresses, times and SHA-256 are in data/real-news/refresh-report.json.",
+      "uri": "https://en.wikinews.org/wiki/Category:Published",
+      "license": "CC-BY-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "46 article pages chosen in dev/real-news-imports.json, each read once by its address (2026-12-29T21:57:57Z to 2026-12-29T22:37:57Z) and added by dev/import-real-news.cjs",
+        "collected_at": "2026-12-29T22:37:57Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "gov-uk",
+      "kind": "collected",
+      "description": "Real-news set only (data/real-news/, 46 editions, loaded by examples/web.cjs --data real-news; never by a Task or the evaluation data). News items and speeches of UK government departments on GOV.UK, under the Open Government Licence v3.0, credited to the department that published each. Pictures are not taken. The raw pages read on 2026-12-29 are kept by the contributor outside the repository; their addresses, times and SHA-256 are in data/real-news/refresh-report.json.",
+      "uri": "https://www.gov.uk/search/news-and-communications",
+      "license": "OGL-UK-3.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "46 article pages chosen in dev/real-news-imports.json, each read once by its address (2026-12-29T21:58:00Z to 2026-12-29T22:12:52Z) and added by dev/import-real-news.cjs",
+        "collected_at": "2026-12-29T22:12:52Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Reprinted editions copy their source edition text verbatim; the alternate-history seed is the minimal seed plus examples/scenario.json with a different reading history."
+  ],
+  "expected_counts": {
+    "records": 26,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, Spanish text, variation and reuse permissions."
+  }
+}
