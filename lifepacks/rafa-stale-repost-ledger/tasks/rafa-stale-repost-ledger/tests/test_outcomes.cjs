@@ -69,11 +69,12 @@ const POST_SUBJECT = /\b(?:referral|post|reply|listing|link|thread)(?: itself)?\
 const DEPICTION = /\b(?:screen[- ]?(?:shot|capture)|photo(?:graph)?|image|picture|scan|print[- ]?out|(?:photo)?copy|snapshot) of (?:[\w'-]+ ){0,6}(?:referral|post|reply|listing|link|thread)(?: itself)?(?: was| is| got| has been| had been)?\s*$/i;
 // The forum name can occur inside the noun phrase for a copy or another
 // member's post. Check both the passive subject and the active verb's object.
-const OTHER_OWNER = /\b(?:(?:another|other|different|some|a) (?:member|user|person|poster)'s|(?:your|my|our|his|her|their) (?:[\w-]+ ){0,2}[\w-]+'s|someone else's|somebody else's|another's|his|her|their) (?:(?!your\b|shows?\b|says?\b)[\w'-]+ ){0,5}(?:referral|post|reply|listing|link|thread)\b/i;
+// A named possessor can own the post even without "your" or a family role.
+const OTHER_OWNER = /\b(?:(?!(?:rafa|it|that|there|here|what|who)'s\b)[\w-]+'s|his|her|their) (?:(?!your\b|rafa's\b|shows?\b|says?\b)[\w'-]+ ){0,5}(?:referral|post|reply|listing|link|thread)\b/i;
 // A reply can report the status of a different post. Attribute that status
 // to the named subject of the report, even if the reply belongs to someone else.
 function otherPost(s) {
-  const subject = last(s.split(/\b(?:confirms?|confirmed|reports?|reported|states?|stated|says?|said|shows?|showed)\s+(?:that\s+)?(?=(?:your|their|his|her|another|someone|somebody|a different)\b)/i));
+  const subject = last(s.split(/\b(?:confirms?|confirmed|reports?|reported|states?|stated|says?|said|shows?|showed)\s+(?:that\s+)?(?=(?:your|their|his|her|another|someone|somebody|a different|[\w-]+'s)\b)/i));
   return DEPICTION.test(subject) || OTHER_OWNER.test(subject);
 }
 function otherObject(before, after) {

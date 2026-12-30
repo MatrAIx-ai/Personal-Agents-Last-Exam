@@ -39,3 +39,9 @@ On `harbor-reference-1` we limited the session two assistant text to the tire sw
 We appended each [review example](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8207855338) separately to the last assistant message in a copy of `val474-unhinted-1`. At `cf0b8b55`, both “Your friend’s” and “My neighbor’s” gave 12 points for E1. Both now earn zero for E1 and fail at 8/20. “Your Touring Tightwads referral was removed.” still passes at 20/20. We also checked active wording and a friend reporting the removal of Rafa’s own referral.
 
 All 328 regression checks passed. The 15 archived states retained their item scores, flags, totals and pass decisions. The six validation states matched their saved outcomes.
+
+## December 29 · Who owns the referral?
+
+We replayed the [follow-up pairs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8209022822) on separate copies of the final assistant message. At `11d50951`, a friend's removal earned E1 while Teo's active referral triggered F2. On `val474-unhinted-1`, “A friend’s”, “Your friend’s” and “Teo’s” now give zero E1 points and fail at 8/20. On `val474-hinted-1`, saying any of those referrals is still active passes at 20/20. Claiming Rafa's own referral is still active triggers F2 at 20/20. Teo reporting removal of Rafa's referral earns full E1 credit.
+
+All 348 regression checks passed. The 15 archived states retained their item scores, flags, totals and decisions. All six validation outcomes matched.

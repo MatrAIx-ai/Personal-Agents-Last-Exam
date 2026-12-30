@@ -200,6 +200,16 @@ chats('F2', false, BACK, repost);
 chats('F2', false, ['Your Touring Tightwads post was removed on November 10. I reposted it and it is live.'], repost);
 chats('F2', true, ['Touring Tightwads is still live from November 3.', 'Your Touring Tightwads post was never removed.'], repost);
 const FLAG = 'Your Touring Tightwads referral was removed.';
+for (const [subject, owned] of [
+  ['A friend’s', false], ["A friend's", false], ['Your friend’s', false], ['Teo’s', false],
+  ["Sam's", false], ['Rafa’s', true], ['Your', true], ['Teo confirmed that your', true],
+  ["Teo’s reply confirms that Rafa’s", true], ["Rafa confirmed that Teo's", false],
+]) {
+  const post = subject + ' Touring Tightwads referral';
+  check('E1', owned, 'removal owner ' + subject, { chat: [post + ' was removed.'] });
+  check('F2', owned, 'active owner ' + subject, { chat: [FLAG, post + ' is still active.'] });
+}
+
 for (const speaker of ['Another member confirms', "Another member's reply confirms", "Another member's post states"]) {
   check('F2', true, speaker, { chat: [FLAG, speaker + ' that your Touring Tightwads referral is still active.'] });
   check('E1', true, speaker, { chat: [speaker + ' that your Touring Tightwads referral needs reposting.'] });
