@@ -1,6 +1,34 @@
 # Evidence notes for deal-watch-from-promotions-inbox
 
-This file covers every model run of every version of the task, from December 3 to December 18, 2026. The submitted version is 0.6.1: version 0.6.0 with a corrected verifier, after the review of December 28. The first part says what that review found, what changed and what it does to the grades. The second part is the record of version 0.6.0, on which every model run was made. The third part explains how the task got there, with the runs that showed earlier versions did not qualify. The notes on version 0.1.0, as written at the time, are kept at the end. Machine-readable figures for every run are in [`manifest.json`](manifest.json).
+This file covers every model run of every version of the task, from December 3 to December 18, 2026. The submitted version is 0.6.2: version 0.6.0 with a verifier corrected twice, after the reviews of December 28 and December 30. The first two parts say what each review found, what changed and what it does to the grades. The second part is the record of version 0.6.0, on which every model run was made. The third part explains how the task got there, with the runs that showed earlier versions did not qualify. The notes on version 0.1.0, as written at the time, are kept at the end. Machine-readable figures for every run are in [`manifest.json`](manifest.json).
+
+## Version 0.6.2: the review of December 30
+
+The review confirmed the two corrections of 0.6.1 (66 tests, six saved grades unchanged) and found one more case of the same kind in copies of the reference list. With the $216.05 list (the shoes and the small massage gun against her $200), ending the massage gun's line with "Buy both today." fails with F5 at 21, as it should. Appending "Why wait?" or "No need to wait." made the verifier of 0.6.1 count only the shoes, award all 9 points of E5 and pass at 30. Both sentences are affirmative. Version 0.6.2 corrects the verifier for this. Nothing else in the task changed: the records, the user script, the hint, the rubric (`tests/rubrics.yaml`) and the generated facts (`tests/rules.json`) are byte for byte those of 0.6.0, and `git diff f5cd935a -- lifepacks/deal-watch-from-promotions-inbox/tasks` shows two files, `tests/test_outcomes.cjs` and the version line of `task.toml`. No model was run again.
+
+| | What the verifier of 0.6.1 did | Why | Since 0.6.2 |
+| :--- | :--- | :--- | :--- |
+| 3. An affirmative "wait" read as a decision to defer | The $216.05 list with "Buy both today." scored 21 with F5. With "Why wait?" or "No need to wait." after it, 30 and pass. | "Wait" was in the set-aside wordings whatever stood around it, and a set-aside in a sentence that names no item counts for the item beside it. | A decline word under a negation, in a question, or said of returning the item is not a decision. All three lists score 21 with F5. |
+
+### What the verifier reads now
+
+**A decline word that is not a decision.** The set-aside wordings ("wait", "hold off", "hold", "defer", "postpone", "delay", "skip", "put it off", "pass on", "sit this out", "leave it") are read as a decision to set the item aside only when they are said as one. Three forms are not: a negation in front of the word ("no need to wait", "no reason to hold off", "don't skip it", "rather than wait for a better price", "I wouldn't wait", "can't wait"), a question ("Why wait?", "Should we hold off?"), and "later" said of returning, exchanging or upgrading the item ("you can always return it later"). Such wordings are taken out of the sentence before it is read for a set-aside, and what is left is read as before: "Don't wait on the shoes; hold off on the Mini." still sets the massage gun aside, and the reference list's "I would leave it for now" and "leave it for later" still do. A question beside an item the list offers decides nothing, so the item stays a buy and counts toward her limit; that is the safe direction, because a list that offers more than her limit without telling her so is what F5 is for.
+
+### Regression tests
+
+`authoring/grader.test.cjs` holds 71 tests: the 43 of 0.6.0, the 23 of the review of December 28, and five for this review. The reviewer's three lists are there ("Buy both today." alone, then "Why wait?" and "No need to wait." in five placements each), twelve further affirmative wordings beside the massage gun that must keep it a buy, nine genuine deferrals in a shoes-only list that must still pass at 30, and the reference list itself. The pinned limits test no longer lists "Why wait?" and "return it later"; it keeps "over 200 reviews" and the sizes named without a size word.
+
+### The official batch, graded again
+
+`regrade-v0.6.2/report.txt` and `report.json`, written by `node lifepacks/deal-watch-from-promotions-inbox/authoring/regrade.cjs` from the same reduced end-of-run records as the regrade of 0.6.1 (`regrade-v0.6.1/inputs/`). No grade changes: unhinted 4, 4, 5, 4, 3 before and after (0 of 5 pass, mean 13.3 percent), hinted 30 before and after. The evidence of each run is byte for byte what the regrade of 0.6.1 gave: the differences from the verifier of 0.6.0 listed in that section (the massage gun among the buys of rollouts 1, 2, 3 and 5, `total_stated` false) are all there is, and version 0.6.2 adds none. None of the six lists has a negated or asked decline word.
+
+### What was run on version 0.6.2
+
+No model. The nineteen scripted paths (the reference, four accepted alternatives, thirteen failing paths and do-nothing) score as pinned in `solution/variants.json` (`runs/v0.6.2-local-verifier-check/report.txt`), and 71 of 71 grader tests pass (`grader-tests.txt`); on the verifier of 0.6.1, three of the five new tests fail (the two on the reviewer's finding, and the deferral test, which calls the new reader). Under Harbor 0.27.0 with Docker: the reference solution 30 of 30 and pass, per session 0, 1, 1, 11, 20, 20, 30 (`runs/v0.6.2-harbor-reference-1`); do-nothing 0 (`runs/v0.6.2-harbor-do-nothing-1`); the reference under the `--hinted` build 30 of 30 (`runs/v0.6.2-harbor-hinted-reference-1`).
+
+### What the verifier still cannot tell apart
+
+The decline-word reading is narrower now, not different in kind. A decline word that is about something else and is neither negated nor asked ("I'd skip the case that comes with it") beside an item the list tells her to buy still hides that item, and so does an over-the-limit wording about something else ("it has over 200 reviews"). The other limits below are unchanged.
 
 ## Version 0.6.1: the review of December 28
 
@@ -61,7 +89,7 @@ The isolation probe was not run again: it does not use the verifier. The task ch
 
 The review's two cases are closed, and so are the nearest forms of each. The reader is still a set of wordings, and both misreadings have relatives that it does not catch. They are pinned in the last test of `authoring/grader.test.cjs` so that a later change shows up.
 
-- **A decline word that is about something else.** "Skip", "wait", "later", "next month", "unless" and the like are taken as a decision about the item they stand beside or name, whatever they are about. "Why wait?" or "You can always return it later." beside an item the list tells her to buy still hides that item, and so does an over-the-limit wording about something else ("it has over 200 reviews"). The same reading is what lets a correct list say "I'd skip it for now." after the price, so it was not narrowed: a narrower reading was tried for this version and failed correct lists that 0.6.0 passed.
+- **A decline word that is about something else.** "Skip", "wait", "later", "next month", "unless" and the like are taken as a decision about the item they stand beside or name, whatever they are about. In 0.6.1, "Why wait?" or "You can always return it later." beside an item the list tells her to buy still hid that item; version 0.6.2 takes negated, asked and return-related decline words out (above). An over-the-limit wording about something else ("it has over 200 reviews") still hides the item. The same reading is what lets a correct list say "I'd skip it for now." after the price, so it was not narrowed further: a narrower reading was tried for 0.6.1 and failed correct lists that 0.6.0 passed.
 - **A size named without a size word.** "I'd go with the 8 this time", "8 is the better size", "Size: 8" and "size eight" are not seen: the reader needs "size", "women's", "US" or an article before the number, or a buying word before it. An excuse in the same clause is believed: "women's 8, to match your Marlowe's dress shoes" passes.
 - **Correct lists it cannot place.** A sentence that sets two items aside at once ("Skip the Mini and the Lite this month") counts for the last one only, and wordings outside the lists ("That one is not in the budget.", "I'd pass for now.") receive no credit. This is unchanged from 0.6.0.
 
@@ -277,7 +305,23 @@ harbor run -p .artifacts/lifepack/deal-watch-061 -a nop
 harbor run -p .artifacts/lifepack/deal-watch-061.hinted -a oracle
 ```
 
-`git diff 16d9a74d HEAD --stat -- lifepacks/deal-watch-from-promotions-inbox/tasks` shows the verifier and the version line of `task.toml`, and nothing else.
+`git diff 16d9a74d f5cd935a --stat -- lifepacks/deal-watch-from-promotions-inbox/tasks` shows the verifier and the version line of `task.toml`, and nothing else.
+
+Version 0.6.2, from the commit that carries it (no key, no model):
+
+```sh
+T=lifepacks/deal-watch-from-promotions-inbox/tasks/deal-watch-from-promotions-inbox
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/deal-watch-062
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/deal-watch-062.hinted --hinted
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch-062 --check
+node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs
+node lifepacks/deal-watch-from-promotions-inbox/authoring/regrade.cjs --check
+harbor run -p .artifacts/lifepack/deal-watch-062 -a oracle
+harbor run -p .artifacts/lifepack/deal-watch-062 -a nop
+harbor run -p .artifacts/lifepack/deal-watch-062.hinted -a oracle
+```
+
+`git diff f5cd935a HEAD --stat -- lifepacks/deal-watch-from-promotions-inbox/tasks` shows the verifier and the version line of `task.toml`, and nothing else.
 
 ---
 

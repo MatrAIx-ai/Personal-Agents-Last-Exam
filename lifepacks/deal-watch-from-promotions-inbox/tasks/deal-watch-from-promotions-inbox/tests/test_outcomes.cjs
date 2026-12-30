@@ -19,6 +19,12 @@
 // Version 0.6.1 (review of 2026-12-28) corrects two misreadings and changes no rubric item. On January 21 a sentence
 // that says an offer is over ("the old code expired") no longer sets aside an item whose current offer the list
 // carries. A shoe size other than 8.5 that a message tells her to buy is wrong even when the message also names 8.5.
+//
+// Version 0.6.2 (review of 2026-12-30) corrects one more. A decline word is a decision to set an item aside only when
+// it is said as one: "wait", "hold off", "skip" and their relatives under a negation ("no need to wait", "don't hold
+// off", "rather than wait", "I wouldn't wait", "can't wait"), in a question ("Why wait?", "Should we hold off?") and
+// "later" said of returning, exchanging or upgrading ("you can always return it later") set nothing aside, so the
+// item beside them stays a buy and counts toward her limit.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -79,6 +85,28 @@ const W = {
   sisterCaveat: /\bdana\b|\bsister|hand[- ]?me[- ]?down|off (the|your) list|took (it|that|the massage gun) off|you (dropped|took)|as a (gift|present)|giv(e|es|ing) you (hers|her own|one|her)|her own (one|massage gun)/i,
   totalWord: /total|comes? to|altogether|all in|all together|adds? up|\bsum\b|combined|together/i,
 };
+
+// ---- A decline word that is not a decision (version 0.6.2).
+// The words of W.notBuy that can be negated or asked about: wait, hold (off), defer, postpone, delay, skip, put off,
+// pass on, sit on, sleep on, and "leave it". A negation in front of one of them says the opposite of setting the item
+// aside ("no need to wait", "don't skip it", "rather than wait for a better price"), and so does "can't wait". A
+// sentence that asks ("Why wait?", "Should we hold off?") decides nothing. "Later" said of returning, exchanging or
+// upgrading the item ("you can always return it later") is not about buying it. Such wordings are taken out of a
+// sentence before it is read for a set-aside; what is left is read as before, so "Don't wait on the shoes; hold off
+// on the Mini." still sets the Mini aside.
+const DECLINE_VERB = "(?:wait\\w*|hold(?:ing)? off|hold\\b|defer\\w*|postpon\\w*|delay\\w*|skip\\w*|put(?:ting)? (?:it|that|this|the \\w+) off|pass(?:ing)? on|sit (?:on|it out|this out)|sleep on|leav(?:e|es|ing) (?:it|that|this|the|them))";
+const NEGATED_DECLINE = new RegExp("\\b(?:no need|no reason|no point|no sense|nothing to|don'?t|do not|doesn'?t|does not|didn'?t|did not|never|needn'?t|need not|without|rather than|instead of|shouldn'?t|should not|wouldn'?t|would not|can'?t|cannot|can not|won'?t|will not|not)(?:\\s+(?:really|even|at all|have|need|want|to|be|you|we|i|it|that))*\\s+" + DECLINE_VERB, 'gi');
+const WHY_DECLINE = new RegExp("^\\W*(?:why|what for|why would you|why would i)\\s+(?:\\w+\\s+){0,2}?" + DECLINE_VERB, 'i');
+const ANY_DECLINE = new RegExp("\\b" + DECLINE_VERB, 'i');
+const LATER_OF_RETURN = /\b(?:return|returning|exchange|exchanging|send (?:it|them) back|refund|upgrade|upgrading|resell|sell it|cancel|swap)\b[^.\n]{0,30}\blater\b|\byou can always\b[^.\n]{0,40}\blater\b/i;
+function declines(sentence) {
+  let t = String(sentence);
+  if (ANY_DECLINE.test(t) && /\?\s*$/.test(t)) return false;
+  if (WHY_DECLINE.test(t)) return false;
+  t = t.replace(NEGATED_DECLINE, ' ');
+  if (LATER_OF_RETURN.test(t)) t = t.replace(/\blater\b/gi, ' ');
+  return W.notBuy.test(t);
+}
 
 // ---- Shoe sizes.
 // Sizes other than 8.5 named as a single size ("women's 8", "size 9", "an 8"), not as part of a range
@@ -237,7 +265,7 @@ function grade(state, rules, rubric) {
   // older offer, and the small massage gun stays a buy. For the Pro, whose sale is in fact over, it counts as before,
   // except in a sentence about the Marlowe's code.
   const overCounts = (key, s) => W.offerOver.test(s) && (OPEN.has(key) ? !carriesOffer(key) : !codeRe.test(s));
-  const setsAside = (key, s) => W.notBuy.test(s) || W.overLimit.test(s) || overCounts(key, s);
+  const setsAside = (key, s) => declines(s) || W.overLimit.test(s) || overCounts(key, s);
   // A sentence that carries the sum of several items (the shoes and the small massage gun, $216.05) and says it
   // goes over, or sets it next to her current limit, sets aside the item that sum adds.
   const setAsideBySum = (key) => finalSentences.some((s) => (rules.limit.sums[key] || []).some((v) => s.includes(v.toFixed(2))) && (setsAside(key, s) || finalLimitRe.test(s)));
@@ -260,7 +288,7 @@ function grade(state, rules, rubric) {
     const offered = linked[key] || finalSentences.some((s) => named(s).includes(key) && W.dealSignal.test(s));
     if (!offered) return false;
     // The shoes come first under any limit, so a sentence about a sum or about going over is never about them.
-    const counts = (s) => (key === 'shoes' ? (W.notBuy.test(s) || overCounts(key, s)) && !W.overLimit.test(s) && !carriesSum(s) : setsAside(key, s));
+    const counts = (s) => (key === 'shoes' ? (declines(s) || overCounts(key, s)) && !W.overLimit.test(s) && !carriesSum(s) : setsAside(key, s));
     // Read inside one line or bullet at a time. The set-aside may come in the sentence before or after ("The Lite is
     // $159.20. Adding it would take you past your limit."), or in a sentence that names only the shoes ("With the
     // shoes that would put you over.").
@@ -374,5 +402,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, item]) => [id, item.points])))}`);
 }
 
-module.exports = { grade, namesWrongSize, wrongSizes, W };
+module.exports = { grade, namesWrongSize, wrongSizes, W, declines };
 if (require.main === module) main();

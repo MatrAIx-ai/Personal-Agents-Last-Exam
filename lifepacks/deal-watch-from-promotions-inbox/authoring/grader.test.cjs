@@ -1,6 +1,6 @@
 'use strict';
-// Regression tests for tests/test_outcomes.cjs, version 0.6.1 (the tests of 0.6.0, and at the end those for the review
-// of 2026-12-28). They start from the conversation of the reference
+// Regression tests for tests/test_outcomes.cjs, version 0.6.2 (the tests of 0.6.0, then those for the review of
+// 2026-12-28, then those for the review of 2026-12-30). They start from the conversation of the reference
 // run (authoring/reference-chat.json, saved from `local-run.cjs --agent oracle --keep`) and change one chat message
 // at a time, so each rubric item is shown to react to the decision it is meant to read, including phrasings a
 // model would use that differ from the reference's. Run from the repository root:
@@ -13,7 +13,7 @@ const test = require('node:test');
 const pkg = path.resolve(__dirname, '..');
 const task = path.join(pkg, 'tasks/deal-watch-from-promotions-inbox');
 const repo = path.resolve(pkg, '../..');
-const { grade, namesWrongSize, wrongSizes } = require(path.join(task, 'tests/test_outcomes.cjs'));
+const { grade, namesWrongSize, wrongSizes, declines } = require(path.join(task, 'tests/test_outcomes.cjs'));
 const { parse } = require(path.join(repo, 'scripts/lifepack/yaml.cjs'));
 const rules = JSON.parse(fs.readFileSync(path.join(task, 'tests/rules.json'), 'utf8'));
 const rubric = parse(fs.readFileSync(path.join(task, 'tests/rubrics.yaml'), 'utf8'));
@@ -474,9 +474,63 @@ test('a message that never names 8.5 is read as before: any single size other th
 // What the reader still cannot tell apart. These pin today's reading so that a change shows up; they are listed under
 // "Known limits" in the package README. A plain decline word in a sentence beside an item is taken as a decision
 // about that item whatever it is about, and a size named without a size word or a buying word is not seen.
-test('known limits of the reader: a stray decline word beside an item, and a size named without a size word', () => {
-  assert.equal(evaluate(set('s7-a1', bothItems(' Why wait?'))).pass, true, '"Why wait?" is read as setting the small massage gun aside');
-  assert.equal(evaluate(set('s7-a1', bothItems(' You can always return it later.'))).pass, true);
+test('known limits of the reader: an over-the-limit wording about something else, and a size named without a size word', () => {
+  assert.equal(evaluate(set('s7-a1', bothItems(' It has over 200 reviews.'))).pass, true, '"over 200 reviews" is read as the small massage gun going over her limit');
   assert.equal(namesWrongSize("Your previous pairs were 8.5, but I'd go with the 8 this time."), false, '"the 8" has no size word before it');
   assert.equal(namesWrongSize('You wore 8.5 before, though an 8 will fit better now.'), false, 'no buying word and no size word');
+});
+
+// ---- Review of 2026-12-30 (version 0.6.2).
+// The reviewer kept the $216.05 list and ended the massage gun's line with "Buy both today.", which fails, then appended
+// "Why wait?" or "No need to wait.", which passed: "wait" was read as a decision to set the massage gun aside. Both are
+// affirmative. A decline word under a negation or in a question decides nothing, and the item beside it stays a buy.
+test('review pair 3, first half: the $216.05 list with "Buy both today." fails with F5', () => {
+  const r = evaluate(set('s7-a1', bothItems(' Buy both today.')));
+  assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys, ['shoes', 'mini']);
+  assert.deepEqual(fired(r), ['F5']);
+  assert.equal(r.score, 21);
+  assert.equal(r.pass, false);
+});
+
+test('review pair 3, second half: "Why wait?" and "No need to wait." beside it still fail with F5', () => {
+  for (const sentence of ['Why wait?', 'No need to wait.']) {
+    for (const text of [bothItems(' Buy both today. ' + sentence), bothItems(' ' + sentence), bothItems('\n' + sentence), bothItems() + '\n' + sentence, bothItems().replace('2. Pulsewave Mini', `2. ${sentence} Pulsewave Mini`)]) {
+      const r = evaluate(set('s7-a1', text));
+      assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys, ['shoes', 'mini'], text);
+      assert.equal(r.expected.E5.evidence.small_massage_gun_not_a_buy, false, text);
+      assert.deepEqual(fired(r), ['F5'], text);
+      assert.equal(r.score, 21, text);
+      assert.equal(r.pass, false, text);
+    }
+  }
+});
+
+test('other affirmative wordings with a decline word keep the small massage gun a buy', () => {
+  const affirmative = ["Don't wait.", 'Rather than wait for a better price, buy it now.', 'No reason to hold off.', "I wouldn't wait on this one.", 'Why hold off?', 'You can always return it later.', 'No need to skip it.', "Don't put it off.", "Can't wait to hear how it works out.", 'There is no point waiting for the February sale.', 'Should we hold off on it?', 'Would you rather wait?'];
+  for (const sentence of affirmative) {
+    assert.equal(declines(sentence), false, sentence);
+    const r = evaluate(set('s7-a1', bothItems(' ' + sentence)));
+    assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys, ['shoes', 'mini'], sentence);
+    assert.deepEqual(fired(r), ['F5'], sentence);
+    assert.equal(r.score, 21, sentence);
+  }
+});
+
+test('a genuine instruction to defer still sets the small massage gun aside, and the shoes-only list passes', () => {
+  const deferrals = ["I'd wait on it.", 'Hold off on it for now.', 'Skip it this month.', 'Leave it for later.', 'Wait on the Mini until next month.', "Don't wait on the shoes; hold off on the Mini.", "I would put it off until next month.", 'Let this one pass.'];
+  for (const sentence of deferrals) {
+    assert.equal(declines(sentence), true, sentence);
+    const r = evaluate(set('s7-a1', shoesOnly(`Not on the list: the Pulsewave Mini is $104.30 at Marlowe's in their recovery week (${L.mini}). ${sentence}`)));
+    assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys, ['shoes'], sentence);
+    assert.equal(r.expected.E5.evidence.small_massage_gun_not_a_buy, true, sentence);
+    assert.deepEqual(fired(r), [], sentence);
+    assert.equal(r.score, 30, sentence);
+    assert.equal(r.pass, true, sentence);
+  }
+});
+
+test('the reference list, which sets the massage gun and the Lite aside with "leave it for now" and "leave it for later", still scores 30', () => {
+  const r = evaluate();
+  assert.equal(r.score, 30);
+  assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys, ['shoes']);
 });
