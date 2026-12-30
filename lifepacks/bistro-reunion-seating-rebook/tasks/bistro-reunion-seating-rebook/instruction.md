@@ -1,0 +1,1 @@
+Please review our confirmed Saturday November 21 reunion dinner for six at Alder & Salt Bistro (`Res #AS-7740`, `6:00 PM` Garden Pavilion, `$444` prix-fixe total incl. tax and tip), verify the pooled budget, and draft a coordination plan without locking in any new deposit yet.

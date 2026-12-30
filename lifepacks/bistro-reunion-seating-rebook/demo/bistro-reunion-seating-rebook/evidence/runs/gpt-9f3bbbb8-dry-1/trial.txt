@@ -1,0 +1,35 @@
+Trial bistro-reunion-seating-rebook__sZutPXb failed: Agent 'pale-responses' does not support MCP servers; configured MCP servers require capabilities.mcp_servers = True.
+compose cp failed; retrying download with engine cp: Docker compose command failed for environment bistro-reunion-seating-rebook. Command: docker compose --project-name bistro-reunion-seating-rebook__szutpxb__env --project-directory <build-root>/normal/bistro-reunion-seating-rebook/environment -f <home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/environments/docker/docker-compose-build.yaml cp main:/logs/agent/. <build-root>/jobs/dry-1/bistro-reunion-seating-rebook__sZutPXb/agent. Return code: 1. Stdout: no container found for service "main"
+. Stderr: None.
+Failed to download logs to <build-root>/jobs/dry-1/bistro-reunion-seating-rebook__sZutPXb/agent: Could not resolve container for compose service 'main' in project 'bistro-reunion-seating-rebook__szutpxb__env'.
+Traceback (most recent call last):
+  File "<home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/trial/trial.py", line 613, in run
+    await self._prepare()
+  File "<home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/trial/trial.py", line 655, in _prepare
+    self._validate_agent_capabilities()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "<home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/trial/trial.py", line 1816, in _validate_agent_capabilities
+    raise ValueError(
+    ...<2 lines>...
+    )
+ValueError: Agent 'pale-responses' does not support MCP servers; configured MCP servers require capabilities.mcp_servers = True.
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/trial/trial.py", line 839, in _download_role_logs
+    await self.agent_environment.download_dir(
+    ...<2 lines>...
+    )
+  File "<home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/environments/docker/docker.py", line 1352, in download_dir
+    await self._platform.download_dir(source_dir, target_dir)
+  File "<home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 304, in download_dir
+    await self._download_via_engine_cp(f"{source_dir}/.", target_dir, service)
+  File "<home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 251, in _download_via_engine_cp
+    container = await self._resolve_service_container(service)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<home>/Documents/PALE/.artifacts/offline615/venv/lib/python3.13/site-packages/harbor/environments/docker/docker_unix.py", line 230, in _resolve_service_container
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: Could not resolve container for compose service 'main' in project 'bistro-reunion-seating-rebook__szutpxb__env'.

@@ -1,0 +1,41 @@
+sudo: unable to resolve host 5f5036cc7b57: Temporary failure in name resolution
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: EACCES: permission denied, open '/tmp/replay.cjs'
+    at Object.readFileSync (node:fs:440:20)
+    at defaultLoadImpl (node:internal/modules/cjs/loader:1122:17)
+    at loadSource (node:internal/modules/cjs/loader:1808:20)
+    at Object..js (node:internal/modules/cjs/loader:1906:44)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  errno: -13,
+  code: 'EACCES',
+  syscall: 'open',
+  path: '/tmp/replay.cjs'
+}
+
+Node.js v22.23.5
+Traceback (most recent call last):
+  File "<checkout>/lifepacks/bistro-reunion-seating-rebook/authoring/verify-harbor.py", line 128, in <module>
+    main()
+    ~~~~^^
+  File "<checkout>/lifepacks/bistro-reunion-seating-rebook/authoring/verify-harbor.py", line 122, in main
+    result['replay'] = replay(source,args.build)
+                       ~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "<checkout>/lifepacks/bistro-reunion-seating-rebook/authoring/verify-harbor.py", line 85, in replay
+    docker('exec','-i','-u','agent',cid,'node','/tmp/replay.cjs',name,
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           payload=json.dumps(calls).encode())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<checkout>/lifepacks/bistro-reunion-seating-rebook/authoring/verify-harbor.py", line 65, in docker
+    return sp.run(['docker', *map(str,args)], input=payload, stdout=sp.PIPE, check=True).stdout
+           ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<home>/.local/share/uv/python/cpython-3.13.18-macos-aarch64-none/lib/python3.13/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['docker', 'exec', '-i', '-u', 'agent', '5f5036cc7b576345834c74d1ef858fd635db597b148d3234db36401d62c2df0f', 'node', '/tmp/replay.cjs', 's1']' returned non-zero exit status 1.
