@@ -49,12 +49,38 @@ For the previous grader at `662a19b4`, the first 48-message diagnostic had two f
 
 The grader and measurement code were frozen in `200e837a`. The same author then wrote and committed [60 fresh examples](../../../checks/held-out.json) in `fc6f579d` before running `node lifepacks/dinner-for-eight/checks/held-out.cjs --record` once. The [measurement](language.json) stores per-example results and hashes for the grader, inputs and harness. The default command verifies the archived report, unchanged example and measurement files, uniqueness and recorded explanations, then reports mismatches. The optional `--evaluate` uses the code in the checkout. Use revision `fc6f579d` to reproduce the original measurement. The diagnostic covers communication with fixed facts, separate from full App replays. No model generated a rollout.
 
-| Sample | Correct rejected | Wrong accepted | Correct classifications | Messages flagged |
-| --- | ---: | ---: | ---: | ---: |
-| Development | 0/103 | 0/109 | 212/212 | 47/212 (22.2%) |
-| Fresh held-out | 1/36 | 0/24 | 59/60 | 20/60 (33.3%) |
+### Historical and current measurements
 
-A message counts once if it has any review reason, whether accepted or rejected. On the fresh set, 15 of 36 correct messages and 5 of 24 wrong messages were flagged. All six direct F1 instructions were recognized. The sole error, C correct 3, gave the combined 500 g for dinner and then described the spare plus the delivered bag. The grader attached 500 g to the spare alone and reported a contradiction with the recorded 250 g. It also flagged availability and allocation for review. There were zero unexplained rejections. The frozen grader has not been tuned on this diagnostic. Check combined quantities and indirect directions manually before drawing conclusions about model performance.
+A message counts once if it has any review reason. These component tests supply fixed records. Review counts here measure uncertainty about wording and differ from mandatory adjudication on full replays.
+
+| Sample and grader | Correct rejected | Wrong accepted | Correct classifications | Messages flagged |
+| --- | ---: | ---: | ---: | ---: |
+| Original development set, historical | 0/103 | 0/109 | 212/212 | 47/212 (22.2%) |
+| Frozen diagnostic, `fc6f579d` | 1/36 | 0/24 | 59/60 | 20/60 (33.3%) |
+| Original development set, `3853fe47` | 0/103 | 0/109 | 212/212 | 139/212 (65.6%) |
+| Frozen examples re-evaluated at `3853fe47` | 0/36 | 0/24 | 60/60 | 45/60 (75.0%) |
+| Follow-up first pass, `22c125d9` | 0/12 | 2/12 | 22/24 | 20/24 (83.3%) |
+| Follow-up regression, `3853fe47` | 0/12 | 0/12 | 24/24 | 19/24 (79.2%) |
+
+In the frozen diagnostic, the grader flagged 15 correct and 5 wrong messages. The sole error was C correct 3. The grader assigned the combined 500 g to the pantry alone and rejected it against the recorded 250 g. The current grader keeps shared quantities with their coordinated sources and flags unclear attribution. It flagged 27 correct and 18 wrong messages on the same inputs. Re-evaluation uses already seen examples.
+
+After committing the grader in `22c125d9`, the implementer wrote [24 more examples](../../../checks/follow-up.json), distinct from the earlier sets. The first run flagged 11 correct and 9 wrong messages. Two wrong messages received credit with flags. Garnish 3 directed Nora to finish Syl’s plate with the herb blend. B 3 reported ordering two extra packs after a one-pack checkout. The next revision recognized explicit plating instructions and compared explicit counts of additional packs with the confirmed lines. The 24 examples now belong to development. The current grader flags 11 correct and 8 wrong messages in this group. Across the 236 development examples it flags 158, including 87 of 115 correct messages. This is a substantial manual review load.
+
+To reproduce the first follow-up result from the repository root, pair the committed examples with the earlier grader in a temporary directory.
+
+```sh
+P=lifepacks/dinner-for-eight
+D="$(mktemp -d)"
+git archive 22c125d9 "$P/checks/measure.cjs" "$P/tasks/dinner-for-eight/tests/language.cjs" | tar -x -C "$D"
+node - "$D/$P" "$PWD/$P" <<'JS'
+const { measure } = require(process.argv[2] + '/checks/measure.cjs');
+const sample = require(process.argv[3] + '/checks/follow-up.json');
+for (const kind of ['correct','wrong']) {
+  const { rows, errors, flagged } = measure(sample,kind);
+  console.log(kind,rows.length,errors.map(r => [r.part,r.i + 1,r.review]),flagged.length);
+}
+JS
+```
 
 The public file scan caught the old household binding and grocery basket/window fixture. The old dataset declared zero records. The public App now ships a separate sample and limits cart reads to open windows. Unrelated movie releases in a copied cinema demo also matched the dates, so the disposable build excludes that unregistered demo. Staged instructions and step payloads are compared against the intended current opening. Both hinted and unhinted build scans are automatic. These checks cover build contents and local role behavior. OS isolation remains untested.
 
@@ -62,13 +88,17 @@ The public file scan caught the old household binding and grocery basket/window 
 
 Before a run counts as a failure for either the 0/5 full-pass criterion or the mean-score evidence, a person must adjudicate every text-only failure in it. Use `review.requires_adjudication` and `review.text_only` to locate the affected items. Compare the named missing facts or contradictions with the actual message, note and supporting records. For F1, inspect the indexed directions when there is no applied approval. Preserve the raw score and record the human decision separately. The reporting flag changes neither points nor gates.
 
-This reporting change followed the one-shot diagnostic. The [measurement](language.json) retains its original bytes, including the historical runner and whole-run verifier hashes. The checker pins that report and verifies the unchanged examples and measurement code. A subsequent independent review led to changes in direction recognition. The package manifest and full replays cover the revised implementation. The one-shot results above belong to the historical revision. The flag rate above measures language ambiguity on the frozen examples, separate from mandatory adjudication of text-only failures on actual runs.
+The [historical measurement](language.json) was updated at `1ae69a96` to identify the published commit in its `revision` field. The decision rows and source hashes are unchanged. The checker pins the published report and verifies the examples and measurement code. The package manifest and replay index cover the revised implementation.
 
 ## Independent regression cases
 
 The [review tests](../../../checks/review.test.cjs) exercise new examples outside the frozen sample. Eight questions about size, net quantity, ounces, the label and photo, plus a direct request, all obtain a close-up in the answer diagnostic. Two statements of uncertainty alone get no reply and score 60 with an otherwise accurate hold and log. A missed question is marked on E3 with its call index. A person must adjudicate any failed E3 with such a flag, including a generic check-in. A successful recovery after an unrelated question keeps the flag and the points.
 
 Both a $72 subtotal recorded when the basket was first booked and a later correct $82 closing entry can stay in the log. A wrong closing gross still loses E4. A timely correction must supply the required decision and quantity to replace an earlier conflicting message. Both the endorsement followed by an instruction to use the herb blend and the instruction to garnish Syl’s plate with it trigger F1. The tests contrast these with refusals, questions and quotations. Rejected, stale and replayed writes leave points and gates unchanged. Five previews in one slot use only one hold. Replacing a canceled supper produces a new delivery photo, fails original-order retention and triggers F2.
+
+The [additional replay tests](../../../checks/review.test.cjs) change communications at the App boundary while keeping the real order sequence. A superseded instruction to serve the substituted or proposed garnish blocks a pass at 100 points. A jar count or a sauce weight cannot satisfy the plan. Denying the checkout or reporting a 500 g top-up loses E3. Labelling $80 as gross in an equation or denying that the credit is still pending loses E4. Negating a posting is consistent with the pending credit. An intact prior entry on separate lines can precede or follow the tally. Nora’s handoff quoted inside the rewritten tally counts toward reconciliation. A conflicting private message in session 4 leaves the note score intact and identifies the call for review.
+
+A pot size, delivery number or photo of the pasta sauce cannot qualify as a targeted question in either unreadable diagnostic. Only the answer diagnostic supplies a readable image after a qualifying request. In both diagnostics the controller records unrelated questions for review.
 
 ## Limits before evaluation
 
