@@ -1,0 +1,68 @@
+{
+  "checked_at": "2026-12-08T00:31:08.275043+00:00",
+  "scope": "Read-only evidence audit; no orders created, no login/reset attempted, no proposal or dataset changes.",
+  "demo_access": [
+    {
+      "requested_url": "https://api.getspoonfed.com/1329/chco-demo-site/",
+      "http_status": 200,
+      "final_url": "https://api.getspoonfed.com/1329/chco-demo-site/",
+      "title": "Catering Demo Site"
+    },
+    {
+      "requested_url": "https://api.getspoonfed.com/1329/chco-demo-site/previous/",
+      "http_status": 200,
+      "final_url": "https://api.getspoonfed.com/1329/chco-demo-site/login/",
+      "title": "Login - Catering Demo Site"
+    }
+  ],
+  "follow_and_reconcile": {
+    "status": "unavailable_with_current_evidence_and_access",
+    "product_capability_not_disproved": true,
+    "observed_limitations": [
+      "Fresh previous-orders navigation redirects to Login. The previously used temporary demo credential is no longer present; no authenticated reinspection was performed.",
+      "Existing authorized test order 55 was cancelled before its scheduled 2026-12-09 delivery; captures do not show fulfillment or issued invoice.",
+      "The cancelled-order screenshot uses Delivered to as an address label, alongside Cancelled; it is not delivery-completion evidence.",
+      "No delivered/invoice reference state exists in the seven reference FACTS entries. Local 12-delivered-pending.png and 13-invoice.png are synthetic TablePlan captures only."
+    ],
+    "official_documentation": {
+      "url": "https://www.getspoonfed.com/faqs",
+      "observations": [
+        "Delivery management includes assignment and delivery sheets.",
+        "The invoicing module creates invoices that can be emailed to customers."
+      ],
+      "limit": "General product documentation establishes capabilities, not availability of completed delivery/issued-invoice states in this demo customer account; not a visual reference substitute."
+    },
+    "suggested_na_basis": "Reference capture unavailable for current demo account/evidence: no verified completed delivery or issued invoice; current unauthenticated access redirects to login. Do not claim that Spoonfed lacks these capabilities."
+  },
+  "source_inventory": {
+    "spoonfed": {
+      "collected": "Real-browser menu/configuration/basket/checkout and authorized test-order create/amend/cancel screenshots, FACTS v9 and workflow checks, observed 2026-12-02 UTC.",
+      "dataset_registered_collected_sources": 0,
+      "runtime_source_facts": 0,
+      "classification": "Interaction/layout evidence and fictional test transactions performed on the live demo; not a registered real customer-history or menu/service-fact partition."
+    },
+    "ezcater": {
+      "dataset_registered_collected_sources": 1,
+      "source_id": "ezcater-instructions-20261202",
+      "unique_public_facts": 3,
+      "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+      "observed_at": "2026-12-02T04:46:49.632Z",
+      "facts": [
+        "Item-level special instructions",
+        "Allergy/preparation requests",
+        "Support coordination for other requests"
+      ],
+      "loaded_in": "minimal.json and all twelve customer history seeds, three source_facts each",
+      "classification": "Still the actual registered/runtime public-fact partition. Prior ezCater layout screenshots are historical; describing the loaded facts as historical-only would be inaccurate without a data change."
+    }
+  },
+  "evidence_paths": [
+    "apps/tableplan/contribution/dataset.json",
+    "apps/tableplan/data/public-facts.json",
+    "apps/tableplan/fixtures/minimal.json",
+    "apps/tableplan/fixtures/history/manifest.json",
+    "apps/tableplan/evidence/layout/spoonfed/reference.json",
+    "docs/review/tableplan-implementation/spoonfed-exploration/checks.json",
+    "docs/review/tableplan-implementation/spoonfed-exploration/cancelled.png"
+  ]
+}

@@ -1,0 +1,301 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "tableplan",
+  "product": "Birley Sandwiches on Spoonfed",
+  "timezone": "Europe/London",
+  "seed_files": [
+    "evidence/data/birley/catalogue.json"
+  ],
+  "clocks": {
+    "evidence/data/birley/catalogue.json": "2026-12-29T02:33:35.793Z"
+  },
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "selections",
+      "path": "selections",
+      "public": true,
+      "id_field": "id",
+      "date_field": "observed_at",
+      "identifying_fields": [],
+      "public_fields": [
+        "postcode",
+        "date",
+        "time",
+        "delivery",
+        "times"
+      ],
+      "time_sensitive": true
+    },
+    {
+      "kind": "boundaries",
+      "path": "boundaries",
+      "public": true,
+      "id_field": "id",
+      "date_field": "observed_at",
+      "identifying_fields": [],
+      "public_fields": [
+        "postcode",
+        "date",
+        "times",
+        "message"
+      ],
+      "time_sensitive": true
+    },
+    {
+      "kind": "categories",
+      "path": "categories",
+      "public": true,
+      "id_field": "id",
+      "date_field": "observed_at",
+      "identifying_fields": [],
+      "public_fields": [
+        "name",
+        "category_id",
+        "image"
+      ],
+      "time_sensitive": true,
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "facts-only"
+    },
+    {
+      "kind": "menus",
+      "path": "menus",
+      "public": true,
+      "id_field": "id",
+      "date_field": "observed_at",
+      "identifying_fields": [],
+      "public_fields": [
+        "name",
+        "category",
+        "menu_id",
+        "minimum",
+        "image",
+        "pence"
+      ],
+      "time_sensitive": true,
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "facts-only",
+      "catalogue": true,
+      "filters": [
+        "category"
+      ],
+      "distribution_fields": [
+        "category"
+      ]
+    },
+    {
+      "kind": "items",
+      "path": "items",
+      "public": true,
+      "id_field": "id",
+      "date_field": "observed_at",
+      "identifying_fields": [],
+      "public_fields": [
+        "name",
+        "category",
+        "menu_id",
+        "item_id",
+        "section",
+        "pence",
+        "marks",
+        "allergens",
+        "image"
+      ],
+      "time_sensitive": true,
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "facts-only",
+      "catalogue": true,
+      "filters": [
+        "category"
+      ],
+      "distribution_fields": [
+        "category"
+      ]
+    },
+    {
+      "kind": "branding",
+      "path": "branding",
+      "public": true,
+      "id_field": "id",
+      "date_field": "observed_at",
+      "identifying_fields": [],
+      "public_fields": [
+        "logo"
+      ],
+      "time_sensitive": true
+    }
+  ],
+  "product_domains": [
+    "getspoonfed.com",
+    "imgix.net"
+  ],
+  "selection": "All observed public listings. Keep source IDs, menu membership and versions. No private orders or synthetic menu facts.",
+  "product_counts": [
+    {
+      "kind": "menus",
+      "count": 22,
+      "query": "Distinct menu IDs or menu, section and item ID tuples in all selected category pages"
+    },
+    {
+      "kind": "items",
+      "count": 206,
+      "query": "Distinct menu IDs or menu, section and item ID tuples in all selected category pages"
+    }
+  ],
+  "runtime": {
+    "currency": "USD",
+    "exchange_rate": "data/exchange-rate.json",
+    "seed": "fixtures/catalogue.json",
+    "history": "fixtures/history/manifest.json",
+    "offers": "evidence/data/birley/offer-index.json",
+    "descriptions": "evidence/data/birley/descriptions.json",
+    "text_policy": "rewritten",
+    "mapping": "scripts/birley-seed.cjs",
+    "delivery_probes": "evidence/data/birley/delivery-probes.json"
+  },
+  "local_collection": [
+    {
+      "kind": "boundaries",
+      "records": 38,
+      "pages": 38,
+      "raw_files": 38,
+      "raw_bytes": 1123052,
+      "raw_list_sha256": "83488965b7841fc55dd32b26ab8d5d61721bec282d810982dabb3ff1a79bd410",
+      "by_source": {
+        "birley-store-215": 38
+      },
+      "by_month": {
+        "2026-12": 38
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "branding",
+      "records": 54,
+      "pages": 54,
+      "raw_files": 54,
+      "raw_bytes": 1480195,
+      "raw_list_sha256": "e0a5e4dd2006e1e3256411f9af76260ca55479e96de4ceaeba990c49800a4cbc",
+      "by_source": {
+        "birley-store-215": 54
+      },
+      "by_month": {
+        "2026-12": 54
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "categories",
+      "records": 324,
+      "pages": 54,
+      "raw_files": 54,
+      "raw_bytes": 1480195,
+      "raw_list_sha256": "e0a5e4dd2006e1e3256411f9af76260ca55479e96de4ceaeba990c49800a4cbc",
+      "by_source": {
+        "birley-store-215": 324
+      },
+      "by_month": {
+        "2026-12": 324
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "items",
+      "records": 7155,
+      "pages": 324,
+      "raw_files": 324,
+      "raw_bytes": 116697927,
+      "raw_list_sha256": "97ad2031a6e46b18f7e4f91ff3ed672b23f190f2e978b1a3e2ae0ef9e735ae1c",
+      "by_source": {
+        "birley-store-215": 7155
+      },
+      "by_month": {
+        "2026-12": 7155
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "menus",
+      "records": 756,
+      "pages": 324,
+      "raw_files": 324,
+      "raw_bytes": 116697927,
+      "raw_list_sha256": "97ad2031a6e46b18f7e4f91ff3ed672b23f190f2e978b1a3e2ae0ef9e735ae1c",
+      "by_source": {
+        "birley-store-215": 756
+      },
+      "by_month": {
+        "2026-12": 756
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "selections",
+      "records": 54,
+      "pages": 54,
+      "raw_files": 54,
+      "raw_bytes": 1480195,
+      "raw_list_sha256": "e0a5e4dd2006e1e3256411f9af76260ca55479e96de4ceaeba990c49800a4cbc",
+      "by_source": {
+        "birley-store-215": 54
+      },
+      "by_month": {
+        "2026-12": 54
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "items": {
+      "category": {
+        "Breakfast Bundles": 378,
+        "Breakfasts": 1134,
+        "Dessert Items": 1134,
+        "Savoury & Sweet Snacks": 1350,
+        "Drinks": 810,
+        "Lunch Bundles": 1242,
+        "Sandwich Platters & Individual Sandwiches": 648,
+        "Sharing Buffets & Grazing Platters": 162,
+        "Salads - Sharing & Individual": 297
+      }
+    },
+    "menus": {
+      "category": {
+        "Breakfast Bundles": 81,
+        "Breakfasts": 81,
+        "Dessert Items": 135,
+        "Savoury & Sweet Snacks": 108,
+        "Drinks": 108,
+        "Lunch Bundles": 108,
+        "Sandwich Platters & Individual Sandwiches": 54,
+        "Sharing Buffets & Grazing Platters": 27,
+        "Salads - Sharing & Individual": 54
+      }
+    }
+  },
+  "leak_scan": {
+    "run_at": "2026-12-30",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

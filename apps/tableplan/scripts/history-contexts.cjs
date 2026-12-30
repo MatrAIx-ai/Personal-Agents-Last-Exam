@@ -1,0 +1,133 @@
+'use strict';
+
+// The original eight visits use the primary venue. Rows are in visit order so a
+// partial export and a later amendment resolve the same handoff details.
+// Columns: event, special request, room, additional directions, optional PO.
+const venues = [
+  {building: 'Lantern Theatre', visits: [
+    ['First rehearsal', 'Use the stage door beside the ticket booth.', 'Studio A', 'Press the buzzer marked Company. We have a trolley for the drinks.', 'LT-25017'],
+    ['Costume fittings', 'The wardrobe team will collect from the lobby.', 'Foyer', ''],
+    ['Read-through with the understudies', 'Leave the trays outside rehearsal room B.', 'Rehearsal room B', 'Take the lift opposite wardrobe to the second floor.'],
+    ['Opening night briefing', 'Ask for the stage manager at the box office.', 'Box office', 'The duty manager has a list of deliveries under the show name.'],
+    ['Youth theatre auditions', 'Please keep the main entrance clear for families.', '', 'Come round to the scenery entrance on the left of the building.'],
+    ['Lighting workshop', 'Go up the service stairs to the lighting desk.', 'Lighting booth', 'Small loads only on the stairs. A technician can help from the landing.', 'LX-826'],
+    ['Cast photo call', 'Meet the photographer in the green room.', 'Green room', ''],
+    ['Closing performance', 'Call before unloading. The foyer will be busy.', '', 'The company manager will come out to the stage door with a cart.'],
+  ]},
+  {building: 'Willow Lane Library', visits: [
+    ['Branch staff induction', 'Check in at the circulation desk.', '', 'There is space to unload beside the book drop.'],
+    ['Book club hosts', 'Use the courtyard door for the reading room.', 'Reading room', ''],
+    ['Local history volunteers', 'Ring the bell at the archive entrance.', 'Archive reception', 'Wait in the entrance vestibule for a volunteer.'],
+    ['Poetry workshop', 'Please leave everything in the seminar room.', 'Seminar room', 'The lift opens opposite the local history shelves.'],
+    ['Reading buddies', 'A volunteer will meet you by the returns box.', '', 'The returns box is inside the main doors on the right.', 'READ-25-84'],
+    ['Archive digitisation kickoff', 'Food stays outside the archive. Use the staff kitchen.', 'Staff kitchen', 'Use the staff corridor behind the lending desk.'],
+    ['Authors in conversation', 'The host will be in the downstairs hall.', 'Lower hall', 'Access from the street is via the lower ground entrance.'],
+    ['Friends of the library', 'Ask the librarian for the committee room key.', 'Committee room', '', 'LIB/26/194'],
+  ]},
+  {building: 'Fold Design Studios', visits: [
+    ['Studio move', 'Use the freight lift while we unpack.', '', 'Use the loading doors with the blue shutters.'],
+    ['Materials review', 'Keep the sample shelves clear.', 'Materials library', 'The samples team has cleared the low table by the sink.', 'FD-4118'],
+    ['Client design critique', 'Set up at the far end of the conference table.', 'Boardroom', 'Reception can send you up in the goods lift.'],
+    ['Model makers day', 'Meet us beside the workshop lockers.', 'Model shop', 'Turn right at the lockers. The lunch tables are behind the screen.', 'FD-4421'],
+    ['Site safety refresher', 'Sign in with the site supervisor.', '', 'Hi-vis vests are available at the site cabin.'],
+    ['Portfolio review', 'Please use the small meeting room upstairs.', 'Meeting room 2', ''],
+    ['Open studio', 'Call from the lobby for a visitor pass.', '', 'The front desk will arrange an escort while the studio is open to visitors.', 'FD-5086'],
+    ['Design awards shortlist', 'Leave the display plinths clear for models.', 'Project space', 'Use the worktop next to the kitchenette for the breakfast delivery.'],
+  ]},
+  {building: '', visits: [
+    ['Garden planning circle', 'Meet by the greenhouse gate.', '', 'We will bring a wheelbarrow out to the kerb for the boxes.', 'GDN-15'],
+    ['Seed swap', 'Follow the signs to the potting shed.', '', 'Please stop at the end of the lane. The path to the shed is pedestrian only.'],
+    ['Compost volunteers', 'Use the paved path along the fence.', '', 'The compost team will meet you where the paving ends.', 'GDN-34'],
+    ['Harvest celebration', 'If it rains, use the covered porch.', '', 'Drop at the picnic tables unless the coordinator directs you to the porch.'],
+    ['Tool shed repairs', 'The side gate is closed for repairs.', '', 'Enter through the double gates beside the allotment noticeboard.'],
+    ['Plant sale stewards', 'Look for the volunteer in a green apron.', '', ''],
+    ['Community orchard walk', 'Meet at the benches by the main path.', '', 'Please call from the entrance if the walking group has already set off.'],
+    ['Garden committee handover', 'Hand the bags to the outgoing chair.', '', 'The committee meets at the long bench next to the herb beds.'],
+  ]},
+  {building: 'Calder Engineering Centre', visits: [
+    ['Robotics mentors', 'Stop at the security desk for access.', 'Reception', 'The mentor lead has booked a visitor pass in the club name.'],
+    ['Prototype review', 'Use the break area outside the lab.', 'Lab break area', 'Follow the green floor markings from the lifts.', 'CEC-RD-248'],
+    ['Tournament practice', 'Leave the playing field clear.', 'Practice hall', 'Bring breakfast to the folding tables behind the seating.', 'TEAM-2551'],
+    ['Team showcase', 'Take the lift to the exhibition floor.', 'Exhibition floor', 'The goods lift opens onto the back of the display stands.', 'EXH-25-107'],
+    ['Mentor induction', 'A mentor will collect at the front desk.', '', '', 'CEC-IND-42'],
+    ['Electronics lab training', 'No food on the electronics benches please.', 'Electronics suite', 'A trainer will take breakfast in the corridor outside the teaching lab.', 'CEC-LAB-061'],
+    ['Robot inspection', 'The loading bay is reserved for equipment.', '', 'Please use the visitor drop-off by the glass doors.'],
+    ['Finals debrief', 'Please put everything by the team lockers.', 'Club room', 'Ask security for access to the locker corridor.', 'TEAM-2688'],
+  ]},
+  {building: 'Harbour Community Hall', visits: [
+    ['Neighbourhood survey', 'Meet the canvassers at the front steps.', '', 'The outreach lead will bring the sign-in sheets down to meet you.'],
+    ['Tenant advice clinic', 'Keep the consultation rooms quiet.', 'Staff kitchen', 'Use the internal door on the far side of reception.'],
+    ['Street fair planning', 'Look for the street fair banner.', '', ''],
+    ['Residents forum', 'Use the ramp beside the hall.', 'Main hall', 'Stewards will collect at the accessible entrance.'],
+    ['Accessibility walk', 'Please keep the wheelchair entrance clear.', '', 'Meet the walk leader by the planters outside the main doors.', 'HC-26-09'],
+    ['Housing panel', 'Reception will direct you to the panel room.', 'Panel room', ''],
+    ['Block captains meeting', 'Ring the caretaker bell on arrival.', '', 'Please wait by the caretaker’s office for the block representatives.'],
+    ['Winter appeal', 'Use the table next to the donation boxes.', 'Small hall', 'Unload at the rear entrance beside the sorting tables.'],
+  ]},
+  {building: 'The Gazette Press House', visits: [
+    ['Copy desk rota', 'Meet the duty editor in reception.', 'Reception', '', 'NEWS/2516'],
+    ['Investigations workshop', 'Ask for the training suite.', 'Training suite', 'Sign in with the desk on the mezzanine.'],
+    ['Design supplement', 'The art desk is past the lift.', 'Art department', 'The design team is on level three.', 'ART/2544'],
+    ['Year in pictures', 'Leave space for the photo boards.', 'Picture desk', 'Use the table under the windows facing the print works.', 'PIC/2571'],
+    ['New writers roundtable', 'Use the visitor entrance on the corner.', 'Conference room', 'A subeditor will collect you from the visitor desk.', 'NEWS/2608'],
+    ['Election coverage planning', 'Bring the order to the news desk.', 'Newsroom', 'Ask the floor editor where to put the platters.', 'NEWS/2633'],
+    ['Podcast recording', 'Text on arrival. Recording in progress.', 'Sound studio', 'The producer checks messages at the studio desk between takes.'],
+    ['Editorial handover', 'Leave the bags on the kitchen counter.', 'Staff kitchen', ''],
+  ]},
+  {building: 'Riverside Leisure Centre', visits: [
+    ['Swim coaches clinic', 'Meet at the leisure centre entrance.', '', 'Coaches will collect by the ticket barriers.'],
+    ['Relay practice', 'Use the dry corridor to the club room.', 'Club room', 'Follow the blue signs from reception, past the spectator stairs.', 'RSC-2509'],
+    ['Pool safety review', 'Check in with the duty manager.', 'Duty office', ''],
+    ['Club awards', 'Use the function suite entrance.', 'Function suite', 'The service door is beside the catering lift.'],
+    ['Lifeguard induction', 'Please avoid the wet floor by the pool.', 'Training room', 'Follow the upstairs spectator route to reach the dry side.'],
+    ['Junior squad orientation', 'Ask for the junior coach at reception.', 'Reception', ''],
+    ['Officials briefing', 'Leave everything near the officials desk.', 'Officials room', 'Access is through the spectator gallery doors.', 'RSC-2640'],
+    ['Season review', 'The coach will collect from the cafe.', 'Café', 'The collection point is at the end of the counter by the exit.'],
+  ]},
+  {building: 'Glasshouse Gallery', visits: [
+    ['Exhibition planning', 'Use the gallery office entrance.', 'Gallery office', 'Use the intercom marked Administration.'],
+    ['Gallery guides', 'Look for the guides beside the map.', '', '', 'GG-VOL-052'],
+    ['Artist talk', 'Meet the speaker coordinator in the lobby.', 'Entrance hall', 'Please wait by the information stand for the event host.', 'GG-TALK-38'],
+    ['Members preview', 'Set up beyond the cloakroom.', 'Members lounge', 'The catering table is against the wall opposite the coat check.'],
+    ['Curatorial workshop', 'Please keep food outside the collection rooms.', 'Staff room', 'Use the staff stairs from the office lobby.'],
+    ['School visit briefing', 'Use the education centre door.', 'Education studio', 'The school liaison team will collect by the classroom doors.', 'EDU-26-117'],
+    ['Sculpture installation', 'Do not use the art handling lift.', '', 'The installation crew can meet you at the street entrance.', 'GG-INST-82'],
+    ['Patrons reception', 'The events team will meet you at the desk.', 'Events desk', ''],
+  ]},
+  {building: 'Kestrel Health Centre', visits: [
+    ['Clinic reception team', 'Ask for the reception supervisor.', 'Reception', 'Use the side of the desk marked Staff enquiries.', 'KHC-2511'],
+    ['Patient liaison training', 'Please leave at the staff entrance.', '', 'Ring the staff bell next to the cycle shelter.'],
+    ['First aid refresher', 'Follow signs to the teaching centre.', 'Teaching room 1', 'The teaching wing has its own door off the courtyard.'],
+    ['Outreach partners', 'Meet the coordinator outside the clinic.', '', ''],
+    ['New rotation welcome', 'Use the common room by the lifts.', 'Common room', 'Take the first lift to the staff floor.'],
+    ['Equipment induction', 'Deliver to the staff lounge only.', 'Staff lounge', 'A member of the equipment team will let you through the staff doors.'],
+    ['Clinical teaching forum', 'The tutor will collect downstairs.', '', 'The tutor will be at the foot of the teaching wing stairs.'],
+    ['Staff appreciation', 'Please divide the bags between the two desks.', '', 'Start with the main desk. Someone will take the second portion upstairs.', 'KHC-2690'],
+  ]},
+  {building: 'Chapel Arts Hall', visits: [
+    ['Choir committee', 'Use the vestry entrance.', 'Vestry', 'The committee will open the gate on the lane.'],
+    ['Section leaders', 'Meet the conductor by the piano.', 'Music room', ''],
+    ['Acoustic rehearsal', 'Please avoid ringing during rehearsal.', 'Main hall', 'A steward will be waiting at the outer doors.'],
+    ['Choral concert', 'Take the side aisle to the hall.', 'Parish hall', 'Please bring the order straight through to the trestle tables.', 'CAH-25-44'],
+    ['New singers welcome', 'Look for the welcome sign in the porch.', '', 'The welcome team will take the bags from the porch.'],
+    ['Vocal coaching', 'Please knock softly at the practice suite.', 'Practice suite', 'The entrance is on the first landing.'],
+    ['Choir exchange', 'Meet the host by the coat racks.', 'Cloakroom', ''],
+    ['Soloist auditions', 'Leave the waiting area clear for singers.', 'Audition room', 'Take the corridor behind the platform to reach the panel.'],
+  ]},
+  {building: 'Mill Yard Workshops', visits: [
+    ['Repair cafe launch', 'Meet at the repair intake table.', 'Intake desk', 'The volunteer in the orange tabard will sign for the order.'],
+    ['Cycle mechanics', 'Use the gate by the bike stands.', '', 'Please wait at the gate while the mechanics clear a space.'],
+    ['Furniture restoration', 'Deliver to the clean room away from dust.', 'Clean room', 'Access via the office corridor.'],
+    ['Volunteer thank you', 'Ask for the volunteer lead.', 'Assembly room', ''],
+    ['Appliance repair training', 'Keep bags clear of the testing bench.', 'Training bay', 'A tutor will collect at the safety barrier.'],
+    ['Tool library meeting', 'The tool librarian will meet you outside.', '', 'The library entrance is under the green awning.'],
+    ['Mending circle', 'Use the table opposite the sewing machines.', 'Textiles room', '', 'MY-TX-62'],
+    ['Workshop open day', 'Please call from the workshop entrance.', '', 'Stewards have a trolley available for the larger boxes.', 'MY-OPEN-86'],
+  ]},
+];
+
+module.exports = (customer, visit) => {
+  const {building, visits} = venues[customer - 1];
+  const [title, instructions, room, delivery_instructions, po_number = ''] = visits[visit];
+  return {title, instructions, checkout: {building, room, delivery_instructions, po_number}};
+};

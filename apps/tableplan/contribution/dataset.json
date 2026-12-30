@@ -1,0 +1,273 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "tableplan-smoke",
+  "version": "1.0.0",
+  "description": "Revised scope under #633. Birley store 215 source prices in GBP, mixed USD prices at the fixed DEXUSUK rate and Europe/London dates. TablePlan supplies original summaries. Customers, orders and invoices are simulated.",
+  "record_source_ids": [
+    "authored",
+    "history-generator",
+    "birley-store-215"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Manually authored synthetic records; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "PALE fixture authoring",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "history-generator",
+      "kind": "synthetic",
+      "description": "Twelve fictional accounts, each with 25 to 60 orders including eight individually authored events, venue-specific delivery details and optional directions. Synthetic USD baskets, London service slots, amendments and settlement.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic",
+        "tool": "scripts/generate-history.cjs",
+        "tool_version": "3.0.0",
+        "seed": null,
+        "parameters": {
+          "customers": 12,
+          "occasions": 482
+        }
+      }
+    },
+    {
+      "source_id": "spoonfed-demo-lunch-menu-20261202",
+      "kind": "collected",
+      "description": "Three paraphrased menu facts from the public Lunch menu of the Spoonfed Catering Demo Site: one package price, its selections and its inclusions. Read without login. Page HTML/MHTML and photography are not redistributed. First observed December 2, 2026; not claimed to have been collected in November.",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10682",
+      "license": "Original page copyright Spoonfed; factual paraphrases and source links only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Public Chromium page inspection without login; visible-text SHA-256 and capture metadata in evidence/sources/capture.json and data/public-facts.json.",
+        "collected_at": "2026-12-02T06:44:32.983Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-921a0a8dc7",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10681",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-13T21:01:04.915Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-72b615fcb3",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10682",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-13T21:01:08.635Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-f50e0b9c2a",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10683",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-13T21:01:12.259Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-3bc77955b9",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10684",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-13T21:01:15.882Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-bcedec4de7",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10685",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-13T21:01:19.484Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-35264bcff2",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/menus/?c=10686",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-13T21:01:23.027Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-4d5dce1aee",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/1329/chco-demo-site/",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-13T21:00:55.022Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-3f7eface72",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/215/birley-sandwiches/menus/?c=23452",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-15T01:48:16.082Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-38dfbb3c45",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/215/birley-sandwiches/menus/?c=19825",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-15T01:48:21.093Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-062be5e502",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/215/birley-sandwiches/menus/?c=19826",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-15T01:48:26.236Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-db62a0df9e",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/215/birley-sandwiches/menus/?c=2322",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-15T01:48:31.269Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-d099ea987e",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/215/birley-sandwiches/menus/?c=1065",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-15T01:48:36.212Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-d8d5f0aaeb",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/215/birley-sandwiches/menus/?c=19810",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-15T01:48:41.133Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menu-df65b5a3b0",
+      "kind": "collected",
+      "uri": "https://api.getspoonfed.com/215/birley-sandwiches/menus/?c=1046",
+      "description": "Public Spoonfed menu or scheduling controls, anonymous browser session.",
+      "license": "Source retains original content. Factual values and product names only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Rendered Chromium DOM, anonymous public menu and scheduling controls",
+        "collected_at": "2026-12-15T01:48:46.861Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "birley-store-215",
+      "kind": "collected",
+      "description": "Public business names, prices, menu membership and scheduling observations. Image URLs and hashes are provenance metadata only.",
+      "uri": "https://api.getspoonfed.com/215/birley-sandwiches/",
+      "license": "No merchant licence claimed. The 170 original images and merchant menu prose are excluded from the App. Third-party content in comparison screenshots is outside the MIT licence.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Anonymous Chromium delivery selection and linked category pages. See evidence/data/birley/pages.json.",
+        "collected_at": "2026-12-29T02:09:46.331Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Normalize timestamps and account identifiers."
+  ],
+  "expected_counts": {
+    "records": 327,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Public display rights for the 170 images and original menu copy are not asserted. Use text branding and independently written summaries. Review source terms and comparison evidence separately. No grantor or grant date is claimed."
+  }
+}
