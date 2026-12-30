@@ -2,7 +2,7 @@
 
 Scope: the approved plan, [`proposals/environment/kingsrow.md`](../../../proposals/environment/kingsrow.md) (PR #550, approved 2026-12-28 at `76c0c86`). Required modes: MCP and an interactive web GUI. No App integrations are delivered in v1 (Mail is listed as future), so section 2 of `docs/submission-evidence.md` does not apply.
 
-Versions: Kingsrow 1.0.0, Core API 1.2.0, PALE runtime 1.6.0, Node.js 22.24.0 (the App also targets Node 18), chess.js 1.4.0 (vendored), Playwright 1.56.1 with Chromium headless shell build 1194 for screenshots. Viewport 1440×900.
+Versions: Kingsrow 1.0.0, Core API 1.2.0, PALE runtime 1.6.0, Node.js 22.24.0 (the App also targets Node 18), chess.js 1.4.0 (vendored), Playwright 1.56.1 with Chromium headless shell build 1194 for the sequence screenshots; Google Chrome 159 with Python Playwright 1.56.0 (the `gui-layout-compare` skill's pin) for the layout measurement. Viewport 1440×900.
 
 ## Reproduce
 
@@ -20,9 +20,10 @@ npm run check:dataset    # full replay of the seed and every partition
 node dev/load-check.cjs  # loads the seed and every partition through env.load_seed (Infra MCP) and queries each (Agent MCP)
 node dev/build-seed.cjs --as-of 2026-03-01T09:00:00-06:00 --out /tmp/seed.json   # a seed cut at another time
 python3 ../../skills/env/skills/env-real-data/scripts/check_real_data.py --app . --html evidence/data/real-data-report.html
+npm run layout -- --captures <folder with the 13 MHTML captures> --python <python with playwright 1.56.0>   # writes evidence/layout/ and evidence/reference/
 ```
 
-The scripts under `dev/data/` need the author's raw extracts and are not part of the reproduction.
+The scripts under `dev/data/` need the author's raw extracts, and `npm run layout` the author's Lichess captures; neither is part of the reproduction. The committed facts in `layout/` are enough to rescore the layout pairs with the skill's `layout_compare.py`.
 
 ## Business and MCP tests
 
@@ -63,16 +64,36 @@ Started with `node runtime/web/server.cjs --app kingsrow --registry apps/kingsro
 
 | Evidence | Location | Status |
 | --- | --- | --- |
-| Reference pictures of Lichess, one per workflow | `reference/` | not yet: the author's captures (MHTML from a signed-out session and the author's new free account) are in progress |
-| Layout pairs, 13 pages, `gui-layout-compare` | `layout/` | not yet run; needs the references |
-| Ordered sequences: opponent move → locked analysis → resignation → study chapter; challenge with `assistance: allowed` → accepted → game; puzzle attempt → rating and dashboard; Swiss join → round start → pairing → result. Each includes refused cases, and the first a stale write and a cancelled confirmation | [`sequences/README.md`](sequences/README.md): 29 steps on the delivery seed, each checked again through Agent MCP, no browser console errors (`npm run test:browser`) | passed; to be rerun after the GUI is refined against the references |
+| Reference pictures of Lichess, one per workflow | [`reference/README.md`](reference/README.md): five pictures from MHTML saved on 2026-12-30, signed out or in the author's capture account, usernames and uploaded pictures blurred | done |
+| Layout pairs, 13 pages, `gui-layout-compare` | [`layout/README.md`](layout/README.md), [report](layout/report/index.html) (opens from a checkout) | average 0.89 over all 13 pages, pass mark 0.50 → **pass** |
+| Ordered sequences: opponent move → locked analysis → resignation → study chapter; challenge with `assistance: allowed` → accepted → game; puzzle attempt → rating and dashboard; Swiss join → round start → pairing → result. Each includes refused cases, and the first a stale write and a cancelled confirmation | [`sequences/README.md`](sequences/README.md): 29 steps on the delivery seed, each checked again through Agent MCP, no browser console errors (`npm run test:browser`) | passed, rerun on the refined GUI on 2026-12-30 |
+
+### Layout pairs
+
+Scores from [`layout/layout-compare.txt`](layout/layout-compare.txt). The GUI was laid out after Lichess's page grid in this round: three columns as tall as the row on the play pages, the whole window on wide pages, a 60 px top bar, the board drawn as one picture, and Lichess's structure on the home page, Swiss page, challenge page, puzzle dashboard, Friends page and analysis board (a move table beside the board, FEN and PGN under it; Kingsrow's legal-move list, which Lichess does not have, also goes under the board). Before that round the same measurement gave 0.52 over the 12 pages it could score. The table names each pair's main remaining difference, from its weakest facts.
+
+| # | Pair | Score | Main difference |
+| --- | --- | --- | --- |
+| 1 | game, finished | 0.96 | none of note |
+| 2 | game, in progress | 0.86 | The Lichess capture is a Crazyhouse game: its piece pockets join the board and the right column into one wide column (2 columns, widest 1050 px). Kingsrow plays standard chess only (3 columns). |
+| 3 | analysis board | 0.98 | none of note; both sides show 23 half-moves |
+| 4 | challenge | 0.77 | Lichess's open-link challenge shows a QR code (picture share 2%). A Kingsrow challenge goes to a named player, so there is no link to share. |
+| 5 | player profile | 0.92 | Lichess's Activity entries span several lines (rows 112 px). Kingsrow lists recent games one per row (59 px). |
+| 6 | following | 0.95 | Kingsrow lists followers as well as followed players, so its text runs wider. |
+| 7 | team | 0.74 | Lichess's team description holds uploaded pictures, and its largest list is a two-cell list. Kingsrow's largest list is its tournaments table (5 cells: name, date, time control, rounds, state), and Kingsrow has no uploaded pictures. |
+| 8 | Swiss | 0.90 | Lichess draws trophy pictures on the podium of a finished event (picture share 6%). Kingsrow has no podium pictures. |
+| 9 | puzzle trainer | 0.97 | none of note |
+| 10 | puzzle dashboard | 0.81 | Lichess's metric tiles have background pictures (picture share 38%), and its fourth tile is a different kind of block, so it counts 3 tiles. Kingsrow's tiles are flat colours, 4 of one kind. |
+| 11 | studies list | 0.93 | Lichess's study cards list their first chapters, so they are taller (148 px against 120). |
+| 12 | study | 0.93 | none of note |
+| 13 | home | 0.87 | Lichess's home timeline rows have more cells (6 against 3), and its blog row holds 4 cards. Kingsrow shows 3 recent studies. |
 
 ## Delivery evidence index
 
 | Workflow | Scope | Reference | Sequence | Business and MCP tests | Dependencies | Data | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W1 correspondence games | required | pending | [w1-game-to-study](sequences/README.md) | passed (`npm test`, `app:verify`) | N/A (none in v1) | coverage, load check | layout pairs pending |
-| W2 challenges and follows | required | pending | [w2-challenge](sequences/README.md) | passed | N/A | as above | layout pairs pending |
-| W3 teams and Swiss | required | pending | [w3-swiss](sequences/README.md) | passed | N/A | as above | layout pairs pending |
-| W4 puzzles, studies and analysis | required | pending | [w1-game-to-study, w4-puzzles](sequences/README.md) | passed | N/A | as above | layout pairs pending |
+| W1 correspondence games | required | [reference](reference/README.md) | [w1-game-to-study](sequences/README.md) | passed (`npm test`, `app:verify`) | N/A (none in v1) | coverage, load check | [layout 0.89 -> pass](layout/report/index.html) |
+| W2 challenges and follows | required | [reference](reference/README.md) | [w2-challenge](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html) |
+| W3 teams and Swiss | required | [reference](reference/README.md) | [w3-swiss](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html) |
+| W4 puzzles, studies and analysis | required | [reference](reference/README.md) | [w1-game-to-study, w4-puzzles](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html) |
 | Evaluation dataset 2025-01 to 2026-12 | required | N/A | N/A | `check:dataset`, load check | N/A | `coverage.json`, real-data report | passed; advisory notes in the report |

@@ -1,6 +1,6 @@
 # Ordered GUI sequences
 
-Written by `node apps/kingsrow/tests/browser.cjs` on 2026-12-29. App commit a252a989 with uncommitted changes; Chromium 141.0.7390.37; viewport 1440×900; run `gui-sequences`, account `kingsrow-daniela`, profile `sandbox`; delivery seed `data/evaluation/seed.json` at 2026-12-09T20:00:00-06:00. Each step's outcome was read from the page and checked again through the Agent MCP connection; the script fails if any check fails.
+Written by `node apps/kingsrow/tests/browser.cjs` on 2026-12-30. App commit 7b1c8518; Chromium 141.0.7390.37; viewport 1440×900; run `gui-sequences`, account `kingsrow-daniela`, profile `sandbox`; delivery seed `data/evaluation/seed.json` at 2026-12-09T20:00:00-06:00. Each step's outcome was read from the page and checked again through the Agent MCP connection; the script fails if any check fails.
 
 ## W1 and W4: opponent move → locked analysis → resignation → study chapter
 
@@ -12,7 +12,7 @@ Written by `node apps/kingsrow/tests/browser.cjs` on 2026-12-29. App commit a252
 | 4 | [04-resign-stale.png](w1-game-to-study/04-resign-stale.png) | Infra records a new follower after the page loaded; click Resign on the old page. | Refused as stale; nothing is written and the game continues. | "The observed version is stale; read the current state before retrying.". MCP: game still started. |
 | 5 | [05-resign-preview.png](w1-game-to-study/05-resign-preview.png) | Reload, click Resign. | A confirmation with the resignation's result and rating change. | Resign this game? Result 0-1, rating −7. |
 | 6 | [06-resign-cancelled.png](w1-game-to-study/06-resign-cancelled.png) | Click Cancel. | The game continues; nothing is written. | Confirmation closed. MCP: game still started. |
-| 7 | [07-opponent-resigned.png](w1-game-to-study/07-opponent-resigned.png) | Infra: Marek resigns at 21:00 (Example 2). Open the game. | Result 1-0 by resignation, rating changes shown, analysis board open. | "1-0 Black resigned"; "ANALYSIS BOARD". MCP: resign, 1-0. |
+| 7 | [07-opponent-resigned.png](w1-game-to-study/07-opponent-resigned.png) | Infra: Marek resigns at 21:00 (Example 2). Open the game. | Result 1-0 by resignation, rating changes shown, analysis board open. | "Won"; "ANALYSIS BOARD". MCP: resign, 1-0. |
 | 8 | [08-analysis-open.png](w1-game-to-study/08-analysis-open.png) | Open the analysis board again. | The finished game's final position, with its legal moves. | White to play — in check |
 | 9 | [09-add-chapter.png](w1-game-to-study/09-add-chapter.png) | Open the study "Marek rivalry"; enter chapter name "Game 9" and the game ID. | Eight chapters; the form is filled. | 8 chapters listed. |
 | 10 | [10-chapter-added.png](w1-game-to-study/10-chapter-added.png) | Click "Add chapter". | Chapter 9 opens with the game's moves; the study stays private. | 9 chapters; heading "Game 9". MCP: 9 chapters, private. |
@@ -22,7 +22,7 @@ Written by `node apps/kingsrow/tests/browser.cjs` on 2026-12-29. App commit a252
 | # | Screenshot | Action | Expected | Observed |
 | --- | --- | --- | --- | --- |
 | 1 | [01-form.png](w2-challenge/01-form.png) | Open Jonah Pike's profile, Challenge to a game: 5 days per move, allow assistance. | Allowing assistance unticks Rated (a rated game cannot allow it). | Rated ticked: false. |
-| 2 | [02-sent.png](w2-challenge/02-sent.png) | Click "Send challenge". | The challenge page: casual, 5 days per move, assistance allowed, waiting for Jonah Pike. | Challenge to Jonah Pike Casual • Correspondence • 5 days per move Color: random Assistance allowed: both players may use the analysis board Created Dec 9, 2026, 9:00 PM CST • expires Dec 23, 2026, 9:00 PM CST Waiting for Jonah Pike… CANCEL MCP: 1 open challenge to Jonah. |
+| 2 | [02-sent.png](w2-challenge/02-sent.png) | Click "Send challenge". | The challenge page: casual, 5 days per move, assistance allowed, waiting for Jonah Pike. | Challenge to Jonah Pike Correspondence 5 days per move Random side Casual Opponent Jonah Pike They can accept or decline until the challenge expires. Message No message. Analysis board Assistance allowed: both players may use the analysis board Dates Created Dec 9, 2026, 9:00 PM CST Expires Dec 23, 2026, 9:00 PM CST Waiting for Jonah Pike… CANCEL MCP: 1 open challenge to Jonah. |
 | 3 | [03-second-refused.png](w2-challenge/03-second-refused.png) | Send Jonah a second challenge while the first is open. | Refused (challenge_already_open); still one open challenge. | "You already have an open challenge to this player.". MCP: one open challenge to Jonah. |
 | 4 | [04-friends-only-refused.png](w2-challenge/04-friends-only-refused.png) | Challenge Leona Marchetti, who accepts challenges from friends only and is not a mutual follow. | Refused (challenge_pref); no challenge is created. | Profile: "Accepts challenges from friends only". Status: "Leona Marchetti accepts challenges from friends only.". MCP: no open challenge. |
 | 5 | [05-accepted.png](w2-challenge/05-accepted.png) | Infra: Jonah accepts at 21:10 with game g-jonah-05. Open the challenge. | The challenge reads accepted, with a link to the game. | This challenge was accepted. Go to the game |
@@ -49,4 +49,4 @@ Written by `node apps/kingsrow/tests/browser.cjs` on 2026-12-29. App commit a252
 | 3 | [03-joined.png](w3-swiss/03-joined.png) | Click Join. | Daniela is active and listed; Withdraw is offered. | MCP my_state active; 6 players. |
 | 4 | [04-round-started.png](w3-swiss/04-round-started.png) | Infra: round 1 starts at 2026-12-10 19:00 with Daniela paired as Black. | Round 1 of 7; Daniela's game and colour are shown with the round's pairings. | Your round 1 game: Wendell Ashby vs Daniela Ruiz (Black), started 7:00 PM CST |
 | 5 | [05-result.png](w3-swiss/05-result.png) | Infra: Daniela's game ends 0-1 at 19:25. | Daniela has 1 point and leads the standings; the pairing shows 0-1. | "Your rank: 1 • 1 point". MCP: rank 1, 1 points. |
-| 6 | [06-game.png](w3-swiss/06-game.png) | Open Daniela's round 1 game. | The finished game with its moves and the link back to the Swiss. | 0-1 Checkmate |
+| 6 | [06-game.png](w3-swiss/06-game.png) | Open Daniela's round 1 game. | The finished game with its moves and the link back to the Swiss. | Won |
