@@ -10,9 +10,9 @@ Use Lyra as your example. Read the PR, open the App, run it, and build your GUI 
 
 Your GUI should look and read like the original platform you named in your proposal:
 
-- **Same layout.** Put the same information in the same places as the original page: navigation, lists, detail panels, forms, totals, status and confirmation. You do not need to copy branding or match pixels.
+- **Same layout.** Put the same information in the same places as the original page: navigation, lists, detail panels, forms, totals, status and confirmation. Aim for close fidelity to reference layout, visual details, typography, states and interaction without copying protected branding or assets without permission.
 - **Same pages.** Give each workflow its own page or route where the original does, and make it reachable from visible navigation. Do not ship one generic shell, a table of raw records, or rows of `label: value`.
-- **Pictures.** Add pictures wherever the original has them: covers, posters, product photos, maps, avatars, icons. Do not repeat one placeholder picture across records.
+- **Pictures and maps.** Add relevant permitted pictures wherever the original has them: covers, posters, product photos, avatars and icons; reproduce map detail, real positions and interactive controls where applicable. Do not repeat placeholders or show empty/broken maps. Document reuse permissions.
 - **Data.** Fill the pages from your delivered dataset, and make the data read as real: varied names, titles, descriptions, prices and dates. Do not show `Item 12`, lorem text or values that follow an obvious pattern. Show dates, amounts and names the way the original shows them, not as raw timestamps, enum names or internal IDs.
 - **One state.** The page and your MCP tools must read and write the same data.
 
@@ -41,6 +41,6 @@ What to provide:
 Before you submit, click through every page of your GUI yourself:
 
 - Every navigation item, link, tab, button, filter, sort, pagination control, dialog and form must respond and give the expected result.
-- No dead controls. A button that does nothing, opens an empty view, or reports success without changing anything is a defect. If a control is out of scope, remove it or show it disabled with the reason.
+- No dead controls. A button that does nothing, opens an empty view, or reports success without changing anything is a defect. Retain reference-visible secondary controls outside the approved business scope and make them clickable with a dismissible, honest response explaining the deferred capability. Document them. No false success, unauthorized state change or stub for required workflows. See the [Environment implementation and review standard](environment-implementation-standard.md).
 - The browser console shows no unhandled script errors or unexpected failed requests. For expected failures such as denied operations or interrupted requests, verify and record the correct error handling and recovery.
 - Reload, back/forward and a direct visit to each route return the same page and state.
