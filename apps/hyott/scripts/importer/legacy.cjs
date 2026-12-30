@@ -52,7 +52,7 @@ const pts = (s) => {
 };
 const normName = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const slugify = (s) =>
-  s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const tokens = (s) => new Set(normName(s).split(" ").filter(Boolean));
 
 function deriveBrand(name) {
@@ -123,18 +123,9 @@ function warn(msg) {
 
 // ------------------------------------------------------------- fee parsing
 function parseFee(text) {
-  // Returns { feePerNight, feeLabel } from a prose fragment, or null.
-  let m = /\$([\d.]+)\s*(?:Georgia )?Transportation Fee/i.exec(text);
-  if (m) return { feePerNight: Number(m[1]), feeLabel: "Transportation fee" };
-  m = /\$([\d.]+)\s*nightly\s*(destination|resort|facility)\s*fee/i.exec(text);
-  if (m) return { feePerNight: Number(m[1]), feeLabel: `${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()} fee` };
-  m = /(destination|resort|facility|amenity) fee[^.$]*?\$([\d.]+)/i.exec(text);
-  if (m) return { feePerNight: Number(m[2]), feeLabel: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} fee` };
-  m = /\$([\d.]+)\s*(?:\/night|per night|\/day|per day)[^.]*?(destination|resort|facility|amenity) fee/i.exec(text);
-  if (m) return { feePerNight: Number(m[1]), feeLabel: `${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()} fee` };
-  m = /\$([\d.]+)\s*(destination|resort) fee/i.exec(text);
-  if (m) return { feePerNight: Number(m[1]), feeLabel: `${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()} fee` };
-  return null;
+  // Returns { feePerNight, feeLabel } from a prose fragment, or null. Strict: the amount must stand right
+  // next to the fee words, never across a "no ... fee" remark (scripts/importer/strict.cjs).
+  return require("./strict.cjs").parseFee(text);
 }
 
 function parseCancelDays(text) {

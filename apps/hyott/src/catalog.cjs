@@ -2,6 +2,7 @@
 // Read operations over the dataset: city search, catalog and property detail, quotes. All figures go
 // through src/pricing.cjs; nothing here invents a property, a rate or an availability state.
 const D = require('./dataset.cjs');
+const H = require('./history.cjs');
 const P = require('./pricing.cjs');
 const { fail, addDays, localDate, cents } = require('./util.cjs');
 
@@ -28,7 +29,7 @@ function summary(rec, prop, cityId) {
     lowest_rate: lowest, member_rate: rec.member_rate, standard_rate: rec.standard_rate, members_save_more_rate: rec.members_save_more_rate,
     points_state: rec.status === 'bookable' ? rec.points_state : 'unavailable', points: opts.points ? opts.points.points : null,
     points_cash: opts.points_cash ? { points: opts.points_cash.points, cash: opts.points_cash.cash } : null,
-    fee_per_night: rec.fee_per_night || 0, fee_label: rec.fee_label,
+    fee_per_night: rec.fee_per_night || 0, fee_label: rec.fee_label, fee_included_in_rate: !!rec.fee_included_in_rate,
     bookable_cash: opts.cash.length > 0, bookable_points: !!opts.points,
     record_id: rec.record_id, origin: rec.provenance.origin, events_applied: rec.events_applied || []
   };
@@ -73,9 +74,27 @@ function propertyDetail(id, data, now) {
     dates, note: 'Rates exist only for the stay dates listed. Use hyott.hotels.quote for the rate options of one date.' };
 }
 
+// Filled nightly history of one property (stay dates 2025-01-01 to 2026-11-30, never bookable).
+function historyFor(id, month) {
+  const prop = D.property(id);
+  if (!prop) fail('not_found', `Property ${id} does not exist.`);
+  if (month && !/^\d{4}-\d{2}$/.test(month)) fail('invalid_input', 'month is YYYY-MM.');
+  const h = H.data();
+  const days = [];
+  for (let d = h.window.from; d <= h.window.to; d = addDays(d, 1)) if (!month || d.startsWith(month)) days.push(d);
+  const nights = days.map(date => {
+    const row = { stay_date: date };
+    for (const s of H.SERIES) { const n = H.night(id, date, s.payment, s.plan); if (n) row[s.key] = s.payment === 'cash' ? n.nightly : s.payment === 'points' ? n.points : { points: n.points, cash: n.cash }; }
+    return row;
+  }).filter(r => Object.keys(r).length > 1);
+  return { property: { property_id: prop.property_id, name: prop.name }, label: h.label, origin: h.origin, generator: h.generator, version: h.version, seed: h.seed, window: h.window, month: month || null,
+    method: h.method, note: 'Filled history, not real and not bookable: each value is a real figure of this property placed on a past night by the generator.', nights };
+}
+
 function catalog(a, data, now) {
   const d = D.load();
   const section = a.section || 'overview';
+  if (section === 'history') return { section, ...historyFor(a.property_id, a.month) };
   if (section === 'property' || a.property_id) return { section: 'property', ...propertyDetail(a.property_id, data, now) };
   const tiers = () => { const m = new Map(); for (const p of d.hotels.properties) m.set(p.tier, (m.get(p.tier) || 0) + 1); return [...m].map(([tier, properties]) => ({ tier, properties })).sort((x, y) => y.properties - x.properties); };
   const categories = () => { const m = new Map(); for (const p of d.hotels.properties) m.set(p.category ?? null, (m.get(p.category ?? null) || 0) + 1); return [...m].map(([category, properties]) => ({ category, properties, award_chart: category ? d.rules.awardChart.standard[String(category)] : null })).sort((x, y) => (x.category ?? 99) - (y.category ?? 99)); };
@@ -114,7 +133,9 @@ function quote(a, data, now) {
   return { property: { property_id: prop.property_id, name: prop.name, tier: prop.tier, category: r0.category_override || prop.category },
     check_in: a.check_in, check_out: addDays(a.check_in, nights), nights, availability: r0.status === 'bookable' ? 'available' : r0.status, availability_note: r0.status_note,
     list_rate: r0.list_rate, list_points: r0.list_points, list_note: LIST_NOTE,
-    options: priced, refused: opts[0].refused, fee_note: r0.fee_label ? `${r0.fee_label}: $${r0.fee_per_night} per night (recorded); waived on Free Night Awards.` : null,
+    options: priced, refused: opts[0].refused, fee_note: r0.fee_label ? (r0.fee_included_in_rate ? `${r0.fee_label}: $${r0.fee_per_night} per night, already included in the rates shown (recorded as "Includes fees before taxes"); not added again.` : `${r0.fee_label}: $${r0.fee_per_night} per night (recorded); waived on Free Night Awards.`) : null,
+    recorded_notes: (r0.notes || []).map(n => ({ text: n.text, source_line: n.line, bookable: false })),
+    recorded_notes_note: 'Priced remarks from the crawl line that are not rate plans (savings amounts, deposits, parking, other rooms). They are never bookable.',
     tax_note: P.TAX_NOTE, points_note: r0.points_note, record_ids: recs.map(r => r.record_id), origin: r0.provenance.origin };
 }
 

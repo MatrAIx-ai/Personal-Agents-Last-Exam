@@ -81,4 +81,12 @@ function mapRules(rules) {
   return r;
 }
 
-module.exports = { TIERS, debrand, mapName, mapRules, tierOf };
+// Two crawl properties whose mapped names would be equal (both brands map to Hyott Lifestyle). Each takes a
+// place word from its own recorded room names: Andaz Savannah lists "Ellis Square King" rooms, Thompson
+// Savannah lists "Riverfront" rooms (crawl files savannah-*.md).
+const DISAMBIGUATE = {
+  'Andaz Savannah': 'Hyott Lifestyle Savannah Ellis Square',
+  'Thompson Savannah': 'Hyott Lifestyle Savannah Riverfront'
+};
+
+module.exports = { DISAMBIGUATE, TIERS, debrand, mapName, mapRules, tierOf };

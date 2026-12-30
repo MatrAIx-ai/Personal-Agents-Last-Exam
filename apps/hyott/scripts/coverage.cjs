@@ -22,6 +22,17 @@ for (const r of rates.records) {
   bump(real.status, r.status, m); bump(real.record_level, r.record_level, m); bump(real.points_state, r.points_state, m);
   bump(real.fallback, r.fallback ? 'fallback_list' : 'city_list', m); bump(real.origin, (r.provenance && r.provenance.origin) || 'missing');
 }
+// Filled: the hyott-history nightly series (dataset/history.json), counted by night and series.
+const history = read('dataset/history.json');
+const filled = { label: history.label, generator: history.generator, version: history.version, seed: history.seed, window: history.window, series: history.series.length, total_nights: 0, by_month: {}, by_series: {}, properties_with_history: new Set(history.series.map(s => s.property_id)).size, generated_unavailable_states: 0 };
+for (const s of history.series) for (let i = 0; i < s.nights.length; i++) {
+  if (s.nights[i] === '-') continue;
+  const d = new Date(Date.parse(history.first_date + 'T00:00:00Z') + i * 86400000).toISOString().slice(0, 7);
+  filled.total_nights++; bump(filled.by_month, d, s.series); bump(filled.by_series, s.series);
+}
+// Real and filled side by side per month (real: crawled property-night records; filled: generated nights per series).
+const months = [...new Set([...Object.keys(real.by_month), ...Object.keys(filled.by_month)])].sort();
+const per_month = Object.fromEntries(months.map(m => [m, { real_records: real.by_month[m] || 0, filled_nights: Object.values(filled.by_month[m] || {}).reduce((a, b) => a + b, 0), filled_by_series: filled.by_month[m] || {} }]));
 const properties = { total: hotels.properties.length, by_brand: {} };
 hotels.properties.forEach(p => bump(properties.by_brand, p.brand || 'unknown'));
 
@@ -42,14 +53,16 @@ const gaps = {
   stay_dates: [...new Set(hotels.cities.flatMap(c => c.stay_dates))].sort(),
   generated_unavailable_states: 0,
   notes: [
-    'Rates exist only for the sampled stay dates (Wednesdays and Saturdays, Dec 16, 2026 to Mar 27, 2027); other nights are refused, not filled in.',
-    'Generated reservations are priced from a real record of the same property (same weekday, nearest sampled month) with documented month and year factors; they never create a sold-out or unavailable state.',
+    'Real rates exist only for the sampled stay dates (Wednesdays and Saturdays, Dec 9, 2026 to Mar 31, 2027); searches and quotes for other future nights are refused, not filled in.',
+    'Filled nightly rates (dataset/history.json, label "filled", hyott-history 2.0.0, seed hyott-history-2026-12) cover 2025-01-01 to 2026-11-30: each night takes a real figure of the same property and plan from the same weekday class and nearest calendar month. They are history only (past nights, never bookable) and never a sold-out or unavailable state.',
+    'Generated reservations of the seed users are priced from the filled nights; each names the real record its figure came from.',
     'Taxes were not recorded (the reference site shows them only at the booking step).',
-    'No hotel photographs: none in the materials is licensed for redistribution.'
+    'December 2026 real records are searchable in runs whose clock starts on or before the stay date; the delivered seeds start at 2027-01-07, after them.'
   ]
 };
 if (rates.records.some(r => (r.provenance || {}).origin !== 'real')) throw new Error('A dataset record is not labelled real.');
-const report = sortObj({ schema: 'hyott.coverage.v1', dataset: { hotels: hotels.version, rates: rates.version }, cities: hotels.cities.length, properties, real, generated, gaps });
+if (history.label !== 'filled' || history.origin !== 'generated') throw new Error('dataset/history.json must be labelled filled and generated.');
+const report = sortObj({ schema: 'hyott.coverage.v1', dataset: { hotels: hotels.version, rates: rates.version }, cities: hotels.cities.length, properties, real, filled, per_month, generated, gaps });
 report.gaps.stay_dates = gaps.stay_dates; report.gaps.notes = gaps.notes;
 const text = JSON.stringify(report, null, 2) + '\n', file = path.join(pkg, 'dataset/coverage.json');
 if (process.argv.includes('--check')) {
@@ -57,11 +70,12 @@ if (process.argv.includes('--check')) {
   console.log(`${real.total} real records; OK: coverage.json matches the dataset and seeds`); process.exit(0);
 }
 fs.writeFileSync(file, text);
-const months = Object.keys(real.by_month).sort();
+console.log('month    real-records  filled-nights (member/standard/points/points_cash)');
+for (const m of months) { const f = per_month[m].filled_by_series; console.log(`${m}  ${per_month[m].real_records}\t${per_month[m].filled_nights} (${['member', 'standard', 'points', 'points_cash'].map(k => f[k] || 0).join('/')})`); }
 console.log('month    real  bookable  unavail  temp  opening  pts-bookable  pts-not-rec  pts-unavail | gen-res  gen-ledger');
 const g = (o, k, m) => (o[k] && o[k][m]) || 0;
-for (const m of [...new Set([...months, ...Object.keys(generated.reservations.by_month), ...Object.keys(generated.ledger.by_month)])].sort())
+for (const m of [...new Set([...Object.keys(real.by_month), ...Object.keys(generated.reservations.by_month), ...Object.keys(generated.ledger.by_month)])].sort())
   console.log([m, real.by_month[m] || 0, g(real.status, 'bookable', m), g(real.status, 'unavailable', m), g(real.status, 'temp-unavailable', m), g(real.status, 'opening', m),
     g(real.points_state, 'bookable', m), g(real.points_state, 'not-recorded', m), g(real.points_state, 'unavailable', m), '|', generated.reservations.by_month[m] || 0, generated.ledger.by_month[m] || 0].join('\t'));
-console.log(`real ${real.total} records, ${properties.total} properties, ${hotels.cities.length} cities; generated ${generated.accounts} accounts, ${generated.reservations.total} reservations, ${generated.ledger.total} ledger entries`);
+console.log(`real ${real.total} records, ${properties.total} properties, ${hotels.cities.length} cities; filled ${filled.total_nights} nights in ${filled.series} series; generated ${generated.accounts} accounts, ${generated.reservations.total} reservations, ${generated.ledger.total} ledger entries`);
 console.log(`zero supply: ${gaps.zero_supply_cities.join(', ')}; fallback only: ${gaps.fallback_only_cities.join(', ')}; zero-result dates: ${Object.entries(gaps.zero_result_dates).map(([c, d]) => c + ' ' + d.length).join(', ')}`);

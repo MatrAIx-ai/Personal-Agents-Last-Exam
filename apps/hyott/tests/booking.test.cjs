@@ -72,7 +72,7 @@ test('insufficient points are refused without a change', () => {
   const before = JSON.stringify(f.data);
   const r = f.call(T('reservations.create'), { property_id: 'bluebird-hunter-lodge', check_in: '2027-01-13', payment: 'points' });
   assert.equal(r.status, 'insufficient_points');
-  assert.match(r.message, /16,500 points; the balance is 6,485/);
+  assert.match(r.message, /16,500 points; the balance is 6,920/);
   assert.equal(JSON.stringify(f.data), before);
 });
 

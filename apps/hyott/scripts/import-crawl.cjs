@@ -16,6 +16,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const L = require('./importer/legacy.cjs');
 const G = require('./importer/generic.cjs');
 const B = require('./importer/brand-map.cjs');
+const S = require('./importer/strict.cjs');
 
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const CRAWL = arg('--crawl') || process.env.HYOTT_CRAWL_DIR;
@@ -102,14 +103,16 @@ for (const file of files) {
 const D = '\u2014', N = '\u2013';
 const TAG_WORDS = /\s+(?:Unbound|JdV|Bunkhouse|Unscripted|MMS|Destination|Mr & Mrs Smith|Hyatt)$/;
 function cleanName(n) {
-  let s = String(n || '').replace(/\*\*/g, '').trim();
+  let s = String(n || '').replace(/\*\*/g, '').replace(/\bD\.C\.(?=\s|$|,|\))/g, 'DC').trim();
+  // Brand tags written after the name ("- Thompson Hotels", "- The Unbound Collection", "JdV San Jose").
+  s = s.replace(new RegExp(`\\s+[-${'\u2014'}${'\u2013'}]\\s+(?:Thompson Hotels?|The Unbound Collection(?: by Hyatt)?|Unbound Collection|JdV(?: by Hyatt)?|Destination by Hyatt)\\b.*$`, 'i'), '').replace(/\s+JdV\b.*$/, '');
   s = s.replace(/^\d{1,2}[.)]\s+/, '').replace(/^\d+\s+NEWLY ADDED:\s*/i, '');
   s = s.replace(/^(?:(?:FAR|FALLBACK|FAR FALLBACK|OUTSIDE-CITY|UNAVAILABLE|IN CITY|NEAR)\s*[/]?\s*)+:?\s+/i, '');
   s = s.replace(new RegExp(`\\s+[-${D}${N}]\\s+(?:Cat\\s*\\d|Hyatt\\b|Mr & Mrs|no cat|Award).*$`, 'i'), '');
   s = s.replace(/\s*\((?:MMS|JdV|Smith|Mr & Mrs Smith|Bunkhouse[^)]*|Unscripted[^)]*|NEWLY ADDED[^)]*|The Unbound Collection|Unbound[^)]*|)\)?\s*$/i, '');
   s = s.replace(/\s*\((?:MMS|Mr & Mrs Smith)[^)]*$/i, '').replace(/,\s*\d\.\d\s*$/, '').replace(/:\s+cash\b.*$/i, '');
   s = s.replace(/,\s*(?:both\s+)?(?:Mr & Mrs Smith|JdV by Hyatt|JdV)(?:,.*)?$/i, '').replace(/,?\s+JdV(?:,\s*Cat\s*\d)?$/, '');
-  s = s.replace(/\s*\[[^\]]*\]\s*$/, '').replace(/\s*\((?:[a-z]{5}\d?|m\d{4}|[a-z]{4,6}\d|all-suites)\)\s*$/, '').replace(/[\s,]+\d+(?:\.\d)?(?:\s*mi)?$/, '');
+  s = s.replace(/\s*\[[^\]]*\]\s*$/, '').replace(/\s*\((?:[a-z]{5}\d?|m\d{4}|[a-z]{4,6}\d|all-suites)\)\s*$/, '').replace(/[\s,]+\d+(?:\.\d)?\s*mi$|[\s,]+\d\.\d$/, '');
   s = s.replace(new RegExp(`\\s+[-${D}${N}]\\s+(?:no award|no category|adults only|coming soon|opening soon|\\d+(?:\\.\\d)?\\s*mi|Miraval|NEWLY).*$`, 'i'), '').replace(/\s+Cat\s*\d$/, '');
   s = s.replace(/\s*\((?:Miraval|Thompson Hotels?|Mr & Mrs Smith|MMS)[^)]*\)?$/i, '').replace(/^NOT bookable\.\s*/i, '').replace(/\s+COMING SOON\b.*$/, '');
   if (TAG_WORDS.test(s) && s.replace(TAG_WORDS, '').split(' ').length >= 2) s = s.replace(TAG_WORDS, '');
@@ -118,7 +121,7 @@ function cleanName(n) {
   return s;
 }
 const JUNK = /^BLOCKED\b|SITE-WIDE MAINTENANCE|(?:,\s*(?:both|all)|[\u2014-]\s*all)$|\b(?:Regency|House|Place|Centric|Thompson)\b[^,]*(?:\band\b|,)\s*(?:ME\d|SJ\d|(?:Hyatt\s+)?(?:Regency|House|Place|Centric|Thompson|Galleria)\b)|^(?:all|none|advance purchase|double points|free parking|member rate|standard rate|accepting\b)|\bpts\b|^[\d,.$ ]+$|^[A-Z .'-]+,\s*[A-Z]{2}$|;|"/i;
-for (const r of raw) { r.name = cleanName(r.name); if (JUNK.test(r.name) || r.name.length < 3) { warnings.push(`skipped non-property name "${r.name}" in ${r.sourceFile}`); r._junk = true; } }
+for (const r of raw) { r._rawName = r.name; r.name = cleanName(r.name); if (JUNK.test(r.name) || r.name.length < 3) { warnings.push(`skipped non-property name "${r.name}" in ${r.sourceFile}`); r._junk = true; } }
 for (let i = raw.length - 1; i >= 0; i--) if (raw[i]._junk) raw.splice(i, 1);
 
 // ------------------------------------------------------------------ zero-result city searches
@@ -140,16 +143,6 @@ for (const s of sources) {
   }
 }
 for (let i = raw.length - 1; i >= 0; i--) if (zeroFiles.has(raw[i].sourceFile)) raw.splice(i, 1);
-
-// Base room names: drop parser labels ("cash dialog (King Bed)", "ladder, King Bed)"); a label with no room
-// name left becomes null (room name not recorded).
-function cleanRoom(v) {
-  if (!v) return null;
-  let s = v.replace(/^\)?\s*(?:cash\s+)?(?:dialog|rate ladder|ladder)\s*[,(]\s*/i, '').replace(/^\(|\)$/g, (m, i, str) => (str.split('(').length === str.split(')').length ? m : '')).trim();
-  if (/^(?:\)?\s*(?:cash\s+)?(?:rate\s+)?ladder|Points\+?|Brand|Good|Fee|\/?cash\/.*|Cash\/.*|Deep)$/i.test(s) || !/[A-Za-z]{3}/.test(s)) return null;
-  s = s.replace(/^Deep\s+/, '').replace(/\s+cash\s*\(\d+ plans?\)$/i, '');
-  return B.debrand(s);
-}
 
 // ------------------------------------------------------------------ name resolution
 // Full names come from records whose name carries a brand word or comes from a full-name family; short
@@ -241,16 +234,117 @@ function mergeInto(a, b) {
   }
   if (LEVEL[b.recordLevel] > LEVEL[a.recordLevel]) a.recordLevel = b.recordLevel;
   a._lines = [...(a._lines || []), ...(b._lines || [])];
+  a._rawNames = [...(a._rawNames || [a._rawName]), ...(b._rawNames || [b._rawName])];
 }
 const byKey = new Map();
 for (const r of kept) {
-  r._lines = r._lineNo ? [{ line: r._lineNo, text: r._line }] : [];
+  r._lines = r._lineNo ? [{ line: r._lineNo, text: r._line, item: r._item || r._line }, ...(r._extraLines || []).map(l => ({ ...l, item: '' }))] : [];
   const key = `${r.cityId}|${r.date}|${L.normName(r.name)}`;
   const e = byKey.get(key);
   if (!e) { byKey.set(key, r); continue; }
   if (LEVEL[r.recordLevel] > LEVEL[e.recordLevel]) { mergeInto(r, e); byKey.set(key, r); } else mergeInto(e, r);
 }
 const merged = [...byKey.values()];
+
+// ------------------------------------------------------------------ strict rates, rooms and fees
+// Only whole "<plan> $<price>" clauses of the base-room ladder become bookable rates; every other priced
+// clause is kept as a note with its source line (scripts/importer/strict.cjs). Legacy parsers read fixed
+// layouts; their plans must still pass the plan vocabulary and their prices must occur in the property's
+// own lines of the file.
+const fileLines = new Map();
+const linesOf = f => { if (!fileLines.has(f)) fileLines.set(f, fs.readFileSync(path.join(CRAWL, f), 'utf8').split('\n')); return fileLines.get(f); };
+const strictStats = { generic_ladders: 0, legacy_kept: 0, legacy_dropped: 0, notes: 0, rooms_kept: 0, rooms_standard: 0 };
+// Points and Points + Cash clauses are read by the points parser; they are not rate notes.
+const POINTS_CLAUSE = /\b(?:P\s?\+\s?C|PPC|Points\s?(?:\+|Plus)\s?Cash)\b|^\s*[\d,]{3,}\s*(?:pts|points)?\s*\+\s*\$/i;
+const notePush = (r, line, text) => { if (!text || POINTS_CLAUSE.test(text)) return; r._notes = r._notes || []; if (!r._notes.some(n => n.text === text)) r._notes.push({ line, text: String(text).slice(0, 160) }); };
+// Legacy layouts name a property by its full or short name ("Centric Faneuil Hall") and continue its detail
+// on the following lines ("- Destination fee $30.00/day"). The lines of one legacy record: every line
+// naming it, plus the lines that continue it until a blank line, a heading or the next property line.
+const PROPERTY_LINE = /^\s*(?:[-*]|\d{1,2}[.)]|\d{1,3}\s+-)\s+(?:\[[^\]]*\]\s*)?(?:\*\*)?(?:Hyatt|Grand|Park|Andaz|Thompson|Alila|Caption|Centric|Place|House|Regency|Select|Studios|HP|HH|HR|The\s+[A-Z]|[A-Z][a-z'&]+\s+[A-Z0-9(])/;
+function legacyLines(r) {
+  const own4 = L.tokens(G.expandAbbrev(r.name));
+  const keys = [r.name, ...(r._rawNames || [r._rawName]).map(n => cleanName(n || ''))].filter(Boolean).map(n => L.normName(n).split(' ').slice(0, 4).join(' ')).filter(k => k.length >= 4);
+  const lead = t => { const m = new RegExp(`^\\s*(?:[-*]\\s+)?(?:\\d{1,2}[.)]\\s+|\\d{1,3}\\s+-\\s+)?(?:\\[[^\\]]*\\]\\s*)?([^\u2014:(|$]+?)\\s*(?:[\u2014:(|]|\\s-\\s)`).exec(t); if (!m) return false; const st = L.tokens(G.expandAbbrev(m[1])); st.delete('hyatt'); return st.size > 0 && [...st].every(x => own4.has(x)); };
+  const lines = linesOf(r.sourceFile), out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!(keys.some(k => L.normName(lines[i]).includes(k)) || (PROPERTY_LINE.test(lines[i]) && lead(lines[i])))) continue;
+    out.push({ line: i + 1, text: lines[i] });
+    // A "### <property>" heading owns its section up to the next heading.
+    const heading = /^\s*#/.test(lines[i]);
+    for (let j = i + 1; j < lines.length && (heading || lines[j].trim()) && !/^\s*#/.test(lines[j]) && (heading || !PROPERTY_LINE.test(lines[j])); j++) if (lines[j].trim()) out.push({ line: j + 1, text: lines[j] });
+  }
+  return [...new Map(out.map(l => [l.line, l])).values()];
+}
+for (const r of merged) {
+  const own = [...new Map(r._lines.map(l => [l.line, l])).values()].sort((a, b) => a.line - b.line);
+  const before = r.baseRates.slice();
+  let rates = [], room = null, feesIncluded = false;
+  if (r._family === 'generic') {
+    for (const l of own) {
+      const lad = S.readLadder(l.item || l.text || '');
+      for (const n of lad.notes) notePush(r, l.line, n);
+      if (!rates.length && lad.rates.length) { rates = lad.rates; room = lad.room; feesIncluded = lad.feesIncluded; r._rateLine = l.line; }
+    }
+    if (rates.length) strictStats.generic_ladders++;
+    const lineOf = (label, price) => (own.find(l => (l.text || '').includes(`${label} $${price}`)) || own.find(l => (l.text || '').includes(`$${price}`)) || own[0] || {}).line;
+    for (const p of before) if (!rates.some(x => x.price === p.price && x.name === S.canonPlan(p.name))) notePush(r, lineOf(p.label || p.name, p.price), `${p.label || p.name} $${p.price}`);
+  } else {
+    const named = legacyLines(r);
+    for (const p of before) {
+      const plan = S.canonPlan(p.name);
+      // The price must occur in the property's own lines (fixed positional layouts such as
+      // "$139 / $125 (Member Advance $113)" or "$391/410/433" carry no plan word next to the price).
+      const has = t => [String(p.price), Number(p.price).toLocaleString('en-US')].some(f => new RegExp(`(?:\\$|\\$[\\d,]+\\/(?:[\\d,]+\\/)*)${f.replace(/[.,]/g, '\\$&')}(?!\\d|,\\d)`).test(t));
+      const evidence = [...own, ...named].filter(l => has(l.text || ''));
+      const priced = evidence.length > 0;
+      if (plan && priced) for (const l of evidence.slice(0, 2)) if (!r._lines.some(x => x.line === l.line)) r._lines.push({ line: l.line, text: l.text, item: l.text });
+      if (plan && priced && !rates.some(x => x.name === plan)) { rates.push({ name: plan, label: p.name, price: p.price, prepaid: S.isPrepaid(plan) }); strictStats.legacy_kept++; }
+      else { strictStats.legacy_dropped++; notePush(r, own[0] && own[0].line, `${p.name} $${p.price}`); }
+    }
+    room = S.cleanRoom(r.baseRoom);
+    feesIncluded = /includes fees/i.test(own.map(l => l.text || '').join(' '));
+    // A room-by-plan matrix stays only when every plan and room name reads as such.
+    if (r.rooms && r.rooms.length && r.ladder && r.ladder.length) {
+      const ok = r.ladder.every(x => S.canonPlan(x.name)) && r.rooms.every(x => S.cleanRoom(x.name));
+      if (ok) { r.ladder = r.ladder.map(x => ({ name: S.canonPlan(x.name), prepaid: S.isPrepaid(S.canonPlan(x.name)) })); r.rooms = r.rooms.map(x => ({ ...x, name: S.cleanRoom(x.name) })); }
+      else { for (const x of r.rooms) notePush(r, own[0] && own[0].line, `${x.name}: ${x.prices.filter(v => v != null).map(v => '$' + v).join(' / ')}`); r.rooms = []; r.ladder = []; }
+    } else { r.rooms = []; r.ladder = []; }
+  }
+  // A fee stays only when one of the record's own lines states it with its amount; that line is evidence.
+  if (r.feePerNight) {
+    let ev = own.find(l => { const f = S.parseFee(l.text || ''); return f && f.feePerNight === r.feePerNight; });
+    if (!ev && r._family !== 'generic') {
+      const l = legacyLines(r).find(x => { const f = S.parseFee(x.text); return f && f.feePerNight === r.feePerNight; });
+      if (l) ev = { ...l, item: l.text };
+      if (ev && !r._lines.some(x => x.line === ev.line)) r._lines.push(ev);
+    }
+    if (!ev) { notePush(r, own[0] && own[0].line, `${r.feeLabel || 'Fee'} $${r.feePerNight} (not stated with its amount on the property's own line)`); r.feePerNight = 0; r.feeLabel = null; strictStats.fees_dropped = (strictStats.fees_dropped || 0) + 1; }
+    else { const f = S.parseFee(ev.text); r.feeLabel = f.feeLabel; }
+  }
+  if (r.baseRoom && !room) notePush(r, own[0] && own[0].line, r.baseRoom);
+  r.baseRates = rates;
+  r.baseRoom = room;
+  room ? strictStats.rooms_kept++ : strictStats.rooms_standard++;
+  r.feesIncluded = feesIncluded;
+  r.standardRate = (rates.find(p => p.name === 'Standard Rate') || {}).price ?? null;
+  r.memberRate = (rates.find(p => p.name === 'Member Rate') || {}).price ?? null;
+  r.membersSaveMoreRate = (rates.find(p => p.name === 'Members Save More') || {}).price ?? null;
+  if (!rates.length && r.recordLevel !== 'list') r.recordLevel = 'list';
+  else if (rates.length && r.recordLevel === 'list') r.recordLevel = 'rates';
+  // A ladder whose lowest price sits far below the same record's list or Member Rate figure cannot be read
+  // safely (a price of another room or property, or a savings amount): none of it is bookable.
+  if (rates.length) {
+    const low = rates.reduce((a, b) => (b.price < a.price ? b : a));
+    const ref = Math.max(r.listRate || 0, r.memberRate || 0);
+    const share = ref ? low.price / ref : 1;
+    if (share < S.MIN_SHARE_DISCOUNT || (share < S.MIN_SHARE && !S.DISCOUNT.test(low.name))) {
+      for (const p of rates) notePush(r, r._rateLine ?? (own[0] && own[0].line), `${p.label || p.name} $${p.price} (not bookable: lowest price ${Math.round(share * 100)}% of the recorded $${ref})`);
+      strictStats.unsafe_ladders = (strictStats.unsafe_ladders || 0) + 1;
+      r.baseRates = []; r.standardRate = r.memberRate = r.membersSaveMoreRate = null; r.recordLevel = 'list'; r.rooms = []; r.ladder = [];
+    }
+  }
+  strictStats.notes += (r._notes || []).length;
+}
 
 // Figure sanity: a points price below 1,000 or a cash price below $20 is a parse slip (for example a room
 // count read as points by a legacy parser), never a real award or rate. Drop the figure; keep the record.
@@ -293,6 +387,7 @@ for (const [k, g] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0
   const name = display(k);
   const brand = constField(g, 'brand') || L.deriveBrand(name);
   const mapped = B.mapName(name, brand);
+  if (B.DISAMBIGUATE[name]) mapped.name = B.DISAMBIGUATE[name];
   let id = L.slugify(mapped.name);
   if (usedNames.has(id)) { let i = 2; while (usedNames.has(`${id}-${i}`)) i++; id = `${id}-${i}`; }
   usedNames.set(id, k);
@@ -309,6 +404,10 @@ for (const [k, g] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0
     provenance: { origin: 'real', method: 'reference-site crawl; brand names mapped (contribution/dataset.json)' }
   });
 }
+{
+  const seenNames = new Map();
+  for (const p of properties) { const k = p.name.toLowerCase(); if (seenNames.has(k)) throw new Error(`Two properties map to the same name "${p.name}" (${seenNames.get(k)}, ${p.property_id}); add them to DISAMBIGUATE in scripts/importer/brand-map.cjs.`); seenNames.set(k, p.property_id); }
+}
 const cityDates = new Map();
 for (const s of sources) { if (!cityDates.has(s.city_id)) cityDates.set(s.city_id, new Set()); cityDates.get(s.city_id).add(s.stay_date); }
 const records = merged.map(r => {
@@ -317,14 +416,15 @@ const records = merged.map(r => {
     record_id: `${r.cityId}|${r.date}|${propId.get(k)}`, city_id: r.cityId, stay_date: r.date, property_id: propId.get(k),
     status: r.status, status_note: B.debrand(r.statusNote), fallback: !!r._fallback,
     list_rate: r.listRate, list_points: r.listPoints, record_level: r.recordLevel,
-    base_room: cleanRoom(r.baseRoom),
+    base_room: r.baseRoom ? B.debrand(r.baseRoom) : null,
     rates: r.baseRates.map(p => ({ plan: B.debrand(p.name), label: B.debrand(p.label || p.name), price: p.price, prepaid: !!p.prepaid })),
     standard_rate: r.standardRate, member_rate: r.memberRate, members_save_more_rate: r.membersSaveMoreRate,
     points_state: r.pointsState, points: r.points, points_cash: r.pointsCash, points_note: B.debrand(r.pointsNote),
-    fee_per_night: r.feePerNight || 0, fee_label: r.feeLabel, cancel_days: r.cancelDays, cancel_note: B.debrand(r.cancelNote),
+    fee_per_night: r.feePerNight || 0, fee_label: r.feeLabel, fee_included_in_rate: !!(r.feePerNight && r.feesIncluded), cancel_days: r.cancelDays, cancel_note: B.debrand(r.cancelNote),
     distance_mi: r.distanceMi, currency: r.currency,
     ladder: (r.ladder || []).map(l => ({ plan: B.debrand(l.name), prepaid: !!l.prepaid })),
     rooms: (r.rooms || []).map(x => ({ name: B.debrand(x.name), kind: x.kind, prices: x.prices })),
+    notes: (r._notes || []).map(n => ({ line: n.line ?? null, text: B.debrand(n.text), bookable: false })),
     check_in_time: r.checkInTime || null, check_out_time: r.checkOutTime || null, parking: B.debrand(r.parking || null),
     provenance: { origin: 'real', source_file: r.sourceFile, source_lines: [...new Set(r._lines.map(l => l.line))].sort((a, b) => a - b), parser: r._family }
   };
@@ -355,8 +455,23 @@ const out = {
     counts: { files: sources.length, legacy_parser: sources.filter(s => s.parser !== 'generic').length, generic_parser: sources.filter(s => s.parser === 'generic').length, figures_checked: checked },
     warnings: warnings.map(w => B.debrand(w)).sort(), files: sources }
 };
+// Trimmed source lines: every crawl line a record cites, so that the stored figures can be re-read without
+// the raw crawl (tests/import-audit.test.cjs). Stored gzip-compressed JSON: { file: { line: text } }.
+{
+  const lines = {};
+  for (const r of records) { const L = linesOf(r.provenance.source_file); for (const n of r.provenance.source_lines) { (lines[r.provenance.source_file] = lines[r.provenance.source_file] || {})[n] = L[n - 1]; } }
+  const sorted = Object.fromEntries(Object.keys(lines).sort().map(f => [f, Object.fromEntries(Object.keys(lines[f]).map(Number).sort((a, b) => a - b).map(n => [n, lines[f][n]]))]));
+  out['source-lines.json.gz'] = { schema: 'hyott.source-lines.v1', ...meta, note: 'Crawl lines cited by dataset/rates.json records (file and 1-based line number), verbatim. The raw crawl files stay with the data owner.', files: sorted };
+}
+const zlib = require('node:zlib');
 const stale = [];
 for (const [name, value] of Object.entries(out)) {
+  if (name.endsWith('.gz')) {
+    const text = JSON.stringify(value) + '\n', file = path.join(OUT, name);
+    if (CHECK) { if (!fs.existsSync(file) || zlib.gunzipSync(fs.readFileSync(file)).toString('utf8') !== text) stale.push(name); }
+    else fs.writeFileSync(file, zlib.gzipSync(text, { level: 9 }));
+    continue;
+  }
   const text = JSON.stringify(value) + '\n', file = path.join(OUT, name);
   if (CHECK) { if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) stale.push(name); }
   else { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(file, text); }
@@ -366,5 +481,6 @@ for (const r of records) { lv[r.record_level] = (lv[r.record_level] || 0) + 1; s
 console.log(`files: ${sources.length} (legacy ${out['sources.json'].counts.legacy_parser}, generic ${out['sources.json'].counts.generic_parser})`);
 console.log(`cities: ${cities.length} (zero supply: ${cities.filter(c => c.zero_supply).map(c => c.city_id).join(', ') || 'none'}), stay dates: ${new Set(records.map(r => r.stay_date)).size}`);
 console.log(`records: ${records.length}; levels ${JSON.stringify(lv)}; status ${JSON.stringify(st)}; points ${JSON.stringify(ps)}`);
+console.log(`strict: ${JSON.stringify(strictStats)}`);
 console.log(`properties: ${properties.length}; figures checked against source lines: ${checked}; warnings: ${warnings.length}`);
 if (CHECK) { if (stale.length) { console.error('Out of date: ' + stale.join(', ')); process.exit(1); } console.log('Dataset matches a fresh import.'); }

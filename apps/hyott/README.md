@@ -12,11 +12,54 @@ site; booking and payment are simulated. Approved plan: `proposals/environment/h
 | Rates, points prices, Points + Cash, fees, availability, zero-result searches for 80 US cities and 33 one-night stay dates (2026-12-09 to 2027-03-31), crawled 2026-12-04 to 2026-12-15 | real, per record: source file, line numbers, parser, crawl date | `dataset/rates.json`, `dataset/hotels.json`, `dataset/sources.json` |
 | Program rules (earning, tiers, award chart, Points + Cash), terms effective 2026-12-02 | real, brand names mapped | `dataset/rules.json` |
 | Hyott Rewards accounts, guest profiles, preferences, cards, opening balances | generated (`hyott-seed-users`, seed `hyott-seed-2026-12`) | `fixtures/users/*.json`, `fixtures/minimal.json` |
-| Past stays 2025-01-01 to 2026-11-30 | generated (`hyott-history` 1.0.0), each priced from a named real record | `reservations[].provenance` in the seeds |
+| Nightly history 2025-01-01 to 2026-11-30 (Member Rate, Standard Rate, points, Points + Cash) | filled (`hyott-history` 2.0.0, seed `hyott-history-2026-12`): each night carries one real figure of the same property, only the night is generated | `dataset/history.json`, `hyott.catalog.get` section `history` |
+| Past stays 2025-01-01 to 2026-11-30 | generated, each priced from the filled history and naming the real record its figure came from | `reservations[].provenance` in the seeds |
 
 Generated data never creates an unavailable, sold-out or points-unavailable state. Real ones are kept exactly as
 recorded, including Little Rock, AR, where every sampled search returned zero properties: a search there returns
 no results with that reason.
+
+### Rates, notes, rooms and fees
+
+Only a real rate plan followed by its own price on the property's own source line is bookable ("Member Rate
+$188"). Everything else the crawl wrote next to the rates (savings annotations such as "Save $21", authorization
+notices, parking prices, Points + Cash fragments, list figures, room-matrix remarks) is kept in `records[].notes`
+with its source line and `bookable: false`; quotes show these as recorded notes. A ladder whose lowest plan is under
+70% of the same record's list or Member Rate figure (60% for named discount plans such as Book Now and Save) is
+treated as a misread and kept as notes only. A room name is shown only when it reads as a room; otherwise quotes
+say "Standard room". A fee is kept only where the line states the fee kind with its own amount next to it, never
+across a "no ... fee"; where the line says the shown rate "Includes fees", the fee is not added again. Prepaid,
+Advance Purchase, Book Now and Save, Members Save More and Non-Refundable plans are non-refundable unless the
+plan's own remark says otherwise. A quote without a city uses the record of that property-night that has a cash
+rate. `tests/import-audit.test.cjs` checks all of this against the shipped source lines.
+
+### Filled nightly history
+
+`dataset/history.json` fills every night from 2025-01-01 to 2026-11-30 for each property with real figures. For a
+night, the generator takes the real figures of the same property and series from records of the same weekday class
+(Sunday to Thursday nights from Wednesday records, Friday and Saturday nights from Saturday records) and the
+nearest calendar month, and picks one with a seeded PRNG. No factor, rounding or interpolation is applied, and no
+sold-out or unavailable state is ever written; a night without a real figure stays a gap. It regenerates
+byte-identical (`node scripts/build-contracts.cjs --check`). Real and filled counts per month are in
+`dataset/coverage.json` and `evidence/README.md`.
+
+### Award chart before 2026-05-20
+
+The materials record only the five-level award chart captured in December 2026. The earlier chart, in force before
+2026-05-20, is not in the materials, so generated award stays before 2026-05-20 are priced on the later chart; each
+such stay says so in its provenance, and `contribution/dataset.json` states it under `transformations`.
+
+### Elite tier by date
+
+The generated business traveler (Marcus Bell) earns Silver the day after his 10th qualifying night of 2025
+(2025-09-11). Stays before that earn base points only; the ledger notes say which stays include the Silver bonus.
+
+### Run clock and December 2026
+
+The real stay dates run from 2026-12-09 to 2027-03-31. The default run clock (`fixtures/clock.json`,
+2027-01-07 09:00 Central) puts the December nights in the past, so a search for them is refused as a past date. A
+run whose clock starts on or before a December stay date (for example 2026-12-01) can search and book those nights;
+the seeds validate at that clock too (`tests/history.test.cjs`).
 
 Brand names are mapped to fictional tiers (Park Hyatt to Hyott Crown, Hyatt Regency to Hyott Regency, and so on);
 the full table is in `contribution/dataset.json` (`transformations`). The loyalty program is Hyott Rewards and
@@ -24,8 +67,9 @@ member numbers start with `hyott-`.
 
 ## Dataset size
 
-8,558 property-night records over 790 properties in 80 cities (one zero-supply city), from 1,521 crawl files.
-On disk: `rates.json` about 8.8 MB, `hotels.json` about 0.35 MB, `sources.json` about 0.7 MB, `rules.json` 3 KB.
+8,562 property-night records over 790 properties in 80 cities (one zero-supply city), from 1,521 crawl files.
+On disk: `rates.json` about 9.9 MB, `history.json` about 3.2 MB, `hotels.json` about 0.35 MB, `sources.json`
+about 0.7 MB, `source-lines.json.gz` about 0.7 MB (3.9 MB unpacked), `rules.json` 3 KB.
 There is no database file in the package; the JSON files are the single source of truth for the tools.
 
 ## Rebuild
@@ -37,7 +81,16 @@ node scripts/build-contracts.cjs [--check]   # tools.json, schemas, fixtures, se
 ```
 
 The importer is a Node port of the earlier importer (legacy parsers for the first 280 files) plus a generic line
-parser for the other 1,241 files. Every imported figure is checked to occur in its source line.
+parser for the other 1,241 files, followed by a strict pass (`scripts/importer/strict.cjs`) that decides what is
+bookable, what is a note, which room names and fees are kept. Every imported figure is checked to occur in its
+source line.
+
+The raw crawl (about 9.5 MB, 1,521 markdown files) is not in the package. `dataset/source-lines.json.gz` holds every
+crawl line a record cites (8,546 lines, verbatim, keyed by file and line number), so the audit tests re-read the
+stored figures without the crawl. To rerun `import --check`, place the crawl directory from the materials (the
+`crawl/` folder with `<city>-<date>.md` files and `world-of-hyatt-rules.md`) anywhere and pass its path; the
+check compares a fresh import with `dataset/*.json` byte for byte, including `source-lines.json.gz` after unpacking.
+`dataset/sources.json` lists the SHA-256 of every crawl file so a copy can be verified first.
 
 ## Tools
 

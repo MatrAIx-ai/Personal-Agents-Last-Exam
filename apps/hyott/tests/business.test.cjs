@@ -18,7 +18,7 @@ test('dataset: 80 cities, 33 stay dates, every record real with source file and 
   const d = D.load();
   assert.equal(d.hotels.cities.length, 80);
   assert.equal(new Set(d.records.map(r => r.stay_date)).size, 33);
-  assert.equal(d.records.length, 8558);
+  assert.equal(d.records.length, 8562);
   assert.equal(d.hotels.properties.length, 790);
   for (const r of d.records) {
     assert.equal(r.provenance.origin, 'real', r.record_id);
@@ -216,7 +216,7 @@ test('reservation lookup needs the confirmation number and the guest last name',
 test('catalog: overview counts, rules and property detail', () => {
   const f = fixture();
   const o = f.call(T('catalog.get'));
-  assert.deepEqual(o.counts, { cities: 80, properties: 790, records: 8558, stay_dates: 33 });
+  assert.deepEqual(o.counts, { cities: 80, properties: 790, records: 8562, stay_dates: 33 });
   const rules = f.call(T('catalog.get'), { section: 'rules' }).rules;
   assert.equal(rules.basePointsPerDollar, 5);
   assert.deepEqual(rules.awardChart.standard['1'], [3000, 4500, 6000, 7500, 9000]);
@@ -243,9 +243,9 @@ test('invalid seeds are rejected', () => {
 
 test('coverage report matches the dataset and seeds; real and generated stay apart', () => {
   const out = execFileSync(process.execPath, [path.join(__dirname, '../scripts/coverage.cjs'), '--check'], { encoding: 'utf8' });
-  assert.match(out, /8558 real records; OK/);
+  assert.match(out, /8562 real records; OK/);
   const cov = require('../dataset/coverage.json');
-  assert.equal(cov.real.origin.real, 8558);
+  assert.equal(cov.real.origin.real, 8562);
   assert.equal(cov.gaps.generated_unavailable_states, 0);
   assert.deepEqual(cov.gaps.zero_supply_cities, ['Little Rock']);
   assert.equal(cov.generated.reservations.origin.generated, cov.generated.reservations.total);

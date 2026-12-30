@@ -19,6 +19,8 @@ const TAX_NOTE = 'Excludes taxes. The reference site shows taxes only at the boo
 // Most common cancellation window recorded by the crawl for refundable rates (533 records say 2 days).
 // Used only where the crawl did not record the property's window; labelled "modeled".
 const DEFAULT_CANCEL_DAYS = 2;
+// Room label where the crawl line names no room that reads as a room (scripts/importer/strict.cjs).
+const STANDARD_ROOM = 'Standard room';
 
 const rules = () => D.load().rules;
 const tierById = id => rules().tiers.find(t => t.id === id) || rules().tiers[0];
@@ -83,10 +85,10 @@ function options(rec, prop) {
       if (price != null) out.cash.push({ option_id: `cash:${ri}:${pi}`, room: room.name, room_kind: room.kind, plan: plan.plan, label: plan.plan, nightly: price, prepaid: plan.prepaid });
     }));
   } else {
-    rec.rates.forEach((p, i) => out.cash.push({ option_id: `cash:0:${i}`, room: rec.base_room || 'Base room', room_kind: 'room', plan: p.plan, label: p.label, nightly: p.price, prepaid: p.prepaid }));
+    rec.rates.forEach((p, i) => out.cash.push({ option_id: `cash:0:${i}`, room: rec.base_room || STANDARD_ROOM, room_kind: 'room', plan: p.plan, label: p.label, nightly: p.price, prepaid: p.prepaid }));
   }
   if (!out.cash.length) out.refused.push({ payment: 'cash', code: 'no_cash_rate_recorded', reason: rec.record_level === 'list' ? 'Only the search-list "Rates from" figure was recorded for this date; it is not a bookable rate.' : 'No cash rate was recorded for this date.' });
-  const baseRoom = rec.base_room || (rooms ? rooms[0].name : 'Base room');
+  const baseRoom = rec.base_room || (rooms ? rooms[0].name : STANDARD_ROOM);
   if (rec.points_state === 'bookable' && rec.points != null) out.points = { option_id: 'points', room: baseRoom, points: rec.points };
   else out.refused.push({ payment: 'points', code: rec.points_state === 'unavailable' ? 'points_unavailable' : 'points_not_recorded',
     reason: rec.points_state === 'unavailable' ? `The rates page showed points as unavailable for this date (re-tested by the crawl)${rec.list_points != null ? `, although the search list showed ${rec.list_points.toLocaleString('en-US')} points` : ''}.` : 'No bookable points price was recorded for this date.' });
@@ -145,8 +147,10 @@ function quote({ propertyId, checkIn, nights = 1, payment, optionId, ratePlan, r
     fail('rate_not_offered', `That ${payment === 'cash' ? 'rate plan' : 'payment type'} is not offered for this property on ${checkIn}. Offered cash plans: ${first.cash.map(o => o.plan).join(', ') || 'none'}.`);
   }
   const feePerNight = recs[0].fee_per_night || 0;
-  const feeWaived = payment === 'points' || (payment === 'cash' && tier.id === 'platinum');
-  const fees = feeWaived ? 0 : recs.reduce((s, r) => s + (r.fee_per_night || 0), 0);
+  // A fee the line says is already inside the shown rate ("Includes fees before taxes") is not added again.
+  const feeIncluded = payment !== 'points' && recs.every(r => r.fee_included_in_rate);
+  const feeWaived = payment === 'points' || (payment === 'cash' && tier.id === 'platinum' && !feeIncluded);
+  const fees = feeWaived || feeIncluded ? 0 : recs.reduce((s, r) => s + (r.fee_per_night || 0), 0);
   let roomTotal = 0, points = 0, earn = { base_points: 0, tier_bonus_points: 0, rate_bonus_points: 0, points_earned: 0 };
   if (payment === 'cash') { roomTotal = chosen.reduce((s, c) => s + c.nightly, 0); earn = earning(roomTotal / nights, nights, chosen[0].plan, prop, tier); }
   else if (payment === 'points') points = chosen.reduce((s, c) => s + c.points, 0);
@@ -156,11 +160,11 @@ function quote({ propertyId, checkIn, nights = 1, payment, optionId, ratePlan, r
     property_id: propertyId, property_name: prop.name, city_id: recs[0].city_id, check_in: checkIn, check_out: addDays(checkIn, nights), nights,
     payment, option_id: chosen[0].option_id, room: chosen[0].room, rate_plan: payment === 'cash' ? chosen[0].plan : payment === 'points' ? 'Free Night Award' : 'Points + Cash',
     nightly: chosen.map((c, i) => ({ date: recs[i].stay_date, cash_cents: payment === 'points' ? 0 : cents(payment === 'cash' ? c.nightly : c.cash), points: payment === 'cash' ? 0 : c.points })),
-    room_total_cents: cents(roomTotal), fee_per_night_cents: cents(feePerNight), fee_label: recs[0].fee_label, fees_total_cents: cents(fees), fee_waived: feeWaived && feePerNight > 0,
+    room_total_cents: cents(roomTotal), fee_per_night_cents: cents(feePerNight), fee_label: recs[0].fee_label, fees_total_cents: cents(fees), fee_waived: feeWaived && feePerNight > 0, fee_included_in_rate: feeIncluded && feePerNight > 0,
     total_cash_cents: cents(roomTotal + fees), total_points: points, currency: prop.currency || 'USD', taxes_included: false, tax_note: TAX_NOTE,
     prepaid, cancellation: cancellationFor(recs[0], prepaid, checkIn), earning: { tier: tier.id, ...earn },
     source: recs.map(r => ({ record_id: r.record_id, origin: r.provenance.origin, source_file: r.provenance.source_file, events_applied: r.events_applied || [] }))
   };
 }
 
-module.exports = { TAX_NOTE, DEFAULT_CANCEL_DAYS, rules, tierById, effectiveRecord, options, quote, cancellationFor, nightsFor };
+module.exports = { TAX_NOTE, DEFAULT_CANCEL_DAYS, STANDARD_ROOM, rules, tierById, effectiveRecord, options, quote, cancellationFor, nightsFor };

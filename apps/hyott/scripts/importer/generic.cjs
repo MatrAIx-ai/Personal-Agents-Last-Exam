@@ -126,16 +126,10 @@ function parsePoints(text) {
   return null;
 }
 
+const S = require('./strict.cjs');
 function parseFee(text) {
-  const f = L.parseFee(text);
-  if (f) return f;
-  let m = /(destination|resort|facility|amenity|urban|transportation|service)\s+fee[^$.;]{0,40}?\$([\d.]+)/i.exec(text);
-  if (m) return { feePerNight: Number(m[2]), feeLabel: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} fee` };
-  m = /\$([\d.]+)\s*(?:\/night|per night|per room per night)?\s*(destination|resort|facility|amenity|urban)\s+fee/i.exec(text);
-  if (m) return { feePerNight: Number(m[1]), feeLabel: `${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()} fee` };
-  return null;
+  return S.parseFee(text);
 }
-
 function statusOf(text) {
   if (/hotel not available|HOTEL NOT AVAILABLE|\bUnavailable \/ Please contact hotel/i.test(text)) return ['unavailable', (/hotel not available/i.exec(text) || ['Hotel Not Available'])[0]];
   if (/temporarily not available/i.test(text)) return ['temp-unavailable', 'Temporarily not available'];
@@ -351,7 +345,11 @@ function parseGenericFile(cityId, date, file, text) {
     if (inExcluded) continue;
     // A property line can be followed by its field lines ("Base: ...", "Cash: ...", "Points: ...").
     let j = i + 1;
-    while (j < lines.length && FIELD_LINE.test(lines[j]) && !/^\s*(?:[-*\u2022]|\d{1,2}[.)])\s/.test(lines[j])) j++;
+    // A field line that names a different property (a "Deep ... Hyatt Place X" check of a fallback) ends the item.
+    const own = (/^\s*(?:[-*\u2022]\s+|\d{1,2}[.)]\s+)?(?:\[[^\]]*\]\s*)?(?:\*\*)?([^\u2014(|:*]{3,80})/.exec(line) || [])[1];
+    const ownKey = own ? normName(expandAbbrev(own)).split(' ').slice(0, 3).join(' ') : null;
+    const other = t => ownKey && /\b(?:Hyatt|Andaz|Thompson|Alila|Caption|JdV)\b/.test(t) && !normName(t).includes(ownKey);
+    while (j < lines.length && FIELD_LINE.test(lines[j]) && !/^\s*(?:[-*\u2022]|\d{1,2}[.)])\s/.test(lines[j]) && !other(lines[j])) j++;
     const joined = j > i + 1 ? [line, ...lines.slice(i + 1, j).map(x => x.trim())].join(' ') : line;
     const items = splitInlineList(line) || [joined];
     const isInline = items.length > 1 || items[0] !== joined;
@@ -376,6 +374,10 @@ function parseGenericFile(cityId, date, file, text) {
       rec._fallback = fallback;
       rec._lineNo = i + 1;
       rec._line = joined;
+      // The text the strict reader uses: the property's own item on an inline list, else the whole line.
+      rec._item = isInline ? item : joined;
+      // Field lines joined to this property line ("Base: ...", "Cash: ...") are source lines too.
+      rec._extraLines = isInline ? [] : lines.slice(i + 1, j).map((t, k) => ({ line: i + 2 + k, text: t }));
       records.push(rec);
       used = true;
     }

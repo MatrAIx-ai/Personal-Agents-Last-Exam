@@ -35,12 +35,14 @@ const city = id => load().cities.get(id) || null;
 const property = id => load().properties.get(id) || null;
 const recordsFor = (cityId, date) => load().byCityDate.get(`${cityId}|${date}`) || [];
 // The record for one property on one stay date. A property can appear in several city searches on the
-// same date (fallback results); the figures come from one crawl line, so any of them serves, preferring
-// the requested city.
+// same date (fallback results), and the crawl read some of them more deeply than others. With a city, that
+// city's record; without one, the record that holds the most: bookable cash rates first, then a bookable
+// points price, then the nearest search.
+const depth = r => (r.status === 'bookable' && r.rates.length ? 4 : 0) + (r.status === 'bookable' && r.points_state === 'bookable' && r.points != null ? 2 : 0) + (r.status === 'bookable' ? 1 : 0);
 function recordForProperty(propertyId, date, cityId) {
   const all = (load().byProperty.get(propertyId) || []).filter(r => r.stay_date === date);
   if (!all.length) return null;
-  return all.find(r => r.city_id === cityId) || all.slice().sort((a, b) => (a.distance_mi ?? 999) - (b.distance_mi ?? 999))[0];
+  return (cityId && all.find(r => r.city_id === cityId)) || all.slice().sort((a, b) => depth(b) - depth(a) || (a.distance_mi ?? 999) - (b.distance_mi ?? 999) || a.city_id.localeCompare(b.city_id))[0];
 }
 const datesForProperty = id => [...new Set((load().byProperty.get(id) || []).map(r => r.stay_date))].sort();
 function findCity(q) {
