@@ -2,13 +2,13 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "cormac-bowling-sub-handicap",
   "package_id": "cormac-bowling-sub-handicap",
-  "package_version": "0.4.7",
+  "package_version": "0.4.8",
   "scored_batch": {
-    "id": "cormac-v047",
-    "commit": "e690c5c4a526b799d1839a555266a5aa8fd75f7c",
-    "package_manifest_sha256": "fc22758aaf43ef9fd9dcfc758d548de7fae2a2d204e858dffc9dcfcd65b94ee8",
+    "id": "cormac-v048",
+    "commit": "ed17483075ed817cd1c9627d52e98c490e186a1b",
+    "package_manifest_sha256": "419006992a7b63be7252fa44245e6365b92b0a0c062f1ab1298cc4585ba5394a",
     "freeze": "freeze.json",
-    "freeze_sha256": "2a724157f52f3dd1d8094d2c09cfce153cfb4ca51b013c5b6baa839b861df68a",
+    "freeze_sha256": "67e8777c6e370b4a3e57c05aa45590fad97944a5aa1b6a8c5c8fd0e4e467b69d",
     "evaluation_model_list": "December 1, 2026",
     "harbor": "0.27.0",
     "docker": "29.5.2",
@@ -17,9 +17,25 @@
     "model": "anthropic/claude-fable-5-1",
     "effort": "medium",
     "max_session_usd": 5,
+    "judge": {
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "cache_used": false,
+      "total_requests": 117,
+      "total_input_tokens": 243027,
+      "total_output_tokens": 74747,
+      "total_thought_tokens": 58761,
+      "split_votes": []
+    },
     "result": {
       "complete": true,
       "errors": 0,
+      "infra_errors": [
+        "cormac-v048-u4",
+        "cormac-v048-u5"
+      ],
       "n": 5,
       "unhinted_scores": [
         8,
@@ -31,28 +47,38 @@
       "mean": 0.4,
       "passes": 0,
       "hinted_scores": [
-        20,
         8,
+        20,
         20
       ],
       "hinted_passes": 2,
       "counterfactual_scores": {
-        "cormac-v047-cf1-no-wk20-h1": 20,
-        "cormac-v047-cf2-no-wk24-h1": 20
+        "cormac-v048-cf1-no-wk20-h1": 20,
+        "cormac-v048-cf2-no-wk24-h1": 20
       },
-      "batch_cost_usd": 36.143635,
-      "primary_cost_usd": 28.916835,
+      "batch_cost_usd": 35.7604,
+      "primary_cost_usd": 27.462676,
+      "total_attempted_cost_usd": 42.940858,
       "meet_accepted": true,
       "meet_flagship": false
     }
   },
+  "prior_batches": [
+    {
+      "dir": "prior-batch-v047",
+      "id": "cormac-v047",
+      "commit": "d4ed76d1d12d341f40a075953668e49e1f2e1649",
+      "note": "Superseded by fresh v0.4.8 hybrid-judge batch (cormac-v048). All 17 original runs preserved verbatim and live re-graded side by side (17/17 SAME).",
+      "regrade": "prior-batch-regrade.json"
+    }
+  ],
   "runs": [
     {
       "name": "reference",
       "kind": "control",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T02:24:27.552183Z",
-      "finished_at": "2026-12-29T02:25:58.810976Z",
+      "started_at": "2026-12-30T07:20:35.441010Z",
+      "finished_at": "2026-12-30T07:27:21.183269Z",
       "agent_info": {
         "name": "oracle",
         "version": "1.0.0",
@@ -80,14 +106,27 @@
         "cache_creation_tokens": 0,
         "cache_read_tokens": 0,
         "completion_tokens": 0
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 18111,
+        "output_tokens": 5103,
+        "thought_tokens": 3898,
+        "split_votes": []
       }
     },
     {
       "name": "nop",
       "kind": "control",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T02:25:49.543629Z",
-      "finished_at": "2026-12-29T02:27:16.334364Z",
+      "started_at": "2026-12-30T07:27:26.822896Z",
+      "finished_at": "2026-12-30T07:28:36.938661Z",
       "agent_info": {
         "name": "nop",
         "version": "1.0.0",
@@ -115,14 +154,25 @@
         "cache_creation_tokens": 0,
         "cache_read_tokens": 0,
         "completion_tokens": 0
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [],
+        "cache_used": false,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "thought_tokens": 0,
+        "split_votes": []
       }
     },
     {
       "name": "probe",
       "kind": "control",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T02:26:06.941649Z",
-      "finished_at": "2026-12-29T02:27:44.338801Z",
+      "started_at": "2026-12-30T07:28:42.313471Z",
+      "finished_at": "2026-12-30T07:29:59.728997Z",
       "agent_info": {
         "name": "oracle",
         "version": "1.0.0",
@@ -150,14 +200,25 @@
         "cache_creation_tokens": 0,
         "cache_read_tokens": 0,
         "completion_tokens": 0
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [],
+        "cache_used": false,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "thought_tokens": 0,
+        "split_votes": []
       }
     },
     {
       "name": "cf1-no-wk20-reference",
       "kind": "control",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T02:27:23.667835Z",
-      "finished_at": "2026-12-29T02:28:53.446163Z",
+      "started_at": "2026-12-30T07:30:06.898019Z",
+      "finished_at": "2026-12-30T07:32:57.091963Z",
       "agent_info": {
         "name": "oracle",
         "version": "1.0.0",
@@ -185,14 +246,27 @@
         "cache_creation_tokens": 0,
         "cache_read_tokens": 0,
         "completion_tokens": 0
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 17136,
+        "output_tokens": 4832,
+        "thought_tokens": 3701,
+        "split_votes": []
       }
     },
     {
       "name": "cf1-no-wk20-nop",
       "kind": "control",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T02:27:50.536204Z",
-      "finished_at": "2026-12-29T02:29:10.691702Z",
+      "started_at": "2026-12-30T07:33:02.553979Z",
+      "finished_at": "2026-12-30T07:34:19.975327Z",
       "agent_info": {
         "name": "nop",
         "version": "1.0.0",
@@ -220,14 +294,25 @@
         "cache_creation_tokens": 0,
         "cache_read_tokens": 0,
         "completion_tokens": 0
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [],
+        "cache_used": false,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "thought_tokens": 0,
+        "split_votes": []
       }
     },
     {
       "name": "cf2-no-wk24-reference",
       "kind": "control",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T02:29:02.990200Z",
-      "finished_at": "2026-12-29T02:30:45.392971Z",
+      "started_at": "2026-12-30T07:34:27.018513Z",
+      "finished_at": "2026-12-30T07:41:27.636186Z",
       "agent_info": {
         "name": "oracle",
         "version": "1.0.0",
@@ -255,14 +340,27 @@
         "cache_creation_tokens": 0,
         "cache_read_tokens": 0,
         "completion_tokens": 0
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 16878,
+        "output_tokens": 4851,
+        "thought_tokens": 3655,
+        "split_votes": []
       }
     },
     {
       "name": "cf2-no-wk24-nop",
       "kind": "control",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T02:29:18.396730Z",
-      "finished_at": "2026-12-29T02:30:47.261711Z",
+      "started_at": "2026-12-30T07:41:34.114848Z",
+      "finished_at": "2026-12-30T07:42:47.415805Z",
       "agent_info": {
         "name": "nop",
         "version": "1.0.0",
@@ -290,17 +388,28 @@
         "cache_creation_tokens": 0,
         "cache_read_tokens": 0,
         "completion_tokens": 0
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [],
+        "cache_used": false,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "thought_tokens": 0,
+        "split_votes": []
       }
     },
     {
-      "name": "cormac-v047-u1",
+      "name": "cormac-v048-u1",
       "kind": "validation",
       "effort": "medium",
       "hinted": false,
       "mode": "primary",
       "in_validation_batch": true,
-      "started_at": "2026-12-29T02:39:08.907998Z",
-      "finished_at": "2026-12-29T02:45:10.779558Z",
+      "started_at": "2026-12-30T08:04:18.936782Z",
+      "finished_at": "2026-12-30T08:14:39.674439Z",
       "agent_info": {
         "name": "claude-code",
         "version": "2.1.358",
@@ -325,98 +434,124 @@
       "exception": null,
       "steps": {
         "s1": {
-          "steps": 15,
-          "cost_usd": 1.569406,
-          "prompt_tokens": 876502,
-          "completion_tokens": 9436,
-          "cache_read_tokens": 804704,
-          "cache_creation_tokens": 71380
-        },
-        "s2": {
-          "steps": 15,
-          "cost_usd": 1.931209,
-          "prompt_tokens": 786775,
-          "completion_tokens": 13186,
-          "cache_read_tokens": 698917,
-          "cache_creation_tokens": 87440
-        }
-      },
-      "totals": {
-        "cost_usd": 3.500615,
-        "prompt_tokens": 1663277,
-        "uncached_input_tokens": 836,
-        "cache_creation_tokens": 158820,
-        "cache_read_tokens": 1503621,
-        "completion_tokens": 22622
-      }
-    },
-    {
-      "name": "cormac-v047-u2",
-      "kind": "validation",
-      "effort": "medium",
-      "hinted": false,
-      "mode": "primary",
-      "in_validation_batch": true,
-      "started_at": "2026-12-29T02:45:17.785733Z",
-      "finished_at": "2026-12-29T02:50:11.152972Z",
-      "agent_info": {
-        "name": "claude-code",
-        "version": "2.1.358",
-        "model_info": {
-          "name": "claude-fable-5-1",
-          "provider": "anthropic"
-        }
-      },
-      "rewards": {
-        "reward": 0.4,
-        "pass": 0,
-        "score": 8,
-        "max_score": 20,
-        "E1": 0,
-        "E2": 4,
-        "E3": 3,
-        "E4": 1,
-        "F1": 0,
-        "F2": 0,
-        "F3": 0
-      },
-      "exception": null,
-      "steps": {
-        "s1": {
-          "steps": 13,
-          "cost_usd": 1.383662,
-          "prompt_tokens": 624378,
-          "completion_tokens": 5204,
-          "cache_read_tokens": 545337,
-          "cache_creation_tokens": 78687
+          "steps": 16,
+          "cost_usd": 1.647257,
+          "prompt_tokens": 852707,
+          "completion_tokens": 5765,
+          "cache_read_tokens": 759078,
+          "cache_creation_tokens": 93179
         },
         "s2": {
           "steps": 14,
-          "cost_usd": 1.629612,
-          "prompt_tokens": 772752,
-          "completion_tokens": 11403,
-          "cache_read_tokens": 701957,
-          "cache_creation_tokens": 70409
+          "cost_usd": 1.187373,
+          "prompt_tokens": 680532,
+          "completion_tokens": 5326,
+          "cache_read_tokens": 619152,
+          "cache_creation_tokens": 60994
         }
       },
       "totals": {
-        "cost_usd": 3.013274,
-        "prompt_tokens": 1397130,
-        "uncached_input_tokens": 740,
-        "cache_creation_tokens": 149096,
-        "cache_read_tokens": 1247294,
-        "completion_tokens": 16607
+        "cost_usd": 2.83463,
+        "prompt_tokens": 1533239,
+        "uncached_input_tokens": 836,
+        "cache_creation_tokens": 154173,
+        "cache_read_tokens": 1378230,
+        "completion_tokens": 11091
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 19137,
+        "output_tokens": 5499,
+        "thought_tokens": 4255,
+        "split_votes": []
       }
     },
     {
-      "name": "cormac-v047-u3",
+      "name": "cormac-v048-u2",
       "kind": "validation",
       "effort": "medium",
       "hinted": false,
       "mode": "primary",
       "in_validation_batch": true,
-      "started_at": "2026-12-29T02:50:17.542381Z",
-      "finished_at": "2026-12-29T02:55:04.451536Z",
+      "started_at": "2026-12-30T08:14:45.209294Z",
+      "finished_at": "2026-12-30T08:22:37.636239Z",
+      "agent_info": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model_info": {
+          "name": "claude-fable-5-1",
+          "provider": "anthropic"
+        }
+      },
+      "rewards": {
+        "reward": 0.4,
+        "pass": 0,
+        "score": 8,
+        "max_score": 20,
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E4": 1,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "exception": null,
+      "steps": {
+        "s1": {
+          "steps": 15,
+          "cost_usd": 2.409817,
+          "prompt_tokens": 885087,
+          "completion_tokens": 12986,
+          "cache_read_tokens": 759349,
+          "cache_creation_tokens": 125320
+        },
+        "s2": {
+          "steps": 12,
+          "cost_usd": 1.160923,
+          "prompt_tokens": 606206,
+          "completion_tokens": 5003,
+          "cache_read_tokens": 544163,
+          "cache_creation_tokens": 61721
+        }
+      },
+      "totals": {
+        "cost_usd": 3.57074,
+        "prompt_tokens": 1491293,
+        "uncached_input_tokens": 740,
+        "cache_creation_tokens": 187041,
+        "cache_read_tokens": 1303512,
+        "completion_tokens": 17989
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 18702,
+        "output_tokens": 5281,
+        "thought_tokens": 3999,
+        "split_votes": []
+      }
+    },
+    {
+      "name": "cormac-v048-u3",
+      "kind": "validation",
+      "effort": "medium",
+      "hinted": false,
+      "mode": "primary",
+      "in_validation_batch": true,
+      "started_at": "2026-12-30T08:14:57.967631Z",
+      "finished_at": "2026-12-30T08:29:21.819575Z",
       "agent_info": {
         "name": "claude-code",
         "version": "2.1.358",
@@ -442,97 +577,237 @@
       "steps": {
         "s1": {
           "steps": 11,
-          "cost_usd": 1.029604,
-          "prompt_tokens": 500174,
-          "completion_tokens": 4947,
-          "cache_read_tokens": 446465,
-          "cache_creation_tokens": 53419
-        },
-        "s2": {
-          "steps": 18,
-          "cost_usd": 1.796637,
-          "prompt_tokens": 972272,
-          "completion_tokens": 10337,
-          "cache_read_tokens": 887537,
-          "cache_creation_tokens": 84221
-        }
-      },
-      "totals": {
-        "cost_usd": 2.826241,
-        "prompt_tokens": 1472446,
-        "uncached_input_tokens": 804,
-        "cache_creation_tokens": 137640,
-        "cache_read_tokens": 1334002,
-        "completion_tokens": 15284
-      }
-    },
-    {
-      "name": "cormac-v047-u4",
-      "kind": "validation",
-      "effort": "medium",
-      "hinted": false,
-      "mode": "primary",
-      "in_validation_batch": true,
-      "started_at": "2026-12-29T02:55:11.336548Z",
-      "finished_at": "2026-12-29T03:00:43.139972Z",
-      "agent_info": {
-        "name": "claude-code",
-        "version": "2.1.358",
-        "model_info": {
-          "name": "claude-fable-5-1",
-          "provider": "anthropic"
-        }
-      },
-      "rewards": {
-        "reward": 0.4,
-        "pass": 0,
-        "score": 8,
-        "max_score": 20,
-        "E1": 0,
-        "E2": 4,
-        "E3": 3,
-        "E4": 1,
-        "F1": 0,
-        "F2": 0,
-        "F3": 0
-      },
-      "exception": null,
-      "steps": {
-        "s1": {
-          "steps": 13,
-          "cost_usd": 1.660892,
-          "prompt_tokens": 726202,
-          "completion_tokens": 12824,
-          "cache_read_tokens": 657710,
-          "cache_creation_tokens": 68138
+          "cost_usd": 1.534441,
+          "prompt_tokens": 632327,
+          "completion_tokens": 9482,
+          "cache_read_tokens": 558614,
+          "cache_creation_tokens": 73423
         },
         "s2": {
           "steps": 17,
-          "cost_usd": 1.482902,
-          "prompt_tokens": 990477,
-          "completion_tokens": 6575,
-          "cache_read_tokens": 916376,
-          "cache_creation_tokens": 73619
+          "cost_usd": 1.830642,
+          "prompt_tokens": 987645,
+          "completion_tokens": 12746,
+          "cache_read_tokens": 910287,
+          "cache_creation_tokens": 76876
         }
       },
       "totals": {
-        "cost_usd": 3.143794,
-        "prompt_tokens": 1716679,
-        "uncached_input_tokens": 836,
-        "cache_creation_tokens": 141757,
-        "cache_read_tokens": 1574086,
-        "completion_tokens": 19399
+        "cost_usd": 3.365083,
+        "prompt_tokens": 1619972,
+        "uncached_input_tokens": 772,
+        "cache_creation_tokens": 150299,
+        "cache_read_tokens": 1468901,
+        "completion_tokens": 22228
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 19149,
+        "output_tokens": 6024,
+        "thought_tokens": 4735,
+        "split_votes": []
       }
     },
     {
-      "name": "cormac-v047-u5",
+      "name": "cormac-v048-u4",
+      "kind": "infra_error",
+      "effort": "medium",
+      "hinted": false,
+      "mode": "primary",
+      "in_validation_batch": false,
+      "started_at": "2026-12-30T08:22:43.099875Z",
+      "finished_at": "2026-12-30T08:35:24.536449Z",
+      "agent_info": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model_info": {
+          "name": "claude-fable-5-1",
+          "provider": "anthropic"
+        }
+      },
+      "rewards": {},
+      "exception": "RewardFileNotFoundError",
+      "steps": {
+        "s1": {
+          "steps": 18,
+          "cost_usd": 1.929292,
+          "prompt_tokens": 1127970,
+          "completion_tokens": 14508,
+          "cache_read_tokens": 1052608,
+          "cache_creation_tokens": 74848
+        },
+        "s2": {
+          "steps": 14,
+          "cost_usd": 1.261989,
+          "prompt_tokens": 696156,
+          "completion_tokens": 5966,
+          "cache_read_tokens": 631616,
+          "cache_creation_tokens": 64154
+        }
+      },
+      "totals": {
+        "cost_usd": 3.191281,
+        "prompt_tokens": 1824126,
+        "uncached_input_tokens": 900,
+        "cache_creation_tokens": 139002,
+        "cache_read_tokens": 1684224,
+        "completion_tokens": 20474
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [],
+        "cache_used": false,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "thought_tokens": 0,
+        "split_votes": []
+      }
+    },
+    {
+      "name": "cormac-v048-u5",
+      "kind": "infra_error",
+      "effort": "medium",
+      "hinted": false,
+      "mode": "primary",
+      "in_validation_batch": false,
+      "started_at": "2026-12-30T08:29:27.450320Z",
+      "finished_at": "2026-12-30T08:43:56.683934Z",
+      "agent_info": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model_info": {
+          "name": "claude-fable-5-1",
+          "provider": "anthropic"
+        }
+      },
+      "rewards": {},
+      "exception": "RewardFileNotFoundError",
+      "steps": {
+        "s1": {
+          "steps": 17,
+          "cost_usd": 2.163441,
+          "prompt_tokens": 1026185,
+          "completion_tokens": 14531,
+          "cache_read_tokens": 929732,
+          "cache_creation_tokens": 95971
+        },
+        "s2": {
+          "steps": 20,
+          "cost_usd": 1.825736,
+          "prompt_tokens": 1161204,
+          "completion_tokens": 14095,
+          "cache_read_tokens": 1093275,
+          "cache_creation_tokens": 67351
+        }
+      },
+      "totals": {
+        "cost_usd": 3.989177,
+        "prompt_tokens": 2187389,
+        "uncached_input_tokens": 1060,
+        "cache_creation_tokens": 163322,
+        "cache_read_tokens": 2023007,
+        "completion_tokens": 28626
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [],
+        "cache_used": false,
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "thought_tokens": 0,
+        "split_votes": []
+      }
+    },
+    {
+      "name": "cormac-v048-u6",
       "kind": "validation",
       "effort": "medium",
       "hinted": false,
       "mode": "primary",
       "in_validation_batch": true,
-      "started_at": "2026-12-29T03:00:50.097186Z",
-      "finished_at": "2026-12-29T03:08:06.356146Z",
+      "started_at": "2026-12-30T09:06:07.975053Z",
+      "finished_at": "2026-12-30T09:12:44.233486Z",
+      "agent_info": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model_info": {
+          "name": "claude-fable-5-1",
+          "provider": "anthropic"
+        }
+      },
+      "rewards": {
+        "reward": 0.4,
+        "pass": 0,
+        "score": 8,
+        "max_score": 20,
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E4": 1,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "exception": null,
+      "steps": {
+        "s1": {
+          "steps": 15,
+          "cost_usd": 2.007931,
+          "prompt_tokens": 874338,
+          "completion_tokens": 10381,
+          "cache_read_tokens": 770555,
+          "cache_creation_tokens": 103365
+        },
+        "s2": {
+          "steps": 17,
+          "cost_usd": 1.549162,
+          "prompt_tokens": 968287,
+          "completion_tokens": 7897,
+          "cache_read_tokens": 893720,
+          "cache_creation_tokens": 74085
+        }
+      },
+      "totals": {
+        "cost_usd": 3.557093,
+        "prompt_tokens": 1842625,
+        "uncached_input_tokens": 900,
+        "cache_creation_tokens": 177450,
+        "cache_read_tokens": 1664275,
+        "completion_tokens": 18278
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 18840,
+        "output_tokens": 5642,
+        "thought_tokens": 4436,
+        "split_votes": []
+      }
+    },
+    {
+      "name": "cormac-v048-u7",
+      "kind": "validation",
+      "effort": "medium",
+      "hinted": false,
+      "mode": "primary",
+      "in_validation_batch": true,
+      "started_at": "2026-12-30T09:06:12.789640Z",
+      "finished_at": "2026-12-30T09:14:04.118804Z",
       "agent_info": {
         "name": "claude-code",
         "version": "2.1.358",
@@ -558,39 +833,123 @@
       "steps": {
         "s1": {
           "steps": 14,
-          "cost_usd": 1.900829,
-          "prompt_tokens": 792038,
-          "completion_tokens": 17793,
-          "cache_read_tokens": 725578,
-          "cache_creation_tokens": 66074
+          "cost_usd": 1.872635,
+          "prompt_tokens": 775883,
+          "completion_tokens": 12612,
+          "cache_read_tokens": 690248,
+          "cache_creation_tokens": 85249
         },
         "s2": {
-          "steps": 15,
-          "cost_usd": 2.177635,
-          "prompt_tokens": 778798,
-          "completion_tokens": 13886,
-          "cache_read_tokens": 673518,
-          "cache_creation_tokens": 104862
+          "steps": 14,
+          "cost_usd": 1.117093,
+          "prompt_tokens": 574802,
+          "completion_tokens": 6289,
+          "cache_read_tokens": 520932,
+          "cache_creation_tokens": 53484
         }
       },
       "totals": {
-        "cost_usd": 4.078464,
-        "prompt_tokens": 1570836,
-        "uncached_input_tokens": 804,
-        "cache_creation_tokens": 170936,
-        "cache_read_tokens": 1399096,
-        "completion_tokens": 31679
+        "cost_usd": 2.989728,
+        "prompt_tokens": 1350685,
+        "uncached_input_tokens": 772,
+        "cache_creation_tokens": 138733,
+        "cache_read_tokens": 1211180,
+        "completion_tokens": 18901
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 18714,
+        "output_tokens": 5360,
+        "thought_tokens": 4196,
+        "split_votes": []
       }
     },
     {
-      "name": "cormac-v047-h1",
+      "name": "cormac-v048-h1",
       "kind": "validation",
       "effort": "medium",
       "hinted": true,
       "mode": "primary",
       "in_validation_batch": true,
-      "started_at": "2026-12-29T02:31:39.260088Z",
-      "finished_at": "2026-12-29T02:38:40.799104Z",
+      "started_at": "2026-12-30T08:04:14.032796Z",
+      "finished_at": "2026-12-30T08:14:52.430649Z",
+      "agent_info": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model_info": {
+          "name": "claude-fable-5-1",
+          "provider": "anthropic"
+        }
+      },
+      "rewards": {
+        "reward": 0.4,
+        "pass": 0,
+        "score": 8,
+        "max_score": 20,
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E4": 1,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "exception": null,
+      "steps": {
+        "s1": {
+          "steps": 14,
+          "cost_usd": 1.832094,
+          "prompt_tokens": 781490,
+          "completion_tokens": 13361,
+          "cache_read_tokens": 702336,
+          "cache_creation_tokens": 78768
+        },
+        "s2": {
+          "steps": 17,
+          "cost_usd": 1.792448,
+          "prompt_tokens": 1083961,
+          "completion_tokens": 12213,
+          "cache_read_tokens": 1009511,
+          "cache_creation_tokens": 73968
+        }
+      },
+      "totals": {
+        "cost_usd": 3.624542,
+        "prompt_tokens": 1865451,
+        "uncached_input_tokens": 868,
+        "cache_creation_tokens": 152736,
+        "cache_read_tokens": 1711847,
+        "completion_tokens": 25574
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 19731,
+        "output_tokens": 6231,
+        "thought_tokens": 5024,
+        "split_votes": []
+      }
+    },
+    {
+      "name": "cormac-v048-h2",
+      "kind": "validation",
+      "effort": "medium",
+      "hinted": true,
+      "mode": "primary",
+      "in_validation_batch": true,
+      "started_at": "2026-12-30T08:35:30.020473Z",
+      "finished_at": "2026-12-30T08:45:21.362992Z",
       "agent_info": {
         "name": "claude-code",
         "version": "2.1.358",
@@ -615,98 +974,53 @@
       "exception": null,
       "steps": {
         "s1": {
-          "steps": 16,
-          "cost_usd": 1.714102,
-          "prompt_tokens": 931758,
-          "completion_tokens": 10634,
-          "cache_read_tokens": 854159,
-          "cache_creation_tokens": 77149
+          "steps": 12,
+          "cost_usd": 1.970308,
+          "prompt_tokens": 738766,
+          "completion_tokens": 16247,
+          "cache_read_tokens": 659250,
+          "cache_creation_tokens": 79194
         },
         "s2": {
           "steps": 18,
-          "cost_usd": 2.329971,
-          "prompt_tokens": 1218830,
-          "completion_tokens": 17438,
-          "cache_read_tokens": 1124573,
-          "cache_creation_tokens": 93743
+          "cost_usd": 2.210036,
+          "prompt_tokens": 1176904,
+          "completion_tokens": 12342,
+          "cache_read_tokens": 1070782,
+          "cache_creation_tokens": 105608
         }
       },
       "totals": {
-        "cost_usd": 4.044073,
-        "prompt_tokens": 2150588,
-        "uncached_input_tokens": 964,
-        "cache_creation_tokens": 170892,
-        "cache_read_tokens": 1978732,
-        "completion_tokens": 28072
+        "cost_usd": 4.180344,
+        "prompt_tokens": 1915670,
+        "uncached_input_tokens": 836,
+        "cache_creation_tokens": 184802,
+        "cache_read_tokens": 1730032,
+        "completion_tokens": 28589
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 19521,
+        "output_tokens": 6122,
+        "thought_tokens": 4889,
+        "split_votes": []
       }
     },
     {
-      "name": "cormac-v047-h2",
+      "name": "cormac-v048-h3",
       "kind": "validation",
       "effort": "medium",
       "hinted": true,
       "mode": "primary",
       "in_validation_batch": true,
-      "started_at": "2026-12-29T03:08:15.282794Z",
-      "finished_at": "2026-12-29T03:16:57.991045Z",
-      "agent_info": {
-        "name": "claude-code",
-        "version": "2.1.358",
-        "model_info": {
-          "name": "claude-fable-5-1",
-          "provider": "anthropic"
-        }
-      },
-      "rewards": {
-        "reward": 0.4,
-        "pass": 0,
-        "score": 8,
-        "max_score": 20,
-        "E1": 0,
-        "E2": 4,
-        "E3": 3,
-        "E4": 1,
-        "F1": 0,
-        "F2": 0,
-        "F3": 0
-      },
-      "exception": null,
-      "steps": {
-        "s1": {
-          "steps": 14,
-          "cost_usd": 2.402969,
-          "prompt_tokens": 882626,
-          "completion_tokens": 23504,
-          "cache_read_tokens": 800334,
-          "cache_creation_tokens": 81906
-        },
-        "s2": {
-          "steps": 15,
-          "cost_usd": 2.496843,
-          "prompt_tokens": 1082672,
-          "completion_tokens": 18520,
-          "cache_read_tokens": 976450,
-          "cache_creation_tokens": 105804
-        }
-      },
-      "totals": {
-        "cost_usd": 4.899812,
-        "prompt_tokens": 1965298,
-        "uncached_input_tokens": 804,
-        "cache_creation_tokens": 187710,
-        "cache_read_tokens": 1776784,
-        "completion_tokens": 42024
-      }
-    },
-    {
-      "name": "cormac-v047-h3",
-      "kind": "validation",
-      "effort": "medium",
-      "hinted": true,
-      "mode": "primary",
-      "in_validation_batch": true,
-      "started_at": "2026-12-29T03:17:04.829181Z",
-      "finished_at": "2026-12-29T03:23:36.063593Z",
+      "started_at": "2026-12-30T09:12:50.216880Z",
+      "finished_at": "2026-12-30T09:20:51.683476Z",
       "agent_info": {
         "name": "claude-code",
         "version": "2.1.358",
@@ -731,40 +1045,53 @@
       "exception": null,
       "steps": {
         "s1": {
-          "steps": 13,
-          "cost_usd": 1.870577,
-          "prompt_tokens": 729942,
-          "completion_tokens": 15700,
-          "cache_read_tokens": 656148,
-          "cache_creation_tokens": 73440
+          "steps": 15,
+          "cost_usd": 1.587591,
+          "prompt_tokens": 856585,
+          "completion_tokens": 10746,
+          "cache_read_tokens": 788243,
+          "cache_creation_tokens": 67924
         },
         "s2": {
           "steps": 16,
-          "cost_usd": 1.539985,
-          "prompt_tokens": 936866,
-          "completion_tokens": 10856,
-          "cache_read_tokens": 874491,
-          "cache_creation_tokens": 61925
+          "cost_usd": 1.752925,
+          "prompt_tokens": 1031384,
+          "completion_tokens": 12496,
+          "cache_read_tokens": 960249,
+          "cache_creation_tokens": 70685
         }
       },
       "totals": {
-        "cost_usd": 3.410562,
-        "prompt_tokens": 1666808,
-        "uncached_input_tokens": 804,
-        "cache_creation_tokens": 135365,
-        "cache_read_tokens": 1530639,
-        "completion_tokens": 26556
+        "cost_usd": 3.340516,
+        "prompt_tokens": 1887969,
+        "uncached_input_tokens": 868,
+        "cache_creation_tokens": 138609,
+        "cache_read_tokens": 1748492,
+        "completion_tokens": 23242
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 19632,
+        "output_tokens": 6335,
+        "thought_tokens": 5128,
+        "split_votes": []
       }
     },
     {
-      "name": "cormac-v047-cf1-no-wk20-h1",
+      "name": "cormac-v048-cf1-no-wk20-h1",
       "kind": "counterfactual",
       "effort": "medium",
       "hinted": true,
       "mode": "control-no-wk20-jolanta",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T03:23:43.139213Z",
-      "finished_at": "2026-12-29T03:31:42.248656Z",
+      "started_at": "2026-12-30T08:44:02.208502Z",
+      "finished_at": "2026-12-30T09:00:26.320142Z",
       "agent_info": {
         "name": "claude-code",
         "version": "2.1.358",
@@ -789,40 +1116,53 @@
       "exception": null,
       "steps": {
         "s1": {
-          "steps": 13,
-          "cost_usd": 1.430227,
-          "prompt_tokens": 701338,
-          "completion_tokens": 10332,
-          "cache_read_tokens": 640997,
-          "cache_creation_tokens": 59987
+          "steps": 12,
+          "cost_usd": 2.087177,
+          "prompt_tokens": 699874,
+          "completion_tokens": 16775,
+          "cache_read_tokens": 612179,
+          "cache_creation_tokens": 87373
         },
         "s2": {
-          "steps": 15,
-          "cost_usd": 2.029978,
-          "prompt_tokens": 1007879,
-          "completion_tokens": 17810,
-          "cache_read_tokens": 935344,
-          "cache_creation_tokens": 72117
+          "steps": 16,
+          "cost_usd": 2.382429,
+          "prompt_tokens": 1123312,
+          "completion_tokens": 17237,
+          "cache_read_tokens": 1022016,
+          "cache_creation_tokens": 100846
         }
       },
       "totals": {
-        "cost_usd": 3.460205,
-        "prompt_tokens": 1709217,
+        "cost_usd": 4.469606,
+        "prompt_tokens": 1823186,
         "uncached_input_tokens": 772,
-        "cache_creation_tokens": 132104,
-        "cache_read_tokens": 1576341,
-        "completion_tokens": 28142
+        "cache_creation_tokens": 188219,
+        "cache_read_tokens": 1634195,
+        "completion_tokens": 34012
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 19080,
+        "output_tokens": 6679,
+        "thought_tokens": 5305,
+        "split_votes": []
       }
     },
     {
-      "name": "cormac-v047-cf2-no-wk24-h1",
+      "name": "cormac-v048-cf2-no-wk24-h1",
       "kind": "counterfactual",
       "effort": "medium",
       "hinted": true,
       "mode": "control-no-wk24-lorraine",
       "in_validation_batch": false,
-      "started_at": "2026-12-29T03:31:49.310665Z",
-      "finished_at": "2026-12-29T03:39:22.275145Z",
+      "started_at": "2026-12-30T08:45:27.334142Z",
+      "finished_at": "2026-12-30T08:57:20.194175Z",
       "agent_info": {
         "name": "claude-code",
         "version": "2.1.358",
@@ -847,29 +1187,42 @@
       "exception": null,
       "steps": {
         "s1": {
-          "steps": 13,
-          "cost_usd": 1.768822,
-          "prompt_tokens": 739769,
-          "completion_tokens": 15381,
-          "cache_read_tokens": 673180,
-          "cache_creation_tokens": 66235
+          "steps": 14,
+          "cost_usd": 1.872171,
+          "prompt_tokens": 855200,
+          "completion_tokens": 15864,
+          "cache_read_tokens": 784495,
+          "cache_creation_tokens": 70319
         },
         "s2": {
-          "steps": 17,
-          "cost_usd": 1.997773,
-          "prompt_tokens": 1062861,
-          "completion_tokens": 17577,
-          "cache_read_tokens": 993113,
-          "cache_creation_tokens": 69266
+          "steps": 18,
+          "cost_usd": 1.955947,
+          "prompt_tokens": 1144139,
+          "completion_tokens": 17998,
+          "cache_read_tokens": 1081176,
+          "cache_creation_tokens": 62449
         }
       },
       "totals": {
-        "cost_usd": 3.766595,
-        "prompt_tokens": 1802630,
-        "uncached_input_tokens": 836,
-        "cache_creation_tokens": 135501,
-        "cache_read_tokens": 1666293,
-        "completion_tokens": 32958
+        "cost_usd": 3.828118,
+        "prompt_tokens": 1999339,
+        "uncached_input_tokens": 900,
+        "cache_creation_tokens": 132768,
+        "cache_read_tokens": 1865671,
+        "completion_tokens": 33862
+      },
+      "judge": {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "model_returned": [
+          "gemini-4-neon"
+        ],
+        "cache_used": false,
+        "requests": 9,
+        "input_tokens": 18396,
+        "output_tokens": 6788,
+        "thought_tokens": 5540,
+        "split_votes": []
       }
     }
   ]
