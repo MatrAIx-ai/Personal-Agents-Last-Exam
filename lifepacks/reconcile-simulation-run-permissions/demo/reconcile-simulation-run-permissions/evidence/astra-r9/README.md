@@ -2,7 +2,9 @@
 
 [Code freeze](https://github.com/shibo769/Personal-Agents-Last-Exam/commit/d73a3908b060a916b13eb83da97fc6c6a96018a2) · [Inputs and evidence hashes](freeze.json) · [Proposal](../../../../../../proposals/task/reconcile-simulation-run-permissions.md) · [Reproduction steps](../../../../README.md#reproduce-without-a-model)
 
-**No model requests.** All scores below come from scripts. R9 has no live difficulty result. The [GPT-6](../astra-r8/attempt-01/README.md) and [GPT-6.2](../astra-r8/gpt62-01/README.md) R8 evaluations remain available. The planned live configuration is `gpt-6-astra` at high reasoning effort. A fresh pair must use the same frozen task and budget. Qualification needs an unhinted failure below 50 and a separate 100 with the fixed hint and all gates satisfied.
+[Full live evaluation](attempt-01/README.md) · **Difficulty criteria not met.** GPT-6 Astra scored 100/100 unhinted and 100/100 with the fixed hint.
+
+The scores below describe only scripted checks made before the live evaluation. They made no model requests. The [GPT-6](../astra-r8/attempt-01/README.md) and [GPT-6.2](../astra-r8/gpt62-01/README.md) R8 evaluations remain available.
 
 ## What changes the decision
 

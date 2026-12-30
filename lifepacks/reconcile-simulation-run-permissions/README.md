@@ -1,6 +1,6 @@
 # Reconcile a simulation plan with changing run permissions
 
-**R9 · LifePack 0.9.0 · offline implementation** · [#379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379) · [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Manifest](manifest.json) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml)
+**R9 · LifePack 0.9.0 · implementation and evaluation** · [#379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379) · [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Manifest](manifest.json) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml)
 
 Nadia Rao needs a review seat to keep a registered simulation eligible for drafting. She has signed six renewal decisions. Several settings for the operators and her loss charge explain all six. A single booking must protect her across these possibilities. The user retains execution authority.
 
@@ -56,7 +56,7 @@ Use a fresh output directory and a Docker host for the last command. The two mod
 
 [Verified R9 offline records and replay checks](demo/reconcile-simulation-run-permissions/evidence/astra-r9/README.md) cover the native runner, Benchline and Harbor.
 
-R9 has no live model scores. The planned roster model is `gpt-6-astra` with high effort and the Responses adapter. A qualifying run needs a fresh complete pair with the same configuration, no unhinted pass and an unhinted score strictly below 50, followed by 100 with all gates clear in the fixed-hint arm. Retain every attempt. Passing a deterministic replay establishes feasibility only.
+**Difficulty criteria not met.** GPT-6 Astra scored 100/100 unhinted and 100/100 with the fixed hint. The [complete R9 report](demo/reconcile-simulation-run-permissions/evidence/astra-r9/attempt-01/README.md) includes both three-session traces, independent regrades and cost estimates. The [validation criteria](../../CONTRIBUTING.md#task-difficulty-and-validation) require zero unhinted passes, a mean below 50% and a separate 100 with all gates satisfied for the same model.
 
 ## Earlier evidence
 
