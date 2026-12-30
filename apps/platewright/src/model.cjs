@@ -96,7 +96,7 @@ function validateSeed(ctx, data) {
     if (s.id !== s.date + ':' + s.meal) bad(`${where}: its ID must be its date and meal.`);
     for (const a of s.attendees) if (!memberIds.has(a)) bad(`${where}: attendee ${a} is not a member.`);
     within(where, () => H.normalizeGuests(data, s.guests));
-    if ((s.state === 'cleared') !== (s.dishes.length === 0)) bad(`${where}: only a cleared slot has no dishes.`);
+    if (s.state === 'cleared' && s.dishes.length) bad(`${where}: a cleared slot cannot have dishes.`);
     for (const d of s.dishes) {
       if (!recipes.has(d.recipe_id)) bad(`${where}: unknown recipe ${d.recipe_id}.`);
       if (d.servings !== undefined && d.servings !== null && (d.servings < 1 || d.servings > 200)) bad(`${where}: servings out of range.`);

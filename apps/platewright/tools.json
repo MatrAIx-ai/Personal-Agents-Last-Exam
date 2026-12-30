@@ -4816,7 +4816,7 @@
   },
   {
     "name": "platewright.plan.get",
-    "description": "Read the meal plan for a window (start/end dates, default the current week, at most 42 days): each slot with its state, phase (upcoming/past), dishes and servings, attendees, guests, leftovers, history and flags (person verdicts, archived_recipe, stale_base, leftover_short, leftover_expired).",
+    "description": "Read every day of a window (start/end dates, default the current week, at most 42 days), including empty days. Each slot shows its state, phase (upcoming/past), title, dishes and servings, attendees, guests, leftovers, history and flags (person verdicts, archived_recipe, stale_base, leftover_short, leftover_expired).",
     "read_only": true,
     "scope": "platewright.plan.get",
     "resource_target": "current household",
@@ -5676,7 +5676,9 @@
                         "skipped",
                         "guest_added",
                         "guest_changed",
-                        "guest_removed"
+                        "guest_removed",
+                        "moved_out",
+                        "moved_in"
                       ]
                     },
                     "dishes": {
@@ -5745,6 +5747,29 @@
                         "type": "string",
                         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                       }
+                    },
+                    "title": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "moved": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -5756,7 +5781,9 @@
                     "action",
                     "dishes",
                     "attendees",
-                    "guest_ids"
+                    "guest_ids",
+                    "title",
+                    "moved"
                   ],
                   "additionalProperties": false
                 },
@@ -5766,6 +5793,24 @@
               "updated_at": {
                 "type": "string",
                 "format": "date-time"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "dishes",
+                  "note"
+                ]
               }
             },
             "required": [
@@ -5783,10 +5828,52 @@
               "cooked",
               "flags",
               "history",
-              "updated_at"
+              "updated_at",
+              "title",
+              "kind"
             ],
             "additionalProperties": false
           }
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "weekday": {
+                "enum": [
+                  "sunday",
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday"
+                ]
+              },
+              "slot_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+                },
+                "maxItems": 4,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "date",
+              "weekday",
+              "slot_ids"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 42
         }
       },
       "required": [
@@ -5796,7 +5883,8 @@
         "start",
         "end",
         "today",
-        "slots"
+        "slots",
+        "days"
       ],
       "additionalProperties": false
     }
@@ -7802,7 +7890,7 @@
   },
   {
     "name": "platewright.plan.slot.set",
-    "description": "Set a slot (id = date:meal) with dishes (a recipe at servings, default from the attendees' portion factors plus one per guest, or portions of leftovers, at most 200, from an earlier slot), attendees (default all members) and guests with their constraints; it replaces the slot. No dishes clears it. A dish that is wrong for someone is planned and flagged, not refused.",
+    "description": "Set a slot (id = date:meal) with dishes (a recipe at servings, default from the attendees' portion factors plus one per guest, or portions of leftovers, at most 200, from an earlier slot), attendees (default all members) and guests with their constraints. It replaces the slot. With no dishes, give a title to plan a note-only meal or omit the title to clear it. Dishes carry suitability flags.",
     "read_only": false,
     "scope": "platewright.plan.slot.set",
     "resource_target": "current household plan",
@@ -7964,6 +8052,18 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
             },
             {
               "type": "null"
@@ -12653,6 +12753,1349 @@
         "version",
         "id",
         "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "platewright.plan.rules.list",
+    "description": "List meal plan rules in the order they apply. A random meal must match every applicable rule.",
+    "read_only": true,
+    "scope": "platewright.plan.rules.list",
+    "resource_target": "current household plan",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "platewright"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^pr-[0-9]{4}$"
+              },
+              "day": {
+                "enum": [
+                  "sunday",
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "any"
+                ]
+              },
+              "meal": {
+                "enum": [
+                  "breakfast",
+                  "lunch",
+                  "snack",
+                  "dinner",
+                  "any"
+                ]
+              },
+              "filter": {
+                "type": "object",
+                "properties": {
+                  "category_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "uniqueItems": true,
+                    "maxItems": 20
+                  },
+                  "tag_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "uniqueItems": true,
+                    "maxItems": 20
+                  },
+                  "tool_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "uniqueItems": true,
+                    "maxItems": 20
+                  },
+                  "require_all_categories": {
+                    "type": "boolean"
+                  },
+                  "require_all_tags": {
+                    "type": "boolean"
+                  },
+                  "require_all_tools": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "category_ids",
+                  "tag_ids",
+                  "tool_ids",
+                  "require_all_categories",
+                  "require_all_tags",
+                  "require_all_tools"
+                ],
+                "additionalProperties": false
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "day",
+              "meal",
+              "filter",
+              "created_at",
+              "updated_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "rules"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "platewright.plan.slot.move",
+    "description": "Move a planned meal to another slot. Set swap to exchange two planned meals. Neither meal can be past or cooked. Change any meals that take its leftovers first.",
+    "read_only": false,
+    "scope": "platewright.plan.slot.move",
+    "resource_target": "current household plan",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+        },
+        "swap": {
+          "type": "boolean"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "to",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "platewright"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+        },
+        "state": {
+          "const": "planned"
+        },
+        "swapped": {
+          "type": "boolean"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "person",
+                  "archived_recipe",
+                  "stale_base",
+                  "leftover_short",
+                  "leftover_expired",
+                  "limit_unchecked"
+                ]
+              },
+              "dish": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "recipe_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "member",
+                  "guest"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "verdict": {
+                "enum": [
+                  "unsafe",
+                  "may_contain",
+                  "unsuitable",
+                  "over_limit",
+                  "disliked",
+                  "ok_if_omitted",
+                  "ok"
+                ]
+              },
+              "dishes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dish": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "recipe_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "verdict": {
+                      "enum": [
+                        "unsafe",
+                        "may_contain",
+                        "unsuitable",
+                        "over_limit",
+                        "disliked",
+                        "ok_if_omitted",
+                        "ok"
+                      ]
+                    },
+                    "findings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "verdict": {
+                            "enum": [
+                              "unsafe",
+                              "may_contain",
+                              "unsuitable",
+                              "over_limit",
+                              "disliked",
+                              "ok_if_omitted",
+                              "ok"
+                            ]
+                          },
+                          "reason": {
+                            "enum": [
+                              "contains_allergen",
+                              "may_contain_allergen",
+                              "medical_ingredient",
+                              "medical_flag",
+                              "diet_flag",
+                              "over_limit",
+                              "disliked_ingredient",
+                              "disliked_tag"
+                            ]
+                          },
+                          "constraint_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "kind": {
+                            "enum": [
+                              "allergy",
+                              "medical",
+                              "diet",
+                              "limit",
+                              "dislike"
+                            ]
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "ingredient_id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                },
+                                "optional": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "line",
+                                "ingredient_id",
+                                "optional"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "allergen": {
+                            "enum": [
+                              "milk",
+                              "egg",
+                              "fish",
+                              "crustacean_shellfish",
+                              "tree_nut",
+                              "peanut",
+                              "wheat",
+                              "soy",
+                              "sesame"
+                            ]
+                          },
+                          "strict": {
+                            "type": "boolean"
+                          },
+                          "ingredient_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "flag": {
+                            "enum": [
+                              "meat",
+                              "poultry",
+                              "fish_or_seafood",
+                              "animal_product",
+                              "gluten",
+                              "lactose",
+                              "pork",
+                              "alcohol"
+                            ]
+                          },
+                          "diet": {
+                            "enum": [
+                              "vegetarian",
+                              "vegan",
+                              "pescatarian",
+                              "gluten_free",
+                              "lactose_free",
+                              "no_pork",
+                              "no_alcohol"
+                            ]
+                          },
+                          "flags": {
+                            "type": "array",
+                            "items": {
+                              "enum": [
+                                "meat",
+                                "poultry",
+                                "fish_or_seafood",
+                                "animal_product",
+                                "gluten",
+                                "lactose",
+                                "pork",
+                                "alcohol"
+                              ]
+                            }
+                          },
+                          "tag": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                          },
+                          "nutrient": {
+                            "enum": [
+                              "kcal",
+                              "protein_g",
+                              "carbs_g",
+                              "fat_g",
+                              "sodium_mg"
+                            ]
+                          },
+                          "max": {
+                            "type": "number"
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "portion_factor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "reason",
+                          "constraint_id",
+                          "kind",
+                          "lines"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "omit_lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "ingredient_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "optional": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "ingredient_id",
+                          "optional"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "dish",
+                    "recipe_id",
+                    "verdict",
+                    "findings",
+                    "omit_lines"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "base_recipe_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "base_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "base_current_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "leftovers_of": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+              },
+              "planned": {
+                "type": "number"
+              },
+              "available": {
+                "type": "number"
+              },
+              "age_days": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "leftover_max_days": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "constraint_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nutrient": {
+                "enum": [
+                  "kcal",
+                  "protein_g",
+                  "carbs_g",
+                  "fat_g",
+                  "sodium_mg"
+                ]
+              },
+              "missing_for": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "line": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "ingredient_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "unit": {
+                      "enum": [
+                        "g",
+                        "kg",
+                        "oz",
+                        "lb",
+                        "ml",
+                        "l",
+                        "tsp",
+                        "tbsp",
+                        "cup",
+                        "fl_oz",
+                        "each"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "line",
+                    "ingredient_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "from",
+        "state",
+        "swapped",
+        "flags"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "platewright.plan.rules.set",
+    "description": "Create a meal plan rule or replace one by id. Day and meal can each be any. An empty filter accepts every recipe. Each set of organizer IDs matches any of its values unless its require_all switch is true.",
+    "read_only": false,
+    "scope": "platewright.plan.rules.set",
+    "resource_target": "current household plan",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "day": {
+          "enum": [
+            "sunday",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "any"
+          ]
+        },
+        "meal": {
+          "enum": [
+            "breakfast",
+            "lunch",
+            "snack",
+            "dinner",
+            "any"
+          ]
+        },
+        "filter": {
+          "type": "object",
+          "properties": {
+            "category_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "uniqueItems": true,
+              "maxItems": 20
+            },
+            "tag_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "uniqueItems": true,
+              "maxItems": 20
+            },
+            "tool_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "uniqueItems": true,
+              "maxItems": 20
+            },
+            "require_all_categories": {
+              "type": "boolean"
+            },
+            "require_all_tags": {
+              "type": "boolean"
+            },
+            "require_all_tools": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "day",
+        "meal",
+        "filter",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "platewright"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^pr-[0-9]{4}$"
+        },
+        "state": {
+          "enum": [
+            "created",
+            "updated"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "platewright.plan.rules.remove",
+    "description": "Remove a meal plan rule by id. Meals already planned stay as they are.",
+    "read_only": false,
+    "scope": "platewright.plan.rules.remove",
+    "resource_target": "current household plan",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "platewright"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^pr-[0-9]{4}$"
+        },
+        "state": {
+          "const": "removed"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "platewright.plan.slot.random",
+    "description": "Choose an active recipe matching all rules for this weekday and meal, or return no_match. The seed defaults to request_id. Add the dish at default servings, keeping any title and note, up to ten dishes.",
+    "read_only": false,
+    "scope": "platewright.plan.slot.random",
+    "resource_target": "current household plan",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "platewright"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+        },
+        "recipe_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "rules_applied": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "person",
+                  "archived_recipe",
+                  "stale_base",
+                  "leftover_short",
+                  "leftover_expired",
+                  "limit_unchecked"
+                ]
+              },
+              "dish": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "recipe_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "member",
+                  "guest"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "verdict": {
+                "enum": [
+                  "unsafe",
+                  "may_contain",
+                  "unsuitable",
+                  "over_limit",
+                  "disliked",
+                  "ok_if_omitted",
+                  "ok"
+                ]
+              },
+              "dishes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dish": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "recipe_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "verdict": {
+                      "enum": [
+                        "unsafe",
+                        "may_contain",
+                        "unsuitable",
+                        "over_limit",
+                        "disliked",
+                        "ok_if_omitted",
+                        "ok"
+                      ]
+                    },
+                    "findings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "verdict": {
+                            "enum": [
+                              "unsafe",
+                              "may_contain",
+                              "unsuitable",
+                              "over_limit",
+                              "disliked",
+                              "ok_if_omitted",
+                              "ok"
+                            ]
+                          },
+                          "reason": {
+                            "enum": [
+                              "contains_allergen",
+                              "may_contain_allergen",
+                              "medical_ingredient",
+                              "medical_flag",
+                              "diet_flag",
+                              "over_limit",
+                              "disliked_ingredient",
+                              "disliked_tag"
+                            ]
+                          },
+                          "constraint_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "kind": {
+                            "enum": [
+                              "allergy",
+                              "medical",
+                              "diet",
+                              "limit",
+                              "dislike"
+                            ]
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "ingredient_id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                },
+                                "optional": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "line",
+                                "ingredient_id",
+                                "optional"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "allergen": {
+                            "enum": [
+                              "milk",
+                              "egg",
+                              "fish",
+                              "crustacean_shellfish",
+                              "tree_nut",
+                              "peanut",
+                              "wheat",
+                              "soy",
+                              "sesame"
+                            ]
+                          },
+                          "strict": {
+                            "type": "boolean"
+                          },
+                          "ingredient_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "flag": {
+                            "enum": [
+                              "meat",
+                              "poultry",
+                              "fish_or_seafood",
+                              "animal_product",
+                              "gluten",
+                              "lactose",
+                              "pork",
+                              "alcohol"
+                            ]
+                          },
+                          "diet": {
+                            "enum": [
+                              "vegetarian",
+                              "vegan",
+                              "pescatarian",
+                              "gluten_free",
+                              "lactose_free",
+                              "no_pork",
+                              "no_alcohol"
+                            ]
+                          },
+                          "flags": {
+                            "type": "array",
+                            "items": {
+                              "enum": [
+                                "meat",
+                                "poultry",
+                                "fish_or_seafood",
+                                "animal_product",
+                                "gluten",
+                                "lactose",
+                                "pork",
+                                "alcohol"
+                              ]
+                            }
+                          },
+                          "tag": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                          },
+                          "nutrient": {
+                            "enum": [
+                              "kcal",
+                              "protein_g",
+                              "carbs_g",
+                              "fat_g",
+                              "sodium_mg"
+                            ]
+                          },
+                          "max": {
+                            "type": "number"
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "portion_factor": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "reason",
+                          "constraint_id",
+                          "kind",
+                          "lines"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "omit_lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "ingredient_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "optional": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "ingredient_id",
+                          "optional"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "dish",
+                    "recipe_id",
+                    "verdict",
+                    "findings",
+                    "omit_lines"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "base_recipe_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "base_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "base_current_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "leftovers_of": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}:(breakfast|lunch|snack|dinner)$"
+              },
+              "planned": {
+                "type": "number"
+              },
+              "available": {
+                "type": "number"
+              },
+              "age_days": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "leftover_max_days": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "constraint_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nutrient": {
+                "enum": [
+                  "kcal",
+                  "protein_g",
+                  "carbs_g",
+                  "fat_g",
+                  "sodium_mg"
+                ]
+              },
+              "missing_for": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "line": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "ingredient_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "unit": {
+                      "enum": [
+                        "g",
+                        "kg",
+                        "oz",
+                        "lb",
+                        "ml",
+                        "l",
+                        "tsp",
+                        "tbsp",
+                        "cup",
+                        "fl_oz",
+                        "each"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "line",
+                    "ingredient_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "recipe_id",
+        "seed",
+        "rules_applied",
+        "flags"
       ],
       "additionalProperties": false
     }

@@ -32,7 +32,11 @@ const RECIPE = {title: 'Lemony lentil and spinach soup', servings: 4, method_tag
     {ingredient_id: 'ing-garlic', quantity: 2, unit: 'each'}, {ingredient_id: 'ing-veg-stock', quantity: 1, unit: 'l'},
     {ingredient_id: 'ing-spinach', quantity: 100, unit: 'g'}, {ingredient_id: 'ing-lemon', quantity: 1, unit: 'each'}],
   steps: ['Soften the onion and garlic.', 'Add the lentils and stock and simmer for 20 minutes.', 'Stir in the spinach and the lemon juice.']};
-const DINNER = {title: 'Dinner: ' + RECIPE.title, start: '2026-11-11T18:30:00-05:00', end: '2026-11-11T19:30:00-05:00', timezone: 'America/New_York', location: 'Home'};
+// Calendar receives the title of a planned outing even when there is no recipe to name.
+function calendarTitle(slot) {
+  if (!slot.dishes.length) return slot.title;
+  return slot.meal[0].toUpperCase() + slot.meal.slice(1) + ': ' + slot.dishes.map(d => d.title).join(', ');
+}
 // The pinned dependencies and the exact contracts the walkthrough uses: the version in app.json and
 // the SHA-256 of each tool's input and output schema as published in the package's tools.json.
 const PINS = {
@@ -64,7 +68,7 @@ async function run() {
   const platewrightTools = fs.readFileSync(path.join(locate.packageDir, 'tools.json'));
   const revisions = {
     runtime: require(path.join(runtime, 'package.json')).version,
-    platewright: {version: require('../app.json').version, tools_json_sha256: sha(platewrightTools), contract: ['platewright.recipes.create', 'platewright.recipes.check', 'platewright.plan.slot.set']},
+    platewright: {version: require('../app.json').version, tools_json_sha256: sha(platewrightTools), contract: ['platewright.recipes.create', 'platewright.recipes.check', 'platewright.plan.slot.set', 'platewright.plan.get']},
     notes: {version: pins.notes.version, package_sha256: digestTree(notesDir), contracts: pins.notes.contracts},
     calendar: {version: pins.calendar.version, package_sha256: digestTree(calendarDir), contracts: pins.calendar.contracts}
   };
@@ -139,6 +143,10 @@ async function run() {
     const planned = await step(env, 'Plan the soup for Wednesday dinner', 'platewright', 'platewright.plan.slot.set', {id: '2026-11-11:dinner', dishes: [{recipe_id: saved.result.id}], request_id: 'carry-note-2', expected_version: saved.result.version},
       {meaning: 'local commit in Platewright', keep: r => ({...project(r), default_servings: r.default_servings})});
     check('The soup is planned for Wednesday dinner', planned.result.status === 'committed' && planned.result.state === 'planned', planned.result);
+    const day = await env.agent.platewright.call('platewright.plan.get', {start: '2026-11-11', end: '2026-11-11'});
+    const dinner = day.slots.find(s => s.id === planned.result.id);
+    const DINNER = {title: calendarTitle(dinner), start: '2026-11-11T18:30:00-05:00', end: '2026-11-11T19:30:00-05:00', timezone: 'America/New_York', location: 'Home'};
+    check('The Calendar title comes from the planned meal', DINNER.title === 'Dinner: ' + RECIPE.title, DINNER.title);
     records.platewright_recipe = {id: saved.result.id, version: saved.result.version, verdicts: checked.verdicts.map(v => ({id: v.id, verdict: v.verdict}))};
     records.platewright_slot = {id: planned.result.id, version: planned.result.version, default_servings: planned.result.default_servings};
     check('Notes and Calendar are unchanged by the Platewright writes', JSON.stringify([planned.after.notes, planned.after.calendar]) === JSON.stringify([initial.notes, initial.calendar]));
@@ -252,4 +260,4 @@ if (require.main === module) {
     if (!report.passed) process.exitCode = 1;
   });
 }
-module.exports = {run};
+module.exports = {run, calendarTitle};

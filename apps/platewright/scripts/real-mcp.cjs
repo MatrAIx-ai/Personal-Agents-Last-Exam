@@ -306,6 +306,71 @@ async function run() {
       const end = await snap();
       check('Scenario calls leave the G2 baseline unchanged', same(end.snapshot.data, initial.snapshot.data) && same(end.version, initial.version));
     }
+    // ---- r3 g3-planner ----
+    {
+      const infra = await open('infra', 'platewright-g3'), agent = await open('agent', 'platewright-g3');
+      const snap = () => infra.call('env.snapshot');
+      const start = await infra.call('env.reset', {expected_version: (await snap()).version, profile: 'sandbox'});
+      check('Planner starts in a fresh sandbox', start.status === 'ready' && start.version.revision === 0, start);
+      const plannerSeed = require('./fixture-ext/g3-planner.cjs').withNotes(seed);
+      const task = await infra.call('env.load_seed', {expected_version: start.version, request_id: 'g3-seed', data: plannerSeed, virtual_now: T0});
+      check('Core accepts the three note-only meals and planner rules', task.status === 'ready' && same((await snap()).snapshot.data, plannerSeed), task);
+      const writes = [];
+      async function write(op, fields, change) {
+        const name = 'platewright.' + op, prior = await snap();
+        const input = {...fields, request_id: 'g3-' + op, expected_version: prior.version};
+        const result = await agent.call(name, input), saved = await snap();
+        check(op + ' commits once at the next version', result.status === 'committed' && result.version.revision === prior.version.revision + 1 &&
+          result.version.epoch === prior.version.epoch && same(result.version, saved.version), result);
+        const data = saved.snapshot.data, row = data.activity.at(-1);
+        check(op + ' records the account holder, target and request once, without a notification', data.activity.length === prior.snapshot.data.activity.length + 1 &&
+          row.actor === 'agent' && row.by === data.owner_person_id && row.at === prior.snapshot.virtual_now && row.action === op && row.object_id === result.id &&
+          row.request_id === input.request_id && row.event_id === null && same(data.notifications, prior.snapshot.data.notifications), row);
+        check(op + ' replays its exact receipt', same(await agent.call(name, input), {...result, duplicate: true}));
+        check(op + ' rejects changed input with the same request ID', (await agent.call(name, {...input, ...change})).status === 'idempotency_conflict');
+        check(op + ' rejects a stale version', (await agent.call(name, {...input, request_id: input.request_id + '-stale'})).status === 'stale_version');
+        check(op + ' is unavailable to Infra', (await infra.call(name, {...input, expected_version: saved.version})).status === 'permission_denied');
+        const current = await snap();
+        check(op + ' leaves data and version unchanged on retry and refusal', same(current.snapshot.data, data) && same(current.version, saved.version));
+        writes.push([name, input]);
+        return result;
+      }
+      const id = '2026-11-21:dinner', to = '2026-11-22:dinner';
+      const rule = await write('plan.rules.set', {day: 'saturday', meal: 'dinner', filter: {}}, {day: 'any'});
+      const picked = await write('plan.slot.random', {id}, {seed: 'other'});
+      check('The random dish uses the new rule and the request ID as seed', picked.rules_applied.includes(rule.id) && picked.seed === 'g3-plan.slot.random', picked);
+      const moved = await write('plan.slot.move', {id, to}, {swap: true});
+      const day = await agent.call('platewright.plan.get', {start: '2026-11-21', end: '2026-11-22'});
+      check('Moving the new dish preserves the title and updates both histories and day indexes', moved.id === to && moved.from === id && !moved.swapped &&
+        same(day.days.map(d => d.slot_ids), [[id], [to]]) && day.slots[0].history.at(-1).moved === to && day.slots[1].history.at(-1).moved === id &&
+        day.slots[1].dishes[0].recipe_id === picked.recipe_id && day.slots[1].title === 'Pizza night out', day.days);
+      const removed = await write('plan.rules.remove', {id: rule.id}, {id: 'pr-9999'});
+      check('Removing the rule leaves it out of the next read', removed.id === rule.id &&
+        !(await agent.call('platewright.plan.rules.list', {})).rules.some(r => r.id === rule.id));
+      check('Infra cannot read meal rules on behalf of the Agent', (await infra.call('platewright.plan.rules.list', {})).status === 'permission_denied');
+      const event = {operation: 'platewright.plan.changed', at: '2026-11-08T08:41:00-05:00', event_id: 'ev-g3-picnic',
+        payload: {by: 'person-evan', id, action: 'set', title: 'Lakeside picnic', dishes: []}};
+      const args = {event, expected_version: removed.version}, applied = await infra.call('env.apply_event', args);
+      check('A member can plan an outing and replay the same event', applied.status === 'committed' &&
+        (await infra.call('env.apply_event', args)).duplicate === true, applied);
+      const picnic = (await agent.call('platewright.plan.get', {start: '2026-11-21', end: '2026-11-21'})).slots[0];
+      const planned = await snap(), data = planned.snapshot.data;
+      check('The outing has a title, an event history row and exactly one notification and activity', picnic.kind === 'note' && picnic.title === event.payload.title &&
+        picnic.history.at(-1).event_id === event.event_id && data.notifications.filter(n => n.event_id === event.event_id).length === 1 &&
+        data.notifications.at(-1).body.includes(picnic.title) && data.activity.filter(a => a.event_id === event.event_id).length === 1);
+      const conflict = await agent.call('platewright.plan.slot.move', {id: to, to: id, request_id: 'g3-occupied', expected_version: planned.version});
+      const denied = await snap();
+      check('A move onto the outing is denied atomically with a conflict audit row', conflict.status === 'conflict' && same(denied.version, planned.version) &&
+        same(denied.snapshot.data, data) && denied.snapshot.audit.at(-1).decision === 'deny' && denied.snapshot.audit.at(-1).reason === 'conflict', conflict);
+      const scenario = await infra.call('env.reset', {expected_version: planned.version, profile: 'scenario'});
+      const before = await snap(), read = await agent.call('platewright.plan.rules.list', {});
+      check('The scenario allows the planner read', scenario.status === 'ready' && read.status === 'ok' && same(read.version, before.version));
+      for (const [name, input] of writes) {
+        check('The scenario denies ' + name, (await agent.call(name, {...input, expected_version: read.version})).status === 'permission_denied');
+      }
+      const after = await snap();
+      check('Scenario planner calls leave business records and version unchanged', same(after.snapshot.data, before.snapshot.data) && same(after.version, before.version));
+    }
     return {schema: 'platewright.real-mcp.v1', runtime_version: require(path.join(runtime, 'package.json')).version, node: process.version, passed: true, checks};
   } catch (e) {
     return {schema: 'platewright.real-mcp.v1', node: process.version, passed: false, error: e.message, checks};

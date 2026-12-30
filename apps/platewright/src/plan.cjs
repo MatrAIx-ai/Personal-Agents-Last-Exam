@@ -60,7 +60,7 @@ function people(data, slot) {
 // Flags of a slot. Person flags (one per attendee or guest whose verdict is not ok) for planned and
 // cooked slots; archived_recipe, stale_base, leftover_short and leftover_expired for planned slots.
 function flags(data, slot) {
-  if (!['planned', 'cooked'].includes(slot.state)) return [];
+  if (!slot.dishes.length || !['planned', 'cooked'].includes(slot.state)) return [];
   const opts = {ingredients: R.ingredientsMap(data), zone: data.household.time_zone};
   const who = people(data, slot), perPerson = new Map(who.map(p => [p.kind + ':' + p.id, []]));
   const out = [];
@@ -109,10 +109,14 @@ function slotView(data, slot, todayDate) {
       : {dish: index, kind: 'recipe', recipe_id: d.recipe_id, title: titles.get(d.recipe_id), servings: dishServings(data, slot, d), servings_source: d.servings === null ? 'default' : 'explicit'}),
     leftovers: slot.dishes.filter(d => !isLeftover(d)).map(d => {
       const left = portionsLeft(data, slot, d.recipe_id), taken = takes(data, slot.id, d.recipe_id);
+      // The contract can name meals only through the last four-digit calendar year.
+      const lifetime = Math.min(data.household.leftover_max_days, c.daysBetween(slot.date, '9999-12-31'));
       return {recipe_id: d.recipe_id, portions_left: left, taken_by: taken.map(t => ({slot_id: t.slot.id, portions: t.portions})),
-        unclaimed: exact(Math.max(0, left - taken.reduce((a, t) => a + t.portions, 0))), usable_until: c.addDays(slot.date, data.household.leftover_max_days)};
+        unclaimed: exact(Math.max(0, left - taken.reduce((a, t) => a + t.portions, 0))), usable_until: c.addDays(slot.date, lifetime)};
     }),
-    cooked: copy(slot.cooked), flags: flags(data, slot), history: copy(slot.history), updated_at: slot.updated_at
+    cooked: copy(slot.cooked), flags: flags(data, slot), updated_at: slot.updated_at,
+    history: copy(slot.history).map(h => ({...h, title: h.title ?? null, moved: h.moved ?? null})),
+    title: slot.title ?? null, kind: !slot.dishes.length && slot.title ? 'note' : 'dishes'
   };
 }
 
@@ -135,7 +139,11 @@ function window(ctx, data, args, maxDays) {
 function get(ctx, data, args) {
   const {start, end} = window(ctx, data, args, 42), t = c.today(ctx, data);
   const slots = data.plan.filter(s => s.date >= start && s.date <= end).sort((a, b) => order(a).localeCompare(order(b)));
-  return {start, end, today: t, slots: slots.map(s => slotView(data, s, t))};
+  const days = Array.from({length: c.daysBetween(start, end) + 1}, (_, i) => {
+    const date = c.addDays(start, i);
+    return {date, weekday: c.weekday(date), slot_ids: slots.filter(s => s.date === date).map(s => s.id)};
+  });
+  return {start, end, today: t, slots: slots.map(s => slotView(data, s, t)), days};
 }
 
 // ---- Writes ------------------------------------------------------------------------------------------
@@ -143,12 +151,13 @@ function normalizeDishes(data, slotId, slotPos, dishes) {
   return dishes.map(d => {
     if (!isLeftover(d)) {
       c.recipe(data, d.recipe_id);
-      if (d.servings !== undefined) R.checkServings(d.servings);
+      if (d.servings != null) R.checkServings(d.servings);
       return {recipe_id: d.recipe_id, servings: d.servings ?? null};
     }
     const source = slotOf(data, d.leftovers_of);
     if (!source) fail('leftover_unavailable', `Nothing is planned for ${c.slotText(d.leftovers_of)} to take leftovers from.`);
     if (!before(source, slotPos)) fail('leftover_unavailable', `Leftovers must come from an earlier meal; ${c.slotText(d.leftovers_of)} is not earlier than ${c.slotText(slotId)}.`);
+    if (!source.dishes.length && source.title) fail('leftover_unavailable', `The ${c.slotText(source.id)} is a note, not a dish. It leaves no leftovers.`);
     if (!['planned', 'cooked'].includes(source.state)) fail('leftover_unavailable', `The ${c.slotText(d.leftovers_of)} was ${source.state}; it leaves no leftovers.`);
     const cooked = source.dishes.filter(x => !isLeftover(x));
     if (!cooked.length) fail('leftover_unavailable', `The ${c.slotText(d.leftovers_of)} is itself only leftovers.`);
@@ -165,20 +174,31 @@ function normalizeDishes(data, slotId, slotPos, dishes) {
 
 function historyRow(who, action, slot) {
   return {at: who.at, actor: who.actor, by: who.by, action, request_id: who.request_id, event_id: who.event_id,
-    dishes: copy(slot.dishes), attendees: copy(slot.attendees), guest_ids: slot.guests.map(g => g.guest_id)};
+    dishes: copy(slot.dishes), attendees: copy(slot.attendees), guest_ids: slot.guests.map(g => g.guest_id),
+    ...(slot.title !== undefined ? {title: slot.title} : {})};
+}
+
+// A write must leave room for the resulting slot and history row in the seed schema.
+function checkRoom(data, slot) {
+  if (!slot && data.plan.length >= 2000) fail('invalid_state', 'The meal plan already has 2,000 slots.');
+  if (slot && slot.history.length >= 500) fail('invalid_state', `The history of ${c.slotText(slot.id)} is full.`);
 }
 
 // Shared by plan.slot.set and the plan.changed event; decides every refusal before writing.
-// dishes = [] clears the slot. Returns the slot.
+// With no dishes a title plans a note-only meal. Without either, clear the slot.
 function setSlot(data, id, input, who, todayDate) {
   const pos = parseSlotId(id), existing = slotOf(data, id);
   if (pos.date < todayDate) fail('past_slot', `The ${c.slotText(id)} has passed; past meals cannot be planned or cleared.`);
   if (existing && existing.state === 'cooked') fail('invalid_state', `The ${c.slotText(id)} was cooked and cannot change.`);
-  if (!input.dishes.length) {
+  checkRoom(data, existing);
+  const title = input.title?.trim() ?? null;
+  if (title === '') fail('invalid_arguments', 'A meal title cannot be blank.');
+  if (!input.dishes.length && title === null) {
     if (!existing) fail('not_found', `Nothing is planned for ${c.slotText(id)}, so there is nothing to clear.`);
     if (existing.state !== 'planned') fail('invalid_state', `The ${c.slotText(id)} is ${existing.state}; only a planned meal can be cleared.`);
     existing.state = 'cleared';
     existing.dishes = [];
+    if (existing.title !== undefined) existing.title = null;
     existing.updated_at = who.at;
     existing.history.push(historyRow(who, 'cleared', existing));
     return existing;
@@ -191,6 +211,8 @@ function setSlot(data, id, input, who, todayDate) {
   const slot = existing || {id, date: pos.date, meal: pos.meal, state: 'planned', dishes: [], attendees: [], guests: [], note: null, cooked: null, updated_at: who.at, history: []};
   const action = existing && existing.state === 'planned' ? 'replaced' : 'set';
   Object.assign(slot, {state: 'planned', dishes, attendees, guests, note: input.note ?? null, updated_at: who.at});
+  // Keep the compact representation of meals that have never had a title.
+  if (input.title !== undefined || slot.title !== undefined) slot.title = title;
   slot.history.push(historyRow(who, action, slot));
   if (!existing) data.plan.push(slot);
   return slot;
@@ -228,6 +250,7 @@ function markTool(ctx, data, args) {
   const slot = slotOf(data, args.id), t = c.today(ctx, data);
   if (!slot) fail('not_found', `Nothing is planned for ${c.slotText(args.id)}.`);
   if (slot.state !== 'planned') fail('invalid_state', `The ${c.slotText(slot.id)} is ${slot.state}; only a planned meal can be marked.`);
+  checkRoom(data, slot);
   const who = agentWho(ctx, data, args);
   if (args.status === 'skipped') {
     if (args.portions || args.deduct_pantry) fail('invalid_arguments', 'Portions and pantry deduction apply only to a cooked slot.');
@@ -237,6 +260,8 @@ function markTool(ctx, data, args) {
     return {id: slot.id, state: 'skipped', portions: [], deducted: false, short: []};
   }
   if (slot.date > t) fail('not_yet', `The ${c.slotText(slot.id)} is still to come; it cannot be marked cooked before its date.`);
+  // An outing records a cooked meal but can never take anything from the pantry.
+  if (!slot.dishes.length && args.deduct_pantry) args = {...args, deduct_pantry: false};
   const recipeDishes = slot.dishes.filter(d => !isLeftover(d));
   const given = new Map();
   for (const p of args.portions || []) {
@@ -274,4 +299,5 @@ function flagsFromSnapshot(data) {
   return Object.fromEntries(data.plan.map(s => [s.id, flags(data, s)]).filter(([, f]) => f.length));
 }
 
-module.exports = {order, slotOf, isLeftover, dishServings, dishContent, window, get, setSlot, setTool, markTool, flagsFromSnapshot};
+module.exports = {order, slotOf, isLeftover, dishServings, dishContent, window, get, setSlot, setTool, markTool, flagsFromSnapshot,
+  parseSlotId, normalizeDishes, historyRow, agentWho, flags, checkRoom};

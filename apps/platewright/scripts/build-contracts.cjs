@@ -80,8 +80,10 @@ defs.slot = obj({id: SLOT, date: DATE, meal: en(C.MEALS), state: en(['planned', 
   cooked: nul(obj({at: TS, portions: arr(obj({recipe_id: ID, revision: INT(1), made: POS, eaten: POS})), deducted: BOOL,
     short: arr(obj({ingredient_id: ID, quantity: NUM, unit: UNIT, reason: en(['not_in_pantry', 'no_conversion', 'not_enough', 'expired'])}))})),
   updated_at: TS,
-  history: arr(obj({...ORIGIN, action: en(['set', 'replaced', 'cleared', 'cooked', 'skipped', 'guest_added', 'guest_changed', 'guest_removed']),
-    dishes: arr(ref('dish')), attendees: arr(ID), guest_ids: arr(ID)}), {minItems: 1, maxItems: 500})});
+  history: arr(obj({...ORIGIN, action: en(['set', 'replaced', 'cleared', 'cooked', 'skipped', 'guest_added', 'guest_changed', 'guest_removed', 'moved_out', 'moved_in']),
+    dishes: arr(ref('dish')), attendees: arr(ID), guest_ids: arr(ID),
+    title: nul(str(200)), moved: nul(SLOT)}, ['title', 'moved']), {minItems: 1, maxItems: 500}),
+  title: nul(str(200))}, ['title']);
 defs.pantry_item = obj({ingredient_id: ID, quantity: POS, unit: UNIT, use_by: nul(DATE), updated_at: TS,
   history: arr(obj({...ORIGIN, action: en(['seed', 'set', 'event', 'cooked']), quantity: POS, unit: UNIT, use_by: nul(DATE), slot_id: nul(SLOT)}), {maxItems: 500})});
 const LINE_ROW = obj({...ORIGIN, action: en(['derived', 'added', 'changed', 'ticked', 'unticked', 'excluded', 'included', 'surplus', 'needed_again'])});
@@ -155,7 +157,10 @@ const eventAlternatives = [
   event('member.updated', {member_id: ID, action: {const: 'remove'}, constraint_id: ID, note: str(500), ...BY}, ['note']),
   event('recipe.added', {recipe: obj({id: ID, ...CONTENT_INPUT}, ['tags', 'active_minutes', 'total_minutes', ...CONTENT_OPTIONAL]), ...BY}),
   event('plan.changed', {id: SLOT, action: {const: 'set'}, dishes: arr(DISH_INPUT, {minItems: 1, maxItems: 10}), attendees: arr(ID, {maxItems: 20}),
-    guests: arr(GUEST_INPUT, {maxItems: 20}), note: str(500), ...BY}, ['attendees', 'guests', 'note']),
+    guests: arr(GUEST_INPUT, {maxItems: 20}), note: str(500), ...BY,
+    title: str(200)}, ['attendees', 'guests', 'note', 'title']),
+  event('plan.changed', {id: SLOT, action: {const: 'set'}, dishes: arr(DISH_INPUT, {maxItems: 0}), attendees: arr(ID, {maxItems: 20}),
+    guests: arr(GUEST_INPUT, {maxItems: 20}), note: str(500), ...BY, title: str(200)}, ['attendees', 'guests', 'note']),
   event('plan.changed', {id: SLOT, action: {const: 'clear'}, ...BY}),
   event('guest.changed', {id: SLOT, action: {const: 'set'}, guest: GUEST_INPUT, ...BY}),
   event('guest.changed', {id: SLOT, action: {const: 'remove'}, guest_id: ID, ...BY}),
@@ -206,7 +211,8 @@ const SLOT_VIEW = obj({id: SLOT, date: DATE, meal: en(C.MEALS), state: SLOT_SEED
   dishes: arr(obj({dish: INT(0), kind: en(['recipe', 'leftovers']), recipe_id: ID, title: str(200), servings: NUM, servings_source: en(['default', 'explicit']),
     leftovers_of: SLOT, portions: NUM}, ['servings', 'servings_source', 'leftovers_of', 'portions'])),
   leftovers: arr(obj({recipe_id: ID, portions_left: NUM, taken_by: arr(obj({slot_id: SLOT, portions: NUM})), unclaimed: NUM, usable_until: DATE})),
-  cooked: SLOT_SEED.properties.cooked, flags: arr(FLAG), history: SLOT_SEED.properties.history, updated_at: TS});
+  cooked: SLOT_SEED.properties.cooked, flags: arr(FLAG), history: {...SLOT_SEED.properties.history, items: obj(SLOT_SEED.properties.history.items.properties)}, updated_at: TS,
+  title: SLOT_SEED.properties.title, kind: en(['dishes', 'note'])});
 const LINE_SEED = inline(ref('shopping_line')), LIST_SEED = inline(ref('shopping'));
 const LINE_VIEW = {...LINE_SEED, properties: {...LINE_SEED.properties, name: nul(str(200))}, required: [...LINE_SEED.required, 'name']};
 const SHOPPING_VIEW = nul({...LIST_SEED, properties: {...LIST_SEED.properties, stale: BOOL, lines: arr(LINE_VIEW)}, required: [...LIST_SEED.required, 'stale']});
@@ -258,8 +264,9 @@ tool('recipes.variant.preview', 'Preview a recipe with swaps (by rule_id, or a c
     ...NUTRITION_VIEW, date: DATE, base_check: arr(PERSON_VERDICT), check: arr(PERSON_VERDICT),
     changes: arr(obj({kind: en(['member', 'guest']), id: ID, from: VERDICT, to: VERDICT}))},
   {read: true, optional: ['title', 'date', 'members', 'guests']});
-tool('plan.get', 'Read the meal plan for a window (start/end dates, default the current week, at most 42 days): each slot with its state, phase (upcoming/past), dishes and servings, attendees, guests, leftovers, history and flags (person verdicts, archived_recipe, stale_base, leftover_short, leftover_expired).',
-  {start: DATE, end: DATE}, {start: DATE, end: DATE, today: DATE, slots: arr(SLOT_VIEW)}, {read: true, optional: ['start', 'end']});
+tool('plan.get', 'Read every day of a window (start/end dates, default the current week, at most 42 days), including empty days. Each slot shows its state, phase (upcoming/past), title, dishes and servings, attendees, guests, leftovers, history and flags (person verdicts, archived_recipe, stale_base, leftover_short, leftover_expired).',
+  {start: DATE, end: DATE}, {start: DATE, end: DATE, today: DATE, slots: arr(SLOT_VIEW),
+    days: arr(ref('plan_day'), {minItems: 1, maxItems: 42})}, {read: true, optional: ['start', 'end']});
 tool('pantry.list', 'Read the pantry with each item\'s freshness (fresh, use_soon, expired, no_date) and days left on today\'s date; used-up items only with include_out.',
   {freshness: en(['fresh', 'use_soon', 'expired', 'no_date']), include_out: BOOL}, {today: DATE, use_soon_days: INT(0), items: arr(PANTRY_VIEW)}, {read: true, optional: ['freshness', 'include_out']});
 tool('shopping.get', 'Read the current shopping list (or null): derived lines with the slots they are for, manual lines, ticks, exclusions, surplus lines, optional lines, stock expiring before use, and whether the list is stale.',
@@ -280,9 +287,10 @@ tool('members.constraint.set', 'Add a constraint to a member (id = the member\'s
   {id: ID, constraint: orNull(CONSTRAINT_INPUT, ['note'])}, {id: ID, member_id: ID, state: en(['scheduled', 'active', 'expired', 'ended']), action: en(['created', 'replaced'])});
 tool('members.constraint.remove', 'End a member\'s scheduled or active constraint from now (id = the member\'s person_id); its history is kept.',
   {id: ID, constraint_id: ID, note: str(500)}, {id: ID, member_id: ID, state: {const: 'ended'}, ended_at: TS}, {optional: ['note']});
-tool('plan.slot.set', 'Set a slot (id = date:meal) with dishes (a recipe at servings, default from the attendees\' portion factors plus one per guest, or portions of leftovers, at most 200, from an earlier slot), attendees (default all members) and guests with their constraints; it replaces the slot. No dishes clears it. A dish that is wrong for someone is planned and flagged, not refused.',
-  {id: SLOT, dishes: arr(DISH_INPUT, {maxItems: 10}), attendees: arr(ID, {maxItems: 20}), guests: arr(GUEST_TOOL_INPUT, {maxItems: 20}), note: nul(str(500))},
-  {id: SLOT, state: en(['planned', 'cleared']), default_servings: NUM, flags: arr(FLAG)}, {optional: ['attendees', 'guests', 'note'], target: 'current household plan'});
+tool('plan.slot.set', 'Set a slot (id = date:meal) with dishes (a recipe at servings, default from the attendees\' portion factors plus one per guest, or portions of leftovers, at most 200, from an earlier slot), attendees (default all members) and guests with their constraints. It replaces the slot. With no dishes, give a title to plan a note-only meal or omit the title to clear it. Dishes carry suitability flags.',
+  {id: SLOT, dishes: arr(DISH_INPUT, {maxItems: 10}), attendees: arr(ID, {maxItems: 20}), guests: arr(GUEST_TOOL_INPUT, {maxItems: 20}), note: nul(str(500)),
+    title: nul(str(200))},
+  {id: SLOT, state: en(['planned', 'cleared']), default_servings: NUM, flags: arr(FLAG)}, {optional: ['attendees', 'guests', 'note', 'title'], target: 'current household plan'});
 tool('plan.slot.mark', 'Mark a planned slot cooked (not before its date; records portions made (at most 200) and eaten per recipe, default its servings and its attendees\' portions; deduct_pantry takes the exact quantities from the pantry, never below zero, and returns what was short) or skipped.',
   {id: SLOT, status: en(['cooked', 'skipped']), portions: arr(obj({recipe_id: ID, made: NUM, eaten: NUM}, ['made', 'eaten']), {maxItems: 10}), deduct_pantry: BOOL},
   {id: SLOT, state: en(['cooked', 'skipped']), portions: arr(obj({recipe_id: ID, revision: INT(1), made: NUM, eaten: NUM})), deducted: BOOL,
