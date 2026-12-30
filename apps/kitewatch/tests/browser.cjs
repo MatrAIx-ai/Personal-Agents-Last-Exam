@@ -9,7 +9,9 @@
 // commit of the code it ran, never the full package hash, which changes when the report is added.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR] [--port FIRST] [--chrome]
+// Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR] [--port FIRST] [--chrome] [--only r1|r2|r3]
+// --only runs one sequence alone, and writes into a temporary folder unless --out names one: r1 (rows at every width), r2 (a
+// shorter auto-delete period asks first) or r3 (the boxes above Tali's history).
 // --port gives the first loopback port; each run's Host takes the next one (default: any free port).
 // --chrome runs in installed Google Chrome (channel 'chrome', which reviewers use) instead of Playwright's Chromium.
 const assert = require('node:assert/strict');
@@ -22,7 +24,9 @@ const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RU
 const {Client} = require(path.join(runtime, 'client.cjs'));
 const {codeDigest} = require('./code-hash.cjs');
 const outIndex = process.argv.indexOf('--out');
-const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(pkg, 'evidence'));
+const onlyIndex = process.argv.indexOf('--only'), only = onlyIndex > 0 ? process.argv[onlyIndex + 1] || 'none' : null;
+if (only && !['r1', 'r2', 'r3'].includes(only)) { console.error('--only takes one of r1, r2, r3'); process.exit(1); }
+const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : only ? fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kitewatch-only-')) : path.join(pkg, 'evidence'));
 const portIndex = process.argv.indexOf('--port');
 let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
@@ -309,6 +313,335 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
   }
 
   try {
+    // ================= Steps that also run alone (--only r1, r2 or r3), each on Hosts of its own =================
+    // What is wrong on the page drawn now: text squeezed to a few letters a line, a narrow title column, a button that wraps,
+    // is cut or lies outside its row, or a page wider than the window.
+    const cramped = p => p.evaluate(() => {
+      const bad = [], shown = [...document.querySelectorAll('main *')].filter(e => e.checkVisibility() && !e.closest('.popup, .segments'));
+      if (document.scrollingElement.scrollWidth > innerWidth + 1) bad.push('the page is ' + (document.scrollingElement.scrollWidth - innerWidth) + ' px wider than the window');
+      for (const e of shown) {
+        const box = e.getBoundingClientRect(), words = [...e.childNodes].filter(n => n.nodeType === 3 && n.data.trim());
+        if (words.length) {
+          const lines = new Set(), range = document.createRange();
+          for (const n of words) { range.selectNodeContents(n); for (const x of range.getClientRects()) lines.add(Math.round(x.top)); }
+          const letters = words.map(n => n.data.trim()).join('').length;
+          if (lines.size >= 3 && letters / lines.size < 10) bad.push('“' + e.textContent.trim().slice(0, 24) + '” on ' + lines.size + ' lines');
+        }
+        // Content cut off at the window's edge does not make a size container's page wider, so each control and picture is measured.
+        if (e.matches('a, button, select, input, summary, h2, h3, p, img:not(.pl-bg)') && !e.closest('.chapters') && box.width && (box.right > innerWidth + 1 || box.left < -1)) bad.push('“' + (e.textContent.trim() || e.tagName).slice(0, 24) + '” past the edge of the window');
+        if (e.matches('.pl-item > div:nth-child(3), .row > div:nth-child(2), .srow > .sinfo') && box.width < 160) bad.push('a title column of ' + Math.round(box.width) + ' px');
+        const card = e.matches('button, select') && e.closest('.pl-item, .row, .panel, .channel-head');
+        if (card) {
+          const c = card.getBoundingClientRect();
+          if (box.right > c.right + 1 || box.left < c.left - 1 || box.bottom > c.bottom + 1) bad.push('“' + e.textContent.trim().slice(0, 24) + '” outside its row');
+          if (e.matches('button') && (box.height > 50 || e.scrollWidth > e.clientWidth + 1)) bad.push('“' + e.textContent.trim().slice(0, 24) + '” wrapped or cut');
+        }
+      }
+      return [...new Set(bad)];
+    });
+    const WIDTHS = [...new Set([...Array.from({length: 29}, (_, i) => 320 + 40 * i), 390, 700, 701, 768, 850, 900, 901, 1024, 1100, 1200])].sort((x, y) => x - y);
+    async function readableRows() {
+      sequence('r1', 'Rows stay readable at every width from 320 to 1440 px', REF.playlists);
+      for (const account of ['ines', 'joss']) {
+        const h = await host('browser-kitewatch-widths-' + account, {account}), p = await open(h);
+        const lists = (await h.read('playlists.list')).playlists.filter(x => x.item_count).slice(0, 3);
+        const hashes = [...lists.map(x => '#/playlist/' + x.playlist_id), '#/search/space', '#/search/skywatching', '#/history', '#/channel/' + SCENE.main, ...(account === 'ines' ? ['#/supervision'] : [])];
+        const bad = [];
+        // A page is opened once wider than a phone and once as a phone, where the guide starts closed, and then narrowed.
+        for (const hash of hashes) for (const group of [WIDTHS.filter(w => w > 700), WIDTHS.filter(w => w <= 700)]) {
+          await p.setViewportSize({width: group.at(-1), height: 900}); await route(p, '#/feedback'); await route(p, hash);
+          for (const width of [...group].reverse()) {
+            await p.setViewportSize({width, height: 900}); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+            for (const x of await cramped(p)) bad.push(hash + ' at ' + width + ' px: ' + x);
+          }
+        }
+        await p.setViewportSize({width: 768, height: 900}); await route(p, '#/feedback'); await route(p, hashes[0]);
+        await step(p, (account === 'ines' ? 'Ines' : 'Joss') + ': open ' + hashes.length + ' pages with rows, each at ' + WIDTHS.length + ' widths from 320 to 1440 px.',
+          'No title is squeezed to a few letters a line, no button wraps or leaves its row, and no page is wider than the window.', async () => {
+            check('R1 ' + account + ': rows are readable at every width' + (bad.length ? ' (' + bad.length + ' faults, first: ' + bad.slice(0, 4).join('; ') + ')' : ''), bad.length === 0);
+            return hashes.length + ' pages at ' + WIDTHS.length + ' widths: nothing squeezed, cut or outside its row.';
+          });
+        await p.context().close(); await h.close();
+      }
+    }
+    async function autoDeleteAsks() {
+      sequence('r2', 'A shorter auto-delete period asks first, with the number of rows it deletes', REF.history);
+      const AUTO = 'select[name=auto_delete_months]', OK = 'dialog[open] [data-action=dialog-ok]';
+      for (const size of [DESKTOP, PHONE]) {
+        const at = ' at ' + size.width + ' px', h = await host('browser-kitewatch-auto-delete-' + size.width), p = await open(h, size), sent = [], counts = [];
+        p.on('request', q => { if (!q.url().endsWith('/api/call')) return; const d = q.postDataJSON(); if (d.arguments.request_id) sent.push(d); else if (d.name === K('history.list') && d.arguments.limit === 1) counts.push(d.arguments.to); });
+        const total = async () => (await h.read('history.list', {limit: 1})).total, months = async () => (await h.read('account.get')).account.auto_delete_months;
+        const asked = async () => { await p.waitForSelector(OK, {timeout: 8000}).catch(() => {}); return p.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.innerText.replace(/\s+/g, ' ') : ''; }); };
+        const closed = () => p.waitForFunction(() => !document.querySelector('dialog').open);
+        const untouched = async n => sent.length === 0 && (await total()) === n && (await months()) === 36 && (await p.inputValue(AUTO)) === '36';
+        await route(p, '#/history');
+        let all = await total();
+        await p.selectOption(AUTO, '3');
+        const words = await asked(), number = Number((/Delete ([\d,]+) rows/.exec(words) || [])[1]?.replace(',', ''));
+        await step(p, 'On History' + at + ', choose “After 3 months”.', 'A question says how many rows will be deleted; nothing is deleted yet.', async () => {
+          const expected = counts.length ? (await h.read('history.list', {to: counts.at(-1), limit: 1})).total : -1;
+          check('R2' + at + ': a shorter period asks first, with the number of rows it deletes', number > 0 && number === expected && sent.length === 0 && (await total()) === all);
+          return words;
+        });
+        await cancel(p); const afterCancel = await untouched(all);
+        await p.selectOption(AUTO, '3'); await asked(); await p.keyboard.press('Escape'); await closed(); const afterEscape = await untouched(all);
+        const focus = await p.evaluate(() => document.activeElement?.name);
+        await p.selectOption(AUTO, '18'); await asked(); await reload(p); const afterReload = await untouched(all);
+        await step(p, 'Choose it and click Cancel; choose it and press Escape; choose 18 months and reload the page with the question open.', 'Each time the menu shows 36 months, as stored, and nothing is deleted.', async () => {
+          check('R2' + at + ': Cancel, Escape and a reload leave the stored period shown and delete nothing', afterCancel && afterEscape && afterReload && focus === 'auto_delete_months');
+          return 'Rows: ' + await total() + '; period: ' + await months() + ' months.';
+        });
+        // A confirmed change that never arrives, then the same question answered with no: it is not made later, also after a reload.
+        const never = async (press, sel = OK) => {
+          const cut = r => r.request().postDataJSON().arguments.request_id ? r.abort() : r.fallback();
+          await p.route('**/api/call', cut); await press(); if (sel) await p.click(sel);
+          await p.locator('#toast[data-code=connection_lost]').waitFor({state: 'visible', timeout: 40000}); await settled(p); await p.unroute('**/api/call', cut); await p.click('[data-action=dismiss-message]');
+        };
+        const no = {cancel: () => p.click('dialog [data-action=dialog-cancel]'), escape: () => p.keyboard.press('Escape'), back: () => p.evaluate(() => history.back()), reload: async () => {}}, kept = {};
+        p.expected.push(/net::ERR_FAILED/);
+        for (const [how, answer] of Object.entries(no)) for (const again of how === 'cancel' ? ['3', '18'] : ['3']) {
+          if (Object.values(kept).includes(false)) break;   // the period has changed: the check below says so
+          await route(p, '#/history'); await never(() => p.selectOption(AUTO, '3'));
+          await p.selectOption(AUTO, again); await asked(); await answer(); if (how !== 'reload') await closed(); await p.waitForTimeout(400); await settled(p);
+          const shows = how === 'cancel' || how === 'escape' ? await p.inputValue(AUTO) === '36' : true;
+          await reload(p); await p.waitForTimeout(800); kept[how + ' ' + again] = shows && (await total()) === all && (await months()) === 36;
+        }
+        await step(p, 'Choose “After 3 months” and Delete while the change cannot reach Kitewatch; then choose it (or 18 months) again and press Cancel, Escape or Back, or reload; reload.', 'The menu shows 36 months, and nothing is deleted, also after the reload.', async () => {
+          check('R2' + at + ': a no to the question also takes back an earlier confirmed change that never arrived (' + JSON.stringify(kept) + ')', Object.values(kept).length === 5 && Object.values(kept).every(Boolean));
+          return 'Rows: ' + await total() + '; period: ' + await months() + ' months.';
+        });
+        // Every other question, a reply's Cancel and a panel's Discard: the same.
+        if (size === DESKTOP) {
+          const mine = (await h.write('comments.post', {video_id: CARD, text: 'Question check'})).receipt.object_id, list = (await h.write('playlists.create', {name: 'Question check', video_ids: [CARD, SLAB]})).receipt.object_id;
+          const fed = (await h.read('feedback.list')).feedback[0].feedback_id, sub = (await h.read('subscriptions.list')).subscriptions[0].subscription_id, row = (await h.read('history.list', {limit: 1})).rows[0], day = row.watched_at.slice(0, 10);
+          const range = async () => { await p.fill('input[name=from]', day); await p.fill('input[name=to]', day); await p.click('[data-action=preview-range]'); await p.waitForSelector('[data-action=delete-range]'); await p.click('[data-action=delete-range]'); };
+          const asks = {
+            range: ['#/history', range], row: ['#/history', () => p.click('[data-row="' + row.row_id + '"] [data-action=remove-row]')], pause: ['#/history', () => p.click('[data-action=pause]')],
+            feedback: ['#/feedback', () => p.click('[data-feedback="' + fed + '"] [data-action=delete-feedback]')], subscription: ['#/subscriptions', () => p.click('[data-subscription="' + sub + '"] [data-action=unsubscribe]')],
+            comment: ['#/video/' + CARD, () => p.click('[data-comment="' + mine + '"] [data-action=delete-comment]')],
+            item: ['#/playlist/' + list, () => p.click('[data-item="' + CARD + '"] [data-action=remove-item]')],
+            playlist: ['#/playlist/' + list, async () => { if (!await p.isVisible('[data-action=delete-playlist]')) await p.click('[data-edit-playlist] > summary'); await p.click('[data-action=delete-playlist]'); }]}, stood = {};
+          const same_ = (x, y) => x.epoch === y.epoch && x.revision === y.revision, was = await h.version();
+          for (const [k, [hash, ask]] of Object.entries(asks)) {
+            await route(p, hash); await never(ask); await ask(); await p.waitForSelector(OK); await cancel(p); await p.waitForTimeout(400); await settled(p); await reload(p); await p.waitForTimeout(800); stood[k] = same_(await h.version(), was);
+          }
+          await route(p, '#/video/' + CARD); const reply = '[data-comment="' + mine + '"] ';
+          await act(p, () => p.click(reply + '[data-action=reply]')); await p.fill(reply + 'textarea[name=reply]', 'Not this'); await never(() => p.click(reply + '[data-action=post-reply]'), null);
+          await p.click(reply + 'form button:has-text("Cancel")'); await p.waitForTimeout(400); await settled(p); await reload(p); await p.waitForTimeout(800); stood.reply = same_(await h.version(), was);
+          await route(p, '#/playlists'); await p.click('[data-new-playlist] > summary'); await p.fill('[data-new-playlist] input[name=name]', 'Not this'); await never(() => p.click('[data-action=create-playlist]'), null);
+          await p.click('[data-new-playlist] [data-action=discard]'); await p.waitForTimeout(400); await settled(p); await reload(p); await p.waitForTimeout(800); stood.discard = same_(await h.version(), was);
+          // Another change that was lost is not the one asked about: it is still made after the reload.
+          await route(p, '#/history'); await never(asks.row[1]); await p.selectOption(AUTO, '3'); await asked(); await cancel(p); await p.waitForTimeout(400); await settled(p); await reload(p); await p.waitForTimeout(800);
+          const other = (await total()) === all - 1 && (await months()) === 36;
+          await step(p, 'For each question of the App, a reply’s Cancel and a panel’s Discard: the change is confirmed but never arrives; it is asked again and answered with Cancel; reload. Then a row’s removal is lost, and the auto-delete question cancelled.',
+            'None of them is made; the row’s removal, which was not asked about again, is.', async () => {
+              check('R2 a no takes back the lost change it is about, on every question (' + JSON.stringify(stood) + ')', Object.values(stood).length === 10 && Object.values(stood).every(Boolean));
+              check('R2 a no leaves another lost change alone', other);
+              return Object.keys(stood).join(', ') + ': unchanged; the row was removed.';
+            });
+          // The earlier Delete had arrived, but no answer came back: after Cancel the page says so and shows what is stored.
+          await route(p, '#/history'); const day2 = (await h.read('history.list', {limit: 1})).rows[0].watched_at.slice(0, 10), before = await total();
+          await p.fill('input[name=from]', day2); await p.fill('input[name=to]', day2); await p.click('[data-action=preview-range]'); await p.waitForSelector('[data-action=delete-range]');
+          let off = true; const silent = async r => { if (!off) return r.fallback(); if (r.request().postDataJSON().arguments.request_id) await r.fetch(); await r.abort(); };
+          await p.route('**/api/call', silent); await p.click('[data-action=delete-range]'); await p.click(OK); await p.locator('#toast[data-code=connection_lost]').waitFor({state: 'visible', timeout: 60000}); await settled(p);
+          await p.click('[data-action=delete-range]'); await p.waitForSelector(OK); await cancel(p); const unknown = await shown(p, 'not known whether'); off = false; const later = await shown(p, 'had been saved'); await settled(p);
+          await step(p, 'Delete a day’s rows, with every answer lost after it was made; ask again and press Cancel while nothing is answered; then let answers through.', 'The page says it does not know, and then that the rows were deleted.', async () => {
+            const now = await total(); check('R2 Cancel never says that nothing was deleted when the earlier change had arrived', now < before && !!unknown && later.includes((before - now) + ' row') && (await p.getAttribute('[data-history]', 'data-history')) === String(now));
+            return unknown + ' / ' + later;
+          });
+          provoked('r2', 'Confirmed changes were dropped before or after they were made', unknown, 'Cancel, or the page’s own check');
+          all = await total();
+        }
+        sent.length = 0;   // the steps above confirmed changes; from here on none may be sent unless confirmed
+        // The count's read fails, twice in a row; then it is slow, and the page is left meanwhile.
+        p.expected.push(/net::ERR_FAILED/);
+        const isCount = q => { const d = q.postDataJSON(); return d.name === K('history.list') && d.arguments.limit === 1; };
+        const drop = r => isCount(r.request()) ? r.abort() : r.fallback(), failed = [];
+        await p.route('**/api/call', drop);
+        for (let i = 0; i < 2; i++) {
+          await p.selectOption(AUTO, '3'); await p.waitForFunction(() => /not changed/.test(document.querySelector('[data-history-controls] .inline-error')?.textContent || ''), null, {timeout: 30000});
+          await settled(p); failed.push(await untouched(all) && !(await p.evaluate(() => document.querySelector('dialog').open)) && await p.isEnabled(AUTO)); await p.click('[data-action=dismiss-message]');
+          await p.evaluate(() => { document.querySelector('[data-history-controls] .inline-error').textContent = ''; });
+        }
+        await p.unroute('**/api/call', drop);
+        await step(p, 'Choose “After 3 months” twice while Kitewatch does not answer the count.', 'The page says that auto-delete was not changed; no question without a number, nothing sent.', async () => {
+          check('R2' + at + ': when the rows cannot be counted, nothing is sent, the stored period shows and the menu works again, twice in a row', failed.length === 2 && failed.every(Boolean));
+          return 'Rows: ' + await total() + '; period: ' + await months() + ' months.';
+        });
+        provoked('r2', 'The count’s read was dropped (each try)', 'The connection to Kitewatch dropped before it answered. Auto-delete was not changed.', 'Choose the period again');
+        let release; const held = new Promise(r => { release = r; }), hold = async r => { if (isCount(r.request())) await held; await r.fallback(); };
+        await p.route('**/api/call', hold); await p.selectOption(AUTO, '3'); await p.waitForTimeout(200);
+        const locked = await p.isDisabled(AUTO) && await p.isDisabled('[data-action=pause]');
+        await p.evaluate(() => { location.hash = '#/playlists'; }); await p.waitForSelector('[data-playlists]'); release(); await settled(p); await p.waitForTimeout(500);
+        const left = !(await p.evaluate(() => document.querySelector('dialog').open)) && sent.length === 0;
+        await p.unroute('**/api/call', hold); await route(p, '#/history');
+        // Changed elsewhere: while the question is open (a row deleted by the assistant, then the clock), and while the rows are counted.
+        const refusedNow = [];
+        const elsewhere = [async () => h.write('history.delete', {id: (await h.read('history.list', {limit: 1})).rows[0].row_id}),
+          async () => h.infra.call('env.advance_time', {expected_version: await h.version(), virtual_now: new Date(Date.parse((await h.read('account.get')).virtual_now) + 3 * 86400000).toISOString(), request_id: 'r2-clock-' + size.width})];
+        for (const change of elsewhere) {
+          await p.selectOption(AUTO, '3'); await asked(); await change(); const before = await total(); await p.waitForTimeout(3500);
+          await p.click(OK); await refused(p, 'stale_version');
+          refusedNow.push((await total()) === before && (await months()) === 36 && (await p.inputValue(AUTO)) === '36'); await p.click('[data-action=dismiss-message]');
+        }
+        let go; const wait = new Promise(r => { go = r; }), late = async r => { if (isCount(r.request())) await wait; await r.fallback(); };
+        await p.route('**/api/call', late); await p.selectOption(AUTO, '3'); await p.waitForTimeout(200); await elsewhere[0](); const between = await total(); go();
+        await refused(p, 'stale_version'); refusedNow.push((await total()) === between && !(await p.evaluate(() => document.querySelector('dialog').open)));
+        await p.unroute('**/api/call', late); await p.click('[data-action=dismiss-message]'); sent.length = 0;
+        await step(p, 'With the question open, delete a row over MCP, then move the clock, and confirm each time; delete a row over MCP while the rows are being counted; leave the page while they are counted.',
+          'The page says that something changed elsewhere and deletes nothing; a page left behind asks nothing.', async () => {
+            check('R2' + at + ': a number that is no longer true deletes nothing, and a page left while counting asks nothing', refusedNow.length === 3 && refusedNow.every(Boolean) && left && locked);
+            return 'Rows: ' + await total() + '; period: ' + await months() + ' months.';
+          });
+        // Confirmed, with every answer to the change lost once it is made: made once, and said.
+        const had = await total(), lose = async r => { if (!r.request().postDataJSON().arguments.request_id) return r.fallback(); await r.fetch(); await r.abort(); };
+        await p.selectOption(AUTO, '3'); const now = Number((/Delete ([\d,]+) rows/.exec(await asked()) || [])[1]?.replace(',', ''));
+        await p.route('**/api/call', lose, {times: 2}); await p.click(OK, {clickCount: 2, delay: 20});
+        const said = await shown(p, 'removed now'); await settled(p);
+        await step(p, 'Choose “After 3 months” and press Delete twice quickly, with both answers to the change lost.', 'The rows of the question are deleted, once, and the page says how many.', async () => {
+          const ac = (await h.read('account.get')).account;
+          check('R2' + at + ': the confirmed change deletes exactly the rows of the question, once, and the cutoff is the one they were counted by',
+            now > 0 && had - await total() === now && said.includes('(' + now + ' rows removed now)') && ac.auto_delete_months === 3 && Date.parse(ac.auto_delete_cutoff) === Date.parse(counts.at(-1)) && new Set(sent.map(x => x.arguments.request_id)).size === 1);
+          return said;
+        });
+        provoked('r2', 'Both answers to the change were dropped after it was made', said, 'None needed: the page asked again and said what was saved');
+        const reads = counts.length;
+        await act(p, () => p.selectOption(AUTO, '18')); const longer = await p.evaluate(() => document.querySelector('dialog').open); await act(p, () => p.selectOption(AUTO, 'off'));
+        await act(p, () => p.selectOption(AUTO, '36'));
+        await step(p, 'Choose 18 months, “Don’t auto-delete”, then 36 months.', 'Each is saved without a question: none deletes a row.', async () => {
+          check('R2' + at + ': a choice that deletes nothing is saved without a question', !longer && counts.length === reads + 1 && (await months()) === 36 && (await total()) === had - now);
+          return await message(p);
+        });
+        await p.context().close(); await h.close();
+      }
+      // Cancelled, and only then does the earlier request reach Kitewatch: it is made, and the page says so.
+      {
+        const h = await host('browser-kitewatch-late-arrival'), p = await open(h, PHONE), late = {};
+        const mine = (await h.write('comments.post', {video_id: CARD, text: 'Late check'})).receipt.object_id;
+        const asks = {
+          comment: ['#/video/' + CARD, () => p.click('[data-comment="' + mine + '"] [data-action=delete-comment]')],
+          range: ['#/history', async () => { const day = (await h.read('history.list', {limit: 1})).rows[0].watched_at.slice(0, 10); await p.fill('input[name=from]', day); await p.fill('input[name=to]', day);
+            await p.click('[data-action=preview-range]'); await p.waitForSelector('[data-action=delete-range]'); await p.click('[data-action=delete-range]'); }],
+          period: ['#/history', () => p.selectOption(AUTO, '3')]};
+        p.expected.push(/net::ERR_FAILED/);
+        for (const [k, [hash, ask]] of Object.entries(asks)) {
+          let kept; const cut = r => { if (!r.request().postDataJSON().arguments.request_id) return r.fallback(); kept = r.request(); return r.abort(); };
+          await route(p, hash); await p.route('**/api/call', cut); await ask(); await p.click(OK);
+          await p.locator('#toast[data-code=connection_lost]').waitFor({state: 'visible', timeout: 40000}); await settled(p); await p.unroute('**/api/call', cut);
+          await ask(); await p.waitForSelector(OK); await cancel(p); await p.waitForTimeout(500); await settled(p);
+          const old = await p.evaluate(() => [...document.querySelectorAll('#toast-text, .inline-error')].some(x => x.checkVisibility() && /same request/.test(x.textContent)));
+          const v = await h.version(); await p.waitForTimeout(3500); const v2 = await h.version(), quietly = v.revision === v2.revision;
+          await p.context().request.post(kept.url(), {headers: kept.headers(), data: kept.postData()});
+          const words = old ? '' : await shown(p, 'The change you confirmed earlier had been saved'); late[k] = {old, quietly, words};
+          if (old) break;
+        }
+        await step(p, 'At 390 px, for a comment, a range and the auto-delete period: confirm while the change cannot reach Kitewatch, ask again and press Cancel; then the first request arrives.',
+          'After Cancel the page no longer offers to send it again; once it has arrived, the page says that it had been saved.', async () => {
+            check('R2 a change that arrives after Cancel is named, and “the same request is resent” is gone (' + JSON.stringify(late) + ')', Object.values(late).length === 3 && Object.values(late).every(x => !x.old && x.quietly && x.words));
+            return Object.values(late).map(x => x.words).join(' / ');
+          });
+        p.expected.pop(); provoked('r2', 'Confirmed changes were dropped, and arrived after Cancel', Object.values(late).at(-1).words, 'None needed');
+        await p.context().close(); await h.close();
+      }
+      // Three months before 31 December is 30 September, in the other half of the year's clock.
+      const j = await host('browser-kitewatch-auto-delete-joss', {account: 'joss', clock: '2026-12-31T20:00:00-08:00'}), p = await open(j), tos = [];
+      p.on('request', q => { if (q.url().endsWith('/api/call')) { const d = q.postDataJSON(); if (d.name === K('history.list') && d.arguments.limit === 1) tos.push(d.arguments.to); } });
+      await route(p, '#/history'); const had = (await j.read('history.list', {limit: 1})).total;
+      await p.selectOption(AUTO, '3'); await p.waitForSelector(OK); const asks = Number(/Delete ([\d,]+) row/.exec(await p.innerText('dialog'))[1].replace(',', '')); await confirm(p);
+      await step(p, 'Joss, on 31 December: choose “After 3 months” and confirm.', 'The number in the question is the number deleted; the cutoff is 30 September.', async () => {
+        const ac = (await j.read('account.get')).account, gone = had - (await j.read('history.list', {limit: 1})).total;
+        check('R2 the page counts by Kitewatch’s own cutoff over a month’s end and a change of clocks', asks === gone && gone > 0 && Date.parse(ac.auto_delete_cutoff) === Date.parse(tos.at(-1)) && ac.auto_delete_cutoff.startsWith('2026-09-30T20:00:00-07:00'));
+        return asks + ' rows asked about, ' + gone + ' deleted; cutoff ' + shownTime(ac.auto_delete_cutoff);
+      });
+      await p.context().close(); await j.close();
+    }
+    async function childChecksFirst() {
+      sequence('r3', '“Can Tali watch it?” and “Search as Tali” above Tali’s history on a narrow window', REF.supervision);
+      const h = await host('browser-kitewatch-child-checks'), p = await open(h), seen = [];
+      for (const width of [390, 768, 900, 1024, 1360]) {
+        await p.setViewportSize({width, height: width === 390 ? 844 : 900}); await route(p, '#/feedback'); await route(p, '#/supervision');
+        const x = await p.evaluate(() => { const top = s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY), all = [...document.querySelectorAll('main input, main select, main button, main a[href]')], at = s => all.indexOf(document.querySelector(s));
+          return {check: top('input[name=check-query]'), child: top('input[name=as-child]'), history: top('[data-child-row]'), keys: at('input[name=check-query]') < at('[data-child-row] a') && at('input[name=as-child]') < at('[data-child-row] a')}; });
+        seen.push({width, ...x});
+      }
+      await p.setViewportSize({width: 768, height: 900}); await route(p, '#/feedback'); await route(p, '#/supervision');
+      await p.fill('input[name=check-query]', 'moon'); await p.click('[data-action=check]'); await p.waitForSelector('[data-check-video]');
+      await step(p, 'Open Supervision at 390, 768, 900, 1024 and 1360 px; at 768 px check “moon”.', 'Both boxes are on the first screen, above the history, and come before it with the keyboard.', async () => {
+        check('R3 both boxes are on the first screen and before the history, in place and by keyboard, at every width',
+          seen.every(x => x.check < 700 && x.child < 700 && x.check < x.history && x.child < x.history && x.keys));
+        return seen.map(x => x.width + ' px: boxes at ' + x.check + ' and ' + x.child + ', history at ' + x.history).join('; ');
+      });
+      // A change made elsewhere, with the check's and the search's reads slow or failing: what the reader sees stays in place.
+      const places = [], pressed = [], channels = (await h.read('channels.search', {limit: 50})).channels, blocked = (await h.read('supervision.get', {supervised_id: TALI})).supervised.blocked_channel_ids;
+      const fourteen = channels.map(c => c.channel_id).filter(id => !blocked.includes(id)).slice(0, 14);
+      const list = (await h.write('playlists.create', {name: 'Elsewhere', video_ids: [CARD]})).receipt.object_id, elsewhere = () => h.write('playlists.update', {id: list, patch: {description: String(Math.random())}});
+      const quiet = async f => { const n = Number(await p.getAttribute('#app', 'data-syncs')); await f(); await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs) > n, n, {timeout: 40000}); await settled(p); };
+      p.expected.push(/status of 500/);
+      for (const width of [390, 768, 1100, 1360]) {
+        await p.setViewportSize({width, height: width === 390 ? 844 : 900}); await h.write('supervision.update', {id: TALI, patch: {approved_channel_ids: fourteen, blocked_channel_ids: blocked}});
+        await route(p, '#/feedback'); await route(p, '#/supervision');
+        await p.fill('input[name=check-query]', 'comet'); await p.click('[data-action=check]'); await p.waitForFunction(() => /comet/i.test(document.querySelector('[data-check-video]')?.textContent || '')); await settled(p);
+        await p.fill('input[name=as-child]', 'space'); await p.click('[data-action=child-search]'); await p.waitForSelector('[data-child-result]'); await settled(p);
+        await p.evaluate(() => document.activeElement.blur());
+        const slow = async r => { if (r.request().postDataJSON().name === K('videos.search')) await new Promise(x => setTimeout(x, 1500)); await r.fallback(); };
+        const broken = r => r.request().postDataJSON().name === K('videos.search') ? r.fulfill({status: 500, contentType: 'application/json', body: '{"error":"MCP request failed: tools/call"}'}) : r.fallback();
+        for (const [reads, handler] of [['slow', slow], ['failing', broken]]) for (const [what, sel] of [['a row', '[data-child-row]:nth-child(3)'], ['Unblock', '[data-action=un-blocked_channel_ids]']]) {
+          await p.evaluate(sel => { const x = document.querySelector(sel); x.scrollIntoView({block: 'center', behavior: 'instant'}); }, sel);
+          const at = await p.locator(sel).first().boundingBox(); await p.mouse.move(at.x + 10, at.y + 8);
+          await p.evaluate(sel => { const top = () => document.querySelector(sel)?.getBoundingClientRect().top, from = top(); window.kwMoved = 0; window.kwWatch = true;
+            (function look() { const t = top(); if (t != null) window.kwMoved = Math.max(window.kwMoved, Math.abs(t - from)); if (window.kwWatch) requestAnimationFrame(look); })(); }, sel);
+          await p.route('**/api/call', handler); await quiet(elsewhere); await p.unroute('**/api/call', handler);
+          places.push([width + ' px, ' + reads + ' reads, ' + what, await p.evaluate(() => { window.kwWatch = false; return Math.round(window.kwMoved); })]);
+        }
+        // A press just after the last answer reaches the channel under the pointer, or is held back; never another one.
+        await quiet(elsewhere);
+        await p.evaluate(() => document.querySelector('[data-action=un-blocked_channel_ids]').scrollIntoView({block: 'center', behavior: 'instant'}));
+        const b = await p.locator('[data-action=un-blocked_channel_ids]').first().boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await p.route('**/api/call', slow); await quiet(elsewhere); await p.waitForTimeout(30); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(1200); await settled(p); await p.unroute('**/api/call', slow);
+        const now = (await h.read('supervision.get', {supervised_id: TALI})).supervised;
+        pressed.push([width, same(now.approved_channel_ids, fourteen) && blocked.slice(1).every(x => now.blocked_channel_ids.includes(x)) && now.blocked_channel_ids.length === blocked.length - 1]);
+      }
+      p.expected.pop(); provoked('r3', 'The check and the search as the child, repeated by the page, failed (HTTP 500, injected)', 'In place of the answers', 'The next read of the page');
+      await step(p, 'At 390, 768, 1100 and 1360 px, with answers in both boxes and 14 approved channels: put the pointer on a row, then on Unblock; the agent changes a playlist while both reads take 1.5 s each, then while they fail; press Unblock 30 ms after the last answer.',
+        'The row and the button stay where they are, and the press unblocks the channel under the pointer.', async () => {
+          check('R3 a change elsewhere moves nothing under the reader (' + places.filter(x => x[1] > 1).map(x => x.join(': ') + ' px').join('; ') + ')', places.length === 16 && places.every(x => x[1] <= 1));
+          check('R3 a press just after it reaches the channel under the pointer', pressed.length === 4 && pressed.every(x => x[1]));
+          return places.map(x => x.join(': ')).join('; ');
+        });
+      // Both boxes are dimmed from the moment the page is drawn again until each has its new answer.
+      await p.setViewportSize({width: 390, height: 844}); await route(p, '#/feedback'); await route(p, '#/supervision');
+      const one = fourteen[0], supervise = patch => h.write('supervision.update', {id: TALI, patch}), dims = [], isSearch = r => r.request().postDataJSON().name === K('videos.search');
+      let free; const out = new Promise(r => { free = r; }), hold = async r => { if (isSearch(r)) await out; await r.fallback(); };
+      await p.waitForSelector('[data-child-result]'); await p.route('**/api/call', hold);
+      await supervise({approved_only: true}); await p.waitForSelector('[data-check][data-reading]', {timeout: 40000});
+      for (const sel of ['[data-check]', '[data-child-search]']) dims.push(await p.evaluate(sel => { const x = document.querySelector(sel); return {old: x.children.length > 0, dim: Number(getComputedStyle(x).opacity) < 1 || 'reading' in x.dataset}; }, sel));
+      await step(p, 'At 390 px the agent turns “Approved channels only” on; both boxes are being read again.', 'Both keep their old answers, dimmed.', async () => {
+        check('R3 the check and the search as the child are both dimmed while their old answers show (' + JSON.stringify(dims) + ')', dims.every(x => x.old && x.dim));
+        return 'Both dimmed.';
+      });
+      free(); await settled(p); await p.unroute('**/api/call', hold);
+      check('R3 no box stays dimmed once it is read', await count(p, '[data-check][data-reading], [data-child-search][data-reading]') === 0);
+      // An answer that grows moves the settings down: a press on the tick box at its new place is held back, a later one works.
+      const ticks = [];
+      for (const width of [390, 768]) {
+        await p.setViewportSize({width, height: 1000}); await supervise({approved_only: true, approved_channel_ids: [one]}); await route(p, '#/feedback'); await route(p, '#/supervision');
+        await p.fill('input[name=as-child]', 'space'); await p.click('[data-action=child-search]'); await p.waitForTimeout(300); await settled(p);
+        await p.evaluate(() => { document.activeElement.blur(); window.scrollBy({top: document.querySelector('input[name=as-child]').getBoundingClientRect().top - 100, behavior: 'instant'}); }); await p.mouse.move(2, 500);
+        const place = () => p.evaluate(() => { const b = document.querySelector('main .check-row input').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }), was = await place();
+        await quiet(() => supervise({approved_channel_ids: fourteen})); const now = await place(); await p.mouse.click(...now); await p.waitForTimeout(600); await settled(p);
+        const on = async () => (await h.read('supervision.get', {supervised_id: TALI})).supervised.approved_only, held = await on(), said = await message(p);
+        await p.waitForTimeout(1000); await p.mouse.click(...await place()); await p.waitForTimeout(600); await settled(p);
+        ticks.push({width, moved: Math.round(now[1] - was[1]), held, said: /Nothing was done/.test(said), works: !await on()});
+      }
+      await step(p, 'At 390 and 768 px, with one approved channel and “space” searched as Tali: the agent approves 13 more, the answer grows, and “Approved channels only” is pressed at its new place at once, then again a second later.',
+        'The first press does nothing and the page says so; the second one turns it off.', async () => {
+          check('R3 a tick box that has just moved is not pressed (' + JSON.stringify(ticks) + ')', ticks.length === 2 && ticks.every(x => x.moved > 50 && x.held && x.said && x.works));
+          return ticks.map(x => x.width + ' px: moved ' + x.moved + ' px').join('; ');
+        });
+      await p.context().close(); await h.close();
+    }
+    const FOCUSED = {r1: readableRows, r2: autoDeleteAsks, r3: childChecksFirst};
+    const everything = async () => {
     // ================= Run A: Ines's account at the fixture clock of the example requests =================
     const a = await host('browser-kitewatch-a', {clock: EXAMPLE_CLOCK});
     const page = await open(a);
@@ -881,9 +1214,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('W3 the range delete removes the day’s rows', friday > 0 && (await a.read('history.list', {...dayRange, limit: 100})).total === 0);
       return await message(page);
     });
-    await act(page, () => page.selectOption('select[name=auto_delete_months]', '18'));
-    await step(page, 'Set auto-delete to 18 months.', 'The setting is saved and the cutoff moves.', async () => {
-      const ac = (await a.read('account.get')).account;
+    const rowsBefore = (await a.read('history.list', {limit: 1})).total;
+    await page.selectOption('select[name=auto_delete_months]', '18'); await page.waitForSelector('dialog[open] [data-action=dialog-ok]');
+    const autoDeleteAsks = await text(page, 'dialog h2'); await confirm(page);
+    await step(page, 'Set auto-delete to 18 months and confirm.', 'A question gives the number of rows older than that; they are deleted, the setting is saved and the cutoff moves.', async () => {
+      const ac = (await a.read('account.get')).account, gone = rowsBefore - (await a.read('history.list', {limit: 1})).total;
+      check('W3 the question before a shorter period gives the number of rows it deletes', gone > 0 && autoDeleteAsks === 'Delete ' + plural(gone, 'row') + ' from your watch history?');
       check('W3 auto-delete changes to 18 months', ac.auto_delete_months === 18 && (await text(page, '[data-history-controls]')).includes(shownTime(ac.auto_delete_cutoff)));
       return await text(page, '[data-history-controls]');
     });
@@ -4138,6 +4474,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     check('No page state shows Core\'s or the Host\'s own words ("App handler failed", "internal_error", "MCP request …" and the Host\'s refusals)', hits(['host-words']).length === 0);
     // Lesson 15: a 400 whose body is Core's lock or the Host's timeout counts as expected only if the page then asked the
     // same call again and that answered; each such console line is matched to one of them, and they are listed with counts.
+    for (const focused of Object.values(FOCUSED)) await focused();
+    };
+    await (only ? FOCUSED[only]() : everything());
     for (const x of retryable) x.entry.recovered = x.entry.expected = x.page.calls.some(c => c.sig === x.sig && c.t > x.t);
     for (const p of pages) {
       let left = retryable.filter(x => x.page === p && x.entry.recovered && x.entry.status === 400).length;
@@ -4156,7 +4495,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Each provoked failure is recorded with the message shown and the recovery (' + report.expected_failures.length + ')',
-      report.expected_failures.length >= 7 && report.expected_failures.every(f => f.failure && f.shown && f.recovery));
+      (only || report.expected_failures.length >= 7) && report.expected_failures.every(f => f.failure && f.shown && f.recovery));
     // Aborted requests in their own buckets. A picture the browser cancelled (resource type image) is counted, with what
     // happened while its load was out (a navigation of its page, else a redraw of it, else neither), and fails nothing by
     // itself: every picture on screen at a step's end must have loaded (picturesLoaded). Any other abort (a read, the

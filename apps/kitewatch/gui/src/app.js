@@ -37,8 +37,8 @@ let leftBy = null;
 // reload, also one made while the answer was only slow, the page sends the same request once more before anything else, and
 // says what became of it. It counts only for the session, the account and the loaded state it was made in.
 const SENT = 'kitewatch-change';
-function remember({tool, signature, payload, done, forgets, go, at, whose, by, typed}) {
-  try { sessionStorage.setItem(SENT, JSON.stringify({tool, signature, payload, done, forgets, go, at, whose, by, typed: Object.fromEntries((forgets ?? []).map(k => [k, typed[k]]))})); } catch { /* no storage: known until a reload only */ }
+function remember({tool, signature, payload, done, forgets, go, at, whose, by, typed, cancelled}) {
+  try { sessionStorage.setItem(SENT, JSON.stringify({tool, signature, payload, done, forgets, go, at, whose, by, cancelled, typed: Object.fromEntries((forgets ?? []).map(k => [k, typed[k]]))})); } catch { /* no storage: known until a reload only */ }
 }
 function strikeOut() { try { sessionStorage.removeItem(SENT); } catch { /* no storage */ } }
 function takeSent() { try { const x = JSON.parse(sessionStorage.getItem(SENT)); if (x) unsettled = {...x, reloaded: true}; } catch { /* nothing kept */ } }
@@ -377,9 +377,49 @@ img.crop-3{object-view-box:inset(32% 32% 0 0)}img.crop-4{object-view-box:inset(3
 .pill{display:inline-block;background:var(--kw-chip);border-radius:4px;padding:1px 6px;font-size:12px;margin-top:4px;color:var(--kw-brand)}
 .transcript .note{padding:12px 16px}
 .menu-wrap{position:relative;align-self:start}
+/* Rows and columns go by the room they have, not by the window's width: the guide takes 240 px of it while it is open. In a
+   narrow list the buttons go under the title and the picture gets smaller, so that a title always has a readable width. */
+.list{container:kw-rows/inline-size}
+#app[data-view=search] .kw-main,#app[data-view=supervision] .kw-main,#app[data-view=playlist] .kw-main{container:kw-page/inline-size}
+.pl-item .acts button,.channel-head .btn{white-space:nowrap}
+@container kw-page (max-width:800px){.srow{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+@container kw-rows (max-width:727px){
+  .pl-item{grid-template-columns:28px 168px minmax(0,1fr)}
+  .pl-item .acts{grid-column:3}
+}
+@container kw-rows (max-width:560px){
+  .row{grid-template-columns:150px minmax(0,1fr)}
+  .row>.acts{grid-column:2}
+}
+@container kw-rows (max-width:480px){
+  .pl-item{grid-template-columns:28px 140px minmax(0,1fr)}
+  .pl-item .acts{grid-column:2/4}
+}
+/* Supervision: the check and the search as the child come first in the page, on the right of a wide one and above the
+   settings and the history of a narrow one. */
+#app[data-view=supervision] .kw-main{overflow-anchor:none}   /* the page holds the reader's place itself (holdPlace) */
+#app[data-view=supervision] .controls{grid-column:2;grid-row:1}
+#app[data-view=supervision] .with-side>div{grid-column:1;grid-row:1}
+@container kw-page (max-width:860px){
+  .pl-head,#app[data-view=supervision] .with-side{grid-template-columns:minmax(0,1fr)}
+  #app[data-view=supervision] .with-side{gap:14px}
+  #app[data-view=supervision] .with-side>.controls,#app[data-view=supervision] .with-side>div{grid-column:1;grid-row:auto}
+  #app[data-view=supervision] .controls{align-self:stretch;flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+  #app[data-view=supervision] .controls>.panel{flex:1 1 260px;min-width:0;box-sizing:border-box}
+}
+/* A playlist's card over its list: the picture beside its name, so that the first videos stay in view. */
+@container kw-page (min-width:561px) and (max-width:860px){
+  .pl-card{display:grid;grid-template-columns:260px minmax(0,1fr);grid-template-rows:repeat(6,auto) 1fr;column-gap:18px}
+  .pl-card>*{grid-column:2}
+  .pl-card>.thumb{grid-column:1;grid-row:1/-1;align-self:start;margin:0}
+}
 @media (max-width:900px){
-  .watch,.with-side,.pl-head{grid-template-columns:minmax(0,1fr)}
+  .watch{grid-template-columns:minmax(0,1fr)}
   .controls{position:static}
+}
+@media (min-width:701px) and (max-width:1100px){
+  .channel-head{flex-wrap:wrap}
+  .channel-head>div:nth-child(2){flex:1 1 240px;min-width:0}
 }
 @media (max-width:700px){
   .kw-top{flex-wrap:nowrap;gap:2px;padding:0 6px;height:48px;box-sizing:border-box}
@@ -416,12 +456,17 @@ img.crop-3{object-view-box:inset(32% 32% 0 0)}img.crop-4{object-view-box:inset(3
   .ctrl-row .nopb{display:none}
   #app[data-view=video] .player{position:sticky;top:var(--kw-top-h,103px);z-index:4;margin:-12px -12px 0;border-radius:0}
   .notif-panel{position:fixed;left:8px;right:8px;top:var(--kw-top-h,103px);width:auto;max-height:calc(100vh - var(--kw-top-h,103px) - 8px);max-height:calc(100dvh - var(--kw-top-h,103px) - 8px)}
+  .nthumb{align-self:flex-start}
   .row>.acts{grid-column:2}
   .pl-item{grid-template-columns:22px 110px minmax(0,1fr)}
   .pl-item .acts{grid-column:2/4}
   .channel-head{flex-wrap:wrap}
   .channel-head .sub{margin-left:0}
   .channel-banner{border-radius:10px;margin:0 0 12px}
+}
+@media (max-width:380px){
+  .nthumb,.notif-panel .nthumb{width:72px}
+  .pl-item{grid-template-columns:20px 80px minmax(0,1fr);column-gap:8px}
 }
 `;
 const sheet = new CSSStyleSheet();
@@ -432,6 +477,7 @@ document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 // The top bar's height, for what sits under it (the phone's pinned player, the bell's panel); kept in one rule.
 const topRule = sheet.cssRules[sheet.insertRule(':root{--kw-top-h:103px}', sheet.cssRules.length)];
 const dialogRule = sheet.cssRules[sheet.insertRule('dialog[data-placed]{margin-top:0;margin-bottom:auto}', sheet.cssRules.length)];
+const tallRules = Object.fromEntries([['check', '[data-check]'], ['child', '[data-child-search]']].map(([k, x]) => [k, sheet.cssRules[sheet.insertRule(x + '[data-tall]{min-height:0}', sheet.cssRules.length)]]));   // see answerIn
 const syncTop = () => { const bar = document.querySelector('.kw-top'); if (bar) topRule.style.setProperty('--kw-top-h', bar.offsetHeight + 'px'); };
 window.addEventListener('resize', syncTop);
 for (let i = 0; i <= 100; i += 5) sheet.insertRule('.bar>i[data-w="' + i + '"],.progress>i[data-w="' + i + '"],.segbar i[data-w="' + i + '"]{width:' + i + '%}', sheet.cssRules.length);
@@ -480,6 +526,12 @@ function instantOf(local) {
   let t = guess - offsetAt(guess);
   t = guess - offsetAt(t);
   return t;
+}
+// The same wall-clock time some calendar months earlier (the day at most that month's last), as Kitewatch's auto-delete counts.
+function monthsBefore(t, months) {
+  const p = fields(wall, t), first = new Date(Date.UTC(+p.year, +p.month - 1 - months, 1)), y = first.getUTCFullYear(), m = first.getUTCMonth();
+  const guess = Date.UTC(y, m, Math.min(+p.day, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()), +p.hour % 24, +p.minute, +p.second);
+  return guess - offsetAt(guess - offsetAt(guess)) + t % 1000;
 }
 // An instant written with the account zone's offset, as Kitewatch's tools expect.
 function zonedIso(t) {
@@ -597,6 +649,7 @@ const MESSAGES = {
   not_saved_here: 'Your last change was not saved: something changed elsewhere before Kitewatch received it. Make it again if you still want it.',
   not_saved: 'Your last change was not saved: something changed elsewhere before Kitewatch received it. The page now shows the current state: check it, then try again.',
   started_over: 'Kitewatch’s data was started over since this page was loaded, so your change was not saved. The page now shows the data as it is now: check it, and make the change again if you still want it.',
+  cancelled_unknown: 'Kitewatch hasn’t answered, so it is not known whether the change you confirmed earlier was saved. It is not sent again: the page keeps checking and will show what is saved.',
   left_open: 'Kitewatch was started again, so it is not known whether your last change was saved. It is not sent again: check, and make it again if it is missing.',
   not_found: 'Kitewatch has no such video, channel, playlist or comment.',
   video_unavailable: 'This video is no longer available: the channel removed it.',
@@ -745,7 +798,7 @@ async function markOf(token) {
 const markIn = whose => whose?.split(' ')[0];
 function bind(mark) {
   sessionMark = mark;
-  if (unsettled && markIn(unsettled.whose) !== mark) { leftBy = unsettled.by; unsettled = null; strikeOut(); }
+  if (unsettled && markIn(unsettled.whose) !== mark) { if (!unsettled.cancelled) leftBy = unsettled.by; unsettled = null; strikeOut(); }
   if (keptFor && markIn(keptFor) !== mark) { dropKept(); keptFor = null; }
 }
 // The session before it is over, and the next may be another account's: everything still out in it is given up and holds
@@ -1053,6 +1106,7 @@ function draftPanel(key, details) {
     else if (!there) details.querySelector('.form-actions').prepend(button('Discard', {'data-action': 'discard'}, () => {
       for (const f of fields()) { forget(f.dataset.draft); f.value = stored.get(f); changedNotes.get(f)?.remove(); }
       offer(); stillTrue(); fields()[0].focus();
+      if (unsettled?.forgets?.includes(key)) takeBack(askedAgain(() => true));   // this form's own save, not yet known
     }));
   };
   details.addEventListener('toggle', () => { if (details.open) ui.drafts[key] = true; else { delete ui.drafts[key]; dropNotes(); stillTrue(); } });
@@ -1115,6 +1169,27 @@ function giveFocus() {
 for (const type of ['click', 'change']) document.addEventListener(type, e => { const d = describe(e.target); if (d || e.target.closest?.('.kw-top, .kw-foot, .notif-panel')) used = d; }, true);
 for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => { handed = null; }, true);
 const keepFocus = () => { if (lost !== HEADING) lost = describe(document.activeElement) ?? lost; };
+// The reader's place while a part of a page is drawn again: the control under the mouse, else the first one in view, stays
+// where it is on the screen. Returns a function that puts it back and says by how much it could not.
+let mouse = null;
+document.addEventListener('pointermove', e => { mouse = e.pointerType === 'mouse' ? {x: e.clientX, y: e.clientY} : null; }, {capture: true, passive: true});
+document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') mouse = null; }, true);
+function holdPlace() {
+  const marks = () => [...page.querySelectorAll(CONTROL)].filter(c => c.checkVisibility()), key = c => kindOf(c) + '|' + nameOf(c);
+  // Two rows can carry the same title: the second one stays the second.
+  const named = () => { const n = {}; return marks().map(c => { const k = key(c); n[k] = (n[k] ?? 0) + 1; return [k + '|' + n[k], c]; }); };
+  const under = mouse && document.elementFromPoint(mouse.x, mouse.y)?.closest(CONTROL), top = pageTop();
+  const seen = named().map(([k, c]) => [c, c.getBoundingClientRect(), k]).filter(([, b]) => b.top >= top && b.top < innerHeight).sort((a, b) => a[1].top - b[1].top)
+    .map(([c, b, k]) => ({key: k, top: b.top, under: c === under})).sort((a, b) => b.under - a.under);
+  return () => {
+    const now = new Map(named());
+    const mark = seen.find(m => now.has(m.key));
+    if (!mark) return 0;
+    const off = () => now.get(mark.key).getBoundingClientRect().top - mark.top;
+    if (Math.abs(off()) >= 1) window.scrollBy({top: off(), behavior: 'instant'});
+    return off();
+  };
+}
 function giveCaret() {
   if (!caret) return;
   const field = [...page.querySelectorAll('[data-draft]')].find(x => x.dataset.draft === caret.key);
@@ -1144,7 +1219,7 @@ document.addEventListener('pointermove', e => { if (press && e.pointerType === '
 // What the pointer went down on: a click belongs to it. One that went down while the controls were off (a change being
 // saved), or on another row that has moved since, is held back too, wherever it was: a finger's click goes to what lies
 // under it when it is lifted.
-let down = null;
+let down = null, shifted = {at: -JUST, moved: new Set()};   // shifted: the controls an answer read again last moved, and when
 const isOff = c => !!(c?.control ?? c)?.disabled;
 window.addEventListener('pointerdown', e => { const c = pressable(e.target); down = {c, on: sameAs(c), off: isOff(c)}; }, true);
 window.addEventListener('pointercancel', () => { down = null; }, true);
@@ -1155,7 +1230,7 @@ window.addEventListener('click', e => {
   const began = down, own = e.timeStamp === press?.stamp;   // own: the same press's second click, a label's on its box
   if (!own) down = null;
   const elsewhere = !own && !!began && (began.off || began.c !== c && began.on !== on);
-  if (c && (elsewhere || same && !own && !press.on.includes(on) && now - Math.max(press.at, drawnAt) < JUST)) {
+  if (c && (elsewhere || !own && shifted.moved.has(c.control ?? c) && now - shifted.at < JUST / 2 || same && !own && !press.on.includes(on) && now - Math.max(press.at, drawnAt) < JUST)) {
     e.preventDefault(); e.stopImmediatePropagation(); held(c); return;
   }
   press = {x: e.clientX, y: e.clientY, at: now, stamp: e.timeStamp, on: same ? [...press.on, on] : [on], moved: false};
@@ -1369,14 +1444,15 @@ function clearPart(box) {
   if (!box) return;
   partOwner.delete(box); box.querySelector(':scope > [data-reading-label]')?.remove(); delete box.dataset.reading;
 }
-async function readInPlace(box, task) {
+// `again`: read by the page itself, so the part is only dimmed: a label would move what is below it.
+async function readInPlace(box, task, again = false) {
   const last = readOut();
   if (!root.dataset.loading) root.dataset.loading = 'part';
   root.setAttribute('aria-busy', 'true');
   const token = {};
   if (box) {
     partOwner.set(box, token); box.dataset.reading = '';
-    if (!box.querySelector(':scope > [data-reading-label]')) box.prepend(el('p', {class: 'reading', role: 'status', 'data-reading-label': ''}, 'Loading…'));
+    if (!again && !box.querySelector(':scope > [data-reading-label]')) box.prepend(el('p', {class: 'reading', role: 'status', 'data-reading-label': ''}, 'Loading…'));
   }
   try { return await task(); }
   finally {
@@ -1504,10 +1580,15 @@ async function write(tool, args, {done = 'Saved.', forgets, after, go, box, focu
 // changed since it was sent: it was not saved, and it waits for the person to try again. Something has: the same request,
 // sent once more, returns its stored result if it was saved, and is refused as stale if it never arrived.
 async function settle(version, here = false) {
-  const sent = unsettled; sent.outcome = null;
+  const sent = unsettled, asked = sent.outcome === 'unknown'; sent.outcome = null;
   // Nothing has changed since it was sent: it was not saved. After a reload that says nothing, as the first may still be on
   // its way; the same request is sent once more, whichever arrives first, and it is made once.
-  if (!sent.reloaded && sameVersion(version, sent.payload.expected_version)) return null;
+  // One the person has cancelled since is never sent while it could still be made. It is kept, as it may still arrive: once
+  // something has changed, sending it again can only bring its stored result, which is said, or a refusal.
+  if ((!sent.reloaded || sent.cancelled) && sameVersion(version, sent.payload.expected_version)) {
+    if (sent.cancelled && asked) knownNow();
+    return null;
+  }
   try { sent.result = await call(sent.tool, sent.payload); sent.outcome = 'saved'; }
   catch (error) {
     if (['session_expired', 'link_invalid'].includes(error.code)) throw error;
@@ -1522,12 +1603,35 @@ async function settle(version, here = false) {
   }
   return sent;
 }
+// What was said of a lost change that is cancelled ("Try again: the same request is resent") is no longer true.
+function knownNow() {
+  const old = ['connection_lost', 'not_known', 'still_unknown', 'cancelled_unknown'].map(k => MESSAGES[k]);
+  if (old.includes(toastText.textContent)) hideToast();
+  if (spoken && old.includes(spoken.text)) { unsay(spoken.x); spoken = null; }
+}
+// A question asked again about a change whose answer was lost, or that change's form given up: the person's newer answer
+// counts, so the earlier request is marked as cancelled, in the tab's storage too, before the question can be answered.
+// `same` tells whether the lost change is the one asked about; any other one stays as it is. Confirming sends it anew.
+function askedAgain(same) {
+  if (!unsettled || !same?.(unsettled.tool, unsettled.payload)) return null;
+  unsettled.cancelled = true; remember(unsettled);
+  return unsettled;
+}
+// The answer was no. The earlier request may have arrived all the same: the page is read again and shows what is stored.
+async function takeBack(sent) {
+  if (!sent || unsettled !== sent) return;
+  sent.outcome = 'unknown';   // the 3-second check asks until it is known
+  if (busy || refreshing) return;   // another page is being read, which settles it
+  await refresh({keepStatus: true});
+  if (unsettled === sent && sent.outcome === 'unknown' && !sessionExpired) fail(refusal('cancelled_unknown'));
+}
 // What became of it is said once: by the read that draws it, or (`here`) over a page in use, which stays as it is.
 function sayKnown(x, here = false) {
   x.told = true;
   if (!unsettled && !busy) strikeOut();
+  if (x.cancelled) { knownNow(); if (x.outcome !== 'saved') return; }   // it was not made, as asked
   if (x.outcome !== 'saved') { fail(x.error.code === 'stale_version' ? refusal('stale_version', here ? MESSAGES.not_saved_here : MESSAGES.not_saved) : x.error); return; }
-  const words = x.text + (x.since ? ' ' + (x.tool === T.createPlaylist ? MESSAGES.typed_another : MESSAGES.typed_since) : '');
+  const words = (x.cancelled ? 'The change you confirmed earlier had been saved: ' : '') + x.text + (x.since ? ' ' + (x.tool === T.createPlaylist ? MESSAGES.typed_another : MESSAGES.typed_since) : '');
   if (here) settledHere(x);
   say(words);
   if (!here || !dialog.open) return;
@@ -1568,15 +1672,17 @@ async function settleHere(version, writes) {
   }
   sayKnown(known, true);
 }
-function confirmDialog({title, text, ok, okClass = 'danger'}) {
+// `same`: tells an earlier change of the same kind whose answer was lost, which this question replaces (askedAgain).
+function confirmDialog({title, text, ok, okClass = 'danger', same}) {
   return new Promise(resolve => {
+    const earlier = askedAgain(same);
     dialog.replaceChildren(el('form', {method: 'dialog'},
       el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
       el('div', {class: 'form-actions'},
         el('button', {type: 'submit', value: 'cancel', class: 'btn', 'data-action': 'dialog-cancel'}, 'Cancel'),
         // A write control: disabled, as every other one, while a change is still being saved.
         el('button', {type: 'submit', value: 'ok', class: 'btn ' + okClass, 'data-action': 'dialog-ok', 'data-write': '', ...(busy ? {disabled: ''} : {})}, ok))));
-    dialog.onclose = () => resolve(dialog.returnValue === 'ok');
+    dialog.onclose = () => { const yes = dialog.returnValue === 'ok'; resolve(yes); if (!yes) takeBack(earlier); };
     dialog.returnValue = '';
     openDialog();
   });
@@ -1756,7 +1862,7 @@ async function showFeedback(r) {
       return el('div', {class: 'panel', 'data-feedback': f.feedback_id, 'data-kind': f.kind, 'data-gone': removed(f.video) ? '' : null},
         el('p', {}, ...target), goneNote(f.video), el('p', {class: 'muted'}, 'Recorded ', agoEl(f.created_at)),
         writable() ? el('div', {class: 'form-actions'}, button('Delete', {class: 'btn danger', 'data-action': 'delete-feedback'}, async () => {
-          if (await confirmDialog({title: 'Delete this feedback?', text: f.kind === 'not_interested' ? 'The video can appear in your feed again.' : f.channel.name + ' can appear in your feed again.', ok: 'Delete'}))
+          if (await confirmDialog({title: 'Delete this feedback?', text: f.kind === 'not_interested' ? 'The video can appear in your feed again.' : f.channel.name + ' can appear in your feed again.', ok: 'Delete', same: (tool, x) => tool === T.deleteFeedback && x.id === f.feedback_id}))
             write(T.deleteFeedback, {id: f.feedback_id}, {box, done: 'Feedback deleted.'});
         })) : null, box);
     })) : empty('No feedback', 'Use the ⋮ menu on a video in your feed to tell Kitewatch what you don’t want to see.'));
@@ -1852,7 +1958,7 @@ function subscribeControls(c, box) {
 }
 function unsubscribeButton(name, id, box) {
   return button('Unsubscribe', {class: 'btn danger', 'data-action': 'unsubscribe'}, async () => {
-    if (await confirmDialog({title: 'Unsubscribe from ' + name + '?', text: 'Its new videos stop appearing in your subscriptions and notices.', ok: 'Unsubscribe'}))
+    if (await confirmDialog({title: 'Unsubscribe from ' + name + '?', text: 'Its new videos stop appearing in your subscriptions and notices.', ok: 'Unsubscribe', same: (tool, x) => tool === T.unsubscribe && x.id === id}))
       write(T.unsubscribe, {id}, {box, done: 'Unsubscribed from ' + name + '.', focus: '[data-action=subscribe]'});
   });
 }
@@ -2102,7 +2208,7 @@ async function commentsSection(v) {
     if (writable() && !c.parent_id) acts.push(el('button', {type: 'button', 'data-action': 'reply', onclick: () => { ui.replyTo = open ? null : c.comment_id; refresh(); }}, 'Reply'));
     if (writable() && c.own) acts.push(el('button', {type: 'button', 'data-write': '', 'data-action': 'delete-comment', onclick: async () => {
       const n = c.reply_count || 0;
-      if (await confirmDialog({title: 'Delete your comment?', text: n ? 'Its ' + plural(n, 'reply', 'replies') + ' will be deleted with it.' : 'It has no replies. This cannot be undone.', ok: 'Delete'}))
+      if (await confirmDialog({title: 'Delete your comment?', text: n ? 'Its ' + plural(n, 'reply', 'replies') + ' will be deleted with it.' : 'It has no replies. This cannot be undone.', ok: 'Delete', same: (tool, x) => tool === T.deleteComment && x.id === c.comment_id}))
         // The words count the replies Kitewatch removed (replies_removed), not the ones this page showed.
         write(T.deleteComment, {id: c.comment_id}, {box: rbox, done: ['comment']});
     }}, 'Delete'));
@@ -2113,7 +2219,8 @@ async function commentsSection(v) {
       replyForm = el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
         if (text.value.length > 10000) { tell(rbox, MESSAGES.invalid_text, {still: isStill(text, x => x.value.length > 10000)}); return; }
         write(T.post, {video_id: v.video_id, text: text.value, parent_id: c.comment_id}, {box: rbox, forgets: [key], done: 'Reply posted.'}); }},
-        text, el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', onclick: () => { ui.replyTo = null; forget(key); refresh(); }}, 'Cancel'),
+        text, el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', onclick: async () => { ui.replyTo = null; forget(key);
+          const earlier = askedAgain((tool, x) => tool === T.post && x.parent_id === c.comment_id); if (earlier) takeBack(earlier); else refresh(); }}, 'Cancel'),
           el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-reply'}, 'Reply'))));
     }
     return el('div', {class: 'comment', 'data-comment': c.comment_id, 'data-own': c.own ? 'true' : null},
@@ -2252,6 +2359,30 @@ async function showNotices(r) {
       'Show more (' + notices.length + ' of ' + total + ')')) : null);
 }
 
+// How many rows of the watch history an auto-delete cutoff would delete now, or null when that is not known (said in `box`) or
+// the page was left. The controls wait, as for a write, so that the number belongs to the page's own version: a change made
+// elsewhere later refuses the save, and one made already gives no number (0: the save is sent without a question, refused
+// for its older version, and the page then shows the current state).
+async function countBefore(cutoff, box) {
+  if (busy) { fail(stillSaving(), box); return null; }
+  writesStarted++;   // a quiet re-read still out draws nothing over it
+  const began = session, version = pageVersion, refreshButton = root.querySelector('[data-action=refresh]');
+  let found = null, failed = null;
+  busy = true; loading(true); refreshButton.disabled = true;
+  say('Counting the rows it would delete…'); clearTimeout(toastTimer);
+  const mine = toastSeq;
+  try { found = await call(T.history, {to: new Date(cutoff).toISOString(), limit: 1}); } catch (error) { failed = error; }
+  refreshButton.disabled = false;
+  if (session !== began) return null;
+  busy = false;
+  if (toastSeq === mine) hideToast();
+  if (!refreshing) loading(false);
+  if (!box.isConnected) return null;
+  if (failed && ['session_expired', 'link_invalid'].includes(failed.code)) { sessionEndedPage(failed); return null; }
+  if (failed) { fail(Object.assign(Error(failed.message + ' Auto-delete was not changed.'), {code: failed.code}), box); return null; }
+  return sameVersion(found.version, version) ? found.total : 0;
+}
+
 // ---------- History: rows by day; Pause or Resume, auto-delete and Delete a range beside them ----------
 async function showHistory(r) {
   const {rows, total} = await viewingRows(T.history, {}, argInt(r.args[0], PAGE, 100000, PAGE));
@@ -2265,15 +2396,29 @@ async function showHistory(r) {
       ['Watched ' + dur(row.watched_s) + ' of ' + dur(v.duration_s) + ' (' + pct(row.progress) + '%)'],
       [el('span', {class: 'bar', 'aria-hidden': 'true'}, el('i', {'data-w': barWidth(row.progress)}))]],
     w ? button('Remove', {class: 'btn', 'data-action': 'remove-row', 'aria-label': 'Remove ' + v.title + ' from watch history'}, async () => {
-      if (await confirmDialog({title: 'Remove from watch history?', text: v.title + ', watched ' + when(row.watched_at) + ' on ' + row.device.name + '.', ok: 'Remove'}))
+      if (await confirmDialog({title: 'Remove from watch history?', text: v.title + ', watched ' + when(row.watched_at) + ' on ' + row.device.name + '.', ok: 'Remove', same: (tool, x) => tool === T.deleteRow && x.id === row.row_id}))
         write(T.deleteRow, {id: row.row_id}, {box: rbox, done: 'Removed from watch history.'});
     }) : null), rbox);
   };
   const paused = account.history_paused;
   const autoDelete = select('auto_delete_months', [['3', 'After 3 months'], ['18', 'After 18 months'], ['36', 'After 36 months'], ['off', 'Don’t auto-delete']],
     account.auto_delete_months == null ? 'off' : String(account.auto_delete_months), {'aria-label': 'Auto-delete watch history', 'data-write': ''});
-  savesOnChange(autoDelete, () => write(T.updateAccount, {id: account.account_id, patch: {auto_delete_months: autoDelete.value === 'off' ? null : Number(autoDelete.value)}},
-    {box, done: ['months', autoDelete.value]}));
+  // A shorter period deletes rows at once, so it asks first, with their number; one that deletes none is saved as it is.
+  // Refused, or not counted: savesOnChange shows the stored period again.
+  savesOnChange(autoDelete, async () => {
+    const value = autoDelete.value, months = value === 'off' ? null : Number(value), cutoff = months && monthsBefore(clockNow, months);
+    if (months && !(account.auto_delete_cutoff && Date.parse(account.auto_delete_cutoff) >= cutoff)) {
+      const rows = await countBefore(cutoff, box);
+      if (rows === null) return null;
+      if (rows && !await confirmDialog({title: 'Delete ' + plural(rows, 'row') + ' from your watch history?',
+        text: 'Everything watched before ' + when(new Date(cutoff).toISOString()) + ' is deleted now, and later rows once they are ' + months + ' months old. Choosing a longer period again does not bring them back.', ok: 'Delete',
+        same: (tool, x) => tool === T.updateAccount && Object.hasOwn(x.patch, 'auto_delete_months')})) {
+        if (document.activeElement === autoDelete) handed = autoDelete;   // given back by the dialog: the page goes on checking for changes
+        return null;
+      }
+    }
+    return write(T.updateAccount, {id: account.account_id, patch: {auto_delete_months: months}}, {box, done: ['months', value]});
+  });
   // The pickers take whole days from 1 January 2000 to today in the account zone. A day outside them (typed, or set any
   // other way) gets Kitewatch's own words before any read: Preview submits no form, so the browser's own check never runs.
   const today = zdate(new Date(clockNow).toISOString()), dayOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= FIRST_DAY && d <= today;
@@ -2306,7 +2451,8 @@ async function showHistory(r) {
         ...found.rows.map(x => el('div', {'data-preview-row': x.row_id, 'data-gone': removed(x.video) ? '' : null}, el('p', {class: 'muted'}, '• ', x.video.title, ' · ', timeEl(x.watched_at)), goneNote(x.video))),
         found.total > 5 ? el('p', {class: 'muted'}, '… and ' + (found.total - 5) + ' more.') : null,
         found.total ? button('Delete ' + plural(found.total, 'row'), {class: 'btn danger', 'data-action': 'delete-range'}, async () => {
-          if (await confirmDialog({title: 'Delete ' + plural(found.total, 'row') + '?', text: 'Everything watched from ' + when(range.from) + ' to ' + when(range.to) + ' is removed from your watch history.', ok: 'Delete'}))
+          if (await confirmDialog({title: 'Delete ' + plural(found.total, 'row') + '?', text: 'Everything watched from ' + when(range.from) + ' to ' + when(range.to) + ' is removed from your watch history.', ok: 'Delete',
+            same: (tool, x) => tool === T.deleteRange && Date.parse(x.from) < Date.parse(range.to) && Date.parse(range.from) < Date.parse(x.to)}))
             write(T.deleteRange, {id: account.account_id, ...range}, {box: rangeBox, forgets: ['range:from', 'range:to'], done: ['range']});
         }) : null].filter(Boolean));
     } catch (error) {
@@ -2325,7 +2471,7 @@ async function showHistory(r) {
         el('div', {class: 'panel', 'data-history-controls': ''},
           el('h3', {}, 'Manage history'),
           w ? button(paused ? '▶ Resume watch history' : '❚❚ Pause watch history', {'data-action': paused ? 'resume' : 'pause'}, async () => {
-            if (paused || await confirmDialog({title: 'Pause watch history?', text: 'Videos you watch while it is paused are not saved, and resuming does not bring them back.', ok: 'Pause', okClass: 'primary'}))
+            if (paused || await confirmDialog({title: 'Pause watch history?', text: 'Videos you watch while it is paused are not saved, and resuming does not bring them back.', ok: 'Pause', okClass: 'primary', same: (tool, x) => tool === T.updateAccount && Object.hasOwn(x.patch, 'history_paused')}))
               write(T.updateAccount, {id: account.account_id, patch: {history_paused: !paused}}, {box, done: paused ? 'Watch history resumed.' : 'Watch history paused.', focus: '[data-action=pause], [data-action=resume]'});
           }) : el('p', {}, paused ? 'Paused.' : 'Recording.'),
           el('h3', {class: 'section'}, 'Auto-delete'),
@@ -2383,7 +2529,7 @@ async function showPlaylist(r) {
       field('Name (required)', name), changedNote(name), field('Description', desc), changedNote(desc), field('Privacy', privacy), changedNote(privacy),
       el('div', {class: 'form-actions'},
         button('Delete playlist', {class: 'btn danger', 'data-action': 'delete-playlist'}, async () => {
-          if (await confirmDialog({title: 'Delete ' + p.name + '?', text: 'The playlist and its list of ' + plural(p.item_count, 'video') + ' are deleted. The videos stay on Kitewatch.', ok: 'Delete'}))
+          if (await confirmDialog({title: 'Delete ' + p.name + '?', text: 'The playlist and its list of ' + plural(p.item_count, 'video') + ' are deleted. The videos stay on Kitewatch.', ok: 'Delete', same: (tool, x) => tool === T.deletePlaylist && x.id === p.playlist_id}))
             write(T.deletePlaylist, {id: p.playlist_id}, {box, go: ['playlists'], done: 'Deleted ' + p.name + '.'});
         }),
         button('Save', {class: 'btn brand', 'data-action': 'save-playlist'}, () => {
@@ -2416,7 +2562,8 @@ async function showPlaylist(r) {
               el('button', {type: 'button', 'data-write': '', 'data-action': 'move-up', ...(i === 0 ? {'data-off': '', disabled: '', title: 'Already first'} : {}), onclick: () => move(i, -1)}, '↑ Move up'),
               el('button', {type: 'button', 'data-write': '', 'data-action': 'move-down', ...(i === ids.length - 1 ? {'data-off': '', disabled: '', title: 'Already last'} : {}), onclick: () => move(i, 1)}, '↓ Move down'),
               el('button', {type: 'button', 'data-write': '', 'data-action': 'remove-item', onclick: async () => {
-                if (await confirmDialog({title: 'Remove from ' + p.name + '?', text: v.title + ' leaves this playlist.', ok: 'Remove'})) reorder(ids.filter(x => x !== v.video_id));
+                if (await confirmDialog({title: 'Remove from ' + p.name + '?', text: v.title + ' leaves this playlist.', ok: 'Remove',
+                  same: (tool, x) => tool === T.updatePlaylist && x.id === p.playlist_id && !!x.patch.video_ids && !x.patch.video_ids.includes(v.video_id)})) reorder(ids.filter(x => x !== v.video_id));
               }}, '✕ Remove')) : null);
         })) : empty('No videos in this playlist yet', 'Use Save on a video’s page to add it here.'))));
 }
@@ -2468,8 +2615,29 @@ async function showSupervision(r) {
   // The visibility check and search as the child.
   const checkInput = draft('check:' + s.supervised_id, el('input', {type: 'search', name: 'check-query', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Find a video to check', 'aria-label': 'Find a video to check', value: ui.checkQuery || ''}));
   const checkOut = Object.assign(el('div', {class: 'check-out', 'data-check': ''}), {says: 'check'});
+  // Drawn again, a box keeps the answer it showed until the new one is there, so that nothing below it moves meanwhile. (A
+  // copy: its Show more waits for the new answer.) `again`: the page reads it by itself; the reader's place is held.
+  const keepAnswer = (box, words) => {
+    const old = page.querySelector(box === checkOut ? '[data-check]' : '[data-child-search]');
+    box.of = s.supervised_id;
+    if (!words || old?.of !== s.supervised_id) return;
+    box.append(...[...old.cloneNode(true).childNodes].filter(x => !x.matches?.('[data-reading-label]')));
+    for (const b of box.querySelectorAll('button')) b.disabled = true;
+    box.dataset.reading = '';   // dimmed from now on: the two are read one after the other
+    if ('tall' in old.dataset) box.dataset.tall = '';
+  };
+  const answerIn = (box, nodes, again) => {
+    if (!again || scrollNext) { delete box.dataset.tall; box.replaceChildren(...nodes); return; }   // a page just opened gets its place at the end
+    const spots = new Map([...page.querySelectorAll(CONTROL)].map(c => [c, c.getBoundingClientRect().top]));
+    const below = () => page.querySelector('.with-side>div').getBoundingClientRect().top, was = below(), high = box.offsetHeight, putBack = holdPlace();
+    delete box.dataset.tall; box.replaceChildren(...nodes);
+    // At the end of the page there may be no room to scroll: a shorter answer then keeps the height of the one before.
+    if (Math.abs(putBack()) >= 1 || below() < was - 1) if (box.offsetHeight < high) { tallRules[box.says].style.setProperty('min-height', high + 'px'); box.dataset.tall = ''; putBack(); }
+    const moved = [...spots].filter(([c, y]) => c.isConnected && Math.abs(c.getBoundingClientRect().top - y) >= 1).map(([c]) => c);
+    if (moved.length) shifted = {at: performance.now(), moved: new Set(moved)};
+  };
   const checks = latest();
-  const runCheck = async (query = checkInput.value.trim()) => {
+  const runCheck = async (query = checkInput.value.trim(), again = false) => {
     const k = checks.next();
     ui.checkQuery = query && query.length <= QUERY_MAX ? query : '';   // only words that were checked are checked again
     if (!query) { tellIn(checkOut, el('p', {class: 'muted', 'data-check-empty': ''}, 'Type a few words of a video’s title, then Check.'), {key: 'check', still: isStill(checkInput, x => !x.value.trim())}); return; }
@@ -2481,20 +2649,20 @@ async function showSupervision(r) {
       answer = await readInPlace(checkOut, async () => {
         const found = await call(T.videos, {query, limit: 5});
         return {...found, results: await Promise.all(found.videos.map(v => call(T.check, {supervised_id: s.supervised_id, video_id: v.video_id}).then(x => [v, x.check])))};
-      });
+      }, again);
     } catch (error) { if (checks.current(k)) throw error; return; }
     if (!checks.current(k)) return;
     const {videos, total, results} = answer;
-    checkOut.replaceChildren(...(total > videos.length ? [el('p', {class: 'muted', 'data-check-count': ''}, 'The first ' + videos.length + ' of ' + plural(total, 'matching video') + '; add words to narrow it.')] : []),
+    answerIn(checkOut, [...(total > videos.length ? [el('p', {class: 'muted', 'data-check-count': ''}, 'The first ' + videos.length + ' of ' + plural(total, 'matching video') + '; add words to narrow it.')] : []),
       ...(results.length ? results.map(([v, c]) => el('p', {'data-check-video': v.video_id, 'data-visible': String(c.visible)},
       el('span', {class: 'badge', 'data-kind': c.visible ? 'ok' : 'blocked'}, c.visible ? 'Visible to ' + name : 'Hidden from ' + name), ' ', v.title, ' · ', v.channel_name, ' · ', levelText(v),
       c.visible ? null : el('span', {class: 'muted'}, ' — ' + (REASON[c.reason] || label(c.reason)))))
-      : [el('p', {class: 'muted'}, 'No video matches “' + query + '”.')]));
+      : [el('p', {class: 'muted'}, 'No video matches “' + query + '”.')])], again);
   };
   const asChild = draft('as-child:' + s.supervised_id, el('input', {type: 'search', name: 'as-child', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Search as ' + name, 'aria-label': 'Search as ' + name, value: ui.childQuery || ''}));
   const childOut = Object.assign(el('div', {'data-child-search': ''}), {says: 'child'});
   const childSearches = latest();
-  const runChildSearch = async (query = asChild.value.trim()) => {
+  const runChildSearch = async (query = asChild.value.trim(), again = false) => {
     const k = childSearches.next();
     if (ui.childQuery !== query) ui.childLimit = 10;
     ui.childQuery = query && query.length <= QUERY_MAX ? query : '';
@@ -2506,21 +2674,30 @@ async function showSupervision(r) {
     // The results shown before (a first page, before Show more) stay, dimmed, while the next are read; an answer to an
     // earlier search is dropped.
     let answer;
-    try { answer = await readInPlace(childOut, () => searchRange({query, as_supervised_id: s.supervised_id}, 0, want)); }
+    try { answer = await readInPlace(childOut, () => searchRange({query, as_supervised_id: s.supervised_id}, 0, want), again); }
     catch (error) { if (childSearches.current(k)) throw error; return; }
     if (!childSearches.current(k)) return;
     const {videos: shown, total} = answer;
     const row = v => el('p', {'data-child-result': v.video_id}, link(['video', v.video_id], {}, v.title), ' · ', v.channel_name, ' · ', levelText(v));
-    childOut.replaceChildren(el('p', {class: 'muted', 'data-child-count': ''}, total
+    answerIn(childOut, [el('p', {class: 'muted', 'data-child-count': ''}, total
         ? plural(total, 'video') + ' that ' + name + ' can see' + (total > shown.length ? '; showing ' + shown.length + '.' : '.')
         : 'No video that ' + name + ' can see matches “' + query + '”.'),
       ...shown.map(row),
-      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch(query).catch(error => tellIn(childOut, partError(error, 'search as ' + name))); }}, 'Show more')] : []));
+      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch(query).catch(error => tellIn(childOut, partError(error, 'search as ' + name))); }}, 'Show more')] : [])], again);
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
+  keepAnswer(checkOut, ui.checkQuery); keepAnswer(childOut, ui.childQuery);
+  const putBack = holdPlace();
   paint(r, el('h2', {class: 'title'}, 'Supervision · ' + name), readOnlyNote(),
     el('div', {class: 'with-side'},
+      el('aside', {class: 'controls'},
+        el('div', {class: 'panel'}, el('h3', {}, 'Can ' + name + ' watch it?'),
+          el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => tellIn(checkOut, partError(error, 'check that video'))); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
+          checkOut),
+        el('div', {class: 'panel'}, el('h3', {}, 'Search as ' + name),
+          el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => tellIn(childOut, partError(error, 'search as ' + name))); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
+          childOut)),
       el('div', {},
         el('div', {class: 'panel', 'data-settings': ''},
           el('h3', {}, 'Content settings'),
@@ -2540,19 +2717,13 @@ async function showSupervision(r) {
             [row.device.name, ' · ', timeEl(row.watched_at)],
             row.outcome === 'blocked' ? [el('span', {class: 'badge', 'data-kind': 'blocked'}, 'Blocked'), ' ' + (REASON[row.reason] || label(row.reason))] : ['Watched ' + dur(row.watched_s) + ' of ' + dur(row.video.duration_s)]]))))))
           : empty('No history yet', name + '’s views and blocked attempts appear here.'),
-        showMore(hist.rows.length, hist.total, 'more-child-history', n => ['supervision', index, n])),
-      el('aside', {class: 'controls'},
-        el('div', {class: 'panel'}, el('h3', {}, 'Can ' + name + ' watch it?'),
-          el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => tellIn(checkOut, partError(error, 'check that video'))); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
-          checkOut),
-        el('div', {class: 'panel'}, el('h3', {}, 'Search as ' + name),
-          el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => tellIn(childOut, partError(error, 'search as ' + name))); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
-          childOut))));
+        showMore(hist.rows.length, hist.total, 'more-child-history', n => ['supervision', index, n]))));
+  if (!scrollNext) putBack();
   // The check and the search as the child are parts of the page: a read that fails says so in its own box, the page stays.
   // Drawn again, they show the answers to the words last checked and searched, whatever has been typed since; the person did
   // not ask this time, so a read that fails takes no message away and does not scroll the page.
-  if (ui.checkQuery) await runCheck(ui.checkQuery).catch(error => checkOut.replaceChildren(partError(error, 'check that video')));
-  if (ui.childQuery) await runChildSearch(ui.childQuery).catch(error => childOut.replaceChildren(partError(error, 'search as ' + name)));
+  if (ui.checkQuery) await runCheck(ui.checkQuery, true).catch(error => answerIn(checkOut, [partError(error, 'check that video')], true));
+  if (ui.childQuery) await runChildSearch(ui.childQuery, true).catch(error => answerIn(childOut, [partError(error, 'search as ' + name)], true));
 }
 
 const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, channel: showChannel, video: showVideo, subscriptions: showSubscriptions,
