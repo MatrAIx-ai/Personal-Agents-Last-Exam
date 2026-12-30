@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..'),repo=path.resolve(root,'../..'),id='archive-learning-withdrawn-extract',p='tasks/'+id+'/';
 const control=process.argv.includes('--control');
 if(process.argv.slice(2).some(v=>v!=='--control'))throw Error('Only --control supported; use a separate source copy for control.');
-const version=control?'0.6.7-control':'0.6.7';
+const version=control?'0.6.8-control':'0.6.8';
 const write=(name,data)=>{const f=path.join(root,name);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,typeof data==='string'?data:JSON.stringify(data,null,2)+'\n');};
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 const start='2026-11-30T09:00:00-05:00',withdrawal='2026-12-02T09:00:00-05:00';
@@ -130,6 +130,10 @@ const autumnMail = [
 ].map(args => message(...args));
 const mail=[
   ...autumnMail,
+  message('nov20-stock-envelope','2026-11-20','15:20','owen@willowbank.example','Envelope by the paper samples',
+    'There is a quote for the heavier paper stock for the Common Threads worksheet in the envelope. Can we move $400 from Administration to Workshops to cover it?'),
+  message('nov21-stock-envelope-reply','2026-11-21','11:10','mara@willowbank.example','Re: Envelope by the paper samples',
+    'I put a sample next to the guillotine. Yes, move $400 from Administration to Workshops for the stock. Could you leave one sheet with the photocopy proof?', 'nov20-stock-envelope', ['owen@willowbank.example']),
   message('nov18-proof-shelf-reply','2026-11-18','11:45','mara@willowbank.example','Re: Proof on the lower shelf',
     'Use the spare colored stock for the display copies, and ask Bea to read the captions at the table before we print the rest. I will bring the blue clips from the desk.', 'nov17-proof-shelf', ['owen@willowbank.example']),
   message('nov24-lamp-reply','2026-11-24','15:10','mara@willowbank.example','Re: Lamp for the upstairs table',
