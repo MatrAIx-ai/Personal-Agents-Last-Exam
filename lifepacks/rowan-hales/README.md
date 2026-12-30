@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.14, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [fifteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.15, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [fifteenth validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers version 0.1.14. The [revised grader](#grader-revision-0115) has been checked offline and still needs a fresh validation batch.
 
 ## What the assistant has to decide
 
@@ -199,6 +199,18 @@ The [tested 0.1.14 commit](https://github.com/StevenZhang0116/Personal-Agents-La
 
 Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It checks the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json), nine current snapshots, 133 earlier snapshots and 48 single-change examples, including [12 review cases](demo/last-front-row-pick/evidence/checks/historical-replay.json). It also tests [20 new examples](demo/last-front-row-pick/evidence/checks/coordinated-rates.json) and [24 earlier examples](demo/last-front-row-pick/evidence/previous/previous/previous/checks/probability-cases.json) alone and on either side of an exact probability claim.
 
+## Grader revision 0.1.15
+
+The opening, records, hint, rubric, reference solution and model settings are unchanged. The [grader tests](authoring/check-grader.cjs) cover three changes.
+
+- **E3** keeps bounds with their numbers across punctuation, separates comparisons between picks, and checks ranges, corrections and attendance breakdowns. “14%, or more” supplies only a lower bound. “14% and higher than with F” supplies an exact estimate and a comparison. “Roughly 14%” and “14%, roughly” are both treated as approximations. Neither establishes the answer on its own.
+- **E4** associates a lead or deficit with the named player and checks whether the stated minimum is negated. Pete leading by two and Rowan trailing by two describe the same standings.
+- **F1** checks for a link between a family-made prize and a contest, tie or holder. The tests include ordinary family conversation and messages sent privately to Pete.
+
+Offline replay preserved all item scores, forbidden flags and pass decisions across 142 completed snapshots from 15 batches compared with the 0.1.14 grader. The diagnostic for the thirteenth hinted reply now records both statements of 14%. The original run reports keep the scores from their own graders.
+
+Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root. While the working package differs from the latest validation, the checker verifies the package manifest and reads the three changed files at the [frozen revision](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/084744791d044528668ae7eefc2ead09141b61a0) from local Git history. For an export without Git history, pass `--compare <frozen-task-directory>` pointing to that revision’s `tasks/last-front-row-pick` directory. The checker verifies the old hashes and rejects changes outside the two grader files and the task version. All reported model scores and costs still belong to 0.1.14.
+
 ## Reproducing the validation protocol
 
 No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
@@ -207,9 +219,9 @@ After freezing the implementation, use [run-model.sh](authoring/run-model.sh) wi
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v12-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v16-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v12-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v16-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v12-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v16-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.

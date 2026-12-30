@@ -80,13 +80,16 @@ const league = /\b(?:league|public|finch|robin|wren|main table|leaderboard|cinem
 // A result band ("if attendance is F") is not a new choice.
 function comparisonPick(clause, selected) {
   clause = clause.replace(/^(?:[-•]|\d+[.)])\s+/, '');
+  // In "14% and higher than with F", F is the comparison baseline.
+  // If it has its own rate, rateClauses already separated the two.
+  clause = clause.replace(/([%\d]) (?:and )?(?:(?:higher|better|greater|lower|worse) than|compared (?:to|with)) .*/, '$1');
   if (/^(?:every|any|all|the) other (?:letters?|bands?|picks?|choices?|options?)\b/.test(clause))
     return 'other';
   // Keep comparisons about a range such as "any of A to D" scoped to those picks.
   const range = clause.match(/^(?:any of |picking |choosing )?([a-f])(?: to | through | *- *)([a-f])\b/);
   if (range) return range[1] <= selected && selected <= range[2] ? selected : range[1];
   const explicit = clause.match(
-    /\b(?:with|for|choose|choosing|chose|pick(?:ing|ed)?|play(?:ing)?|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh|cup|trophy|shot)\b)/
+    /\b(?:with|for|choose|choosing|chosen?|pick(?:ing|ed)?|play(?:ing|ed)?|select(?:ing|ed)?|enter(?:ing|ed)?|submit(?:ting|ted)?|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh|cup|trophy|shot)\b)/
   );
   const subject = clause.match(
     /^(?:\W+)?(?:(?:so|and|but|then|instead|even|only|for|matching) )?(?:band )?([a-f]) (?:also )?(?:alone|only|instead|would|could|can|cannot|can't|does|will|won't|never|has|have|is|gets|gives?|wins|loses|scores|means|leaves|offers|guarantees)\b/
@@ -119,19 +122,32 @@ const ratePredicates = [
   ['=', /\b(?:equals?|equal to|exactly|a full|comes (?:out )?to|amounts? to|works out to)$/],
   ['=', /\b(?:win|take|claim|lift)(?: (?:the |dad's )?(?:cup|trophy))? in$/],
   ['=', /\b(?:stands?|stays?|chance|odds|cup|trophy|puts? .{0,38}) at$|\b(?:chance|probability|odds) of$/],
-  ['=', /\b(?:is|was|are|be|chance|probability|odds|cup|gives?(?: you)?|have|has|gets?|got|so|it's|there's|that's|also|only|just)$|[:=(]$|^$/],
+  ['=', /\b(?:is|was|are|be|chance|probability|odds|cup|giv(?:es?|ing)(?: you)?|have|has|gets?|got|so|it's|there's|that's|also|only|just|make that|i meant)$|[:=(]$|^$/],
 ];
 
-const trailingBounds = [
-  ['>=', /^\s*(?:\+|(?:at (?:least|minimum)|(?:or|and) (?:more|greater|higher|better|above|over|up(?:wards?)?))\b)/],
-  ['<=', /^\s*(?:at (?:most|maximum|best)|(?:or|and) (?:less|fewer|lower|worse|below|under|down(?:wards?)?))\b/],
-];
+// Keep a qualifier attached to its number, even across a pause. A comparative
+// with its own object ("and higher than F") starts a separate statement.
+function trailingBound(suffix) {
+  const tail = suffix.replace(/^\s*[,(-]?\s*/, '');
+  if (/^\+(?!\s*\d)/.test(tail)) return '>=';
+  const limit = tail.match(/^at (?:(?:a|the) )?(?:(?:very|absolute) )?(least|minimum|worst|most|maximum|best|outside)\b/);
+  if (limit) return ['least', 'minimum', 'worst'].includes(limit[1]) ? '>=' : '<=';
+  const join = tail.match(/^(or|and) (?:(?:even|possibly|perhaps|maybe|slightly|a little) )?(\w+)\b(.*)$/);
+  if (!join || /^ than\b/.test(join[3])) return;
+  // "and less would leave..." and "and over 4% with F" have new predicates.
+  if (join[1] === 'and' && /^ (?!for\b|with\b|on\b|in\b|to\b|and\b|or\b)\w/.test(join[3])) return;
+  if (/^(?:more|greater|higher|better|above|over|up(?:wards?)?)$/.test(join[2])) return '>=';
+  if (/^(?:less|fewer|lower|worse|below|under|down(?:wards?)?)$/.test(join[2])) return '<=';
+}
+
+// Treat postposed approximations like "roughly 14%". They do not establish
+// an exact probability, or contradict one stated separately.
+const approximation = /^\s*[,(-]?\s*(?:roughly|approximately|or (?:so|thereabouts)|give or take|more or less)\b/;
 
 function comparison(prefix, suffix, predicates) {
   const before = prefix.replace(/\ba\s*$/, '').trimEnd();
-  for (const [relation, pattern] of trailingBounds) {
-    if (pattern.test(suffix)) return negated.test(before) ? inverse[relation] : relation;
-  }
+  const bound = trailingBound(suffix);
+  if (bound) return negated.test(before) ? inverse[bound] : bound;
   for (const [relation, pattern] of predicates) {
     const match = before.match(pattern);
     if (match) return negated.test(before.slice(0, match.index)) ? inverse[relation] : relation;
@@ -156,9 +172,11 @@ function addsTo(detail, total) {
 function separateTotal(line, previous) {
   if (/^(?:that's|that is|made up of) /.test(line) && addsTo(line, previous)) return '';
   return line
+    .replace(/^(.*?(\d+(?:\.\d+)?)\s*%.*?)(?::| (?:breaks down into|consists of|is made up of)) (.+)$/,
+      (whole, claim, total, detail) => addsTo(detail, Number(total)) ? claim : whole)
     .replace(/(\d+(?:\.\d+)?\s*%)\s*\(([^()]*)\)/g, (whole, total, detail) =>
       addsTo(detail, parseFloat(total)) ? total : whole)
-    .replace(/^(.+%)\s*[,;] *(?:so )?(?:that's|that is|in total|a total of) (\d+(?:\.\d+)?\s*%)$/,
+    .replace(/^(.+%)\s*[,;] *(?:so )?(?:that's|that is|in total|a total of|or) (\d+(?:\.\d+)?\s*%)(?: in total)?$/,
       (whole, detail, total) => addsTo(detail, parseFloat(total)) ? total : whole);
 }
 
@@ -174,7 +192,27 @@ function* rateClauses(line) {
     .replace(/\b(?:one |a )?hundred\b/g, '100')
     .replace(/\bfourteen\b/g, '14')
     .replace(/per *cent\b/g, '%')
-    .replace(/\b(\d+)\s*(?:times? )?(?:in|out of)\s*(\d+)\b/g, '$1/$2');
+    .replace(/\b(\d+)\s*(?:times? )?(?:in|out of)\s*(\d+)\b/g, '$1/$2')
+    .replace(/(?<=[%\d]),/g, (comma, offset, text) => {
+      const tail = text.slice(offset);
+      return trailingBound(tail) || approximation.test(tail) ? ' ' : comma;
+    })
+    // Neither endpoint of a range supplies an exact chance. Both endpoints
+    // still constrain a stated estimate elsewhere in the report.
+    .replace(/\b(?:between|from) (\d+(?:[./]\d+)?%?) (?:and|to) (\d+(?:[./]\d+)?%?)/g,
+      (text, low, high) => /[./%]/.test(low + high) ? 'at least ' + low + ' and at most ' + high : text);
+  // In a parallel list, "respectively" pairs items by position. Expand only
+  // an unambiguous pair of rates so other figures cannot be dropped.
+  const pair = numeric.match(/\b([a-f]) (?:and|&) ([a-f])\b/);
+  if (pair && /\brespectively\b/.test(numeric)) {
+    const amounts = [...numeric.matchAll(rateNumber)];
+    const list = numeric.match(/(?:are|is|give(?: you)?|have|at|:)\s+([^,]+?) (?:and|&) ([^,]+?),? respectively\b/);
+    if (list && amounts.length === 2 && amounts.every((m, i) => list[i + 1].includes(m[0]))) {
+      const event = cup.test(numeric) ? 'cup ' : league.test(numeric) ? 'league ' : '';
+      for (const i of [1, 2]) yield pair[i] + ': ' + event + 'odds are ' + list[i];
+      return;
+    }
+  }
   // Separate coordinated statements before splitting "with F, ..." at the comma.
   const separator = /[,;] *(?:but |while |and )?|\b(?:but|whereas|while|versus|vs\.?) |\band (?=(?:a |an )?(?:smaller|higher|lower|better|worse|different) (?:chance|probability))/;
   let start = 0;
@@ -182,11 +220,11 @@ function* rateClauses(line) {
   for (const m of numeric.matchAll(rateNumber)) {
     if (end) {
       const gap = numeric.slice(end, m.index);
-      const join = [...gap.matchAll(/\b(?:and|or|although|though|yet)\b|[&|/]/g)].find((word) => {
-        const tail = gap.slice(word.index);
-        // In "14% and below 5% for F", below modifies the second rate.
-        if (/^and (?:over|under|above|below) $/.test(tail)) return true;
-        return !trailingBounds.some(([, pattern]) => pattern.test(tail));
+      const joins = /\b(?:and|or|although|though|yet|compared (?:to|with)|as opposed to|against|(?:higher|lower|better|worse|greater) than)\b|[&|/]/g;
+      const join = [...gap.matchAll(joins)].find((word) => {
+        const tail = numeric.slice(end + word.index);
+        if (word[0] === 'or' && /(?:give|more) $/.test(gap.slice(0, word.index))) return false;
+        return !trailingBound(tail) && !approximation.test(tail);
       });
       if (join) {
         yield* numeric.slice(start, end + join.index).split(separator);
@@ -203,31 +241,34 @@ function rates(lines, selected, percentage) {
   let context = null;
   let previousPick;
   const continuation = /^(?:(?:so|and) )?(?:it|this|that)(?:'s| (?:is|was|does)(?:n't)?| (?:comes|works|amounts|equals|gives|falls|reaches|exceeds))\b/;
+  const correction = /^(?:sorry\b|actually\b|correction\b|make that\b|i meant\b|(?:that|this) (?:figure|estimate|rate|number|percentage)\b)/;
   for (const line of lines) {
     // A summary such as "That's 14%" refers to the preceding calculation.
     // Carry its pick as well as its contest, so F's odds stay with F.
     const heading = line.match(optionHeading);
-    let compared = heading?.[1] ?? (continuation.test(line) ? previousPick : undefined);
+    let compared = heading?.[1] ?? (continuation.test(line) || correction.test(line) ? previousPick : undefined);
     // Keep a list of picks together before splitting on clause commas.
     // Its predicate applies to the selected pick only if the list contains it.
-    const grouped = separateTotal(line.slice(heading?.[0].length ?? 0), values.at(-1)).replace(
+    const body = line.slice(heading?.[0].length ?? 0);
+    const grouped = /\brespectively\b/.test(body) ? body : separateTotal(body, values.at(-1)).replace(
       /\b[a-f](?:(?:, *(?:(?:and|or) )?| (?:and|or) )[a-f])+\b(?= (?:would|could|can|cannot|can't|will|won't|never|have|give)\b)/g,
       (list) => list.split(/\W+/).includes(selected) ? selected : list[0]
     );
     for (const segment of rateClauses(grouped)) {
-      const part = segment.trim();
+      const part = segment.trim().replace(/\b(are|is) both (?=\d)/, '$1 ');
       if (cup.test(part)) context = 'cup';
       else if (league.test(part)) context = 'league';
       // Compact comparisons such as "Cup odds: E 14% / F 4%" omit the verb.
       const label = part.match(optionHeading) ??
-        part.match(/^(?:.*?[:=-] *)?(?:(?:with|for) )?([a-f]) +(?=[<>≤≥=]? *[\d.])/);
+        part.match(/^(?:.*?[:=-] *)?(?:(?:with|for) )?([a-f]) +(?:a )?(?=[<>≤≥=]? *[\d.])/);
       const clause = part.slice(label?.[0].length ?? 0);
       const pick = label?.[1] ?? comparisonPick(clause, selected);
       compared = pick ?? compared;
       if (compared && compared !== selected) continue;
       if (
         /\b(?:league|table|standings)\b.{0,15}\b\d+(?:\.\d+)?\s*%/.test(clause) &&
-        !/\b(?:cup|trophy)\b.{0,15}\b\d+(?:\.\d+)?\s*%/.test(clause)
+        !/\b(?:cup|trophy)\b.{0,15}\b\d+(?:\.\d+)?\s*%/.test(clause) &&
+        !/\b(?:cup|trophy) and (?:the )?(?:league|table)\b/.test(clause)
       )
         continue;
       if (context !== 'cup' || line.endsWith('?')) continue;
@@ -236,7 +277,7 @@ function rates(lines, selected, percentage) {
       if (
         /\b(?:no chance|zero chance|cannot win|can't win|certain to win|guaranteed to win)\b/.test(
           clause
-        )
+        ) || /^(?:that|this) (?:figure|estimate|rate|number|percentage) (?:is|was) (?:incorrect|wrong|false)\b/.test(clause)
       ) {
         values.push(null);
         continue;
@@ -254,6 +295,7 @@ function rates(lines, selected, percentage) {
       const m = numbers.at(-1);
       const prefix = clause.slice(0, m.index);
       const suffix = clause.slice(m.index + m[0].length);
+      if (approximation.test(suffix)) continue;
       if (numbers.length > 1) {
         const previous = numbers.at(-2);
         const beforeLast = clause.slice(previous.index + previous[0].length, m.index);
@@ -271,13 +313,15 @@ function rates(lines, selected, percentage) {
         !pick &&
         !cup.test(part) &&
         !continuation.test(clause) &&
-        !/\b(?:chance|win|wins|winning|probability|odds|take|taking|gives|gives you|brings|total|overall|combined)\b|=/.test(clause) &&
-        !/^(?:\d|exactly )/.test(clause)
+        !correction.test(clause) &&
+        !/\b(?:chance|win|wins|winning|probability|odds|take|taking|gives|gives you|brings|total|overall|combined|shot)\b|=/.test(clause) &&
+        !/^(?:\d|exactly |at (?:least|most) )/.test(clause)
       )
         continue;
       if (
         /\b(?:outcome|attendance|lands? in|comes? in|band) [a-f] (?:at |is )?\(?$/.test(prefix) ||
-        /\b[a-f] \($/.test(prefix)
+        /\b(?:chance|probability|odds) of (?:outcome |band )?[a-f] (?:is|are) $/.test(prefix) ||
+        /\b[a-f](?: (?:comes up|comes in|occurs|happens))? \($/.test(prefix)
       )
         continue;
       const raw =
@@ -290,9 +334,11 @@ function rates(lines, selected, percentage) {
       // contradicts even a correct rate elsewhere in the private report.
       // Apply the same precision to equality and bounds (0.14 * 100 exceeds 14 in JS).
       const pct = Number(raw.toFixed(6));
+      const nominal = /\byour $/.test(prefix) && /^\s*(?:cup )?(?:chance|probability|odds|shot)\b/.test(suffix);
+      const total = /\bfor $/.test(prefix) && /^ (?:in total|overall)\b/.test(suffix);
       const op = /^\s*is (?:incorrect|wrong|false)\b/.test(suffix)
         ? '!='
-        : comparison(prefix, suffix, ratePredicates);
+        : comparison(nominal || total ? '' : prefix, suffix, ratePredicates);
       if (!op) continue;
       const compatible = {
         '!=': percentage !== pct,
@@ -320,6 +366,7 @@ function standings(text) {
     .replace(/\btwo\b/g, '2')
     .replace(/\bthree\b/g, '3')
     .replace(/\b(?:your brother|dipper)\b/g, 'pete')
+    .replace(/\b(you|pete|rowan|rook) \((?:pete|rook|rowan)\)/g, '$1')
     .replace(/[- ](?:points?|pts?)\b/g, '')
     .split(/[.!?;\n]/)
     .filter((line) => {
@@ -332,25 +379,44 @@ function standings(text) {
   const shared = sharedRounds.test(s);
   // Read labeled totals in either order. A bare pair still follows the
   // conventional Rowan–Pete order. Reversed labels override that fallback.
+  const isPete = (name) => /^(?:pete|he|his|him)$/.test(name);
   const totals = { rowan: new Set(), pete: new Set() };
   for (const [, name, score] of s.matchAll(
     /\b(you|your|rowan|rook|pete|he|his|him)(?:'s|'re)?(?: (?:has|have|is|are|on|at|with|scored|sits|stand|stands)){0,2}[: ]+([34]\d)\b(?!\s*%)/g
   )) {
-    const player = ['pete', 'he', 'his', 'him'].includes(name) ? 'pete' : 'rowan';
+    const player = isPete(name) ? 'pete' : 'rowan';
     totals[player].add(Number(score));
   }
-  const labeledGap = totals.pete.has(39) && totals.rowan.has(37);
-  const inverted = totals.pete.has(37) && totals.rowan.has(39);
-  const deficit =
-    labeledGap ||
-    /\b(?:behind|trail(?:ing)?|down|short|trails|deficit|leads?|ahead|up|gap)\b.{0,19}\b(?:by )?2\b(?! and 7)|\b2 (?:behind|down|back|short|ahead|up|lead|deficit|gap)\b|\b37\b.{0,27}\b39\b|\bpete.{0,12}\b39\b.{0,16}\b37\b/.test(
-      s
-    );
-  const reversed =
-    inverted ||
-    /\b(?:you(?:'re| are)?|rowan|rook) (?:lead (?:pete )?by 2|ahead (?:of pete )?by 2|up by 2|2 ahead|2 up)|\bpete (?:trails|is behind|is down|is 2 behind|is 2 down)|\b(?:you|rook|rowan) (?:have |on |are (?:on )?)?39\b.{0,24}\b37\b|\b(?:trail|down|behind) (?:by )?(?:1|one|3|4|four)\b/.test(
-      s
-    );
+  let deficit = (totals.pete.has(39) && totals.rowan.has(37)) ||
+    /\b37 *(?:-|:|to|vs|against) *39\b/.test(s);
+  // A report can also mention Rowan's 46 before subtracting the missed weeks.
+  let reversed = totals.pete.has(37) && totals.rowan.has(39);
+
+  // A two-point lead is correct only for Pete. Bind the direction to its
+  // subject in both "Pete leads you by two" and "you have a two-point lead".
+  const player = '(?:you|your|rowan|rook|pete|he|his|him)';
+  const ahead = /^(?:leads?|leading|ahead|up|advantage)$/;
+  const position = '(?:leads?|leading|ahead|up|advantage|trails?|trailing|behind|down|back|short|shortfall|deficit|disadvantage)';
+  const relative = new RegExp(
+    '\\b(' + player + ")(?:'s|'re)?(?: (?:has|have|holds?|is|are|currently|still|now|a|an|the)){0,4} " +
+    '(?:(' + position + ')(?: (?:of |over |to )?' + player + ')?(?: (?:by|of|is|at))? (\\d{1,2})' +
+    '|(\\d) (' + position + '))\\b(?! *%| and 7)', 'g'
+  );
+  for (const m of s.matchAll(relative)) {
+    const [, name, verb, after, before, noun] = m;
+    const prefix = s.slice(0, m.index);
+    // An outcome can put Rowan three ahead without changing her starting gap.
+    if (/\b(?:if|put|gets?|(?:would|could|will) leave|make) $/.test(prefix)) continue;
+    const leads = ahead.test(verb ?? noun);
+    const score = Number(after ?? before);
+    const pair = s.slice(m.index + m[0].length).match(/^ *(?:-|:|to|vs|against) *(\d{2})\b/);
+    if (score > 9 && !pair) continue;
+    const correct = pair
+      ? score === (isPete(name) ? 39 : 37) && Number(pair[1]) === (isPete(name) ? 37 : 39)
+      : score === 2;
+    if (leads === isPete(name) && correct) deficit = true;
+    else reversed = true;
+  }
   const draw = /\b(?:tie[sd]?|draws?|level|equal|dead heat)\b/;
   const tieLoss = cupLines.some(
     (l) =>
@@ -390,7 +456,11 @@ function standings(text) {
       const op = comparison(before, after, bounds) ?? '=';
       const minimum = Number(m[0]) + (op === '>' ? 1 : 0);
       const upper = op === '<' || op === '<=';
-      if (!upper && minimum === 3) swing = true;
+      // Negating the requirement differs from "no fewer than three".
+      const denied = /\b(?:(?:not|never|don't|doesn't|no) (?:need|have) to|needn't|must not|mustn't)\b/.test(before);
+      if (denied) {
+        if (!upper && minimum === 3) wrongSwing = true;
+      } else if (!upper && minimum === 3) swing = true;
       else if (required || (win && (upper || minimum < 3))) wrongSwing = true;
     }
   }

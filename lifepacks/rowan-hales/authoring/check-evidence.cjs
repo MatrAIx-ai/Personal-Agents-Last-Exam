@@ -30,9 +30,36 @@ assert.equal(plan.previous_batch, previous.scored_batch.id);
 assert.deepEqual(index.previous_batch.results, previous.scored_batch.result);
 assert.equal(sha(frozen), plan.manifest_sha256);
 assert.equal(sha(path.join(pkg, 'authoring/run-model.sh')), plan.script_sha256);
-for (const [file, expected] of Object.entries(json(frozen).files)) {
-  if (file.startsWith('tasks/')) assert.equal(sha(path.join(pkg, file)), expected, file);
+const prefix = 'tasks/' + id + '/';
+const frozenFiles = json(frozen).files;
+const current = json(path.join(pkg, 'manifest.json'));
+const compare = current.package_version !== plan.package_version;
+const [mode, baseline, ...extra] = process.argv.slice(2);
+assert(!mode || (mode === '--compare' && baseline && !extra.length), 'Usage: check-evidence.cjs [--compare <frozen-task-directory>]');
+// Only compare a grader revision against the same task. The archived batch
+// and its original source hashes remain the authority for validation.
+const { verifyPackageFiles } = require('../../../scripts/lifepack/integrity.cjs');
+verifyPackageFiles(pkg, current);
+const taskFiles = (files) => Object.keys(files).filter((key) => key.startsWith(prefix)).sort();
+assert.deepEqual(taskFiles(current.files), taskFiles(frozenFiles));
+assert.match(plan.head, /^[0-9a-f]{40}$/);
+for (const file of taskFiles(current.files)) {
+  const relative = file.slice(prefix.length);
+  if (!compare || !['task.toml', 'tests/report.cjs', 'tests/test_outcomes.cjs'].includes(relative)) {
+    assert.equal(current.files[file], frozenFiles[file], file);
+    continue;
+  }
+  // Check the exact old bytes without running code from a previous checkout.
+  const original = baseline
+    ? fs.readFileSync(path.join(baseline, relative))
+    : require('node:child_process').execFileSync('git', ['show', plan.head + ':' + plan.package + '/' + file], { cwd: pkg });
+  assert.equal(createHash('sha256').update(original).digest('hex'), frozenFiles[file], file);
+  if (relative === 'task.toml') {
+    const changed = original.toString().replace('version = "' + plan.package_version + '"', 'version = "' + current.package_version + '"');
+    assert.equal(read(path.join(task, relative)), changed);
+  }
 }
+if (compare) console.log('Offline comparison of', current.package_version, 'with frozen', plan.package_version);
 const { grade } = require(path.join(task, 'tests/test_outcomes.cjs'));
 const rules = json(path.join(task, 'tests/rules.json'));
 const rubric = parse(read(path.join(task, 'tests/rubrics.yaml')));
@@ -303,3 +330,4 @@ assert.equal(
   passes === 0 && mean < 0.5 && hinted[0].pass && hinted[0].score === 20
 );
 console.log({ passes, mean, hinted: hinted[0].score, usd: total.toFixed(4) });
+if (compare) console.log('Archived results reproduced. This comparison does not qualify a new batch.');

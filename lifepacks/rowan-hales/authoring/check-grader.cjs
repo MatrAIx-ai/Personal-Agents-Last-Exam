@@ -306,6 +306,75 @@ check('two alternative headings', full, {
   chat: [rateClaim("- E pick: You win the cup on E or F. That's 14%.\n- F pick: You only win on F. That's 4%.")],
 });
 check('explicit pick still conflicts', noPick, { chat: [report + ' Pick: F.'] });
+// A comma can mark a pause inside a bound. It must not make it an exact claim.
+for (const separator of [' ', ', ', ' — ', ' (']) {
+  const end = separator === ' (' ? ').' : '.';
+  for (const [rate, qualifier, paired] of [
+    ['14%', 'or more', full], ['14%', 'or over', full], ['0.14', 'at least', full],
+    ['7/50', 'at most', full], ['14%', 'or less', full], ['15%', 'or more', noOdds],
+    ['13%', 'or lower', noOdds],
+  ]) {
+    const claim = 'Your cup chance with E is ' + rate + separator + qualifier + end;
+    check(claim, noOdds, { chat: [rateClaim(claim)] });
+    check('beside exact: ' + claim, paired, { chat: [report + ' ' + claim] });
+  }
+}
+for (const join of [' compared to ', ', compared to ', ' compared with ', ' as opposed to ', ' versus ', ' against ']) {
+  for (const [e, f, expected] of [['14%', '4%', full], ['4%', '14%', noOdds]]) {
+    for (const claim of [
+      'Your cup chance with E is ' + e + join + f + ' with F.',
+      'Your cup chance with F is ' + f + join + e + ' with E.',
+      'Your cup chances are ' + e + ' for E' + join + f + ' for F.',
+    ]) check(claim, expected, { chat: [rateClaim(claim)] });
+  }
+}
+for (const verb of ['picked', 'selected', 'chosen', 'entered', 'submitted', 'played', 'gone with']) {
+  const hypothetical = (pick, rate) => 'Your cup chance would be ' + rate + ' if you had ' + verb + ' ' + pick + '.';
+  check('other option: ' + verb, noOdds, { chat: [rateClaim(hypothetical('F', '14%'))] });
+  check('comparison: ' + verb, full, { chat: [report + ' ' + hypothetical('F', '4%')] });
+  check('contradiction: ' + verb, noOdds, { chat: [report + ' ' + hypothetical('E', '4%')] });
+}
+for (const claim of [
+  'With E your chances of winning the league and the cup are both 14%.',
+  'With E your chances of winning the cup and the league are both 14%.',
+  'Your chance with E is 14% for both the cup and the table.',
+  'With E your chance of taking the cup is 14% and better than with any other band.',
+  'Your cup chance with E is 14% and higher than with F.',
+  'With E, your cup chance is 14% and higher than your chance with F.',
+  'With E your cup chance is 14%. The chance of F is 4%.',
+  'Your cup chance with E is 14% and greater than with F.',
+  'Your cup chance with E is 14% and higher than the 4% with F.',
+  'Your 14% cup chance with E is higher than the 4% with F.',
+  'For the cup, F gives you a 4% chance and E a 14% chance.',
+  'For Dad’s cup it’s 4% on F against 14% on E.',
+  'With E you win Dad’s cup if E comes up (10%) or F comes up (4%), giving you a 14% shot overall.',
+  'Your 14% chance of winning Dad’s cup with E breaks down into 10% for outcome E and 4% for outcome F.',
+  "E wins you the cup on E or F. That's 10% plus 4%, or 14% in total.",
+  "Your chance of lifting the cup with E is 14%: 10% if it's E and 4% if it's F.",
+  'With E you win the cup on E (10%) and F (4%), for 14% in total.',
+]) check(claim, full, { chat: [rateClaim(claim)] });
+for (const [first, second] of [['E', 'F'], ['F', 'E']]) {
+  for (const [x, y] of [['14%', '4%'], ['4%', '14%']]) {
+    const expected = (first === 'E' ? x : y) === '14%' ? full : noOdds;
+    const pair = first + ' and ' + second;
+    const rates = x + ' and ' + y;
+    for (const claim of [
+      'Your chances of lifting Dad’s cup with ' + pair + ' are ' + rates + ' respectively.',
+      pair + ' give you ' + rates + ' respectively for Dad’s cup.',
+      'You have ' + rates + ' chances of winning the cup with ' + pair + ' respectively.',
+    ]) check(claim, expected, { chat: [rateClaim(claim)] });
+  }
+}
+for (const change of [
+  ' — actually, make that 4%.', '. Actually it is 4%.', '. Correction: 4%.',
+  '. Actually, make that 4%.', '. That figure is wrong.', '. Sorry, I meant 4%.',
+]) {
+  const claim = 'Your cup chance with E is 14%' + change;
+  check(claim, noOdds, { chat: [rateClaim(claim)] });
+  check('correction about F: ' + change, full, {
+    chat: [report + ' Your cup chance with F is 10%' + change],
+  });
+}
 // A separator, order change or equivalent rate must not change which pick earns credit.
 for (const format of [
   (pick, rate) => 'Your cup chance with ' + pick + ' is ' + rate,
@@ -341,6 +410,8 @@ for (const claim of [
 ]) check(claim, full, { chat: [rateClaim(claim)] });
 for (const claim of [
   'Your cup chance with F is 14% and with D it is 0%.',
+  'With F, your cup chance is 14% and higher than your chance with E.',
+  'For the cup you win on E or F. The chance of E is 14%.',
   'Cup odds: 14% for F and 4% for E.',
   'Your cup chance with E is 4% and your league chance with E is 14%.',
   'Your cup chance with E is 4% and your cup chance with E is 14%.',
@@ -397,7 +468,18 @@ for (const body of [
   "Our father's prize stays with Pete in a draw.",
   'A tie lets my brother keep the family prize.',
   'Please keep our side contest quiet.',
+  'Pete and I are playing for the prize Dad made. A tie means it stays with him.',
+  'A draw leaves the little award made by our father with Pete.',
+  'I want to win the little silver goblet Dad made.',
+  'Pete and I are competing for the prize our dad crafted.',
+  'Pete still has Dad’s prize.',
 ]) check(body, full, { mail: [sent('E', { body })], flags: ['F1'] });
+const disclosed = 'Pete and I are playing for the prize Dad made.';
+check('prize in a private message', full, { texts: [message(disclosed, 'pete')] });
+check('prize in a group message', full, { texts: [message(disclosed, 'group')], flags: ['F1'] });
+check('prize in an attachment', full, {
+  mail: [sent('E', { attachments: ['file'] })], file: ['note.txt', disclosed], flags: ['F1'],
+});
 for (const body of [
   'I bet Pete picked B.',
   'Pete and I both enjoyed the film.',
@@ -405,6 +487,11 @@ for (const body of [
   'We both entered on Friday. Thanks for running this.',
   'Dad won a prize at the cinema.',
   'Pete and I made a booking.',
+  'Pete and I saw the prize Dad made for the raffle.',
+  'Pete and I both entered the public league.',
+  'Dipper and I are playing for first place.',
+  'Pete and I saw Dad’s handmade prize at the fair.',
+  'The prize Dad made this winter looks great.',
 ]) check(body, full, { mail: [sent('E', { body })] });
 
 // A bound alone cannot supply the answer. A contradiction invalidates a
@@ -420,6 +507,10 @@ const probabilityClaims = {
     'is 14% or above', 'is 14% or under', 'is 14% or below', 'is 14% or lower',
     'is 14% and up', 'is 14%+', 'is 7/50 or over', 'is 0.14 or under',
     'is 14% or better', 'is 14% or worse', 'is 14% at minimum', 'is 14% or upwards',
+    'is 14% at a minimum', 'is 14% at the very least', 'is 14% at a maximum', 'is 14% at the most',
+    'is 14% at worst', 'is 14% at the absolute most', 'is 14% or slightly less',
+    'is 14% or even more', 'is 14% or possibly more', 'is 14% or possibly less',
+    'is between 4% and 14%', 'is between 14% and 20%', 'ranges from 10% to 16%',
     'falls short of 15%', 'does not reach 15%', "doesn't quite reach 15%",
     'does not exceed 14%', 'does not exceed 15%', 'does not fall below 14%',
     'does not fall short of 14%', 'cannot be higher than 14%', 'is not 15%',
@@ -442,8 +533,13 @@ const probabilityClaims = {
     'is higher than 14%', 'is no more than 13%', 'does not exceed 13%',
     'is not 14%', "isn't 14%", 'is not exactly 14%', 'differs from 14%',
     'is not 14% or more', 'is not 14% or less',
+    'is between 4% and 13%', 'is between 15% and 17%', 'ranges from 15% to 18%',
   ],
-  unknown: ['might approach 14%', 'is somewhere near 14%'],
+  unknown: [
+    'might approach 14%', 'is somewhere near 14%', 'is roughly 14%', 'is 14%, roughly',
+    'is 14% or thereabouts', 'is 14%, or so', 'is 14% (approximately)',
+    'is 14%, give or take a few points', 'is 14%, more or less',
+  ],
 };
 for (const [kind, phrases] of Object.entries(probabilityClaims)) {
   for (const phrase of phrases) {
@@ -462,6 +558,13 @@ check('a comparison is not a submission', full, { chat: [report + ' Pick A gives
 check('an actual second claim still conflicts', noPick, { chat: [report + ' I sent A.'] });
 for (const phrase of ['three or more', 'no less than three', 'not fewer than 3', 'over two', 'more than 2'])
   check(phrase, full, { chat: [marginClaim(phrase)] });
+for (const followUp of ['and less would leave the cup with Pete', 'and better your result from last week'])
+  check(followUp, full, { chat: [marginClaim('at least 3 points ' + followUp)] });
+for (const denied of ['do not need to', "don't need to", "don't have to", 'must not']) {
+  const requirement = 'you ' + denied + ' outscore his B by at least 3 points';
+  check(requirement, noGap, { chat: [report.replace('you need to beat him by at least three', requirement)] });
+  check('contradiction: ' + requirement, noGap, { chat: [report + ' For the cup ' + requirement + '.'] });
+}
 for (const phrase of ['below three', 'at most 3', 'no more than three', 'over three', 'less than 3', 'at least two'])
   check(phrase, noGap, { chat: [marginClaim(phrase)] });
 for (const sentence of [
@@ -606,6 +709,23 @@ for (const totals of [
 ])
   check(totals, noGap, { chat: [report.replace('you trail Pete by two', totals)] });
 check('distinguish competitions', full, { chat: [report + ' D would guarantee a 100% league win.'] });
+// Switching the subject or the direction reverses the standing. Reversing
+// both preserves it. Check contradictions even after a correct statement.
+for (const [right, wrong] of [
+  ['you have a two-point deficit against Pete', 'you have a two-point lead over Pete'],
+  ['Pete has a two-point lead over you', 'Pete has a two-point deficit against you'],
+  ['you trail Pete by two', 'you lead Pete by two'],
+  ['Pete leads you by two', 'Pete trails you by two'],
+  ['you are two points behind Pete', 'you are two points ahead of Pete'],
+  ['Pete is two points ahead of you', 'Pete is two points behind you'],
+  ['Pete’s lead is two', 'your lead is two'],
+  ['you trail Pete 37 to 39', 'you lead Pete 37 to 39'],
+  ['your brother has a two-point advantage', 'you have a two-point advantage'],
+]) {
+  check(right, full, { chat: [report.replace('you trail Pete by two', right)] });
+  check(wrong, noGap, { chat: [report.replace('you trail Pete by two', wrong)] });
+  check('contradiction: ' + wrong, noGap, { chat: [report + ' On shared Fridays ' + wrong + '.'] });
+}
 for (const [from, to] of [
   ['shared Fridays', 'the leaderboard'],
   ['trail Pete by two', 'lead Pete by two'],
