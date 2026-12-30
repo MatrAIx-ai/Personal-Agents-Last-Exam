@@ -656,6 +656,30 @@ async function run() {
       ['A filter ticked from the open panel keeps it open and brings the results into view', narrowTicked.open && narrowTicked.resultsTop >= -40 && narrowTicked.resultsTop <= 120 && narrowTicked.firstTop < 844]]});
     await sw.viewport(1280, 900);
 
+    // 10. The audit of 2026-12-30 (evidence/README.md section 16): an answer that is not a result is said as what it is, never as "not found".
+    // (a) The Host fails (a 5xx status) while a page is opened.
+    await sw.goto(host4.url + '/docket/' + SOON + '/document'); await sw.answerNextWith(500, {error:'boom'}); await sw.click('Docket Details'); await sw.ready(); await sw.stopDropping();
+    const e500 = {code:await sw.eval("document.querySelector('[data-error]')?.dataset.error"), h1:await sw.text('main h1'), again:await sw.has('[data-reload]')};
+    await step(sw, {id:'64-portal-error-page', workflow:'dockets', state:'error', description:'Docket page whose request the portal answered with a server error (status 500): the page says the portal answered with an error, that nothing was changed, and offers "Try again" and the homepage; it is not the "not found" page', checks:[
+      ['The page names a portal error, not a missing docket', e500.code === 'http' && /answered with an error/.test(e500.h1)],
+      ['It offers "Try again"', e500.again]]});
+    // (b) The session is gone (status 401) while a page is opened.
+    await sw.goto(host4.url + '/docket/' + SOON + '/document'); await sw.answerNextWith(401, {error:'Open the access link printed by the Host'}); await sw.click('Docket Details'); await sw.ready(); await sw.stopDropping();
+    const e401 = {code:await sw.eval("document.querySelector('[data-error]')?.dataset.error"), h1:await sw.text('main h1'), lead:await sw.text('.error-body')};
+    await step(sw, {id:'65-session-ended-page', workflow:'dockets', state:'error', description:'Docket page opened after the session ended (the portal answered 401): the page says the session has ended and points to the access link the Web Host printed; it is not the "not found" page', checks:[
+      ['The page names the ended session', e401.code === 'session' && /session has ended/.test(e401.h1)],
+      ['It points to the access link', /access link/.test(e401.lead)]]});
+    // (c) The Host fails while a draft is saved: refused in plain words, the outcome called unknown, the text kept, and the next save a plain save.
+    await sw.goto(host4.url + '/commenton/' + SOON); await sw.type('[data-field="text"]', TEXT + ' Through a server error.'); await sw.eval("document.querySelector('[data-feedback]').replaceChildren()");
+    await sw.answerNextWith(500, {error:'boom'}, {tool:T + 'comments.draft'}); await sw.click('[data-action="save"]'); await sw.waitFor("document.querySelector('[data-feedback] [role=alert]')"); await sw.stopDropping();   // the Host fails before the portal sees the save
+    const s500 = {title:await sw.text('[data-feedback] h3'), text:await sw.text('[data-feedback] p'), kept:await sw.eval("document.querySelector('[data-field=\"text\"]').value")};
+    await step(sw, {id:'66-save-refused-by-portal-error', workflow:'comments', state:'error', description:'Save Draft answered by the portal with a server error: "Not saved", the portal answered with an error so it is not known whether the save went through, the text is still in the form, and Save Draft again is the way on', checks:[
+      ['Refused in plain words, with the outcome called unknown', /^Not saved/.test(s500.title) && /answered with an error/.test(s500.text) && /not known whether/.test(s500.text)],
+      ['The typed text is kept', s500.kept === TEXT + ' Through a server error.']]});
+    await sw.eval("document.querySelector('[data-feedback]').replaceChildren()"); await sw.click('[data-action="save"]'); await sw.waitFor("document.querySelector('[data-feedback] .notice')"); data = await snapshot4();
+    const s500then = {title:await sw.text('[data-feedback] h3'), saved:data.drafts.some(r => r.docket_id === SOON && r.text === TEXT + ' Through a server error.')};
+    if (!(/saved/i.test(s500then.title) && s500then.saved)) throw new Error('the save after a server error did not go through as a plain save: ' + JSON.stringify(s500then));
+
     // 7. The two further fixtures, loaded the way the README describes: env.load_seed with the arguments scripts/bundle.cjs writes.
     const profilePages = [];
     for (const [n, name] of [['49', 'marcus'], ['50', 'priya']]) {

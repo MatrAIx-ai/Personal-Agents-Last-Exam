@@ -10,6 +10,9 @@ const ACTION = {published:'Published', period_extended:'Comment period extended'
 const STATUS = {open:'Open for Comments', extended:'Open for Comments', closed:'Closed'};
 const CSTATUS = {received:'Received', posted:'Posted', returned:'Returned', draft:'Draft'};
 const NETWORK = 'network';   // the code app.js gives a request that never reached the portal or whose answer was lost
+// An answer that does not say what happened: the request never came back (network) or the Host failed (a 5xx status, code "http").
+// Either way a write may or may not have gone through, so the pages read the portal before they report (the same rule as app.js).
+const unknownOutcome = e => e.code === NETWORK || e.code === 'http';
 
 export const fmt = {
   date:(v, tz) => v ? new Intl.DateTimeFormat('en-US', {timeZone:tz, month:'short', day:'numeric', year:'numeric'}).format(new Date(v)) : '—',
@@ -122,7 +125,7 @@ async function downloadDocument(ctx, docketId, documentId, button) {
     ctx.download(x.file.filename || documentId + (x.mime_type === 'application/pdf' ? '.pdf' : '.txt'), x.file.mime_type, Uint8Array.from(atob(x.file.base64), ch => ch.charCodeAt(0)));
   } catch (e) {
     // A download that did not happen says so where the button is, instead of doing nothing.
-    if (button) button.insertAdjacentElement('afterend', ctx.el('span', {class:'inline-alert', role:'alert', 'data-code':e.code || 'error'}, e.code === NETWORK ? 'Not downloaded: the portal could not be reached. Try again.' : 'Not downloaded: ' + e.message));
+    if (button) button.insertAdjacentElement('afterend', ctx.el('span', {class:'inline-alert', role:'alert', 'data-code':e.code || 'error'}, e.code === NETWORK ? 'Not downloaded: the portal could not be reached. Try again.' : 'Not downloaded: ' + (PLAIN[e.code] || e.message) + ' Try again.'));
   } finally {if (button) button.disabled = false;}
 }
 const notice = (el, cls, title, text) => el('div', {class:'notice ' + cls, role:cls === 'warn' ? 'alert' : 'status'}, title ? el('h3', {}, title) : null, text ? el('p', {}, text) : null);
@@ -135,7 +138,9 @@ const PLAIN = {
   not_found:'This draft was already submitted or removed.',
   stale_version:'This page is out of date: your drafts or comments changed after it was opened. Nothing was changed.',
   draft_changed:'Your draft on this docket was changed elsewhere (another tab, or your agent) after this page was opened. Nothing was changed.',
-  network:'The portal could not be reached.'
+  network:'The portal could not be reached.',
+  session:'Your session has ended: open the access link the Web Host printed, then try again.',
+  http:'The portal answered with an error, so it is not known whether this went through.'
 };
 const link = (el, label, href, onclick) => el('a', {href, ...(onclick ? {onclick} : {})}, label);
 // Where the lists were left: "Back to Search" and "Back to My Comments" return to the filters and the page the commenter came from.
@@ -318,7 +323,7 @@ function docketHead(ctx, d, tab) {
     el('ul', {class:'page-tabs', role:'tablist'},
       el('li', {}, el('a', {href:'/docket/' + id, 'aria-current':tab === 'details' ? 'page' : false}, 'Docket Details')),
       el('li', {}, el('a', {href:'/docket/' + id + '/document', 'aria-current':tab === 'documents' ? 'page' : false}, 'Docket Documents', el('span', {class:'n'}, d.documents.length))),
-      d.my_comment_ids.length ? el('li', {}, el('a', {href:'/comments?docket=' + id}, 'Your Comments', el('span', {class:'n'}, d.my_comment_ids.length))) : null)));
+      d.my_comment_ids.length ? el('li', {}, el('a', {href:'/comments?docket=' + id + '&status=received,posted,returned'}, 'Your Comments', el('span', {class:'n'}, d.my_comment_ids.length))) : null)));
 }
 // The docket page shows a short summary, as the original does; the full Federal Register abstract opens below it.
 function summaryBlocks(el, summary) {
@@ -332,8 +337,8 @@ async function docket(ctx, id) {
     el('div', {class:'container detail-grid'},
       el('div', {},
         infoBox(el, '', 'Docket ID', d.docket_id),
-        infoBox(el, 'n', 'Number of submissions received', fmt.num(d.public_comment_count), d.my_comment_ids.length ? el('span', {class:'info-extra'}, ' ', el('a', {href:'/comments?docket=' + encodeURIComponent(d.docket_id)}, 'Your comments ▾')) : null),
-        el('div', {class:'details-card'}, el('div', {class:'card-tabs'}, el('button', {type:'button', 'aria-selected':'true'}, 'Docket Details')),
+        infoBox(el, 'n', 'Number of submissions received', fmt.num(d.public_comment_count), d.my_comment_ids.length ? el('span', {class:'info-extra'}, ' ', el('a', {href:'/comments?docket=' + encodeURIComponent(d.docket_id) + '&status=received,posted,returned'}, 'Your comments ▾')) : null),
+        el('div', {class:'details-card'}, el('div', {class:'card-tabs'}, el('span', {class:'card-tab-only', role:'heading', 'aria-level':'2'}, 'Docket Details')),
           el('dl', {}, el('dt', {}, 'Agency'), el('dd', {}, d.agency.name + ' (' + d.agency.acronym + ')'), el('dt', {}, 'Comment period'), el('dd', {}, fmt.date(d.opened_at, tz) + ' to ' + fmt.dateTime(d.closes_at, tz)),
             el('dt', {}, 'Status'), el('dd', {}, STATUS[d.status] + (d.status !== 'closed' && d.days_left != null ? ', ' + fmt.days(d.days_left) + ' left' : '') + (d.extended_from ? '; extended from ' + fmt.date(d.extended_from, tz) : '') + (d.corrections.length ? '; ' + fmt.plural(d.corrections.length, 'correction', 'corrections') : ''))))),
       el('div', {},
@@ -394,7 +399,7 @@ async function documentPage(ctx, docketId, documentId) {
         el('div', {},
           infoBox(el, '', 'Document ID', x.document_id),
           infoBox(el, 'n', 'Submissions received', fmt.num(d.public_comment_count)),
-          el('div', {class:'details-card'}, el('div', {class:'card-tabs'}, el('button', {type:'button', 'aria-selected':'true'}, 'Document Details')),
+          el('div', {class:'details-card'}, el('div', {class:'card-tabs'}, el('span', {class:'card-tab-only', role:'heading', 'aria-level':'2'}, 'Document Details')),
             el('dl', {}, el('dt', {}, 'Comment Due Date'), el('dd', {}, fmt.date(d.closes_at, tz)), el('dt', {}, 'Document Type'), el('dd', {}, KIND[x.kind] || x.kind), el('dt', {}, 'Format'), el('dd', {}, isPdf ? 'PDF (text-based)' : 'UTF-8 text'),
               el('dt', {}, 'Size'), el('dd', {}, fmt.bytes(x.bytes)), el('dt', {}, 'Posted'), el('dd', {}, fmt.dateTime(x.published_at, tz))),
             el('div', {class:'card-foot'}, downloadBtn))),
@@ -508,13 +513,13 @@ async function commentForm(ctx, docketId) {
     catch (e) {
       // The draft was submitted (invalid_state) or removed (not_found) elsewhere; the next save starts a new one.
       if (e.code === 'not_found' || e.code === 'invalid_state') {state.draftId = null; state.saved = null; throw Object.assign(new Error(PLAIN.not_found), {code:'not_found'});}
-      if (e.code === NETWORK) {
-        // The answer was lost on the way. When the portal now holds exactly what was sent, the save went through and is reported as
+      if (unknownOutcome(e)) {
+        // The answer was lost on the way, or the Host failed. When the portal now holds exactly what was sent, the save went through and is reported as
         // such; otherwise nothing is known, the text stays in the form, and the next press repeats the same request.
         const latest = await call(T + 'comments.list_mine', {}).catch(() => null);
         const current = latest && (state.draftId ? latest.drafts.find(r => r.draft_id === state.draftId) : latest.drafts.find(r => r.docket_id === d.docket_id));
         if (!(current && seen(current) === seen({text:args.text, submitter:args.submitter, supplemental:args.supplemental}))) throw e;
-        out = {id:current.draft_id, version:latest.version, problems:current.problems, ready:current.ready, late:true};
+        out = {id:current.draft_id, version:latest.version, problems:current.problems, ready:current.ready, late:e.code};
       } else {
       if (e.code !== 'stale_version') throw e;
       const latest = await call(T + 'comments.list_mine', {});
@@ -542,7 +547,8 @@ async function commentForm(ctx, docketId) {
   // the period ended (the form was opened while it was still open) is refused by the tool, like a submission: nothing is saved.
   const formRefusal = e => {
     if (e.code === 'period_closed') return refusal(el, e, {title:'Not saved', note:'The text you typed is still here, but it can no longer be saved or submitted on this docket.', links:[link(el, 'Back to the docket', '/docket/' + encodeURIComponent(d.docket_id)), link(el, 'Go to My Comments', '/comments')]});
-    if (e.code === NETWORK) return refusal(el, e, {title:'Connection lost', note:'It is not known whether this save went through. The text you typed is still here: press Save Draft again when the connection is back. A repeated save never makes a second draft.', links:[]});
+    // The shared wording of a server error already says the outcome is unknown; the lost connection's does not.
+    if (unknownOutcome(e)) return refusal(el, e, {title:e.code === NETWORK ? 'Connection lost' : 'Not saved', note:(e.code === NETWORK ? 'It is not known whether this save went through. ' : '') + 'The text you typed is still here: press Save Draft again' + (e.code === NETWORK ? ' when the connection is back' : '') + '. A repeated save never makes a second draft.', links:[]});
     const latestHref = '/commenton/' + encodeURIComponent(d.docket_id) + (e.latest ? '?draft=' + encodeURIComponent(e.latest.draft_id) : '');
     const note = {draft_changed:'The text you typed is kept: press Save Draft again to save it over the latest version, or show the latest saved draft.', not_found:'The text you typed is kept: press Save Draft again to save it as a new draft.', stale_version:'The text you typed is kept: press Save Draft again.'}[e.code] || null;
     const showLatest = link(el, 'Show the latest saved draft (replaces the text here)', latestHref, ev => {ev.preventDefault(); forgetForm(d.docket_id); navigate(latestHref, {replace:true});});
@@ -558,7 +564,9 @@ async function commentForm(ctx, docketId) {
   const busy = (on) => {for (const b of form.querySelectorAll('button[data-action]')) b.disabled = on;};
   // After a save or a refusal the keyboard focus moves to the answer under the form, so Tab continues from there.
   const settle = () => {const n = feedback.firstElementChild; if (n) {n.tabIndex = -1; n.focus({preventScroll:true});}};
-  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {if (refuseOwn()) return; busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.' + (out.late ? ' The portal’s answer was lost on the way, but the draft is there.' : ''))); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false); settle();}}}, 'Save Draft');
+  // A save whose answer never came (late = the code of what went wrong) is reported as saved once the portal was read, with the cause named.
+  const lateNote = out => !out.late ? '' : out.late === NETWORK ? ' The portal’s answer was lost on the way, but the draft is there.' : ' The portal answered with an error, but the draft is there.';
+  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {if (refuseOwn()) return; busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.' + lateNote(out))); else {showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted'); if (out.late) feedback.firstChild.append(el('p', {class:'help'}, lateNote(out).trim()));}} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false); settle();}}}, 'Save Draft');
   const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {if (refuseOwn()) return; busy(true); let left = false; try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} left = true; await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review?draft=' + encodeURIComponent(out.id));} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false); if (!left) settle();}}}, 'Review Comment');
   // What the saved draft looked like when this page opened. A save replaces it with that save's own result (the feedback block
   // above the buttons), so the form never says "has 1 problem" at the top and "ready to review" below.
@@ -612,12 +620,12 @@ async function review(ctx, docketId) {
     submit.disabled = true; feedback.replaceChildren();
     try {const out = await write(T + 'comments.submit', {id:draft.draft_id, acknowledged:ack.checked}, {version}); await navigate('/comment/' + encodeURIComponent(out.id) + (out.outcome === 'already_submitted' ? '' : '?submitted=1'));}
     catch (e) {
-      if (e.code === NETWORK) {
-        // The answer was lost on the way. When the portal lists a comment made from this draft, the submission went through and its
+      if (unknownOutcome(e)) {
+        // The answer was lost on the way, or the Host failed. When the portal lists a comment made from this draft, the submission went through and its
         // receipt is shown; otherwise nothing is known yet, and the next press repeats the same request, which never submits twice.
         const latest = await call(T + 'comments.list_mine', {}).catch(() => null), done = latest && latest.comments.find(x => x.draft_id === draft.draft_id);
         if (done) {await navigate('/comment/' + encodeURIComponent(done.id) + '?submitted=1'); return;}
-        feedback.replaceChildren(refusal(el, e, {title:'Connection lost', note:'It is not known whether the comment went in. Press Submit Comment again when the connection is back: a repeated submission returns the same receipt and never submits twice.', links:[]}));
+        feedback.replaceChildren(refusal(el, e, {title:e.code === NETWORK ? 'Connection lost' : 'Not submitted', note:(e.code === NETWORK ? 'It is not known whether the comment went in. ' : '') + 'Press Submit Comment again' + (e.code === NETWORK ? ' when the connection is back' : '') + ': a repeated submission returns the same receipt and never submits twice.', links:[]}));
       } else feedback.replaceChildren(refusal(el, e));
       const n = feedback.firstElementChild; if (n) {n.tabIndex = -1; n.focus({preventScroll:true});}
     }
@@ -730,10 +738,14 @@ const general = (el, code) => sorry(el, code, 'We’re sorry, an error has occur
 const notAccepting = (el, code) => sorry(el, code, 'We’re sorry.', 'This docket is not currently accepting comments on CivicDesk.',
   el('h2', {}, 'Reasons a docket may not accept comments:'), el('ul', {}, el('li', {}, 'The link is out of date or the docket number is mistyped.'), el('li', {}, 'The docket’s comment period has closed.')),
   el('p', {}, 'Return to the ', el('a', {href:'/'}, 'homepage'), ' to find dockets that are open for comment.'));
+const sessionEnded = el => sorry(el, 'session', 'Your session has ended', 'The portal no longer knows this browser tab. Nothing was changed.',
+  el('h2', {}, 'What can you do?'), el('p', {}, 'Open the access link the Web Host printed when it started, and the pages will work again. Text typed into a comment form is kept in this browser until it is saved.'));
+const portalError = (el, e) => sorry(el, 'http', 'The portal answered with an error', 'The portal could not complete your request (status ' + e.http + '). Nothing was changed.',
+  el('h2', {}, 'What can you do?'), el('p', {}, el('a', {href:location.pathname + location.search, 'data-reload':'1', onclick:ev => {ev.preventDefault(); location.reload();}}, 'Try again'), ', or return to the ', el('a', {href:'/'}, 'homepage'), '. If it keeps happening, the Host that serves this portal needs a look.'));
 const unreachable = el => sorry(el, NETWORK, 'The portal could not be reached', 'Your connection or the portal is down. Nothing was changed.',
   el('h2', {}, 'What can you do?'), el('p', {}, 'Check your connection and ', el('a', {href:location.pathname + location.search, 'data-reload':'1', onclick:ev => {ev.preventDefault(); location.reload();}}, 'try again'), '.'),
   el('p', {}, 'Your drafts and comments are as they were. Text typed into a comment form is kept in this browser until it is saved.'));
 const notFound = ({el}) => general(el, 'not_found');
-const error = ({el}, e) => e.code === NETWORK ? unreachable(el) : /^\/commenton\//.test(location.pathname) && e.code === 'unknown_docket' ? notAccepting(el, e.code) : general(el, e.code || 'error');
+const error = ({el}, e) => e.code === NETWORK ? unreachable(el) : e.code === 'session' ? sessionEnded(el) : e.code === 'http' ? portalError(el, e) : /^\/commenton\//.test(location.pathname) && e.code === 'unknown_docket' ? notAccepting(el, e.code) : general(el, e.code || 'error');
 
 export const PAGES = {home, search, searchDocuments, myComments, docket, docketDocuments, document:documentPage, commentForm, review, comment, guidance, notFound, error};

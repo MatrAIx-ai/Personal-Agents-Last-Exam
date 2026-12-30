@@ -68,8 +68,10 @@ async function run() {
     await page.viewport(1280, 900);
 
     // 2. The list pages: every filter box against the count it shows, sort, pager, chips, the date filter.
-    const summaryTotal = async () => {const t = await page.text('p.results-summary span'); return /^No /.test(t.trim()) ? 0 : num((t.match(/of ([\d,]+)/) || [])[1]);};
-    const facets = async () => page.eval("[...document.querySelectorAll('.facet input[type=checkbox]')].map(i=>({id:i.id,count:Number((i.parentNode.querySelector('.n')?.textContent||'').replace(/[^\\d]/g,''))}))");
+    // "Showing 1–10 of 23 dockets", "4 documents in docket …" or "No … match"; any other shape is NaN, so a check fails instead of passing on a misread.
+    const summaryTotal = async () => {const t = (await page.text('p.results-summary span')).trim(); if (/^No /.test(t)) return 0; const of = t.match(/\bof ([\d,]+)/); if (of) return num(of[1]); const lead = t.match(/^([\d,]+) /); return lead ? num(lead[1]) : NaN;};
+    // A box's number is the .n span of a filter item, or the "(n)" that ends the label of the open-only box; any other shape is NaN, so a misread fails a check.
+    const facets = async () => page.eval("[...document.querySelectorAll('.facet input[type=checkbox]')].map(i=>{const n=i.parentNode.querySelector('.n');const m=n?n.textContent:((i.parentNode.querySelector('label')||{}).textContent||'').match(/\\((\\d[\\d,]*)\\)\\s*$/)?.[1];return {id:i.id,count:m==null?NaN:Number(String(m).replace(/[^\\d]/g,''))};})");
     for (const [route, what] of [['/search', 'docket'], ['/search/document', 'document'], ['/comments', 'item']]) {
       await page.goto(host.url + route); const boxes = (await facets()).filter(b => b.id);
       const wrong = [];
@@ -285,6 +287,72 @@ async function run() {
     }
     await page.viewport(1280, 900); await page.goto(host.url + '/search');
     check('narrow', 'at 1280 px the Filters button is not shown and the refine column stands beside the results', await page.eval("getComputedStyle(document.querySelector('.refine-toggle')).display === 'none' && getComputedStyle(document.querySelector('.refine')).display !== 'none'"));
+
+    // 13. Rules checked for every place they apply (the audit of 2026-12-30), not for the cases a review named.
+    // R1: a number beside a control is what the control produces. Every badge on Home, the docket tabs, and every box of the other
+    // groups under one filter of each group on each list page.
+    await page.goto(host.url + '/'); const badges = await page.eval("[...document.querySelectorAll('.explore-list li')].map(li=>({label:li.querySelector('a').textContent.trim(), href:li.querySelector('a').getAttribute('href'), n:Number(li.querySelector('.count-badge').textContent.replace(/[^\\d]/g,''))}))");
+    const badgeWrong = []; for (const b of badges) {await page.goto(host.url + b.href); const t = await summaryTotal(); if (t !== b.n) badgeWrong.push({...b, listed:t});}
+    check('rule-counts', 'every badge on Home (' + badges.length + ') opens a list of as many entries as it says', badgeWrong.length === 0, badgeWrong);
+    await page.goto(host.url + '/docket/' + mine[0].docket_id); const tab = await page.eval("(function(){const a=[...document.querySelectorAll('.page-tabs a')].find(x=>x.textContent.includes('Your Comments'));return a?{href:a.getAttribute('href'),n:Number(a.querySelector('.n').textContent)}:null})()");
+    const agentDraftHere = await agentCall('comments.draft', {docket_id:mine[0].docket_id, text:TEXT + ' Supplemental draft.', submitter:{kind:'anonymous', name:null, organization:null}, supplemental:true});
+    await page.goto(host.url + tab.href); const tabListed = await summaryTotal();
+    check('rule-counts', '"Your Comments (' + tab.n + ')" on a docket with a draft on it too lists ' + tabListed + ' comments, not the draft', tabListed === tab.n, {tab, tabListed, draft:agentDraftHere.id});
+    const matrix = [['/search', ['status=closed', 'agency=FDA', 'due=7']], ['/search/document', ['status=open', 'type=notice', 'agency=EPA']], ['/docket/' + mine[0].docket_id + '/document', ['type=notice', 'format=text']], ['/comments', ['docket=' + mine[0].docket_id]]];
+    for (const [route, filters] of matrix) for (const f of filters) {
+      const r = await countsUnder(route + '?' + f);
+      check('rule-counts', route + '?' + f + ': each of ' + r.boxes + ' boxes of the other groups lists the number it shows', r.wrong.length === 0, r.wrong.slice(0, 5));
+    }
+    // R5: every control does something. On each page kind, every button outside the forms that write is pressed, and the page must
+    // change (its address, its content or a control's state); the sort control and the date filter are exercised with a value.
+    const kinds = [['/', 'home'], ['/search?status=open', 'search'], ['/search/document', 'documents'], ['/docket/' + D1, 'docket'], ['/docket/' + D1 + '/document', 'docket documents'], ['/document/' + D1 + '/' + D1 + '-0001', 'document'], ['/comment/' + mine[0].comment_id, 'comment'], ['/comments', 'my comments'], ['/guidance', 'guidance']];
+    // Buttons that write (data-action), the Download and Apply dates buttons (exercised elsewhere) and a tab that is already the selected one are left out.
+    const BTN = "[...document.querySelectorAll('main button')].filter(b=>!b.closest('form') && !b.dataset.action && b.getAttribute('aria-selected')!=='true' && !/Download|Apply dates/.test(b.textContent))";
+    const dead = [];
+    for (const [route, kind] of kinds) {
+      await page.goto(host.url + route);
+      const buttons = await page.eval(BTN + ".map((b,i)=>({i, text:b.textContent.trim().slice(0,40), cls:b.className}))");
+      for (const b of buttons) {
+        await page.goto(host.url + route);
+        const before = await page.eval("JSON.stringify({url:location.href, html:document.querySelector('main').innerHTML.length, state:[...document.querySelectorAll('main [aria-expanded],main [aria-pressed],main [aria-selected],main [hidden]')].map(x=>x.getAttribute('aria-expanded')+x.getAttribute('aria-pressed')+x.getAttribute('aria-selected')+x.hidden).join()})");
+        const at = await page.eval("(function(){const b=" + BTN + "[" + b.i + "];if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,visible:r.width>0&&r.height>0};})()");
+        if (!at || !at.visible) continue;
+        await page.clickAt(at.x, at.y); await sleep(200); await page.ready().catch(() => {});
+        const after = await page.eval("JSON.stringify({url:location.href, html:document.querySelector('main').innerHTML.length, state:[...document.querySelectorAll('main [aria-expanded],main [aria-pressed],main [aria-selected],main [hidden]')].map(x=>x.getAttribute('aria-expanded')+x.getAttribute('aria-pressed')+x.getAttribute('aria-selected')+x.hidden).join()})");
+        if (before === after) dead.push({kind, button:b.text || b.cls});
+      }
+    }
+    check('rule-controls', 'every button outside a writing form, on ' + kinds.length + ' kinds of page, changes the page when pressed', dead.length === 0, dead);
+    // R6: every kind of page fits 768 and 1024 px too, and the list pages show the Filters button there.
+    const wide = [];
+    for (const [w, h] of [[768, 1024], [1024, 768]]) {
+      await page.viewport(w, h);
+      for (const [route, kind] of [...kinds, ['/search?status=open&agency=EPA', 'filtered search'], ['/commenton/' + D1, 'form'], ['/docket/EPA-NOPE', 'error']]) {
+        await page.goto(host.url + route); const sw = await page.eval('document.documentElement.scrollWidth'); if (sw > w) wide.push({w, kind, scrollWidth:sw});
+        if (await page.has('.refine-toggle')) {const shown = await page.eval("getComputedStyle(document.querySelector('.refine-toggle')).display !== 'none'"); if (!shown) wide.push({w, kind, filtersButton:'hidden'});}
+      }
+    }
+    await page.viewport(1280, 900);
+    check('rule-widths', 'every kind of page fits 768 and 1024 px, and the list pages show the Filters button there', wide.length === 0, wide);
+    // R9: an answer from the portal that is not a result is said as what it is. A server error and a session that ended, on a page
+    // open and on a save, are never "not found", and a save loses no text.
+    await page.goto(host.url + '/docket/' + D1 + '/document'); await page.answerNextWith(500, {error:'boom'}); await page.click('Docket Details'); await page.ready(); await page.stopDropping();
+    const e500 = {code:await page.eval("document.querySelector('[data-error]')?.dataset.error"), h1:await page.text('main h1')};
+    check('rule-errors', 'a page whose request the portal answers with a server error says so, with "try again", not "not found"', e500.code === 'http' && /answered with an error/.test(e500.h1), e500);
+    await page.goto(host.url + '/docket/' + D1 + '/document'); await page.answerNextWith(401, {error:'Open the access link printed by the Host'}); await page.click('Docket Details'); await page.ready(); await page.stopDropping();
+    const e401 = {code:await page.eval("document.querySelector('[data-error]')?.dataset.error"), h1:await page.text('main h1')};
+    check('rule-errors', 'a page whose session has ended says so and points to the access link', e401.code === 'session' && /session has ended/.test(e401.h1), e401);
+    // (a) The Host fails after the portal saved (the answer is replaced on its way back): the form reads the portal, finds the text saved, and says so with the error named.
+    await typeOn(D1); await page.type('[data-field="text"]', TEXT + ' Through a server error.'); await clearFeedback(); await page.answerNextWith(500, {error:'boom'}); await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] .notice')"); await page.stopDropping(); data = await snapshot();
+    const after500 = {title:await page.text('[data-feedback] h3'), text:await page.text('[data-feedback]'), saved:(data.drafts.find(r => r.docket_id === D1) || {}).text, drafts:data.drafts.filter(r => r.docket_id === D1).length};
+    check('rule-errors', 'Save Draft whose answer the Host turned into a server error after the portal saved: reported as saved with the error named, and the draft holds the text once', /saved/i.test(after500.title) && /answered with an error/.test(after500.text) && after500.saved === TEXT + ' Through a server error.' && after500.drafts === 1, after500);
+    // (b) The Host fails before the portal (the request never arrives): "Not saved", the outcome called unknown, the text kept, nothing saved; the next save is a plain save.
+    await page.type('[data-field="text"]', TEXT + ' Before the portal.'); await clearFeedback(); await page.answerNextWith(500, {error:'boom'}, {tool:T + 'comments.draft'}); await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] [role=alert]')"); await page.stopDropping(); data = await snapshot();
+    const before500 = {title:await page.text('[data-feedback] h3'), text:await page.text('[data-feedback] p'), kept:await page.eval("document.querySelector('[data-field=\"text\"]').value"), saved:(data.drafts.find(r => r.docket_id === D1) || {}).text};
+    check('rule-errors', 'Save Draft the Host failed before the portal saw it: "Not saved", the outcome called unknown, the text kept, the draft unchanged', /^Not saved/.test(before500.title) && /answered with an error/.test(before500.text) && /not known whether/.test(before500.text) && before500.kept === TEXT + ' Before the portal.' && before500.saved === TEXT + ' Through a server error.', before500);
+    await clearFeedback(); await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] .notice')"); data = await snapshot();
+    const plain = {title:await page.text('[data-feedback] h3'), saved:(data.drafts.find(r => r.docket_id === D1) || {}).text};
+    check('rule-errors', 'the next save after a server error is a plain save that holds the new text', /saved/i.test(plain.title) && plain.saved === TEXT + ' Before the portal.', plain);
 
     // 12. Last, because it closes every docket: the clock past every closing date.
     // The clock past every closing date: the home page says that no period is open instead of showing an empty heading.

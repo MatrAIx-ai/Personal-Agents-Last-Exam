@@ -24,7 +24,7 @@ class Browser {
     const {targetId} = await this.send('Target.createTarget', {url:'about:blank'});
     const {sessionId} = await this.send('Target.attachToTarget', {targetId, flatten:true});
     const log = {errors:[], failed:[]}, urls = new Map(), b = this;
-    let failNext = null, dropped = 0;   // a predicate on a paused request whose answer is then dropped (the request reaches the server, the page never hears back)
+    let failNext = null, dropped = 0, answerNext = null;   // failNext: a predicate on a paused request whose answer is then dropped; answerNext: {match, status, body} to answer the next matching request with instead of the server's answer
     this.listeners.set(sessionId, (method, p) => {
       if (method === 'Runtime.exceptionThrown') log.errors.push({kind:'exception', text:(p.exceptionDetails.exception?.description || p.exceptionDetails.text || '').slice(0, 300)});
       else if (method === 'Runtime.consoleAPICalled' && p.type === 'error') log.errors.push({kind:'console.error', text:p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300)});
@@ -33,8 +33,11 @@ class Browser {
       else if (method === 'Network.loadingFailed' && !p.canceled) log.failed.push({url:urls.get(p.requestId), error:p.errorText});
       else if (method === 'Network.responseReceived' && p.response.status >= 400) log.failed.push({url:p.response.url, status:p.response.status});
       else if (method === 'Fetch.requestPaused') {
-        const drop = failNext && p.responseStatusCode !== undefined && failNext(p.request);
+        const stage = p.responseStatusCode !== undefined ? 'Response' : 'Request';
+        const drop = failNext && stage === 'Response' && failNext(p.request);
+        const answer = !drop && answerNext && answerNext.stage === stage && answerNext.match(p.request) ? answerNext : null;
         if (drop) {failNext = null; dropped++; b.send('Fetch.failRequest', {requestId:p.requestId, errorReason:'ConnectionAborted'}, sessionId).catch(() => b.send('Fetch.fulfillRequest', {requestId:p.requestId, responseCode:502, body:''}, sessionId).catch(() => {}));}
+        else if (answer) {answerNext = null; b.send('Fetch.fulfillRequest', {requestId:p.requestId, responseCode:answer.status, responseHeaders:[{name:'Content-Type', value:'application/json'}], body:Buffer.from(answer.body).toString('base64')}, sessionId).catch(() => {});}
         else b.send('Fetch.continueRequest', {requestId:p.requestId}, sessionId).catch(() => {});
       }
     });
@@ -97,7 +100,16 @@ class Browser {
         failNext = req => (typeof match === 'function' ? match(req) : (req.url.includes(match)));
       },
       dropped() {return dropped;},
-      async stopDropping() {failNext = null; await b.send('Fetch.disable', {}, sessionId).catch(() => {});},
+      // The next /api/call that matches is answered with the given status and JSON body. At the Response stage (the default) the request
+      // reached the server and only its answer is replaced: the Host failed after the portal acted. At the Request stage the request
+      // never reaches the server: the Host failed before the portal saw it. A tool name narrows the match to that call; the request body is
+      // visible at the Request stage only, so naming a tool selects that stage.
+      async answerNextWith(status, body, {tool = null, stage = tool ? 'Request' : 'Response'} = {}) {
+        await b.send('Fetch.enable', {patterns:[{urlPattern:'*', requestStage:stage}]}, sessionId);
+        const match = req => req.method === 'POST' && /\/api\/call$/.test(req.url) && (!tool || (req.postData || '').includes('"name":"' + tool + '"'));
+        answerNext = {match, stage, status, body:typeof body === 'string' ? body : JSON.stringify(body)};
+      },
+      async stopDropping() {failNext = null; answerNext = null; await b.send('Fetch.disable', {}, sessionId).catch(() => {});},
       async close() {await b.send('Target.closeTarget', {targetId}).catch(() => {});}
     };
     return page;

@@ -1,16 +1,16 @@
 # GUI sweep: CivicDesk
 
-A systematic pass over the whole product on a fresh sandbox run of the delivered fixture, in a real Chrome (Chrome/159.0.8154.113), Node v24.16.0, 2026-12-30T18:33:24.364Z. Reproduce with `node apps/civicdesk/evidence/sweep.cjs`; the checks are described in that file.
+A systematic pass over the whole product on a fresh sandbox run of the delivered fixture, in a real Chrome (Chrome/159.0.8154.113), Node v24.16.0, 2026-12-30T20:01:11.034Z. Reproduce with `node apps/civicdesk/evidence/sweep.cjs`; the checks are described in that file.
 
-**PASS: 81 checks, 0 failed; 197 pages reached by links at 1280 px and again at 390 px.**
+**PASS: 99 checks, 0 failed; 219 pages reached by links at 1280 px and again at 390 px.**
 
 | Section | Check | Result |
 | :--- | :--- | :--- |
-| pages@1280 | 197 pages reached from the home page by links, none "not found" | pass |
+| pages@1280 | 219 pages reached from the home page by links, none "not found" | pass |
 | pages@1280 | no console error and no failed request on any page | pass |
 | pages@1280 | every page fits 1280 px with no sideways scroll | pass |
 | pages@1280 | no raw code, placeholder, hidden e-mail address or run-together number on any page | pass |
-| pages@390 | 197 pages reached from the home page by links, none "not found" | pass |
+| pages@390 | 219 pages reached from the home page by links, none "not found" | pass |
 | pages@390 | no console error and no failed request on any page | pass |
 | pages@390 | every page fits 390 px with no sideways scroll | pass |
 | pages@390 | no raw code, placeholder, hidden e-mail address or run-together number on any page | pass |
@@ -86,4 +86,22 @@ A systematic pass over the whole product on a fresh sandbox run of the delivered
 | narrow | 1024 px: the Filters button opens the panel; a filter ticked there keeps it open and brings the results into view | pass |
 | narrow | 1024 px: the sign beside a filter heading folds the group | pass |
 | narrow | at 1280 px the Filters button is not shown and the refine column stands beside the results | pass |
+| rule-counts | every badge on Home (30) opens a list of as many entries as it says | pass |
+| rule-counts | "Your Comments (1)" on a docket with a draft on it too lists 1 comments, not the draft | pass |
+| rule-counts | /search?status=closed: each of 14 boxes of the other groups lists the number it shows | pass |
+| rule-counts | /search?agency=FDA: each of 4 boxes of the other groups lists the number it shows | pass |
+| rule-counts | /search?due=7: each of 14 boxes of the other groups lists the number it shows | pass |
+| rule-counts | /search/document?status=open: each of 14 boxes of the other groups lists the number it shows | pass |
+| rule-counts | /search/document?type=notice: each of 14 boxes of the other groups lists the number it shows | pass |
+| rule-counts | /search/document?agency=EPA: each of 9 boxes of the other groups lists the number it shows | pass |
+| rule-counts | /docket/FDA-2025-D-4023/document?type=notice: each of 3 boxes of the other groups lists the number it shows | pass |
+| rule-counts | /docket/FDA-2025-D-4023/document?format=text: each of 6 boxes of the other groups lists the number it shows | pass |
+| rule-counts | /comments?docket=FDA-2025-D-4023: each of 4 boxes of the other groups lists the number it shows | pass |
+| rule-controls | every button outside a writing form, on 9 kinds of page, changes the page when pressed | pass |
+| rule-widths | every kind of page fits 768 and 1024 px, and the list pages show the Filters button there | pass |
+| rule-errors | a page whose request the portal answers with a server error says so, with "try again", not "not found" | pass |
+| rule-errors | a page whose session has ended says so and points to the access link | pass |
+| rule-errors | Save Draft whose answer the Host turned into a server error after the portal saved: reported as saved with the error named, and the draft holds the text once | pass |
+| rule-errors | Save Draft the Host failed before the portal saw it: "Not saved", the outcome called unknown, the text kept, the draft unchanged | pass |
+| rule-errors | the next save after a server error is a plain save that holds the new text | pass |
 | home | with no open docket the closing-soon section says so | pass |

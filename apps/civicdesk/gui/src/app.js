@@ -10,6 +10,9 @@ export const T = 'civicdesk.';
 // code "network". It is not a refusal by the portal. The pages say what is and is not known then (a comment may have been
 // submitted, a draft may have been saved) and what to do; a repeated write never acts twice, because it reuses its request ID.
 export const NETWORK = 'network';
+// An answer that does not say what happened: the request never came back (network) or the Host failed (a 5xx status, code "http").
+// Either way the write may or may not have gone through, so its request ID is kept and the pages read the portal before they report.
+export const unknownOutcome = e => e.code === NETWORK || e.code === 'http';
 let csrf = '', tools = [];
 const pendingWrites = new Map();
 
@@ -19,7 +22,8 @@ async function request(url, method = 'GET', value) {
     r = await fetch(url, {method, headers:method === 'POST' ? {'Content-Type':'application/json', 'X-Pale-CSRF':csrf} : {}, ...(method === 'POST' ? {body:JSON.stringify(value)} : {})});
     out = await r.json();
   } catch (e) {throw Object.assign(Error('The portal could not be reached.'), {code:NETWORK, cause:e});}
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {http:r.status}); return out;
+  // An answer that is not a result: the session is gone (401, 403) or the portal failed (5xx). The pages say which; neither is "not found".
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {http:r.status, code:r.status === 401 || r.status === 403 ? 'session' : 'http'}); return out;
 }
 export async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name, arguments:args});
@@ -40,7 +44,7 @@ export async function write(name, args, {version = null} = {}) {
   const key = name + JSON.stringify(args);
   if (!pendingWrites.has(key)) pendingWrites.set(key, 'web-' + crypto.randomUUID());
   try {const out = await call(name, {...args, expected_version:expected, request_id:pendingWrites.get(key)}); pendingWrites.delete(key); return out;}
-  catch (e) {if (e.code && e.code !== NETWORK) pendingWrites.delete(key); throw e;}
+  catch (e) {if (e.code && !unknownOutcome(e)) pendingWrites.delete(key); throw e;}
 }
 export {el, download};
 

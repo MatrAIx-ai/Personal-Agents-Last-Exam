@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-30T18:13:59.138Z",
+  "captured_at": "2026-12-30T19:50:50.144Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.113",
   "viewport": {
@@ -12,32 +12,32 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:64479"
+      "url": "http://127.0.0.1:50646"
     },
     {
       "run": "capture-sandbox-organization",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:64573"
+      "url": "http://127.0.0.1:50709"
     },
     {
       "run": "capture-sandbox-review-1227",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:64577"
+      "url": "http://127.0.0.1:50713"
     },
     {
       "run": "capture-sandbox-review-1228",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:64604"
+      "url": "http://127.0.0.1:50723"
     },
     {
       "run": "capture-sandbox-marcus",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:64644"
+      "url": "http://127.0.0.1:50746"
     },
     {
       "run": "capture-sandbox-priya",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:64647"
+      "url": "http://127.0.0.1:50749"
     }
   ],
   "passed": true,
@@ -1494,6 +1494,63 @@
       ]
     },
     {
+      "id": "64-portal-error-page",
+      "file": "screenshots/64-portal-error-page.png",
+      "url": "/docket/FTC-2026-1783",
+      "workflow": "dockets",
+      "state": "error",
+      "description": "Docket page whose request the portal answered with a server error (status 500): the page says the portal answered with an error, that nothing was changed, and offers \"Try again\" and the homepage; it is not the \"not found\" page",
+      "control": null,
+      "checks": [
+        {
+          "label": "The page names a portal error, not a missing docket",
+          "passed": true
+        },
+        {
+          "label": "It offers \"Try again\"",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "65-session-ended-page",
+      "file": "screenshots/65-session-ended-page.png",
+      "url": "/docket/FTC-2026-1783",
+      "workflow": "dockets",
+      "state": "error",
+      "description": "Docket page opened after the session ended (the portal answered 401): the page says the session has ended and points to the access link the Web Host printed; it is not the \"not found\" page",
+      "control": null,
+      "checks": [
+        {
+          "label": "The page names the ended session",
+          "passed": true
+        },
+        {
+          "label": "It points to the access link",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "66-save-refused-by-portal-error",
+      "file": "screenshots/66-save-refused-by-portal-error.png",
+      "url": "/commenton/FTC-2026-1783",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Save Draft answered by the portal with a server error: \"Not saved\", the portal answered with an error so it is not known whether the save went through, the text is still in the form, and Save Draft again is the way on",
+      "control": null,
+      "checks": [
+        {
+          "label": "Refused in plain words, with the outcome called unknown",
+          "passed": true
+        },
+        {
+          "label": "The typed text is kept",
+          "passed": true
+        }
+      ]
+    },
+    {
       "id": "49-fixture-marcus",
       "file": "screenshots/49-fixture-marcus.png",
       "url": "/",
@@ -1855,11 +1912,27 @@
         "ok": true
       },
       {
-        "href": "/comments?docket=EPA-HQ-OAR-2025-0163",
+        "href": "/comments?docket=EPA-HQ-OAR-2025-0163&status=received,posted,returned",
         "ok": true
       }
     ],
-    "console_errors": [],
+    "console_errors": [
+      {
+        "kind": "log",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "url": "http://127.0.0.1:50723/api/call"
+      },
+      {
+        "kind": "log",
+        "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "url": "http://127.0.0.1:50723/api/call"
+      },
+      {
+        "kind": "log",
+        "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "url": "http://127.0.0.1:50723/api/call"
+      }
+    ],
     "failed_requests": []
   },
   "phone": {
