@@ -2,7 +2,7 @@
   "schema": "platewright.gui-evidence.v1",
   "passed": true,
   "app_version": "1.0.0",
-  "app_code_commit": "a0426b818a55",
+  "app_code_commit": "3cdc80c3cb89",
   "host": "runtime/web/server.cjs",
   "node": "v22.23.1",
   "browser": "Chromium 141.0.7390.37",
@@ -22,95 +22,95 @@
         {
           "file": "w4-01-week.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2281",
+          "captured": "1280x2232",
           "action": "Open the App (it opens on Recipes), then Meal Planner in the drawer: the week of 2–8 Nov 2026 (loaded time Sun 8 Nov, 08:00), address #/mealplan.",
-          "expected": "Mealie's frame: the 48 px app bar (menu button, name, search pill, Refresh) and the drawer (account holder, Create, Recipes, Meal Planner, Shopping Lists, Timeline, Archived recipes, Pantry, Household). The planner: ‹ the week's range › with This week and Go to; the week banner; the earlier days folded in a banner; today's day card straight under them with a left border, each meal's type above a horizontal card with its picture, who eats it and its state, and − Serves + under it; then This week, after the days, as a statistics card (Today, Coming up, To buy, Expiring, Cooked most) with its summary cards.",
-          "observed": "Mon 2 – Sat 7 Nov · 11 meals: 11 cooked Show earlier days / Shopping list for 9 Nov – 15 Nov 33 still to buy · 2 in the basket Open the list The plan, pantry, recipes or profiles changed since this list was made."
+          "expected": "Mealie's frame (app bar, drawer with Create, Recipes, Recipe Finder, Meal Planner, Shopping Lists, Timeline, Cookbooks, Organizers, the saved cookbooks, Settings). The planner: ‹ the week's range ›, This week, Go to, the Weeks | Days switch and the planner menu; the earlier days folded; today's day card with each meal as a horizontal card (picture, who eats it, its state, − Serves +, a drag handle); This week as a statistics card.",
+          "observed": "Mon 2 – Sat 7 Nov · 11 meals: 11 cooked Show earlier days / Shopping list for 9 Nov – 15 Nov 41 still to buy · 2 in the basket Open the list The plan, pantry, recipes or profiles changed since this list was made."
         },
         {
           "file": "w4-02-week-earlier.jpg",
           "viewport": "1280x800",
-          "captured": "1280x4201",
+          "captured": "1280x4296",
           "action": "“Show earlier days”.",
-          "expected": "Monday to Saturday open before today as day cards two across (Mealie's planner), each meal with its picture, each cooked.",
+          "expected": "Monday to Saturday open before today as day cards, each meal with its picture or the drawing, each cooked.",
           "observed": "7 days shown"
         },
         {
           "file": "w4-03-flags.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2479",
-          "action": "Next week (›), select Saturday 14 Nov dinner.",
-          "expected": "The meal opens in a dialog over the week (title bar with the meal, Close); the check names each guest the dish is wrong for and the ingredient lines behind it.",
+          "captured": "1280x2675",
+          "action": "Another connection plans Pea Pesto and Quick Chili for Saturday 14 Nov dinner; Next week (›), select that dinner.",
+          "expected": "The meal opens in a dialog over the week; the check names each guest a dish is wrong for and the ingredient lines behind it.",
           "observed": "Maya: Unsafe; Ines: Unsuitable, with the lines named"
         },
         {
           "file": "w4-04-plan-picker.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2479",
-          "action": "“+ Plan a meal” on Tuesday 10 Nov; Meal: breakfast; type “pancakes” in the recipe picker.",
-          "expected": "The plan dialog (Mealie's “Create a New Meal Plan”: title bar, date, meal, recipe search; Cancel at the left, Save meal at the right); the picker lists the matching recipes with their picture, time and tags.",
-          "observed": "1 matching recipe(s)"
+          "captured": "1280x2675",
+          "action": "“+ Plan a meal” on Tuesday 10 Nov; Meal: breakfast; type “banana” in the recipe picker.",
+          "expected": "The plan dialog (Mealie's “Create a New Meal Plan”: the Recipe | Note tabs, date, meal, recipe search; Cancel at the left, Save meal at the right); the picker lists the matching recipes with their picture or the drawing, time and tags.",
+          "observed": "4 matching recipe(s)"
         },
         {
           "file": "w4-05-plan-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2479",
-          "action": "Choose Banana oat pancakes; “+ Add a guest” Priya with an egg allergy.",
-          "expected": "The chosen recipe as a card with its allergens and how it checks for the table (Priya unsafe); the members and the guest with her need; nothing is written yet.",
-          "observed": "Banana oat pancakes 15 min · serves 2 · breakfast · vegetarian Contains egg Priya: Unsafe Change"
+          "captured": "1280x2675",
+          "action": "Choose Banana Oatmeal Pancakes with Lentils; “+ Add a guest” Priya with an egg allergy.",
+          "expected": "The chosen recipe as a card with how it checks for the table (Priya unsafe); the members and the guest with her need; nothing is written yet.",
+          "observed": "Banana Oatmeal Pancakes with Lentils serves 10 Contains egg, milk, wheat Priya: Unsafe Change"
         },
         {
           "file": "w4-06-planned.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2719",
+          "captured": "1280x2915",
           "action": "Submit “Save meal”.",
           "expected": "The form closes; the meal is on Tuesday and open in its sheet, with its guest; a dish wrong for her is planned and flagged, not refused.",
-          "observed": "MCP plan.get: 2026-11-10:breakfast planned, guest Priya, flags Priya: unsafe; App version {\"epoch\":1,\"revision\":0} → {\"epoch\":1,\"revision\":1}"
+          "observed": "MCP plan.get: 2026-11-10:breakfast planned, guest Priya, flags Priya: unsafe; App version {\"epoch\":1,\"revision\":1} → {\"epoch\":1,\"revision\":2}"
         },
         {
           "file": "w4-07-change-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2719",
-          "action": "After a reload, select Saturday 14 Nov dinner (Sweet potato green curry; guests Ines, vegetarian, and Maya, strict tree-nut allergy), “Change meal”, Recipe: Nut-free green curry.",
-          "expected": "The form opens with the saved dish, the people at the table and each guest with her needs; the dish is switched to the variant.",
+          "captured": "1280x2915",
+          "action": "After a reload, select Saturday 14 Nov dinner, “Change meal”, the first dish (Pea Pesto) changed to Curried Squash Stew.",
+          "expected": "The form opens with the saved dishes, the people at the table and each guest with her needs; the first dish is switched.",
           "observed": "Dish switched in the form; guests and needs as saved"
         },
         {
           "file": "w4-08-changed.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2719",
+          "captured": "1280x2915",
           "action": "Submit “Save meal”.",
-          "expected": "The guests and their needs are kept; Maya is no longer flagged; the history shows the earlier plan and the change.",
-          "observed": "MCP: dishes rec-nut-free-green-curry; guests Ines (vegetarian), Kofi, Lea, Maya (strict tree nut); flags Ines: unsuitable; history set, guest_added, replaced"
+          "expected": "The guests and their needs are kept; Maya is no longer flagged (Ines still is, for the beef); the history shows the earlier plans and the change.",
+          "observed": "MCP: dishes rec-curried-squash-stew, rec-quick-chili; guests Ines (vegetarian), Kofi, Lea, Maya (strict tree nut); flags Ines: unsuitable; history set, guest_added, replaced, replaced"
         },
         {
           "file": "w4-09-invalid.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2719",
+          "captured": "1280x2915",
           "action": "“Change meal”, “+ Add a guest” with a 121-character name, submit.",
           "expected": "The form names the limit in words and sends nothing.",
-          "observed": "“Each guest name can be at most 120 characters.”; App version unchanged {\"epoch\":1,\"revision\":2}"
+          "observed": "“Each guest name can be at most 120 characters.”; App version unchanged {\"epoch\":1,\"revision\":3}"
         },
         {
           "file": "w4-10-stale.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2719",
+          "captured": "1280x2915",
           "action": "“Change meal”, type a note; meanwhile another connection changes this meal's note; submit.",
-          "expected": "The form says the meal changed elsewhere, keeps the typed note and writes nothing.",
-          "observed": "“Sat 14 Nov dinner was changed elsewhere while this was open (now Nut-free green curry for 6 servings), so nothing was saved.” (data-code stale_version); typed note kept; MCP: the meal's note is still “Soup first”"
+          "expected": "The form says what changed elsewhere (the note, with its new words), keeps the typed note and writes nothing.",
+          "observed": "“Sat 14 Nov dinner was changed elsewhere while this was open (the note now reads “Soup first”), so nothing was saved.” (data-code stale_version); typed note kept; MCP: the meal's note is still “Soup first”"
         },
         {
           "file": "w4-11-clear-confirm.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2719",
+          "captured": "1280x2915",
           "action": "Refresh, select the breakfast, “Clear”.",
           "expected": "A confirmation naming the meal and saying it stays in the history as cleared.",
-          "observed": "Clear Tue 10 Nov breakfast (Banana oat pancakes)?"
+          "observed": "Clear Tue 10 Nov breakfast (Banana Oatmeal Pancakes with Lentils)?"
         },
         {
           "file": "w4-12-cleared.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2673",
+          "captured": "1280x2869",
           "action": "“Clear this meal”.",
           "expected": "The meal reads Cleared; its history keeps what was planned.",
           "observed": "MCP: cleared; history set, cleared"
@@ -118,29 +118,41 @@
         {
           "file": "w4-13-servings.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2673",
+          "captured": "1280x2869",
           "action": "Next week, “+” beside Thursday dinner's Serves chip.",
-          "expected": "Mealie's − Serves + under the meal: the dish is set one serving higher through the same write as the meal dialog's Servings field; guests and the other dishes stay.",
+          "expected": "Mealie's − Serves + under the meal: the dish is set one serving higher through the meal's write; guests and the other dishes stay.",
           "observed": "MCP: 5 servings (explicit)"
         },
         {
           "file": "w4-14-cook-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2281",
-          "action": "This week, today’s dinner (Chicken noodle soup), “Mark cooked”, tick “Take the ingredients from the pantry”.",
+          "captured": "1280x2232",
+          "action": "This week, today’s dinner (Chicken Noodle Soup), “Mark cooked”, tick “Take the ingredients from the pantry”.",
           "expected": "One dialog with one title bar, like Mealie's “I Made This” (the meal's sheet closes first): the meal it records at the top (picture, day, dishes, servings, table, check), portions made and eaten, and the pantry option.",
           "observed": "Form filled"
         },
         {
           "file": "w4-15-cooked.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2281",
+          "captured": "1280x2211",
           "action": "Submit “Mark cooked”.",
-          "expected": "Back on the week (the meal's sheet closed): cooked; what the pantry lacked is reported in the status line as a note, not as an error.",
-          "observed": "“Cooked. Short in the pantry: Chicken breast 300 g (not in the pantry), Chicken stock 1.5 l (not in the pantry), Celery stalk 2 (not in the pantry), Egg noodles, dry 120 g (not in the pantry), Thyme 2 g (not in the pantry)”; MCP: cooked, deducted true"
+          "expected": "Back on the week: cooked; what the pantry lacked is reported in the status line as a note, not as an error.",
+          "observed": "“Cooked. Short in the pantry: Chicken pieces 2 lb (not in the pantry), Celery stalk 0.67 cup (not in the pantry), Egg noodles, dry 2.67 cup (not in the pantry)”; MCP: cooked, deducted true"
         }
       ],
       "confirmations": [
+        {
+          "what": "Independent MCP write: Evan plans Pea Pesto and Quick Chili for Saturday 14 Nov dinner (guests kept)",
+          "tool": "platewright.plan.slot.set",
+          "record": {
+            "id": "2026-11-14:dinner",
+            "status": "committed"
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 1
+          }
+        },
         {
           "what": "Tuesday breakfast planned with the guest",
           "tool": "platewright.plan.get",
@@ -152,7 +164,7 @@
             "id": "2026-11-10:breakfast",
             "state": "planned",
             "dishes": [
-              "rec-banana-pancakes"
+              "rec-banana-oatmeal-pancakes-lentils"
             ],
             "guests": [
               "Priya"
@@ -163,7 +175,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 1
+            "revision": 2
           }
         },
         {
@@ -182,7 +194,8 @@
             "id": "2026-11-14:dinner",
             "state": "planned",
             "dishes": [
-              "rec-nut-free-green-curry"
+              "rec-curried-squash-stew",
+              "rec-quick-chili"
             ],
             "guests": [
               "Ines (vegetarian)",
@@ -196,16 +209,17 @@
             "history": [
               "set",
               "guest_added",
+              "replaced",
               "replaced"
             ]
           },
           "app_version": {
             "epoch": 1,
-            "revision": 2
+            "revision": 3
           }
         },
         {
-          "what": "Independent MCP write to the same meal while the form is open (note \"Soup first\")",
+          "what": "Independent MCP write: the same meal's note set to “Soup first” while the form is open",
           "tool": "platewright.plan.slot.set",
           "record": {
             "id": "2026-11-14:dinner",
@@ -213,7 +227,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 3
+            "revision": 4
           }
         },
         {
@@ -233,7 +247,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 4
+            "revision": 5
           }
         },
         {
@@ -251,7 +265,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 5
+            "revision": 6
           }
         },
         {
@@ -266,23 +280,21 @@
             "state": "cooked",
             "deducted": true,
             "short": [
-              "ing-chicken-breast",
-              "ing-chicken-stock",
+              "ing-chicken-pieces",
               "ing-celery",
-              "ing-egg-noodles",
-              "ing-thyme"
+              "ing-egg-noodles"
             ]
           },
           "app_version": {
             "epoch": 1,
-            "revision": 6
+            "revision": 7
           }
         }
       ]
     },
     {
       "id": "w1",
-      "title": "Recipe box: search, scale, create (invalid then valid), edit, archive and restore",
+      "title": "Recipe box: search, scale, check, create (invalid then valid), edit, archive and restore from the recipe menu",
       "workflow": "W1",
       "browser_test": "tests/web-browser.cjs (W1 checks)",
       "frames": [
@@ -292,53 +304,54 @@
           "captured": "1280x6000",
           "clipped_at": 6000,
           "action": "Recipes (address #/recipes, the home).",
-          "expected": "Mealie's recipe home: its own search field with Add Filter, the “Recipes” header, one grid of cards three across, picture on top, title, time and servings, allergens and the course; 32 cards first, the next pages as the end of the grid is reached (all loaded for this picture).",
+          "expected": "Mealie's recipe home: “Recipes” with Random and a menu at its right, the full-width search with Add Filter at the left and the sort (“Created”) and Reset at the right; one grid of cards three across, picture or drawing on top, then the title and a row with the heart, five stars and a menu; 32 cards first, the next pages as the end of the grid is reached (all loaded for this picture; the frame is cut at 6000 px).",
           "observed": "32 cards after loading every page"
         },
         {
           "file": "w1-02-filter.jpg",
           "viewport": "1280x800",
-          "captured": "1280x4945",
-          "action": "“Add Filter”: free of tree nut, vegetarian; Apply.",
-          "expected": "The filters recipes.search takes, applied by the App and shown as chips over the grid.",
-          "observed": "32 cards, the same as recipes.search"
+          "captured": "1280x6000",
+          "clipped_at": 6000,
+          "action": "“Add Filter” → Free of allergens: tree nut; “Add Filter” → Diet: vegetarian.",
+          "expected": "The filters recipes.search takes, applied by the App and shown as removable chips under the search.",
+          "observed": "70 recipes, the cards in the order recipes.search returns"
         },
         {
           "file": "w1-03-search.jpg",
           "viewport": "1280x800",
           "captured": "1280x800",
-          "action": "Search “green curry”.",
-          "expected": "The matching recipes only.",
+          "action": "Search “curried squash”.",
+          "expected": "The matching recipes only (the stew and the household's two variants of it).",
           "observed": "3 cards"
         },
         {
           "file": "w1-04-recipe.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1885",
-          "action": "Open Sweet potato green curry.",
-          "expected": "Mealie's recipe page at #/recipes/rec-green-curry: title, tags and the facts stacked with their icons and Last Made on the left half, the picture on the right half with round icon buttons under it (names as tooltips); the units and Serves chips; ingredients and nutrition beside the instruction cards (“Step: 1”); the check for the table and the revisions below.",
-          "observed": "Sweet potato green curry · ▦ Last Made Not in the last 18 weeks +"
+          "captured": "1280x2737",
+          "action": "Open Curried Squash Stew.",
+          "expected": "Mealie's recipe page (#/recipes/rec-curried-squash-stew): the title, five stars, the owner and the published description on the left half; Yield and Last Made at the left, the times at the right; the drawing fills the right half; the four round buttons (Favorite, Timeline, Edit recipe, More actions); the Serves chips; ingredients with Copy beside the instruction cards with Cook Mode; Original URL; Comments; then Platewright's own parts (nutrition, allergens, the check for the table, revisions).",
+          "observed": "Curried Squash Stew · Last Made 30 Sept 2026"
         },
         {
           "file": "w1-05-scale.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1885",
+          "captured": "1280x2737",
           "action": "Servings 5, then “+”.",
-          "expected": "The lines for 6 servings with the conversions kept exact; coconut milk 1050 ml.",
-          "observed": "1050 ml shown"
+          "expected": "The lines for 6 servings, the published amounts scaled exactly: 21.75 oz of no-salt-added diced tomatoes (14.5 oz for 4).",
+          "observed": "21.75 oz shown"
         },
         {
           "file": "w1-06-check.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2007",
-          "action": "“Check” for the four members on the default day (today).",
-          "expected": "A verdict per person naming the ingredient behind it (the W2 check).",
-          "observed": "Nora OK Evan OK Eli OK Ada Disliked disliked (spicy): Green curry paste"
+          "captured": "1280x2867",
+          "action": "Open Quick Chili, “Check” for the four members on the default day (today).",
+          "expected": "A verdict per person naming the ingredient behind it (Ada dislikes spicy food: the chili powder).",
+          "observed": "Nora OK Evan OK Eli OK Ada Disliked disliked (spicy): Chili powder"
         },
         {
           "file": "w1-07-create-invalid.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1006",
+          "captured": "1280x1590",
           "action": "Create → Recipe: title, 3 eggs, two step cards, no method chosen; submit.",
           "expected": "The form names what is missing and sends nothing.",
           "observed": "“Choose at least one method.”; App version unchanged"
@@ -346,50 +359,50 @@
         {
           "file": "w1-08-created.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1470",
+          "captured": "1280x2090",
           "action": "Choose the method “Fry”, submit “Save recipe”.",
-          "expected": "The new recipe is saved at revision 1 and shown.",
+          "expected": "The new recipe is saved at revision 1 and shown, with the drawing.",
           "observed": "MCP recipes.search: Weeknight omelette, revision 1"
         },
         {
           "file": "w1-09-edit-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2277",
-          "action": "Select the curry, “Edit recipe”, change the title.",
-          "expected": "The editor in place, as Mealie edits a recipe (#/recipes/rec-green-curry?edit=true): the recipe's header stays, Close and Save changes in a row under it, the fields below with the method and tags as pickers beside the step cards; only changed fields are sent.",
-          "observed": "Title changed in the form; address /recipes/rec-green-curry?edit=true"
+          "captured": "1280x3267",
+          "action": "“Edit recipe” on the stew; change the title.",
+          "expected": "The editor in place, as Mealie edits a recipe (#/recipes/rec-curried-squash-stew?edit=true): the header stays, Archive · JSON · Close · Save changes on the picture's foot, the fields below with the categories, tags, tools, method and keywords as pickers beside the step cards; only changed fields are sent.",
+          "observed": "Title changed in the form; address /recipes/rec-curried-squash-stew?edit=true"
         },
         {
           "file": "w1-10-edited.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1933",
+          "captured": "1280x2785",
           "action": "Submit “Save changes”.",
-          "expected": "A new revision; the earlier ones stay readable.",
-          "observed": "MCP: “Sweet potato green curry for Saturdays”, revision 3"
+          "expected": "A new revision; the earlier ones stay readable; the status names the recipe; the keyboard focus is back on Edit recipe.",
+          "observed": "MCP: “Curried Squash Stew for Saturdays”, revision 3; status “Saved: the changes to Curried Squash Stew for Saturdays.”; focus on Edit recipe"
         },
         {
           "file": "w1-11-archive-confirm.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1470",
-          "action": "Open the omelette, “Archive”.",
+          "captured": "1280x2090",
+          "action": "Open the omelette, the recipe menu (⋮) → Archive.",
           "expected": "A confirmation like Mealie's delete dialog (red title bar, Cancel at the left, the action at the right) naming the recipe: it stays readable and in past plans.",
           "observed": "Archive Weeknight omelette?"
         },
         {
           "file": "w1-12-archived.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1518",
+          "captured": "1280x800",
           "action": "“Archive recipe”.",
-          "expected": "The recipe moves to Archived recipes, with a Restore action; no new revision.",
+          "expected": "Archived recipes opens with the omelette; no new revision.",
           "observed": "MCP: archived, revision 1"
         },
         {
           "file": "w1-13-restored.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1933",
-          "action": "“Restore”, then reload and search “saturdays”.",
-          "expected": "The omelette is active again; after a reload the edited curry title is still there.",
-          "observed": "MCP: omelette active; curry found after reload"
+          "captured": "1280x800",
+          "action": "Its menu → Restore, “Restore recipe”; reload; search “saturdays”.",
+          "expected": "The omelette is active again; after a reload the edited stew title is found.",
+          "observed": "MCP: omelette active; stew found after reload"
         }
       ],
       "confirmations": [
@@ -403,45 +416,85 @@
             "diet": [
               "vegetarian"
             ],
-            "limit": 32
+            "order_by": "created",
+            "order_direction": "desc",
+            "limit": 100
           },
           "record": [
-            "rec-apple-crumble",
-            "rec-falafel-bowls",
-            "rec-banana-pancakes",
-            "rec-yogurt-parfait",
-            "rec-bean-burgers",
-            "rec-black-bean-tacos",
-            "rec-squash-soup",
-            "rec-chana-masala",
-            "rec-guacamole",
-            "rec-dal",
-            "rec-greek-salad",
-            "rec-halloumi-skewers",
-            "rec-hummus-wraps",
-            "rec-lentil-chili",
+            "rec-quick-chili-with-lentils",
             "rec-mac-and-cheese-with-oat-drink",
-            "rec-green-smoothie",
-            "rec-margherita-pizza",
-            "rec-minestrone",
-            "rec-mushroom-risotto",
-            "rec-mushroom-stroganoff",
-            "rec-peanut-noodles",
-            "rec-quinoa-salad",
+            "rec-curried-squash-stew-with-chickpeas",
+            "rec-gluten-free-banana-bread",
+            "rec-mild-curried-squash-stew",
+            "rec-zucchini-medley",
+            "rec-wiki-fast-rice",
+            "rec-vietnamese-fresh-spring-rolls-goi",
+            "rec-vegetarian-chili",
+            "rec-vegetable-tacos",
+            "rec-vegetable-stew",
+            "rec-vegetable-fried-rice",
+            "rec-tuscan-beans-tomatoes-and-oregano",
+            "rec-tropical-fruit-compote",
+            "rec-sweet-potato-custard",
+            "rec-summer-breeze-smoothie",
+            "rec-savory-potato-salad",
+            "rec-roasted-beets-orange-sauce",
+            "rec-rainbow-fruit-salad",
+            "rec-pumpkin-bread",
+            "rec-pinto-beans",
+            "rec-oven-fried-yucca",
+            "rec-new-orleans-red-beans",
+            "rec-mango-shake",
+            "rec-hummus",
+            "rec-grilled-vegetables",
+            "rec-grapesicles",
+            "rec-garden-potato-salad",
+            "rec-fruit-yogurt-parfait",
+            "rec-flavorful-green-beans",
+            "rec-creamy-squash-soup-shredded-apples",
+            "rec-cold-fusilli-pasta-summer",
+            "rec-carrot-raisin-salad",
+            "rec-caribbean-pink-beans",
+            "rec-baked-french-fries",
+            "rec-asparagus-lemon-sauce",
+            "rec-pea-guacamole",
+            "rec-whole-wheat-muffins",
+            "rec-apple-crisp",
+            "rec-brown-rice-tabbouleh",
+            "rec-greek-salad",
+            "rec-tofu-tomato-and-spinach-soup",
+            "rec-butternut-squash-apple-soup",
+            "rec-quick-and-easy-pizza",
+            "rec-black-bean-burgers",
+            "rec-french-spinach-frittata",
+            "rec-vegetable-stroganoff",
+            "rec-vegetarian-stuffed-peppers",
             "rec-ratatouille",
-            "rec-red-lentil-soup",
-            "rec-stuffed-peppers",
-            "rec-couscous-salad",
-            "rec-veg-lasagne",
-            "rec-scrambled-eggs-toast",
-            "rec-soba-salad",
-            "rec-shakshuka",
-            "rec-frittata",
-            "rec-teriyaki-tofu"
+            "rec-chickpeas-and-spinach-saute",
+            "rec-masoor-dal-red-lentils-onion",
+            "rec-falafel-yogurt-sandwich",
+            "rec-baked-tofu",
+            "rec-veggie-noodles",
+            "rec-classic-macaroni-and-cheese",
+            "rec-skillet-lasagna",
+            "rec-quinoa-and-black-bean-salad",
+            "rec-minestrone-soup",
+            "rec-crunchy-vegetable-wraps",
+            "rec-lentil-vegetable-salad",
+            "rec-blueberry-baked-oats",
+            "rec-simple-green-smoothie",
+            "rec-banana-oatmeal-pancakes-lentils",
+            "rec-scrambled-eggs-vegetables-cheese",
+            "rec-crusty-rice-tofu-and-vegetables",
+            "rec-lentil-soup",
+            "rec-strawberry-banana-yogurt-parfait",
+            "rec-banana-bread",
+            "rec-terrific-bean-taco",
+            "rec-curried-squash-stew"
           ],
           "app_version": {
             "epoch": 1,
-            "revision": 6
+            "revision": 7
           }
         },
         {
@@ -459,24 +512,24 @@
           ],
           "app_version": {
             "epoch": 1,
-            "revision": 7
+            "revision": 8
           }
         },
         {
           "what": "Recipe edited",
           "tool": "platewright.recipes.get",
           "arguments": {
-            "id": "rec-green-curry"
+            "id": "rec-curried-squash-stew"
           },
           "record": {
-            "id": "rec-green-curry",
-            "title": "Sweet potato green curry for Saturdays",
+            "id": "rec-curried-squash-stew",
+            "title": "Curried Squash Stew for Saturdays",
             "revision": 3,
             "revisions": 3
           },
           "app_version": {
             "epoch": 1,
-            "revision": 8
+            "revision": 9
           }
         },
         {
@@ -492,7 +545,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 9
+            "revision": 10
           }
         },
         {
@@ -508,7 +561,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 10
+            "revision": 11
           }
         },
         {
@@ -520,33 +573,33 @@
     },
     {
       "id": "w3",
-      "title": "Substitutions: preview a swap per person, save a variant",
+      "title": "Substitutions: preview a swap per person, save a variant (recipe menu)",
       "workflow": "W3",
       "browser_test": "tests/web-browser.cjs (W3 checks)",
       "frames": [
         {
           "file": "w3-01-swap-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1933",
-          "action": "On the curry, “Swap ingredients”.",
-          "expected": "Each ingredient line that has an applicable rule, with “keep” and each substitute as a choice and the rule's note under it.",
-          "observed": "Green curry paste, Fish sauce, Cashews"
+          "captured": "1280x2745",
+          "action": "Quick Chili, the recipe menu (⋮) → Swap ingredients; “Save as a variant” with nothing chosen.",
+          "expected": "Each ingredient line with an applicable rule, “keep” and each substitute as a choice with the rule's note; with nothing chosen the form says so (its own check) and sends nothing.",
+          "observed": "“Choose at least one swap.” (data-code form_check); lines: Lean ground beef, Chili powder"
         },
         {
           "file": "w3-02-preview.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1933",
-          "action": "Fish sauce → Tamari, “Preview”.",
+          "captured": "1280x2745",
+          "action": "Lean ground beef → ground turkey, “Preview”.",
           "expected": "Each person before → after; the preview writes nothing.",
-          "observed": "Sweet potato green curry for Saturdays (Tamari for Fish sauce) Nora OK → OK Evan OK → OK Eli OK → Unsafe Ada Disliked → Disliked"
+          "observed": "Quick Chili (Ground turkey for Lean ground beef) Nora OK → OK Evan OK → OK Eli OK → OK Ada Disliked → Disliked"
         },
         {
           "file": "w3-03-saved.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1874",
+          "captured": "1280x2698",
           "action": "Submit “Save as a variant”.",
-          "expected": "A new variant recording the base, its revision and the swap.",
-          "observed": "MCP: Green curry with tamari; Sweet potato green curry for Saturdays (Tamari for Fish sauce)"
+          "expected": "A new variant recording the base, its revision and the swap; the page shows it (with the drawing: a variant changes what is on the plate).",
+          "observed": "MCP: Quick Chili (Ground turkey for Lean ground beef); Quick chili with lentils"
         }
       ],
       "confirmations": [
@@ -554,22 +607,22 @@
           "what": "Variant saved",
           "tool": "platewright.recipes.search",
           "arguments": {
-            "query": "tamari",
+            "query": "chili",
             "limit": 100
           },
           "record": [
             {
-              "id": "rec-green-curry-with-tamari",
-              "title": "Green curry with tamari"
+              "id": "rec-quick-chili-ground-turkey-for-lean-ground-beef",
+              "title": "Quick Chili (Ground turkey for Lean ground beef)"
             },
             {
-              "id": "rec-sweet-potato-green-curry-for-saturdays-tamari-for-fish-sauce",
-              "title": "Sweet potato green curry for Saturdays (Tamari for Fish sauce)"
+              "id": "rec-quick-chili-with-lentils",
+              "title": "Quick chili with lentils"
             }
           ],
           "app_version": {
             "epoch": 1,
-            "revision": 11
+            "revision": 12
           }
         }
       ]
@@ -584,7 +637,7 @@
           "file": "w2-01-household.jpg",
           "viewport": "1280x800",
           "captured": "1280x800",
-          "action": "Household in the drawer (#/household).",
+          "action": "Settings → Household (#/household).",
           "expected": "Mealie's Members page: a page title and paragraph, then one table of the members with their portion factor and current needs.",
           "observed": "4 members"
         },
@@ -592,7 +645,7 @@
           "file": "w2-02-member.jpg",
           "viewport": "1280x800",
           "captured": "1280x1648",
-          "action": "Household (Mealie's Members table), select Evan (#/household/person-evan).",
+          "action": "Select Evan (#/household/person-evan).",
           "expected": "His page in the layout of Mealie's household settings: a page title, then a card of his dietary needs, each with its state, dates, note, history and actions; Add a need; a way back to all members.",
           "observed": "Evan"
         },
@@ -609,8 +662,8 @@
           "viewport": "1280x800",
           "captured": "1280x1829",
           "action": "Until 30 Nov, submit.",
-          "expected": "The need is saved as scheduled from 20 Nov.",
-          "observed": "MCP: scheduled, 2026-11-20 to 2026-11-30"
+          "expected": "The need is saved as scheduled from 20 Nov; the status names the form; the focus is back on Add a need.",
+          "observed": "MCP: scheduled, 2026-11-20 to 2026-11-30; “Saved: Add a need for Evan.”"
         },
         {
           "file": "w2-05-end-confirm.jpg",
@@ -646,7 +699,7 @@
           ],
           "app_version": {
             "epoch": 1,
-            "revision": 12
+            "revision": 13
           }
         },
         {
@@ -665,7 +718,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 13
+            "revision": 14
           }
         }
       ]
@@ -681,16 +734,16 @@
           "viewport": "1280x800",
           "captured": "1280x800",
           "action": "Shopping Lists in the drawer (#/shopping-lists).",
-          "expected": "Mealie's lists overview: a page title, Create (New list), the current list as a row card with its window and counts.",
-          "observed": "☑ For 9 Nov – 15 Nov 33 items still to buy · 36 lines · the plan changed since it was made"
+          "expected": "Mealie's lists overview: a page title, Create, each list as a row card (the plan's list first, with its window and counts).",
+          "observed": "Shopping list 9 Nov – 15 Nov · The plan, pantry, recipes or profiles changed since this list was made. 41 to buy"
         },
         {
           "file": "w5-02-stale-list.jpg",
           "viewport": "1280x800",
-          "captured": "1280x3504",
-          "action": "Open the list (#/shopping-lists/current).",
-          "expected": "Mealie's list page: ‹ All Lists, the title, New list and Add item; a notice that the plan or pantry changed since it was made with Update the list; the Add item field; still to buy grouped by aisle (labels) with counts, each line as amount and food in bold with its dishes under it; the basket (checked items) folded; the meals the list was made from with their pictures.",
-          "observed": "The plan, pantry, recipes or profiles changed since this list was made. Update the list / Produce · 15, Bakery · 1, Dairy and eggs · 5, Grains and pulses · 1, Canned · 3, Sauces · 2, Baking · 2, Herbs and spices · 2, Added by hand · 2"
+          "captured": "1280x3401",
+          "action": "Open the plan's list (#/shopping-lists/current).",
+          "expected": "Mealie's list page: ‹ All Lists, the title and the list menu; a notice that the plan or pantry changed since it was made with Update the list; the Add item field; still to buy in label sections with counts, each line as amount and food in bold with its dishes under it; the basket folded; the meals the list was made from.",
+          "observed": "The plan, pantry, recipes or profiles changed since this list was made. Update the list"
         },
         {
           "file": "w5-03-ticked.jpg",
@@ -712,30 +765,30 @@
           "file": "w5-05-excluded.jpg",
           "viewport": "1280x800",
           "captured": "1280x800",
-          "action": "“Leave it off”.",
+          "action": "Select the line, “Not buying”, the reason, “Leave it off”.",
           "expected": "The line reads Excluded with the reason; “Buy it after all” puts it back.",
           "observed": "MCP: excluded (“Still have some at work”)"
         },
         {
           "file": "w5-06-add-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x3612",
-          "action": "Type “Paper napkins” in the field at the top of the list, “Add…”.",
-          "expected": "The add form opens with the text typed; quantity and unit to choose.",
+          "captured": "1280x3511",
+          "action": "Type “Paper napkins” in the field at the top of the list, “Add”.",
+          "expected": "The add form opens with the text typed; quantity, unit and label to choose.",
           "observed": "Form prefilled"
         },
         {
           "file": "w5-07-added.jpg",
           "viewport": "1280x800",
           "captured": "1280x800",
-          "action": "“Add”: Paper napkins, 1 each.",
-          "expected": "The item added by hand opens on its own page, with Edit and Remove.",
-          "observed": "The page shows “Paper napkins”; MCP: manual line, needed"
+          "action": "The new line, opened.",
+          "expected": "The item added by hand on its own page, with Edit and Remove.",
+          "observed": "MCP: manual line, needed"
         },
         {
           "file": "w5-08-regenerate-confirm.jpg",
           "viewport": "1280x800",
-          "captured": "1280x3612",
+          "captured": "1280x3511",
           "action": "“Remove” the napkins (confirmed), then “Update the list” in the notice.",
           "expected": "The napkins are gone; a confirmation to rebuild the list from the current plan and pantry.",
           "observed": "MCP: no napkins line; confirmation shown"
@@ -743,17 +796,17 @@
         {
           "file": "w5-09-regenerated.jpg",
           "viewport": "1280x800",
-          "captured": "1280x3738",
+          "captured": "1280x3778",
           "action": "“Update the list”.",
           "expected": "The notice is gone; ticks and the exclusion are kept on lines still needed.",
-          "observed": "MCP: stale false, 39 lines, exclusion kept"
+          "observed": "MCP: stale false, 52 lines, exclusion kept"
         },
         {
           "file": "w5-10-pantry.jpg",
           "viewport": "1280x800",
           "captured": "1280x3034",
           "action": "Pantry (#/pantry).",
-          "expected": "The layout of Mealie's Data Management Foods table: a page title, the “Pantry stock” header, Add item and the counts per freshness group, then one table (ingredient, quantity, use by, status, on hand ✓/✗, Used up) with a group row per freshness; rows past use-by and to use soon tinted.",
+          "expected": "The layout of Mealie's Data Management Foods table: a page title, the “Pantry stock” header, Add item and the counts per freshness group, then one table with a group row per freshness; rows past use-by and to use soon tinted.",
           "observed": "1 past use-by 4 use soon 21 fresh 11 no use-by date 3 used up"
         },
         {
@@ -769,14 +822,14 @@
           "viewport": "1280x800",
           "captured": "1280x3034",
           "action": "Meanwhile another connection sets the firm tofu to 300 g; “Mark used up”.",
-          "expected": "The confirmation says the tofu changed elsewhere and writes nothing.",
+          "expected": "The confirmation says the tofu changed elsewhere (now 300 g) and writes nothing.",
           "observed": "“Firm tofu’s stock was changed elsewhere while this was open (now 300 g, use by 7 Nov 2026), so nothing was saved.”; MCP: tofu still in_stock, 300 g"
         },
         {
           "file": "w5-13-used-up.jpg",
           "viewport": "1280x800",
           "captured": "1280x2992",
-          "action": "Refresh, “Used up” on the row again, “Mark used up”.",
+          "action": "“Used up” on the row again (the page shows the record as it is now), “Mark used up”.",
           "expected": "Firm tofu moves to Used up.",
           "observed": "MCP: out, quantity 0"
         },
@@ -802,7 +855,7 @@
           "captured": "1280x1119",
           "action": "Back to the list, select Lime.",
           "expected": "The independent change is shown.",
-          "observed": "Lime9Use by 9 Nov 2026 · 1 day leftUse soon✓Used up✎"
+          "observed": "Lime9Use by 9 Nov 2026 · 1 day leftUse soonUsed up"
         },
         {
           "file": "w5-17-stock-saved.jpg",
@@ -810,7 +863,7 @@
           "captured": "1280x1119",
           "action": "Eggs, “Update stock” again: 18, “Save”; reload.",
           "expected": "18 eggs, with a new history row; still there after a reload.",
-          "observed": "MCP: 18 each, 15 history rows"
+          "observed": "MCP: 18 each, 17 history rows"
         }
       ],
       "confirmations": [
@@ -819,12 +872,12 @@
           "tool": "platewright.shopping.get",
           "arguments": {},
           "record": {
-            "id": "sl-0002",
+            "id": "sl-0001",
             "state": "ticked"
           },
           "app_version": {
             "epoch": 1,
-            "revision": 14
+            "revision": 15
           }
         },
         {
@@ -832,13 +885,13 @@
           "tool": "platewright.shopping.get",
           "arguments": {},
           "record": {
-            "id": "sl-0003",
+            "id": "sl-0002",
             "state": "excluded",
             "reason": "Still have some at work"
           },
           "app_version": {
             "epoch": 1,
-            "revision": 15
+            "revision": 16
           }
         },
         {
@@ -847,14 +900,14 @@
           "arguments": {},
           "record": [
             {
-              "id": "sl-0037",
+              "id": "sl-0046",
               "state": "needed",
               "kind": "manual"
             }
           ],
           "app_version": {
             "epoch": 1,
-            "revision": 16
+            "revision": 17
           }
         },
         {
@@ -864,7 +917,7 @@
           "record": 0,
           "app_version": {
             "epoch": 1,
-            "revision": 17
+            "revision": 18
           }
         },
         {
@@ -873,20 +926,21 @@
           "arguments": {},
           "record": {
             "stale": false,
-            "lines": 39,
+            "lines": 52,
             "ticked": 3,
             "excluded": [
-              "sl-0001",
-              "sl-0003"
+              "sl-0002",
+              "sl-0006",
+              "sl-0015"
             ]
           },
           "app_version": {
             "epoch": 1,
-            "revision": 18
+            "revision": 19
           }
         },
         {
-          "what": "Independent MCP write to the same item while the confirmation is open (pantry: 300 g firm tofu)",
+          "what": "Independent MCP write: the same item set to 300 g while the confirmation is open",
           "tool": "platewright.pantry.set",
           "record": {
             "id": "ing-tofu-firm",
@@ -894,7 +948,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 19
+            "revision": 20
           }
         },
         {
@@ -910,11 +964,11 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 20
+            "revision": 21
           }
         },
         {
-          "what": "Independent MCP write to another item while the form is open (pantry: 9 limes)",
+          "what": "Independent MCP write: another item (9 limes) while the form is open",
           "tool": "platewright.pantry.set",
           "record": {
             "id": "ing-lime",
@@ -922,7 +976,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 21
+            "revision": 22
           }
         },
         {
@@ -933,15 +987,947 @@
             "id": "pantry:ing-egg",
             "quantity": 18,
             "unit": "each",
-            "history_rows": 15
+            "history_rows": 17
           },
           "app_version": {
             "epoch": 1,
-            "revision": 23
+            "revision": 24
           }
         },
         {
           "what": "After a page reload: the 18 eggs",
+          "tool": "browser reload",
+          "record": true
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "title": "Recipe home: sort, Random, a card's heart and stars, Favorite Recipes",
+      "workflow": "Review 12-30 (B: ratings, favourites, Random, sort)",
+      "browser_test": "tests/web-f2-p1.cjs",
+      "frames": [
+        {
+          "file": "r1-01-sort-menu.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x6000",
+          "clipped_at": 6000,
+          "action": "Recipes, the sort button (“Created”).",
+          "expected": "Mealie's sort menu: the direction (Sort Ascending), then Alphabetical, Created, Last Made, Rating, Total Time, Updated, Random.",
+          "observed": "Sort Ascending, Alphabetical, Created, Last Made, Rating, Total Time, Updated, Random"
+        },
+        {
+          "file": "r1-02-rated.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x6000",
+          "clipped_at": 6000,
+          "action": "Sort: Alphabetical; on 20-Minute Chicken Creole's card the heart, then the fourth star.",
+          "expected": "The cards in name order (the address keeps it); the heart filled and four stars, saved at once with recipes.rate.",
+          "observed": "MCP: favourite true, your rating 4; address /recipes?order=name&dir=asc"
+        },
+        {
+          "file": "r1-03-favourites.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x1003",
+          "action": "Favorite Recipes under the account holder in the drawer (#/recipes?favourites=1).",
+          "expected": "Mealie's favourites page: the home's grid holding only Nora's favourites, the new one among them.",
+          "observed": "4 cards; MCP 4 favourites"
+        },
+        {
+          "file": "r1-04-random.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2665",
+          "action": "Recipes, “Random” beside the title.",
+          "expected": "One recipe picked by recipes.random among those the search and filters allow, opened on its page.",
+          "observed": "Opened Garden Potato Salad"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "The home in name order",
+          "tool": "platewright.recipes.search",
+          "arguments": {
+            "order_by": "name",
+            "order_direction": "asc",
+            "limit": 32
+          },
+          "record": [
+            "rec-20-minute-chicken-creole",
+            "rec-alaska-salmon-salad",
+            "rec-apple-coffee-cake",
+            "rec-apple-crisp",
+            "rec-asian-style-steamed-salmon",
+            "rec-asparagus-lemon-sauce",
+            "rec-autumn-salad",
+            "rec-baby-spinach-golden-raisins-and",
+            "rec-baked-fish",
+            "rec-baked-french-fries",
+            "rec-baked-meatballs",
+            "rec-baked-salmon-dijon",
+            "rec-baked-salmon-herbs-lemon",
+            "rec-baked-tilapia-tomatoes",
+            "rec-baked-tofu",
+            "rec-banana-bread",
+            "rec-banana-oatmeal-pancakes-lentils",
+            "rec-black-bean-and-couscous-salad",
+            "rec-black-bean-burgers",
+            "rec-blueberry-baked-oats",
+            "rec-braised-cod-leeks",
+            "rec-brown-rice-tabbouleh",
+            "rec-butternut-squash-apple-soup",
+            "rec-caribbean-pink-beans",
+            "rec-carrot-raisin-salad",
+            "rec-chicken-and-mushroom-fricassee",
+            "rec-chicken-chile-stew",
+            "rec-chicken-noodle-soup",
+            "rec-chicken-picadillo",
+            "rec-chicken-salad",
+            "rec-chicken-salad-ramen-noodles",
+            "rec-chicken-stir-fry"
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 24
+          }
+        },
+        {
+          "what": "Heart and four stars on 20-Minute Chicken Creole",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-20-minute-chicken-creole"
+          },
+          "record": {
+            "id": "rec-20-minute-chicken-creole",
+            "favourite": true,
+            "my_rating": 4,
+            "rating": 4
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 26
+          }
+        },
+        {
+          "what": "After a page reload: the name order and the rating",
+          "tool": "browser reload",
+          "record": true
+        },
+        {
+          "what": "Favorite Recipes",
+          "tool": "platewright.recipes.search",
+          "arguments": {
+            "favourites_of": "person-nora",
+            "limit": 100
+          },
+          "record": [
+            "rec-20-minute-chicken-creole",
+            "rec-banana-bread",
+            "rec-curried-squash-stew",
+            "rec-masoor-dal-red-lentils-onion"
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 26
+          }
+        },
+        {
+          "what": "The recipe Random opened",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-garden-potato-salad"
+          },
+          "record": {
+            "id": "rec-garden-potato-salad",
+            "title": "Garden Potato Salad",
+            "state": "active"
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 26
+          }
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "title": "Recipe page: rating, comments, I Made This and the recipe timeline",
+      "workflow": "Review 12-30 (A: recipe page; B: ratings, comments)",
+      "browser_test": "tests/web-f2-p2.cjs R3–R5",
+      "frames": [
+        {
+          "file": "r2-01-comment.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2859",
+          "action": "Curried Squash Stew: the fourth star (Nora had given 5); in Comments a blank comment (stopped: “Write a comment first.”), then a comment, Submit.",
+          "expected": "The stars saved at once; Mealie's Comments: each with its author and day, your own with a menu (Edit, Delete); the box emptied.",
+          "observed": "MCP: your rating 4; 3 comments, the new one yours"
+        },
+        {
+          "file": "r2-02-made-form.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2859",
+          "action": "The comment's menu → Edit, saved; then Last Made's + (I made this): 7 Nov 2026 and a note.",
+          "expected": "Mealie's “I Made This” dialog: the day, a note; nothing written yet.",
+          "observed": "MCP: comment now “Good with brown rice; we doubled the zucchini and the curry powder.”"
+        },
+        {
+          "file": "r2-03-timeline.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2859",
+          "action": "“I Made This”; then the Timeline round button.",
+          "expected": "Last Made reads 7 Nov 2026; Mealie's recipe timeline dialog lists the recipe's events newest first, the new entry with its note at the top.",
+          "observed": "MCP: last made 2026-11-07T19:00:00-05:00; 17 timeline entries"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "Stars from the recipe page",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-curried-squash-stew"
+          },
+          "record": {
+            "id": "rec-curried-squash-stew",
+            "my_rating": 4,
+            "rating": 3.75,
+            "rating_count": 4
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 27
+          }
+        },
+        {
+          "what": "Comment added",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-curried-squash-stew"
+          },
+          "record": [
+            {
+              "id": "cmt-0001",
+              "text": "Half the curry powder when Eli eats with us.",
+              "own": false
+            },
+            {
+              "id": "cmt-0002",
+              "text": "Chickpeas instead of the white beans next time.",
+              "own": true
+            },
+            {
+              "id": "cmt-0004",
+              "text": "Good with brown rice; we doubled the zucchini.",
+              "own": true
+            }
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 28
+          }
+        },
+        {
+          "what": "Comment edited",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-curried-squash-stew"
+          },
+          "record": {
+            "id": "cmt-0004",
+            "by": "person-nora",
+            "author_name": "Nora",
+            "text": "Good with brown rice; we doubled the zucchini and the curry powder.",
+            "created_at": "2026-11-08T08:00:00-05:00",
+            "updated_at": "2026-11-08T08:00:00-05:00",
+            "edited": false,
+            "own": true
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 29
+          }
+        },
+        {
+          "what": "I made this recorded",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-curried-squash-stew"
+          },
+          "record": {
+            "id": "rec-curried-squash-stew",
+            "last_made": "2026-11-07T19:00:00-05:00",
+            "entry": {
+              "id": "tl-0002",
+              "at": "2026-11-07T19:00:00-05:00",
+              "by": "person-nora",
+              "kind": "made",
+              "subject": "Made on Sat 7 Nov 2026",
+              "message": "Made it for Saturday lunch.",
+              "slot_id": null
+            }
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 30
+          }
+        },
+        {
+          "what": "After a page reload: the rating, the edited comment and Last Made",
+          "tool": "browser reload",
+          "record": true
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "title": "Cook Mode, Copy ingredients and Original URL",
+      "workflow": "Review 12-30 (A: Copy ingredients, Cook Mode, Original URL, Keep Screen Awake)",
+      "browser_test": "tests/web-f2-p2.cjs R6–R7",
+      "frames": [
+        {
+          "file": "r3-01-recipe-foot.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2867",
+          "action": "Baked Fish (a recipe with its own photograph): the foot of the page.",
+          "expected": "Original URL (the published page, opened in a new tab; the App fetches nothing), then Comments, then Platewright's own parts.",
+          "observed": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/baked-fish"
+        },
+        {
+          "file": "r3-02-cook-mode.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x1326",
+          "action": "“Cook Mode” beside Instructions; press the first step.",
+          "expected": "Mealie's cook mode (#/recipes/rec-baked-fish?cook=true): the ingredients beside the steps in large type, the current step marked and moving on; Keep Screen Awake.",
+          "observed": "/recipes/rec-baked-fish?cook=true; current Step: 2\n"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "After a page reload: cook mode on its address",
+          "tool": "browser reload",
+          "record": true
+        },
+        {
+          "what": "Cook mode and Copy write nothing: the App version is unchanged",
+          "tool": "platewright.household.get",
+          "record": {
+            "epoch": 1,
+            "revision": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "r4",
+      "title": "The editor: JSON, image upload and the organizer pickers",
+      "workflow": "Review 12-30 (B: JSON editing, image upload, categories, tags and tools)",
+      "browser_test": "tests/web-f2-p2.cjs R8–R11",
+      "frames": [
+        {
+          "file": "r4-01-pickers.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x3614",
+          "action": "Banana Bread, “Edit recipe”; Categories: Appetizers.",
+          "expected": "The editor's Categories, Tags and Required Tools cards as Mealie's pickers, the chosen ones as chips.",
+          "observed": "Breads, Desserts, Appetizers"
+        },
+        {
+          "file": "r4-02-json-refused.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x1245",
+          "action": "Saved (recipes.organize); “Edit recipe” again, JSON on; servings typed as text; Save changes.",
+          "expected": "The recipe's JSON in a code field with line numbers (recipes.json.get); the App refuses the bad value in words and the text stays.",
+          "observed": "“\"servings\" must be a number.” (data-code invalid_json)"
+        },
+        {
+          "file": "r4-03-image-card.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x3614",
+          "action": "The JSON saved (recipes.json.set); “Edit recipe”, Image: a small PNG chosen.",
+          "expected": "Mealie's image card: the file's preview (in the page only), Upload and Remove; at most 512 KB.",
+          "observed": "File chosen"
+        },
+        {
+          "file": "r4-04-image-saved.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x3167",
+          "action": "“Upload”; Close.",
+          "expected": "The upload is stored (recipes.image.set) and named under the picture; the page keeps showing its own picture or the drawing (the App's file store does not serve the bytes back to the page).",
+          "observed": "MCP: loaf.png, 69 bytes; caption “Photo uploaded: loaf.png, 69 bytes, 8 Nov 2026”"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "Category saved",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-banana-bread"
+          },
+          "record": {
+            "id": "rec-banana-bread",
+            "category_ids": [
+              "cat-breads",
+              "cat-desserts",
+              "cat-appetizers"
+            ],
+            "revision": 1
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 31
+          }
+        },
+        {
+          "what": "Saved from its JSON",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-banana-bread"
+          },
+          "record": {
+            "id": "rec-banana-bread",
+            "yield_text": "1 loaf, 12 slices",
+            "revision": 2
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 32
+          }
+        },
+        {
+          "what": "Image stored",
+          "tool": "platewright.recipes.get",
+          "arguments": {
+            "id": "rec-banana-bread"
+          },
+          "record": {
+            "id": "rec-banana-bread",
+            "image": {
+              "filename": "loaf.png",
+              "bytes": 69,
+              "sha256": "8846537e3ac17604931f5578e50054a52e9b4a64c63ec71236bea971d7be371e"
+            }
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 33
+          }
+        },
+        {
+          "what": "After a page reload: the yield, the category and the stored image",
+          "tool": "browser reload",
+          "record": true
+        }
+      ]
+    },
+    {
+      "id": "r5",
+      "title": "Organizers and cookbooks",
+      "workflow": "Review 12-30 (B: cookbooks, categories, tags and tools; A: drawer)",
+      "browser_test": "tests/web-f2-p3.cjs",
+      "frames": [
+        {
+          "file": "r5-01-categories.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x1037",
+          "action": "Organizers → Categories in the drawer (#/recipes/categories).",
+          "expected": "Mealie's categories page: the drawing and title, Create, a search field, the categories grouped by initial as cards with a menu.",
+          "observed": "11 categories"
+        },
+        {
+          "file": "r5-02-category-saved.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x1209",
+          "action": "Create: “Weeknight Suppers”, Enter; its menu → Rename: “Weeknight suppers for two”.",
+          "expected": "The new category in its letter group, renamed; the focus stays on its menu.",
+          "observed": "MCP: Weeknight suppers for two, 0 recipes"
+        },
+        {
+          "file": "r5-03-cookbook-form.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x904",
+          "action": "Cookbooks in the drawer (#/cookbooks), Create: a name, a description, Categories: Soups & Stews.",
+          "expected": "Mealie's cookbook dialog: name, description, the categories, tags and tools with match all / any, Only favourites; nothing written yet.",
+          "observed": "Soups & Stews"
+        },
+        {
+          "file": "r5-04-cookbook.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x1268",
+          "action": "Save; open the new cookbook from its row (also in the drawer).",
+          "expected": "Mealie's cookbook page: its title and description, then the recipe home's grid of the recipes its filter selects, with the sort and Random.",
+          "observed": "8 cards shown; MCP cookbooks.get 8 on its first page"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "Category created",
+          "tool": "platewright.organizers.list",
+          "arguments": {
+            "kind": "category"
+          },
+          "record": [
+            {
+              "id": "cat-0001",
+              "name": "Weeknight Suppers",
+              "recipe_count": 0
+            }
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 34
+          }
+        },
+        {
+          "what": "Category renamed",
+          "tool": "platewright.organizers.list",
+          "arguments": {
+            "kind": "category"
+          },
+          "record": {
+            "id": "cat-0001",
+            "name": "Weeknight suppers for two",
+            "slug": "weeknight-suppers-for-two",
+            "created_at": "2026-11-08T08:00:00-05:00",
+            "recipe_count": 0
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 35
+          }
+        },
+        {
+          "what": "Cookbook saved",
+          "tool": "platewright.cookbooks.list",
+          "arguments": {},
+          "record": [
+            {
+              "id": "cb-0001",
+              "name": "Weeknight",
+              "position": 1
+            },
+            {
+              "id": "cb-0002",
+              "name": "Vegetarian",
+              "position": 2
+            },
+            {
+              "id": "cb-0003",
+              "name": "Soups for winter",
+              "position": 3
+            }
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 36
+          }
+        },
+        {
+          "what": "The cookbook's recipes",
+          "tool": "platewright.cookbooks.get",
+          "arguments": {
+            "id": "cb-0003"
+          },
+          "record": {
+            "id": "cb-0003",
+            "count": 8
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 36
+          }
+        },
+        {
+          "what": "After a page reload: the cookbook page and its drawer link",
+          "tool": "browser reload",
+          "record": true
+        }
+      ]
+    },
+    {
+      "id": "r6",
+      "title": "Recipe Finder",
+      "workflow": "Review 12-30 (B: Recipe Finder)",
+      "browser_test": "tests/web-f2-p3.cjs, tests/web-f2-x.cjs X6",
+      "frames": [
+        {
+          "file": "r6-01-finder.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2034",
+          "action": "Recipe Finder in the drawer, Foods: Lime and Egg.",
+          "expected": "Mealie's Recipe Finder: the foods and tools at the left, the settings; the recipes that can be made first, each with what is missing.",
+          "observed": "10 results; address /recipes/finder?ing=ing-lime%2Cing-egg"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "Recipe Finder with lime and egg",
+          "tool": "platewright.recipes.finder",
+          "arguments": {
+            "ingredient_ids": [
+              "ing-lime",
+              "ing-egg"
+            ]
+          },
+          "record": [
+            {
+              "id": "rec-weeknight-omelette",
+              "missing": 0
+            },
+            {
+              "id": "rec-oven-fried-yucca",
+              "missing": 1
+            },
+            {
+              "id": "rec-baked-tofu",
+              "missing": 2
+            },
+            {
+              "id": "rec-banana-bread",
+              "missing": 2
+            },
+            {
+              "id": "rec-carrot-raisin-salad",
+              "missing": 2
+            }
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 36
+          }
+        },
+        {
+          "what": "After a page reload: the chosen foods",
+          "tool": "browser reload",
+          "record": true
+        }
+      ]
+    },
+    {
+      "id": "r7",
+      "title": "Meal planner: Days, move a meal by drag and by dialog, Random, a note-only meal",
+      "workflow": "Review 12-30 (B: Weeks/Days, drag and drop, random meal, note-only meals)",
+      "browser_test": "tests/web-f2-p4.cjs",
+      "frames": [
+        {
+          "file": "r7-01-days.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2870",
+          "action": "Meal Planner, Days (#/mealplan?view=days&start=2026-11-09).",
+          "expected": "Mealie's Days view: seven days from the chosen day, each a card with its meals and the day's icon row (plan, note, Random).",
+          "observed": "7 days"
+        },
+        {
+          "file": "r7-02-dragged.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2870",
+          "action": "Drag the meal 2026-11-12:snack by its handle onto the day 2026-11-11 (its snack free).",
+          "expected": "The meal moves (plan.slot.move): the new day has it with its dishes, people and guests; the old one is cleared, with the move in both histories.",
+          "observed": "MCP: from cleared; to planned (moved_in)"
+        },
+        {
+          "file": "r7-03-move-dialog.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2870",
+          "action": "Enter on the handle of 2026-11-10:lunch (the way without a pointer, and the phone's): Move… to 2026-11-09:lunch.",
+          "expected": "A dialog with the day and the meal to move to.",
+          "observed": "Dialog filled"
+        },
+        {
+          "file": "r7-04-random.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x3064",
+          "action": "Moved; then 2026-11-14's Random → Lunch.",
+          "expected": "The App picks a dish for the empty lunch (plan.slot.random, the household's rules apply); the page shows it at once.",
+          "observed": "MCP: rec-chickpeas-and-spinach-saute (set)"
+        },
+        {
+          "file": "r7-05-note-form.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x3064",
+          "action": "Tuesday 10 Nov's note button: the Note tab, breakfast, a title and a note.",
+          "expected": "Mealie's note entry: a title and a note, no recipe.",
+          "observed": "Note tab"
+        },
+        {
+          "file": "r7-06-note-saved.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x3064",
+          "action": "“Save meal”.",
+          "expected": "The meal shows the note icon and its title, no servings and no check; the shopping list is not changed by it.",
+          "observed": "MCP: note “Bakery breakfast”, note “Pay with cash”"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "Meal dragged from 2026-11-12:snack to 2026-11-11:snack",
+          "tool": "platewright.plan.get",
+          "arguments": {
+            "start": "2026-11-09",
+            "end": "2026-11-15"
+          },
+          "record": {
+            "from": "cleared",
+            "to": {
+              "state": "planned",
+              "dishes": [
+                "rec-chocolate-squash-cake"
+              ],
+              "last": "moved_in"
+            }
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 37
+          }
+        },
+        {
+          "what": "Meal moved through the dialog",
+          "tool": "platewright.plan.get",
+          "arguments": {
+            "start": "2026-11-09",
+            "end": "2026-11-15"
+          },
+          "record": {
+            "from": "cleared",
+            "to": "planned"
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 38
+          }
+        },
+        {
+          "what": "Random lunch on 2026-11-14",
+          "tool": "platewright.plan.get",
+          "arguments": {
+            "start": "2026-11-14",
+            "end": "2026-11-14"
+          },
+          "record": {
+            "id": "2026-11-14:lunch",
+            "state": "planned",
+            "dishes": [
+              "rec-chickpeas-and-spinach-saute"
+            ],
+            "last": "set"
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 39
+          }
+        },
+        {
+          "what": "Note-only breakfast",
+          "tool": "platewright.plan.get",
+          "arguments": {
+            "start": "2026-11-10",
+            "end": "2026-11-10"
+          },
+          "record": {
+            "id": "2026-11-10:breakfast",
+            "kind": "note",
+            "title": "Bakery breakfast",
+            "note": "Pay with cash",
+            "dishes": 0
+          },
+          "app_version": {
+            "epoch": 1,
+            "revision": 40
+          }
+        },
+        {
+          "what": "After a page reload: the moved meals, the random lunch and the note",
+          "tool": "browser reload",
+          "record": true
+        }
+      ]
+    },
+    {
+      "id": "r8",
+      "title": "Meal Plan Rules",
+      "workflow": "Review 12-30 (B: meal-plan rules)",
+      "browser_test": "tests/web-f2-p4.cjs",
+      "frames": [
+        {
+          "file": "r8-01-rule-form.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x886",
+          "action": "The planner menu → Meal Plan Rules (#/mealplan/rules); Monday, dinner; Create with no value (stopped), then Categories is one of Soups & Stews.",
+          "expected": "Mealie's rules page: a New Rule card (day, meal, filter rows, Create) above the household's rules; a rule without a value is stopped in words, the choices kept.",
+          "observed": "“Choose at least one value for Categories, or remove that field.”"
+        },
+        {
+          "file": "r8-02-rule-saved.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x966",
+          "action": "Create.",
+          "expected": "The rule is listed as a card with Edit and Delete; Random and planning on Monday dinners now pick from soups and stews.",
+          "observed": "MCP: 1 rule(s)"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "Rule created",
+          "tool": "platewright.plan.rules.list",
+          "arguments": {},
+          "record": [
+            {
+              "id": "pr-0001",
+              "day": "monday",
+              "meal": "dinner",
+              "category_ids": [
+                "cat-soups-stews"
+              ]
+            }
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 41
+          }
+        },
+        {
+          "what": "After a page reload: the rule",
+          "tool": "browser reload",
+          "record": true
+        }
+      ]
+    },
+    {
+      "id": "r9",
+      "title": "Several shopping lists, Add to List, labels and moving a line",
+      "workflow": "Review 12-30 (B: several shopping lists, labels)",
+      "browser_test": "tests/web-f2-p5.cjs, tests/web-f2-x.cjs X1–X2",
+      "frames": [
+        {
+          "file": "r9-01-add-to-list.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x2859",
+          "action": "Shopping Lists, Create: “Corner shop”; then the stew's menu → Add to List: Corner shop, the first three lines.",
+          "expected": "Mealie's Add to List dialog: the list to add to, each ingredient line with its amount as shown, ticked to add.",
+          "observed": "10 lines offered"
+        },
+        {
+          "file": "r9-02-labels.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x800",
+          "action": "Settings → Labels (#/labels), Create: “Produce”.",
+          "expected": "Mealie's labels table: each label with its colour, its default foods and its order, Edit and Delete.",
+          "observed": "MCP: Produce"
+        },
+        {
+          "file": "r9-03-labelled.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x800",
+          "action": "Corner shop, the first line's pencil, Label: Produce, Save.",
+          "expected": "The list in label sections: the labelled line under Produce, the others under No Label.",
+          "observed": "MCP: label Produce"
+        },
+        {
+          "file": "r9-04-moved.jpg",
+          "viewport": "1280x800",
+          "captured": "1280x800",
+          "action": "The second line's pencil, Move to list: the plan's list, Move.",
+          "expected": "The line leaves Corner shop (shopping.item.move) and is on the other list; the status names both lists.",
+          "observed": "MCP: Corner shop has 2 lines; “Moved Yellow onion to Shopping list.”"
+        }
+      ],
+      "confirmations": [
+        {
+          "what": "List created",
+          "tool": "platewright.shopping.lists.get",
+          "arguments": {},
+          "record": [
+            {
+              "id": "shopping-list",
+              "name": "Shopping list",
+              "main": true
+            },
+            {
+              "id": "list-0001",
+              "name": "Corner shop",
+              "main": false
+            }
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 42
+          }
+        },
+        {
+          "what": "Lines on Corner shop",
+          "tool": "platewright.shopping.lists.get",
+          "arguments": {
+            "id": "list-0001"
+          },
+          "record": [
+            {
+              "id": "li-0001",
+              "name": "Vegetable oil",
+              "quantity": 1,
+              "unit": "tbsp"
+            },
+            {
+              "id": "li-0002",
+              "name": "Yellow onion",
+              "quantity": 1,
+              "unit": "each"
+            },
+            {
+              "id": "li-0003",
+              "name": "Garlic clove",
+              "quantity": 2,
+              "unit": "each"
+            }
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 45
+          }
+        },
+        {
+          "what": "Label created",
+          "tool": "platewright.labels.list",
+          "arguments": {},
+          "record": [
+            {
+              "id": "lbl-0001",
+              "name": "Produce",
+              "color": "#4055a8"
+            }
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 46
+          }
+        },
+        {
+          "what": "Line labelled",
+          "tool": "platewright.shopping.lists.get",
+          "arguments": {
+            "id": "list-0001"
+          },
+          "record": "lbl-0001",
+          "app_version": {
+            "epoch": 1,
+            "revision": 47
+          }
+        },
+        {
+          "what": "Line moved to the plan's list",
+          "tool": "platewright.shopping.lists.get",
+          "arguments": {
+            "id": "list-0001"
+          },
+          "record": [
+            "li-0001",
+            "li-0003"
+          ],
+          "app_version": {
+            "epoch": 1,
+            "revision": 48
+          }
+        },
+        {
+          "what": "After a page reload: the list, its label sections and the moved line",
           "tool": "browser reload",
           "record": true
         }
@@ -956,9 +1942,9 @@
         {
           "file": "events-01-activity.jpg",
           "viewport": "1280x800",
-          "captured": "1280x4729",
+          "captured": "1280x5095",
           "action": "Infra applies a pantry.changed event by Eli; open Timeline (#/timeline).",
-          "expected": "Mealie's timeline: a page title, the filters, a line down the middle with the cards alternating on either side and the days on the line; Eli’s change at the top in words with who made it and the kind; every card about a recipe or a planned meal carries the recipe's picture.",
+          "expected": "Mealie's timeline: a page title, the filters, a line down the middle with the cards alternating on either side and the days on the line; Eli’s change at the top in words; every card about a recipe or a planned meal carries the recipe's picture or the drawing.",
           "observed": "Household timeline What other members of the household changed, newest first. What others changed, last 45 days Filter E"
         },
         {
@@ -972,7 +1958,7 @@
       ],
       "confirmations": [
         {
-          "what": "Infra applies pantry.changed by Eli (2 l milk)",
+          "what": "Infra applies pantry.changed by Eli (2 l low-fat milk)",
           "tool": "env.apply_event",
           "record": {
             "event_id": "ev-evidence-1",
@@ -980,7 +1966,7 @@
           },
           "app_version": {
             "epoch": 1,
-            "revision": 24
+            "revision": 49
           }
         },
         {
@@ -994,63 +1980,80 @@
       "id": "phone",
       "title": "Phone width (390 px)",
       "workflow": "Layout",
-      "browser_test": "tests/web-browser.cjs (overflow checks)",
+      "browser_test": "tests/web-browser.cjs and tests/web-f2*.cjs at 390 px",
       "frames": [
         {
-          "file": "phone-01-week.jpg",
-          "viewport": "390x844",
-          "captured": "390x3285",
-          "action": "Meal plan at 390 x 844.",
-          "expected": "Mealie on a phone: the app bar (menu button, name, and search and Refresh as icon buttons), the drawer hidden behind the menu button and no bar at the bottom; one column of day cards. No horizontal page scroll.",
-          "observed": "horizontal overflow 0px"
-        },
-        {
-          "file": "phone-02-shopping.jpg",
-          "viewport": "390x844",
-          "captured": "390x4202",
-          "action": "Shopping list at 390 x 844.",
-          "expected": "The list page as a single column, grouped by aisle. No horizontal page scroll.",
-          "observed": "horizontal overflow 0px"
-        },
-        {
-          "file": "phone-03-recipes.jpg",
+          "file": "phone-01-recipes.jpg",
           "viewport": "390x844",
           "captured": "390x6000",
           "clipped_at": 6000,
-          "action": "Recipes at 390 px.",
-          "expected": "Mealie's phone grid: one column of horizontal cards, the picture at the left; every page loaded.",
+          "action": "#/recipes at 390 x 844.",
+          "expected": "Mealie's phone home: the title with Random and the menu, the search, Add Filter, sort and Reset; one column of horizontal cards, the picture or drawing at the left, the heart, stars and menu under the title; every page loaded. No horizontal page scroll.",
           "observed": "horizontal overflow 0px"
         },
         {
-          "file": "phone-04-recipe.jpg",
+          "file": "phone-02-recipe.jpg",
           "viewport": "390x844",
-          "captured": "390x2808",
-          "action": "Open the curry at 390 px.",
-          "expected": "The recipe as one column: the picture edge to edge, the title, the facts and Last Made, the round icon buttons on one row, the chips, ingredients, then the instruction cards; no sideways scroll.",
+          "captured": "390x3929",
+          "action": "#/recipes/rec-baked-fish at 390 x 844.",
+          "expected": "The recipe as one column: the photograph edge to edge, the title, stars, owner, description, Yield, times and Last Made, the four round buttons, the chips, ingredients, instructions. No horizontal page scroll.",
           "observed": "horizontal overflow 0px"
         },
         {
-          "file": "phone-05-pantry.jpg",
+          "file": "phone-03-planner.jpg",
+          "viewport": "390x844",
+          "captured": "390x6000",
+          "clipped_at": 6000,
+          "action": "#/mealplan?view=days at 390 x 844.",
+          "expected": "The Days view: one column of day cards, each meal a horizontal card with − Serves +, the Move… handle and the day's icon row. No horizontal page scroll.",
+          "observed": "horizontal overflow 0px"
+        },
+        {
+          "file": "phone-04-shopping.jpg",
+          "viewport": "390x844",
+          "captured": "390x4576",
+          "action": "#/shopping-lists/current at 390 x 844.",
+          "expected": "The list page as a single column in label sections, the Add item field. No horizontal page scroll.",
+          "observed": "horizontal overflow 0px"
+        },
+        {
+          "file": "phone-05-cookbook.jpg",
+          "viewport": "390x844",
+          "captured": "390x5218",
+          "action": "#/cookbooks/cb-0001 at 390 x 844.",
+          "expected": "A cookbook: its title and description over the home's phone cards. No horizontal page scroll.",
+          "observed": "horizontal overflow 0px"
+        },
+        {
+          "file": "phone-06-finder.jpg",
+          "viewport": "390x844",
+          "captured": "390x2266",
+          "action": "#/recipes/finder at 390 x 844.",
+          "expected": "The Finder: its foods and tools above the results. No horizontal page scroll.",
+          "observed": "horizontal overflow 0px"
+        },
+        {
+          "file": "phone-07-pantry.jpg",
           "viewport": "390x844",
           "captured": "390x4854",
-          "action": "Pantry at 390 px.",
-          "expected": "The drawing and title, counts per group, the search field, the table as stacked rows, tinted, “Used up” and the pencil on each row in stock.",
-          "observed": "3 use soon 22 fresh 11 no use-by date 4 used up"
+          "action": "#/pantry at 390 x 844.",
+          "expected": "The drawing and title, counts per group, the search field, the table as stacked rows, tinted. No horizontal page scroll.",
+          "observed": "horizontal overflow 0px"
         },
         {
-          "file": "phone-06-drawer.jpg",
+          "file": "phone-08-drawer.jpg",
           "viewport": "390x844",
           "captured": "390x4854",
           "action": "The menu button in the app bar.",
-          "expected": "Mealie's phone drawer over the page: the account holder, Create and every item.",
-          "observed": "❦Recipes, ▦Meal Planner, ☑Shopping Lists, ◷Timeline, ▣Archived recipes, ▥Pantry, ☺Household"
+          "expected": "Mealie's phone drawer over the page: the account holder with Favorite Recipes, Create and every item, the Organizers fold, the saved cookbooks, Settings.",
+          "observed": "NNora, Arden-Okafor household, Recipes, Recipe Finder, Meal Planner, Shopping Lists, Timeline, Cookbooks, Organizers, Categories, Tags, Tools, Weeknight, Vegetarian"
         },
         {
-          "file": "phone-07-form.jpg",
+          "file": "phone-09-cook-form.jpg",
           "viewport": "390x844",
-          "captured": "390x1168",
-          "action": "Pantry, Eggs, “Update stock” at 390 px.",
-          "expected": "The form fits the screen.",
+          "captured": "390x3216",
+          "action": "Today's breakfast, “Mark cooked” at 390 px.",
+          "expected": "The dialog fits the screen; the meal it records stands as a band over its facts, each fact on the full width.",
           "observed": "Form open"
         }
       ],
@@ -1060,14 +2063,14 @@
       "id": "restricted",
       "title": "Read-only Task profile (scenario): no write controls; a forged write is refused",
       "workflow": "Business-only access",
-      "browser_test": "tests/web-browser.cjs (restricted checks)",
+      "browser_test": "tests/web-browser.cjs (restricted checks), tests/web-f2-p3.cjs and p5 (scenario policy)",
       "frames": [
         {
           "file": "restricted-01-no-controls.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2479",
+          "captured": "1280x2483",
           "action": "Host started with --profile scenario; next week, Saturday dinner.",
-          "expected": "The same reads, no Create, “Plan a meal”, “Change meal” or other write control; a forged write is refused by the Host.",
+          "expected": "The same reads, no Create, no pressable stars or heart, no “Plan a meal”, “Change meal” or other write control; a forged write is refused by the Host.",
           "observed": "0 write controls; forged write HTTP 403"
         }
       ],

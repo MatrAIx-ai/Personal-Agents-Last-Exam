@@ -36,6 +36,8 @@ function codeCommit() {
   return r.status === 0 ? r.stdout.trim().slice(0, 12) + (dirty.stdout.trim() ? ' (with uncommitted changes)' : '') : 'unknown';
 }
 
+// --only w4,r1: the sequences to run (all when absent).
+const onlyArg = () => { const i = process.argv.indexOf('--only'); return i >= 0 ? String(process.argv[i + 1] || '').split(',').filter(Boolean) : []; };
 // A 1 x 1 PNG made here, for the image upload (no picture file is added to the repository for it).
 function onePixelPng() {
   const zlib = require('node:zlib');
@@ -47,7 +49,7 @@ function onePixelPng() {
 
 async function main() {
   fs.mkdirSync(out, {recursive: true});
-  if (!locate.option('only')) for (const f of fs.readdirSync(out)) if (/\.(png|jpg)$/.test(f)) fs.rmSync(path.join(out, f));
+  if (!onlyArg().length) for (const f of fs.readdirSync(out)) if (/\.(png|jpg)$/.test(f)) fs.rmSync(path.join(out, f));
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'platewright-evidence-'));
   const sequences = [], errors = [];
   let seq = null, host, restricted, browser, mcp, infra;
@@ -87,9 +89,9 @@ async function main() {
       if (bad.length) fail(`Frame ${name} shows unreadable text`, bad.slice(0, 5));
       // The recipe box loads its cards a page at a time: every page is loaded before the picture (each scroll to the
       // Load more button waits for the next page; the button goes with the last page).
-      for (let i = 0; i < 12 && await p.locator('.pw-more-recipes button').count(); i++) {
+      for (let i = 0; i < 12 && await p.locator('.pw-more-recipes button:visible').count(); i++) {
         const n = await p.locator('.pw-rgrid .pw-rcard').count();
-        await p.locator('.pw-more-recipes button').first().scrollIntoViewIfNeeded();
+        await p.locator('.pw-more-recipes button:visible').first().scrollIntoViewIfNeeded();
         await p.waitForFunction(k => document.querySelectorAll('.pw-rgrid .pw-rcard').length > k || !document.querySelector('.pw-more-recipes button'), n, WAIT); await idle(p);
       }
       const file = `${seq.id}-${String(seq.frames.length + 1).padStart(2, '0')}-${name}.jpg`;
@@ -128,8 +130,9 @@ async function main() {
     const recipe = async id => (await mcp.call(P + 'recipes.get', {id})).recipe;
     const write = async (tool, args, what) => { const r = await mcp.call(P + tool, {...args, expected_version: await version(), request_id: 'evidence-' + Math.random().toString(36).slice(2)});
       if (r.status !== 'committed') fail(what, r); seq.confirmations.push({what: 'Independent MCP write: ' + what, tool: P + tool, record: {id: r.id, status: r.status}, app_version: r.version}); return r; };
-    const wanted = (locate.option('only') || '').split(',').filter(Boolean);
+    const wanted = onlyArg();
     const want = id => !wanted.length || wanted.includes(id);
+    let v0;
 
     await page.goto(host.accessUrl);
     await page.waitForSelector('.pw-rcard', WAIT); await idle();
@@ -169,7 +172,7 @@ async function main() {
     await page.waitForFunction(() => /Priya: Unsafe/.test(document.querySelector('dialog[open] .pw-chosen')?.textContent || ''), null, WAIT);
     await frame('plan-form', {action: 'Choose Banana Oatmeal Pancakes with Lentils; “+ Add a guest” Priya with an egg allergy.',
       expected: 'The chosen recipe as a card with how it checks for the table (Priya unsafe); the members and the guest with her need; nothing is written yet.', observed: await text('dialog[data-operation][open] .pw-chosen')});
-    let v0 = await version();
+    v0 = await version();
     await submit('plan.slot.set'); await closed('plan.slot.set'); await idle();
     const breakfast = await confirm('Tuesday breakfast planned with the guest', 'plan.get', {start: '2026-11-10', end: '2026-11-10'},
       r => { const x = r.slots.find(y => y.id === '2026-11-10:breakfast'); return x && {id: x.id, state: x.state, dishes: x.dishes.map(d => d.recipe_id), guests: x.guests.map(g => g.name), flags: x.flags.filter(f => f.type === 'person').map(f => f.name + ': ' + f.verdict)}; });
@@ -205,7 +208,7 @@ async function main() {
     if (tooLong.code !== 'form_check' || JSON.stringify(await version()) !== JSON.stringify(v0)) fail('long name', tooLong);
     await frame('invalid', {action: '“Change meal”, “+ Add a guest” with a 121-character name, submit.', expected: 'The form names the limit in words and sends nothing.',
       observed: `“${tooLong.message}”; App version unchanged ${JSON.stringify(v0)}`});
-    await long.locator('button:has-text("Cancel")').click(); await closed('plan.slot.set');
+    await long.locator('button:has-text("Cancel")').dispatchEvent('click'); await closed('plan.slot.set');
     // Stale: another connection changes this same meal's note while the form is open.
     await page.click('.pw-actions button:has-text("Change meal")');
     const stale = dialog('plan.slot.set'); await stale.waitFor(WAIT);
@@ -220,7 +223,7 @@ async function main() {
     if (staleErr.code !== 'stale_version' || still.note !== 'Soup first' || typed !== 'Salad first' || !/the note now reads “Soup first”/.test(staleErr.message)) fail('stale', [staleErr, still.note, typed]);
     await frame('stale', {action: '“Change meal”, type a note; meanwhile another connection changes this meal\'s note; submit.', expected: 'The form says what changed elsewhere (the note, with its new words), keeps the typed note and writes nothing.',
       observed: `“${staleErr.message}” (data-code stale_version); typed note kept; MCP: the meal's note is still “${still.note}”`});
-    await stale.locator('button:has-text("Cancel")').click(); await closed('plan.slot.set');
+    await stale.locator('button:has-text("Cancel")').dispatchEvent('click'); await closed('plan.slot.set');
     await closeSheet();
     await page.click('.pw-refresh'); await idle();
     await page.click('[data-slot-id="2026-11-10:breakfast"]'); await idle();
@@ -269,7 +272,7 @@ async function main() {
     filters = page.getByRole('dialog', {name: 'Diet', exact: true}); await filters.waitFor(WAIT);
     await filters.locator('[data-filter=diet] input[value="vegetarian"]').check(); await filters.locator('button[type=submit]').click(); await filters.waitFor({state: 'detached', ...WAIT}); await idle();
     const filteredIds = await page.locator('.pw-rgrid .pw-rcard').evaluateAll(els => els.map(e => e.dataset.recordId));
-    const filteredMcp = await confirm('Filtered recipe box', 'recipes.search', {allergen_free: ['tree_nut'], diet: ['vegetarian'], limit: 100}, r => r.items.map(x => x.id));
+    const filteredMcp = await confirm('Filtered recipe box', 'recipes.search', {allergen_free: ['tree_nut'], diet: ['vegetarian'], order_by: 'created', order_direction: 'desc', limit: 100}, r => r.items.map(x => x.id));
     if (JSON.stringify(filteredIds) !== JSON.stringify(filteredMcp.slice(0, filteredIds.length)) || !filteredIds.length) fail('filter', [filteredIds.length, filteredMcp.length]);
     await page.evaluate(() => window.scrollTo(0, 0));
     await frame('filter', {action: '“Add Filter” → Free of allergens: tree nut; “Add Filter” → Diet: vegetarian.', expected: 'The filters recipes.search takes, applied by the App and shown as removable chips under the search.', observed: `${filteredMcp.length} recipes, the cards in the order recipes.search returns`});
@@ -335,7 +338,7 @@ async function main() {
     const restored = await confirm('Recipe restored', 'recipes.get', {id: omelette[0].id}, r => ({id: r.recipe.id, state: r.recipe.state, revision: r.recipe.revision}));
     if (restored.state !== 'active') fail('restore', restored);
     await reload('the restored recipe and the edited title', async () => {
-      await go('#/recipes'); await page.fill('.pw-rsearch-input', 'saturdays'); await idle(); return (await page.locator('.pw-rgrid [data-record-id="rec-curried-squash-stew"]').count()) === 1; });
+      await page.fill('.toolbar input[type=search]', 'saturdays'); await idle(); await page.waitForSelector('.pw-rgrid', WAIT); return (await page.locator('.pw-rgrid [data-record-id="rec-curried-squash-stew"]').count()) === 1; });
     await frame('restored', {action: 'Its menu → Restore, “Restore recipe”; reload; search “saturdays”.', expected: 'The omelette is active again; after a reload the edited stew title is found.', observed: `MCP: omelette ${restored.state}; stew found after reload`});
     }
 
@@ -493,8 +496,8 @@ async function main() {
     begin('r1', 'Recipe home: sort, Random, a card\'s heart and stars, Favorite Recipes', 'Review 12-30 (B: ratings, favourites, Random, sort)', 'tests/web-f2-p1.cjs');
     await go('#/recipes');
     await page.click('.pw-home-sort > button'); await page.getByRole('menu').waitFor(WAIT);
-    await frame('sort-menu', {action: 'Recipes, the sort button (“Created”).', expected: 'Mealie\'s sort menu: Created, Updated, Name, Rating, Total Time, Last Made, Random, with the direction.', observed: (await page.getByRole('menuitem').allInnerTexts()).join(', ')});
-    await page.getByRole('menuitem', {name: 'Name', exact: true}).click(); await idle();
+    await frame('sort-menu', {action: 'Recipes, the sort button (“Created”).', expected: 'Mealie\'s sort menu: the direction (Sort Ascending), then Alphabetical, Created, Last Made, Rating, Total Time, Updated, Random.', observed: (await page.getByRole('menuitem').allInnerTexts()).join(', ')});
+    await page.getByRole('menuitem', {name: 'Alphabetical', exact: true}).click(); await idle();
     const byName = await confirm('The home in name order', 'recipes.search', {order_by: 'name', order_direction: 'asc', limit: 32}, r => r.items.map(x => x.id));
     const shownIds = await page.locator('.pw-rgrid .pw-rcard').evaluateAll(es => es.slice(0, 32).map(e => e.dataset.recordId));
     if (JSON.stringify(shownIds) !== JSON.stringify(byName)) fail('sort', [shownIds.slice(0, 3), byName.slice(0, 3)]);
@@ -506,7 +509,7 @@ async function main() {
     const rated = await confirm('Heart and four stars on ' + pick.title, 'recipes.get', {id: pick.id}, r => ({id: r.recipe.id, favourite: r.recipe.favourite, my_rating: r.recipe.my_rating, rating: r.recipe.rating}));
     if (!rated.favourite || rated.my_rating !== 4) fail('rate', rated);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await frame('rated', {action: `Sort by Name; on ${pick.title}'s card the heart, then the fourth star.`, expected: 'The cards in name order (the address keeps it); the heart filled and four stars, saved at once with recipes.rate.', observed: `MCP: favourite ${rated.favourite}, your rating ${rated.my_rating}; address ${page.url().split('#')[1]}`});
+    await frame('rated', {action: `Sort: Alphabetical; on ${pick.title}'s card the heart, then the fourth star.`, expected: 'The cards in name order (the address keeps it); the heart filled and four stars, saved at once with recipes.rate.', observed: `MCP: favourite ${rated.favourite}, your rating ${rated.my_rating}; address ${page.url().split('#')[1]}`});
     await reload('the name order and the rating', async () => (await page.locator(`.pw-rgrid .pw-rcard[data-record-id="${pick.id}"] .pw-heart`).getAttribute('aria-pressed')) === 'true' && page.url().includes('order=name'));
     await page.click('.pw-nav-favorites'); await idle();
     const favs = await confirm('Favorite Recipes', 'recipes.search', {favourites_of: 'person-nora', limit: 100}, r => r.items.map(x => x.id));
@@ -523,9 +526,11 @@ async function main() {
     if (want('r2')) {
     begin('r2', 'Recipe page: rating, comments, I Made This and the recipe timeline', 'Review 12-30 (A: recipe page; B: ratings, comments)', 'tests/web-f2-p2.cjs R3–R5');
     await go('#/recipes/rec-curried-squash-stew');
-    await page.locator('.pw-rp-stars button[aria-label="Rate 5 stars"]').click(); await settle();
-    const five = await confirm('Five stars from the recipe page', 'recipes.get', {id: 'rec-curried-squash-stew'}, r => ({id: r.recipe.id, my_rating: r.recipe.my_rating, rating: r.recipe.rating, rating_count: r.recipe.rating_count}));
-    if (five.my_rating !== 5) fail('stars', five);
+    // A press on the stars you gave already clears them (Mealie's); the stew carries Nora's rating, so the other value.
+    const mine = (await recipe('rec-curried-squash-stew')).my_rating, stars = mine === 4 ? 5 : 4;
+    await page.locator(`.pw-rp-stars button[aria-label="Rate ${stars} stars"]`).click(); await settle();
+    const five = await confirm('Stars from the recipe page', 'recipes.get', {id: 'rec-curried-squash-stew'}, r => ({id: r.recipe.id, my_rating: r.recipe.my_rating, rating: r.recipe.rating, rating_count: r.recipe.rating_count}));
+    if (five.my_rating !== stars) fail('stars', five);
     const box = page.locator('.pw-rp-newcomment textarea');
     await box.fill('   '); await page.click('.pw-rp-submit'); await page.waitForTimeout(300);
     const blank = await page.locator('.pw-rp-newcomment .form-error').textContent();
@@ -535,7 +540,7 @@ async function main() {
     const own = comments.find(c => c.text.startsWith('Good with brown rice'));
     if (!own) fail('comment', comments);
     await page.locator(`[data-comment-id="${own.id}"]`).scrollIntoViewIfNeeded();
-    await frame('comment', {action: 'Curried Squash Stew: the fifth star; in Comments a blank comment (stopped: “Write a comment first.”), then a comment, Submit.', expected: 'The stars saved at once; Mealie\'s Comments: each with its author and day, your own with a menu (Edit, Delete); the box emptied.', observed: `MCP: your rating ${five.my_rating}; ${comments.length} comments, the new one yours`});
+    await frame('comment', {action: `Curried Squash Stew: the ${stars === 4 ? 'fourth' : 'fifth'} star (Nora had given ${mine}); in Comments a blank comment (stopped: “Write a comment first.”), then a comment, Submit.`, expected: 'The stars saved at once; Mealie\'s Comments: each with its author and day, your own with a menu (Edit, Delete); the box emptied.', observed: `MCP: your rating ${five.my_rating}; ${comments.length} comments, the new one yours`});
     await page.locator(`[data-comment-id="${own.id}"] .pw-kebab > button`).click(); await page.locator('.pw-rp-cmenu [role=menuitem]:has-text("Edit")').click();
     const ed = dialog('recipes.comment.update'); await ed.waitFor(WAIT);
     await ed.locator('textarea').fill('Good with brown rice; we doubled the zucchini and the curry powder.');
@@ -565,7 +570,7 @@ async function main() {
     await page.locator('.pw-rp-cooksteps li').first().click(); await page.waitForTimeout(200);
     const stepNow = await page.locator('.pw-rp-cooksteps li[aria-current=step]').innerText();
     await frame('cook-mode', {action: '“Cook Mode” beside Instructions; press the first step.', expected: 'Mealie\'s cook mode (#/recipes/rec-baked-fish?cook=true): the ingredients beside the steps in large type, the current step marked and moving on; Keep Screen Awake.', observed: `${page.url().split('#')[1]}; current ${stepNow.slice(0, 8)}`});
-    await reload('cook mode on its address', async () => (await page.locator('.pw-rp-cookmode').count()) === 1 && page.url().endsWith('?cook=true'));
+    await reload('cook mode on its address', async () => { await page.waitForSelector('.pw-rp-cookmode', WAIT).catch(() => {}); return (await page.locator('.pw-rp-cookmode').count()) === 1 && page.url().endsWith('?cook=true'); });
     await page.click('button[aria-label="Close cook mode"]'); await page.waitForTimeout(400);
     seq.confirmations.push({what: 'Cook mode and Copy write nothing: the App version is unchanged', tool: P + 'household.get', record: await version()});
     }
@@ -660,34 +665,58 @@ async function main() {
     begin('r7', 'Meal planner: Days, move a meal by drag and by dialog, Random, a note-only meal', 'Review 12-30 (B: Weeks/Days, drag and drop, random meal, note-only meals)', 'tests/web-f2-p4.cjs');
     await go('#/mealplan?view=days&start=2026-11-09'); await page.waitForSelector('.pw-plan-days7 .pw-day', WAIT);
     await frame('days', {action: 'Meal Planner, Days (#/mealplan?view=days&start=2026-11-09).', expected: 'Mealie\'s Days view: seven days from the chosen day, each a card with its meals and the day\'s icon row (plan, note, Random).', observed: `${await page.locator('.pw-plan-days7 .pw-day').count()} days`});
-    const from = '2026-11-13:dinner', to = '2026-11-15:dinner';
-    const fromBefore = (await mcp.call(P + 'plan.get', {start: '2026-11-13', end: '2026-11-13'})).slots.find(x => x.id === from);
-    const handle = page.locator(`[data-slot-wrap="${from}"] .pw-plan-drag`), target = page.locator('.pw-day[data-date="2026-11-15"] > header');
+    // A planned meal of the window and a day of the window where that meal is free (the real history fills most days).
+    const week = await mcp.call(P + 'plan.get', {start: '2026-11-09', end: '2026-11-15'});
+    const live = week.slots.filter(x => x.state === 'planned'), usedAsLeftovers = new Set(live.flatMap(x => x.dishes.map(d => d.leftovers_of).filter(Boolean)));
+    const days = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15'];
+    const freeOn = meal => days.filter(d => !live.some(x => x.id === d + ':' + meal));
+    // The pair whose meal and target day stand closest on the page (a drag stays within the screen).
+    let from, to, best = Infinity;
+    const top = async sel => (await page.locator(sel).first().boundingBox())?.y ?? Infinity;
+    for (const src of live.filter(x => x.date > '2026-11-08' && x.dishes.length && x.dishes.every(d => d.kind === 'recipe') && !usedAsLeftovers.has(x.id))) {
+      for (const d of freeOn(src.meal).filter(d => d !== src.date)) {
+        const gap = Math.abs(await top(`[data-slot-wrap="${src.id}"]`) - await top(`.pw-day[data-date="${d}"] > header`));
+        if (gap < best) { best = gap; from = src.id; to = d + ':' + src.meal; }
+      }
+    }
+    if (!from) fail('no meal to move in the window', week.slots.map(x => x.id + ' ' + x.state));
+    const fromBefore = live.find(x => x.id === from);
+    const handle = page.locator(`[data-slot-wrap="${from}"] .pw-plan-drag`), target = page.locator(`.pw-day[data-date="${to.slice(0, 10)}"] > header`);
     const f0 = await handle.boundingBox(), t0 = await target.boundingBox();
     await page.evaluate(y => window.scrollBy(0, y), (f0.y + t0.y) / 2 - 400);
     const a = await handle.boundingBox(), b = await target.boundingBox();
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
     for (let i = 1; i <= 12; i++) { await page.mouse.move(a.x + a.width / 2 + (b.x + b.width / 2 - a.x - a.width / 2) * i / 12, a.y + a.height / 2 + (b.y + Math.min(b.height / 2, 30) - a.y - a.height / 2) * i / 12); await page.waitForTimeout(20); }
     await page.mouse.up(); await settle();
-    const movedTo = await confirm('Dinner dragged from Fri 13 to Sun 15 Nov', 'plan.get', {start: '2026-11-13', end: '2026-11-15'}, r => ({from: r.slots.find(x => x.id === from)?.state, to: r.slots.find(x => x.id === to) && {state: r.slots.find(x => x.id === to).state, dishes: r.slots.find(x => x.id === to).dishes.map(d => d.recipe_id), last: r.slots.find(x => x.id === to).history.at(-1).action}}));
+    const movedTo = await confirm('Meal dragged from ' + from + ' to ' + to, 'plan.get', {start: '2026-11-09', end: '2026-11-15'}, r => ({from: r.slots.find(x => x.id === from)?.state, to: r.slots.find(x => x.id === to) && {state: r.slots.find(x => x.id === to).state, dishes: r.slots.find(x => x.id === to).dishes.map(d => d.recipe_id), last: r.slots.find(x => x.id === to).history.at(-1).action}}));
     if (movedTo.from !== 'cleared' || movedTo.to?.dishes.join() !== fromBefore.dishes.map(d => d.recipe_id).join()) fail('drag', movedTo);
-    await frame('dragged', {action: 'Drag Friday 13 Nov dinner by its handle onto Sunday 15 Nov.', expected: 'The meal moves (plan.slot.move): Sunday has the dinner with its dishes, people and guests; Friday\'s is cleared, with the move in both histories.', observed: `MCP: Fri ${movedTo.from}; Sun ${movedTo.to.state} (${movedTo.to.last})`});
-    const snack = '2026-11-12:snack';
+    await frame('dragged', {action: `Drag the meal ${from} by its handle onto the day ${to.slice(0, 10)} (its ${to.slice(11)} free).`, expected: 'The meal moves (plan.slot.move): the new day has it with its dishes, people and guests; the old one is cleared, with the move in both histories.', observed: `MCP: from ${movedTo.from}; to ${movedTo.to.state} (${movedTo.to.last})`});
+    // A second meal moved through Move… to a free meal of another day.
+    const now2 = (await mcp.call(P + 'plan.get', {start: '2026-11-09', end: '2026-11-15'})).slots.filter(x => x.state === 'planned');
+    let snack, snackTo;
+    for (const x of now2.filter(x => x.id !== to && x.date > '2026-11-08' && x.dishes.length && x.dishes.every(d => d.kind === 'recipe') && !now2.some(y => y.dishes.some(d => d.leftovers_of === x.id))).sort((x, y) => x.id < y.id ? -1 : 1)) {
+      const free = days.filter(d => d > '2026-11-08' && !now2.some(y => y.id === d + ':' + x.meal)).map(d => d + ':' + x.meal)[0];
+      if (free) { snack = x.id; snackTo = free; break; }
+    }
+    if (!snackTo) fail('no free meal for Move…', now2.map(x => x.id));
     await page.locator(`[data-slot-wrap="${snack}"] .pw-plan-drag`).scrollIntoViewIfNeeded();
     await page.locator(`[data-slot-wrap="${snack}"] .pw-plan-drag`).focus(); await page.keyboard.press('Enter');
     const mv = dialog('plan.slot.move'); await mv.waitFor(WAIT);
-    await mv.locator('input[aria-label=Date]').fill('2026-11-11'); await mv.locator('select[aria-label=Meal]').selectOption('snack');
-    await frame('move-dialog', {action: 'Enter on Thursday\'s snack\'s handle (the way without a pointer, and the phone\'s): Move…, Wednesday 11 Nov, snack.', expected: 'A dialog with the day and the meal to move to.', observed: 'Dialog filled'});
+    await mv.locator('input[aria-label=Date]').fill(snackTo.slice(0, 10)); await mv.locator('select[aria-label=Meal]').selectOption(snackTo.slice(11));
+    await frame('move-dialog', {action: `Enter on the handle of ${snack} (the way without a pointer, and the phone\'s): Move… to ${snackTo}.`, expected: 'A dialog with the day and the meal to move to.', observed: 'Dialog filled'});
     await mv.locator('button[type=submit]').click(); await mv.waitFor({state: 'detached', ...WAIT}); await settle();
-    const snackMoved = await confirm('Snack moved through the dialog', 'plan.get', {start: '2026-11-11', end: '2026-11-12'}, r => ({from: r.slots.find(x => x.id === snack)?.state, to: r.slots.find(x => x.id === '2026-11-11:snack')?.state}));
+    const snackMoved = await confirm('Meal moved through the dialog', 'plan.get', {start: '2026-11-09', end: '2026-11-15'}, r => ({from: r.slots.find(x => x.id === snack)?.state, to: r.slots.find(x => x.id === snackTo)?.state}));
     if (snackMoved.from !== 'cleared' || snackMoved.to !== 'planned') fail('move dialog', snackMoved);
-    const day = '2026-11-14', randomMenu = page.locator(`.pw-day[data-date="${day}"] .pw-plan-random`);
+    const now3 = (await mcp.call(P + 'plan.get', {start: '2026-11-09', end: '2026-11-15'})).slots.filter(x => x.state === 'planned');
+    const freeLunch = days.filter(d => !now3.some(x => x.id === d + ':lunch'));
+    if (!freeLunch.length) fail('no free lunch', now3.map(x => x.id));
+    const day = freeLunch.at(-1), randomMenu = page.locator(`.pw-day[data-date="${day}"] .pw-plan-random`);
     await randomMenu.locator('> button').scrollIntoViewIfNeeded(); await randomMenu.locator('> button').click();
     await randomMenu.locator('[role=menuitem]:has-text("Lunch")').click(); await settle();
-    const lunch = await confirm('Random lunch on Saturday 14 Nov', 'plan.get', {start: day, end: day}, r => { const x = r.slots.find(y => y.id === day + ':lunch'); return x && {id: x.id, state: x.state, dishes: x.dishes.map(d => d.recipe_id), last: x.history.at(-1).action}; });
+    const lunch = await confirm('Random lunch on ' + day, 'plan.get', {start: day, end: day}, r => { const x = r.slots.find(y => y.id === day + ':lunch'); return x && {id: x.id, state: x.state, dishes: x.dishes.map(d => d.recipe_id), last: x.history.at(-1).action}; });
     if (!lunch || lunch.state !== 'planned' || lunch.dishes.length !== 1) fail('random meal', lunch);
     await page.locator(`[data-slot-wrap="${day}:lunch"]`).scrollIntoViewIfNeeded();
-    await frame('random', {action: 'Moved; then Saturday 14 Nov\'s Random → Lunch.', expected: 'The App picks a dish for the empty lunch (plan.slot.random, the household\'s rules apply); the page shows it at once.', observed: `MCP: ${lunch.dishes.join(', ')} (${lunch.last})`});
+    await frame('random', {action: `Moved; then ${day}\'s Random → Lunch.`, expected: 'The App picks a dish for the empty lunch (plan.slot.random, the household\'s rules apply); the page shows it at once.', observed: `MCP: ${lunch.dishes.join(', ')} (${lunch.last})`});
     await page.locator('.pw-day[data-date="2026-11-10"] .pw-plan-addnote').scrollIntoViewIfNeeded(); await page.locator('.pw-day[data-date="2026-11-10"] .pw-plan-addnote').click();
     const note = dialog('plan.slot.set'); await note.waitFor(WAIT);
     await note.locator('select').nth(0).selectOption('breakfast'); await note.locator('input[aria-label=Title]').fill('Bakery breakfast'); await note.locator('textarea').last().fill('Pay with cash');
@@ -698,7 +727,7 @@ async function main() {
     await closeSheet();
     await page.locator('[data-slot-wrap="2026-11-10:breakfast"]').scrollIntoViewIfNeeded();
     await frame('note-saved', {action: '“Save meal”.', expected: 'The meal shows the note icon and its title, no servings and no check; the shopping list is not changed by it.', observed: `MCP: ${noted.kind} “${noted.title}”, note “${noted.note}”`});
-    await reload('the moved meals, the random lunch and the note', async () => (await page.locator('[data-slot-wrap="2026-11-15:dinner"]').count()) === 1 && (await page.locator('[data-slot-wrap="2026-11-10:breakfast"]').innerText()).includes('Bakery breakfast'));
+    await reload('the moved meals, the random lunch and the note', async () => (await page.locator(`[data-slot-wrap="${to}"]`).count()) === 1 && (await page.locator('[data-slot-wrap="2026-11-10:breakfast"]').innerText()).includes('Bakery breakfast'));
     }
 
     if (want('r8')) {

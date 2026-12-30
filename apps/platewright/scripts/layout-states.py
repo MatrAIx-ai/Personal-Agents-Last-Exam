@@ -29,6 +29,8 @@ M = 'https://demo.mealie.io'
 # committed measurement used; MEALIE_RECIPE and MEALIE_LIST (environment) point the script at others.
 MEALIE_RECIPE = M + '/g/home/r/' + os.environ.get('MEALIE_RECIPE', 'hokkaido-hahnchen-auflauf')
 MEALIE_LIST = M + '/shopping-lists/' + os.environ.get('MEALIE_LIST', '7c1035a2-c60d-467a-b8a8-5286d8dd924c')
+# A recipe without a picture on the demo (Mealie's drawing), beside a Platewright recipe that shows the drawing.
+MEALIE_NOPIC = M + '/g/home/r/' + os.environ.get('MEALIE_NOPIC', 'brood-volkoren')
 SETTLE = 2500
 UNLOCK = "() => document.documentElement.classList.remove('v-overlay-scroll-blocked')"
 
@@ -142,6 +144,75 @@ async def ref_list_confirm(p):
     await opened(p)
 
 
+# Mealie's icon buttons carry no names; they are found by their Material Design Icons path (the same icon set the page
+# draws, see gui/src/parts/05-icons.js and THIRD-PARTY-NOTICES.md).
+MDI = {
+    'dots-vertical': 'M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z',
+    'timeline-text': 'M4 2V8H2V2H4M2 22H4V16H2V22M5 12C5 10.9 4.11 10 3 10C1.9 10 1 10.9 1 12C1 13.11 1.9 14 3 14C4.11 14 5 13.11 5 12M24 6V18C24 19.11 23.11 20 22 20H10C8.9 20 8 19.11 8 18V14L6 12L8 10V6C8 4.89 8.9 4 10 4H22C23.11 4 24 4.89 24 6M19 13H11V15H19V13M21 9H11V11H21V9Z',
+    'file-image': 'M13,9H18.5L13,3.5V9M6,2H14L20,8V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V4C4,2.89 4.89,2 6,2M6,20H15L18,20V12L14,16L12,14L6,20M8,9A2,2 0 0,0 6,11A2,2 0 0,0 8,13A2,2 0 0,0 10,11A2,2 0 0,0 8,9Z',
+    'file-cabinet': 'M14,8H10V6H14V8M20,4V20C20,21.11 19.11,22 18,22H6C4.89,22 4,21.11 4,20V4A2,2 0 0,1 6,2H18C19.11,2 20,2.9 20,4M18,13H6V20H18V13M18,4H6V11H18V4M14,15H10V17H14V15Z',
+    'menu': 'M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z',
+}
+
+
+def icon_click(name, nth=0, min_x=0):
+    """press the nth visible button drawn with the icon (at or right of min_x), as a person would"""
+    async def f(p):
+        ok = await p.evaluate("""([d, nth, minX]) => { const xs = [...document.querySelectorAll('svg path')].filter(x => x.getAttribute('d') === d
+          && x.getBoundingClientRect().width > 0 && x.getBoundingClientRect().x >= minX);
+          const x = xs[nth]; if (!x) return false; const b = x.closest('button,a,[role=button],.v-btn,.v-list-item') || x.closest('svg');
+          b.scrollIntoView({block: 'center'}); b.click(); return true; }""", [MDI[name], nth, min_x])
+        if not ok:
+            raise RuntimeError('no button with the icon ' + name)
+        await opened(p)
+    return f
+
+
+def text_click(text):
+    async def f(p):
+        await p.get_by_text(text, exact=True).first.click(timeout=8000)
+        await opened(p)
+    return f
+
+
+def ref(url, *steps, whole=True):
+    async def f(p):
+        u = url() if callable(url) else url
+        await go(p, u)
+        if whole:
+            await whole_page(p)
+        for s in steps:
+            await s(p)
+    return f
+
+
+async def ref_favourites(p):
+    # The account's Favorite Recipes link under its name in the drawer: the home filtered to its favourites.
+    await go(p, M + '/g/home')
+    u = await p.evaluate("() => [...document.querySelectorAll('a')].map(a => a.href).find(h => h && h.includes('favorited_by'))")
+    if not u:
+        raise RuntimeError('no Favorite Recipes link in the drawer')
+    await go(p, u)
+    await whole_page(p)
+
+
+async def ref_cookbook(p):
+    # The first cookbook the demo's cookbooks page lists (visitors add and remove them).
+    await go(p, M + '/g/home/cookbooks')
+    u = await p.evaluate("() => [...document.querySelectorAll('a')].map(a => a.href).find(h => /\\/cookbooks\\/[^/]+$/.test(h))")
+    if not u:
+        raise RuntimeError('no cookbook on the demo')
+    await go(p, u)
+    await whole_page(p)
+
+
+def days_url():
+    # Mealie's planner from today for seven days (its Days view of the edit page), as d-42 of the design walk.
+    import datetime
+    t = datetime.date.today()
+    return M + f'/household/mealplan/planner/edit?start={t.isoformat()}&end={(t + datetime.timedelta(days=6)).isoformat()}'
+
+
 MEALIE_WEEK = M + '/household/mealplan/planner/view'
 REF = {
     'p01-planner': url_state(MEALIE_WEEK),
@@ -158,11 +229,36 @@ REF = {
     'p14-update-confirm': ref_list_confirm,
     'p15-pantry': url_state(M + '/group/data/foods'),
     'p16-activity': url_state(M + '/g/home/recipes/timeline'),
+    # The pairs of the functions added on review (DESIGN-F2 section 6).
+    'p21-sort-menu': ref(M + '/g/home', text_click('Created')),
+    'p22-card-menu': ref(M + '/g/home', icon_click('dots-vertical', 1)),
+    'p23-recipe-menu': ref(MEALIE_RECIPE, icon_click('dots-vertical', 0, 256)),
+    'p24-recipe-timeline': ref(MEALIE_RECIPE, icon_click('timeline-text', 0, 256)),
+    'p25-cook-mode': url_state(MEALIE_RECIPE + '?cook=true'),
+    'p26-editor-json': ref(MEALIE_RECIPE + '?edit=true', text_click('JSON')),
+    'p27-editor-image': ref(MEALIE_RECIPE + '?edit=true', icon_click('file-image', 0, 256)),
+    'p28-finder': url_state(M + '/g/home/recipes/finder'),
+    'p29-cookbooks': url_state(M + '/g/home/cookbooks'),
+    'p30-cookbook': ref_cookbook,
+    'p31-categories': url_state(M + '/g/home/recipes/categories'),
+    'p32-tags': url_state(M + '/g/home/recipes/tags'),
+    'p33-tools': url_state(M + '/g/home/recipes/tools'),
+    'p34-organizers-open': ref(M + '/g/home', icon_click('file-cabinet'), whole=False),
+    'p35-settings-menu': ref(M + '/g/home', text_click('Settings'), whole=False),
+    'p36-planner-days': ref(days_url),
+    'p37-plan-rules': url_state(M + '/household/mealplan/settings'),
+    'p38-labels': url_state(M + '/group/data/labels'),
+    'p39-list-menu': ref(MEALIE_LIST, icon_click('dots-vertical', 0, 256)),
+    'p42-recipe-nopicture': url_state(MEALIE_NOPIC),
+    # last: Mealie keeps the home's filter in the browser's storage, so the favourites view would carry into the home
+    'p20-favourites': ref_favourites,
 }
 REF_PHONE = {
     'p17-phone-week': url_state(MEALIE_WEEK),
     'p18-phone-recipe': url_state(MEALIE_RECIPE),
     'p19-phone-shopping': url_state(MEALIE_LIST),
+    'p40-phone-home': url_state(M + '/g/home'),
+    'p41-phone-drawer': ref(M + '/g/home', icon_click('menu'), whole=False),
 }
 
 
@@ -194,25 +290,36 @@ async def plan_form(p):
     await p.click('button[aria-label^="Plan a meal on Tuesday"]')
     d = p.locator('dialog[data-operation="platewright.plan.slot.set"]'); await d.wait_for(timeout=20000)
     await d.locator('select').nth(0).select_option('breakfast')
-    await d.locator('input[aria-label="Find a recipe"]').first.fill('pancakes')
-    await d.locator('[role=option][data-recipe-id="rec-banana-oatmeal-pancakes-lentils"]').click()
+    await d.locator('input[aria-label="Find a recipe"]').first.fill('banana')
+    await d.locator('[role=option][data-recipe-id="rec-banana-oatmeal-pancakes-lentils"]').first.click()
     await d.locator('button:has-text("+ Add a guest")').click()
     await d.locator('input[aria-label="Guest name"]').fill('Priya')
     await d.locator('select[aria-label="Guest need"]').select_option('allergy')
-    await d.locator('select[aria-label="Guest need"] + span select').select_option('egg')
+    await d.locator('[data-guest] select').last.select_option('egg')
     await d.locator('button:has-text("Add need")').click()
     await p.wait_for_function("() => /Priya: Unsafe/.test(document.querySelector('dialog[open] .pw-chosen')?.textContent || '')", timeout=20000)
 
 
 async def edit_title(p):
     d = p.locator('[data-operation="platewright.recipes.update"]'); await d.wait_for(timeout=20000)
-    await d.locator('label.field:has-text("Title") input').fill('Sweet potato green curry for Saturdays')
+    await d.locator('label.field:has-text("Title") input').fill('Baked Fish for Fridays')
 
 
 async def archive_confirm(p):
-    # the same confirmation over a recipe that exists in the reference household; it is closed, not confirmed
-    await p.click('.pw-iconbar button[aria-label="Archive"]')
+    # the recipe menu's Archive over a recipe of the reference household; it is closed, not confirmed
+    await p.click('.pw-rp-menu > button')
+    await p.get_by_role('menuitem', name='Archive', exact=True).click()
     await p.locator('dialog[data-operation="platewright.recipes.update"]').wait_for(timeout=20000)
+
+
+def press(selector, then=None):
+    async def f(p):
+        await p.locator(selector).first.scroll_into_view_if_needed()
+        await p.locator(selector).first.click()
+        if then:
+            await p.locator(then).first.wait_for(timeout=20000)
+        await p.wait_for_timeout(500)
+    return f
 
 
 async def add_form(p):
@@ -230,9 +337,9 @@ CAND = {
     'p02-this-week': cand('#/mealplan'),
     'p03-plan-form': cand('#/mealplan?week=2026-11-09', plan_form),
     'p06-recipe-box': cand('#/recipes'),
-    'p07-recipe': cand('#/recipes/rec-curried-squash-stew'),
-    'p08-edit-form': cand('#/recipes/rec-curried-squash-stew?edit=true', edit_title),
-    'p09-archive-confirm': cand('#/recipes/rec-curried-squash-stew', archive_confirm),
+    'p07-recipe': cand('#/recipes/rec-baked-fish'),
+    'p08-edit-form': cand('#/recipes/rec-baked-fish?edit=true', edit_title),
+    'p09-archive-confirm': cand('#/recipes/rec-baked-fish', archive_confirm),
     'p11-household': cand('#/household'),
     'p12-shopping': cand('#/shopping-lists/current'),
     'p12b-lists': cand('#/shopping-lists'),
@@ -240,11 +347,34 @@ CAND = {
     'p14-update-confirm': cand('#/shopping-lists/current', regen_confirm),
     'p15-pantry': cand('#/pantry'),
     'p16-activity': cand('#/timeline'),
+    'p20-favourites': cand('#/recipes?favourites=1'),
+    'p21-sort-menu': cand('#/recipes', press('.pw-home-sort > button', '[role=menu]')),
+    'p22-card-menu': cand('#/recipes', press('.pw-rgrid .pw-rcard .pw-home-actions > button', '[role=menu]')),
+    'p23-recipe-menu': cand('#/recipes/rec-baked-fish', press('.pw-rp-menu > button', '[role=menu]')),
+    'p24-recipe-timeline': cand('#/recipes/rec-baked-fish', press('.pw-rp-buttons button[aria-label=Timeline]', 'dialog[open].pw-rp-tl')),
+    'p25-cook-mode': cand('#/recipes/rec-baked-fish?cook=true'),
+    'p26-editor-json': cand('#/recipes/rec-baked-fish?edit=true', press('.pw-rp-json-toggle', '.pw-rp-jsonview:not([hidden])')),
+    'p27-editor-image': cand('#/recipes/rec-baked-fish?edit=true', press('.pw-rp-imgrow button:has-text("Image")', 'dialog[open].pw-rp-imgcard')),
+    'p28-finder': cand('#/recipes/finder?ing=ing-lime%2Cing-egg'),
+    'p29-cookbooks': cand('#/cookbooks'),
+    'p30-cookbook': cand('#/cookbooks/cb-0001'),
+    'p31-categories': cand('#/recipes/categories'),
+    'p32-tags': cand('#/recipes/tags'),
+    'p33-tools': cand('#/recipes/tools'),
+    'p34-organizers-open': cand('#/recipes', press('.pw-nav-fold')),
+    'p35-settings-menu': cand('#/recipes', press('.sidebar button:has-text("Settings")', '[role=menu]')),
+    'p36-planner-days': cand('#/mealplan?view=days'),
+    'p37-plan-rules': cand('#/mealplan/rules'),
+    'p38-labels': cand('#/labels'),
+    'p39-list-menu': cand('#/shopping-lists/current', press('button[aria-label="List actions"]', '[role=menu]')),
+    'p42-recipe-nopicture': cand('#/recipes/rec-curried-squash-stew'),
 }
 CAND_PHONE = {
     'p17-phone-week': cand('#/mealplan'),
-    'p18-phone-recipe': cand('#/recipes/rec-curried-squash-stew'),
+    'p18-phone-recipe': cand('#/recipes/rec-baked-fish'),
     'p19-phone-shopping': cand('#/shopping-lists/current'),
+    'p40-phone-home': cand('#/recipes'),
+    'p41-phone-drawer': cand('#/recipes', press('.pw-burger')),
 }
 
 
@@ -295,6 +425,8 @@ async def main():
                 seen = await p.evaluate("() => (document.title + ' ' + (document.body ? document.body.innerText : '')).slice(0, 2000)")
                 if LF.CHALLENGE.search(seen):
                     raise RuntimeError('the page is a bot check or queue, not the page itself')
+                if 'No Entry Found' in seen:
+                    raise RuntimeError('the demo no longer has this record (No Entry Found): choose another')
                 f = await p.evaluate(LF.FACTS)
                 await LF.shoot(p, os.path.join(a.shots, LF.shot_name(name)), f)
                 f['shot'] = os.path.join(rel, LF.shot_name(name))
