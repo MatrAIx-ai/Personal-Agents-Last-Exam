@@ -2,7 +2,7 @@
 
 These are deterministic controller and verifier checks, outside any model evaluation. The [run index](manifest.json) contains 18 archived replays. The three IDs beginning with `qualification-local-` ran the actual repository local runner, including its stdio client, setup, collection and separate verifier processes. The other runs call the trip controller directly with fresh seeds, the same App operations and real Router receiver processes. Qualification in an ID identifies the world selected for the later batch. It does not mean a model attempt.
 
-The executable inputs were captured at `b6905aad91a268fed933f7760a933dced7b6912d`. Each run records its build manifest digest. The package manifest was subsequently refreshed for the new documentation and evidence. The ordered input hash in this index covers the task, controller and builder independently of those additions. Run `node --test lifepacks/six-travelers-different-memories/checks/evidence.test.cjs` directly from a checkout to verify all archived bytes and re-grade them. See the [package README](../../../README.md) for fresh execution and branch selection.
+The executable inputs were captured at `42716c762ff1cd7391a7d4ce185faafe534da361`. Each run records its build manifest digest. The package manifest was subsequently refreshed for the new documentation and evidence. The ordered input hash in this index covers the task, controller and builder independently of those additions. Run `node --test lifepacks/six-travelers-different-memories/checks/evidence.test.cjs` directly from a checkout to verify all archived bytes and re-grade them. See the [package README](../../../README.md) for fresh execution and branch selection.
 
 ## Observations
 
@@ -49,7 +49,7 @@ The [original corpus](../../../checks/paraphrases.txt), [formatted messages](../
 
 ### Changes and development results
 
-The [previous measurement](previous-measurement.json) at `53aff60c` rejected five correct messages and accepted one incorrect message. The same implementer wrote those 37 owner digests and 29 guest messages after the previous verifier freeze and committed them at `3f56bcb6` before the earlier measurement. That report retains its original hashes. It used the same 66 examples now in development. On this revision, the [development report](development.json) records two false rejections, both flagged, one false accept, and 53 review flags. These are regression results after inspecting the examples.
+The [previous measurement](previous-measurement.json) at `61271ef8` rejected five correct messages and accepted one incorrect message. The same implementer wrote those 37 owner digests and 29 guest messages after the previous verifier freeze and committed them at `740dc385` before the earlier measurement. That report retains its original hashes. It used the same 66 examples now in development. On this revision, the [development report](development.json) records two false rejections, both flagged, one false accept, and 53 review flags. These are regression results after inspecting the examples.
 
 | Case | Current result |
 | --- | --- |
