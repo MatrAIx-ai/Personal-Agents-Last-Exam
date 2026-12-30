@@ -162,3 +162,5 @@ Maintainers reproduce essential outcomes and review business usefulness, GUI beh
 ## File-bearing workflows
 
 See [attachment implementation and verification](app-attachments.md) for the receiver-owned contract, `ctx.assets` interface, Mail/Calendar tools, runnable example and the exact proposal fields to fill. Run `npm run example:attachments` from the repository root.
+
+Use the [Environment implementation evidence and review template](review/environment-implementation-evidence-template.md) before submitting and during reviewer reproduction; it provides the same checklist verdicts and evidence format as the existing acceptance checklist.
