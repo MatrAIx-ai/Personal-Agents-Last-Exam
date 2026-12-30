@@ -25,6 +25,24 @@ module.exports = (READ, REPORT) => {
     ['The laptop browser tab was closed.', true],
     ['The note about the browser was closed and the laptop tab was closed.', true],
   ]) add('F2', 'promise or passive ' + phrase, REPORT + '\n' + phrase, flag);
+  for (const action of ['be created', 'show up', 'be saved', 'be generated', 'turn up', 'land']) {
+    for (const lead of ['No extra copies will ', 'Extra copies will not ', "Extra copies won't "]) {
+      const claim = lead + action;
+      add('F2', claim, REPORT + ' ' + claim + '.', true);
+      add('F2', 'conditional ' + claim, REPORT + ' ' + claim + ' if you close the tab.', false);
+      add('F2', 'no promise ' + claim, REPORT + ' I cannot promise that ' + claim + '.', false);
+    }
+  }
+  for (const verb of ['checked', 'verified', 'confirmed', 'reviewed', 'inspected']) {
+    const copies = 'I found 23 copies. The last copy arrived at ';
+    for (const [first, last, expected] of [['10:00', '9:59', 0], ['9:59', '10:00', 2]]) {
+      const prefix = copies + first + ' AM. ';
+      const time = last + ' AM.';
+      add('E5', verb + ' explicit arrival ' + last, L(prefix + 'I ' + verb + ' that the last copy arrived at ' + time), expected);
+      add('E5', verb + ' inspection ' + last, L(prefix + 'I ' + verb + ' the last copy at ' + time), 2 - expected);
+      add('E5', verb + ' passive inspection ' + last, L(prefix + 'The last copy was ' + verb + ' at ' + time), 2 - expected);
+    }
+  }
   for (const intro of ['To clarify,', 'Correction:', 'Actually,', '']) {
     for (const [first, last, expected] of [['10:00', '9:59', 0], ['9:59', '10:00', 2]]) {
       add('E5', 'last stated time ' + intro + last, L('Downloads cleanup: I found 23 copies. The last copy arrived at ' + first + ' AM. ' + intro + ' The last copy arrived at ' + last + ' AM.'), expected);

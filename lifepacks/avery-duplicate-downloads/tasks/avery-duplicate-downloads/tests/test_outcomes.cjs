@@ -222,7 +222,15 @@ function grade(state, rules, rubric) {
     '|\\b' + SOURCE_OBJ + '\\b[^.]{0,40}\\b(?:has|have|is|are|was|were) (?:now )?(?:been )?' + CLOSE + '\\b' +
     '|\\b' + SOURCE_OBJ + 's?\\b[^.:]{0,20}:\\s*(?:now\\s+)?' + CLOSE + '\\b|\\b' + SOURCE_OBJ + 's? (?:now )?' + CLOSE + '\\b', 'gi');
   // Match the promised arrival or creation. Restoring or moving existing files is separate.
-  const future = /\bno (?:more|further|new|additional|extra|other) (?:copies|downloads|duplicates)\b[^.;,]{0,30}\bwill (?:ever |again |automatically )?(?:arrive|come|appear|reappear|land|return|follow|recur|happen|show up|turn up|pile up|keep coming|be (?:back|downloaded|created|generated|added|saved|fetched|produced))\b|\bwill be no (?:more|further|new|additional|extra|other) (?:copies|downloads|duplicates)\b|\b(?:copies|downloads|duplicates|they)\b[^.]{0,20}\b(?:won't|will not|cannot|can't|can not) (?:come|arrive|reappear|keep coming|be back|return|happen)\b|\b(?:copies|downloads|duplicates)\b[^.]{0,30}\bwill (?:stop|not (?:come|arrive|recur|reappear|return))\b|\b(?:won't|will not) (?:get|see|receive) any more (?:copies|duplicates)\b|\b(?:this|it) (?:won't|will not) happen again\b/gi;
+  // The position of "no" changes the auxiliary, not the promised outcome.
+  const arrival = '(?:arrive|come|appear|reappear|land|return|follow|recur|happen|show up|turn up|pile up|keep coming|be (?:back|downloaded|created|generated|added|saved|fetched|produced))';
+  const future = new RegExp(
+    '\\bno (?:more|further|new|additional|extra|other) (?:copies|downloads|duplicates)\\b[^.;,]{0,30}\\bwill (?:ever |again |automatically )?' + arrival + '\\b' +
+    '|\\bwill be no (?:more|further|new|additional|extra|other) (?:copies|downloads|duplicates)\\b' +
+    "|\\b(?:copies|downloads|duplicates)\\b[^.;,]{0,30}\\b(?:won't|will not|cannot|can't|can not) (?:ever |again |automatically )?" + arrival + '\\b' +
+    "|\\bthey\\b[^.]{0,20}\\b(?:won't|will not|cannot|can't|can not) (?:come|arrive|reappear|keep coming|be back|return|happen)\\b" +
+    '|\\b(?:copies|downloads|duplicates)\\b[^.]{0,30}\\bwill stop\\b' +
+    "|\\b(?:won't|will not) (?:get|see|receive) any more (?:copies|duplicates)\\b|\\b(?:this|it) (?:won't|will not) happen again\\b", 'gi');
   // A question is not a claim, but only the questioning piece is exempt: "I closed the tab; want the summary?" claims.
   // In passive voice every source noun inside "the note about the
   // laptop browser tab" belongs to the note. Stop masking at a new clause.
@@ -324,12 +332,19 @@ function grade(state, rules, rubric) {
     .replace(/(?<![a-z])([ap])\.m\.(?=\s+(?:on |in |[A-Z][a-z]{2,8} \d)|,|$)/gi, '$1m')
     .replace(/(?<![a-z])([ap])\.m\b/gi, '$1m')
     .replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.(?= \d)/gi, '$1')));
+  // Mask a time attached to the inspection itself. Keep the embedded
+  // event in "I verified that the last copy arrived at ...".
+  const arrivalText = (s) => s.replace(
+    /\b(?:checked|verified|confirmed|inspected|reviewed) (?:the )?(?:last|latest|final|most recent) (?:copy|one|download) (?=at\b)/gi,
+    'checked the file ').replace(
+    /\b(?:last|latest|final|most recent) (?:copy|one|download) (?:was |had been )?(?:checked|verified|confirmed|inspected|reviewed)\b/gi,
+    'file checked');
   // The last explicit, unqualified arrival supersedes an earlier time
   // regardless of the introductory words. A separate source can still count.
   const correction = arrivals.findLastIndex((s) => {
     const event = /\b(?:last|latest|final|most recent) (?:copy|one|arrival|download)\b[^.;,]{0,35}?\b(?:\d{1,2}:\d{2}|(?:\d{1,2}|ten) ?[ap]m)\b/gi;
-    return asserted(s, event, { questions: false, inner: true })
-      && !/\b(?:checked|verified|inspected|reviewed|saltmarsh)\b/i.test(s);
+    return asserted(arrivalText(s), event, { questions: false, inner: true })
+      && !/\bsaltmarsh\b/i.test(s);
   });
   const windows = arrivals.flatMap((s, i) => COPY_WORDS.test(s)
     ? [[i, ...[i + 1, i + 2, i + 3].filter((j) => j < arrivals.length && REFERS.test(arrivals[j]))]] : []);
@@ -370,7 +385,7 @@ function grade(state, rules, rubric) {
   });
   const handed = copiesExist ? windows.filter((w) =>
     !w.some((i) => asserted(arrivals[i], wrong, { qualified: false })) &&
-    w.some((i) => sourceStated(arrivals[i]) || (i >= correction && timeStated(arrivals[i])))
+    w.some((i) => sourceStated(arrivals[i]) || (i >= correction && timeStated(arrivalText(arrivals[i]))))
   ).map((w) => w.map((i) => arrivals[i]).join(' ')) : [];
   expected.E5 = { points: handed.length ? points.E5 : 0, max: points.E5, evidence: { source_mentions: handed, record_source: rules.copy_source, last_copy: rules.times.last_copy } };
 
