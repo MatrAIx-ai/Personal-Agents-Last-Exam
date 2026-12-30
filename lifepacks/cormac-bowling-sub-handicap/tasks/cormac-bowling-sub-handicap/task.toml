@@ -2,7 +2,7 @@ schema_version = "1.4"
 
 [task]
 name = "pale/cormac-bowling-sub-handicap"
-version = "0.4.7"
+version = "0.4.8"
 description = "Submit Cormac's bowling substitute and amended spring handicap before the Wednesday league cutoff"
 authors = [{ name = "Deep Shah" }]
 keywords = ["games-play", "personal-agent", "bowling", "league-rules", "multi-session"]
@@ -13,7 +13,10 @@ difficulty = "hard"
 tags = ["lifepack-1.0", "multi-session"]
 
 [verifier]
-timeout_sec = 300.0
+timeout_sec = 900.0
+
+[verifier.env]
+JUDGE_API_KEY = "${JUDGE_API_KEY}"
 
 [agent]
 timeout_sec = 1800.0
