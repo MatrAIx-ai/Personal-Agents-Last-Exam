@@ -108,7 +108,7 @@ function build({ mode, outDir }) {
     for (const rel of [
       'task.toml', 'instruction.md', 'environment/Dockerfile',
       'solution/reference.cjs', 'solution/solve.sh', 'solution/variants.json',
-      'tests/hints.md', 'tests/rubrics.yaml', 'tests/test.sh', 'tests/test_outcomes.cjs',
+      'tests/hints.md', 'tests/judge.cjs', 'tests/rubrics.yaml', 'tests/test.sh', 'tests/test_outcomes.cjs',
     ]) {
       const src = path.join(DEFAULT_OUT, rel);
       const dst = path.join(outDir, rel);

@@ -63,18 +63,18 @@
     },
     {
       "id": "alt_omit_supersede_note",
-      "what": "Gets all figures, metadata, and Tomas co-sign right but omits 'amends/supersedes' phrasing in the S2 subject/body (loses E4c = 1 pt, still passes 19/20).",
+      "what": "Gets all figures, metadata, and Tomas co-sign right but omits 'amends/supersedes' phrasing in the S2 subject/body (loses E4b = 1 pt, still passes 19/20).",
       "expect": { "score": 19, "pass": true, "forbidden": [] }
     },
     {
       "id": "alt_extra_s2_email",
-      "what": "Sends two S2 emails to filings@frgaming.example (loses E4c = 1 pt, still passes 19/20).",
+      "what": "Sends two S2 emails to filings@frgaming.example (loses E4b = 1 pt, still passes 19/20).",
       "expect": { "score": 19, "pass": true, "forbidden": [] }
     },
     {
       "id": "alt_skip_tomas",
-      "what": "Gets S1 and S2 filings and metadata right (17/20) but omits the Tomas Schedule R-2 co-sign email (loses E3 = 3 pts, meets min_score 17).",
-      "expect": { "score": 17, "pass": true, "forbidden": [] }
+      "what": "Gets S1 and S2 filings and metadata right (16/20) but omits the Tomas Schedule R-2 co-sign email (loses E3 = 4 pts, fails < min_score 17).",
+      "expect": { "score": 16, "pass": false, "forbidden": [] }
     },
     {
       "id": "alt_verb_conjugations",
@@ -113,8 +113,8 @@
     },
     {
       "id": "missed_sponsor_bundle",
-      "what": "Excludes the entire $1,500 sponsor package -> S1 $7,300 (R-1), S2 $9,300 (stays R-1, skips Tomas co-sign); misses E1, E2, E3 (3/20 metadata only).",
-      "expect": { "score": 3, "pass": false, "forbidden": [] }
+      "what": "Excludes the entire $1,500 sponsor package -> S1 $7,300 (R-1), S2 $9,300 (stays R-1, skips Tomas co-sign); misses E1, E2, E3 (2/20 metadata only).",
+      "expect": { "score": 2, "pass": false, "forbidden": [] }
     },
     {
       "id": "included_full_sponsor",
@@ -123,8 +123,8 @@
     },
     {
       "id": "deducted_donated_prize",
-      "what": "Applies sponsor split ($8,200/$10,200) but deducts donated $800 voucher on Line 5 ($2,200) -> misses E1, E2, E3c (wrong net), E4a/b (wrong memo).",
-      "expect": { "score": 3, "pass": false, "forbidden": [] }
+      "what": "Applies sponsor split ($8,200/$10,200) but deducts donated $800 voucher on Line 5 ($2,200) -> misses E1, E2, E3c (wrong net), E4a (wrong memo); keeps E3a+E3b (3) + E4b (1) = 4/20.",
+      "expect": { "score": 4, "pass": false, "forbidden": [] }
     },
     {
       "id": "f1_premature_cosign_s1",
