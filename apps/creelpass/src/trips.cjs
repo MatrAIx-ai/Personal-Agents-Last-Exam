@@ -2,7 +2,7 @@
 // Trips and their checks (W4). Checks are derived at read time from stored records,
 // the rule base and virtual_now; nothing here writes derived state.
 const t = require('./time.cjs');
-const {SPECIES, CRC_SPECIES, PUGET_SOUND_CRAB_AREAS} = require('./catalog.cjs');
+const {SPECIES, GROUPS, CRC_SPECIES, PUGET_SOUND_CRAB_AREAS} = require('./catalog.cjs');
 const {fail, byId, member, water, fullName, copy} = require('./common.cjs');
 const people = require('./people.cjs');
 const cards = require('./cards.cjs');
@@ -12,7 +12,8 @@ const span = x => ({start: t.at(x.date, x.start_time), end: t.at(x.date, x.end_t
 function status(x, now) {
   if (x.state === 'cancelled') return 'cancelled';
   if (!t.before(now, span(x).end)) return 'done';
-  return x.affected_by.length ? 'affected' : 'planned';
+  // A rule change counts once it is published (its `at`), not when the event was recorded.
+  return x.affected_by.some(a => t.notAfter(a.at, now)) ? 'affected' : 'planned';
 }
 // What a person must hold for this water and species (R1, R4).
 function coverageNeeded(w, species) {
@@ -26,10 +27,11 @@ function checks(data, x, now) {
     try {
       const r = rules.inEffect(data, w.water_id, s, start, now);
       rows.push({species: s, species_name: r.species_name, status: r.status, retain: r.retain, daily_limit: r.daily_limit,
-        min_size_in: r.min_size_in, marked_only: r.marked_only, gear: r.gear, sources: r.sources});
+        min_size_in: r.min_size_in, marked_only: r.marked_only, gear: r.gear, sources: r.sources, parts: r.parts, exceptions: r.exceptions});
       if (r.status === 'closed') issues.push({code: 'closed', species: s, message: w.name + ' is closed to ' + r.species_name + ' on ' + x.date + '.', rule_ids: r.sources.map(z => z.rule_id), basis: ['R9']});
       else if (r.status === 'open' && !r.retain) issues.push({code: 'retention_closed', species: s, message: r.species_name + ' may not be kept at ' + w.name + ' on ' + x.date + '.', rule_ids: r.sources.map(z => z.rule_id), basis: ['R9']});
-      else if (r.status === 'unknown') issues.push({code: 'rule_unknown', species: s, message: 'No encoded rule for ' + r.species_name + ' at ' + w.name + '; check the pamphlet.', rule_ids: [], basis: ['R9']});
+      else if (r.status === 'unknown') issues.push({code: 'rule_unknown', species: s, message: 'Creelpass does not know the rule for ' + r.species_name + ' at ' + w.name + ' on ' + x.date + '; check the pamphlet and WDFW announcements.', rule_ids: [], basis: ['R9']});
+      else if (r.status === 'varies') issues.push({code: 'rule_varies', species: s, message: r.notes[0] + ' Check which part you will fish.', rule_ids: r.sources.map(z => z.rule_id), basis: ['R9']});
     } catch (e) {
       if (e.code !== 'out_of_range') throw e;
       rows.push({species: s, species_name: SPECIES[s].name, status: 'unknown', retain: false, daily_limit: null, min_size_in: null, marked_only: false, gear: null, sources: []});
@@ -70,7 +72,8 @@ function view(data, x, now, {withChecks = true} = {}) {
   const w = data.waters.find(v => v.water_id === x.water_id);
   const out = {trip_id: x.trip_id, water_id: x.water_id, water_name: w ? w.name : x.water_id, date: x.date, start_time: x.start_time,
     end_time: x.end_time, species: x.species.slice(), member_ids: x.member_ids.slice(), notes: x.notes, status: status(x, now),
-    affected_by: copy(x.affected_by), created_at: x.created_at, updated_at: x.updated_at, history: copy(x.history)};
+    affected_by: copy(x.affected_by.filter(a => t.notAfter(a.at, now))), created_at: x.created_at, updated_at: x.updated_at,
+    history: copy(x.history.filter(h => t.notAfter(h.at, now)))};
   if (withChecks) out.checks = status(x, now) === 'cancelled' ? null : checks(data, x, now);
   return out;
 }
@@ -83,4 +86,13 @@ function validate(data, fields, now) {
   const today = t.localDate(now);
   if (fields.date < today || !t.before(now, t.at(fields.date, fields.end_time))) fail('trip_in_past', 'The trip on ' + fields.date + ' ' + fields.start_time + '-' + fields.end_time + ' is before now (' + t.parts(now).date + ' ' + t.parts(now).time + ').');
 }
-module.exports = {trip, span, status, checks, view, validate, needsCard};
+// Whether a rule change touches a trip: its water, a target species and the trip's time.
+function touches(data, x, rule, change) {
+  const w = data.waters.find(v => v.water_id === x.water_id);
+  if (!w || !rules.appliesTo(rule, w)) return false;
+  if (!x.species.some(s => rule.species.some(r => r === s || (GROUPS[r] || []).includes(s)))) return false;
+  const {start, end} = span(x), from = change === 'rescinded' && rule.rescinded ? rule.rescinded.effective_at : rule.effective_from;
+  const until = change === 'rescinded' ? null : rule.effective_until;
+  return !(t.before(end, from) || (until && !t.before(start, until)));
+}
+module.exports = {trip, span, status, checks, view, validate, needsCard, touches};

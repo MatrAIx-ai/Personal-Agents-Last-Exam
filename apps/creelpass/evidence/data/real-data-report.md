@@ -1,28 +1,32 @@
 # Real data: creelpass mirroring WDFW (WILD licensing and wdfw.wa.gov fishing pages)
 
-Collected sources (dataset.json): wdfw-fish-plants (2026-12-28), wdfw-creel (2026-12-28), wa-register (2026-12-28), wa-pamphlet (2026-12-28), wdfw-fees (2026-12-28), usgs-gnis (2026-12-28), wdfw-dealers (2026-12-28), usgs-topo (2026-12-28)
+Collected sources (dataset.json): wdfw-fish-plants (2026-12-28), wdfw-creel (2026-12-28), wa-register (2026-12-28), wa-pamphlet (2026-12-28), wdfw-fees (2026-12-28), usgs-gnis (2026-12-28), wdfw-dealers (2026-12-28), usgs-topo (2026-12-29), wikimedia-photos (2026-12-29)
 
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | waters | all | 96 | 10 | 0 | 0 | real+mixed 100% |
 | editions | all | 3 | 0 | 0 | 0 | real+mixed 100% |
-| pamphlet_rules | all | 277 | 0 | 0 | 0 | real+mixed 100% |
-| emergency_rules | 2024-12 | 4 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2025-02 | 12 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2025-04 | 11 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2025-05 | 9 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2025-06 | 31 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2025-07 | 7 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2025-08 | 18 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2025-11 | 2 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2026-03 | 1 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2026-04 | 3 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2026-05 | 19 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2026-06 | 8 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2026-07 | 16 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2026-08 | 5 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2026-09 | 12 | 0 | 0 | 0 | real+mixed+filled 100% |
-| emergency_rules | 2026-10 | 2 | 0 | 0 | 0 | real+mixed+filled 100% |
+| pamphlet_rules | all | 1694 | 0 | 0 | 0 | real+mixed 100% |
+| emergency_rules | 2024-12 | 9 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-02 | 15 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-04 | 26 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-05 | 10 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-06 | 74 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-07 | 53 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-08 | 56 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-09 | 5 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-10 | 9 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2025-11 | 4 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-02 | 6 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-03 | 3 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-04 | 7 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-05 | 29 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-06 | 16 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-07 | 22 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-08 | 29 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-09 | 27 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-10 | 11 | 0 | 0 | 0 | real+mixed+filled 100% |
+| emergency_rules | 2026-11 | 12 | 0 | 0 | 0 | real+mixed+filled 100% |
 | stocking | 2025-01 | 5 | 0 | 0 | 0 | real+mixed+filled 100% |
 | stocking | 2025-02 | 1 | 0 | 0 | 0 | real+mixed+filled 100% |
 | stocking | 2025-03 | 26 | 0 | 0 | 0 | real+mixed+filled 100% |
@@ -64,7 +68,7 @@ Collected sources (dataset.json): wdfw-fish-plants (2026-12-28), wdfw-creel (202
 | cards | all | 0 | 0 | 0 | 12 | private |
 | trips | all | 0 | 0 | 0 | 8 | private |
 | alerts | all | 0 | 0 | 0 | 2 | private |
-| notifications | all | 0 | 0 | 0 | 35 | private |
+| notifications | all | 0 | 0 | 0 | 42 | private |
 | quotes | all | 0 | 0 | 0 | 0 | private |
 | previews | all | 0 | 0 | 0 | 0 | private |
 | activity | all | 0 | 0 | 0 | 0 | private |
@@ -75,8 +79,8 @@ Collected sources (dataset.json): wdfw-fish-plants (2026-12-28), wdfw-creel (202
 | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
 | waters | 222 | 3 | 3 | 42 MB | 2026-12 222 | 106 | 47.7% |
 | editions | 3 | 3 | 3 | 97 MB | 2026-12 3 | 3 | 100.0% |
-| pamphlet_rules | 277 | 3 | 3 | 97 MB | 2026-12 277 | 277 | 100.0% |
-| emergency_rules | 256 | 64 | 64 | 0 MB | 2024-12 8, 2025-02 13, 2025-04 15, 2025-05 13, 2025-06 63, 2025-07 12, 2025-08 26, 2025-09 2, 2025-10 3, 2025-11 4, 2026-03 4, 2026-04 6, 2026-05 27, 2026-06 16, 2026-07 17, 2026-08 10, 2026-09 12, 2026-10 3, 2026-11 2 | 160 | 62.5% |
+| pamphlet_rules | 1694 | 3 | 3 | 97 MB | 2026-12 1694 | 1694 | 100.0% |
+| emergency_rules | 423 | 78 | 78 | 0 MB | 2024-12 9, 2025-02 15, 2025-04 26, 2025-05 10, 2025-06 74, 2025-07 53, 2025-08 56, 2025-09 5, 2025-10 9, 2025-11 4, 2026-02 6, 2026-03 3, 2026-04 7, 2026-05 29, 2026-06 16, 2026-07 22, 2026-08 29, 2026-09 27, 2026-10 11, 2026-11 12 | 423 | 100.0% |
 | stocking | 6329 | 1 | 1 | 4 MB | 2025-01 56, 2025-02 80, 2025-03 428, 2025-04 942, 2025-05 739, 2025-06 289, 2025-07 81, 2025-08 109, 2025-09 144, 2025-10 191, 2025-11 96, 2025-12 49, 2026-01 46, 2026-02 120, 2026-03 455, 2026-04 966, 2026-05 702, 2026-06 234, 2026-07 100, 2026-08 75, 2026-09 108, 2026-10 195, 2026-11 87, 2026-12 37 | 454 | 7.2% |
 | creel | 2414 | 1 | 1 | 2 MB | 2025-01 192, 2025-02 166, 2025-03 143, 2025-04 24, 2025-05 40, 2025-06 76, 2025-07 52, 2025-08 31, 2025-09 165, 2025-10 260, 2025-11 146, 2025-12 104, 2026-01 158, 2026-02 122, 2026-03 98, 2026-04 7, 2026-05 46, 2026-06 33, 2026-07 21, 2026-08 30, 2026-09 147, 2026-10 209, 2026-11 38, 2026-12 106 | 301 | 12.5% |
 | products | 19 | 2 | 2 | 34 MB | 2026-12 19 | 12 | 63.2% |
@@ -94,8 +98,8 @@ Collected sources (dataset.json): wdfw-fish-plants (2026-12-28), wdfw-creel (202
 
 ## Examples: the saved page with personal data redacted beside the stored record
 
-- creel: cs-2025-09-13-804-puyallup-carbon-salmon-2025, cs-2025-06-15-844-skykomish-summer-chinook-and-gamefish-20
-- stocking: fp-2025-03-11-l35548-rainbowtrout
+- creel: cs-2025-08-03-874-survey, cs-2025-10-01-872-stillaguamish-salmon-and-gamefish-2025-2
+- stocking: fp-2026-05-03-l1355-rainbowtrout
 
 ## Review notes (advisory)
 

@@ -32,6 +32,12 @@ const RIVERS = [
   ['874', 'South Fork Stillaguamish River', 'Snohomish', 'Stillaguamish River, South Fork']
 ];
 const CRC_LAKES = {'Lake Washington|King': '762', 'Lake Sammamish|King': '763'};
+// GNIS points chosen by hand where the name rule picks the wrong feature. GNIS has two "Lake
+// Sawyer" in King County: the lowland reservoir at Black Diamond (1513479) and a mountain lake on
+// the Scenic quadrangle (1530246). The rule prefers class Lake, so it chose the mountain lake; WDFW's
+// LK SAWYER (KING) gets kokanee fry and catchable trout from Chambers Creek and Puyallup hatcheries,
+// which is the Black Diamond lake.
+const GNIS_CHOSEN = {L4138: {gnis_id: '1513479', why: 'chosen by hand: Black Diamond reservoir, not the Scenic mountain lake'}};
 const pick = (idx, name, county, classes) => (idx.byName.get(name) || []).find(x => (!county || x.county === county) && (!classes || classes.includes(x.cls))) || null;
 function waters(raw) {
   const idx = S.gnisIndex(raw), plants = S.plants(raw), report = [], out = [];
@@ -62,7 +68,8 @@ function waters(raw) {
   for (const gr of ranked) {
     if (lakes.length >= LAKE_COUNT) break;
     const location = [...gr.names.entries()].sort((a, b) => b[1] - a[1])[0][0];
-    const m = S.matchLake(idx, location, gr.county);
+    const chosen = GNIS_CHOSEN[gr.geo_code], hand = chosen && idx.all.find(x => x.gnis_id === chosen.gnis_id);
+    const m = hand ? {match: hand, how: chosen.why} : S.matchLake(idx, location, gr.county);
     if (!m.match) { report.push({water_id: null, wdfw: location, wdfw_code: gr.geo_code, county: gr.county, how: 'not placed: ' + m.how}); continue; }
     lakes.push({gr, location, g: m.match, how: m.how});
   }
@@ -115,33 +122,47 @@ function creel(raw, ws) {
 function dealers(raw) {
   return S.dealers(raw, S.COUNTIES).map((d, i) => ({dealer_id: 'dl-' + String(i + 1).padStart(3, '0'), name: d.name, city: d.city.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()), county: d.county}));
 }
-// Pamphlet rows for the evaluation seed: statewide rules for every edition, Lake
-// Geneva and Marine Area 9 salmon (the same encoders as the smoke fixture).
-// Pamphlet rows: statewide lake and marine defaults and Marine Area 9 salmon (the
-// smoke-fixture encoders), statewide river defaults, and each scoped lake's
-// special rules parsed from the three editions (dev/pamphlet.cjs).
+// Pamphlet rows for the evaluation seed, three editions:
+// - statewide lake and marine defaults (the smoke-fixture encoders); Puget Sound crab and
+//   halibut seasons are announced by WDFW, so those rows give limits and the season comes
+//   from orders, except where the pamphlet states a closure (crab, Areas 12 south and 13);
+// - Marine Areas 5-13 salmon seasons by area, zone and division (dev/marine-salmon.cjs);
+// - statewide river rules (p. 23: rivers open the Saturday before Memorial Day through
+//   October 31; all freshwater areas closed to salmon unless listed) and each scoped
+//   river's special rules by reach (dev/pamphlet.cjs parseRivers);
+// - each scoped lake's special rules (dev/pamphlet.cjs parse).
+const EDITIONS = [['2024-25', 'p24-layout.txt'], ['2025-26', 'p25-layout.txt'], ['2026-27', 'p26-layout.txt']];
 function pamphletRules(raw, ws) {
-  const P = require('./pamphlet.cjs');
-  const base = fx.base().pamphlet_rules.filter(r => !r.rule_id.startsWith('geneva-'));
-  const river = [];
-  for (const ed of ['2024-25', '2025-26', '2026-27']) {
-    const season = P.periods('Sat. before Memorial Day-Oct. 31', ed);
+  const P = require('./pamphlet.cjs'), M = require('./marine-salmon.cjs');
+  const base = fx.base().pamphlet_rules.filter(r => !r.rule_id.startsWith('geneva-') && !r.rule_id.startsWith('ma9-'))
+    .map(r => r.rule_id.startsWith('sw-ma-crab-') ? {...r, seasons_by_order: true, season_text: 'Seasons announced by WDFW (wdfw.wa.gov/fishing/shellfishing-regulations/crab)', page: '144'} : r);
+  const extra = [];
+  for (const [ed] of EDITIONS) {
+    const y = ed.slice(0, 4), season = P.periods('Sat. before Memorial Day-Oct. 31', ed);
     const R = (id, target, x) => ({rule_id: id + '-' + ed, edition: ed, water_id: null, default_for: 'river', target, open_periods: x.periods || season,
-      season_text: x.season_text || 'Sat. before Memorial Day-Oct. 31', daily_limit: x.daily_limit ?? null, min_size_in: x.min_size_in ?? null, marked_only: !!x.marked_only,
-      retain: x.retain !== false, gear: null, notes: x.notes || null, page: '23', limits_from_statewide: false});
-    river.push(R('sw-river-trout', 'trout', {daily_limit: 2, min_size_in: 8, notes: 'Rivers and streams: trout min. size 8 in., daily limit 2.'}),
-      R('sw-river-gamefish', 'game_fish', {}), R('sw-river-steelhead', 'steelhead', {daily_limit: 2, min_size_in: 20, marked_only: true, notes: 'Release all wild steelhead. Min. size 20 in.'}),
-      R('sw-river-salmon', 'salmon', {periods: [], season_text: 'Closed unless listed in Special Rules or opened by emergency rule', retain: false}));
+      season_text: x.season_text || 'Sat. before Memorial Day-Oct. 31', daily_limit: x.daily_limit ?? null, min_size_in: x.min_size_in ?? null, marked_only: false,
+      retain: x.retain !== false, gear: null, notes: x.notes || null, page: x.page || '23', limits_from_statewide: false});
+    extra.push(R('sw-river-trout', 'trout', {daily_limit: 2, min_size_in: 8, page: '23-24', notes: 'Rivers, streams and beaver ponds are open the Saturday before Memorial Day through October 31. Trout: min. size 8 in., daily limit 2.'}),
+      R('sw-river-gamefish', 'game_fish', {notes: 'Rivers, streams and beaver ponds are open the Saturday before Memorial Day through October 31.'}),
+      R('sw-river-salmon', 'salmon', {periods: [], season_text: 'Closed unless listed in Special Rules', retain: false,
+        notes: 'All freshwater areas are closed to fishing for salmon; areas listed in Special Rules show all salmon fishing opportunities.'}));
+    extra.push({rule_id: 'sw-ma-halibut-' + ed, edition: ed, water_id: null, default_for: 'marine_area', target: 'pacific_halibut', open_periods: [], seasons_by_order: true,
+      season_text: 'Seasons announced by WDFW (wdfw.wa.gov/fishing/regulations/halibut)', daily_limit: 1, min_size_in: null, marked_only: false, retain: true, gear: null,
+      notes: 'No min. size. Daily limit 1. Annual limit 6. Descending device required onboard vessels.', page: '116', limits_from_statewide: false});
+    // "Marine Areas 12 (south of Ayock Point), and 13: Closed to crab harvest in <year>."
+    const closed = [{from: y + '-07-01', to: y + '-12-31'}];
+    const crab = (id, water_id, part) => ({rule_id: id + '-' + ed, edition: ed, water_id, default_for: null, target: 'dungeness_crab', open_periods: [], seasons_by_order: true,
+      closed_periods: closed, season_text: 'Closed to crab harvest in ' + y, daily_limit: 5, min_size_in: 6.25, marked_only: false, retain: true, gear: null,
+      notes: 'Marine Areas 12 (south of Ayock Point) and 13: closed to crab harvest in ' + y + '.', page: '144', limits_from_statewide: false, part});
+    extra.push(crab('crab-13', 'ma-13', null), crab('crab-12s', 'ma-12', 'Waters south of Ayock Point'));
   }
-  const lakes = ws.filter(w => w.kind === 'lake'), report = [];
-  const parsed = [['2024-25', 'p24-layout.txt'], ['2025-26', 'p25-layout.txt'], ['2026-27', 'p26-layout.txt']].flatMap(([ed, f]) => {
-    const r = P.parse(path.join(raw, 'pamphlet', f), ed, lakes); report.push(...r.report); return r.rules;
+  const lakes = ws.filter(w => w.kind === 'lake'), rivers = ws.filter(w => w.kind === 'river'), report = [];
+  const parsed = EDITIONS.flatMap(([ed, f]) => {
+    const r = P.parse(path.join(raw, 'pamphlet', f), ed, lakes); report.push(...r.report);
+    const v = P.parseRivers(path.join(raw, 'pamphlet', f), ed, rivers); report.push(...v.report);
+    return [...r.rules, ...v.rules];
   });
-  // River special rules (by reach) are not encoded yet; until they are, river rules
-  // read as "unknown" except where an emergency rule applies, instead of the
-  // statewide defaults, which the special rules override for every scoped river.
-  void river;
-  return {rules: [...base, ...parsed], report};
+  return {rules: [...base, ...extra, ...M.rules(), ...parsed], report};
 }
 function ruleEvents(raw, ws) {
   const wsr = require('./wsr.cjs').parseAll(raw, ws);
@@ -177,6 +198,12 @@ function assemble(raw, {asOf = '2026-12-31T23:59:00-08:00'} = {}) {
   seed.quotes = []; seed.previews = []; seed.cart = {items: [], updated_at: null}; seed.activity = [];
   // Map images exported from USGS Topo (dev/collect.cjs maps), served from gui/public.
   for (const x of seed.waters) if (fs.existsSync(path.join(root, 'gui/public/maps', x.water_id + '.jpg'))) x.map = 'maps/' + x.water_id + '.jpg';
+  // Licensed photographs from Wikimedia Commons, kept with author, licence and source (gui/public/photos/credits.json).
+  const credits = JSON.parse(fs.readFileSync(path.join(root, 'gui/public/photos/credits.json'), 'utf8')).photos;
+  for (const x of seed.waters) {
+    const c = credits.find(p => p.for === x.water_id);
+    if (c) x.photo = {file: c.file, title: c.description.slice(0, 200), credit: 'Photo: ' + c.author + ' (Wikimedia Commons)', license: c.license, source_url: c.source_url, captured: c.date_taken};
+  }
   return {seed, log, report: w.report, wsr, events, pamphlet: pam.report};
 }
 module.exports = {waters, stocking, creel, dealers, MARINE, RIVERS, assemble};

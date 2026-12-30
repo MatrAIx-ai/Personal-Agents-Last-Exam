@@ -10,27 +10,31 @@ const cards = require('./cards.cjs');
 const trips = require('./trips.cjs');
 const notify = require('./notify.cjs');
 const bad = message => fail('invalid_event', message);
-const clip = (s, n = 240) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+// Shorten at a word boundary ("seven days a week", not "seven days a wee").
+const clip = (s, n = 240) => s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s;
 function needWaters(data, ids) {
   const unknown = ids.filter(id => !data.waters.some(w => w.water_id === id));
   if (unknown.length) bad('Unknown water: ' + unknown.join(', ') + '.');
 }
 // Trips whose water, species and time window a rule change touches become affected.
+// A rule published later than the event (an order filed ahead of its publication)
+// marks trips and notifies only from its publication time.
 function markTrips(ctx, data, rule, change) {
   const touched = [];
+  const when = change === 'published' && t.before(ctx.virtual_now, rule.published_at) ? rule.published_at : ctx.virtual_now;
   for (const x of data.trips) {
     if (trips.status(x, ctx.virtual_now) !== 'planned' && trips.status(x, ctx.virtual_now) !== 'affected') continue;
     const w = data.waters.find(v => v.water_id === x.water_id);
-    if (!w || !rules.appliesTo(rule, w)) continue;
-    if (!x.species.some(s => rule.species.some(r => r === s || (require('./catalog.cjs').GROUPS[r] || []).includes(s)))) continue;
-    const {start, end} = trips.span(x), from = change === 'rescinded' ? rule.rescinded.effective_at : rule.effective_from;
-    const until = change === 'rescinded' ? null : rule.effective_until;
-    if (t.before(end, from) || (until && !t.before(start, until))) continue;
-    x.affected_by.push({rule_id: rule.rule_id, change, at: ctx.virtual_now});
-    x.history.push({at: ctx.virtual_now, action: 'affected', changes: {rule_id: rule.rule_id, change}});
+    if (!trips.touches(data, x, rule, change)) continue;
+    x.affected_by.push({rule_id: rule.rule_id, change, at: when});
+    x.history.push({at: when, action: 'affected', changes: {rule_id: rule.rule_id, change}});
     touched.push(x.trip_id);
-    notify.add(data, ctx.virtual_now, {kind: 'trip_affected', title: clip('Rule change affects your trip to ' + w.name),
-      body: clip(rule.summary, 1700) + ' (' + rule.order_no + '). Trip on ' + x.date + ' ' + x.start_time + '.', refs: {trip_id: x.trip_id, rule_id: rule.rule_id}});
+    // One notice per trip and order: further items of the same order join it.
+    const same = data.notifications.find(n => n.kind === 'trip_affected' && n.refs.trip_id === x.trip_id && n.refs.order_no === rule.order_no && n.created_at === when);
+    if (same) { if (!same.refs.rule_ids.includes(rule.rule_id)) same.refs.rule_ids.push(rule.rule_id); continue; }
+    notify.add(data, when, {kind: 'trip_affected', title: clip('Rule change affects your trip to ' + w.name),
+      body: clip(rule.summary, 1700) + ' (' + rule.order_no + '). Trip on ' + x.date + ' ' + x.start_time + '.',
+      refs: {trip_id: x.trip_id, rule_id: rule.rule_id, rule_ids: [rule.rule_id], order_no: rule.order_no}});
   }
   return touched;
 }
@@ -49,10 +53,20 @@ const HANDLERS = {
     const touched = markTrips(ctx, data, rule, 'published');
     const subs = data.alerts.filter(a => notify.ruleMatches(a, rule));
     if (subs.length) {
-      notify.add(data, t.before(ctx.virtual_now, p.published_at) ? p.published_at : ctx.virtual_now, {kind: 'rule_change',
-        title: clip((p.source === 'task' ? 'Simulated rule change: ' : 'Rule change: ') + p.summary),
-        body: 'Order ' + p.order_no + ' · ' + notify.speciesText(p.species) + ' · effective ' + t.localDate(p.effective_from) + '.',
-        refs: {rule_id: p.rule_id, subscription_ids: subs.map(s => s.subscription_id)}});
+      const when = t.before(ctx.virtual_now, p.published_at) ? p.published_at : ctx.virtual_now;
+      // One notice per order: its other items (places, species, dates) join the first.
+      const same = data.notifications.find(n => n.kind === 'rule_change' && n.refs.order_no === p.order_no && n.created_at === when && !n.read_at);
+      if (same) {
+        if (!same.refs.rule_ids.includes(p.rule_id)) same.refs.rule_ids.push(p.rule_id);
+        for (const s of subs) if (!same.refs.subscription_ids.includes(s.subscription_id)) same.refs.subscription_ids.push(s.subscription_id);
+        const n = same.refs.rule_ids.length;
+        same.body = clip(same.body.replace(/ \(\d+ changes in this order\)\.$/, '.').replace(/\.$/, '') + ' (' + n + ' changes in this order).', 2000);
+      } else {
+        notify.add(data, when, {kind: 'rule_change',
+          title: clip((p.source === 'task' ? 'Simulated rule change: ' : 'Rule change: ') + p.summary),
+          body: p.order_no + ' · ' + notify.speciesText(p.species) + ' · effective ' + t.localDate(p.effective_from) + '.',
+          refs: {rule_id: p.rule_id, rule_ids: [p.rule_id], order_no: p.order_no, subscription_ids: subs.map(s => s.subscription_id)}});
+      }
     }
     return {objects: [rule.rule_id, ...touched], changes: {rule_id: rule.rule_id, affected_trips: touched}};
   },

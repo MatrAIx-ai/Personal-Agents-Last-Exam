@@ -144,7 +144,7 @@ function quote(ctx, data) {
 }
 function raise(problems) {
   const first = problems[0];
-  fail(first.code, problems.map(p => 'Item ' + p.item_id + ': ' + p.code + ' - ' + p.message).join(' '));
+  fail(first.code, problems.map(p => p.message).join(' '));
 }
 // Create licenses, endorsements and cards for priced lines (online or at a dealer).
 function issue(data, lines, {now, purchaseId, channel}) {
@@ -181,9 +181,9 @@ function issue(data, lines, {now, purchaseId, channel}) {
 }
 function checkout(ctx, data, args) {
   const now = ctx.virtual_now, q = byId(data.quotes, 'quote_id', args.quote_id, 'Quote');
-  const stale = why => fail('quote_stale', 'Quote ' + q.quote_id + ' is stale: ' + why + '. Quote the cart again.');
+  const stale = why => fail('quote_stale', 'This price quote is out of date: ' + why + '. Review the price again before paying.');
   if (q.used_at) stale('it was already used for a purchase');
-  if (!t.before(now, q.expires_at)) stale('it expired at ' + q.expires_at);
+  if (!t.before(now, q.expires_at)) stale('it expired at ' + t.say(q.expires_at));
   if (signature(data.cart.items) !== q.cart_signature) stale('the cart changed');
   const r = evaluate(data, data.cart.items, now);
   if (r.problems.length) raise(r.problems);

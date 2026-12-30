@@ -22,9 +22,11 @@ function match(pathname) {
   return null;
 }
 export const state = {household: null, cart: null, unread: 0};
+// A new page opens at its top with focus on its heading; back and forward keep the
+// browser's own scroll position.
 export function go(href, {replace = false} = {}) {
   if (replace) history.replaceState({}, '', href); else history.pushState({}, '', href);
-  render();
+  render({top: !replace});
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('a[data-link]');
@@ -33,6 +35,7 @@ document.addEventListener('click', e => {
   go(a.getAttribute('href'));
 });
 window.addEventListener('popstate', () => render());
+history.scrollRestoration = 'auto';
 async function loadCommon() {
   const [h, c, n] = await Promise.all([read('creelpass.household.list'), read('creelpass.cart.get'), read('creelpass.notifications.list', {unread_only: true})]);
   state.household = h; state.cart = c.cart; state.unread = n.unread;
@@ -73,8 +76,35 @@ function agencyFrame(content, path, crumbs) {
       el('div', {}, el('strong', {}, 'Top tasks'), el('p', {}, link('/catalog', 'Buy a fishing license')), el('p', {}, link('/cards', 'Report your catch')))));
 }
 let ticket = 0;
-export async function render() {
-  const mine = ++ticket, root = document.getElementById('app');
+// After a re-render of the same page (a filter, a save, the window regaining focus),
+// focus returns to the control that had it, found by its name or id.
+function focusKey() {
+  const a = document.activeElement;
+  if (!a || a === document.body || !document.getElementById('app').contains(a)) return null;
+  return {tag: a.tagName, id: a.id, name: a.getAttribute('name'), label: a.getAttribute('aria-label'), text: a.tagName === 'BUTTON' || a.tagName === 'A' ? a.textContent.trim() : null};
+}
+function findFocus(root, k) {
+  return [...root.querySelectorAll(k.tag)].find(e => (k.id && e.id === k.id) || (k.name && e.getAttribute('name') === k.name) ||
+    (!k.id && !k.name && ((k.label && e.getAttribute('aria-label') === k.label) || (k.text && e.textContent.trim() === k.text)))) || null;
+}
+// Values typed into a form that is kept across re-renders (data-keep) and not yet saved survive a re-render
+// caused by another control (a correction saved in a dialog, "Mark all read").
+function keepForms(root) {
+  return [...root.querySelectorAll('form[data-keep][data-dirty]')].map(f => ({key: f.getAttribute('data-keep'),
+    values: [...f.elements].filter(e => e.name).map(e => [e.name, e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value, e.value])}));
+}
+function restoreForms(root, kept) {
+  for (const k of kept) {
+    const f = root.querySelector('form[data-keep="' + CSS.escape(k.key) + '"]');
+    if (!f) continue;
+    for (const [name, v, raw] of k.values) for (const e of f.elements) if (e.name === name && (e.type !== 'checkbox' && e.type !== 'radio' ? true : e.value === raw)) {
+      if (e.type === 'checkbox' || e.type === 'radio') e.checked = v; else e.value = v;
+    }
+    f.setAttribute('data-dirty', '');
+  }
+}
+export async function render({top = false} = {}) {
+  const mine = ++ticket, root = document.getElementById('app'), keep = top ? null : focusKey(), kept = top ? [] : keepForms(root);
   const path = location.pathname, route = match(path);
   root.setAttribute('aria-busy', 'true');
   try {
@@ -86,7 +116,13 @@ export async function render() {
     const crumbs = out.crumbs || [['/rules', 'Fishing & Shellfishing'], [path, out.title || '']];
     document.title = (out.title ? out.title + ' · ' : '') + 'Creelpass';
     root.replaceChildren(route.frame === 'wild' ? wildFrame(out.node, path) : agencyFrame(out.node, path, crumbs));
+    restoreForms(root, kept);
     if (out.focus) out.focus();
+    else if (top) {
+      window.scrollTo(0, 0);
+      const h = root.querySelector('main h1');
+      if (h) { h.setAttribute('tabindex', '-1'); h.focus({preventScroll: true}); }
+    } else if (keep) findFocus(root, keep)?.focus({preventScroll: true});
   } catch (e) {
     if (mine !== ticket) return;
     const body = el('div', {class: 'page-error'}, el('h1', {}, e.notFound ? 'Page not found' : 'Something went wrong'), errorBox(e.message), el('p', {}, link('/account', 'Go to your account')));

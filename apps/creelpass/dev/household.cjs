@@ -16,19 +16,19 @@ function plan(dealers) {
   // 2024-25 license year (before the window): bought April 2024, reported on time.
   at('2024-04-06', '10:20', d => d.buy([{product_id: 'combination', member_id: 'm-greta', card_format: 'paper'}, {product_id: 'ps_crab_annual', member_id: 'm-greta', card_format: 'paper'},
     {product_id: 'crc', member_id: 'm-anders', card_format: 'paper'}]), 'buy 2024-25');
-  at('2024-04-13', '14:00', d => ['fish', 'crab_summer'].forEach(k => d.deliver('m-greta', k, '2024-25')) || d.deliver('m-anders', 'fish', '2024-25'), 'delivered 2024-25');
+  at('2024-04-13', '14:00', d => { ['fish', 'crab_summer'].forEach(k => d.deliver('m-greta', k, '2024-25')); d.deliver('m-anders', 'fish', '2024-25'); }, 'delivered 2024-25');
   at('2024-08-24', '16:30', d => d.sale(dealer('COASTAL FARM - AUBURN'), [{product_id: 'crab_card_winter', member_id: 'm-greta', card_format: 'paper'}]), 'winter card 2024');
   at('2024-09-14', '19:10', d => d.report('m-greta', 'crab_summer', '2024-25'), 'report summer 2024');
   at('2025-01-25', '18:40', d => d.report('m-greta', 'crab_winter', '2024-25'), 'report winter 2024');
   at('2025-04-05', '09:45', d => d.buy([{product_id: 'combination', member_id: 'm-greta', card_format: 'paper'}, {product_id: 'ps_crab_annual', member_id: 'm-greta', card_format: 'paper'},
     {product_id: 'crc', member_id: 'm-anders', card_format: 'paper'}]), 'buy 2025-26');
-  at('2025-04-12', '13:30', d => d.report('m-greta', 'fish', '2024-25') || d.report('m-anders', 'fish', '2024-25'), 'report 2024-25 fish cards');
-  at('2025-04-14', '15:00', d => ['fish', 'crab_summer'].forEach(k => d.deliver('m-greta', k, '2025-26')) || d.deliver('m-anders', 'fish', '2025-26'), 'delivered 2025-26');
+  at('2025-04-12', '13:30', d => { d.report('m-greta', 'fish', '2024-25'); d.report('m-anders', 'fish', '2024-25'); }, 'report 2024-25 fish cards');
+  at('2025-04-14', '15:00', d => { ['fish', 'crab_summer'].forEach(k => d.deliver('m-greta', k, '2025-26')); d.deliver('m-anders', 'fish', '2025-26'); }, 'delivered 2025-26');
   at('2025-04-20', '20:05', d => d.call('creelpass.alerts.subscribe', {waters: ['ma-9', 'ma-10'], species: ['salmon']}), 'alert salmon');
   at('2025-04-20', '20:07', d => d.call('creelpass.alerts.subscribe', {waters: ['ma-9', 'ma-10', 'ma-11'], species: ['dungeness_crab']}), 'alert crab');
   at('2025-08-19', '17:20', d => d.sale(dealer('FRED MEYER 0019'), [{product_id: 'crab_card_winter', member_id: 'm-greta', card_format: 'paper'}]), 'winter card 2025 (never reported)');
   at('2025-09-12', '20:30', d => d.report('m-greta', 'crab_summer', '2025-26'), 'report summer 2025');
-  at('2026-04-10', '20:15', d => d.report('m-greta', 'fish', '2025-26') || d.report('m-anders', 'fish', '2025-26'), 'report 2025-26 fish cards');
+  at('2026-04-10', '20:15', d => { d.report('m-greta', 'fish', '2025-26'); d.report('m-anders', 'fish', '2025-26'); }, 'report 2025-26 fish cards');
   // Example 1 and its continuation (a task cut before 2026-08-13 20:00 excludes these).
   at('2026-08-13', '20:00', d => d.buy([{product_id: 'combination', member_id: 'm-greta', card_format: 'electronic'}, {product_id: 'ps_crab_annual', member_id: 'm-greta', card_format: 'electronic'},
     {product_id: 'crc', member_id: 'm-anders', card_format: 'electronic'}, {product_id: 'ps_crab_annual', member_id: 'm-anders', card_format: 'electronic'}]), 'example 1 purchase');

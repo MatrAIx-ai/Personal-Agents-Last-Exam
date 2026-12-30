@@ -63,7 +63,7 @@ def shot(page, flow, name, expected, observed=None, focus=None):
     f = d / ('%02d-%s.png' % (counter[flow], name))
     page.screenshot(path=str(f), full_page=False)
     log['steps'].append({'flow': flow, 'step': counter[flow], 'name': name, 'url': page.url.replace(base, ''), 'expected': expected,
-                         'observed': observed, 'screenshot': str(f.relative_to(APP))})
+                         'observed': observed, 'screenshot': str(f.relative_to(APP) if f.is_relative_to(APP) else f.relative_to(OUT.parent))})
 
 def ready(page):
     page.wait_for_selector('#app[aria-busy=false]', timeout=20000)
@@ -112,13 +112,12 @@ try:
         infra('advance', '2026-08-13T20:16:00-07:00')
         page.get_by_label(re.compile('I certify')).check()
         page.get_by_role('button', name='Pay Now').click()
-        page.wait_for_selector('.form-error .alert-error')
-        err = page.locator('.form-error .alert-error').inner_text()
-        shot(page, 'w2-purchase', 'quote-stale', 'Checkout refused with quote_stale after the quote expired; nothing bought', err, focus='.form-error .alert-error')
-        assert 'quote_stale' in err, err
+        page.wait_for_selector('.w-quote .alert-error')
+        err = page.locator('.w-quote .alert-error').inner_text()
+        shot(page, 'w2-purchase', 'quote-stale', 'Checkout refused after the quote expired, with the time in words and a button to price the cart again; nothing bought', err, focus='.w-quote .alert-error')
+        assert 'out of date' in err and 'expired at 8:15 p.m.' in err, err
         assert agent('creelpass.purchases.list')['purchases'][0]['created_at'] < '2026-08-13', 'no purchase after a stale quote'
-        go(page, '/cart')
-        page.get_by_role('button', name='Review price').click()
+        page.get_by_role('button', name='Review price again').click()
         page.wait_for_selector('.w-sum')
         page.get_by_label(re.compile('I certify')).check()
         page.get_by_role('button', name='Pay Now').click()
@@ -153,8 +152,9 @@ try:
         entry('coho', 'marked')
         shot(page, 'w3-catch', 'coho-marked', 'Marked coho recorded without a warning')
         entry('coho', 'unmarked')
-        warn = page.locator('.alert-warn').first.inner_text()
-        shot(page, 'w3-catch', 'coho-unmarked-warning', 'Unmarked coho recorded with a rule_warning citing the Marine Area 9 coho rule', warn)
+        warn = page.locator('.flash .alert-warn').first.inner_text()
+        shot(page, 'w3-catch', 'coho-unmarked-warning', 'Unmarked coho recorded; the rule warning shows next to the entry form, which has focus (review item 17)', warn, focus='.flash')
+        assert page.evaluate("document.activeElement.classList.contains('flash')"), 'the warning has focus'
         assert 'marked' in warn
         go(page, '/cards/' + crab)
         entry('dungeness_crab', count=4)
@@ -207,6 +207,96 @@ try:
         ready(page)
         shot(page, 'w3-report', 'reported', 'Card shows Reported; no entry can be added')
         assert agent('creelpass.cards.get', {'card_id': crab})['card']['status'] == 'reported'
+        # ---------- Review of 2026-12-29: items checked in the browser ----------
+        go(page, '/rules')
+        orders = page.locator('section.a-month li').count()
+        ch = agent('creelpass.rules.changes', {'limit': 500})['changes']
+        keys = {c['rule_id'] if c['source'] == 'task' else c['order_no'] + '|' + ((c.get('citation') or {}).get('wsr_number') or '') for c in ch}
+        log['mcp_checks'].append({'check': 'one line per order', 'lines': orders, 'orders': len(keys), 'rule_changes': len(ch)})
+        assert orders == len(keys) < len(ch), (orders, len(keys), len(ch))
+        shot(page, 'review', 'rules-one-line-per-order', 'Item 4: %d orders listed once each (%d rule changes)' % (orders, len(ch)), focus='section.a-month')
+        go(page, '/rules/wsr-26-17-062-00x-4-1')
+        items = page.locator('ol.a-items > li').count()
+        assert items == 9, items
+        shot(page, 'review', 'order-page', 'Item 2/4: WSR 26-17-062 lists its 9 changes; Area 10 crab on Sundays and Mondays', focus='li.is-current')
+        go(page, '/waters/ma-8-2')
+        shot(page, 'review', 'water-zones', 'Item 2: Area 8-2 salmon open; Tulalip Terminal Area and Tulalip Bay listed as exceptions', focus='.rule-parts')
+        assert 'Tulalip' in page.locator('.rule-parts').inner_text()
+        go(page, '/waters/ma-12')
+        assert 'Varies within this water' in page.locator('.a-table').first.inner_text()
+        shot(page, 'review', 'water-varies', 'Items 1/3: Marine Area 12 Chinook varies north and south of Ayock Point; no limit shown for it', focus='.rule-parts')
+        go(page, '/waters')
+        page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+        page.locator('ul.a-results a').last.click(); ready(page)
+        top = page.evaluate('window.scrollY'); focused = page.evaluate('document.activeElement.tagName')
+        log['mcp_checks'].append({'check': 'new page opens at its top', 'scrollY': top, 'focus': focused})
+        assert top == 0 and focused == 'H1'
+        shot(page, 'review', 'new-page-at-top', 'Item 8: a water opened from the bottom of the list starts at its title, which has focus')
+        go(page, '/reports/stocking')
+        page.get_by_role('link', name='Next ›').first.click(); ready(page)
+        pager = page.locator('nav.pager [role=status]').first.inner_text()
+        assert pager.startswith('Showing 51-100 of'), pager
+        shot(page, 'review', 'stocking-page-2', 'Item 9: stocking list, page 2 of all plants: ' + pager, pager, focus='nav.pager')
+        go(page, '/catalog')
+        add_product(page, 'Youth Fishing License', 'm-pia', 'electronic')
+        add_product(page, 'Catch Record Card', 'm-pia', 'electronic')
+        go(page, '/cart')
+        page.get_by_role('button', name='Remove').first.click(); ready(page)
+        go(page, '/catalog')
+        add_product(page, 'Two-Pole Endorsement', 'm-greta')
+        ids = [i['item_id'] for i in agent('creelpass.cart.get')['cart']['items']]
+        log['mcp_checks'].append({'check': 'cart after remove and add', 'item_ids': ids})
+        assert len(ids) == 2 and len(set(ids)) == 2, ids
+        go(page, '/cart')
+        assert page.locator('.w-co-main .alert-error').count() == 0, page.locator('.w-co-main .alert-error').all_inner_texts()
+        shot(page, 'review', 'cart-remove-then-add', 'Item 10: after removing the first item a new one is added (item IDs %s)' % ', '.join(ids))
+        # Another client saves something, so this page's view of the account is out of date.
+        v = agent('creelpass.household.list')['version']
+        agent('creelpass.alerts.subscribe', {'waters': ['ma-13'], 'species': ['salmon'], 'expected_version': v, 'request_id': 'gui-other-client'})
+        page.get_by_role('button', name='Clear Cart').click()
+        page.wait_for_selector('.action-msg .alert-error')
+        msg = page.locator('.action-msg').first.inner_text()
+        shot(page, 'review', 'stale-action-message', 'Item 11: Clear Cart after another save says why and offers Reload; nothing cleared', msg, focus='.action-msg')
+        assert 'Something else was saved' in msg and len(agent('creelpass.cart.get')['cart']['items']) == 2
+        page.get_by_role('button', name='Reload page').click(); ready(page)
+        page.get_by_role('button', name='Clear Cart').click(); ready(page)
+        assert agent('creelpass.cart.get')['cart']['items'] == []
+        # Item 20: focus stays on the filter after it re-renders the page.
+        go(page, '/catalog')
+        page.get_by_label('Category').focus(); page.get_by_label('Category').select_option('license'); ready(page)
+        f1 = page.evaluate("document.activeElement.getAttribute('name')")
+        go(page, '/rules')
+        page.get_by_label('Search keyword(s)').fill('crab'); page.keyboard.press('Enter'); ready(page)
+        f2 = page.evaluate("document.activeElement.getAttribute('name')")
+        log['mcp_checks'].append({'check': 'focus after a filter', 'catalog_category': f1, 'rules_search': f2})
+        assert f1 == 'kind' and f2 == 'q', (f1, f2)
+        # Item 18: values typed into the catch form survive a correction saved in its dialog.
+        go(page, '/cards/' + fish)
+        entry_form = page.locator('form', has=page.get_by_role('button', name='Add entry'))
+        entry_form.get_by_label('Place (catch area)').select_option('10|ma-10')
+        entry_form.get_by_label('Salmon / steelhead mark').select_option('unmarked')
+        page.get_by_role('button', name='Correct').first.click()
+        dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Catch area').fill('10'); dlg.get_by_label('Reason').fill('Kept in Area 10, not 9')
+        dlg.get_by_role('button', name='Save correction').click()
+        page.wait_for_selector('dialog[open]', state='detached'); ready(page)
+        kept = [entry_form.get_by_label('Place (catch area)').input_value(), entry_form.get_by_label('Salmon / steelhead mark').input_value()]
+        log['mcp_checks'].append({'check': 'unsaved values kept after a correction', 'values': kept})
+        assert kept == ['10|ma-10', 'unmarked'], kept
+        shot(page, 'review', 'values-kept-after-correction', 'Item 18 and 15: a correction of the area alone is saved; the values typed into the entry form are still there',
+             focus='form:has(button:text("Add entry"))')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        wide = {}
+        for path in ['/', '/account', '/catalog', '/cart', '/orders', '/licenses', '/cards', '/cards/' + fish, '/trips', '/trips/new', '/notifications', '/household',
+                     '/rules', '/rules/wsr-26-17-062-00x-4-1', '/reports', '/reports/stocking', '/reports/creel', '/waters', '/waters/ma-9', '/waters/w-skykomish-river']:
+            go(page, path); wide[path] = page.evaluate('document.documentElement.scrollWidth')
+        log['mcp_checks'].append({'check': 'page width at 390 px', 'widths': wide})
+        assert all(v <= 390 for v in wide.values()), wide
+        go(page, '/catalog')
+        shot(page, 'review', 'phone-catalog', 'Item 7: catalog at 390 px; the cart panel is below the products and covers nothing')
+        go(page, '/waters/ma-9')
+        shot(page, 'review', 'phone-water', 'Items 6/7: Marine Area 9 at 390 px with its photograph, credit and licence')
+        page.set_viewport_size({'width': 1280, 'height': 900})
         go(page, '/no-such-page')
         shot(page, 'errors', 'not-found', 'Unknown route shows a not-found page')
         b.close()

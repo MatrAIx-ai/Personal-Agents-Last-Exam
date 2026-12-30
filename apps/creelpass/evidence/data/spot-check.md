@@ -2,46 +2,23 @@
 
 Samples are deterministic: the 30 rules whose SHA-256 of `rule_id` sorts first (`node dev/spot-sample.cjs register` and `node dev/spot-sample.cjs pamphlet`). Each was compared with the source text it was parsed from: the filing in the Washington State Register for emergency rules, and the Washington Sport Fishing Rules edition for pamphlet rules. Checked on 2026-12-28 against the seed built from the raw sources of that day.
 
-## Emergency rules from the Register: 29 of 30 correct
+## Emergency rules from the Register: replaced by a full audit
 
-| # | Rule | WSR | Waters | Species | Action | Effective | Result |
-|---|---|---|---|---|---|---|---|
-| 1 | wsr-26-12-018-00l-1b-r2 | 26-12-018 | ma-5 | sockeye | retention_change {"retain":false} | 2026-07-01 to 2026-07-13 (excl.) | ok |
-| 2 | wsr-26-08-034-00y-1a | 26-08-034 | ma-5 | pacific_halibut | open | 2026-04-02 to 2026-07-01 (excl.) | ok |
-| 3 | wsr-26-10-033-00z-4a | 26-10-033 | ma-5 | pacific_halibut | open | 2026-04-30 to 2026-07-01 (excl.) | ok |
-| 4 | wsr-26-15-087-00p-1a | 26-15-087 | ma-5 | salmon | open | 2026-07-18 to 2026-08-01 (excl.) | ok |
-| 5 | wsr-26-11-044-00j-1c | 26-11-044 | ma-8-2 | salmon | open {"days_of_week":[5,6]} | 2026-05-22 to 2026-07-16 (excl.) | ok (Friday/Saturday; the single closed Saturday June 6 is not modelled) |
-| 6 | wsr-26-19-093-00w-1-r1 | 26-19-093 | ma-8-2 | chinook | retention_change {"retain":false} | 2026-09-21 to 2026-09-26 (excl.) | ok |
-| 7 | wsr-25-10-003-00l-1b | 25-10-003 | ma-5 | salmon | open {"daily_limit":2} | 2025-04-25 to 2025-05-01 (excl.) | ok |
-| 8 | wsr-26-16-056-00s-1-r1 | 26-16-056 | ma-7 | chum | retention_change {"retain":false} | 2026-08-06 to open | ok |
-| 9 | wsr-26-12-001-00k-1a-r2 | 26-12-001 | ma-11 | chinook | retention_change {"marked_only":true} | 2026-06-01 to 2026-07-01 (excl.) | ok |
-| 10 | wsr-25-05-052-00j-3b-r2 | 25-05-052 | ma-11 | chum | retention_change {"retain":false} | 2025-04-02 to 2025-05-01 (excl.) | ok |
-| 11 | wsr-26-12-018-00l-2a-r3 | 26-12-018 | ma-6 | chinook | retention_change {"marked_only":true} | 2026-07-01 to 2026-07-13 (excl.) | ok |
-| 12 | wsr-25-14-050-00r-2a-r4 | 25-14-050 | ma-6 | coho | retention_change {"marked_only":true} | 2025-07-01 to 2025-07-17 (excl.) | ok |
-| 13 | wsr-25-13-062-00t-4 | 25-13-062 | ma-11 | dungeness_crab | open {"days_of_week":[0,1]} | 2025-07-06 to 2025-09-02 (excl.) | ok |
-| 14 | wsr-25-14-050-00r-1 | 25-14-050 | ma-5 | salmon | open {"daily_limit":2} | 2025-07-01 to 2025-07-17 (excl.) | ok |
-| 15 | wsr-26-20-016-00p-1 | 26-20-016 | w-north-fork-stillaguamish-river | all | close | 2026-10-01 to 2026-11-02 (excl.) | ok after fix (North Fork; reach applied to the whole fork) |
-| 16 | wsr-25-05-052-00j-2b-r1 | 25-05-052 | ma-10 | chinook | retention_change {"marked_only":true} | 2025-04-02 to 2025-05-01 (excl.) | ok |
-| 17 | wsr-25-05-052-00j-2b | 25-05-052 | ma-10 | salmon | open {"daily_limit":2,"days_of_week":[3,4,5,6]} | 2025-04-02 to 2025-05-01 (excl.) | ok |
-| 18 | wsr-25-13-062-00t-3 | 25-13-062 | ma-10 | dungeness_crab | open {"days_of_week":[0,1]} | 2025-07-06 to 2025-09-02 (excl.) | ok (Sundays and Mondays, as filed) |
-| 19 | wsr-26-16-004-00q-1-r4 | 26-16-004 | ma-7 | coho | retention_change {"marked_only":true} | 2026-07-26 to 2026-07-28 (excl.) | ok |
-| 20 | wsr-26-13-102-00w-3 | 26-13-102 | ma-10 | dungeness_crab | open {"days_of_week":[0,1]} | 2026-07-05 to 2026-09-08 (excl.) | ok |
-| 21 | wsr-25-09-029-00k-3a-r1 | 25-09-029 | ma-11 | chinook | retention_change {"marked_only":true} | 2025-04-09 to 2025-05-01 (excl.) | ok |
-| 22 | wsr-25-05-052-00j-3a | 25-05-052 | ma-11 | salmon | close | 2025-03-16 to 2025-04-02 (excl.) | ok |
-| 23 | wsr-25-14-001-00q-1a-r1 | 25-14-001 | ma-11 | chum | retention_change {"retain":false} | 2025-06-20 to 2025-07-01 (excl.) | ok |
-| 24 | wsr-25-05-052-00j-2a | 25-05-052 | ma-10 | salmon | close | 2025-03-16 to 2025-04-02 (excl.) | ok |
-| 25 | wsr-25-17-024-00z-1-r3 | 25-17-024 | ma-5 | sockeye | retention_change {"retain":false} | 2025-08-13 to 2025-08-16 (excl.) | ok |
-| 26 | wsr-26-12-018-00l-1a | 26-12-018 | ma-5 | salmon | open | 2026-07-01 to 2026-07-13 (excl.) | error: odd days of the month only, not modelled (opens every day) |
-| 27 | wsr-25-13-007-00w-5a | 25-13-007 | ma-5 | pacific_halibut | open | 2025-06-09 to 2025-07-01 (excl.) | ok |
-| 28 | wsr-26-13-102-00w-7 | 26-13-102 | ma-13 | dungeness_crab | close | 2026-07-02 to 2026-09-29 (excl.) | ok |
-| 29 | wsr-26-17-050-00v-1-r1 | 26-17-050 | ma-11 | chum | retention_change {"retain":false} | 2026-08-15 to 2026-10-01 (excl.) | ok |
-| 30 | wsr-25-10-003-00l-1b-r2 | 25-10-003 | ma-5 | chinook | retention_change {"marked_only":true} | 2025-04-25 to 2025-05-01 (excl.) | ok |
-
-Errors found in earlier rounds of this check and fixed in `dev/wsr.cjs` before this sample: weekday lists such as "on Thursdays, Fridays, Saturdays, Sundays, and Mondays" were not read (crab openings applied every day); sub-area and definition headings ("Waters south of Ayock Point:", "Tulalip Terminal Area is defined as") were read as closures; sentence fragments ("on days open for halibut") were read as halibut openings; text after REPEALER leaked into summaries; dates inside the rule text ("Open August 16 through September 30") and limits written as words ("two (2)") were missed; "Stillaguamish River, North Fork" matched the main stem; items under a part of an area applied to the whole area.
-
-Known limits that remain: parts of a marine area (for example Hood Canal north of Ayock Point) and odd/even-day openings are not modelled; river rules for a reach apply to the whole river or fork; 13 marine filings and 22 filings whose header was not read produce no rules (`evidence/data/wsr-parse.json`).
+The first version checked a sample of 30 Register rules and marked 29 as correct. The implementation review of
+2026-12-29 (PR #535) showed that the sample missed whole classes of errors: area ranges ("Marine Areas 5 through 10"
+stored for Area 5 only; the sample's halibut rule for Area 5 was marked correct), items numbered "1)" (only the first
+was kept), "Closed, except open for one day April 11", weekly windows (the Tulalip Terminal Area opening applied to all
+of Area 8-2 every day) and odd days. The parser was rewritten (`dev/wsr.cjs`) and **every** filing with a rule for a
+scoped water was read against its saved text: [`register-audit.md`](register-audit.md) lists all 70 filings and 385
+rules. The review's cases are regression tests in `tests/rules.test.cjs`.
 
 ## Pamphlet rules: 30 of 30 match the source rows
+
+This sample covers the lake special rules of the first version. Added for the review: Marine Areas 5-13 salmon seasons
+by area, zone and division for the three editions, encoded by hand one line per printed row (`dev/marine-salmon.cjs`,
+each area with its printed page), and the scoped rivers by reach (`dev/pamphlet.cjs` `parseRivers`; reaches and rows in
+`pamphlet-parse.json`). The drawn example `examples/ms-2024-25-9-edmonds-public-fishing-pier-2-chinook.png` shows one
+marine row beside the printed table, and `tests/rules.test.cjs` checks seasons in Areas 5, 6, 7, 8-1, 12 and 13.
 
 | # | Rule | Water | Target | Season | Daily limit | Min. size | Keep | Limits | Result |
 |---|---|---|---|---|---|---|---|---|---|

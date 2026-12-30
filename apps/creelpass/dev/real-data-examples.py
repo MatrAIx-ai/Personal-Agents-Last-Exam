@@ -56,12 +56,59 @@ def stocking(rec):
     return rows, cols, key
 
 
-KINDS = {"creel": ("survey_id", creel), "stocking": ("plant_id", stocking)}
+def html_text(path):
+    t = open(os.path.join(raw, path), encoding="utf-8", errors="replace").read()
+    t = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", "", t)
+    t = re.sub(r"(?i)<br\s*/?>|</(p|div|li|h\d|tr)>", "\n", t)
+    t = html.unescape(re.sub(r"<[^>]+>", "", t))
+    return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t\u00a0]+", " ", t)).strip()
+
+
+def emergency_rules(rec):
+    # The Register section the rule was parsed from: "WAC 220-...000V" for rule ID "...-00v-...".
+    sec = rec["rule_id"].split("-")[4].upper()
+    text = html_text(labels[rec["rule_id"]]["page"])
+    m = re.search(r"(WAC 220-3\d\d-0\d0" + re.escape(sec) + r"[\s\S]*?)(?=\nREPEALER|\nNEW SECTION|\nAMENDATORY|$)", text)
+    body = (m.group(1) if m else text)[:2600]
+    head = re.search(r"\[Order [^\]]+\]", text)
+    rows = [{"Filing header": head.group(0) if head else "", "Section text, as saved": body}]
+    p = rec.get("params") or {}
+    key = [("rule_id", "WSR " + rec["citation"]["wsr_number"] + ", section " + sec + ", item and clause number"), ("published_at", "Filed date and time in the header"),
+           ("waters", "the place the item names (" + rec["summary"].split(":")[0] + ")"), ("species", "the species the item or section names"),
+           ("action / params", rec["action"] + " " + json.dumps(p) + " from the item text"), ("effective_from / effective_until", "the item's dates, or the section's")]
+    return rows, ["Filing header", "Section text, as saved"], key
+
+
+def pamphlet_rules(rec):
+    # The text layer of the saved PDF (pdftotext -layout) around the water's table, and the encoding line.
+    ed = rec["edition"][2:4]
+    txt = open(os.path.join(raw, "pamphlet", "p%s-layout.txt" % ed), encoding="utf-8").read().split("\n")
+    rows = []
+    if rec["rule_id"].startswith("ms-"):
+        area = rec["water_id"][3:]
+        i = next(i for i, l in enumerate(txt) if re.match(r"^\s*Marine Area " + re.escape(area) + r"\b.*(-|Seattle)", l) and "Map" not in l)
+        j = next(j for j in range(i, i + 250) if re.match(r"^\s*SALMON\s*$", txt[j]))
+        k = next(k for k in range(j + 1, j + 120) if re.match(r"^\s*(BOTTOMFISH|Washington State Sport)", txt[k]))
+        block = "\n".join(re.sub(r"\s{3,}", "   ", l.rstrip()) for l in txt[j:k] if l.strip())
+        lines = [l for l in open(os.path.join(ROOT, "dev/marine-salmon.cjs"), encoding="utf-8").read().split("\n")
+                 if l.startswith(ed + "|" + area + "|") and (rec.get("part") or "") in l.split("|")[2:3] + [""]]
+        rows = [{"Salmon table, as printed (p. " + rec["page"] + ")": block[:3000], "Encoding lines (dev/marine-salmon.cjs)": "\n".join(lines)}]
+    else:
+        name = waters[rec["water_id"]]["name"].upper() if rec["water_id"] else "STATEWIDE"
+        i = next((i for i, l in enumerate(txt) if name in l), 0)
+        rows = [{"Pamphlet text near " + name: "\n".join(l.rstrip() for l in txt[i:i + 40] if l.strip())[:3000]}]
+    key = [("edition", "the pamphlet edition (" + labels[rec["rule_id"]]["page"] + ")"), ("water_id / part", (rec.get("part") or "entire area") + " row of the table"),
+           ("open_periods / season_text", "SEASON column: " + rec["season_text"]), ("target, daily_limit, min_size_in, marked_only, retain", "ADDITIONAL RULES column: " + (rec.get("notes") or "")),
+           ("page", "printed page " + str(rec.get("page")))]
+    return rows, list(rows[0].keys()), key
+
+
+KINDS = {"creel": ("survey_id", creel), "stocking": ("plant_id", stocking), "emergency_rules": ("rule_id", emergency_rules), "pamphlet_rules": ("rule_id", pamphlet_rules)}
 CSS = """body{margin:0;font:13px/1.4 -apple-system,Helvetica,Arial,sans-serif;color:#1d2a33;background:#fff;width:1500px}
 header{background:#1d3b4f;color:#fff;padding:10px 16px;font-size:15px} header small{opacity:.8;margin-left:8px}
 .wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px} .panel{border:1px solid #9aa8b1;border-radius:4px;overflow:hidden}
 .panel h2{margin:0;padding:8px 10px;font-size:13px;background:#eef2f4;border-bottom:1px solid #9aa8b1} .meta{padding:6px 10px;color:#4b5a63;font-size:12px}
-table{border-collapse:collapse;margin:0 10px 10px;font-size:12px} td,th{border:1px solid #c8d0d5;padding:3px 6px;text-align:left;vertical-align:top}
+table{border-collapse:collapse;margin:0 10px 10px;font-size:12px} td,th{border:1px solid #c8d0d5;padding:3px 6px;text-align:left;vertical-align:top;white-space:pre-wrap}
 th{background:#f6f8f9;font-weight:600} pre{margin:0 10px 10px;padding:8px;background:#f6f8f9;border:1px solid #c8d0d5;font-size:12px;white-space:pre-wrap}"""
 
 

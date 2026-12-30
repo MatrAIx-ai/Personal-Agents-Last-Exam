@@ -23,12 +23,16 @@
         "county"
       ],
       "picture_fields": [
-        "map"
+        "map",
+        "photo.file"
       ],
       "public_fields": [
         "name",
         "county",
-        "location.name"
+        "location.name",
+        "photo.title",
+        "photo.credit",
+        "photo.source_url"
       ],
       "identifying_fields": []
     },
@@ -258,7 +262,7 @@
       "reason": "the App's activity log; empty at the start of a run"
     }
   ],
-  "selection": "Waters: the 85 lakes in King, Snohomish, Pierce and Kitsap counties that received the most legal-size trout plants in 2025-2026 (Lake Geneva, Lake Meridian and Lake Morton always kept) and that match one GNIS lake in the same county, Lake Washington and Lake Sammamish (creel catch areas), the 9 rivers with Puget Sound creel surveys, and marine areas 5-13. Stocking and creel: every collected row for those waters dated 2025-01-01 to 2026-12-31. Register: every emergency-rule item that names one of those waters or a marine area 5-13. Pamphlet: statewide lake, river and marine rules, Marine Area 9 salmon and each kept lake's special rules in the 2024-25, 2025-26 and 2026-27 editions. Products: the fishing licenses, endorsements and cards a Puget Sound angler buys (razor clam, Columbia River and package licenses left out). Dealers: every dealer the WDFW dealer search lists in the four counties.",
+  "selection": "Waters: the 85 lakes in King, Snohomish, Pierce and Kitsap counties that received the most legal-size trout plants in 2025-2026 (Lake Geneva, Lake Meridian and Lake Morton always kept) and that match one GNIS lake in the same county (Lake Sawyer chosen by hand: GNIS has two in King County and the name rule picked the mountain lake, not the Black Diamond reservoir WDFW stocks), Lake Washington and Lake Sammamish (creel catch areas), the 9 rivers with Puget Sound creel surveys, and marine areas 5-13. Stocking and creel: every collected row for those waters dated 2025-01-01 to 2026-12-31. Register: every emergency-rule item that names one of those waters or a marine area 5-13. Pamphlet: statewide lake, river and marine rules, salmon seasons for Marine Areas 5-13 and the 9 rivers by reach, and each kept lake's special rules in the 2024-25, 2025-26 and 2026-27 editions. Products: the fishing licenses, endorsements and cards a Puget Sound angler buys (razor clam, Columbia River and package licenses left out). Dealers: every dealer the WDFW dealer search lists in the four counties.",
   "product_counts": [
     {
       "kind": "waters",
@@ -282,8 +286,8 @@
     "fishhunt.dfw.wa.gov"
   ],
   "pictures": {
-    "policy": "Water maps are USGS Topo exports from The National Map, one per water; no WDFW, WILD or eRegulations images are shipped.",
-    "licence": "U.S. Public Domain (USGS); credit \"Map: U.S. Geological Survey, The National Map\""
+    "policy": "Water maps are USGS Topo exports from The National Map, one per water. Photographs of 56 of the 106 waters (every water searched; evidence/data/photo-search.md) and 2 page photographs are Wikimedia Commons renditions under CC0, public domain, CC BY or CC BY-SA, each shown with its author, licence and source (gui/public/photos/credits.json). No WDFW, WILD or eRegulations images are shipped.",
+    "licence": "Maps: U.S. Public Domain (USGS), credit \"Map: U.S. Geological Survey, The National Map\". Photographs: per photo in gui/public/photos/credits.json."
   },
   "local_collection": [
     {
@@ -324,16 +328,16 @@
     },
     {
       "kind": "pamphlet_rules",
-      "records": 277,
+      "records": 1694,
       "pages": 3,
       "raw_files": 3,
       "raw_bytes": 97296226,
       "raw_list_sha256": "420cc32b3d5adfa59e7b17134661705014d1ec966f5f93006f1eab6e78bb79d4",
       "by_source": {
-        "wa-pamphlet": 277
+        "wa-pamphlet": 1694
       },
       "by_month": {
-        "2026-12": 277
+        "2026-12": 1694
       },
       "dates": [
         "2026-12-28"
@@ -341,34 +345,35 @@
     },
     {
       "kind": "emergency_rules",
-      "records": 256,
-      "pages": 64,
-      "raw_files": 64,
-      "raw_bytes": 401027,
-      "raw_list_sha256": "81de953fbe9752c85021b5279e90ed5390e0778dc4ce02483cc2ee7c42a7672c",
+      "records": 423,
+      "pages": 78,
+      "raw_files": 78,
+      "raw_bytes": 487164,
+      "raw_list_sha256": "7f7b98cf3d6ff8dbc401718d3b45b5fc9db1459f2f2727acdb9eedd406e1fd49",
       "by_source": {
-        "wa-register": 256
+        "wa-register": 423
       },
       "by_month": {
-        "2024-12": 8,
-        "2025-02": 13,
-        "2025-04": 15,
-        "2025-05": 13,
-        "2025-06": 63,
-        "2025-07": 12,
-        "2025-08": 26,
-        "2025-09": 2,
-        "2025-10": 3,
+        "2024-12": 9,
+        "2025-02": 15,
+        "2025-04": 26,
+        "2025-05": 10,
+        "2025-06": 74,
+        "2025-07": 53,
+        "2025-08": 56,
+        "2025-09": 5,
+        "2025-10": 9,
         "2025-11": 4,
-        "2026-03": 4,
-        "2026-04": 6,
-        "2026-05": 27,
+        "2026-02": 6,
+        "2026-03": 3,
+        "2026-04": 7,
+        "2026-05": 29,
         "2026-06": 16,
-        "2026-07": 17,
-        "2026-08": 10,
-        "2026-09": 12,
-        "2026-10": 3,
-        "2026-11": 2
+        "2026-07": 22,
+        "2026-08": 29,
+        "2026-09": 27,
+        "2026-10": 11,
+        "2026-11": 12
       },
       "dates": [
         "2026-12-28"
@@ -541,7 +546,7 @@
     }
   },
   "leak_scan": {
-    "run_at": "2026-12-28",
+    "run_at": "2026-12-29",
     "terms": 0,
     "hits": 0,
     "covers": []

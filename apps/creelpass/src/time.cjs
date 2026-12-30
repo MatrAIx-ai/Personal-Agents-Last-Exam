@@ -81,6 +81,13 @@ const plusMinutes = (instant, minutes) => {
 };
 const startOfDay = date => at(date, '00:00');
 const startOfNextDay = date => at(addDays(date, 1), '00:00');
-module.exports = {ZONE, ms, parts, at, localDate, isDate, addDays, daysBetween, weekday, nthWeekday, laborDay,
+// "8:15 p.m. on August 13, 2026" for messages people read.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function say(instant) {
+  const p = parts(instant), h = p.hour % 12 || 12;
+  return h + ':' + pad(p.minute) + (p.hour < 12 ? ' a.m.' : ' p.m.') + ' on ' + MONTHS[p.month - 1] + ' ' + p.day + ', ' + p.year;
+}
+const sayDate = date => { const [y, m, d] = date.split('-').map(Number); return MONTHS[m - 1] + ' ' + d + ', ' + y; };
+module.exports = {say, sayDate, ZONE, ms, parts, at, localDate, isDate, addDays, daysBetween, weekday, nthWeekday, laborDay,
   lowlandOpener, licenseYear, licenseYearBounds, isLicenseYear, ageOn, before, notAfter, plusMinutes, startOfDay,
   startOfNextDay, pad};

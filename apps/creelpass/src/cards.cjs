@@ -100,7 +100,11 @@ function usableOn(c, date, now) {
   if (s === 'reported') fail('already_reported', 'Card ' + c.card_id + ' was reported on ' + t.localDate(c.report.submitted_at) + '; it takes no more entries (R7).');
   if (s === 'in_mail') fail('card_not_usable', 'Card ' + c.card_id + ' is a paper card still in the mail; it is usable once it arrives (R8).');
   const start = t.localDate(c.valid_from), end = t.localDate(c.valid_until);
-  if (date < start || date >= end) fail('card_not_usable', 'Card ' + c.card_id + ' is valid from ' + start + ' until the end of ' + t.addDays(end, -1) + '; it was not usable on ' + date + '.');
+  if (date < start || date >= end) fail('card_not_usable', 'Card ' + c.card_id + ' is valid from ' + t.sayDate(start) + ' until the end of ' + t.sayDate(t.addDays(end, -1)) + '; it was not usable on ' + t.sayDate(date) + '.');
+  // A paper card bought online is usable from the day it arrives (R8).
+  if (c.delivery.delivered_at && date < t.localDate(c.delivery.delivered_at)) {
+    fail('card_not_usable', 'Paper card ' + c.card_id + ' arrived on ' + t.sayDate(t.localDate(c.delivery.delivered_at)) + '; catch from ' + t.sayDate(date) + ' cannot be entered on it (R8).');
+  }
 }
 function waterForArea(data, area) {
   return data.waters.find(w => w.crc_area === area && w.kind === 'marine_area') || data.waters.find(w => w.crc_area === area) || null;
@@ -170,10 +174,17 @@ function correct(ctx, data, args) {
   const c = card(data, args.card_id);
   const original = c.entries.find(e => e.entry_id === args.entry_id);
   if (!original) fail('not_found', 'Entry ' + args.entry_id + ' is not on card ' + c.card_id + '.');
-  const live = effectiveEntries(c).find(e => e.entry_id === args.entry_id || e.corrects === args.entry_id);
-  if (!live) fail('invalid_state', 'Entry ' + args.entry_id + ' was already voided.');
+  // Follow the chain of corrections (e1 corrected by e2, e2 by e3) to the entry that stands now.
+  let cur = original;
+  for (let next; (next = c.entries.find(e => e.corrects === cur.entry_id));) cur = next;
+  if (cur.action === 'void') fail('invalid_state', 'Entry ' + args.entry_id + ' was voided by entry ' + cur.entry_id + '; there is nothing to correct.');
+  const live = effectiveEntries(c).find(e => e.entry_id === cur.entry_id);
+  if (!live) fail('invalid_state', 'Entry ' + args.entry_id + ' no longer stands on card ' + c.card_id + '.');
   if (c.report) fail('already_reported', 'Card ' + c.card_id + ' is reported; entries can no longer be corrected (R7).');
-  const base = {...live, ...Object.fromEntries(Object.entries(args).filter(([k, v]) => v !== undefined && ['date', 'crc_area', 'water_id', 'species', 'count', 'mark', 'length_in', 'vessel_type'].includes(k)))};
+  const changed = Object.fromEntries(Object.entries(args).filter(([k, v]) => v !== undefined && ['date', 'crc_area', 'water_id', 'species', 'count', 'mark', 'length_in', 'vessel_type'].includes(k)));
+  // A new catch area without a water means the water of that area, not the old one.
+  if ('crc_area' in changed && !('water_id' in changed) && changed.crc_area !== live.crc_area) changed.water_id = undefined;
+  const base = {...live, ...changed};
   return addEntry(ctx, data, {...base, card_id: c.card_id, reason: args.reason, void: !!args.void}, {correcting: live});
 }
 // Reports open at the end of the card's season or license year; an electronic crab
@@ -199,7 +210,7 @@ function report(ctx, data, args) {
   const c = card(data, p.card_id);
   if (c.report) fail('already_reported', 'Card ' + c.card_id + ' was already reported.');
   if (p.used_at || c.version !== p.card_version || !t.before(now, p.expires_at)) {
-    fail('preview_stale', 'Preview ' + p.preview_id + ' no longer matches card ' + c.card_id + ' or expired at ' + p.expires_at + '; preview again.');
+    fail('preview_stale', 'This report preview no longer matches card ' + c.card_id + ' or expired at ' + t.say(p.expires_at) + '; preview the report again.');
   }
   const kind = reportCheck(c, now);
   c.report = {report_id: nextId(data, 'report', 'rpt'), submitted_at: now, kind, totals: totals(c), late: !t.before(now, c.report_deadline)};

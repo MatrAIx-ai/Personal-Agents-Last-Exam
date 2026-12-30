@@ -325,7 +325,7 @@
   },
   {
     "name": "creelpass.rules.changes",
-    "description": "Emergency rule changes published so far, newest first, each marked upcoming, in_effect or ended now. Filter by rule, water, species, status or publication dates.",
+    "description": "Emergency rule changes published so far, newest first, each marked upcoming, in_effect or ended now. One order (order_no) can hold several rule changes, one for each place, species and dates it names. Filter by rule, order, water, species, status or publication dates.",
     "read_only": true,
     "scope": "creelpass.rules.changes",
     "resource_target": "current account",
@@ -336,6 +336,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100
+        },
+        "order_no": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
         },
         "water_id": {
           "type": "string",

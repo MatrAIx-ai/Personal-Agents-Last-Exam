@@ -13,6 +13,15 @@ The core is a **rule base evaluated by date**: every license product, fee, catch
 rule has an effective period, and every read, purchase check and catch entry is evaluated at `ctx.virtual_now`.
 Rules R1-R9 of the proposal are cited by ID in results.
 
+`rules.in_effect` answers `open`, `closed`, `varies` or `unknown` for a water, species and time. Pamphlet seasons
+and emergency rules may hold for a part of a water only: a **zone** (a pier, a bay, a preserve, the Tulalip Terminal
+Area) is listed under `exceptions` and leaves the water's answer alone; a **division** (north or south of Ayock
+Point, a river reach) changes the answer to `varies` when the divisions disagree, with every part in `parts`. Rules
+may hold on some days only (weekdays, listed dates, odd days, a weekly window such as Friday 00:01 to Monday 11:59);
+an opening limited to some days closes the others. Puget Sound crab and halibut seasons are announced by WDFW: the
+pamphlet gives their limits, and the answer is `unknown` between orders unless the pamphlet states a closure.
+`unknown` and `varies` state no daily limit.
+
 | Workflow | Tools | Notes |
 | --- | --- | --- |
 | W1 Waters, rules and reports | `waters.search`, `waters.get`, `rules.in_effect`, `rules.changes`, `stocking.list`, `creel.list` | An emergency rule is readable from its `published_at` and applies from its `effective_from`. Queries outside 2025-01-01..2026-12-31 return `out_of_range`. |
@@ -68,8 +77,8 @@ America/Los_Angeles). Coverage: [`data/evaluation/coverage.json`](data/evaluatio
 | Record kind | Source | Label |
 | --- | --- | --- |
 | 106 waters (87 lakes, 9 rivers, Marine Areas 5-13) | WDFW-Fish Plants (lake codes), creel CRC codes; points from the USGS GNIS file | real |
-| Pamphlet rules (statewide lake and marine defaults, Marine Area 9 salmon, special rules of 43 lakes, three editions) | Washington Sport Fishing Rules 2024-25, 2025-26, 2026-27 | real |
-| Emergency rules (Register orders for the scoped waters) | Washington State Register emergency filings, issues 25-01 to 26-24 | real |
+| 1,694 pamphlet rows: statewide freshwater (pp. 23-24) and marine rules, Marine Areas 5-13 salmon by area, zone and division (encoded by hand in `dev/marine-salmon.cjs`, pp. 116-131), the nine rivers by reach and 43 lakes' special rules, three editions | Washington Sport Fishing Rules 2024-25, 2025-26, 2026-27 | real |
+| 423 emergency rules from 78 Register filings for the scoped waters, each read against its filing (`evidence/data/register-audit.md`) | Washington State Register emergency filings, issues 25-01 to 26-24 | real |
 | Stocking (454 plants) and creel surveys (301) | data.wa.gov WDFW-Fish Plants and WDFW Creel Summary Counts | real |
 | Products and three fee versions | WDFW fee tables (archived June 2025, July 2025, July 2026), RCW 77.32.600 | real |
 | 88 license dealers (name and city) | WDFW dealer list | real |
@@ -78,7 +87,8 @@ America/Los_Angeles). Coverage: [`data/evaluation/coverage.json`](data/evaluatio
 Rebuild from raw sources (kept on the author's machine, never committed): `node dev/collect.cjs <raw> <steps>`,
 then `node dev/build-seed.cjs <raw>`, `node dev/coverage.cjs`, `node dev/manifest.cjs <raw>`.
 Rule parsing reports: `evidence/data/wsr-parse.json`, `evidence/data/pamphlet-parse.json`; places:
-`evidence/data/places.json`; spot check of 30 + 30 rules: [`evidence/data/spot-check.md`](evidence/data/spot-check.md).
+`evidence/data/places.json`; audit of every Register rule: [`evidence/data/register-audit.md`](evidence/data/register-audit.md)
+(`node dev/register-audit.cjs`); spot check of 30 pamphlet rules: [`evidence/data/spot-check.md`](evidence/data/spot-check.md).
 Real and synthetic records by kind, one label per record with its raw page hash, and the `env-real-data` report:
 [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md) (rebuilt with `node dev/real-data.cjs <raw>`).
 
@@ -91,14 +101,17 @@ licensing pages follow the WILD system's layout (account home, product catalog w
 licenses, catch record cards, reports, trips, notifications); the rules, reports and places pages follow the WDFW
 website (rule changes by month, rule detail, trout stocking, creel reports, lowland lakes, water detail with the
 USGS map). Maps: `gui/public/maps/`, exported once from The National Map's USGS Topo service (U.S. public domain;
-"Map: U.S. Geological Survey, The National Map"), under 40 KB each. No photos are shipped in v1.
+"Map: U.S. Geological Survey, The National Map"), under 40 KB each. Photographs: `gui/public/photos/`, 56 of the 106
+waters and 2 page photographs from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA), each shown with its
+author, licence and source; `credits.json` lists them with their SHA-256. Every water was searched; the other 50 have
+no licensed photograph that can be tied to them ([`evidence/data/photo-search.md`](evidence/data/photo-search.md)). Pages fit a 390-pixel phone screen.
 
 Evidence: [`evidence/README.md`](evidence/README.md).
 
 ## Limitations
 
-- Puget Sound region only; river special rules (by reach) are not encoded yet, so river rules read "unknown"
-  unless an emergency rule applies. Parts of a marine area and odd/even-day openings are not modelled.
+- Puget Sound region only. A catch entry and a trip name a water, not a part of it: where parts differ the answer
+  is `varies` (or lists the zones as exceptions), and the warning on a catch entry uses the rest of the water.
 - Prices are published item prices; WILD's online card fee (2.9%) and multi-item savings are left out.
 - One household per instance; the bound angler acts for the household. No refunds, packages (Fish Washington),
   razor clams or hunting.
@@ -115,12 +128,14 @@ Evidence: [`evidence/README.md`](evidence/README.md).
 - **Added product:** the free youth license (under 16) that the pamphlet describes. It carries the catch record
   card youth still need (R4), and it is the youth product the acceptance table's control refuses for a
   16-year-old with `not_eligible`.
+- **Added for the implementation review (2026-12-29):** `rules.in_effect` answers `varies` and returns `parts` and
+  `exceptions`; `rules.changes` takes `order_no`; rule params `part`, `except`, `dates`, `day_parity` and `weekly`;
+  pamphlet rows `part`, `seasons_by_order` and `closed_periods`; `alerts.subscribe` refuses a duplicate with
+  `already_subscribed`; a trip keeps a rule change while it still applies after an edit.
 
 ## Remaining work
 
-- River special rules by reach (rivers read "unknown" outside emergency rules), marine sub-areas and odd/even-day
-  openings.
-- Register filings from December 2026, printed in issues published in January 2027; the 22 filings whose header
-  the parser does not read and the 96 items kept without a recognized action (`evidence/data/wsr-parse.json`).
+- Register filings from December 2026, printed in issues published in January 2027.
 - Washington outside Puget Sound.
-- Photographs (up to 10, licensed) for water pages; v1 ships USGS maps only.
+- Photographs of the 50 waters that have none on Wikimedia Commons (mostly small lakes); each would need a
+  photograph taken for the App.

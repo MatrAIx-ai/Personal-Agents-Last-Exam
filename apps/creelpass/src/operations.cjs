@@ -61,7 +61,12 @@ const READS = {
     const ruleNow = [];
     for (const s of main) { try { ruleNow.push(rules.inEffect(data, w.water_id, s, now, now)); } catch (e) { if (e.code !== 'out_of_range') throw e; } }
     return {water: {...waterSummary(data, w, data.account.home), aliases: (w.aliases || []).slice(), species_focus: main},
-      rules_now: ruleNow, rule_changes: rules.changes(data, now, {water_id: w.water_id}).slice(0, 10), stocking: copy(stocking), creel: copy(creel)};
+      // Every change of the ten latest orders that touch this water.
+      rules_now: ruleNow, rule_changes: (() => {
+        const ch = rules.changes(data, now, {water_id: w.water_id}), key = c => c.source === 'task' ? c.rule_id : c.order_no + '|' + (c.citation?.wsr_number || '');
+        const keep = new Set([...new Set(ch.map(key))].slice(0, 10));
+        return ch.filter(c => keep.has(key(c)));
+      })(), stocking: copy(stocking), creel: copy(creel)};
   },
   'creelpass.rules.in_effect'(ctx, data, args) {
     return {rule: rules.inEffect(data, args.water_id, args.species, args.at || ctx.virtual_now, ctx.virtual_now)};
@@ -158,9 +163,13 @@ function writeRow(args, name, objects, changes) {
 const WRITES = {
   'creelpass.cart.set'(ctx, data, args) {
     const ids = new Set();
-    for (const [i, item] of args.items.entries()) {
-      item.item_id = item.item_id || 'i' + (i + 1);
-      if (ids.has(item.item_id)) fail('invalid_arguments', 'Duplicate cart item_id ' + item.item_id + '.');
+    // A new item (no item_id) gets the first free "iN": items kept from the cart keep theirs.
+    const given = new Set(args.items.map(x => x.item_id).filter(Boolean));
+    let n = 0;
+    const next = () => { do n++; while (given.has('i' + n) || ids.has('i' + n)); return 'i' + n; };
+    for (const item of args.items) {
+      item.item_id = item.item_id || next();
+      if (ids.has(item.item_id)) fail('invalid_arguments', 'The cart lists item ' + item.item_id + ' twice.');
       ids.add(item.item_id);
       byId(data.products, 'product_id', item.product_id, 'Product');
       if (!data.members.some(m => m.member_id === item.member_id)) fail('unknown_person', item.member_id + ' is not in this household.');
@@ -224,7 +233,12 @@ const WRITES = {
     const after = {...before, ...copy(args.patch)};
     if (!Object.keys(args.patch).length) fail('invalid_arguments', 'The patch must change at least one field.');
     trips.validate(data, after, ctx.virtual_now);
-    Object.assign(x, after, {updated_at: ctx.virtual_now, affected_by: []});
+    // Rule changes that still touch the trip after the edit stay on it (a note alone changes nothing).
+    const kept = x.affected_by.filter(a => {
+      const r = data.emergency_rules.find(e => e.rule_id === a.rule_id);
+      return r && trips.touches(data, {...x, ...after}, r, a.change);
+    });
+    Object.assign(x, after, {updated_at: ctx.virtual_now, affected_by: kept});
     x.history.push({at: ctx.virtual_now, action: 'updated', changes: Object.fromEntries(Object.keys(args.patch).map(k => [k, {from: before[k], to: after[k]}]))});
     activity(ctx, data, writeRow(args, 'trips.update', [x.trip_id], {before, after}));
     return {trip: trips.view(data, x, ctx.virtual_now)};
@@ -239,6 +253,10 @@ const WRITES = {
   },
   'creelpass.alerts.subscribe'(ctx, data, args) {
     args.waters.forEach(id => water(data, id));
+    // The same alert twice would send every notice twice.
+    const key = x => JSON.stringify([[...x.waters].sort(), [...x.species].sort()]);
+    const dup = data.alerts.find(a => a.active && key(a) === key(args));
+    if (dup) fail('already_subscribed', 'This alert is already set up (' + dup.subscription_id + ').');
     const a = {subscription_id: nextId(data, 'alert', 'sub'), waters: args.waters.slice(), species: args.species.slice(), created_at: ctx.virtual_now, active: true, ended_at: null};
     data.alerts.push(a);
     activity(ctx, data, writeRow(args, 'alerts.subscribe', [a.subscription_id], {after: copy(a)}));

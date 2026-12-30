@@ -264,8 +264,11 @@ test('Example 3 (W4): Geneva opens tomorrow, Meridian closes, Morton is stale; t
   assert.equal(t2.checks.rules[0].daily_limit, 2);
   const kinds = f.call('creelpass.notifications.list').notifications.map(n => n.kind);
   assert.ok(kinds.includes('trip_affected') && kinds.includes('rule_change'));
-  const t3 = f.call('creelpass.trips.update', {trip_id: trip.trip_id, patch: {start_time: '07:00'}}).trip;
-  assert.equal(t3.status, 'planned');
+  // An edit keeps the rule change while it still applies (review item 14); moving the trip past it clears it.
+  const t3 = f.call('creelpass.trips.update', {trip_id: trip.trip_id, patch: {start_time: '07:00', notes: 'early start'}}).trip;
+  assert.equal(t3.status, 'affected');
+  const t4 = f.call('creelpass.trips.update', {trip_id: trip.trip_id, patch: {date: '2026-05-02'}}).trip;
+  assert.equal(t4.status, 'planned');
   assert.equal(f.call('creelpass.trips.cancel', {trip_id: trip.trip_id}).trip.status, 'cancelled');
   refuses(f, () => f.call('creelpass.trips.cancel', {trip_id: trip.trip_id}), 'invalid_state');
 });

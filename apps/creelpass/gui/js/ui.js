@@ -34,6 +34,23 @@ export const SPECIES = {chinook: 'Chinook salmon', coho: 'Coho salmon', chum: 'C
 export const species = s => SPECIES[s] || String(s).replace(/_/g, ' ');
 export const speciesList = list => (list || []).map(species).join(', ');
 export const ACTIONS = {close: 'Closure', open: 'Opening', limit_change: 'Limit change', gear_change: 'Gear rule', retention_change: 'Retention change'};
+// A rule answer in plain words. "varies": parts of the water differ; "unknown": the App has no rule for it.
+export const RULE_STATUS = {open: 'Open', closed: 'Closed', varies: 'Varies within this water', unknown: 'Not known'};
+export const ruleKeep = r => r.status === 'open' ? (r.retain ? (r.marked_only ? 'Marked only' : 'Yes') : 'No (release)') : r.status === 'closed' ? 'No' : '—';
+export const ruleLimit = r => r.status === 'open' ? (r.daily_limit ?? 'No limit stated') : r.status === 'closed' ? '—' : 'Not known';
+export const ruleSize = r => r.status === 'open' ? (r.min_size_in ? r.min_size_in + ' in.' : 'No min. size') : '—';
+const briefPart = s => s.part + ': ' + (RULE_STATUS[s.status] || s.status).toLowerCase() + (s.status === 'open' ? (s.retain ? (s.daily_limit != null ? ', limit ' + s.daily_limit : '') : ', release') : '');
+// Parts that differ (a varies answer) and zones with their own rule, one line per species.
+export function ruleParts(rows) {
+  const lines = [];
+  for (const r of rows) {
+    if (r.status === 'varies') lines.push(el('li', {}, el('strong', {}, r.species_name + ': '), r.parts.map(briefPart).join('; ') + '.'));
+    else if (r.exceptions && r.exceptions.length) lines.push(el('li', {}, el('strong', {}, r.species_name + ', except: '), r.exceptions.map(briefPart).join('; ') + '.'));
+  }
+  return lines.length ? el('ul', {class: 'small rule-parts'}, lines) : null;
+}
+// Where a rule comes from, in words: "WSR 26-17-062 (Order 26-147)" or "Pamphlet 2026-27, p. 124".
+export const ruleSource = s => s.kind === 'emergency' ? (s.order_no || 'Rule change') : 'Pamphlet ' + s.edition + (s.page ? ', p. ' + s.page : '');
 export const STATUS = {usable: 'Usable', in_mail: 'In the mail', not_yet_valid: 'Not yet valid', full: 'Full', report_due: 'Report due', overdue: 'Overdue', reported: 'Reported',
   active: 'Active', upcoming: 'Upcoming', expired: 'Expired', planned: 'Planned', affected: 'Affected by a rule change', done: 'Done', cancelled: 'Cancelled', in_effect: 'In effect', ended: 'Ended'};
 export const status = s => el('span', {class: 'badge badge-' + s}, STATUS[s] || s);
@@ -48,3 +65,30 @@ export function select(options, value, attrs = {}) {
 }
 export const errorBox = message => el('div', {class: 'alert alert-error', role: 'alert'}, message);
 export const noticeBox = (message, kind = 'info') => el('div', {class: 'alert alert-' + kind, role: 'status'}, message);
+// Pages of a long list: "Showing 51-100 of 454", with links to the pages around it.
+export const PAGE_SIZE = 50;
+export function pageOf(query) { const n = Number(query.get('page') || 1); return Number.isInteger(n) && n > 0 ? n : 1; }
+export function pager(total, offset, size, path, query, noun) {
+  const page = Math.floor(offset / size) + 1, pages = Math.max(1, Math.ceil(total / size));
+  const href = n => { const q = new URLSearchParams(query); if (n > 1) q.set('page', String(n)); else q.delete('page'); const t = q.toString(); return path + (t ? '?' + t : ''); };
+  return el('nav', {class: 'pager', 'aria-label': 'Pages of ' + noun},
+    el('p', {class: 'small', role: 'status'}, total ? 'Showing ' + (offset + 1) + '-' + Math.min(offset + size, total) + ' of ' + total + ' ' + noun + '.' : 'No ' + noun + ' match.'),
+    pages > 1 ? el('p', {class: 'pager-links'}, page > 1 ? link(href(page - 1), '‹ Previous') : el('span', {class: 'muted'}, '‹ Previous'), ' Page ' + page + ' of ' + pages + ' ',
+      page < pages ? link(href(page + 1), 'Next ›') : el('span', {class: 'muted'}, 'Next ›')) : null);
+}
+// Licensed photographs (gui/public/photos/credits.json): every photo shows its author,
+// licence and source page.
+let credits = null;
+export function photoCredits() {
+  credits = credits || fetch('/photos/credits.json').then(r => r.json()).then(d => new Map(d.photos.map(p => [p.file, p]))).catch(() => new Map());
+  return credits;
+}
+const ext = (href, text) => el('a', {href, target: '_blank', rel: 'noopener'}, text);
+export function creditLine(c) {
+  if (!c) return null;
+  return ['Photo: ', ext(c.source_url, c.author), ' · ', c.license_url ? ext(c.license_url, c.license) : c.license, ' · Wikimedia Commons'];
+}
+export function photoFigure(c, alt, cls = 'a-figure', size = {}) {
+  if (!c) return null;
+  return el('figure', {class: cls}, el('img', {src: '/' + c.file, alt, loading: 'lazy', ...size}), el('figcaption', {}, creditLine(c)));
+}

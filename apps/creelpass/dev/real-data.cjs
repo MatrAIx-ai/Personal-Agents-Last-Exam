@@ -51,8 +51,9 @@ for (const r of seed.pamphlet_rules) add('pamphlet_rules', 'wa-pamphlet', PAMPHL
 // Register: every dated item parsed from the emergency filings, before keeping those for scoped waters.
 const wsr = JSON.parse(fs.readFileSync(path.join(root, 'evidence/data/wsr-parse.json'), 'utf8'));
 const filed = new Map(wsr.filings.map(f => [f.wsr, f.filed]));
-// Filings whose header did not parse (listed with an error in wsr-parse.json) yield no items.
-for (const it of wsr.items.filter(i => i.wsr)) add('emergency_rules', 'wa-register', wsrPage(it.wsr), filed.get(it.wsr), {action: it.action || 'not recognized', species: (it.species || []).join(' '), section: it.section});
+// Filings whose header did not parse (listed with an error in wsr-parse.json) yield no items; skipped
+// items (other waters, no rule) are not records.
+for (const it of wsr.items.filter(i => i.wsr && i.rule_id)) add('emergency_rules', 'wa-register', wsrPage(it.wsr), filed.get(it.wsr), {action: it.action || 'not recognized', species: (it.species || []).join(' '), section: it.section});
 for (const p of S.plants(raw)) add('stocking', 'wdfw-fish-plants', PLANTS, p.released_on || null, {species: p.species ?? p.species_raw, lifestage: p.lifestage, county: p.county});
 for (const c of S.creel(raw)) add('creel', 'wdfw-creel', CREEL, c.survey_date || null, {crc_area: c.crc_area, fishery: c.fishery});
 // Products: every fishing item priced on the fee table in force (archived 2026-07-16), plus the two
@@ -127,7 +128,7 @@ const manifest = {
   labels: 'evidence/data/labels.json',
   kinds: [
     {kind: 'waters', path: 'waters', id_field: 'water_id', date_field: null, public: true, catalogue: true, filters: ['kind'], distribution_fields: ['kind', 'county'],
-      picture_fields: ['map'], public_fields: ['name', 'county', 'location.name'], identifying_fields: []},
+      picture_fields: ['map', 'photo.file'], public_fields: ['name', 'county', 'location.name', 'photo.title', 'photo.credit', 'photo.source_url'], identifying_fields: []},
     {kind: 'editions', path: 'editions', id_field: 'edition', date_field: null, public: true, public_fields: ['title', 'source_url'], identifying_fields: []},
     {kind: 'pamphlet_rules', path: 'pamphlet_rules', id_field: 'rule_id', date_field: null, public: true, text_fields: ['season_text', 'notes'], text_policy: 'facts-only',
       public_fields: ['season_text', 'notes'], identifying_fields: []},
@@ -149,9 +150,9 @@ const manifest = {
       ...(kind === 'purchases' ? {people_fields: ['lines'], people: 'invented', public_references: {dealer_label: 'dealers.name'}} : {})}))
   ],
   selection: 'Waters: the ' + (lakes - 2) + ' lakes in King, Snohomish, Pierce and Kitsap counties that received the most legal-size trout plants in 2025-2026 '
-    + '(Lake Geneva, Lake Meridian and Lake Morton always kept) and that match one GNIS lake in the same county, Lake Washington and Lake Sammamish (creel catch areas), '
+    + '(Lake Geneva, Lake Meridian and Lake Morton always kept) and that match one GNIS lake in the same county (Lake Sawyer chosen by hand: GNIS has two in King County and the name rule picked the mountain lake, not the Black Diamond reservoir WDFW stocks), Lake Washington and Lake Sammamish (creel catch areas), '
     + 'the 9 rivers with Puget Sound creel surveys, and marine areas 5-13. Stocking and creel: every collected row for those waters dated 2025-01-01 to 2026-12-31. '
-    + 'Register: every emergency-rule item that names one of those waters or a marine area 5-13. Pamphlet: statewide lake, river and marine rules, Marine Area 9 salmon '
+    + 'Register: every emergency-rule item that names one of those waters or a marine area 5-13. Pamphlet: statewide lake, river and marine rules, salmon seasons for Marine Areas 5-13 and the 9 rivers by reach, '
     + 'and each kept lake\'s special rules in the 2024-25, 2025-26 and 2026-27 editions. Products: the fishing licenses, endorsements and cards a Puget Sound angler '
     + 'buys (razor clam, Columbia River and package licenses left out). Dealers: every dealer the WDFW dealer search lists in the four counties.',
   product_counts: [
@@ -164,8 +165,8 @@ const manifest = {
     + 'local_collection, local_distributions and leak_scan are written by collect_stats.py from the raw folder, which stays on the contributor\'s machine.',
   clocks: {[SEED]: JSON.parse(fs.readFileSync(path.join(root, 'data/evaluation/clock.json'), 'utf8')).virtual_now},
   product_domains: ['wdfw.wa.gov', 'fishhunt.dfw.wa.gov'],
-  pictures: {policy: 'Water maps are USGS Topo exports from The National Map, one per water; no WDFW, WILD or eRegulations images are shipped.',
-    licence: 'U.S. Public Domain (USGS); credit "Map: U.S. Geological Survey, The National Map"'}
+  pictures: {policy: 'Water maps are USGS Topo exports from The National Map, one per water. Photographs of 56 of the 106 waters (every water searched; evidence/data/photo-search.md) and 2 page photographs are Wikimedia Commons renditions under CC0, public domain, CC BY or CC BY-SA, each shown with its author, licence and source (gui/public/photos/credits.json). No WDFW, WILD or eRegulations images are shipped.',
+    licence: 'Maps: U.S. Public Domain (USGS), credit "Map: U.S. Geological Survey, The National Map". Photographs: per photo in gui/public/photos/credits.json.'}
 };
 fs.writeFileSync(path.join(root, 'evidence/data/real-data.json'), JSON.stringify(manifest, null, 2) + '\n');
 const count = {};

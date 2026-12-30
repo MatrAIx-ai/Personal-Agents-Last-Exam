@@ -20,7 +20,7 @@ const SOURCES = [
   {source_id: 'wa-register', kind: 'collected', label: 'real', uri: 'https://lawfilesext.leg.wa.gov/law/WSR/', license: 'Public record (Washington State Register)', usage: 'permitted',
     records: 'emergency_rules', description: 'Department of Fish and Wildlife emergency filings in issues 25-01 to 26-24; recreational sections WAC 220-312-040, 220-313-060, 220-314-030 and 220-330-040 parsed for the scoped waters.', log: pick('wsr/')},
   {source_id: 'wa-pamphlet', kind: 'collected', label: 'real', uri: 'https://www.eregulations.com/washington/fishing', license: 'Public regulations used as facts with citations', usage: 'permitted',
-    records: 'pamphlet_rules', description: 'Washington Sport Fishing Rules 2024-25 (LR7), 2025-26 (LR6) and 2026-27 (LR2); statewide lake and marine defaults, Lake Geneva, Marine Area 9 salmon.', log: pick('pamphlet/')},
+    records: 'pamphlet_rules', description: 'Washington Sport Fishing Rules 2024-25 (LR7), 2025-26 (LR6) and 2026-27 (LR2): statewide freshwater and marine rules (pp. 23-24, 116, 144), Marine Areas 5-13 salmon seasons by area, zone and division (pp. 116-131, encoded by hand in dev/marine-salmon.cjs), the scoped rivers by reach and the scoped lakes (Special Rules).', log: pick('pamphlet/')},
   {source_id: 'wdfw-fees', kind: 'collected', label: 'real', uri: 'https://wdfw.wa.gov/licenses/fishing/types-fees', license: 'Public record; factual prices', usage: 'permitted',
     records: 'products, fee_versions', description: 'Archived WDFW fee tables of 2025-06-02, 2025-07-16 and 2026-07-16 (web.archive.org), cross-checked with RCW 77.32.600.', log: []},
   {source_id: 'usgs-gnis', kind: 'collected', label: 'real', uri: 'https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data', license: 'U.S. Public Domain (USGS); credit "U.S. Geological Survey"', usage: 'permitted',
@@ -29,6 +29,9 @@ const SOURCES = [
     records: 'dealers', description: 'License dealers in King, Snohomish, Pierce and Kitsap counties.', log: pick('wdfw/dealers')},
   {source_id: 'usgs-topo', kind: 'collected', label: 'real', uri: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer', license: 'U.S. Public Domain (USGS and other federal data); credit "Map: U.S. Geological Survey, The National Map"', usage: 'permitted',
     records: 'gui/public/maps', description: 'Map images exported once for each water and a regional overview.', log: pick('maps/')},
+  {source_id: 'wikimedia-photos', kind: 'collected', label: 'real', uri: 'https://commons.wikimedia.org/', license: 'Per photo: CC0, public domain, CC BY or CC BY-SA, with author and licence in gui/public/photos/credits.json', usage: 'permitted',
+    records: 'gui/public/photos, waters.photo', description: 'Photographs of 56 of the 106 scoped waters and 2 page photographs, the 960-pixel renditions served by Wikimedia Commons (the original file where narrower). The search for every water is listed in evidence/data/photo-search.md.',
+    log: (() => { const used = new Set(JSON.parse(fs.readFileSync(path.join(root, 'gui/public/photos/credits.json'), 'utf8')).photos.map(p => p.sha256)); return pick('photos/').filter(r => used.has(r.sha256)); })()},
   {source_id: 'household-synthetic', kind: 'synthetic', label: 'synthetic', uri: null, license: 'MIT', usage: 'permitted', records: 'members, purchases, privileges, cards, entries, trips, alerts, notifications',
     description: 'Invented Halvorsen household replayed through the App handlers with the real rule events (dev/household.cjs, fixed seed 20260412).', log: []}
 ];

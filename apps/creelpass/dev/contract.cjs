@@ -44,12 +44,17 @@ D.water = obj({water_id: id, kind: en('lake', 'river', 'marine_area'), name: tex
 D.edition = obj({edition: year, title: text(200, 1), in_force_from: date, in_force_until: date, source_url: text(500, 1), errata_url: opt(text(500))},
   ['edition', 'title', 'in_force_from', 'in_force_until', 'source_url']);
 const dows = arr(int({minimum: 0, maximum: 6}), {minItems: 1, maxItems: 7, uniqueItems: true});
-D.period = obj({from: date, to: date, days_of_week: dows}, ['from', 'to']);
+D.weekly = obj({from_day: int({minimum: 0, maximum: 6}), from_time: time, to_day: int({minimum: 0, maximum: 6}), to_time: time});
+D.period = obj({from: date, to: date, days_of_week: dows, day_parity: en('odd', 'even'), weekly: D.weekly, to_time: time}, ['from', 'to']);
 D.pamphlet_rule = obj({rule_id: looseId, edition: year, water_id: opt(id), default_for: opt(en('lake', 'river', 'marine_area')), target,
   open_periods: arr(D.period, {maxItems: 40}), season_text: text(300), daily_limit: opt(int({minimum: 0, maximum: 1000})),
-  min_size_in: opt(num({minimum: 0})), marked_only: bool, retain: bool, gear: opt(text(300)), notes: opt(text(1000)), page: opt(text(40)), limits_from_statewide: bool},
+  min_size_in: opt(num({minimum: 0})), marked_only: bool, retain: bool, gear: opt(text(300)), notes: opt(text(1000)), page: opt(text(40)), limits_from_statewide: bool,
+  part: opt(text(200, 1)), seasons_by_order: bool, closed_periods: arr(D.period, {maxItems: 10})},
 ['rule_id', 'edition', 'water_id', 'target', 'open_periods', 'season_text', 'daily_limit', 'min_size_in', 'marked_only', 'retain', 'gear']);
-D.rule_params = obj({daily_limit: int({minimum: 0, maximum: 1000}), retain: bool, marked_only: bool, min_size_in: num({minimum: 0}), gear: text(300), days_of_week: dows}, []);
+D.rule_params = obj({daily_limit: int({minimum: 0, maximum: 1000}), retain: bool, marked_only: bool, min_size_in: num({minimum: 0}), gear: text(300), days_of_week: dows,
+  dates: arr(date, {minItems: 1, maxItems: 200, uniqueItems: true}), day_parity: en('odd', 'even'), part: text(200, 1),
+  except: arr(text(200, 1), {minItems: 1, maxItems: 20}),
+  weekly: D.weekly}, []);
 D.citation = obj({wsr_issue: opt(text(20)), wsr_number: opt(text(20)), filed: opt(date), url: opt(text(500)), page: opt(int({minimum: 1}))}, [], false);
 D.rescission = obj({effective_at: instant, summary: text(500), published_at: instant});
 const action = en('close', 'open', 'limit_change', 'gear_change', 'retention_change');
@@ -173,8 +178,8 @@ const tools = [
     {water_id: id}, {water: view.water, rules_now: arr(view.rule), rule_changes: arr(view.change), stocking: arr(view.plant), creel: arr(view.survey)}, {required: ['water_id']}),
   tool('rules.in_effect', 'The merged rule for a water and species at a time (default now): pamphlet rule plus emergency rules in effect then, with the rule IDs it came from (R9). Emergency rules count only once published.',
     {water_id: id, species, at: instant}, {rule: view.rule}, {required: ['water_id', 'species']}),
-  tool('rules.changes', 'Emergency rule changes published so far, newest first, each marked upcoming, in_effect or ended now. Filter by rule, water, species, status or publication dates.',
-    {rule_id: looseId, water_id: id, species: target, status: en('upcoming', 'in_effect', 'ended'), published_from: date, published_to: date, ...page},
+  tool('rules.changes', 'Emergency rule changes published so far, newest first, each marked upcoming, in_effect or ended now. One order (order_no) can hold several rule changes, one for each place, species and dates it names. Filter by rule, order, water, species, status or publication dates.',
+    {rule_id: looseId, order_no: text(60, 1), water_id: id, species: target, status: en('upcoming', 'in_effect', 'ended'), published_from: date, published_to: date, ...page},
     {changes: arr(view.change), total: int({minimum: 0}), offset: int({minimum: 0})}),
   tool('stocking.list', 'Trout and other stocking reports released so far, newest first.', {water_id: id, county: text(40), species: target, from: date, to: date, ...page},
     {plants: arr(view.plant), total: int({minimum: 0}), offset: int({minimum: 0})}),

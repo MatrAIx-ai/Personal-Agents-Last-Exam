@@ -57,8 +57,8 @@
    "step": 6,
    "name": "quote-stale",
    "url": "/cart",
-   "expected": "Checkout refused with quote_stale after the quote expired; nothing bought",
-   "observed": "Quote q-0003 is stale: it expired at 2026-08-13T20:15:00-07:00. Quote the cart again. (quote_stale)",
+   "expected": "Checkout refused after the quote expired, with the time in words and a button to price the cart again; nothing bought",
+   "observed": "This price quote is out of date: it expired at 8:15 p.m. on August 13, 2026. Review the price again before paying.",
    "screenshot": "evidence/gui/w2-purchase/06-quote-stale.png"
   },
   {
@@ -116,8 +116,8 @@
    "step": 3,
    "name": "coho-unmarked-warning",
    "url": "/cards/crc-0009",
-   "expected": "Unmarked coho recorded with a rule_warning citing the Marine Area 9 coho rule",
-   "observed": "Saved with a rule warning: Kept against the rule in effect: only adipose-clipped (marked) fish could be kept. Rules: ma9-coho-2026-27",
+   "expected": "Unmarked coho recorded; the rule warning shows next to the entry form, which has focus (review item 17)",
+   "observed": "Entry e-0059 saved with a rule warning: Kept against the rule in effect: only adipose-clipped (marked) fish could be kept.",
    "screenshot": "evidence/gui/w3-catch/03-coho-unmarked-warning.png"
   },
   {
@@ -239,6 +239,105 @@
    "screenshot": "evidence/gui/w3-report/03-reported.png"
   },
   {
+   "flow": "review",
+   "step": 1,
+   "name": "rules-one-line-per-order",
+   "url": "/rules",
+   "expected": "Item 4: 45 orders listed once each (200 rule changes)",
+   "observed": null,
+   "screenshot": "evidence/gui/review/01-rules-one-line-per-order.png"
+  },
+  {
+   "flow": "review",
+   "step": 2,
+   "name": "order-page",
+   "url": "/rules/wsr-26-17-062-00x-4-1",
+   "expected": "Item 2/4: WSR 26-17-062 lists its 9 changes; Area 10 crab on Sundays and Mondays",
+   "observed": null,
+   "screenshot": "evidence/gui/review/02-order-page.png"
+  },
+  {
+   "flow": "review",
+   "step": 3,
+   "name": "water-zones",
+   "url": "/waters/ma-8-2",
+   "expected": "Item 2: Area 8-2 salmon open; Tulalip Terminal Area and Tulalip Bay listed as exceptions",
+   "observed": null,
+   "screenshot": "evidence/gui/review/03-water-zones.png"
+  },
+  {
+   "flow": "review",
+   "step": 4,
+   "name": "water-varies",
+   "url": "/waters/ma-12",
+   "expected": "Items 1/3: Marine Area 12 Chinook varies north and south of Ayock Point; no limit shown for it",
+   "observed": null,
+   "screenshot": "evidence/gui/review/04-water-varies.png"
+  },
+  {
+   "flow": "review",
+   "step": 5,
+   "name": "new-page-at-top",
+   "url": "/waters/ma-5",
+   "expected": "Item 8: a water opened from the bottom of the list starts at its title, which has focus",
+   "observed": null,
+   "screenshot": "evidence/gui/review/05-new-page-at-top.png"
+  },
+  {
+   "flow": "review",
+   "step": 6,
+   "name": "stocking-page-2",
+   "url": "/reports/stocking?page=2",
+   "expected": "Item 9: stocking list, page 2 of all plants: Showing 51-100 of 406 plants.",
+   "observed": "Showing 51-100 of 406 plants.",
+   "screenshot": "evidence/gui/review/06-stocking-page-2.png"
+  },
+  {
+   "flow": "review",
+   "step": 7,
+   "name": "cart-remove-then-add",
+   "url": "/cart",
+   "expected": "Item 10: after removing the first item a new one is added (item IDs i2, i1)",
+   "observed": null,
+   "screenshot": "evidence/gui/review/07-cart-remove-then-add.png"
+  },
+  {
+   "flow": "review",
+   "step": 8,
+   "name": "stale-action-message",
+   "url": "/cart",
+   "expected": "Item 11: Clear Cart after another save says why and offers Reload; nothing cleared",
+   "observed": "Something else was saved since this page opened, so nothing was changed. Reload the page and try again.\nReload page",
+   "screenshot": "evidence/gui/review/08-stale-action-message.png"
+  },
+  {
+   "flow": "review",
+   "step": 9,
+   "name": "values-kept-after-correction",
+   "url": "/cards/crc-0009",
+   "expected": "Item 18 and 15: a correction of the area alone is saved; the values typed into the entry form are still there",
+   "observed": null,
+   "screenshot": "evidence/gui/review/09-values-kept-after-correction.png"
+  },
+  {
+   "flow": "review",
+   "step": 10,
+   "name": "phone-catalog",
+   "url": "/catalog",
+   "expected": "Item 7: catalog at 390 px; the cart panel is below the products and covers nothing",
+   "observed": null,
+   "screenshot": "evidence/gui/review/10-phone-catalog.png"
+  },
+  {
+   "flow": "review",
+   "step": 11,
+   "name": "phone-water",
+   "url": "/waters/ma-9",
+   "expected": "Items 6/7: Marine Area 9 at 390 px with its photograph, credit and licence",
+   "observed": null,
+   "screenshot": "evidence/gui/review/11-phone-water.png"
+  },
+  {
    "flow": "errors",
    "step": 1,
    "name": "not-found",
@@ -302,6 +401,61 @@
    "issues": [
     "retention_closed"
    ]
+  },
+  {
+   "check": "one line per order",
+   "lines": 45,
+   "orders": 45,
+   "rule_changes": 200
+  },
+  {
+   "check": "new page opens at its top",
+   "scrollY": 0,
+   "focus": "H1"
+  },
+  {
+   "check": "cart after remove and add",
+   "item_ids": [
+    "i2",
+    "i1"
+   ]
+  },
+  {
+   "check": "focus after a filter",
+   "catalog_category": "kind",
+   "rules_search": "q"
+  },
+  {
+   "check": "unsaved values kept after a correction",
+   "values": [
+    "10|ma-10",
+    "unmarked"
+   ]
+  },
+  {
+   "check": "page width at 390 px",
+   "widths": {
+    "/": 390,
+    "/account": 390,
+    "/catalog": 390,
+    "/cart": 390,
+    "/orders": 390,
+    "/licenses": 390,
+    "/cards": 390,
+    "/cards/crc-0009": 390,
+    "/trips": 390,
+    "/trips/new": 390,
+    "/notifications": 390,
+    "/household": 390,
+    "/rules": 390,
+    "/rules/wsr-26-17-062-00x-4-1": 390,
+    "/reports": 390,
+    "/reports/stocking": 390,
+    "/reports/creel": 390,
+    "/waters": 390,
+    "/waters/ma-9": 390,
+    "/waters/w-skykomish-river": 390
+   }
   }
  ]
 }

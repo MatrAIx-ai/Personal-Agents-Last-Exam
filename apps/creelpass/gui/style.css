@@ -137,3 +137,54 @@ li.unread { font-weight: 600; }
 .a-rule p { max-width: 860px; }
 .a-foot { background: #566479; color: #fff; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 30px 52px 50px; border-top: 3px solid #d8a400; }
 .a-foot a { color: #fff; } .a-foot p { margin: 6px 0; }
+/* Phones and narrow windows (review item 7): one column, wrapped navigation, tables that
+   scroll inside their own box, and the catalog's cart panel below the products. */
+.pager { margin: 14px 0; } .pager-links { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; } .muted { color: var(--muted); }
+.action { display: inline-flex; flex-direction: column; gap: 6px; } .action-msg:empty { display: none; } .action-msg { max-width: 360px; }
+.w-co-head { flex-wrap: wrap; gap: 8px; }
+.flash:focus { outline: 3px solid #d8a400; outline-offset: 2px; }
+.a-items > li { margin-bottom: 18px; } .a-items > li.is-current { border-left: 4px solid #d8a400; padding-left: 10px; }
+.rule-parts { margin: 8px 0 14px; padding-left: 18px; } .rule-parts li { margin: 4px 0; }
+.w-expired { margin-top: 12px; } .w-expired summary { cursor: pointer; color: var(--muted); }
+img { max-width: 100%; height: auto; }
+@media (max-width: 760px) {
+  body { font-size: 15px; }
+  .w-bar1 { height: auto; flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+  .w-nav { flex-wrap: wrap; gap: 8px 16px; font-size: 15px; }
+  .w-bar2 { height: auto; flex-wrap: wrap; justify-content: flex-start; gap: 6px 14px; padding: 6px 14px; }
+  .w-home, .w-dash-top, .w-tiles, .w-login, .w-catalog, .w-co-cols, .grid2, .a-body, .a-intro, .a-buttons, .w-foot, .a-foot { grid-template-columns: 1fr; }
+  .w-home, .w-co-cols, .w-co-cols > * { min-height: 0; }
+  .w-home > *, .w-dash-top > *, .w-tiles > *, .w-co-cols > *, .a-body > *, .a-intro > * { min-width: 0; } .w-panel { overflow-wrap: anywhere; }
+  .w-profile, .w-dash { padding: 16px 14px; } .w-dash h2, .w-co-head h2 { font-size: 22px; }
+  .w-foot { padding: 20px 14px 30px; } .a-foot { padding: 20px 14px 30px; }
+  .w-filters { height: auto; flex-wrap: wrap; } .w-filters > select, .w-filters > input { flex: 1 1 100%; margin: 4px 6px; padding: 8px 10px; }
+  .w-filt, .w-filt-wide { min-width: 0; flex: 1 1 45%; }
+  .w-row { grid-template-columns: 1fr; min-height: 0; gap: 8px; }
+  .w-row .btn-detail { justify-self: start; } .w-price { text-align: left; }
+  .w-cartrail { min-height: 0; padding: 18px 14px; border-left: 0; border-top: 1px solid #ddd; box-shadow: none; }
+  .w-co-head { flex-wrap: wrap; gap: 8px; }
+  .w-page, .w-checkout, .w-receipt { padding: 14px 12px 30px; }
+  .w-table, .a-table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .a-head { padding: 0 14px; } .a-row { height: auto; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
+  .a-util { align-items: flex-start; }
+  .a-nav { height: auto; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 8px; }
+  .a-crumbs { padding: 12px 14px; overflow-wrap: anywhere; }
+  .a-body { padding: 6px 14px 40px; } .a-side { order: 2; } .a-main { order: 1; }
+  .a-main h1 { font-size: 26px; } .a-figure, .a-figure img { width: 100%; }
+  .field input, .field select { max-width: 100%; width: 100%; box-sizing: border-box; }
+  .a-search { max-width: 100%; }
+  .w-cardhead { flex-wrap: wrap; } .w-item-body { flex-wrap: wrap; gap: 6px 14px; }
+  dialog.w-dialog { max-width: calc(100vw - 24px); box-sizing: border-box; }
+  h1, h2, h3, a, p, li { overflow-wrap: anywhere; } td, th { overflow-wrap: break-word; word-break: normal; }
+}
+/* Photographs (review item 6). */
+.a-figures { display: grid; gap: 16px; align-content: start; }
+.a-figure figcaption a, .a-hero figcaption a { color: #fff; }
+.tile-photo { background-size: cover; background-position: center; }
+.tile-credits { grid-column: 1 / -1; margin: 4px 0 0; color: var(--muted); }
+.w-login-photo { margin: 18px 0 0; grid-column: 1 / -1; } .w-login-photo img { display: block; width: 100%; max-width: 440px; height: auto; border-radius: 3px; }
+.w-login-photo figcaption { color: var(--muted); margin-top: 4px; }
+/* Tile photographs; credits are listed under the tiles (the Web Host allows no inline styles). */
+.tile-buy.tile-photo { background-image: linear-gradient(rgba(16,40,60,.45), rgba(16,40,60,.45)), url(/photos/page-licensing.jpg); }
+.tile-report.tile-photo { background-image: linear-gradient(rgba(16,40,60,.45), rgba(16,40,60,.45)), url(/photos/page-rules.jpg); }
+.tile-trip.tile-photo { background-image: linear-gradient(rgba(16,40,60,.45), rgba(16,40,60,.45)), url(/photos/w-lake-sammamish.jpg); }
