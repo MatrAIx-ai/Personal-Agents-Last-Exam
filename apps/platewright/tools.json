@@ -9439,6 +9439,42 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
+        "category_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "tag_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "tool_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "require_all_categories": {
+          "type": "boolean"
+        },
+        "require_all_tags": {
+          "type": "boolean"
+        },
+        "require_all_tools": {
+          "type": "boolean"
+        },
         "seed": {
           "type": "string",
           "minLength": 1,
@@ -12914,8 +12950,8 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                     },
-                    "uniqueItems": true,
-                    "maxItems": 20
+                    "maxItems": 20,
+                    "uniqueItems": true
                   },
                   "tag_ids": {
                     "type": "array",
@@ -12923,8 +12959,8 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                     },
-                    "uniqueItems": true,
-                    "maxItems": 20
+                    "maxItems": 20,
+                    "uniqueItems": true
                   },
                   "tool_ids": {
                     "type": "array",
@@ -12932,8 +12968,8 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                     },
-                    "uniqueItems": true,
-                    "maxItems": 20
+                    "maxItems": 20,
+                    "uniqueItems": true
                   },
                   "require_all_categories": {
                     "type": "boolean"
@@ -12943,6 +12979,29 @@
                   },
                   "require_all_tools": {
                     "type": "boolean"
+                  },
+                  "query": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "favourites_of": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -12951,7 +13010,9 @@
                   "tool_ids",
                   "require_all_categories",
                   "require_all_tags",
-                  "require_all_tools"
+                  "require_all_tools",
+                  "query",
+                  "favourites_of"
                 ],
                 "additionalProperties": false
               },
@@ -13460,7 +13521,7 @@
   },
   {
     "name": "platewright.plan.rules.set",
-    "description": "Create a meal plan rule or replace one by id. Day and meal can each be any. An empty filter accepts every recipe. Each set of organizer IDs matches any of its values unless its require_all switch is true.",
+    "description": "Create a meal plan rule or replace one by id. Day and meal can each be any. The filter is the cookbook filter: an empty filter accepts every recipe; each set of organizer IDs matches any of its values unless its require_all switch is true; query and favourites_of narrow it as in recipes.search.",
     "read_only": false,
     "scope": "platewright.plan.rules.set",
     "resource_target": "current household plan",
@@ -13501,8 +13562,8 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
               },
-              "uniqueItems": true,
-              "maxItems": 20
+              "maxItems": 20,
+              "uniqueItems": true
             },
             "tag_ids": {
               "type": "array",
@@ -13510,8 +13571,8 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
               },
-              "uniqueItems": true,
-              "maxItems": 20
+              "maxItems": 20,
+              "uniqueItems": true
             },
             "tool_ids": {
               "type": "array",
@@ -13519,8 +13580,8 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
               },
-              "uniqueItems": true,
-              "maxItems": 20
+              "maxItems": 20,
+              "uniqueItems": true
             },
             "require_all_categories": {
               "type": "boolean"
@@ -13530,6 +13591,29 @@
             },
             "require_all_tools": {
               "type": "boolean"
+            },
+            "query": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "favourites_of": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [],

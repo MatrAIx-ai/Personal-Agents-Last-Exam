@@ -85,7 +85,7 @@ function detail(data, r, content) {
 
 // ---- recipes.search: favourites filter and order ----------------------------------------------------
 function checkSearch(data, args) {
-  if (args.seed !== undefined && args.order_by !== 'random') fail('invalid_arguments', 'A seed orders only a random order; send order_by random with it.');
+  if (args.seed !== undefined && args.order_by !== 'random') fail('invalid_arguments', 'A seed only applies to the random order.');
   if (args.favourites_of !== undefined) c.member(data, args.favourites_of, 'not_found');
 }
 function matches(data, r, args) {
@@ -122,6 +122,8 @@ function order(ctx, data, args) {
 // recipes.random is recipes.search with order_by random and limit 1, so the two always agree.
 function random(ctx, data, args) {
   const seed = args.seed ?? ctx.virtual_now;
+  // Organizer IDs are checked as recipes.search checks them (group g2), even when nothing else matches.
+  require('./g2-organizers.cjs').validateFilter(data, {...args, favourites_of: null});
   const found = R().search(ctx, data, {...args, order_by: 'random', seed, limit: 1, offset: 0});
   if (!found.total) fail('no_match', 'No recipe matches these filters, so there is nothing to pick from.');
   return {recipe: found.items[0], seed, candidates: found.total};

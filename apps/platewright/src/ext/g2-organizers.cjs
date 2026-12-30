@@ -192,33 +192,21 @@ function removeCookbook(ctx, data, args) {
   return {id, state: 'removed'};
 }
 
-// Local equivalent of G1's order and favourites until recipes.search provides them. The base
-// search supplies the filter, summaries and stable title/ID tie order before paging.
+// Cookbook pages are recipes.search with the saved filter (organizers, text, a member's favourites) and the
+// caller's order and paging, so a cookbook and the recipe list agree on matching and order.
 function cookbookSearch(ctx, data, args) {
-  const {order_by: order, order_direction: direction, seed, favourites_of: person, ...filters} = args;
-  if (seed !== undefined && order !== 'random') fail('invalid_arguments', 'A seed can only be used with random order.');
-  if (person) data = {...data, recipes: data.recipes.filter(r => r.ratings?.some(x => x.person_id === person && x.favourite))};
-  if (!order) return R.search(ctx, data, filters);
-  const {items, total} = R.search(ctx, data, {...filters, offset: 0, limit: data.recipes.length});
-  const records = c.byId(data.recipes);
-  const value = r => {
-    if (order === 'name') return r.title;
-    if (order === 'created') return Date.parse(r.origin.at);
-    if (order === 'updated') return Date.parse(r.history.at(-1).at);
-    if (order === 'last_made') return r.last_made ? Date.parse(r.last_made) : null;
-    if (order === 'total_time') return r.total_minutes;
-    if (order === 'random') return require('node:crypto').createHash('sha256').update((seed ?? ctx.virtual_now) + '\0' + r.id).digest('hex');
-    const rated = (r.ratings || []).filter(x => x.rating != null);
-    return rated.length ? Math.round(rated.reduce((n, x) => n + x.rating, 0) / rated.length * 100) / 100 : null;
-  };
-  const sign = (direction ?? (order === 'name' ? 'asc' : 'desc')) === 'asc' ? 1 : -1;
-  const rows = items.map(item => ({item, key: value(records.get(item.id))}));
-  rows.sort(({key: a}, {key: b}) => {
-    if (a === null || b === null) return Number(a === null) - Number(b === null);
-    return sign * (typeof a === 'string' ? a.localeCompare(b) : a - b);
-  });
-  const offset = args.offset ?? 0, limit = args.limit ?? 20;
-  return {items: rows.slice(offset, offset + limit).map(row => row.item), total, offset, next_offset: offset + limit < total ? offset + limit : null};
+  return R.search(ctx, data, args);
+}
+
+// The one filter shape (cookbook_filter) and its matcher, shared by cookbooks and meal plan rules (group g3):
+// a recipe matches when recipes.search with the filter's non-null fields would list it.
+function filterArgs(filter) {
+  return Object.fromEntries(Object.entries(filterView(filter)).filter(([, value]) => value !== null));
+}
+function filterMatcher(ctx, data, filter) {
+  const found = R.search(ctx, data, {...filterArgs(filter), include_archived: true, offset: 0, limit: Math.max(1, data.recipes.length)});
+  const ids = new Set(found.items.map(r => r.id));
+  return recipe => ids.has(recipe.id);
 }
 
 function bookView(book) {
@@ -226,8 +214,7 @@ function bookView(book) {
 }
 
 function bookPage(ctx, data, book, options) {
-  const filters = Object.fromEntries(Object.entries(book.filter).filter(([, value]) => value !== null));
-  return cookbookSearch(ctx, data, {...filters, ...options});
+  return cookbookSearch(ctx, data, {...filterArgs(book.filter), ...options});
 }
 
 function listCookbooks(ctx, data) {
@@ -341,4 +328,4 @@ const WRITES = {'recipes.create': write(create), 'organizers.set': write(setOrga
 
 // Organizer settings and saved searches stay with the household for dataset accounting.
 module.exports = {READS, WRITES, validateSeed, records: () => [], objects: () => [], codes: [],
-  assignOrganizers, view, matches, validateFilter};
+  assignOrganizers, view, matches, validateFilter, filterView, filterMatcher};

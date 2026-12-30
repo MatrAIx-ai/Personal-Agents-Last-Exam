@@ -133,7 +133,8 @@ function compute() {
     scope: 'Environment dataset coverage of the delivered reference seed (not a Task history selection)',
     seed: seedFile, loaded_time: clock, time_zone: zone, loaded_date: today, window: WINDOW,
     method: 'Timestamps are converted to calendar dates in the household time zone with Intl (src/common.cjs localDate); date-only fields are taken as dates in that zone. A row counts as history when its date is in the window and it is not a plan slot dated on or after the loaded date; such slots are scheduled meals and are reported separately. Each distinct calendar date counts once per family and once globally.',
-    files: Object.fromEntries([...fixtureFiles.map(f => 'fixtures/' + f), 'scripts/history.cjs', 'scripts/build-fixtures.cjs', 'scripts/fixture-data.cjs']
+    files: Object.fromEntries([...fixtureFiles.map(f => 'fixtures/' + f), 'scripts/history.cjs', 'scripts/build-fixtures.cjs', 'scripts/fixture-data.cjs',
+      ...['g1-recipes', 'g2-organizers', 'g3-planner', 'g4-shopping'].map(g => 'scripts/fixture-ext/' + g + '.cjs')]
       .map(f => [f, {bytes: read(f).length, sha256: sha256(read(f))}])),
     totals: {records_core_counts: plugin.records(data).length, dated_rows: rows.length, history_rows: history.length, scheduled_rows: future.length,
       excluded_rows: excluded.length, global_distinct_history_dates: globalDates.length, earliest_date: globalDates[0], latest_history_date: lastHistory,

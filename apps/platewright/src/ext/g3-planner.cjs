@@ -1,34 +1,20 @@
 'use strict';
 // Meal plan rules, random meals and moving meals between dated slots.
-const {createHash} = require('node:crypto');
 const c = require('../common.cjs');
 const P = require('../plan.cjs');
 const {copy, fail, slotText} = c;
 
-// G2 cookbook filter subset. Match any requested ID within a kind unless its switch
-// requires all of them. Different kinds and different applicable rules always intersect.
-const ORGANIZERS = [
-  ['category_ids', 'require_all_categories', 'categories', 'category'],
-  ['tag_ids', 'require_all_tags', 'tags', 'tag'],
-  ['tool_ids', 'require_all_tools', 'kitchen_tools', 'kitchen tool']
-];
-function normalizeFilter(data, input, code = 'not_found') {
-  const filter = {};
-  for (const [key, all, records, name] of ORGANIZERS) {
-    const ids = input[key] || [];
-    for (const id of ids) {
-      if (!(data[records] || []).some(r => r.id === id)) fail(code, `There is no ${name} with ID ${id}.`);
-    }
-    filter[key] = [...ids];
-    filter[all] = input[all] ?? false;
+// Rules use G2's cookbook filter (organizers with their require_all switches, text and a member's
+// favourites) and its matcher. Different kinds and different applicable rules always intersect.
+const G2 = () => require('./g2-organizers.cjs');
+function normalizeFilter(data, input, code) {
+  try {
+    G2().validateFilter(data, input);
+  } catch (e) {
+    if (code) fail(code, e.message);
+    throw e;
   }
-  return filter;
-}
-function matches(data, recipe, filter) {
-  return ORGANIZERS.every(([key, all]) => {
-    const ids = filter[key] || [], has = id => (recipe[key] || []).includes(id);
-    return !ids.length || (filter[all] ? ids.every(has) : ids.some(has));
-  });
+  return G2().filterView(input);
 }
 
 const rules = data => data.plan_rules || [];
@@ -58,12 +44,13 @@ function removeRule(ctx, data, args) {
   return {id, state: 'removed'};
 }
 
-// The first recipe in G1's seeded random order, independent of the order in the seed.
+// The first recipe in G1's seeded random order (recipes.search order_by random), independent of the order in the seed.
 function pick(recipes, seed) {
+  const {randomKey} = require('./g1-recipes.cjs');
   let first, lowest;
   for (const recipe of recipes) {
-    const hash = createHash('sha256').update(seed + '\0' + recipe.id).digest('hex');
-    if (!first || hash < lowest) { first = recipe; lowest = hash; }
+    const hash = randomKey(seed, recipe.id);
+    if (!first || hash < lowest || (hash === lowest && recipe.id < first.id)) { first = recipe; lowest = hash; }
   }
   return first;
 }
@@ -78,7 +65,8 @@ function randomMeal(ctx, data, args) {
   P.checkRoom(data, slot);
   const weekday = c.weekday(date);
   const applied = rules(data).filter(r => (r.day === 'any' || r.day === weekday) && (r.meal === 'any' || r.meal === meal));
-  const candidates = data.recipes.filter(r => !r.archived && applied.every(rule => matches(data, r, rule.filter)));
+  const matchers = applied.map(rule => G2().filterMatcher(ctx, data, rule.filter));
+  const candidates = data.recipes.filter(r => !r.archived && matchers.every(m => m(r)));
   const recipe = pick(candidates, seed);
   if (!recipe) fail('no_match', `No active recipe matches the meal plan for ${slotText(id)}.`);
   const who = P.agentWho(ctx, data, args);

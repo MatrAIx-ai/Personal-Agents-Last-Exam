@@ -1,10 +1,9 @@
 'use strict';
-// Organizer fields of G2's cookbook filter. Omitted sets and switches mean [] and false.
+// Rules use G2's cookbook filter (scripts/contracts/g2-organizers.cjs, defs.cookbook_filter): every field
+// optional on input and in the seed; reads return all eight fields.
 function filter(h, complete = false) {
-  const ids = h.arr(h.ID, {uniqueItems: true, maxItems: 20});
-  const fields = {category_ids: ids, tag_ids: ids, tool_ids: ids,
-    require_all_categories: h.BOOL, require_all_tags: h.BOOL, require_all_tools: h.BOOL};
-  return h.obj(fields, complete ? [] : Object.keys(fields));
+  const {properties} = h.defs.cookbook_filter;
+  return h.obj(properties, complete ? [] : Object.keys(properties));
 }
 
 function seed(h) {
@@ -22,7 +21,7 @@ function tools(h) {
     {}, {rules: arr(obj({...rule, filter: filter(h, true)}))}, {read: true, target});
   tool('plan.slot.move', 'Move a planned meal to another slot. Set swap to exchange two planned meals. Neither meal can be past or cooked. Change any meals that take its leftovers first.',
     {id: SLOT, to: SLOT, swap: BOOL}, {id: SLOT, from: SLOT, state: {const: 'planned'}, swapped: BOOL, flags: arr(FLAG)}, {optional: ['swap'], target});
-  tool('plan.rules.set', 'Create a meal plan rule or replace one by id. Day and meal can each be any. An empty filter accepts every recipe. Each set of organizer IDs matches any of its values unless its require_all switch is true.',
+  tool('plan.rules.set', 'Create a meal plan rule or replace one by id. Day and meal can each be any. The filter is the cookbook filter: an empty filter accepts every recipe; each set of organizer IDs matches any of its values unless its require_all switch is true; query and favourites_of narrow it as in recipes.search.',
     {id: ID, day: rule.day, meal: rule.meal, filter: rule.filter}, {id: rule.id, state: en(['created', 'updated'])}, {optional: ['id'], target});
   tool('plan.rules.remove', 'Remove a meal plan rule by id. Meals already planned stay as they are.',
     {id: ID}, {id: rule.id, state: {const: 'removed'}}, {target});

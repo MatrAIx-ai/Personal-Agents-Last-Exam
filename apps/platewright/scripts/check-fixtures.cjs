@@ -212,24 +212,33 @@ function recordProblems(data, fail) {
 const LAST_GENERATED = require('./history.cjs').LAST;
 function slotHistoryProblems(s, zone) {
   const out = [], rows = s.history;
-  const people = r => ({dishes: r.dishes, attendees: r.attendees, guest_ids: r.guest_ids});
-  const same = (a, b) => JSON.stringify([a.dishes, a.attendees, a.guest_ids]) === JSON.stringify([b.dishes, b.attendees, b.guest_ids]);
+  // A meal's title (group g3: a note-only meal such as "Eating out", or a titled meal with dishes) is part of
+  // what the rows carry; rows written before titles existed read as null.
+  const people = r => ({dishes: r.dishes, attendees: r.attendees, guest_ids: r.guest_ids, title: r.title ?? null});
+  const same = (a, b) => JSON.stringify([a.dishes, a.attendees, a.guest_ids, a.title ?? null]) === JSON.stringify([b.dishes, b.attendees, b.guest_ids, b.title ?? null]);
   let state = null, cur = null;
   if (rows.length && s.date <= LAST_GENERATED && ['cooked', 'skipped'].includes(rows[0].action)) { state = 'planned'; cur = people(rows[0]); }
   rows.forEach((h, i) => { if (i && Date.parse(h.at) < Date.parse(rows[i - 1].at)) out.push(`${s.id}: history rows out of order at ${h.at}`); });
   for (const h of rows) {
     const day = localDate(h.at, zone), bad = message => out.push(`${s.id}: ${h.action} at ${h.at} ${message}`);
     const was = `a meal that was ${state || 'not planned'}`;
-    if (['set', 'replaced', 'cleared', 'guest_added', 'guest_changed', 'guest_removed'].includes(h.action) && day > s.date) bad('comes after the meal\'s date');
+    if (['set', 'replaced', 'cleared', 'guest_added', 'guest_changed', 'guest_removed', 'moved_in', 'moved_out'].includes(h.action) && day > s.date) bad('comes after the meal\'s date');
     if (h.actor === 'event' ? !h.event_id : h.event_id !== null) bad('does not match its actor');
     if (h.action === 'set' || h.action === 'replaced') {
       if (state === 'cooked') bad('changes a cooked meal');
       else if ((h.action === 'replaced') !== (state === 'planned')) bad(`${h.action === 'set' ? 'sets' : 'replaces'} ${was}`);
-      if (!h.dishes.length) bad('has no dishes');
+      if (!h.dishes.length && !(h.title ?? '').trim()) bad('has no dishes and no title');
       state = 'planned'; cur = people(h);
+    } else if (h.action === 'moved_out' || h.action === 'moved_in') {
+      // A move (group g3): the source leaves planned (cleared when nothing came back, planned again in a
+      // swap) and the destination becomes planned; each row carries the slot's contents after the move.
+      if (h.action === 'moved_out' && state !== 'planned') bad(`moves ${was}`);
+      if (h.action === 'moved_in' && state === 'cooked') bad('moves into a cooked meal');
+      if (!h.moved) bad('does not name the other slot');
+      state = h.dishes.length || (h.title ?? '').trim() ? 'planned' : 'cleared'; cur = people(h);
     } else if (h.action === 'cleared') {
       if (state !== 'planned') bad(`clears ${was}`);
-      else if (h.dishes.length || !same({...cur, dishes: []}, h)) bad('changes more than the dishes');
+      else if (h.dishes.length || !same({...cur, dishes: [], title: null}, h)) bad('changes more than the dishes');
       state = 'cleared'; cur = people(h);
     } else if (h.action === 'cooked' || h.action === 'skipped') {
       if (state !== 'planned') bad(`marks ${was}`);
@@ -249,7 +258,7 @@ function slotHistoryProblems(s, zone) {
     } else bad('is not a slot action');
   }
   if (state !== s.state) out.push(`${s.id}: its history ends ${state || 'empty'}, but it is ${s.state}`);
-  else if (!same(cur, {dishes: s.dishes, attendees: s.attendees, guest_ids: s.guests.map(g => g.guest_id)})) out.push(`${s.id}: differs from its last history row`);
+  else if (!same(cur, {dishes: s.dishes, attendees: s.attendees, guest_ids: s.guests.map(g => g.guest_id), title: s.title ?? null})) out.push(`${s.id}: differs from its last history row`);
   if (rows.length && rows.at(-1).at !== s.updated_at) out.push(`${s.id}: updated_at is not the time of its last row`);
   const cookedRow = rows.find(h => h.action === 'cooked');
   if ((s.state === 'cooked') !== !!s.cooked || (s.cooked && s.cooked.at !== cookedRow.at)) out.push(`${s.id}: its cooked record does not match its history`);

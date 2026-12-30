@@ -367,6 +367,8 @@ test('G2 removing a shared tag checks every recipe history before changing the f
   const f = fixture({mutate(data) {
     const last = data.recipes.find(r => r.id === rice);
     while (last.history.length < 1000) last.history.push({...last.history[0], action: 'organized'});
+    // The minimal household's snack rule uses Quick (group g3); without it the history limit is what refuses.
+    data.plan_rules = data.plan_rules.filter(r => !r.filter.tag_ids?.includes('q'));
   }});
   const affected = f.data.recipes.filter(r => r.tag_ids?.includes('q'));
   assert.ok(affected.length > 1 && affected.at(-1).id === rice);
@@ -376,6 +378,7 @@ test('G2 removing a shared tag checks every recipe history before changing the f
 
 test('G2 organization leaves a current shopping list current', () => {
   const f = fixture();
+  write(f, 'plan.rules.remove', {id: 'pr-0002'}); // the snack rule uses Quick (group g3)
   write(f, 'shopping.generate', {start: '2026-11-09', end: '2026-11-10'});
   const before = read(f, 'shopping.get').list;
   assert.equal(before.stale, false);

@@ -32,7 +32,8 @@ function detailProps(h) {
 function tools(h) {
   const {tool, ID, TS, NUM, BOOL, INT, str, nul, arr, en, RECIPE_SUMMARY} = h, s = shapes(h);
   const FILTERS = {query: str(200, 0), ingredient_id: ID, tags: arr(str(40), {maxItems: 10}), max_total_minutes: INT(0), allergen_free: arr(str(60), {maxItems: 9}),
-    strict: BOOL, diet: arr(str(60), {maxItems: 7}), include_archived: BOOL, favourites_of: ID};
+    strict: BOOL, diet: arr(str(60), {maxItems: 7}), include_archived: BOOL, favourites_of: ID,
+    ...require('./g2-organizers.cjs').recipeFields(h).filters};
   // Reads (2)
   tool('recipes.random', 'Pick one recipe at random among those matching the recipes.search filters (archived only with include_archived). It is recipes.search with order_by random and limit 1: the same data, clock and seed (default the current virtual time) give the same recipe. Returns the seed used and how many recipes matched; none matching is no_match.',
     {...FILTERS, seed: str(100)}, {recipe: RECIPE_SUMMARY, seed: str(100), candidates: INT(1)}, {read: true, optional: [...Object.keys(FILTERS), 'seed']});

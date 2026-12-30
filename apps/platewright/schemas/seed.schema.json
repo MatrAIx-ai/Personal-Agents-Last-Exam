@@ -3243,8 +3243,8 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
-                "uniqueItems": true,
-                "maxItems": 20
+                "maxItems": 20,
+                "uniqueItems": true
               },
               "tag_ids": {
                 "type": "array",
@@ -3252,8 +3252,8 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
-                "uniqueItems": true,
-                "maxItems": 20
+                "maxItems": 20,
+                "uniqueItems": true
               },
               "tool_ids": {
                 "type": "array",
@@ -3261,8 +3261,8 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
-                "uniqueItems": true,
-                "maxItems": 20
+                "maxItems": 20,
+                "uniqueItems": true
               },
               "require_all_categories": {
                 "type": "boolean"
@@ -3272,6 +3272,29 @@
               },
               "require_all_tools": {
                 "type": "boolean"
+              },
+              "query": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "favourites_of": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [],

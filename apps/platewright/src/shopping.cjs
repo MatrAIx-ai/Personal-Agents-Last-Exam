@@ -15,8 +15,11 @@ function plannedSlots(data, start, end) {
 }
 
 // Everything the list is built from. Any committed change to it makes a current list read stale.
+// Meals without dishes (a note-only meal such as "Eating out", or a cleared slot) add nothing to the list,
+// so they are left out: adding, moving, marking or retitling a note keeps a current list current, while
+// replacing a dish with a note still changes the inputs (the dish's slot drops out).
 function fingerprint(data, start, end) {
-  const slots = data.plan.filter(s => s.date >= start && s.date <= end).sort((a, b) => a.id.localeCompare(b.id))
+  const slots = data.plan.filter(s => s.date >= start && s.date <= end && s.dishes.length).sort((a, b) => a.id.localeCompare(b.id))
     .map(s => ({id: s.id, state: s.state, dishes: s.dishes, attendees: s.attendees, guests: s.guests}));
   const ids = new Set(slots.flatMap(s => s.dishes.map(d => d.recipe_id)));
   const recipes = data.recipes.filter(r => ids.has(r.id)).map(r => ({id: r.id, revision: r.revision, archived: r.archived}));

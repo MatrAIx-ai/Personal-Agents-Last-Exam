@@ -18,3 +18,5 @@ require('./g1-recipes.test.cjs');
 require('./g2-organizers.test.cjs');
 require('./g3-planner.test.cjs');
 require('./g4-shopping.test.cjs');
+// Behaviour across the groups.
+require('./r3-integration.test.cjs');

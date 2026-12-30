@@ -1,10 +1,11 @@
 'use strict';
-// G2's organizer IDs will supply the Quick category and Snack tag at integration.
+// Two rules on G2's organizers of the minimal household: Monday dinner from the Dinner category, any snack
+// from the recipes tagged Quick.
 function minimal(data) {
-  const rule = (id, day, meal, at) => ({id, day, meal, filter: {}, created_at: at, updated_at: at});
+  const rule = (id, day, meal, filter, at) => ({id, day, meal, filter, created_at: at, updated_at: at});
   data.plan_rules = [
-    rule('pr-0001', 'monday', 'dinner', '2026-10-17T16:32:07-04:00'),
-    rule('pr-0002', 'any', 'snack', '2026-10-24T15:49:12-04:00')
+    rule('pr-0001', 'monday', 'dinner', {category_ids: ['D']}, '2026-10-17T16:32:07-04:00'),
+    rule('pr-0002', 'any', 'snack', {tag_ids: ['q']}, '2026-10-24T15:49:12-04:00')
   ];
 }
 

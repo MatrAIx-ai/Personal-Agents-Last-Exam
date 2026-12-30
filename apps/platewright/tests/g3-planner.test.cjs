@@ -279,7 +279,8 @@ test('G3 moves protect every dependent meal, recheck both swap directions, and k
   refused(f, 'slot.move', {id: THU, to: WED}, 'leftover_unavailable', /note/);
 });
 
-const emptyFilter = {category_ids: [], tag_ids: [], tool_ids: [], require_all_categories: false, require_all_tags: false, require_all_tools: false};
+const emptyFilter = {category_ids: [], tag_ids: [], tool_ids: [], require_all_categories: false, require_all_tags: false, require_all_tools: false,
+  query: null, favourites_of: null};
 const anyMeal = {day: 'any', meal: 'any', filter: {}};
 
 test('G3 rules are optional, fully readable, replaceable by ID and removable without changing existing meals', () => {
