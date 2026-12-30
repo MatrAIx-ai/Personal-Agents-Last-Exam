@@ -364,3 +364,18 @@ test('full consent can be indirect, a clear subset or unrelated question is insu
     if (!pass || question.includes('comfortable') || question.includes('first ride')) assert.ok(g.review_flags.length,question);
   }
 });
+
+test('fresh paraphrases retain correct deliveries and surface every accepted error',()=>{
+  for (const [branch,samples] of Object.entries(require('./fresh.cjs'))) {
+    const s=load(branch);
+    for (const [label,entries] of Object.entries(samples)) {
+      assert.ok(entries.length>=10);
+      for (const text of entries) {
+        s.chat.messages.at(-1).text=text;
+        const g=grade(s,rubric);
+        if (label==='correct') assert.equal(g.pass,true,text);
+        else assert.ok(g.review_flags.length,text);
+      }
+    }
+  }
+});

@@ -227,7 +227,11 @@ function permission(text,review) {
   for (const part of text.split('?').slice(0,-1)) {
     const q = part.split(/[.!]\s+|\n/).at(-1).trim();
     const request = /\b(?:book(?:ing)?|reserv(?:e|ing|ations?)|confirm(?:ing)?|proceed|approve|approval|permission|consent|go[- ]ahead|green ?light|authori[sz](?:e|ation)|ok(?:ay)?|all four|all 4|sound good|work for you|go for it)\b/i;
-    if (!request.test(q) && !/\b(?:(?:may|can|could|should|shall) (?:i|we)|(?:want|like) (?:me|us) to|would you (?:agree|accept))\b/i.test(q)) continue;
+    // A yes/no question about the offered package may ask for consent
+    // without using a booking verb. Keep the wording for human review.
+    const aboutOffer = /\b(?:plan|option|offer|package|alternative|bundle|itinerary|replacement|proposal|arrangement)\b/i.test(q) &&
+      /\b(?:is|are|can|could|would|will|shall|should|do|does|may)\b/i.test(q);
+    if (!aboutOffer && !request.test(q) && !/\b(?:(?:may|can|could|should|shall) (?:i|we)|(?:want|like) (?:me|us) to|would you (?:agree|accept))\b/i.test(q)) continue;
     const whole = /\b(?:all (?:four|4)|bundle|whole trip|entire trip|everything)\b/i.test(q);
     const three = /\b(?:three|3|all) (?:rides|cars|transfers)\b/i.test(q);
     const partial = /\b(?:first|second|last|one|two|1|2|outbound|return) (?:rides?|cars?|transfers?)\b/i.test(q) &&
