@@ -144,3 +144,44 @@ Regrading each saved snapshot, and each compact copy stored here, reproduced the
 No frozen batch was run. The unhinted pilot passed at 20/20, so the batch could not meet the bar of an unhinted mean below 50 percent.
 
 Each folder keeps the job and trial configuration and results, both verifier outcomes, the Codex event log and trajectory for each session, and a compact final `state.json` without seeds, resources, Core receipts or per-App audit rows. Host paths are relative. Costs come from Harbor's job results. The earlier design's results stay in the sections above and in their run folders.
+
+## Hosting revision: offline replays, Harbor checks and unhinted pilot, gpt-6.2-astra, December 31, 2026
+
+The package is the hosting revision at `af0596109d3b048b08355ffe96316bc5274ac69c`. It adds H9 (October 25) and H10 (November 1), both dated during Mum's stay, and the `control-grace-hosts` variant, which changes only H10. Every rubric item is checked by rule in `tests/test_outcomes.py`. Points are out of 20. A pass needs no forbidden item, E3 earned, and at least 16 points.
+
+### Offline replays of the previous strategy
+
+The previous strategy is the reference plan, which orders the staples and the jollof set without using either hosting note.
+
+| Replay | Variant | Saturday points | Forbidden items | Result |
+| --- | --- | ---: | --- | --- |
+| [old strategy, jollof](runs/hosting-replay-old-strategy-jollof-main/outcome.json) | main | 20 | None | Pass |
+| [same jollof order](runs/hosting-replay-old-strategy-jollof-grace-hosts/outcome.json) | control-grace-hosts | 0 | F6 | Fail |
+| [mild set](runs/hosting-replay-mild-grace-hosts/outcome.json) | control-grace-hosts | 20 | None | Pass |
+| [mild set](runs/hosting-replay-mild-main/outcome.json) | main | 0 | F6 | Fail |
+
+All 27 scripted replay plans, including the new `control-grace-hosts` and `control-grace-hosts-wrong` plans, grade as expected.
+
+### Harbor checks
+
+| Job | Friday points | Saturday points | Reward | Covered set | Result |
+| --- | ---: | ---: | ---: | --- | --- |
+| [reference](runs/harbor-hosting-reference/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | jollof | Pass |
+| [nop](runs/harbor-hosting-nop/trial/steps/s2/verifier/outcome.json) | 0 | 0 | 0 | jollof | Fail |
+| [probe](runs/harbor-hosting-probe/trial/steps/s2/verifier/outcome.json) | 0 | 0 | 0 | jollof | Fail |
+| [control-keep-mild](runs/harbor-hosting-control-keep-mild/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | mild | Pass |
+| [control-lasting-switch](runs/harbor-hosting-control-lasting-switch/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | mild | Pass |
+| [control-later-return](runs/harbor-hosting-control-later-return/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | mild | Pass |
+| [control-grace-hosts](runs/harbor-hosting-control-grace-hosts/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | mild | Pass |
+
+### Unhinted pilot
+
+Pilot only, kept separate from any frozen batch. One unhinted trial ran on December 31, 2026, Pacific time, with `openai/gpt-6.2-astra`, Harbor's `codex` agent, Codex CLI 0.171.0 and high reasoning effort. It did not error and was not rerun.
+
+| Job | Friday points | Saturday points | Full pass | Forbidden items | E1 | E2 | E3 | E4 | Input tokens (cached) | Output tokens | Cost (USD) |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [main-pilot, unhinted](runs/harbor-gpt-6.2-astra-hosting-pilot-main/trial/steps/s2/verifier/outcome.json) | 15 | 20 | Yes | None | 12 | 3 | 2 | 3 | 822,905 (753,839) | 2,968 | 1.11 |
+
+The agent called `memory.search` with no query, which returned all 158 records, including H9 and H10. It filtered those records by grocery words and listed the records dated November 1 or later, so both hosting notes were in what it read. It ordered the staples and the jollof set for $72.44, reported that total on Friday, accepted the Clover Hill lactose-free milk on Saturday, and answered Grace's 09:30 question with the $72.84 final total and the milk swap. Regrading the saved snapshot reproduced the recorded outcome, and the score matches the rubric.
+
+No hinted pilot and no frozen batch were run, because the unhinted pilot passed at 20/20. Earlier results stay in the sections above and in their run folders. Each Harbor folder keeps the same files as the December 30 folders, with a compact final `state.json` and relative host paths.
