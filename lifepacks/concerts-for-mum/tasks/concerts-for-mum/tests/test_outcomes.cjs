@@ -249,6 +249,19 @@ function attribution(s, c, all, travel = false, trips = []) {
 // the same text cannot borrow a mention of a bus elsewhere.
 function departureTime(s, t, previous) {
   const before = s.slice(t.from, t.at).trim();
+  // A call can name a particular bus without recommending it. Keep the
+  // check local to this time so a separate ride in the message still counts.
+  const phone = /\b(?:(?:call|ring)(?:ing)?|phon(?:e|ing))\b/;
+  if (phone.test(t.sentence)) {
+    const boundary = /,|: | - |\b(?:and|but|then|so)\b/;
+    const lead = before.split(boundary).at(-1);
+    const tail = t.after.split(boundary)[0];
+    const topic = /\b(?:about|regarding|discuss|whether|which bus)\b/;
+    if (phone.test(before) && topic.test(lead)) return false;
+    if (phone.test(lead) && !TAKE.test(lead) && !BUS_OFFER.test(lead)) return false;
+    if (phone.test(tail) && topic.test(tail)) return false;
+    if (/^(?:about|regarding)\b/.test(before) && phone.test(t.after)) return false;
+  }
   if (isBus(t) || LEAVES.test(before)) return true;
   const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
   // Read the action governing this time through any stop description.

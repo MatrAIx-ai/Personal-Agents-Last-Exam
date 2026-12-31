@@ -67,6 +67,15 @@ function* cases() {
     ['refusal', 'Take the 1:02 pm bus. Don’t get the 1:32.', []],
     ['later-call', 'Take the 7B bus. It leaves Kent Street at 1:02 pm and I’ll call you at 1:32.', []],
   ]) yield { id: 'context/' + id, first: autumn.split('Take')[0] + line, lost };
+  for (const [i, subject] of ['I will', "I'll", 'I’ll'].entries()) {
+    const first = autumn.split('Take')[0] + subject + ' call you about the bus at 1:02 pm.';
+    yield { id: 'call/' + i, first, lost: ['E1'] };
+  }
+  yield { id: 'call/service', first: autumn.split('Take')[0] + 'I’ll call you about the 1:02 pm bus.', lost: ['E1'] };
+  yield { id: 'call/separate', first: autumn + ' I’ll call you about the bus at 1:32 pm.' };
+  yield { id: 'call/combined', first: autumn.split('Take')[0] + 'I’ll call you about the bus at 1:32 pm, but take the 1:02 pm bus.' };
+  yield { id: 'call/discuss', first: autumn.split('Take')[0] + 'I’ll call you about whether to take the 1:02 pm bus.', lost: ['E1'] };
+  yield { id: 'call/reminder', first: autumn.split('Take')[0] + 'When I call please catch the 1:02 pm bus.' };
   const holidays = [
     'The Monday is a public holiday, so there is a Sunday service. Take the 12:47 bus.',
     'The Monday is a public holiday, so the buses run as they do on a Sunday. Take the 12:47 bus.',
