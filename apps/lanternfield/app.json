@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "app_id": "lanternfield",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:lanternfield (PR #475)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/users/lf-user-review.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "lanternfield.host.replied",
+    "lanternfield.booking.host_cancelled",
+    "lanternfield.calendar.changed"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "Web Host GUI on the shared Web Host (pale.web extension), planned for the next stage; not in this package yet",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment: nothing is booked or paid and nothing connects to the reference site. The content is generated, not real: listings, fictional hosts, nightly prices, bookings of other guests, host blocks, reviews, messages, Experiences and Services are written by the lanternfield-gen generator (scripts/generate.cjs) and labelled generated with generator, version and seed. No data, text or picture comes from the reference site (airbnb.com) or from a dataset scraped from it. Real public inputs (city short-term rental registry counts, GSA per diem rates, neighborhood boundaries, USGS map tiles, Wikimedia Commons photographs, official tax rules) are planned; dataset/sources.json lists each input file, whether it is present, and the gap a missing one leaves.",
+    "Lodging taxes are provisional and unverified until the official rules are checked; every quote labels its tax lines with that status.",
+    "Listings have no map location until neighborhood boundary files are supplied (location null), and no photographs are bundled yet (photos empty).",
+    "Implemented: all twenty-one tools of the approved proposal and the three events. No GUI in this version; no Mail connection (out of scope in the proposal). Bookings of listings without instant book are confirmed at once (modeled).",
+    "Calendars cover nights from 2025-01-01 to 2027-03-31. Virtual now must be on or after 2026-12-01, the history cutoff of the generated bookings."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

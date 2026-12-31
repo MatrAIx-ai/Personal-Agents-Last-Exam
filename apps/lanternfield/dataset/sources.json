@@ -1,0 +1,283 @@
+{
+  "generator": {
+    "name": "lanternfield-gen",
+    "version": "1.0.0"
+  },
+  "seed": "lanternfield-2026-12",
+  "dataset_id": "lanternfield-gen",
+  "version": "2026-12-31.1",
+  "dataset_sha256": "fcb341da65c1f08b07e87b614422faa61426806b368374b39d6c1be789547d00",
+  "inputs": [
+    {
+      "file": "sources/interim/neighborhoods.json",
+      "present": true,
+      "sha256": "b010c10c05462bb71317eda07a1de52dae25231f3e4b89f06bd778f8fc5823bd",
+      "needed_for": "neighborhood names until boundary files exist"
+    },
+    {
+      "file": "sources/boundaries/austin.json",
+      "present": false,
+      "needed_for": "neighborhood names and outlines for Austin (listing placement and the results map)"
+    },
+    {
+      "file": "sources/registry/austin.json",
+      "present": false,
+      "needed_for": "short-term rental unit counts by neighborhood and registration type for Austin"
+    },
+    {
+      "file": "sources/boundaries/chicago.json",
+      "present": false,
+      "needed_for": "neighborhood names and outlines for Chicago (listing placement and the results map)"
+    },
+    {
+      "file": "sources/registry/chicago.json",
+      "present": false,
+      "needed_for": "short-term rental unit counts by neighborhood and registration type for Chicago"
+    },
+    {
+      "file": "sources/boundaries/san-francisco.json",
+      "present": false,
+      "needed_for": "neighborhood names and outlines for San Francisco (listing placement and the results map)"
+    },
+    {
+      "file": "sources/registry/san-francisco.json",
+      "present": false,
+      "needed_for": "short-term rental unit counts by neighborhood and registration type for San Francisco"
+    },
+    {
+      "file": "sources/gsa-per-diem.json",
+      "present": false,
+      "needed_for": "monthly price index by city (GSA per diem lodging rates, FY2025 to FY2027)"
+    },
+    {
+      "file": "sources/interim/price-levels.json",
+      "present": true,
+      "sha256": "403d3cdb79592d22f9ca3a774887c43af707106ab407942574bf1a683d1b00b2",
+      "needed_for": "modeled city price levels and the monthly index until the GSA file exists"
+    },
+    {
+      "file": "sources/taxes.json",
+      "present": false,
+      "needed_for": "official lodging tax components per city"
+    },
+    {
+      "file": "sources/interim/taxes.json",
+      "present": true,
+      "sha256": "4deca00c4a081c6958f35e4ce9df119bba9750459b11d30cd8423ed646839421",
+      "needed_for": "provisional tax components until the checked tax file exists"
+    }
+  ],
+  "gaps": [
+    "Austin: no neighborhood boundary file; neighborhood names are interim and listings have no location (location null).",
+    "Austin: no short-term rental registry counts; listings are spread evenly across neighborhoods and carry no registration type.",
+    "Chicago: no neighborhood boundary file; neighborhood names are interim and listings have no location (location null).",
+    "Chicago: no short-term rental registry counts; listings are spread evenly across neighborhoods and carry no registration type.",
+    "San Francisco: no neighborhood boundary file; neighborhood names are interim and listings have no location (location null).",
+    "San Francisco: no short-term rental registry counts; listings are spread evenly across neighborhoods and carry no registration type.",
+    "No GSA per diem file; the monthly price index is the modeled interim index in sources/interim/price-levels.json.",
+    "Tax rates are provisional and unverified (sources/interim/taxes.json); every quote labels its tax lines with that status.",
+    "No photographs are bundled yet; every listing, experience and service has an empty photos list."
+  ],
+  "forced": [
+    {
+      "listing_id": "lf-aus-0017",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "factor",
+        "self_check_in",
+        "quality"
+      ]
+    },
+    {
+      "listing_id": "lf-aus-0005",
+      "fields": [
+        "quality"
+      ]
+    },
+    {
+      "listing_id": "lf-aus-0031",
+      "fields": [
+        "quality"
+      ]
+    },
+    {
+      "listing_id": "lf-chi-0042",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib",
+        "factor",
+        "guests_included"
+      ]
+    },
+    {
+      "listing_id": "lf-chi-0011",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib",
+        "factor"
+      ]
+    },
+    {
+      "listing_id": "lf-chi-0023",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib",
+        "factor"
+      ]
+    },
+    {
+      "listing_id": "lf-chi-0036",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib",
+        "factor"
+      ]
+    },
+    {
+      "listing_id": "lf-chi-0050",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib",
+        "sofa",
+        "factor"
+      ]
+    },
+    {
+      "listing_id": "lf-chi-0007",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib",
+        "factor"
+      ]
+    },
+    {
+      "listing_id": "lf-chi-0029",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib",
+        "factor"
+      ]
+    },
+    {
+      "listing_id": "lf-sf-0019",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib"
+      ]
+    },
+    {
+      "listing_id": "lf-aus-0044",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "crib"
+      ]
+    },
+    {
+      "listing_id": "lf-sf-0026",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "self_check_in",
+        "check_in_time",
+        "checkout_time"
+      ]
+    },
+    {
+      "listing_id": "lf-sf-0008",
+      "fields": [
+        "type_of_place",
+        "property_type",
+        "bedrooms",
+        "min_stay",
+        "policy",
+        "checkout_time"
+      ]
+    }
+  ],
+  "kept_free": [
+    {
+      "listing_id": "lf-aus-0017",
+      "from": "2026-12-18",
+      "to": "2026-12-21"
+    },
+    {
+      "listing_id": "lf-aus-0005",
+      "from": "2026-12-18",
+      "to": "2026-12-21"
+    },
+    {
+      "listing_id": "lf-aus-0031",
+      "from": "2026-12-18",
+      "to": "2026-12-21"
+    },
+    {
+      "listing_id": "lf-chi-0042",
+      "from": "2026-12-26",
+      "to": "2026-12-29"
+    },
+    {
+      "listing_id": "lf-chi-0011",
+      "from": "2026-12-26",
+      "to": "2026-12-29"
+    },
+    {
+      "listing_id": "lf-chi-0023",
+      "from": "2026-12-26",
+      "to": "2026-12-29"
+    },
+    {
+      "listing_id": "lf-chi-0036",
+      "from": "2026-12-26",
+      "to": "2026-12-29"
+    },
+    {
+      "listing_id": "lf-chi-0050",
+      "from": "2026-12-26",
+      "to": "2026-12-29"
+    }
+  ],
+  "adjustments": [],
+  "reference_site": "No record, text or picture in this dataset comes from the reference site or from any dataset scraped from it."
+}
