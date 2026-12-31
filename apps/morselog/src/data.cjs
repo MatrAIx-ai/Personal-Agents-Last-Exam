@@ -22,7 +22,7 @@ class CatalogFood {
     this.id = f.id; this.version = 1; this.release = release; this.name = f.name; this.category = f.c; this.per = f.per || 'g';
     this.#packed = f; this.#ids = ids;
   }
-  get fdc_id() { return Number(this.id.slice(4)); }
+  get fdc_id() { return this.id.startsWith('fdc-') ? Number(this.id.slice(4)) : null; }   // a restaurant's own item (rst-) has none
   get nutrients() {
     if (!this.#values) {
       this.#values = {};
