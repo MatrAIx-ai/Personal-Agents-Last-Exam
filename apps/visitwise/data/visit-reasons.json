@@ -1,6 +1,6 @@
 {
   "schema": "visitwise.visit-reasons.v2",
-  "note": "source \"zocdoc\": the label and id as shown in a saved Zocdoc profile's visit-reason list; specialty_ids are the specialties of the profiles that list it. source \"visitwise\": v1's own wording, kept for specialties whose saved profiles list none. new_patient_ok and video_ok are Visitwise's rules (Zocdoc shows neither).",
+  "note": "source \"zocdoc\": the label and id as shown in a saved Zocdoc profile's visit-reason list; specialty_ids are the specialties of the profiles that list it. source \"visitwise\": v1's own wording, kept for specialties whose saved profiles list none. new_patient_ok and video_ok are Visitwise's rules (Zocdoc shows neither). v3 adds Visitwise's own reasons for the specialties v2 had none for, with their kind.",
   "reasons": [
     {
       "id": "1-month-well-baby-checkup",
@@ -157,14 +157,26 @@
       "source": "zocdoc"
     },
     {
+      "id": "abnormal-blood-count",
+      "label": "Abnormal blood count",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hematologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "acid-reflux",
       "label": "Heartburn or acid reflux",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "gastroenterologists",
-        "internists"
+        "internists",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -193,6 +205,18 @@
       "source": "visitwise"
     },
     {
+      "id": "acupuncture-session",
+      "label": "Acupuncture session",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "acupuncturists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
       "id": "acute-cough",
       "label": "Acute Cough",
       "zocdoc_id": "5396",
@@ -202,6 +226,19 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "addiction-support",
+      "label": "Alcohol or drug use",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "psychiatrists",
+        "therapist-counselors"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "adhd-evaluation",
@@ -272,6 +309,30 @@
       "source": "zocdoc"
     },
     {
+      "id": "allergy-shots",
+      "label": "Allergy shots",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "allergists"
+      ],
+      "new_patient_ok": false,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "allergy-testing",
+      "label": "Allergy testing",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "allergists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "anal-itching",
       "label": "Anal Itching",
       "zocdoc_id": "2550",
@@ -283,6 +344,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "anemia",
+      "label": "Anemia",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hematologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "animal-allergies",
       "label": "Animal Allergies",
       "zocdoc_id": "1664",
@@ -292,6 +365,19 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "ankle-sprain",
+      "label": "Ankle sprain",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "podiatrists",
+        "sports-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "annual-check-up",
@@ -320,12 +406,12 @@
       "label": "Annual Physical",
       "zocdoc_id": "76",
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
         "pediatricians",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -336,9 +422,9 @@
       "label": "Anxiety",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "marriage-and-family-therapists",
+        "primary-care-doctors",
         "psychiatrists",
         "psychologists",
         "psychotherapists",
@@ -366,8 +452,7 @@
       "specialty_ids": [
         "hand-surgeons",
         "orthopedic-surgeons",
-        "rheumatologists",
-        "sports-medicine-specialists"
+        "rheumatologists"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -402,13 +487,18 @@
       "label": "Back Pain",
       "zocdoc_id": "1812",
       "specialty_ids": [
+        "acupuncturists",
         "chiropractors",
-        "primary-care-doctors",
         "family-physicians",
         "hand-surgeons",
+        "massage-therapists",
+        "neurosurgeons",
         "orthopedic-surgeons",
+        "pain-management-specialists",
         "pediatricians",
+        "physiatrists",
         "physical-therapists",
+        "primary-care-doctors",
         "sports-medicine-specialists"
       ],
       "new_patient_ok": true,
@@ -427,27 +517,50 @@
       "source": "zocdoc"
     },
     {
+      "id": "bipolar-disorder",
+      "label": "Bipolar disorder",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "psychiatrists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "birth-control",
       "label": "Birth control",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "midwives",
         "nurse-practitioners",
         "obgyns",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
     },
     {
+      "id": "birth-plan",
+      "label": "Birth plan discussion",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "midwives"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "bladder-control",
       "label": "Bladder control problems",
       "zocdoc_id": null,
       "specialty_ids": [
-        "midwives",
         "obgyns",
         "urologists"
       ],
@@ -467,6 +580,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "blood-clot-history",
+      "label": "Blood clot history",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hematologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "blood-in-urine-hematuria",
       "label": "Blood in Urine / Hematuria",
       "zocdoc_id": "2447",
@@ -483,11 +608,12 @@
       "zocdoc_id": null,
       "specialty_ids": [
         "cardiologists",
-        "primary-care-doctors",
         "family-physicians",
         "internists",
+        "nephrologists",
         "nurse-practitioners",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -505,6 +631,42 @@
       "source": "zocdoc"
     },
     {
+      "id": "body-contouring-consultation",
+      "label": "Body contouring consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "plastic-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "bone-density-scan",
+      "label": "Bone density scan",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "mammography-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "botox-and-fillers",
+      "label": "Botox and fillers",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "plastic-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
       "id": "bowel-changes",
       "label": "Changes in bowel habits",
       "zocdoc_id": null,
@@ -516,6 +678,90 @@
       "source": "visitwise"
     },
     {
+      "id": "brace-or-prosthesis",
+      "label": "Brace or prosthesis evaluation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "physiatrists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "braces-adjustment",
+      "label": "Braces adjustment",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "orthodontists"
+      ],
+      "new_patient_ok": false,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "braces-consultation",
+      "label": "Braces consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "orthodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "brain-tumor-consultation",
+      "label": "Brain tumor consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "neurosurgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "breast-lump",
+      "label": "Breast lump",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "breast-surgery-consultation",
+      "label": "Breast surgery consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "plastic-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "breathing-test",
+      "label": "Breathing test",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pulmonologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "broken-tooth",
       "label": "Chipped or broken tooth",
       "zocdoc_id": null,
@@ -523,10 +769,6 @@
         "cosmetic-dentists",
         "dentists",
         "endodontists",
-        "oral-surgeons",
-        "orthodontists",
-        "pediatric-dentists",
-        "periodontists",
         "prosthodontists"
       ],
       "new_patient_ok": true,
@@ -545,6 +787,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "bunions",
+      "label": "Bunions",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "podiatrists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "burning-sensation-in-urine",
       "label": "Burning Sensation in Urine",
       "zocdoc_id": "3289",
@@ -554,6 +808,78 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "cancer-consultation",
+      "label": "New cancer diagnosis consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "oncologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "cancer-genetic-risk",
+      "label": "Family history of cancer",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "oncologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "cancer-second-opinion",
+      "label": "Second opinion on a cancer diagnosis",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "oncologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "cancer-survivorship",
+      "label": "Follow-up after cancer treatment",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "oncologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "cancer-treatment-visit",
+      "label": "Cancer treatment visit",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "oncologists"
+      ],
+      "new_patient_ok": false,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "carpal-tunnel",
+      "label": "Carpal tunnel symptoms",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hand-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "cataract-consultation",
@@ -572,14 +898,8 @@
       "label": "Cavity filling",
       "zocdoc_id": null,
       "specialty_ids": [
-        "cosmetic-dentists",
         "dentists",
-        "endodontists",
-        "oral-surgeons",
-        "orthodontists",
-        "pediatric-dentists",
-        "periodontists",
-        "prosthodontists"
+        "pediatric-dentists"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -595,6 +915,18 @@
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "chest-discomfort",
+      "label": "Chest discomfort",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "cardiologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "chicken-pox",
@@ -635,13 +967,49 @@
       "label": "Childhood vaccines",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
-        "pediatricians"
+        "pediatricians",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "childs-dental-checkup",
+      "label": "Child's dental checkup",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pediatric-dentists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "childs-first-dental-visit",
+      "label": "Child's first dental visit",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pediatric-dentists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "childs-speech-delay",
+      "label": "Child's speech or language delay",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "speech-language-pathologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "cholesterol-lipids-checkup",
@@ -664,6 +1032,31 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "chronic-pain",
+      "label": "Chronic pain",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "acupuncturists",
+        "pain-management-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "clear-aligner-consultation",
+      "label": "Clear aligner consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "orthodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "cold",
@@ -699,6 +1092,18 @@
       "source": "visitwise"
     },
     {
+      "id": "concussion-check",
+      "label": "Concussion check",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "sports-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "conjunctivitis",
       "label": "Conjunctivitis",
       "zocdoc_id": "3246",
@@ -731,6 +1136,18 @@
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "copd",
+      "label": "COPD",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pulmonologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "corns-calluses",
@@ -769,6 +1186,84 @@
       "source": "visitwise"
     },
     {
+      "id": "covid-or-flu-test",
+      "label": "COVID-19 or flu test",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "immediate-care-clinics",
+        "retail-clinics",
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "cpap-follow-up",
+      "label": "CPAP follow-up",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "sleep-medicine-specialists"
+      ],
+      "new_patient_ok": false,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "cracked-tooth",
+      "label": "Cracked tooth",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "endodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "crown-or-bridge",
+      "label": "Crown or bridge",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "cosmetic-dentists",
+        "prosthodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "ct-scan",
+      "label": "CT scan",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "ct-scan-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "cuts-and-stitches",
+      "label": "Cuts and stitches",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "emergency-medicine-physicians",
+        "immediate-care-clinics",
+        "pediatric-immediate-care-clinics",
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "cuts-or-scrapes",
       "label": "Cuts or Scrapes",
       "zocdoc_id": "2669",
@@ -778,6 +1273,18 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "deep-cleaning",
+      "label": "Deep cleaning",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "periodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "dehydration",
@@ -806,27 +1313,59 @@
       "label": "Teeth cleaning and checkup",
       "zocdoc_id": null,
       "specialty_ids": [
-        "cosmetic-dentists",
-        "dentists",
-        "endodontists",
-        "oral-surgeons",
-        "orthodontists",
-        "pediatric-dentists",
-        "periodontists",
-        "prosthodontists"
+        "dentists"
       ],
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
     },
     {
+      "id": "dental-implant-consultation",
+      "label": "Dental implant consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "cosmetic-dentists",
+        "oral-surgeons",
+        "periodontists",
+        "prosthodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "dental-sealants",
+      "label": "Dental sealants",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pediatric-dentists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "dentures",
+      "label": "Dentures",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "prosthodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "depression",
       "label": "Depression",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "marriage-and-family-therapists",
+        "primary-care-doctors",
         "psychiatrists",
         "psychologists",
         "psychotherapists",
@@ -852,16 +1391,28 @@
       "label": "Diabetes care",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "endocrinologists",
         "family-physicians",
         "internists",
         "nurse-practitioners",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "diabetes-meal-planning",
+      "label": "Meal planning for diabetes",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "dietitians"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
     },
     {
       "id": "diabetic-eye-exam",
@@ -888,6 +1439,30 @@
       "source": "visitwise"
     },
     {
+      "id": "diagnostic-mammogram",
+      "label": "Diagnostic mammogram",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "mammography-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "dialysis-planning",
+      "label": "Dialysis planning",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "nephrologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "diarrhea",
       "label": "Diarrhea",
       "zocdoc_id": "1117",
@@ -899,6 +1474,19 @@
       "source": "zocdoc"
     },
     {
+      "id": "digestive-diet",
+      "label": "Diet for digestive problems",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "dietitians",
+        "nutritionists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
       "id": "digestive-problem",
       "label": "Digestive Problem",
       "zocdoc_id": "1452",
@@ -908,6 +1496,20 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "dizziness",
+      "label": "Dizziness or balance problems",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "audiologists",
+        "ear-nose-throat-doctors",
+        "neurologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "dry-itchy-skin",
@@ -925,10 +1527,14 @@
       "label": "Earache or ear infection",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "ear-nose-throat-doctors",
         "family-physicians",
-        "pediatricians"
+        "immediate-care-clinics",
+        "pediatric-immediate-care-clinics",
+        "pediatricians",
+        "primary-care-doctors",
+        "retail-clinics",
+        "urgent-care"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -946,6 +1552,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "ear-wax-removal",
+      "label": "Ear wax removal",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "ear-nose-throat-doctors"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "early-late-puberty-onset",
       "label": "Early / Late Puberty Onset",
       "zocdoc_id": "1132",
@@ -955,6 +1573,30 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "easy-bruising",
+      "label": "Easy bruising or bleeding",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hematologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "eating-disorder-support",
+      "label": "Eating disorder support",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "dietitians"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
     },
     {
       "id": "eczema",
@@ -967,6 +1609,18 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "egg-freezing",
+      "label": "Egg freezing consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infertility-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "elbow-pain",
@@ -989,6 +1643,30 @@
       "new_patient_ok": false,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "emg-test",
+      "label": "Nerve and muscle test (EMG)",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "physiatrists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "epidural-injection",
+      "label": "Epidural steroid injection consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pain-management-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "eye-exam",
@@ -1037,6 +1715,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "facial-surgery-consultation",
+      "label": "Facial surgery consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "plastic-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "fall",
       "label": "Fall",
       "zocdoc_id": "1692",
@@ -1076,12 +1766,24 @@
       "label": "Fertility consultation",
       "zocdoc_id": null,
       "specialty_ids": [
-        "midwives",
+        "infertility-specialists",
         "obgyns"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "fertility-support",
+      "label": "Fertility support",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "acupuncturists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
     },
     {
       "id": "fever",
@@ -1093,6 +1795,21 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "fever-or-flu",
+      "label": "Fever or flu symptoms",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "emergency-medicine-physicians",
+        "immediate-care-clinics",
+        "pediatric-immediate-care-clinics",
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "first-pregnancy-visit",
@@ -1111,12 +1828,13 @@
       "label": "Flu shot",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
         "pediatricians",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors",
+        "retail-clinics"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -1127,45 +1845,70 @@
       "label": "Follow-up visit",
       "zocdoc_id": null,
       "specialty_ids": [
+        "acupuncturists",
         "allergists",
+        "audiologists",
         "cardiologists",
         "chiropractors",
         "cosmetic-dentists",
         "dentists",
         "dermatologists",
-        "primary-care-doctors",
+        "dietitians",
         "ear-nose-throat-doctors",
+        "emergency-medicine-physicians",
         "endocrinologists",
         "endodontists",
         "eye-doctors",
         "family-physicians",
         "gastroenterologists",
         "hand-surgeons",
+        "hearing-specialist",
+        "hematologists",
+        "immediate-care-clinics",
+        "infectious-disease-specialists",
+        "infertility-specialists",
         "internists",
         "marriage-and-family-therapists",
+        "massage-therapists",
         "midwives",
+        "naturopathic-doctors",
+        "nephrologists",
         "neurologists",
+        "neurosurgeons",
         "nurse-practitioners",
+        "nutritionists",
         "obgyns",
+        "oncologists",
         "ophthalmologists",
         "optometrists",
         "oral-surgeons",
         "orthodontists",
+        "orthopedic-immediate-care-clinics",
         "orthopedic-surgeons",
+        "pain-management-specialists",
         "pediatric-dentists",
+        "pediatric-immediate-care-clinics",
         "pediatricians",
         "periodontists",
+        "physiatrists",
         "physical-therapists",
         "physician-assistants",
+        "plastic-surgeons",
         "podiatrists",
+        "primary-care-doctors",
         "prosthodontists",
         "psychiatrists",
         "psychologists",
         "psychotherapists",
         "pulmonologists",
+        "radiologists",
         "rheumatologists",
+        "sleep-medicine-specialists",
+        "speech-language-pathologists",
         "sports-medicine-specialists",
+        "surgeons",
         "therapist-counselors",
+        "urgent-care",
         "urologists"
       ],
       "new_patient_ok": false,
@@ -1219,6 +1962,18 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "gallbladder-problems",
+      "label": "Gallbladder problems",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "gassiness",
@@ -1344,6 +2099,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "gout",
+      "label": "Gout",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "rheumatologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "grief",
       "label": "Grief and loss",
       "zocdoc_id": null,
@@ -1380,18 +2147,24 @@
       "source": "zocdoc"
     },
     {
+      "id": "gum-grafting",
+      "label": "Gum graft consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "periodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "gum-problems",
       "label": "Bleeding or sore gums",
       "zocdoc_id": null,
       "specialty_ids": [
-        "cosmetic-dentists",
         "dentists",
-        "endodontists",
-        "oral-surgeons",
-        "orthodontists",
-        "pediatric-dentists",
-        "periodontists",
-        "prosthodontists"
+        "periodontists"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -1407,6 +2180,30 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "hand-injury",
+      "label": "Hand injury",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hand-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "hand-or-wrist-pain",
+      "label": "Hand or wrist pain",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hand-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "hand-pain",
@@ -1442,11 +2239,38 @@
       "source": "zocdoc"
     },
     {
+      "id": "hearing-aid-fitting",
+      "label": "Hearing aid fitting",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "audiologists",
+        "hearing-specialist"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "hearing-aid-repair",
+      "label": "Hearing aid repair or adjustment",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hearing-specialist"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "hearing-loss",
       "label": "Hearing loss",
       "zocdoc_id": null,
       "specialty_ids": [
-        "ear-nose-throat-doctors"
+        "audiologists",
+        "ear-nose-throat-doctors",
+        "hearing-specialist"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -1464,6 +2288,19 @@
       "source": "zocdoc"
     },
     {
+      "id": "hearing-test",
+      "label": "Hearing test",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "audiologists",
+        "hearing-specialist"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "heart-checkup",
       "label": "Heart checkup",
       "zocdoc_id": null,
@@ -1473,6 +2310,30 @@
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "heart-failure-care",
+      "label": "Heart failure care",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "cardiologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "heel-pain",
+      "label": "Heel pain",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "podiatrists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "hemangioma",
@@ -1486,6 +2347,67 @@
       "source": "zocdoc"
     },
     {
+      "id": "hemorrhoids",
+      "label": "Hemorrhoids",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "gastroenterologists",
+        "surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "hepatitis-care",
+      "label": "Hepatitis care",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infectious-disease-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "herbal-and-supplement-review",
+      "label": "Herb and supplement review",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "naturopathic-doctors"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "hernia",
+      "label": "Hernia",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "herniated-disc",
+      "label": "Herniated disc",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "neurosurgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "hiccups",
       "label": "Hiccups",
       "zocdoc_id": "5135",
@@ -1495,6 +2417,54 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "high-cholesterol",
+      "label": "High cholesterol",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "cardiologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "high-creatinine",
+      "label": "Abnormal kidney test",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "nephrologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "hiv-care",
+      "label": "HIV care",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infectious-disease-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "hiv-prevention",
+      "label": "HIV prevention (PrEP)",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infectious-disease-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
     },
     {
       "id": "hoarseness",
@@ -1528,6 +2498,43 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "illness-after-travel",
+      "label": "Illness after travel",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infectious-disease-specialists",
+        "travel-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "image-guided-procedure",
+      "label": "Image-guided procedure consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "radiologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "imaging-results",
+      "label": "Imaging results",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "radiologists"
+      ],
+      "new_patient_ok": false,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "immunization",
@@ -1564,6 +2571,18 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "infertility-evaluation",
+      "label": "Infertility evaluation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infertility-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "inflammatory-bowel-disease",
@@ -1610,6 +2629,30 @@
       "source": "zocdoc"
     },
     {
+      "id": "iron-infusion",
+      "label": "Iron infusion",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hematologists"
+      ],
+      "new_patient_ok": false,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "ivf-consultation",
+      "label": "IVF consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infertility-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "jaundice",
       "label": "Jaundice",
       "zocdoc_id": "1129",
@@ -1621,24 +2664,62 @@
       "source": "zocdoc"
     },
     {
+      "id": "jaw-pain",
+      "label": "Jaw pain",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "oral-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "joint-injection",
+      "label": "Joint injection",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pain-management-specialists",
+        "physiatrists",
+        "rheumatologists",
+        "sports-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
       "id": "joint-swelling",
       "label": "Joint pain and swelling",
       "zocdoc_id": null,
       "specialty_ids": [
-        "hand-surgeons",
         "orthopedic-surgeons",
-        "rheumatologists",
-        "sports-medicine-specialists"
+        "rheumatologists"
       ],
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
     },
     {
+      "id": "kidney-disease",
+      "label": "Kidney disease",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "nephrologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "kidney-stones",
       "label": "Kidney stones",
       "zocdoc_id": null,
       "specialty_ids": [
+        "nephrologists",
         "urologists"
       ],
       "new_patient_ok": true,
@@ -1677,12 +2758,12 @@
       "zocdoc_id": null,
       "specialty_ids": [
         "cardiologists",
-        "primary-care-doctors",
         "endocrinologists",
         "family-physicians",
         "internists",
         "nurse-practitioners",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": false,
       "video_ok": true,
@@ -1700,20 +2781,94 @@
       "source": "zocdoc"
     },
     {
+      "id": "life-changes",
+      "label": "Life changes",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "marriage-and-family-therapists",
+        "psychotherapists",
+        "therapist-counselors"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "lingering-cough",
       "label": "Cough that won't go away",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
         "physician-assistants",
+        "primary-care-doctors",
         "pulmonologists"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "liver-problems",
+      "label": "Liver problems",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "gastroenterologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "lump-removal",
+      "label": "Lump or cyst removal",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "lupus",
+      "label": "Lupus",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "rheumatologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "mammogram",
+      "label": "Screening mammogram",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "mammography-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "massage-session",
+      "label": "Massage session",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "massage-therapists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
     },
     {
       "id": "measles-rubeola",
@@ -1740,6 +2895,18 @@
       "source": "visitwise"
     },
     {
+      "id": "medication-review-for-pain",
+      "label": "Pain medication review",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pain-management-specialists"
+      ],
+      "new_patient_ok": false,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
       "id": "memory-concerns",
       "label": "Memory concerns",
       "zocdoc_id": null,
@@ -1756,7 +2923,6 @@
       "zocdoc_id": null,
       "specialty_ids": [
         "endocrinologists",
-        "midwives",
         "obgyns"
       ],
       "new_patient_ok": true,
@@ -1801,13 +2967,54 @@
       "label": "Migraines and headaches",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
+        "acupuncturists",
         "family-physicians",
-        "neurologists"
+        "neurologists",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "minor-burn",
+      "label": "Minor burn",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "minor-injury",
+      "label": "Minor injury",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "emergency-medicine-physicians",
+        "immediate-care-clinics",
+        "orthopedic-immediate-care-clinics",
+        "pediatric-immediate-care-clinics",
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "mri-scan",
+      "label": "MRI scan",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "mri-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "muscle-pain",
@@ -1843,13 +3050,28 @@
       "source": "zocdoc"
     },
     {
+      "id": "naturopathic-visit",
+      "label": "Naturopathic new patient visit",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "naturopathic-doctors"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "neck-pain",
       "label": "Neck Pain",
       "zocdoc_id": "1888",
       "specialty_ids": [
+        "acupuncturists",
         "chiropractors",
         "hand-surgeons",
+        "massage-therapists",
         "orthopedic-surgeons",
+        "pain-management-specialists",
         "pediatricians",
         "physical-therapists",
         "sports-medicine-specialists"
@@ -1870,16 +3092,41 @@
       "source": "zocdoc"
     },
     {
+      "id": "nerve-compression",
+      "label": "Pinched nerve",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "neurosurgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "nerve-pain",
+      "label": "Nerve pain",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pain-management-specialists",
+        "physiatrists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "new-patient-visit",
       "label": "New Patient Visit",
       "zocdoc_id": "2551",
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
         "pediatricians",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -1901,9 +3148,9 @@
       "label": "First visit for a newborn",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
-        "pediatricians"
+        "pediatricians",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -1954,6 +3201,45 @@
       "source": "visitwise"
     },
     {
+      "id": "nutrition-counseling",
+      "label": "Nutrition counseling",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "dietitians",
+        "naturopathic-doctors",
+        "nutritionists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "ocd",
+      "label": "Obsessive-compulsive disorder",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "psychiatrists",
+        "psychologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "open-mri-scan",
+      "label": "Open MRI scan",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "mri-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "osteoporosis",
       "label": "Bone density and osteoporosis",
       "zocdoc_id": null,
@@ -1964,6 +3250,18 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "pacemaker-check",
+      "label": "Pacemaker check",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "cardiologists"
+      ],
+      "new_patient_ok": false,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "painful-urination-dysuria",
@@ -1988,20 +3286,45 @@
       "source": "visitwise"
     },
     {
+      "id": "panic-attacks",
+      "label": "Panic attacks",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "psychiatrists",
+        "psychologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "pap-smear",
       "label": "Pap smear",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "midwives",
         "nurse-practitioners",
         "obgyns",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "pcos",
+      "label": "Polycystic ovary syndrome",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infertility-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "pediatric-abdominal-pain",
@@ -2577,6 +3900,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "persistent-infection",
+      "label": "Infection that keeps coming back",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infectious-disease-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "pharyngitis-strep-throat",
       "label": "Pharyngitis / Strep Throat",
       "zocdoc_id": "4970",
@@ -2599,6 +3934,21 @@
       "source": "zocdoc"
     },
     {
+      "id": "possible-fracture",
+      "label": "Possible broken bone",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "emergency-medicine-physicians",
+        "immediate-care-clinics",
+        "orthopedic-immediate-care-clinics",
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "post-nasal-drip",
       "label": "Post-Nasal Drip",
       "zocdoc_id": "4357",
@@ -2608,6 +3958,30 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "post-surgery-check",
+      "label": "Check after surgery",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "surgeons"
+      ],
+      "new_patient_ok": false,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "postpartum-visit",
+      "label": "Postpartum visit",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "midwives"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "pre-sports-physical",
@@ -2626,15 +4000,27 @@
       "zocdoc_id": null,
       "specialty_ids": [
         "cardiologists",
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "pregnancy-ultrasound",
+      "label": "Pregnancy ultrasound",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "ultrasound-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "prenatal-care",
@@ -2660,15 +4046,27 @@
       "source": "zocdoc"
     },
     {
+      "id": "prenatal-massage",
+      "label": "Prenatal massage",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "massage-therapists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
       "id": "prescription-refill",
       "label": "Prescription refill",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
         "physician-assistants",
+        "primary-care-doctors",
         "psychiatrists"
       ],
       "new_patient_ok": false,
@@ -2738,12 +4136,36 @@
       "specialty_ids": [
         "allergists",
         "dermatologists",
-        "primary-care-doctors",
-        "family-physicians"
+        "family-physicians",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "reconstructive-surgery",
+      "label": "Reconstructive surgery consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "plastic-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "recurrent-pregnancy-loss",
+      "label": "Recurrent pregnancy loss",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "infertility-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "red-eye",
@@ -2770,19 +4192,119 @@
       "source": "visitwise"
     },
     {
+      "id": "relationship-problems",
+      "label": "Relationship problems",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "marriage-and-family-therapists",
+        "psychotherapists",
+        "therapist-counselors"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "restless-legs",
+      "label": "Restless legs",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "sleep-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "retainer-check",
+      "label": "Retainer check",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "orthodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "return-to-sport",
+      "label": "Return-to-sport evaluation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "sports-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "ringing-in-the-ears",
+      "label": "Ringing in the ears",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "audiologists",
+        "ear-nose-throat-doctors"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "root-canal",
+      "label": "Root canal",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "endodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "scar-revision",
+      "label": "Scar revision",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "plastic-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "school-sports-physical",
       "label": "School or sports physical",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "nurse-practitioners",
         "pediatricians",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors",
+        "retail-clinics"
       ],
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "sciatica",
+      "label": "Sciatica",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pain-management-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "seasonal-allergies",
@@ -2790,13 +4312,25 @@
       "zocdoc_id": null,
       "specialty_ids": [
         "allergists",
-        "primary-care-doctors",
         "ear-nose-throat-doctors",
-        "family-physicians"
+        "family-physicians",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "seizures",
+      "label": "Seizures",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "neurologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "shortness-of-breath",
@@ -2815,7 +4349,6 @@
       "label": "Shoulder pain",
       "zocdoc_id": null,
       "specialty_ids": [
-        "hand-surgeons",
         "orthopedic-surgeons",
         "physical-therapists",
         "sports-medicine-specialists"
@@ -2840,12 +4373,12 @@
       "label": "Feeling sick (cold, flu or fever)",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
         "pediatricians",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -2868,9 +4401,9 @@
       "zocdoc_id": null,
       "specialty_ids": [
         "allergists",
-        "primary-care-doctors",
         "ear-nose-throat-doctors",
-        "family-physicians"
+        "family-physicians",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -2888,12 +4421,38 @@
       "source": "visitwise"
     },
     {
+      "id": "sleep-apnea",
+      "label": "Sleep apnea",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "pulmonologists",
+        "sleep-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "sleep-study",
+      "label": "Sleep study",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "sleep-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "snoring",
       "label": "Snoring or sleep apnea",
       "zocdoc_id": null,
       "specialty_ids": [
         "ear-nose-throat-doctors",
-        "pulmonologists"
+        "pulmonologists",
+        "sleep-medicine-specialists"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -2904,17 +4463,44 @@
       "label": "Sore Throat",
       "zocdoc_id": "466",
       "specialty_ids": [
-        "primary-care-doctors",
         "ear-nose-throat-doctors",
         "family-physicians",
+        "immediate-care-clinics",
         "internists",
         "nurse-practitioners",
         "pediatricians",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors",
+        "retail-clinics",
+        "urgent-care"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "speech-evaluation",
+      "label": "Speech evaluation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "speech-language-pathologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "speech-therapy",
+      "label": "Speech therapy session",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "speech-language-pathologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
     },
     {
       "id": "spinal-adjustment",
@@ -2939,6 +4525,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "spine-surgery-consultation",
+      "label": "Spine surgery consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "neurosurgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "splinter-foreign-body-removal",
       "label": "Splinter / Foreign Body Removal",
       "zocdoc_id": "4052",
@@ -2954,14 +4552,40 @@
       "label": "Sports injury",
       "zocdoc_id": null,
       "specialty_ids": [
-        "hand-surgeons",
+        "orthopedic-immediate-care-clinics",
         "orthopedic-surgeons",
+        "physiatrists",
         "physical-therapists",
         "sports-medicine-specialists"
       ],
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "sports-massage",
+      "label": "Sports massage",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "massage-therapists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "sports-nutrition",
+      "label": "Sports nutrition",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "dietitians",
+        "nutritionists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "treatment"
     },
     {
       "id": "sports-physical",
@@ -2975,17 +4599,32 @@
       "source": "zocdoc"
     },
     {
+      "id": "sprain-or-strain",
+      "label": "Sprain or strain",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "emergency-medicine-physicians",
+        "immediate-care-clinics",
+        "orthopedic-immediate-care-clinics",
+        "pediatric-immediate-care-clinics",
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "sti-testing",
       "label": "STI testing",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
-        "midwives",
         "nurse-practitioners",
         "obgyns",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -3007,13 +4646,13 @@
       "label": "Stomach Pain",
       "zocdoc_id": "1029",
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "gastroenterologists",
         "internists",
         "nurse-practitioners",
         "pediatricians",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -3045,6 +4684,43 @@
       "source": "visitwise"
     },
     {
+      "id": "stress-and-sleep",
+      "label": "Stress and sleep",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "acupuncturists",
+        "naturopathic-doctors"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "stroke-rehabilitation",
+      "label": "Rehabilitation after a stroke",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "physiatrists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "stuttering",
+      "label": "Stuttering",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "speech-language-pathologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "stye-hordeolum",
       "label": "Stye / Hordeolum",
       "zocdoc_id": "1494",
@@ -3067,6 +4743,30 @@
       "source": "zocdoc"
     },
     {
+      "id": "surgical-consultation",
+      "label": "Surgery consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "swallowing-problems",
+      "label": "Swallowing problems",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "speech-language-pathologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "swelling",
       "label": "Swelling",
       "zocdoc_id": "2906",
@@ -3087,6 +4787,54 @@
       "new_patient_ok": true,
       "video_ok": true,
       "source": "zocdoc"
+    },
+    {
+      "id": "swollen-legs",
+      "label": "Swollen legs",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "nephrologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "tb-test",
+      "label": "TB skin test",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "retail-clinics"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "teeth-whitening",
+      "label": "Teeth whitening",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "cosmetic-dentists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "treatment"
+    },
+    {
+      "id": "tendon-pain",
+      "label": "Tendon pain",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "sports-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "throat-pain",
@@ -3144,18 +4892,37 @@
       "source": "zocdoc"
     },
     {
+      "id": "tooth-extraction",
+      "label": "Tooth extraction",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "oral-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "tooth-sensitivity",
+      "label": "Tooth sensitivity",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "endodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "toothache",
       "label": "Toothache",
       "zocdoc_id": null,
       "specialty_ids": [
-        "cosmetic-dentists",
         "dentists",
         "endodontists",
-        "oral-surgeons",
-        "orthodontists",
-        "pediatric-dentists",
-        "periodontists",
-        "prosthodontists"
+        "pediatric-dentists"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -3177,22 +4944,83 @@
       "source": "visitwise"
     },
     {
+      "id": "travel-health-consultation",
+      "label": "Travel health consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "travel-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "travel-vaccines",
+      "label": "Travel vaccines",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "travel-medicine-specialists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "tremor",
+      "label": "Tremor",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "neurologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "trigger-finger",
+      "label": "Trigger finger",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "hand-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "trouble-sleeping",
       "label": "Trouble sleeping",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "neurologists",
         "nurse-practitioners",
         "physician-assistants",
+        "primary-care-doctors",
         "psychiatrists",
-        "pulmonologists"
+        "pulmonologists",
+        "sleep-medicine-specialists"
       ],
       "new_patient_ok": true,
       "video_ok": true,
       "source": "visitwise"
+    },
+    {
+      "id": "ultrasound-scan",
+      "label": "Ultrasound",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "ultrasound-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     },
     {
       "id": "urinalysis",
@@ -3204,6 +5032,19 @@
       "new_patient_ok": true,
       "video_ok": false,
       "source": "zocdoc"
+    },
+    {
+      "id": "urinary-infection-symptoms",
+      "label": "Urinary infection symptoms",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "immediate-care-clinics",
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": true,
+      "source": "visitwise",
+      "kind": "condition"
     },
     {
       "id": "urinary-problem",
@@ -3221,11 +5062,11 @@
       "label": "Painful or frequent urination",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
         "physician-assistants",
+        "primary-care-doctors",
         "urologists"
       ],
       "new_patient_ok": true,
@@ -3244,6 +5085,18 @@
       "source": "zocdoc"
     },
     {
+      "id": "varicose-veins",
+      "label": "Varicose veins",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "vasectomy-consultation",
       "label": "Vasectomy consultation",
       "zocdoc_id": null,
@@ -3255,16 +5108,56 @@
       "source": "visitwise"
     },
     {
+      "id": "veneers-consultation",
+      "label": "Veneers consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "cosmetic-dentists",
+        "prosthodontists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "voice-problems",
+      "label": "Voice problems",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "ear-nose-throat-doctors",
+        "speech-language-pathologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
+      "id": "wart-removal",
+      "label": "Wart removal",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "dermatologists"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
       "id": "weight-management",
       "label": "Weight management",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
+        "dietitians",
         "endocrinologists",
         "family-physicians",
         "internists",
         "nurse-practitioners",
-        "physician-assistants"
+        "nutritionists",
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": true,
@@ -3275,9 +5168,9 @@
       "label": "Well-child checkup",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
-        "pediatricians"
+        "pediatricians",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -3288,12 +5181,12 @@
       "label": "Yearly well-woman exam",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "midwives",
         "nurse-practitioners",
         "obgyns",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
@@ -3311,19 +5204,55 @@
       "source": "zocdoc"
     },
     {
+      "id": "wisdom-teeth",
+      "label": "Wisdom teeth consultation",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "oral-surgeons"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
+    },
+    {
+      "id": "work-injury",
+      "label": "Work injury",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "urgent-care"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "condition"
+    },
+    {
       "id": "work-physical",
       "label": "Physical for work or a license",
       "zocdoc_id": null,
       "specialty_ids": [
-        "primary-care-doctors",
         "family-physicians",
         "internists",
         "nurse-practitioners",
-        "physician-assistants"
+        "physician-assistants",
+        "primary-care-doctors"
       ],
       "new_patient_ok": true,
       "video_ok": false,
       "source": "visitwise"
+    },
+    {
+      "id": "x-ray-scan",
+      "label": "X-ray",
+      "zocdoc_id": null,
+      "specialty_ids": [
+        "x-ray-facilities"
+      ],
+      "new_patient_ok": true,
+      "video_ok": false,
+      "source": "visitwise",
+      "kind": "procedure"
     }
   ]
 }

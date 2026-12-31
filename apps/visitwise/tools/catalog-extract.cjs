@@ -11,6 +11,11 @@
 //                                                location is in the city and whose taxonomy tools/taxonomy-map.cjs maps
 //   <raw>/visitwise-v3/pool/nppes-join.jsonl     the NPPES taxonomy, credential and enumeration date of the CMS clinicians
 //   <raw>/visitwise-v3/pool/affiliations.jsonl   their hospital CCNs from the CMS facility affiliation file
+//   <raw>/visitwise-v3/pool/sites-<metro>.jsonl  who is at each street address of the city: every person and organisation of
+//                                                NPPES, whatever the taxonomy, and every CMS clinician and group
+//   <raw>/visitwise-v3/pool/directory.jsonl      for each person above, the addresses CMS's National Provider Directory
+//                                                publishes; it withholds those marked as residential. Also its flags for
+//                                                the HHS exclusion list and for inactive records
 //   <raw>/visitwise-v3/pool/inputs.json          the inputs with sizes and SHA-256, and the pool counts
 //
 // "In the city" here is by ZIP: the first five digits are a ZCTA with more than half of its land in the city's Census
@@ -20,9 +25,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const {spawn} = require('node:child_process');
 const {METROS} = require('./metros.cjs');
 const {TAXONOMY, FACILITY_CODES} = require('./taxonomy-map.cjs');
+const T = require('./catalog-text.cjs');
 
 const DEFAULT_RAW = path.join(__dirname, '..', '..', '..', '..', 'raw');
 const INPUTS = {
@@ -30,6 +37,7 @@ const INPUTS = {
   affiliations: 'cms/facilities/Facility_Affiliation.csv',
   hospitals: 'cms/facilities/Hospital_General_Information_2.csv',
   nppes: 'nppes/2026-12-14/NPPES_V2.zip',
+  directory: 'npd/06-Practitioner.ndjson.zst',
   relPlace: 'census/rel2020-zcta520-place20/tab20_zcta520_place20_natl.txt'
 };
 const NPPES_MEMBER = 'npidata_pfile_20050523-20261213.csv';
@@ -97,7 +105,7 @@ async function readCms(raw, zips) {
   return {pools, rows};
 }
 
-async function readNppes(raw, zips, cmsNpis) {
+async function readNppes(raw, zips, cmsNpis, sites) {
   const pools = new Map(METROS.map(m => [m.id, []])), join = [];
   let rows = 0, active = 0;
   const child = spawn('unzip', ['-p', path.join(raw, INPUTS.nppes), NPPES_MEMBER], {stdio: ['ignore', 'pipe', 'inherit']});
@@ -117,19 +125,40 @@ async function readNppes(raw, zips, cmsNpis) {
     const npi = v[0], metro = zips.get((v[32] || '').slice(0, 5)), inCms = cmsNpis.has(npi);
     if (!metro && !inCms) return;
     active++;
-    const all = line.slice(1, -1).split('","', 107), tax = [];
+    const all = line.slice(1, -1).split('","', 107), tax = [];                 // 42: the authorized official's last name
     for (let i = 47; i < 107; i += 4) if (all[i]) tax.push({code: all[i], state: all[i + 2] || null, primary: all[i + 3] === 'Y'});
     tax.sort((a, b) => Number(b.primary) - Number(a.primary));
     // Kept as JSON text: a slice of the line would hold the whole input chunk in memory.
     if (inCms) join.push(JSON.stringify({npi, cred: v[10], since: v[36], tax: tax.map(t => t.code), updated: v[37]}));
     if (!metro) return;
     const person = v[1] === '1';
+    siteAt(sites, metro, v[28], v[32], person ? {p: npi} : {o: T.collapse(v[4]), by: T.collapse(all[42]).toUpperCase()});
     if (person ? !(tax[0] && TAXONOMY[tax[0].code]) : !tax.some(t => FACILITY_CODES.has(t.code))) return;
     pools.get(metro).push(JSON.stringify({npi, type: Number(v[1]), org: v[4], other: v[11], last: v[5], first: v[6], middle: v[7], suffix: v[9], cred: v[10], gender: v[41], since: v[36], updated: v[37],
       a1: v[28], a2: v[29], city: v[30], state: v[31], zip: v[32].slice(0, 5), phone: v[34], tax: tax.map(t => t.code), lic: tax[0] ? tax[0].state : null}));
   });
   await done;
   return {pools, join, rows, active};
+}
+
+// Who is at a street address. Three people and four organisations are enough to answer "is anyone else here".
+function siteAt(sites, metro, street, zip, who) {
+  const k = T.geocodeStreet(street) + '|' + String(zip).slice(0, 5), of = sites.get(metro);
+  let e = of.get(k);
+  if (!e) of.set(k, e = {p: [], o: []});
+  if (who.p) { if (e.p.length < 3 && !e.p.includes(who.p)) e.p.push(JSON.parse(JSON.stringify(who.p))); } else if (e.o.length < 4) e.o.push(JSON.parse(JSON.stringify([who.o, who.by || ''])));
+}
+async function readDirectory(raw, npis) {
+  const out = [];
+  let rows = 0;
+  await eachLine(fs.createReadStream(path.join(raw, INPUTS.directory), {highWaterMark: 1 << 20}).pipe(zlib.createZstdDecompress({chunkSize: 1 << 20})), line => {
+    rows++;
+    const i = line.indexOf('"id": "') + 7, npi = line.slice(i, i + 10);
+    if (!npis.has(npi)) return;
+    const r = JSON.parse(line);
+    out.push(JSON.stringify({npi, at: (r.address || []).filter(a => a.use !== 'billing').map(a => [(a.line || [''])[0], (a.postalCode || '').slice(0, 5)]), ...((r.extension || []).some(x => /in-exclusion-list$/.test(x.url) && x.valueBoolean) ? {excluded: true} : {}), ...(r.active ? {} : {inactive: true})}));
+  });
+  return {out, rows};
 }
 
 async function readAffiliations(raw, npis) {
@@ -155,19 +184,26 @@ async function main(argv = process.argv.slice(2)) {
   fs.mkdirSync(dir, {recursive: true});
   const zips = cityZips(raw), byNpi = (a, b) => (a.npi < b.npi ? -1 : 1), t0 = Date.now(), log = s => console.log(((Date.now() - t0) / 1000).toFixed(0) + ' s  ' + s);
   const hashes = Promise.all(Object.entries(INPUTS).map(async ([k, f]) => [k, {file: f, bytes: fs.statSync(path.join(raw, f)).size, sha256: await sha256Of(path.join(raw, f))}]));
-  const cms = await readCms(raw, zips), npis = new Set();
+  const cms = await readCms(raw, zips), npis = new Set(), sites = new Map(METROS.map(m => [m.id, new Map()]));
+  for (const [id, pool] of cms.pools) for (const c of pool.values()) for (const r of c.rows) { siteAt(sites, id, r.a1, r.zip, {p: c.npi}); if (r.org) siteAt(sites, id, r.a1, r.zip, {o: r.org}); }
   for (const [id, pool] of cms.pools) { for (const n of pool.keys()) npis.add(n); writeLines(path.join(dir, 'cms-' + id + '.jsonl'), [...pool.values()].sort(byNpi)); }
   log('CMS: ' + cms.rows + ' rows; clinicians by city ' + [...cms.pools].map(([k, p]) => k + ' ' + p.size).join(', '));
   const aff = await readAffiliations(raw, npis);
   writeLines(path.join(dir, 'affiliations.jsonl'), [...aff.of].map(([npi, s]) => ({npi, ccn: [...s].sort()})).sort(byNpi));
   log('hospital affiliations for ' + aff.of.size + ' of ' + npis.size + ' CMS clinicians');
-  const np = await readNppes(raw, zips, npis);
+  const np = await readNppes(raw, zips, npis, sites);
+  for (const [id, m] of sites) writeLines(path.join(dir, 'sites-' + id + '.jsonl'), [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([at, e]) => ({at, ...e})));
   for (const [id, list] of np.pools) writeLines(path.join(dir, 'nppes-' + id + '.jsonl'), list.sort());        // each line starts with the NPI
   writeLines(path.join(dir, 'nppes-join.jsonl'), np.join.sort());
   log('NPPES: ' + np.rows + ' records; in the cities ' + [...np.pools].map(([k, l]) => k + ' ' + l.length).join(', ') + '; joined to CMS ' + np.join.length);
+  const people = new Set(npis);
+  for (const list of np.pools.values()) for (const l of list) people.add(l.slice(8, 18));
+  const npd = await readDirectory(raw, people);
+  writeLines(path.join(dir, 'directory.jsonl'), npd.out.sort());
+  log('National Provider Directory: ' + npd.rows + ' practitioners, ' + npd.out.length + ' of the pool');
   const inputs = Object.fromEntries(await hashes);
   fs.writeFileSync(path.join(dir, 'inputs.json'), JSON.stringify({inputs, zips: Object.fromEntries(METROS.map(m => [m.id, [...zips].filter(([, id]) => id === m.id).map(([z]) => z).sort()])),
-    rows: {cms: cms.rows, affiliations: aff.rows, nppes: np.rows},
+    rows: {cms: cms.rows, affiliations: aff.rows, nppes: np.rows, directory: npd.rows},
     pool: Object.fromEntries(METROS.map(m => [m.id, {cms: cms.pools.get(m.id).size, nppes: np.pools.get(m.id).length}]))}, null, 1) + '\n');
   log('done');
 }

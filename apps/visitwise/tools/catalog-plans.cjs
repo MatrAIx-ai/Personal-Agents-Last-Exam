@@ -8,7 +8,7 @@ function networkOf(p) {
   const plans = [], rng = S.R('network', p.npi);
   if (p.assign === 'Y') plans.push({plan_id: MEDICARE.id, from: null, to: null, source: 'published'});
   if (rng.chance(0.75)) plans.push({plan_id: 'aetna-ppo', from: null, to: null, source: 'synthetic'});
-  return {plans, languages: [], accepting: rng.chance(0.92)};
+  return {plans, languages: [], accepting: true};
 }
 const lists = (docs, v2) => ({carriers: v2.carriers, plans: [...v2.plans, MEDICARE]});
 module.exports = {load, networkOf, lists};

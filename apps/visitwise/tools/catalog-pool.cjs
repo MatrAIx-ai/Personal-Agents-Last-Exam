@@ -5,10 +5,15 @@
 // The rule, per city:
 //   1. A clinician of the CMS file belongs to the city with most of their CMS office rows (a tie goes to the first city
 //      in tools/metros.cjs); one CMS lacks belongs to the city of their NPPES practice location.
-//   2. Considered: a full name, gender, a known credential other than an academic degree, a phone and a street address; for CMS also a graduation
-//      year. An NPPES record must have been updated since 2020 and hold a licence of the city's state. The address must
-//      look like an office: a suite, or a street address at least two pool records share. Apartments are left out. So a
-//      home that a clinician registered as a practice address does not reach the catalogue.
+//   2. Considered: a full name, gender, a known credential other than an academic degree, a phone and a street address;
+//      for CMS also a graduation year. An NPPES record must have been updated since 2020 and hold a licence of the city's
+//      state. Records on the HHS exclusion list or inactive in CMS's National Provider Directory are left out.
+//      Workplaces only: a clinician who registered a home as the practice address must not reach the catalogue. An
+//      address counts when (a) CMS's National Provider Directory publishes it for that clinician (the directory withholds
+//      addresses marked as residential) and (b) it has a suite, floor or room, or another person or an organisation of
+//      the full NPPES or CMS file is at the same street address. An organisation named after the clinician, or whose
+//      authorized official has the clinician's last name, does not count; an apartment or unit number is not a suite.
+//      Addresses that fail are dropped, and the clinician when none is left.
 //   3. Order inside a specialty: the city's ZIP codes in turn, one clinician per ZIP and round, alternating between
 //      women and men; within a ZIP by a hash of the NPI. Nothing about a clinician's quality enters.
 //   4. The first QUOTA of that order whose office has a map point inside the city are kept.
@@ -81,54 +86,62 @@ function facilityOf(r) {
 
 const STREET = /^\s*\d+[A-Z]?(?:-\d+)?\s+\S/i, NOT_OFFICE = /\b(APT|APARTMENT|P\.? ?O\.? BOX|PMB|MOBILE|HOME)\b/i, SUITE = /\b(STE|SUITE|FL|FLOOR|RM|ROOM|OFC|OFFICE|DEPT)\b/i;
 const officeKey = (a1, zip) => T.geocodeStreet(a1) + '|' + zip;
-const PEDS = new Set(['pediatricians']);
 const named = r => /\p{L}{2}/u.test(r.first) && /\p{L}{2}/u.test(r.last), licensed = creds => creds.some(c => !T.DEGREE.has(c));
 const addressOk = r => STREET.test(r.a1) && !NOT_OFFICE.test(r.a1 + ' ' + r.a2) && T.phone(r.phone) && T.collapse(r.a2).length <= 40;
 
-// The whole pool: per metro, the eligible records and the counts before and after eligibility.
+// The whole pool: per metro, the eligible records, the counts before eligibility and why records fell out.
 function loadPool(raw) {
-  const dir = poolDir(raw), join = new Map(X.readLines(path.join(dir, 'nppes-join.jsonl')).map(r => [r.npi, r]));
-  const aff = new Map(X.readLines(path.join(dir, 'affiliations.jsonl')).map(r => [r.npi, r.ccn]));
+  const dir = poolDir(raw), read = f => X.readLines(path.join(dir, f)), join = new Map(read('nppes-join.jsonl').map(r => [r.npi, r]));
+  const aff = new Map(read('affiliations.jsonl').map(r => [r.npi, r.ccn])), listed = new Map(read('directory.jsonl').map(r => [r.npi, r]));
   const cms = new Map(), home = new Map();
-  for (const m of METROS) { const list = X.readLines(path.join(dir, 'cms-' + m.id + '.jsonl')); cms.set(m.id, list); for (const c of list) { const h = home.get(c.npi); if (!h || c.rows.length > h.n) home.set(c.npi, {id: m.id, n: c.rows.length}); } }
-  const metros = new Map();
+  for (const m of METROS) { const list = read('cms-' + m.id + '.jsonl'); cms.set(m.id, list); for (const c of list) { const h = home.get(c.npi); if (!h || c.rows.length > h.n) home.set(c.npi, {id: m.id, n: c.rows.length}); } }
+  const metros = new Map(), number = s => (/^\s*(\d+)/.exec(s) || [])[1];
   for (const m of METROS) {
-    const nppes = X.readLines(path.join(dir, 'nppes-' + m.id + '.jsonl')), at = new Map(), people = [], all = {cms: {}, nppes: {}};
+    const nppes = read('nppes-' + m.id + '.jsonl'), sites = new Map(read('sites-' + m.id + '.jsonl').map(r => [r.at, r])), people = [], all = {cms: {}, nppes: {}}, dropped = {cms: {}, nppes: {}};
     const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
-    const seen = new Set();                                       // who is at a street address, counted once each
-    for (const [npi, r] of [...nppes.map(r => [r.npi, r]), ...cms.get(m.id).flatMap(c => c.rows.map(r => [c.npi, r]))]) { const k = officeKey(r.a1, r.zip); if (!seen.has(k + npi)) { seen.add(k + npi); at.set(k, (at.get(k) || 0) + 1); } }
-    const isOffice = r => SUITE.test(r.a1 + ' ' + r.a2) || at.get(officeKey(r.a1, r.zip)) >= 2;
+    const published = (npi, r) => { const d = listed.get(npi); return Boolean(d) && d.at.some(([line, zip]) => zip === r.zip && number(line) === number(r.a1)); };
+    const shared = (npi, last, r) => { const s = sites.get(officeKey(r.a1, r.zip)), L = last.toUpperCase(); return Boolean(s) && (s.p.some(x => x !== npi) || s.o.some(([org, by]) => by !== L && !(' ' + org.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ').includes(' ' + L.replace(/[^A-Z0-9]+/g, ' ').trim() + ' '))); };
+    // Why a clinician is left out, or their usable office rows.
+    const screen = (source, npi, r, rows, creds, ok) => {
+      const d = listed.get(npi), out = why => { bump(dropped[source], why); return null; };
+      if (!named(r) || !/^[FM]$/.test(r.gender) || !licensed(creds) || !ok) return out('incomplete, out of date or licensed elsewhere');
+      if (d && (d.excluded || d.inactive)) return out('excluded or inactive');
+      const good = rows.filter(addressOk);
+      if (!good.length) return out('no street address or phone');
+      const pub = good.filter(x => published(npi, x));
+      if (!pub.length) return out('address not published by the National Provider Directory');
+      const work = pub.filter(x => SUITE.test(x.a1 + ' ' + x.a2) || shared(npi, r.last, x));
+      return work.length ? work : out('no sign of a workplace at the address');
+    };
     for (const c of cms.get(m.id)) {
       if (home.get(c.npi).id !== m.id) continue;
       const np = join.get(c.npi), sp = specialtyOfCms(c, np);
       if (!sp) { bump(all.cms, 'not offered: ' + c.spec); continue; }
       bump(all.cms, sp.slug);
-      const rows = c.rows.filter(r => addressOk(r) && isOffice(r)), counselor = sp.slug === 'therapist-counselors';
-      const creds = T.credentialsOf(c.cred, {counselor}).concat(np ? T.credentialsOf(np.cred, {counselor}) : []);
-      if (!rows.length || !named(c) || !licensed(creds) || !/^[FM]$/.test(c.gender) || !/^\d{4}$/.test(c.grad)) continue;
+      const counselor = sp.slug === 'therapist-counselors', creds = T.credentialsOf(c.cred, {counselor}).concat(np ? T.credentialsOf(np.cred, {counselor}) : []);
+      const rows = screen('cms', c.npi, c, c.rows, creds, /^\d{4}$/.test(c.grad));
+      if (!rows) continue;
       people.push({source: 'cms', npi: c.npi, first: c.first, middle: c.middle, last: c.last, suffix: c.suffix, gender: c.gender, creds: T.tidyCredentials(creds), sp, rows: officesOf(rows), telehealth: c.telehealth, assign: c.assign,
         school: c.school, grad: Number(c.grad), since: np ? np.since : null, ccn: aff.get(c.npi) || []});
     }
     for (const r of nppes) {
+      const row = {org: '', pac: '', size: null, a1: r.a1, a2: r.a2, city: r.city, state: r.state, zip: r.zip, phone: r.phone}, fresh = Number(r.updated.slice(6)) >= 2020;
       if (r.type === 2) {
         const sp = facilityOf(r);
         if (!sp) continue;
         bump(all.nppes, sp.slug);
-        if (!addressOk(r) || Number(r.updated.slice(6)) < 2020) continue;
-        people.push({source: 'nppes', npi: r.npi, facility: true, name: otherName(r) || r.org, legal: r.org, sp, rows: [{org: '', pac: '', size: null, a1: r.a1, a2: r.a2, city: r.city, state: r.state, zip: r.zip, phone: r.phone}], since: r.since, gender: null, ccn: []});
+        if (addressOk(r) && fresh) people.push({source: 'nppes', npi: r.npi, facility: true, name: otherName(r) || r.org, legal: r.org, sp, rows: [row], since: r.since, gender: null, ccn: []});
         continue;
       }
       if (home.has(r.npi)) continue;
       const [slug, label] = TAXONOMY[r.tax[0]];
       bump(all.nppes, slug);
       const creds = T.credentialsOf(r.cred, {counselor: slug === 'therapist-counselors'});
-      const ids = [...new Set([slug, ...(ALSO[slug] || []), ...(PEDS.has(slug) ? [] : r.tax.slice(1).map(c => TAXONOMY[c] && TAXONOMY[c][0]).filter(Boolean))])].slice(0, 6);
-      if (!addressOk(r) || !named(r) || !licensed(creds) || !/^[FM]$/.test(r.gender) || Number(r.updated.slice(6)) < 2020 || r.lic !== m.state || r.state !== m.state) continue;
-      if (!isOffice(r)) continue;
-      people.push({source: 'nppes', npi: r.npi, first: r.first, middle: r.middle, last: r.last, suffix: r.suffix, gender: r.gender, creds: T.tidyCredentials(creds), sp: {slug, label, ids}, rows: [{org: '', pac: '', size: null, a1: r.a1, a2: r.a2, city: r.city, state: r.state, zip: r.zip, phone: r.phone}],
-        telehealth: false, assign: null, school: null, grad: null, since: r.since, ccn: []});
+      const ids = [...new Set([slug, ...(ALSO[slug] || []), ...(slug === 'pediatricians' ? [] : r.tax.slice(1).map(c => TAXONOMY[c] && TAXONOMY[c][0]).filter(Boolean))])].slice(0, 6);
+      if (!screen('nppes', r.npi, r, [row], creds, fresh && r.lic === m.state && r.state === m.state)) continue;
+      people.push({source: 'nppes', npi: r.npi, first: r.first, middle: r.middle, last: r.last, suffix: r.suffix, gender: r.gender, creds: T.tidyCredentials(creds), sp: {slug, label, ids}, rows: [row], telehealth: false, assign: null, school: null, grad: null, since: r.since, ccn: []});
     }
-    metros.set(m.id, {people, all});
+    metros.set(m.id, {people, all, dropped});
   }
   return metros;
 }
