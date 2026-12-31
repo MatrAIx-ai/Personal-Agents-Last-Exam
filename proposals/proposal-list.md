@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**730 open non-draft proposals · 15 awaiting initial review · 5 drafts.**
+**731 open non-draft proposals · 16 awaiting initial review · 5 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**247 proposals.**
+**248 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-31 10:17:27 | [#847](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/847) · A personal static site hosting dashboard. Workflow reference: Netlify app dashboard, https://app.netlify.com/ (workflow…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/847/files) | Work &amp; business | Fernpost is a resettable hosting dashboard seen from one person's account. It covers uploading or importing a site build, creating preview deployments, promoting a deployment to production, rolling back to an earlier deployment, setting… | Design review | Awaiting review |  | [Anandb71](https://github.com/Anandb71) |  |
 | 2026-12-31 06:32:19 | [#846](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/846) · PinLedger is a single-player scorebook inspired by the pin buttons and ten-frame sheet in Bowling Genius. Scoring…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/846/files) | Games &amp; play | A bowler asks an agent to finish a game they paused last night, correct a misheard bonus roll and compare the final result with their recent league games. The agent has to tell a completed game from an unfinished sheet, distinguish… | Design review | Review requested<br>@Chenngzz |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
 | 2026-12-31 06:32:16 | [#845](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/845) · CueNudge is an independent, single-page subtitle timing editor. ReelFlock Subtitle Shifter provides the public…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/845/files) | Media &amp; entertainment | A viewer has two cuts of the same home video. Only the middle captions of the shorter cut are early. Their agent must reopen the right draft, shift the requested lines, keep approved captions on either side fixed and produce a corrected… | Design review | Review requested<br>@Chenngzz |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
 | 2026-12-31 03:13:06 | [#843](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/843) · Lyft<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/843/files) | Travel &amp; commuting | An offline Lyft rider environment for TravelBench. Agents compare Wait &amp; Save, Standard, Priority Pickup, Extra Comfort, XL and Black against a budget, party size and arrival deadline. They can book for themselves or a guest, schedule and… | Draft | Awaiting review |  | [FanFan2021](https://github.com/FanFan2021) |  |
