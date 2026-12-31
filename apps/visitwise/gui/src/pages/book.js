@@ -20,7 +20,7 @@ import {read, allowed} from '../bridge.js';
 import {portrait} from '../avatar.js';
 import {practiceMark} from '../marks.js';
 import {inline, writer} from '../dialog.js';
-import {addressText, catalog} from '../parts.js';
+import {addressText, catalog, commonRank} from '../parts.js';
 import {searchBar} from '../searchbar.js';
 import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, age as ageOf, fitsAges} from '../format.js';
 import {answerPlace} from '../places.js';
@@ -263,7 +263,7 @@ export async function bookPage(ctx) {
   // The listing's popular reasons first and those for another age last. A long list (a listing can name nearly 200) shows
   // the first ones and the chosen one, then "Show all".
   const popular = new Set((prov.popular_visit_reasons || []).map(r => r && r.id));
-  const rank = r => (fitsAges(r.ages, patient && patient.birth_date, visitDate) ? 0 : 2) + (popular.has(r.id) ? 0 : 1);
+  const rank = r => (fitsAges(r.ages, patient && patient.birth_date, visitDate) ? 0 : 10) + (popular.has(r.id) ? 0 : 3 + commonRank(r));
   reasons.sort((x, y) => rank(x) - rank(y));
   const reasonRadio = r => radio('reason', r.id, r.id === reasonId, r.label,
     [r.video_ok ? 'In person or video' : 'In person', r.new_patient_ok ? '' : 'Returning patients', r.ages && r.ages.label ? 'For ' + r.ages.label : ''].filter(Boolean).join(' · '), () => set({reason: r.id}, {local: true}));

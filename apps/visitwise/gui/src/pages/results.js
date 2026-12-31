@@ -9,7 +9,7 @@ import {createMap} from '../map.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
 import {answerPlace, choicesIn} from '../places.js';
 import {menu} from '../shell.js';
-import {catalog, starsOf, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage, pager} from '../parts.js';
+import {catalog, starsOf, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage, pager, sideScroll, commonRank} from '../parts.js';
 import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, nextText, isDate} from '../format.js';
 import {SORTS, RADII, WEEKDAYS, languageName, sliceFor, errorText, planText} from '../meta.js';
 
@@ -259,12 +259,12 @@ export function resultsView(data, st, {go, backQuery}) {
         h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Earlier dates', disabled: !st.from || st.from <= today,
           onclick: () => { const f = addDays(from, -7); go({...st, from: f <= today ? '' : f, to: '', page: 1}); }}, icon('chevron-left')),
         h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Later dates', onclick: () => go({...st, from: addDays(from, 7), to: '', page: 1})}, icon('chevron-right')))));
-  const reasons = reasonsFor(cat, st.specialty || (result.results && result.results[0] && result.results[0].provider.primary_specialty.id)).slice(0, 12);
+  const reasons = reasonsFor(cat, st.specialty || (result.results && result.results[0] && result.results[0].provider.primary_specialty.id)).slice().sort((a, b) => commonRank(a) - commonRank(b)).slice(0, 12);
   const strip = h('div', {class: 'reason-chips'}, reasons.map(r => h('button', {type: 'button', class: 'reason-chip' + (st.reason === r.id ? ' is-on' : ''), 'aria-pressed': String(st.reason === r.id),
     onclick: () => go({...st, reason: st.reason === r.id ? '' : r.id, page: 1})}, r.label)));
-  const scroll = (dir, label, ic) => h('button', {type: 'button', class: 'icon-btn', 'aria-label': label, onclick: () => strip.scrollBy({left: dir * 480, behavior: 'smooth'})}, icon(ic));
+  const [back, on] = sideScroll(strip, () => 480, {prevLabel: 'Earlier reasons', nextLabel: 'More reasons'});
   const band = reasons.length ? h('div', {class: 'reason-band'}, h('p', {class: 'reason-band-title'}, 'What do you need help with?'),
-    h('div', {class: 'reason-strip'}, scroll(-1, 'Earlier reasons', 'chevron-left'), strip, scroll(1, 'More reasons', 'chevron-right'))) : null;
+    h('div', {class: 'reason-strip'}, back, strip, on)) : null;
   let list;
   if (!(result.results || []).length) {
     const applied = [];

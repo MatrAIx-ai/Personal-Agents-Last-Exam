@@ -114,6 +114,15 @@ export function dateRange(from, to) {
   return out;
 }
 
+// A row that scrolls sideways and its two arrows, each off at its end of the row.
+export function sideScroll(track, by, {prevLabel, nextLabel, cls = ''}) {
+  const arrow = (dir, label, ic) => h('button', {type: 'button', class: 'icon-btn ' + cls, 'aria-label': label, onclick: () => track.scrollBy({left: dir * by(), behavior: 'smooth'})}, icon(ic));
+  const prev = arrow(-1, prevLabel, 'chevron-left'), next = arrow(1, nextLabel, 'chevron-right');
+  const sync = () => { prev.disabled = track.scrollLeft <= 2; next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2; };
+  track.addEventListener('scroll', sync, {passive: true});
+  requestAnimationFrame(sync);
+  return [prev, next];
+}
 // The pager under a list: previous, the numbers with gap marks, next. hrefOf(n) makes links; onGo(n) makes buttons.
 export function pager(page, pages, {hrefOf, onGo, label = 'Result pages', cls = ''} = {}) {
   if (!(pages > 1)) return null;
@@ -204,6 +213,10 @@ export const specialtyHref = (id, {metro, plan, carrier, patient, page} = {}) =>
   const q = new URLSearchParams(Object.entries({metro, plan, carrier, patient, page: page > 1 ? page : ''}).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
   return '/specialties/' + encodeURIComponent(id) + (q ? '?' + q : '');
 };
+// The visits people make most, then the other reasons, then those for one age only ("2 Month Well-Baby Checkup"). A stable
+// sort by this keeps the App's order inside each group.
+const COMMON = /new patient|annual|\bphysical\b|check ?up|consultation|sick |cleaning|\bexam\b|follow[- ]up/i;
+export const commonRank = r => (r.ages ? 2 : COMMON.test(r.label) ? 0 : 1);
 export const reasonsFor = (cat, specialtyId) => cat.visit_reasons.filter(r => !specialtyId || (r.specialty_ids || []).includes(specialtyId));
 export const specialtyById = (cat, id) => cat.specialties.find(s => s.id === id);
 export {read};

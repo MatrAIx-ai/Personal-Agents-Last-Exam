@@ -7,7 +7,7 @@ import {read, allowed} from '../bridge.js';
 import {portrait, offersVideo} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
-import {catalog, starsOf, providerHref, factLine, factItems, placeText, accordion, reasonHref, specialtyHref, metroName, reasonsFor} from '../parts.js';
+import {catalog, starsOf, providerHref, factLine, factItems, placeText, accordion, reasonHref, specialtyHref, metroName, reasonsFor, sideScroll} from '../parts.js';
 import {localDate, daysBetween, dateShort, count, instantDay, timeTz} from '../format.js';
 import {specialtyIcon, statusLabel, BRAND} from '../meta.js';
 import {setSpecialties} from '../shell.js';
@@ -39,12 +39,7 @@ function cardRow({key, title, sub, result, today, allHref, extra}) {
   const xs = (result.results || []).slice(0, CARDS);
   if (!xs.length) return null;
   const track = h('div', {class: 'pcards'}, xs.map(r => clinicianCard(r, today, extra)), result.total > xs.length ? h('div', {class: 'pcard pcard-more'}, link(allHref, {class: 'btn btn-outline'}, 'See more')) : null);
-  const step = dir => () => { track.scrollBy({left: dir * Math.max(track.clientWidth - 24, 200), behavior: 'smooth'}); };
-  const prev = h('button', {type: 'button', class: 'icon-btn carousel-btn', 'aria-label': 'Earlier cards', onclick: step(-1)}, icon('chevron-left'));
-  const next = h('button', {type: 'button', class: 'icon-btn carousel-btn', 'aria-label': 'More cards', onclick: step(1)}, icon('chevron-right'));
-  const sync = () => { prev.disabled = track.scrollLeft <= 2; next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2; };
-  track.addEventListener('scroll', sync, {passive: true});
-  requestAnimationFrame(sync);
+  const [prev, next] = sideScroll(track, () => Math.max(track.clientWidth - 24, 200), {prevLabel: 'Earlier cards', nextLabel: 'More cards', cls: 'carousel-btn'});
   return h('section', {class: 'home-' + key + ' section'},
     h('div', {class: 'section-head'},
       h('div', {}, h('h2', {class: 'section-title'}, title), h('p', {class: 'section-sub'}, sub)),
@@ -53,7 +48,9 @@ function cardRow({key, title, sub, result, today, allHref, extra}) {
 
 // The plans band: six tiles, five carriers and "See all", as the reference's; a tile opens that carrier's plans.
 export function plansBand({cat, household, title, sub, onPick, cls, current = '', carrier = ''}) {
-  const carriers = (cat.carriers || []);
+  // The carriers most people have come first; the rest keep the App's order.
+  const KNOWN = [/^blue ?cross/i, /^united ?health/i, /^aetna/i, /^cigna/i, /^medicare$/i], known = c => (KNOWN.findIndex(r => r.test(c.name)) + 1) || 99;
+  const carriers = [...(cat.carriers || [])].sort((a, b) => known(a) - known(b));
   const choose = async c => {
     const got = await pickPlan({plans: cat.plans, carriers, household, current: {plan: current}, carrier: c || ''});
     if (got) onPick(got);

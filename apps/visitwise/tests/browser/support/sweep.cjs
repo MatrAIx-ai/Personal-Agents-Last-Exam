@@ -4,8 +4,9 @@
 // sweep(ctx) visits every page (and the not-found pages and an empty result) and exercises every control there: each
 // visible link, button, select, text field, checkbox, radio, option and menu item, found with getByRole. A control
 // that opens a menu, a popover or a dialog is opened again for each control inside it. A control family that repeats
-// (provider rows, day cells, A–Z links, pins, open times, radios in a group) is sampled: all of it when the family
-// has up to 5 members, otherwise the first, the middle and the last. Each action must get a response (the address,
+// (provider rows, day cells, A–Z links, pins, open times, radios in a group; more than eight links or buttons of one look
+// side by side) is sampled: all of it when the family has up to 5 members, otherwise the first, the middle and the last;
+// cases/site.cjs checks the address of every link on every page. Each action must get a response (the address,
 // the page, a dialog, a form value or a call changes), must not fail, and must log no console error.
 // An entry point to something this site does not have (data-nothere: the phone app, joining as a practice) opens a dialog that
 // says so. A control the run's policy does not allow is aria-disabled and must do nothing. Each page starts from the loaded
@@ -74,7 +75,7 @@ function describeAll(els) {
       parts.push(role + (n ? '[' + n.slice(0, 48) + ']' : ''));
     }
     const name = nameOf(el);
-    return {i, tag: el.tagName, type: el.type || '', name: name.slice(0, 160), chain: parts.reverse().join(' > '), repeating,
+    return {i, tag: el.tagName, look: typeof el.className === 'string' ? el.className.replace(/\s*\bis-[\w-]+/g, '') + '<' + (el.parentElement ? el.parentElement.className : '') : '', type: el.type || '', name: name.slice(0, 160), chain: parts.reverse().join(' > '), repeating,
       inert: !!el.closest('[inert]'), disabled: !!el.disabled, ariaDisabled: !!el.closest('[aria-disabled="true"]'),
       later: el.getAttribute('data-why') || '', title: el.getAttribute('title') || '',
       why: el.getAttribute('aria-describedby') ? el.getAttribute('aria-describedby').split(/\s+/).map(id => (document.getElementById(id) || {}).textContent || '').join(' ').trim() : '',
@@ -84,9 +85,9 @@ function describeAll(els) {
   });
 }
 
-async function enumerate(p) {
+async function enumerate(p, roles = ROLES) {
   const out = [];
-  for (const role of ROLES) {
+  for (const role of roles) {
     const list = await p.getByRole(role).evaluateAll(describeAll).catch(() => []);
     for (const x of list) {
       if (x.tag === 'OPTION') continue;              // options of a <select> are exercised through the select
@@ -94,6 +95,9 @@ async function enumerate(p) {
       out.push({...x, role, key});
     }
   }
+  const looks = new Map(), look = x => x.role + ' | ' + x.chain + ' | ' + x.look;
+  for (const x of out) if (!x.repeating && (x.role === 'link' || x.role === 'button') && x.look.length > 1) looks.set(look(x), (looks.get(look(x)) || 0) + 1);
+  for (const x of out) if (!x.repeating && looks.get(look(x)) > 8) x.key = look(x) + ' *';
   const seen = new Map();
   for (const x of out) { const k = seen.get(x.key) || 0; x.k = k; seen.set(x.key, k + 1); }
   for (const x of out) x.size = seen.get(x.key);
@@ -199,7 +203,7 @@ async function perform(p, loc, x, ctx) {
 
 // Re-find a control: the k-th member of its family, among fresh (just opened) controls when `fresh`.
 async function locate(p, target, {fresh = false} = {}) {
-  const all = (await enumerate(p)).filter(y => !fresh || !y.seen);
+  const all = (await enumerate(p, [target.role])).filter(y => !fresh || !y.seen);
   const same = all.filter(y => y.key === target.key);
   // A family can shrink while the sweep runs (a held time leaves the list): its last member is still the last.
   const m = same.find(y => y.k === target.k) || (target.size > 1 && target.k === target.size - 1 && same.length ? same[same.length - 1] : null);
@@ -230,8 +234,7 @@ async function sweepPage(p, spec, ctx, rows, failed) {
     }
   };
   await go(base);
-  const top = (await enumerate(p)).filter(x => !x.inert && (!spec.only || spec.only(x)));
-  const inertCount = (await enumerate(p)).filter(x => x.inert).length;
+  const found0 = await enumerate(p), top = found0.filter(x => !x.inert && (!spec.only || spec.only(x))), inertCount = found0.filter(x => x.inert).length;
   const order = top.filter(sampled).sort((a, b) => (spec.isolate && spec.isolate.some(r => r.test(a.name)) ? 1 : 0) - (spec.isolate && spec.isolate.some(r => r.test(b.name)) ? 1 : 0));
   const families = new Set(top.map(x => x.key)).size;
   spec.counts = {controls: top.length, families, exercised: 0, repeated: 0, inert: inertCount};

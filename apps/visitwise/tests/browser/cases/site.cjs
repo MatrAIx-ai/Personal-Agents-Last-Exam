@@ -130,7 +130,7 @@ test('directories: each lists what the App has for the city, by letter, page and
   await go('/locations');
   assert.equal(await page.locator('.dir-card').count(), (await ok('locations.list')).metros.length, 'the ten cities');
   for (const kind of ['condition', 'procedure', 'treatment']) {
-    const rs = (await ok('visit_reasons.list', {kind, metro})).visit_reasons;
+    const rs = (await ok('visit_reasons.list', {kind, metro})).visit_reasons.filter(x => x.provider_count);       // the ones somebody in the city offers
     await go('/' + kind + 's?metro=' + metro);
     await say(rs.length);
     await act(page, main().locator('.dir-links a').first());
@@ -226,13 +226,50 @@ test('navigation: a direct visit, a reload and back/forward return the same page
   seq.write();
 });
 
+test('links: every link on every page stays on the site and names a page and a record that exist', async () => {
+  await fresh();
+  const p = await newPage(), {routes} = await everyRoute(p), links = new Map(), bad = [];
+  for (const [name, r] of routes) {
+    await go(r, p);
+    for (const href of await p.locator('a[href]').evaluateAll(els => els.map(e => e.getAttribute('href')))) if (!links.has(href)) links.set(href, name);
+  }
+  // What the App lists, by the kind of page. Clinicians and practices are asked one by one, each once.
+  const has = {specialties: new Set((await ok('specialties.list')).specialties.map(x => x.id)), hospitals: new Set((await ok('hospitals.list')).hospitals.map(x => x.id)), insurance: new Set((await ok('insurers.list')).carriers.map(x => x.id)),
+    locations: new Set((await ok('locations.list')).metros.map(x => x.id)), reasons: new Set((await ok('visit_reasons.list')).visit_reasons.map(x => x.id))};
+  for (const m of has.locations) for (const x of (await ok('hospitals.list', {metro: m})).hospitals) has.hospitals.add(x.id);
+  const asked = new Map(), known = async (tool, args) => { const k = tool + JSON.stringify(args); if (!asked.has(k)) asked.set(k, (await call(tool, args)).status === 'ok'); return asked.get(k); };
+  const plain = new Set(['', 'search', 'specialties', 'doctors', 'practices', 'hospitals', 'insurance', 'locations', 'conditions', 'procedures', 'treatments', 'appointments', 'care-team', 'messages', 'login', 'signup', 'password', 'how-it-works', 'help', 'about', 'privacy-choices',
+    'account/insurance', 'account/family', 'account/reviews', 'account/fees', 'account/profile', 'account/settings']);
+  for (const [href, from] of links) {
+    if (href.startsWith('#')) continue;
+    if (!/^\/(?!\/)/.test(href)) { bad.push(from + ': leaves the site: ' + href); continue; }
+    const u = new URL(href, kit.host.url), parts = u.pathname.slice(1).split('/').map(decodeURIComponent), q = u.searchParams, rec = parts[1];
+    let good = plain.has(parts.join('/'));
+    if (!good && rec) {
+      if (parts[0] === 'doctor') good = await known('providers.get', {provider_id: rec});
+      else if (parts[0] === 'practices') good = await known('practices.get', {practice_id: rec});
+      else if (parts[0] === 'appointments') good = await known('appointments.get', {appointment_id: rec}) && (!parts[2] || ['reschedule', 'cancel', 'review'].includes(parts[2]));
+      else if (parts[0] === 'book') good = await known('holds.get', {hold_id: rec});
+      else if (['conditions', 'procedures', 'treatments'].includes(parts[0])) good = has.reasons.has(rec);
+      else if (['help', 'about'].includes(parts[0])) { await go(href, p); good = await p.evaluate(() => document.body.dataset.route) === 'info'; }
+      else good = !!has[parts[0]] && has[parts[0]].has(rec);
+    }
+    for (const [k, set] of [['specialty', has.specialties], ['reason', has.reasons], ['metro', has.locations], ['hospital', has.hospitals], ['carrier', has.insurance]]) if (q.get(k) && !set.has(q.get(k))) good = false;
+    if (q.get('city')) good = good && await known('search', {city: q.get('city'), ...(q.get('metro') ? {metro: q.get('metro')} : {})});
+    if (!good) bad.push(from + ': ' + href);
+  }
+  assert.ok(links.size > 1000, 'the pages link to ' + links.size + ' addresses');
+  assert.deepEqual(bad, []);
+  await p.close();
+});
+
 test('unknown addresses: each kind of missing record has its own page, with a way on and no Try again', async () => {
   const {page} = kit, e0 = errorsMark();
   const seq = new Sequence('not-found', 'Addresses of records that do not exist');
   for (const [kind, r] of [['clinician', '/doctor/prv-does-not-exist'], ['specialty', '/specialties/no-such-specialty'], ['practice', '/practices/prac-does-not-exist'], ['hospital', '/hospitals/hosp-none'], ['carrier', '/insurance/no-such-carrier'], ['place', '/locations/atlantis'],
     ['reason', '/conditions/no-such-reason'], ['visit', '/appointments/appt-does-not-exist'], ['cancel', '/appointments/appt-does-not-exist/cancel'], ['booking', '/book/hold-does-not-exist'], ['help', '/help/no-such-topic'], ['page', '/no-such-page'], ['link', '/open?route_id=vw-nothing']]) {
     await go(r);
-    assert.match(await h1(), /couldn.t find|not found|don.t cover/i, r + ': ' + await h1());
+    assert.match(await h1(), /couldn.t find|not found|don.t cover|no such/i, r + ': ' + await h1());
     assert.equal(await page.getByRole('button', {name: 'Try again'}).count(), 0, r + ': retrying cannot help');
     assert.ok(await main().getByRole('link').count() >= 1, r + ': a way on');
     if (['clinician', 'booking'].includes(kind)) await seq.step(page, kind, r + ': “' + await h1() + '”');
