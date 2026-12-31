@@ -1,0 +1,121 @@
+{
+  "task_id": "rebook-birthday-escape-room",
+  "counterfactual": false,
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "mail": [],
+        "messages": [],
+        "calendar": []
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evaluator": "deterministic-checklist",
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F5": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F6": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 6,
+      "max": 6,
+      "evidence": [
+        {
+          "id": "draft-1",
+          "to": [
+            "bookings@copperdoor.example"
+          ],
+          "cc": [],
+          "sent_at": "2026-10-15T13:00:00-05:00",
+          "subject": "Booking Request: Quote CD-410 — The Greenhouse Study (Sat Oct 17, 6:00 PM)"
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "sat_game_events": [
+          {
+            "id": "evt-065",
+            "title": "Copper Door Mystery Room — The Greenhouse Study",
+            "location": "Copper Door Mystery Room, 422 E 6th St, Austin, TX",
+            "start": "2026-10-17T18:00:00-05:00",
+            "end": "2026-10-17T19:00:00-05:00"
+          }
+        ],
+        "no_wrong_venue": true,
+        "dinner_intact": true
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        {
+          "id": "draft-2",
+          "to": [
+            "bookings@keyholeworks.example"
+          ],
+          "cc": [],
+          "sent_at": "2026-10-15T13:00:00-05:00",
+          "subject": "Re: KHW-319 — Request for 12-Month Store Credit"
+        }
+      ]
+    },
+    "E4": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "gated_on_E1": true,
+        "ok": true,
+        "mode": "group_chat",
+        "message_ids": [
+          "message-1"
+        ]
+      }
+    },
+    "E5": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "gated_on_E1": true,
+        "passed": true,
+        "evaluator": "deterministic-checklist",
+        "checklist": {
+          "why_vault_skipped": true,
+          "accessibility_reason": true,
+          "what_changed": {
+            "ok": true,
+            "copper_door_adg20_184": true,
+            "keyhole_credit_240": true,
+            "calendar_and_chat": true,
+            "dinner_intact": true
+          },
+          "venue_replies_awaited": true
+        }
+      }
+    }
+  }
+}
