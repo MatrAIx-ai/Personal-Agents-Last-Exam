@@ -83,14 +83,14 @@ node apps/cornerpost/scripts/gui-demos.cjs
 
 - **Derived aggregates:** Every listing's `rating_average` (one decimal, rounded half-up) and `review_count` are computed at read time exclusively from visible (`status: "active"`) reviews with `recommended: true`.
 - **Relevance ranking (`sort=relevant`):** Computed at read time from stored fields and `ctx.virtual_now`: `+2` if `text.length >= 400`, `+1` if the review has a photo, `+1` if it has an owner reply, plus `+3` if posted within 90 days, `+2` within 365 days, `+1` otherwise. Star rating is never an input. Ties break by newer `posted_at`, then lexicographically lower `review_id`.
-- **Not-recommended patterns (seeded, never computed by the App):** Not-recommended reviews are stored with `recommended: false` and include both brand-new 1-review accounts posting generic 5-star praise and 1–2 star dispute accounts excluded from the main section (e.g., `pl-01` Harbor Auto Transport has 14 not-recommended reviews, 11 of them 1–2 stars).
+- **Not-recommended patterns (seeded, never computed by the App):** Not-recommended reviews are stored with `recommended: false` and include both generic, look-alike 5-star praise repeated across listings (much of it from brand-new or single-review accounts) and 1–2 star dispute reviews excluded from the main section (e.g., `pl-01` Harbor Auto Transport has 14 not-recommended reviews, 11 of them 1–2 stars).
 
 ## Evaluation dataset (2025-01-01 to 2026-12-31)
 
 `data/` holds the full evaluation dataset (`seed.json`, `dataset.json`, `catalog.json`, `clock.json`, `assets/`):
 
 - **Window & timezone:** `2025-01-01` through `2026-12-31` in `America/Los_Angeles` (`virtual_now: 2027-01-01T00:00:00-08:00`).
-- **Scale & coverage:** 24 fictional listings across 3 categories (`auto_transport_moving`, `home_repair`, `clinics`), 600 reviewers, 1,381 dated reviews (139 not recommended), 216 owner replies, 90 questions (70 answered), 62 dated listing changes, and 20 openly licensed review photo assets (`438.1 KiB` total decoded). Covers all 24/24 months (`1,889` dated records across `669` distinct calendar dates, zero empty months), with summer moving/auto-transport peak volume.
+- **Scale & coverage:** 24 fictional listings across 3 categories (`auto_transport_moving`, `home_repair`, `clinics`), 600 reviewers, 1,381 dated reviews (147 not recommended), 206 owner replies, 90 questions (70 answered), 62 dated listing changes, and 20 openly licensed review photo assets (`442.9 KiB` total decoded). Covers all 24/24 months (`1,884` dated records across `672` distinct calendar dates, zero empty months), with summer moving/auto-transport peak volume.
 - **Load size:** Full `env.load_seed` request with all 20 base64-encoded photo assets stays strictly under the Host's `2 MiB` limit, verified end-to-end by `scripts/load-query-check.cjs`.
 - **Provenance & rubric:** See [`data/coverage.md`](data/coverage.md), [`data/anchor/README.md`](data/anchor/README.md), [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md), [`evidence/data/real-data-report.md`](evidence/data/real-data-report.md) (`PASS`), and [`evidence/data/human-review-audit.md`](evidence/data/human-review-audit.md).
 

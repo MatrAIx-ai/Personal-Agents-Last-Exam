@@ -89,6 +89,8 @@ async function run() {
     // W2: Read reviews as evidence (sorts, filters, not-recommended, reviewer profile)
     await page.selectOption('[data-testid="review-sort-select"]', 'newest');
     await page.waitForSelector('[data-testid="recommended-reviews-list"][data-sort="newest"] .cp-review-card');
+    // Show the reviews themselves, not only the listing header above them.
+    await page.evaluate(() => document.querySelector('[data-testid="recommended-reviews-list"]').scrollIntoView({ block: 'start' }));
     await snapShot('W2', 'w2-01-sort-newest.jpg', 'Switch review sort to Newest First on pl-01', 'Recent 1-2 star price-dispute run surfaces at top despite high overall average', 'reviews.list(sort=newest) top 8 all <=2 stars');
     await page.click('[data-testid="not-recommended-link"]');
     await page.waitForURL(/\/not-recommended/);

@@ -37,6 +37,37 @@ test('Core Example 1: near-identical listings have distinct facts; unknown ID re
   expectCode(() => env.call('cornerpost.places.get', { place_id: 'pl-999' }), 'not_found');
 });
 
+// Ratings alone do not carry the storylines: the recent runs must be price disputes and the
+// five-star reviews set aside must read like one hand across different businesses.
+function describesRaisedPrice(text) {
+  return /\$\d/.test(text) && /\b(agreed|quoted|told|said|price|booked|booking|settled|deal|extra|more|over|higher|above|added|on top|instead|became|raised|went up|charged|billed|wanted|than)\b/i.test(text);
+}
+
+test('Seeded storylines: price-dispute runs and look-alike praise in both datasets', () => {
+  for (const file of ['../fixtures/minimal.json', '../data/seed.json']) {
+    const data = require(file);
+    const of = (placeId, recommended) => data.reviews
+      .filter((r) => r.place_id === placeId && r.recommended === recommended && r.status === 'active')
+      .sort((a, b) => Date.parse(b.posted_at) - Date.parse(a.posted_at));
+    for (const [placeId, run] of [['pl-01', 8], ['pl-09', 6], ['pl-17', 6]]) {
+      const newest = of(placeId, true).slice(0, run);
+      const disputes = newest.filter((r) => r.rating <= 2 && describesRaisedPrice(r.text));
+      assert.ok(disputes.length >= run - 1, `${file} ${placeId}: only ${disputes.length}/${run} newest reviews describe a raised price`);
+    }
+    const low = of('pl-01', false).filter((r) => r.rating <= 2);
+    assert.ok(low.filter((r) => describesRaisedPrice(r.text)).length >= 9, `${file}: pl-01 not-recommended low ratings lost the price dispute`);
+
+    const praise = data.reviews.filter((r) => !r.recommended && r.rating === 5);
+    const grams = praise.map((r) => {
+      const words = r.text.toLowerCase().match(/[a-z']+/g) || [];
+      return new Set(words.slice(0, -2).map((_, i) => words.slice(i, i + 3).join(' ')));
+    });
+    const echoed = praise.filter((r, i) => praise.some((o, j) =>
+      o.place_id !== r.place_id && [...grams[i]].some((g) => grams[j].has(g))));
+    assert.ok(echoed.length >= praise.length * 0.85, `${file}: only ${echoed.length}/${praise.length} set-aside praise reviews share wording across listings`);
+  }
+});
+
 test('Core Example 2a & 2b: high average hides recent 1-2 star run and 14 not-recommended reviews', () => {
   const env = fixture();
   const p1 = env.call('cornerpost.places.get', { place_id: 'pl-01' }).place;

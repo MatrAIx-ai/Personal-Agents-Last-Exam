@@ -20,3 +20,17 @@ Sample reading done while the generator was being developed was not this manual 
 - Reviewer: Huawei. A fresh sample drawn after the changes above, reviewed against the data with the hashes recorded in [`manual-review-round2.json`](manual-review-round2.json). The sampled data was not changed afterwards.
 - Evaluation dataset: **0 of 60 failed**. Smoke fixture: **0 of 60 failed**. Photographs: **0 of 20 failed**.
 - The reviewer reported one overall result (all items passed); no per-item answer file was exported. The record file lists every sampled ID.
+
+## Changes after review 2
+
+A later code review found that the price-dispute storyline and the look-alike praise in the set-aside section, both required by the proposal, had been lost in the rewrite, and that a few small maker marks remained in photographs. Those were restored or blurred:
+
+- Price-dispute texts for `pl-01`, `pl-09` and `pl-17`, and the generic five-star texts across listings, were rewritten. A business test now checks both patterns.
+- Photographs `hom-06`, `hom-08`, `hom-09` and `mov-05` were changed.
+- Evaluation dataset: 100 review texts changed, 16 of them in the review 2 sample. Smoke fixture: 50 changed, 11 in the sample. The IDs are in [`changes-after-review2.json`](changes-after-review2.json).
+
+The review 2 result above applies to the data before these changes. ## Manual review of the changed items: passed
+
+- Reviewer: Huawei. Every item changed after review 2: 35 rewritten complaints, 66 set-aside praise reviews and 4 photographs. **0 failed.**
+- Set-aside praise is deliberately generic and look-alike, as the proposal requires, and was judged on that basis.
+- The reviewer reported one overall result (all items passed); no per-item answer file was exported. IDs and data hashes are in [`manual-review-changes.json`](manual-review-changes.json).

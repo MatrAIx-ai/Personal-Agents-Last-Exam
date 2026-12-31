@@ -25,7 +25,7 @@ Per the approved proposal (`proposals/environment/cornerpost-local-reviews.md`) 
 
 - 33 openly licensed real photographs (Public Domain, CC0, CC BY, CC BY-SA) downloaded from Wikimedia Commons (`2026-12-19`, with 4 moving photos replaced on `2026-12-21`). Posters, magazine covers, business names, brand lettering, vehicle badges and one licence plate are blurred; each changed photo is marked in `photos-manifest.json`.
 - All 33 photographs are recorded in `data/dataset.json` and `contribution/dataset.json`, resized to `800x533` JPEG (`<= 184 KiB` each) in `gui/public/photos/`, and credited in the GUI from `gui/public/photos/credits.json`.
-- 20 of those photographs are also resized to `450x300` JPEG (`<= 27 KiB` each, `438.1 KiB` total decoded) in `assets/` and `data/assets/` and served through Core resource access via `cornerpost.reviews.photo.get`.
+- 20 of those photographs are also resized to `450x300` JPEG (`<= 27 KiB` each, `442.9 KiB` total decoded) in `assets/` and `data/assets/` and served through Core resource access via `cornerpost.reviews.photo.get`.
 
 ## Documented gaps
 
