@@ -1,0 +1,1 @@
+Can you get my breakfast table ready for Bo? Put all eight pictures and handle directions in Kitchen view today, then do the same in Bo’s sheet for the jig he ends up using. Tell me what changed and whose places you used. Just those two notes, please. I’ll take them in myself.
