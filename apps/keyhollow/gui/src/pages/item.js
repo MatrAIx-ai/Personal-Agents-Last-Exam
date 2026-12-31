@@ -20,8 +20,8 @@
  *     onChanged(item) receives the item as read after each upload or deletion.
  *   TYPE  labels and icons per item type.
  *   itemIcon(row, context, {large})  the site icon of a login (by the host of its first
- *     website, when website icons are on) or the type icon.
- *   loadSiteIcons()  reads the site icon manifest once.
+ *     website, when website icons are on), the brand logo of a card, or the type icon.
+ *   loadSiteIcons()  reads the site icon manifest and the card brand manifest once.
  *
  * context is {account, preferences, premium, organizations, folders, collections}, where
  * collections maps an organization ID to its keyhollow.collections.list rows.
@@ -37,6 +37,7 @@ import {formField, textBox, passwordBox, selectBox, checkbox, MESSAGES} from '..
 import {toast, errorToast} from '../components/toast.js';
 import {askMasterPassword} from '../components/reprompt.js';
 import {premiumRequired, upgradeOrganization, needsUpgrade} from '../components/upgrade.js';
+import {loadCardBrands, cardBrandLogo} from '../components/card-brand.js';
 import {transfer} from '/shared/client.js';
 
 export const TYPE = {
@@ -75,10 +76,12 @@ const REASONS = {
 let siteIcons = null;
 export async function loadSiteIcons() {
   if (siteIcons) return siteIcons;
+  const brands = loadCardBrands();
   try {
     const manifest = await (await fetch('/public/site-icons/manifest.json')).json();
     siteIcons = new Map(manifest.icons.map(i => [i.host, '/public/site-icons/' + i.file]));
   } catch { siteIcons = new Map(); }
+  await brands;
   return siteIcons;
 }
 const hostOf = uri => { try { return new URL(uri).hostname; } catch { try { return new URL('http://' + uri).hostname; } catch { return null; } } };
@@ -90,7 +93,8 @@ export function itemIcon(row, context, {large} = {}) {
   const file = row.type === 'login' && context.preferences.website_icons && uri ? siteIcons?.get(hostOf(uri)) : null;
   if (file) return h('img', {class:'site-icon', src:file, alt:'', loading:'lazy'});
   if (large && row.type === 'login') return h('span', {class:'globe', 'aria-hidden':'true'}, icon('globe'));
-  return h('span', {class:'type-icon', 'aria-hidden':'true'}, icon(TYPE[row.type]?.icon || 'globe'));
+  const typeIcon = () => h('span', {class:'type-icon', 'aria-hidden':'true'}, icon(TYPE[row.type]?.icon || 'globe'));
+  return (row.type === 'card' && cardBrandLogo(row, typeIcon)) || typeIcon();
 }
 
 const orgOf = (context, id) => context.organizations.find(o => o.id === id);

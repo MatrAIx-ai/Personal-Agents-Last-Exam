@@ -168,7 +168,7 @@ src/areas/      one module per area: session, account, signup, settings, billing
 src/            accounts.cjs (the view of one account), time.cjs, domains.cjs, strength.cjs, wordlist.cjs, formats.cjs, operations.cjs,
                 events.cjs, model.cjs
 gui/            the web pages: index.html, style.css, src/ (app.js, shell.js, core/, components/, pages/) and public/
-                (site-icons/, breach-logos/ and report-art/, each with its sources)
+                (site-icons/, breach-logos/, report-art/, drawings/ and card-brands/, each with its sources)
 contribution/   contribution.json, gui.json, the dataset descriptions and the asset catalogs
 infra/          sender.cjs and the router configurations for delivering notices to Mail
 dev/contracts/  one contract file per area, merged by dev/contracts.cjs
@@ -214,6 +214,8 @@ MIT, for the code and the synthetic fixture. See `LICENSE`. The public records a
 - Sites: the names, domains and sign-in addresses of 300 websites a Philadelphia household signs in to, each checked at its own sign-in address on 27 December 2026. These are public facts. Each site's icon is the one Bitwarden's icon service serves, and it remains its owner's mark, shown only to identify the site.
 - Breaches: [Have I Been Pwned](https://haveibeenpwned.com/)'s public list of breaches, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each breach's logo is the one Have I Been Pwned publishes, and it remains its owner's mark.
 - Report pictures: the pictures of Bitwarden's six Password Manager reports and its member access report, from `bitwarden/clients` at commit `6fdd01bf`, recoloured only. They are GPL-3.0 and kept apart in `gui/public/report-art/` with `SOURCE.md` and the licence text.
+- Drawings: the pictures above the signed-out pages' titles, the line drawings behind those pages and the pictures of the two-step login providers were drawn for Keyhollow and are MIT, like the code. `gui/public/drawings/manifest.json` lists each one.
+- Card brand logos: the logos of the nine card brands the web vault lists, from [Wikimedia Commons](https://commons.wikimedia.org/), where each is in the public domain. They remain their owners' trademarks, shown only to identify a card's brand. `gui/public/card-brands/manifest.json` records each file's Commons page, source address, author, size, hash and fetch time.
 - The two-step login directory: [2fa.directory](https://2fa.directory/)'s list of services with authenticator codes, MIT, collected on 27 December 2026.
 - Plans and prices: Bitwarden's public pricing pages, read on 27 December 2026.
 - The passphrase word list: [EFF's long word list](https://www.eff.org/dice), CC BY 3.0 US, read from Bitwarden's client code at commit `6fdd01bf`.

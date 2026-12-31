@@ -29,6 +29,7 @@ import {strengthMeter, confirmWeak} from '../components/strength.js';
 import {qrCode} from '../components/qr.js';
 import {settingsHeader, column, section, paragraph} from './settings-common.js';
 import {notHere} from '../components/unavailable.js';
+import {providerPicture} from '../components/pictures.js';
 
 const TABS = [['session-timeout', 'Session timeout'], ['password', 'Master password'], ['two-factor', 'Two-step login'],
   ['device-management', 'Devices'], ['security-keys', 'Keys']];
@@ -233,8 +234,6 @@ function passkeys() {
 
 /* ---------------- Two-step login ---------------- */
 
-const PROVIDER_ICON = {email:'send', authenticator:'mobile', passkey:'passkey', yubikey:'key', duo:'provider'};
-
 function twoStep(ctx) {
   const {account} = ctx.data;
   const recovery = button('View recovery code', {className:'warning', onClick:() => verifyDialog({title:'Two-step login', subtitle:'Recovery code', label:'Continue',
@@ -251,7 +250,7 @@ function twoStep(ctx) {
     else if (p.premium && !ctx.data.premium) manage = withReason(button('Manage'), 'A Premium membership is required to use this feature.');
     else manage = button('Manage', {onClick:() => manageProvider(ctx, p)});
     return h('li', {class:'st-provider-row'},
-      h('span', {class:'st-provider-picture', 'aria-hidden':'true'}, icon(PROVIDER_ICON[p.provider])),
+      h('span', {class:'st-provider-picture'}, providerPicture(p.provider)),
       h('div', {class:'st-provider-text'},
         h('h3', {}, p.name, p.enabled && h('span', {class:'turned-on', role:'img', 'aria-label':'Turned on', title:'Turned on'}, icon('check')),
           p.premium && badge('Premium', 'brand')),
@@ -261,7 +260,7 @@ function twoStep(ctx) {
   return column([
     h('h1', {class:'settings-section-title tab-title'}, 'Two-step login'),
     paragraph('Secure your account by requiring an additional step when logging in.'),
-    callout({type:'warning', text:'Your single-use recovery code can be used to turn off two-step login in the event that you lose access to your two-step login provider. Keyhollow recommends you write down the recovery code and keep it in a safe place.',
+    callout({type:'warning', title:'Warning', text:'Your single-use recovery code can be used to turn off two-step login in the event that you lose access to your two-step login provider. Keyhollow recommends you write down the recovery code and keep it in a safe place.',
       actions:recovery}),
     h('h2', {class:'settings-section-title'}, 'Providers'),
     h('ul', {class:'st-provider-list', 'aria-label':'Providers'}, rows)]);
