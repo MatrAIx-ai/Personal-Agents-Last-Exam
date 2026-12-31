@@ -2,13 +2,13 @@
 'use strict';
 // The CMS Doctors and Clinicians file (release 2026-12-04), Los Angeles County, indexed by NPI for the v2 join.
 //
-//   node tools/cms-index.cjs [--raw <raw>]     reads <raw>/cms/parsed.jsonl (written by tools/build-cms.cjs) and writes
+//   node tools/cms-index.cjs [--raw <raw>]     reads <raw>/cms/parsed.jsonl (written by version 2, git 73005727, tools/build-cms.cjs) and writes
 //                                              <raw>/visitwise-work/cms-index.json
 //   require('./cms-index.cjs').load(raw)       the index: {byNpi: Map, byName: Map, groups: Map}
 //
 // Everything in it is published by CMS (public domain): clinicians' names, NPIs, credentials, gender, specialties,
 // telehealth, their groups (legal name, PAC id, size) and the group's practice addresses and phones. The file stays
-// in the contributor's raw folder; the seeds take from it only the fields tools/seed-catalog.cjs joins.
+// in the contributor's raw folder; version 2 took from it only the fields it joined; tools/leak-check.cjs reads it now.
 // Node built-ins only.
 const fs = require('node:fs');
 const path = require('node:path');
