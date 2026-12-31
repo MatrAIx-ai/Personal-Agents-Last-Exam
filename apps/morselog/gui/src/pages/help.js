@@ -47,6 +47,7 @@ const TOPICS = [
     ['export', 'How do I get my records out?', ['Your Account saves foods, daily totals, readings or exercise as a CSV file. For paper, use Print Report.'], ['Your Account', '/more/account']],
     ['units', 'How do I switch to pounds or milliliters?', ['Every unit is set under Display Settings. Readings you already have are shown in the new unit; what was measured stays as it was.'], ['Display Settings', '/more/display']],
     ['device', 'Can Morselog read my scale or watch?', ['Not in this copy, which runs offline. Enter the reading by hand; Sync a Device lists where.'], ['Sync a Device', '/more/devices']],
+    ['log-out', 'What does LOG OUT do here?', ['It shows the log-in page, and every address waits there until you log in again. That page names the e-mail address of the account; as a password any eight characters will do. Nothing you type is sent, and no password is kept.', 'It is a practice of the steps. It does not lock your records, and an assistant working for you can still read and write them.'], ['Your Account', '/more/account']],
     ['time', 'The date is not today’s', ['Morselog keeps the date and time of the session it runs in, shown at the top of each page. Every day and reading follows that clock.'], null]]]
 ];
 export async function supportPage(ctx) {
@@ -90,6 +91,7 @@ export const privacyPage = article('Privacy', 'What Morselog keeps, where it sta
   ['Where it stays', 'Everything is stored with this copy of Morselog, on the machine that runs it. The App makes no request to any other website, shows no adverts, and has no analytics or tracking.'],
   ['Who can read it', 'You, and an assistant working for you in this session. Anyone else needs a share, which you create, limit and end on the Sharing page. A share covers only the parts, days and measurements you pick.',
     h('p', {}, link('/more/sharing', {class: 'link-btn'}, 'OPEN SHARING'))],
+  ['Logging in', 'The log-in page is a practice of the steps and protects nothing: whoever holds the link to this copy can open it. Your browser remembers that you logged out, and an e-mail address you changed. A password you type is not sent and not kept.'],
   ['What leaves Morselog', 'Only short notices, through Mail: an invitation, a changed or ended share to the professional, and a proposed target to you. A notice names what a share covers. It never holds a reading, a food, a note or a reason.'],
   ['Changing and removing records', 'You can change or delete your entries, readings, exercise, water and fasts. A deleted food keeps its history, so past corrections stay traceable. Targets and shares keep earlier versions for the same reason.'],
   ['The person in this diary', 'The account you see is made up for testing. It describes nobody real.']
@@ -97,7 +99,7 @@ export const privacyPage = article('Privacy', 'What Morselog keeps, where it sta
 export const termsPage = article('Terms of Service', 'The rules for using Morselog, in plain words.', [
   ['What it is for', 'Morselog is a diary for food and health records, built as a test environment for software assistants. Use it to keep, review and share the records of the account it holds.'],
   ['Not medical advice', 'Targets, scores and balances are general reference figures. They do not diagnose anything and do not replace a clinician. Do not start, stop or change a treatment because of a number shown here.'],
-  ['Estimates', 'Nutrient values are averages from public databases and product labels. Burned energy and energy needs are formulas. Your own figures will differ.'],
+  ['Estimates', 'Nutrient values are averages from public databases, or figures from product labels and restaurants. Burned energy and energy needs are formulas. Your own figures will differ.'],
   ['Your part', ['Share records only with people you mean to share them with.', 'Check an imported recipe before you save it.', 'Do not enter the records of a real person who has not agreed to it.']],
   ['No warranty, no charge', 'Morselog is free software under the MIT licence and comes without a warranty. It sells nothing and takes no payment.'],
   ['Names', 'Product and brand names in the food list belong to their owners, who have no part in Morselog.']

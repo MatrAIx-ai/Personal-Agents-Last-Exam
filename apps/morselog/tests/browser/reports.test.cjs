@@ -246,7 +246,7 @@ test('charts: units keep their case, months are evenly spaced, and a removed cha
   assert.match(await page.locator('.report-range').innerText(), new RegExp(s.counts.counted + ' completed days counted$'));
   await page.locator('[data-chart="vitamin_d"]').getByText('Show as table').click();
   await page.locator('[data-chart="vitamin_d"] tbody tr').first().waitFor();
-  assert.deepEqual((await page.locator('[data-chart="vitamin_d"] thead th').allInnerTexts()).slice(1), ['VITAMIN D (µg)', 'MINIMUM (µg)', 'MAXIMUM (µg)']);
+  assert.deepEqual((await page.locator('[data-chart="vitamin_d"] thead th').allInnerTexts()).slice(1), ['Vitamin D (µg)', 'Minimum (µg)', 'Maximum (µg)']);
   for (const id of ['energy', 'm:weight']) {
     const months = (await page.locator('[data-chart="' + id + '"] .chart-axis').allTextContents()).filter(t => /^[A-Z][a-z]{2} \d{4}$/.test(t)).map(t => { const d = new Date(t + ' 1 UTC'); return d.getUTCFullYear() * 12 + d.getUTCMonth(); });
     assert.ok(months.length >= 3 && new Set(months.slice(1).map((m, i) => months[i] - m)).size === 1, 'the same number of months between two labels');
@@ -268,7 +268,7 @@ test('nutrition report: averages, custom dates, completed days, all nutrients, e
   assert.deepEqual([sodium[1], sodium[2], sodium[6]], [wide(s.nutrients[0].average) + ' mg', 'at most 1,500 mg', String(s.nutrients[0].days_over)]);
   assert.equal(await page.locator('[data-tile="energy"] .tile-value').innerText(), wide(s.nutrients[1].average) + ' kcal');
   assert.equal(await page.locator('.group-scores .ring').count(), 7);
-  assert.equal(await page.locator('[data-balance]').count(), 5);
+  assert.equal(await page.locator('[data-balance]').count(), 7);
   assert.equal(await page.locator('[data-nutrient="ash"]').count(), 0);
   await page.getByLabel('Show all 94 nutrients').scrollIntoViewIfNeeded();
   const place = await page.evaluate(() => scrollY);

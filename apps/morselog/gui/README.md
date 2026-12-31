@@ -62,14 +62,21 @@ Every rail item opens a page, and every control works or says plainly why it can
 | `/targets[?date=…&tab=…&macro=…]` | Targets + Profile: energy and macros (Ratios, Fixed Targets, Keto Calculator), weight goal and weekly check-in, energy you use, nutrient targets with what the diary shows, profile, target history |
 | `/more/macros`, `/more/fasting`, `/more/display` | Macro Scheduler: templates by weekday; the fasting timer, history and statistics; display settings and the menstrual cycle |
 | `/more/devices`, `/more/sharing[/preview/<id>]`, `/more/referrals`, `/more/account` | Device readings; shares, their preview and proposals; an invitation to copy; the account and its data |
+| `/login[?next=…]`, `/signup`, `/password` | The practice log-in, see below |
 | `/plans`, `/support` | Basic, Gold and Pro side by side; help topics with a search |
 | `/about/privacy`, `/terms`, `/blog`, `/forums`, `/support`, `/morselog`, `/sources` | The pages under About; blog, forums and help site are entry points |
 
 An unknown food or recipe shows a not-found page with the way back to its list; an unknown address shows "Page not found".
 
 **Entry points.** What an offline App cannot do keeps its place and answers when it is pressed (`src/dialogs/answer.js`): the store
-badges, the social links and the cookie button under the menu, LOG OUT, buying Gold or Pro, a recipe's web address, a barcode, a
-translation, another language, a free conversation with the coach, a live device, a referral reward. No control leads out of the App.
+badges, the social links and the cookie button under the menu, a second account, a forgotten password, deleting the account, buying
+Gold or Pro, a recipe's web address, a barcode, a translation, another language, a free conversation with the coach, a live device, a
+referral reward. No control leads out of the App.
+
+**Logging out and in** (`src/session.js`, `src/pages/auth.js`) is a practice of the steps, not a protection. LOG OUT shows the log-in page
+and every address leads there until one logs in with the account's address, which the page names, and any eight characters. The browser keeps whether the account
+is logged out and a changed address; a password never leaves its field. Who may read and write stays with the access link and Core, and
+the tools work the same while the page is logged out.
 
 **Plans.** Names, prices and features are in `src/plans-data.js` alone. A value that is not known is `null` there: the page then says
 once that it gives no prices, leaves a plan without any known feature out of the comparison, and lists a feature without a known
@@ -92,7 +99,7 @@ the browser's. A first visit to a page that reads neither reads today's diary on
 
 **Dialogs.** Add Food has the tabs All, Favorites, Common Foods, Beverages, Supplements, Branded, Restaurants, Custom, Meals and Recipes, a nutrient
 filter, a unit list limited to the food's own units and a live preview. It lists the first 20 matches, and Show more lists up
-to 50, the most `morselog.foods.search` returns. `Time eaten` is optional. Add Biometric and Add Exercise open on a picker (search, tabs, groups) and
+to 50, the most `morselog.foods.search` returns. `Time eaten` is optional. `Show score details` gives each nutrient score of the day now and with the amount added. Add Biometric and Add Exercise open on a picker (search, tabs, groups) and
 then a form, each with a way to add one of your own. Their state is in the address (`?add=food&q=…`,
 `?add=biometric&tab=…&kind=…`, `?add=exercise&…`), so a reload reopens the same step. While a dialog is open the whole
 page is dimmed. Escape closes a dialog and the calendar.

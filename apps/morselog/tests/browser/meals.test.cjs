@@ -170,7 +170,7 @@ test('recipes: a mistake is named where it can be seen, its field is marked, and
       assert.match(now.text[0], /cannot weigh more than the whole recipe, which is 1,430 g/);
       assert.equal(writesSince(page, m).length, 0, 'nothing was sent');
       await page.getByLabel('Weight of one serving in grams').fill('1430');
-      assert.match(await page.locator('.editor-page').innerText(), /The recipe makes 1 × 1,430 g/);
+      await page.locator('.editor-page').getByText(/The recipe makes 1 × 1,430 g/).waitFor({timeout: 5000});      // the App's sums come a moment after a change
       await act(btn(page, 'CANCEL').first());
       await act(btn(dlg('Discard your changes?'), 'Discard'));
     } finally { await page.setViewportSize({width: 1920, height: 1000}); }

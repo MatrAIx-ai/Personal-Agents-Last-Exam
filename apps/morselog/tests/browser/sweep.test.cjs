@@ -17,7 +17,8 @@ const WIDTHS = [[1920, 1080], [1280, 900], [390, 844]];
 const PAGES = ['/dashboard', '/diary/2026-11-18', '/diary/2026-11-16', '/trends/charts', '/trends/report', '/trends/print', '/trends/snapshots',
   '/foods/meals', '/foods/meals?meal=meal-0001', '/foods/recipes', '/foods/recipes/new', '/foods/recipes/rcp-0015', '/foods/recipes/rcp-0015/edit', '/foods/custom', '/foods/custom/cf-0009',
   '/foods/repeat', '/foods/suggest', '/foods/finder', '/foods/search?q=soup', '/targets', '/more/macros', '/more/fasting', '/more/display', '/more/devices', '/more/sharing',
-  '/more/sharing/preview/share-0003', '/more/referrals', '/more/account', '/plans', '/support', '/about/privacy', '/about/terms', '/about/sources', '/about/morselog'];
+  '/more/sharing/preview/share-0003', '/more/referrals', '/more/account', '/plans', '/support', '/about/privacy', '/about/terms', '/about/blog', '/about/forums', '/about/support', '/about/sources', '/about/morselog',
+  '/login', '/signup', '/password'];
 const OUT = process.env.MORSELOG_SWEEP_DIR;
 let host, browser;
 

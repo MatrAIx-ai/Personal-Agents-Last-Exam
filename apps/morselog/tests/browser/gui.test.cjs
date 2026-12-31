@@ -177,12 +177,12 @@ test('diary: today, day navigation, calendar, toolbar, energy card and the whole
   const energy = (await diary(TODAY)).energy, burn = (await diary(TODAY)).expenditure;
   const card = page.locator('.energy-card');
   for (const label of ['Consumed', 'Expenditure']) assert.ok(await card.getByText(label, {exact: true}).first().isVisible(), label + ' ring');
-  await act(page, btn(card, 'Show the numbers'));
+  await act(page, btn(card, 'RINGS, show the numbers'));
   assert.ok(await card.locator('.energy-list').isVisible());
   assert.match(await card.locator('.energy-list').innerText(), new RegExp(burn.total.toLocaleString('en-US', {maximumFractionDigits: 0}) + ' kcal'));
   await seq.step(page, 'energy-numbers', 'The switch on Day’s Energy shows consumed, expenditure and target as numbers',
     {readback: 'diary.get: consumed ' + Math.round(energy.consumed) + ', expenditure ' + Math.round(burn.total) + ' (BMR ' + Math.round(burn.bmr) + ') kcal'});
-  await act(page, btn(card, 'Show the rings'));
+  await act(page, btn(card, 'NUMBERS, show the rings'));
 
   // The rail: every group opens, no item is greyed, and every item opens its page.
   for (const name of ['Trends', 'Foods', 'More', 'About']) {
