@@ -270,9 +270,11 @@ test('keyhollow.breach.reported adds the published breach, links the named accou
   assert.deepEqual(data.reference.breaches.at(-1), fixtureRecord);
   assert.deepEqual(data.exposure.breached_accounts.map(a => [a.account, a.breach_ids]), [[EMAIL, ['LinkedIn', 'Dropbox', 'DoorDash2026']],
     ['okafor.household@mail.example', ['Comcast']], ['okafor.family@mail.example', ['DoorDash2026']], ['kofi.mensah@mail.example', ['DoorDash2026']]]);
-  // The account email and the Netflix login's username are the account holder's; Kofi's address is not.
-  assert.deepEqual(data.notices.map(n => [n.type, n.object_type, n.object_id, n.seq, n.title]),
-    [['breach_reported', 'account', data.account.id, 1, 'Your accounts were found in the DoorDash (2026) data breach']]);
+  // The account email and the Netflix login's username are the account holder's; Kofi's address is not. Dev Patel sees the
+  // shared Netflix login too, but Rina saved it, so the address is hers to hear about.
+  assert.deepEqual(data.notices.map(n => [n.type, n.object_type, n.object_id, n.seq, n.title, n.account_id, n.person_id]),
+    [['breach_reported', 'account', data.account.id, 1, 'Your accounts were found in the DoorDash (2026) data breach', 'keyhollow-rina', 'person-rina']]);
+  assert.deepEqual(f.call('keyhollow.outbound', {person_id:'person-dev'}).notices, []);
   assert.equal(data.notices[0].text, 'Have I Been Pwned added the DoorDash (2026) data breach (doordash.com) on 2026-12-07. ' +
     'It includes your accounts rina.okafor@mail.example and okafor.family@mail.example. The breach occurred on 2026-10-22. ' +
     'Compromised data: Email addresses, Names, Phone numbers, Physical addresses. ' +

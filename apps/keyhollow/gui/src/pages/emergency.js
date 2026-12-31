@@ -36,7 +36,6 @@ const WAIT_DAYS = [1, 2, 7, 14, 30, 90];
 const BADGE = {
   trusted:{invited:null, accepted:'warning', recovery_initiated:'warning', recovery_approved:'brand'},
   granted:{invited:'brand', accepted:'warning', recovery_initiated:'warning', recovery_approved:'success'}};
-const SIGNUP_REASON = 'Keyhollow holds one existing account, so a new account cannot be created here.';
 // "Never prompt to verify fingerprint phrases" lasts for this page load only, because Keyhollow keeps nothing in browser storage.
 const memory = {skipFingerprint:false};
 const who = r => r.name || r.email;
@@ -287,7 +286,7 @@ async function acceptPage(ctx) {
     h('p', {class:'page-note'}, 'You\'ve been invited to become an emergency contact for the user listed above. To accept the invitation, you need to log in or create a new Keyhollow account.'),
     h('div', {class:'form-spacer'}),
     button('Log in', {variant:'primary', block:true, onClick:() => { returnAfterUnlock(back); go(session.status === 'locked' ? '/lock' : '/login'); }}),
-    withReason(button('Create account', {variant:'primary', block:true}), SIGNUP_REASON, {block:true}));
+    button('Create account', {variant:'primary', block:true, onClick:() => go('/signup', {query:email ? {email} : {}})}));
   anonFrame(ctx.root, {title:'Emergency access', illustration:'user', card, year:(session.since || '').slice(0, 4)});
   document.title = 'Emergency access | Keyhollow Web vault';
 }

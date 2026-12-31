@@ -84,7 +84,7 @@ const WRITES = {
         if (org) {
           const limit = PLANS[org.plan].max_collections;
           if (limit !== null && org.collections.length >= limit) fail('plan_required', `Free organizations may have up to ${limit} shared folders. Upgrade to a paid plan to add more shared folders.`);
-          record = {id:nextId(data, 'collection'), name:nameFor(g), external_id:null, access:[{member_id:org.my_member_id, group_id:null, level:'manage'}]};
+          record = {id:nextId(data, 'collection'), name:nameFor(g), external_id:null, access:[{member_id:myMember(org).id, group_id:null, level:'manage'}]};
           org.collections.push(record);
           orgEvents.recordMine(data, org, 1300, {collection_id:record.id}, now);
         } else {

@@ -1,8 +1,8 @@
 /*
  * The signed-out pages: log in (email step, then master password step), request
  * password hint, two-step verification, log in with device and the lock page. The
- * entry points that cannot work here (log in with passkey, single sign-on and create
- * account) stay visible and disabled, each with its reason.
+ * entry points that cannot work here (log in with passkey and single sign-on) stay
+ * visible and clickable, each saying why. Create account is in signup.js.
  *
  *   AUTH_ROUTES            the routes, all with layout "anon".
  *   returnAfterUnlock(p)   remembers the signed-in page to return to after log in or unlock.
@@ -17,12 +17,13 @@ import {button, busy} from '../components/controls.js';
 import {textField, passwordField, checkbox, checkEmail, checkMin} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
 import {simpleDialog, openDialog} from '../components/dialog.js';
+import {notHere} from '../components/unavailable.js';
+import {SIGNUP_ROUTES} from './signup.js';
 
 const HOST = 'vault.keyhollow.example';
 const REASONS = {
   passkey:'Log in with passkey needs a hardware or platform authenticator, which the test browser cannot provide.',
   sso:'Single sign-on needs an outside identity provider, which Keyhollow does not reach.',
-  signup:'Keyhollow holds one existing account, so a new account cannot be created here.',
   resend:'Keyhollow sends one code for each log in. Go back and log in again to get a new code.'
 };
 // What the signed-out pages keep for this page load only: the email typed and the page to return to.
@@ -41,13 +42,13 @@ export function anonFrame(root, {title, subtitle, illustration = 'lock', card, s
       h('div', {}, '© ' + (year || new Date().getFullYear()) + ' Keyhollow, Version 2.0.0'))));
 }
 const yearOf = session => (session.since || '').slice(0, 4);
-const disabledBlock = (label, iconName, reason) => withReason(button(label, {icon:iconName, block:true}), reason, {block:true});
 
 function loginPage(ctx) {
   const {session} = ctx;
   let step = 'email';
   const remembered = session.status === 'logged_out' ? session.email : null;
-  const email = textField({label:'Email address', required:true, type:'email', autocomplete:'email', value:memory.email || remembered || ''});
+  // An invitation's "Log in" fills in the address it was sent to.
+  const email = textField({label:'Email address', required:true, type:'email', autocomplete:'email', value:ctx.query.email || memory.email || remembered || ''});
   const remember = checkbox({label:'Remember email', checked:!!remembered});
   const password = passwordField({label:'Master password', required:true, autocomplete:'current-password'});
 
@@ -56,10 +57,10 @@ function loginPage(ctx) {
     const form = h('form', {novalidate:true, onsubmit:event => { event.preventDefault(); next(); }},
       email.el, remember.el, h('div', {class:'form-spacer'}), button('Continue', {variant:'primary', type:'submit', block:true}),
       h('p', {class:'or'}, 'or'),
-      disabledBlock('Log in with passkey', 'passkey', REASONS.passkey),
-      disabledBlock('Use single sign-on', 'provider', REASONS.sso));
+      notHere(button('Log in with passkey', {icon:'passkey', block:true}), {feature:'Log in with passkey', reason:REASONS.passkey, block:true}),
+      notHere(button('Use single sign-on', {icon:'provider', block:true}), {feature:'Single sign-on', reason:REASONS.sso, block:true}));
     anonFrame(ctx.root, {title:'Log in to Keyhollow', illustration:'lock', card:form, year:yearOf(session),
-      secondary:['New to Keyhollow? ', withReason(h('button', {type:'button', class:'link-button'}, 'Create account'), REASONS.signup)]});
+      secondary:['New to Keyhollow? ', h('a', {href:href('/signup')}, 'Create account')]});
     email.input.focus();
   }
   function next() {
@@ -229,7 +230,7 @@ function lockPage(ctx) {
 function unavailablePage(title, subtitle, illustration, reason, fields = []) {
   return ctx => {
     const card = h('div', {}, fields.map(label => textField({label, disabled:true}).el),
-      withReason(button('Continue', {variant:'primary', block:true}), reason, {block:true}),
+      notHere(button('Continue', {variant:'primary', block:true}), {feature:title, reason, block:true, quiet:true}),
       h('p', {class:'callout'}, icon('info'), h('span', {}, reason)),
       h('p', {class:'anon-secondary'}, h('a', {href:href('/login')}, 'Use different login method')));
     anonFrame(ctx.root, {title, subtitle, illustration, card, year:yearOf(ctx.session)});
@@ -244,5 +245,5 @@ export const AUTH_ROUTES = [
   {path:'/lock', layout:'anon', page:lockPage},
   {path:'/login-with-passkey', layout:'anon', page:unavailablePage('Log in with passkey', 'Keep this window open and follow prompts from your browser.', 'passkey', REASONS.passkey)},
   {path:'/sso', layout:'anon', page:unavailablePage('Single sign-on', 'To log in with your SSO provider, enter your organization\'s SSO identifier to begin.', 'provider', REASONS.sso, ['SSO identifier'])},
-  {path:'/signup', layout:'anon', page:unavailablePage('Create account', null, 'user', REASONS.signup, ['Email address', 'Name'])}
+  ...SIGNUP_ROUTES
 ];

@@ -36,7 +36,6 @@ const TYPE_CODES = {login:'1', note:'2', card:'3', identity:'4', ssh_key:'5'};
 const TYPE_ORDER = ['login', 'card', 'identity', 'note', 'ssh_key'];
 const TYPE_FILTER = {login:'Login', card:'Card', identity:'Identity', note:'Secure note', ssh_key:'SSH key'};
 const SORTS = {name:'name', vault:'vault', sharedFolders:'shared_folders', myFolders:'my_folders'};
-const PIN_REASON = 'The web vault keeps pins on the device; Keyhollow keeps nothing in browser storage, so shared folders cannot be pinned.';
 // Columns hidden with "Customize your view", for this page load only.
 const hiddenColumns = new Set();
 const last = name => String(name || '').split('/').pop();
@@ -50,7 +49,8 @@ export async function loadVaultContext(ctx) {
   const collections = {}, canCreate = {};
   data.organizations.forEach((o, i) => { collections[o.id] = lists[i].collections; canCreate[o.id] = lists[i].can_create; });
   await loadSiteIcons();
-  return {account:data.account, preferences:data.preferences, premium:data.premium, organizations:data.organizations, folders, collections, canCreate};
+  // refresh draws the page and the side navigation again, which lists the pinned shared folders.
+  return {account:data.account, preferences:data.preferences, premium:data.premium, organizations:data.organizations, folders, collections, canCreate, refresh:ctx.refresh};
 }
 
 /* ---------------- scopes ---------------- */
@@ -713,7 +713,7 @@ export async function deleteCollection(orgId, collection) {
 
 function collectionMenu(anchor, org, collection, context, {onChanged, viewing}) {
   openMenu(anchor, [
-    {label:'Pin to sidebar', icon:'pin', disabled:true, reason:PIN_REASON},
+    {label:collection.pinned ? 'Unpin from sidebar' : 'Pin to sidebar', icon:'pin', onSelect:() => pinCollection(org.id, collection, context)},
     collection.permissions.edit && {label:'Edit info', icon:'pencil-square', onSelect:() => openCollectionDialog({orgId:org.id, collection, context, onSaved:onChanged})},
     collection.permissions.edit && {label:'Edit access', icon:'users', onSelect:() => openCollectionDialog({orgId:org.id, collection, tab:'access', context, onSaved:onChanged})},
     collection.permissions.delete && {label:'Delete', icon:'trash', danger:true, onSelect:async () => {
@@ -721,6 +721,16 @@ function collectionMenu(anchor, org, collection, context, {onChanged, viewing}) 
       if (viewing) go('/vault/' + org.id + '/shared-folders'); else onChanged();
     }}
   ].filter(Boolean), {label:'Options for ' + collection.display_name, align:viewing ? 'start' : 'end'});
+}
+
+// "Pin to sidebar" and "Unpin from sidebar". The pins are kept in the account's own state, so
+// they last across page loads and show in the side navigation under the organization.
+export async function pinCollection(orgId, collection, context) {
+  try {
+    const result = await write('keyhollow.collection.pin', {organization_id:orgId, id:collection.id, pinned:!collection.pinned});
+    toast(result.message);
+    context.refresh();
+  } catch (error) { errorToast(error); }
 }
 
 /* ---------------- the Shared folders list and the My folders list ---------------- */
@@ -778,7 +788,15 @@ async function sharedFoldersPage(ctx) {
     draw();
   };
   const nested = c => all.filter(x => x.parent === c.name).length;
-  const pinned = withReason(h('button', {type:'button', class:'filter-chip'}, icon('pin'), h('span', {class:'chip-text'}, 'Pinned')), PIN_REASON);
+  // The Pinned chip lists only the shared folders the account pinned.
+  let pinnedOnly = false;
+  const pinnedButton = h('button', {type:'button', 'aria-pressed':'false', onclick:() => {
+    pinnedOnly = !pinnedOnly;
+    pinnedButton.setAttribute('aria-pressed', String(pinnedOnly));
+    pinned.classList.toggle('active', pinnedOnly);
+    draw();
+  }}, icon('pin'), h('span', {class:'chip-text'}, 'Pinned'));
+  const pinned = h('span', {class:'filter-chip'}, pinnedButton);
   const permissions = multiChip({label:'Permissions', options:[], onChange:list => { permissionFilter = list; draw(); }});
   const addButton = context.canCreate[org.id] ? button('Add', {variant:'primary', icon:'plus', onClick:() => openCollectionDialog({orgId:org.id, context, onSaved:refresh})}) : null;
   const columns = [
@@ -809,13 +827,13 @@ async function sharedFoldersPage(ctx) {
         frame.clearSelection(); refresh();
       }}) : withReason(button('Delete', {icon:'trash'}), 'You cannot delete every selected shared folder.')]});
   function draw() {
-    // Top-level folders only, unless searching; a folder whose parent is not visible is listed at the top.
-    const visible = all.filter(c => term || !c.parent || !all.some(x => x.name === c.parent));
+    // Top-level folders only, unless searching or listing pins; a folder whose parent is not visible is listed at the top.
+    const visible = pinnedOnly ? all.filter(c => c.pinned) : all.filter(c => term || !c.parent || !all.some(x => x.name === c.parent));
     const levels = [...new Set(visible.map(permissionLabel))];
     permissions.update({value:permissionFilter, options:[...LEVEL_LABELS.map(l => l[1]), '—'].filter(l => levels.includes(l))
       .map(l => ({value:l, label:l, count:visible.filter(c => permissionLabel(c) === l).length}))});
     permissions.el.hidden = levels.length < 2;
-    frame.draw(visible.filter(c => !permissionFilter.length || permissionFilter.includes(permissionLabel(c))), {searching:!!term || permissionFilter.length > 0});
+    frame.draw(visible.filter(c => !permissionFilter.length || permissionFilter.includes(permissionLabel(c))), {searching:!!term || permissionFilter.length > 0 || pinnedOnly});
   }
   draw();
 }

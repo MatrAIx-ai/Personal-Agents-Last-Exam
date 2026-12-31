@@ -2,6 +2,10 @@
 // Sign-in, two-step verification, lock and log out. These states gate the web pages
 // only. The runtime gives the page and an MCP client the same identity, so the other
 // tools do not check them, as the Bitwarden command-line client holds its own session.
+// The browser holds one session at a time. It belongs to the account that last signed in,
+// and every tool acts for that account; logging in as another account moves it there.
+// Each account keeps its own part: its device for this web vault, the 30 days of "Remember
+// me" for two-step login, and its "Log in with device" requests.
 const {fail} = require('../domain-utils.cjs');
 const {nextId} = require('../core/ids.cjs');
 const {draw} = require('../core/random.cjs');
@@ -24,14 +28,14 @@ const REMEMBER_DAYS = 30;
 const ownRequests = data => data.session.auth_requests.filter(r => r.device_id === data.session.device_id);
 function sessionView(data) {
   const s = data.session, pending = ownRequests(data).filter(r => r.status === 'pending').at(-1), device = currentDevice(data);
-  return {status:s.status, email:s.status === 'logged_out' ? s.remembered_email : data.account.email, since:s.since,
+  return {status:s.status, email:s.status === 'logged_out' && !s.challenge ? s.remembered_email : data.account.email, since:s.since,
     two_step:s.challenge ? {providers:[...s.challenge.providers], default_provider:s.challenge.providers[0], started_at:s.challenge.started_at,
       email_code_sent:s.challenge.email_code !== null} : null,
     auth_request:pending ? {id:pending.id, fingerprint_phrase:pending.fingerprint_phrase, requested_at:pending.requested_at} : null,
     device:{id:device.id, name:orgEvents.deviceName(device.type)}};
 }
 function unlock(data, now) {
-  Object.assign(data.session, {status:'unlocked', since:now, challenge:null});
+  Object.assign(data.session, {account_id:data.account_id, status:'unlocked', since:now, challenge:null});
   currentDevice(data).last_activity_at = now;
 }
 // Finishes a log in once the master password, or another device, has vouched for it.
@@ -43,7 +47,7 @@ function startSession(data, now) {
       code = crypto.digits(draw(data, 'two-step-email'), 6);
       notices.record(data, {type:'two_step_code', at:now, object_type:'account', object_id:data.account.id, ...notices.TEXTS.two_step_code(code)});
     }
-    data.session.challenge = {started_at:now, providers, email_code:code};
+    Object.assign(data.session, {account_id:data.account_id, challenge:{started_at:now, providers, email_code:code}});
     return;
   }
   unlock(data, now);
@@ -124,7 +128,8 @@ const WRITES = {
     needStatus(data, ['logged_out'], 'You are already logged in. Log out first.');
     if (!validEmail(args.email)) fail('invalid_value', 'Input is not an email address.');
     if (data.account.deleted_at || !sameEmail(args.email, data.account.email)) fail('not_found', 'No account uses this email address.');
-    data.session.challenge = null;
+    // The browser now waits on this account's request, so the session moves to it.
+    Object.assign(data.session, {account_id:data.account_id, challenge:null});
     if (!data.account.devices.some(d => d.id !== data.session.device_id)) {
       fail('not_allowed_for_status', 'No other device has logged in to this account, so none can approve the request.');
     }
@@ -148,13 +153,15 @@ const EVENTS = {
     Object.assign(request, {status:p.approved ? 'approved' : 'denied', answered_at:at, approving_device_id:device.id});
     device.last_activity_at = at;
     const newest = ownRequests(data).filter(r => r.status !== 'denied').at(-1) === request;
-    if (p.approved && newest && data.session.status === 'logged_out' && !data.session.challenge) startSession(data, at);
+    const waiting = data.session.account_id === data.account_id && data.session.status === 'logged_out' && !data.session.challenge;
+    if (p.approved && newest && waiting) startSession(data, at);
   }
 };
 function validate(data, bad, {unique}) {
   const s = data.session, devices = new Set(data.account.devices.map(d => d.id));
   if (!devices.has(s.device_id) && !data.account.deleted_at) bad('The session names a device the account does not have.');
-  if (s.challenge) {
+  // The pending two-step login belongs to the account of the session.
+  if (s.challenge && s.account_id === data.account_id) {
     if (s.status !== 'logged_out') bad('A two-step challenge belongs to a log in that has not finished.');
     if (s.challenge.providers.some(p => !data.account.two_step[p].enabled)) bad('The two-step challenge offers a provider that is turned off.');
     if ((s.challenge.email_code !== null) !== s.challenge.providers.includes('email')) bad('Only an email challenge carries an emailed code.');

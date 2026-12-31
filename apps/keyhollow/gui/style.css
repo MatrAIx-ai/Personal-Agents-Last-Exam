@@ -1139,3 +1139,22 @@ html.theme-dark .button.primary, html.theme-dark .button.danger { color: #0f172b
 html.theme-dark .badge.danger, html.theme-dark .callout.danger { border-color: #6b2a2e; }
 html.theme-dark .badge.success, html.theme-dark .callout.success { border-color: #1f5a37; }
 html.theme-dark .badge.warning, html.theme-dark .callout.warning { border-color: #6b4420; }
+
+/* Entry points for features Keyhollow cannot reach: clickable, with the reason in their row. */
+.not-here { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: 100%; }
+.not-here.block { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.not-here-reason { display: inline-flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 16px; color: var(--fg-subtle); max-width: 36em; }
+.not-here-reason .icon { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.anon-card .not-here.block + .not-here.block { margin-top: 12px; }
+
+/* Shared folders the account pinned, under their organization in the side navigation. */
+.nav-pinned-label { display: flex; align-items: center; gap: 6px; padding: 8px 12px 4px 44px; font-size: 12px; color: var(--nav-heading); }
+.nav-pinned-label .icon { width: 12px; height: 12px; }
+/* In a provider row the description keeps its width; the reason sits beside the Manage
+   button, and below the description when the page is narrow. */
+.provider-row > .not-here, .st-provider-row > .not-here { flex: 0 1 300px; }
+:where(.admin-console) .provider-row > .provider-text { flex: 1 1 220px; min-width: 180px; }
+@media (max-width: 1100px) {
+  :where(.admin-console) .provider-row { flex-wrap: wrap; }
+  .provider-row > .not-here { flex-basis: 100%; }
+}

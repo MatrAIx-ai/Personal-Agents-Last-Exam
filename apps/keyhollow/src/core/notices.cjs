@@ -1,15 +1,18 @@
 'use strict';
-// Outbound notices for the account holder's Mail inbox. The App records them as
-// part of the same commit as the change that caused them; Infra's sender publishes
-// them later. A notice never names a vault item or carries a vault secret.
+// Outbound notices for Mail. The App records them as part of the same commit as the
+// change that caused them; Infra's sender publishes them later. A notice never names a
+// vault item or carries a vault secret. Each notice names the address it was sent to,
+// the account it concerns and the person whose Mail receives it: the owner of the
+// account that address belongs to, or nobody in the run when no account of the seed
+// holds the address.
 const crypto = require('node:crypto');
 
 const noticeId = n => 'keyhollow-' + crypto.createHash('sha256')
   .update(JSON.stringify([n.object_id, n.type, n.seq, n.title, n.text])).digest('hex').slice(0, 8);
 
-function record(data, {type, at, object_type, object_id, title, text}) {
+function record(data, {type, at, object_type, object_id, title, text, to = data.account.email, account_id = data.account_id, person_id = data.owner_person_id}) {
   const seq = data.notices.filter(n => n.object_id === object_id).length + 1;
-  const notice = {id:'', type, at, object_type, object_id, seq, title, text};
+  const notice = {id:'', type, at, object_type, object_id, seq, title, text, to, account_id, person_id};
   notice.id = noticeId(notice);
   data.notices.push(notice);
   return notice;
@@ -32,6 +35,13 @@ const TEXTS = {
   emergency_recovery_initiated:(contact, action, days) => ({title:'Emergency access initiated',
     text:`${contact} has initiated an emergency request to ${action} your account. You can log in to approve or reject this request. ` +
       `If you do nothing, the request will be approved automatically after ${days} day(s).`}),
+  // The invitation email names the organization and carries the link that accepts it.
+  organization_invitation:(organization, link) => ({title:`Join ${organization}`,
+    text:`You have been invited to join the ${organization} organization. To accept the invitation, open ${link} and log in, ` +
+      'or create a Keyhollow account with this email address. You can access the organization once an administrator confirms your membership.'}),
+  signup_verification:link => ({title:'Verify your email',
+    text:`Thanks for starting to create a Keyhollow account. To verify your email address and set your master password, open ${link}. ` +
+      'If you did not ask to create an account, you can ignore this email.'}),
   // Bitwarden sends no email about breaches; this notice is the App's own, in the same
   // plain style, and points to the Data breach report, which shows the same breach.
   breach_reported:(breach, accounts, addedOn) => ({title:`Your ${accounts.length === 1 ? 'account was' : 'accounts were'} found in the ${breach.title} data breach`,
@@ -41,12 +51,14 @@ const TEXTS = {
       `Run the Data breach report to see the details, and change the password of every login that uses ${accounts.length === 1 ? 'this address' : 'these addresses'}.`})
 };
 
-// The CloudEvent is rebuilt from the stored record, so repeated reads are identical.
-function cloudEvent(data, notice) {
-  return {specversion:'1.0', id:notice.id, source:'urn:pale:app:keyhollow:account:' + encodeURIComponent(data.account_id),
+// The CloudEvent is rebuilt from the stored record, so repeated reads are identical. Core
+// and Infra's router know Keyhollow by its bound account, so every notice names the
+// bound account as its source; the recipient is the notice's own person.
+function cloudEvent(seed, notice) {
+  return {specversion:'1.0', id:notice.id, source:'urn:pale:app:keyhollow:account:' + encodeURIComponent(seed.account_id),
     type:'org.pale.mail.notification.v1', time:notice.at, datacontenttype:'application/json', dataschema:'urn:pale:email-payload:1',
-    data:{channel:'channel.email', recipient:{kind:'person_ref', id:data.owner_person_id},
-      source_object:{app_id:'keyhollow', account_id:data.account_id, object_type:notice.object_type, object_id:notice.object_id},
+    data:{channel:'channel.email', recipient:{kind:'person_ref', id:notice.person_id},
+      source_object:{app_id:'keyhollow', account_id:seed.account_id, object_type:notice.object_type, object_id:notice.object_id},
       content:{title:notice.title, body:{format:'text/plain', text:notice.text}, asset_ids:[]}, extensions:[]}};
 }
 module.exports = {noticeId, record, TEXTS, cloudEvent};

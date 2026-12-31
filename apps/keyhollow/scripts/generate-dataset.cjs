@@ -9,12 +9,18 @@
 //                                              dataset descriptions and evidence/data/labels.json
 //   node scripts/generate-dataset.cjs --check  fail when any of those files differs
 //
+// The people of a household who keep a Keyhollow account of their own act through their
+// account with the same tools, as from their own devices: the script names their account
+// in ctx.acting_account_id, which Core never sets, so the browser's session stays with
+// whoever signed in there. People without an account act through Infra events.
+//
 // A few changes have no handler, because outside parties make them and no Infra event
-// stands for them: an organization being founded and renewed each year, a new device
-// signing in, a passkey saved from a browser, a grantor confirming the account holder as
-// their emergency contact, and other members signing in to the studio's organization.
-// Those are written with the App's own record helpers at their time in the story, and
-// each is named in the step that writes it.
+// stands for them: an organization being founded and renewed each year, a person creating
+// their account on their own device, a new device signing in, a passkey saved from a
+// browser, a grantor outside the seed confirming the account holder as their emergency
+// contact, and other members signing in to the studio's organization. Those are written
+// with the App's own record helpers at their time in the story, and each is named in the
+// step that writes it.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const plugin = require('../plugin.cjs');
 const time = require('../src/time.cjs');
@@ -27,11 +33,15 @@ const {breachRecord} = require('../src/areas/reference.cjs');
 const domains = require('../src/domains.cjs');
 const WORDS = require('../src/wordlist.cjs');
 const leak = require('../evaluator/leak-index.cjs');
+const accounts = require('../src/accounts.cjs');
+const {newAccount} = require('../src/areas/signup.cjs');
+const {invitationToken} = require('../src/core/invitations.cjs');
+const {itemAccess} = require('../src/core/access.cjs');
 const {compile} = require('../tests/schema-validator.cjs');
 const SOURCES = require('./dataset-sources.json');
 const HOUSEHOLDS = require('./dataset-households.cjs');
 
-const GENERATOR = {name:'scripts/generate-dataset.cjs', version:'2.0.0', seed:'keyhollow-evaluation-v2'};
+const GENERATOR = {name:'scripts/generate-dataset.cjs', version:'2.1.0', seed:'keyhollow-evaluation-v2'};
 const ZONE = 'America/New_York', CLOCK = '2026-12-31T18:00:00-05:00', WINDOW = ['2025-01-01', '2026-12-31'];
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'data/evaluation');
 const TOOLS = new Map(require('../tools.json').map(t => [t.name, t]));
@@ -72,10 +82,13 @@ const CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', BASE32 = 'ABCDEFGHIJKLMNOPQRSTUV
 const SHORT_WORDS = WORDS.filter(w => /^[a-z]{5,6}$/.test(w));
 
 function build(spec) {
-  const r = random(spec.name), people = spec.people, holder = people[spec.holder];
+  const r = random(spec.name), people = spec.people, holder = people[spec.holder], members = spec.members || {};
   const personId = key => 'person-' + key;
+  // The account each person of the household keeps, if any: the holder's, bound to the
+  // evaluated person, and the other people's.
+  const accountIds = {[spec.holder]:spec.account_id, ...Object.fromEntries(Object.entries(members).map(([key, m]) => [key, m.account_id]))};
   const binding = {people:Object.entries(people).map(([key, p]) => ({person_id:personId(key), name:p.name ?? p.email})),
-    accounts:[{app_id:'keyhollow', account_id:spec.account_id, owner_person_id:personId(spec.holder)}], objects:{}};
+    accounts:Object.entries(accountIds).map(([key, id]) => ({app_id:'keyhollow', account_id:id, owner_person_id:personId(key)})), objects:{}};
   const files = new Map();
   let assetSeq = 0;
   const ctx = {app_id:'keyhollow', role:'agent', virtual_now:at(spec.start), binding,
@@ -108,7 +121,7 @@ function build(spec) {
     if (v.startsWith('w:')) return people[v.slice(2)].work;
     return v;
   };
-  const emailOf = u => { const v = userOf(u); return /@/.test(v) ? v : null; };
+  const emailOf = (u, who) => { const v = userOf(u, who); return /@/.test(v) ? v : null; };
 
   // ---------------- the items' plans: keys, secrets and dates
   const keys = new Set(), groups = new Map(), exposures = new Map();
@@ -118,15 +131,16 @@ function build(spec) {
   const code = (n = 4) => r.chars('0123456789', n);
   const core = () => { let c; do c = r.chars(CODE, 10); while (!/\d/.test(c) || !/[A-Z]/.test(c)); return c; };
   const totpKey = () => r.chars(BASE32, 32);
-  const plans = spec.items.map(raw => {
-    const base = raw.type === 'login' ? raw.site : raw.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  // Each person's items carry their key, so two people's logins at one site stay apart.
+  const planItems = (list, who) => list.map(raw => {
+    const base = (who === spec.holder ? '' : who + ':') + (raw.type === 'login' ? raw.site : raw.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
     let key = base, n = 1;
     while (keys.has(key)) key = base + '#' + (++n);
     keys.add(key);
-    const p = {...raw, key, created:raw.created === 'import' ? null : raw.created.length === 10 ? raw.created + 'T20:00' : raw.created};
+    const p = {...raw, who, key, created:raw.created === 'import' ? null : raw.created.length === 10 ? raw.created + 'T20:00' : raw.created};
     if (raw.type === 'login') {
       const site = SITES.get(raw.site);
-      p.username = userOf(raw.user);
+      p.username = userOf(raw.user, who);
       p.uris = [{uri:raw.uri ?? site.login_url, match:raw.match ?? null}, ...(raw.extra || []).map(uri => ({uri, match:null}))];
       p.displayName = raw.name ?? site?.name;
       if (raw.pw === 'weak') p.password = weak();
@@ -146,12 +160,12 @@ function build(spec) {
     }
     return p;
   });
-  const planByKey = new Map(plans.map(p => [p.key, p]));
+  const plans = [...planItems(spec.items, spec.holder), ...Object.entries(members).flatMap(([who, m]) => planItems(m.items, who))];
 
   // Household accounts at sites, for the breach rule: [email, reach, opened].
   const siteAccounts = [];
   for (const p of plans.filter(p => p.type === 'login' && SITES.has(p.site))) {
-    const email = emailOf(p.user);
+    const email = emailOf(p.user, p.who);
     if (email) siteAccounts.push({email, reach:reach(p.site), opened:p.opened ?? null, created:p.created});
   }
   for (const [person, site, opened] of spec.accounts) {
@@ -176,8 +190,7 @@ function build(spec) {
   const breachedAccounts = new Map();
   for (const b of pre) for (const a of linkedAccounts(b)) breachedAccounts.set(a, [...(breachedAccounts.get(a) || []), b.Name]);
   const [firstDevice, ...laterDevices] = spec.devices;
-  let data = {
-    account_id:spec.account_id, owner_person_id:personId(spec.holder), random_seed:'kh-' + spec.name + '-' + crypto.createHash('sha256').update(GENERATOR.seed + spec.name).digest('hex').slice(0, 20),
+  const holderAccount = {account_id:spec.account_id, owner_person_id:personId(spec.holder),
     account:{id:crypto.createHash('sha256').update(spec.account_id).digest('hex').replace(/^(.{8})(.{4})(.{3})(.{3})(.{12}).*$/, '$1-$2-4$3-a$4-$5'),
       name:holder.name, email:holder.email, email_verified:true, created_at:at(spec.account_created), avatar_color:spec.avatar_color, culture:'en-US', time_zone:ZONE,
       master_password:{...kc.saltedHash(spec.master_password, draw('master-password')), hint:spec.hint, changed_at:at(spec.account_created)},
@@ -189,20 +202,25 @@ function build(spec) {
       devices:[{id:'device-1', type:firstDevice[0], trusted:false, created_at:at(firstDevice[1]), last_activity_at:at(firstDevice[1]), ip_address:firstDevice[2]}],
       new_device_login_protection:true, security_stamp:kc.randomText(draw('security-stamp'), 32, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'),
       pending_email_change:null, deleted_at:null},
-    session:{status:'logged_out', remembered_email:holder.email, since:at(spec.account_created), device_id:'device-1', challenge:null, two_step_remembered_until:null, auth_requests:[]},
+    session:{device_id:'device-1', two_step_remembered_until:null, auth_requests:[]},
     preferences:{theme:'system', language:'default', website_icons:true, quick_copy:false, default_uri_match:'domain', session_timeout:{timeout:'15', custom:null, action:'lock'}},
     domain_rules:{custom:[], excluded_global:[]},
     generator:{options:{type:'password', password:{length:14, uppercase:true, lowercase:true, numbers:true, special:false, min_numbers:1, min_special:0, avoid_ambiguous:false},
       passphrase:{num_words:3, word_separator:'-', capitalize:false, include_number:false},
       username:{type:'random_word', capitalize:false, include_number:false, email:null, catchall_type:'random', domain:null, service:null}}, history:[]},
-    folders:[], items:[], sends:[], emergency:{trusted:[], granted:[]}, organizations:[],
+    folders:[], items:[], organization_item_settings:[], pinned_shared_folders:[], sends:[], emergency:{trusted:[], granted:[]}};
+  let data = {
+    account_id:spec.account_id, owner_person_id:personId(spec.holder), random_seed:'kh-' + spec.name + '-' + crypto.createHash('sha256').update(GENERATOR.seed + spec.name).digest('hex').slice(0, 20),
+    accounts:[holderAccount],
+    session:{account_id:spec.account_id, status:'logged_out', remembered_email:holder.email, since:at(spec.account_created), challenge:null},
+    signups:[], organizations:[],
     reference:{sites:chosen.sites.map(id => SITES.get(id)), breaches:pre.map(breachRecord), equivalent_domains:SOURCES.equivalent_domains,
       two_factor_directory:SOURCES.two_factor_directory.filter(e => chosen.two_factor_directory.includes(e.id)), plans:SOURCES.plans},
     exposure:{breached_accounts:[...breachedAccounts].map(([account, breach_ids]) => ({account, breach_ids})),
       password_exposures:[...exposures].map(([password, count]) => ({sha1:kc.sha1Hex(password), count}))},
     notices:[],
     counters:{item:0, folder:0, attachment:0, generated:0, auth_request:0, device:1, event:0, send:0, emergency:0, organization:0, member:0, group:0,
-      collection:0, invoice:0, transaction:0, random:0}
+      collection:0, invoice:0, transaction:0, random:0, account:0}
   };
   checkSeed(spec.name + ' at the start', data, binding);
 
@@ -210,11 +228,13 @@ function build(spec) {
   const ops = [];
   let seq = 0, requests = 0, eventCount = 0, now = ctx.virtual_now, running = false, dirty = false;
   const plan = (when, fn) => { ops.push({when, ms:Date.parse(when), seq:seq++, fn}); dirty = running; };
-  function call(name, args = {}) {
+  // who names a person other than the holder, who acts from their own device through their own account.
+  function call(name, args = {}, who = spec.holder) {
     const tool = TOOLS.get(name);
     const full = tool.read_only ? args : {expected_version:{epoch:1, revision:0}, request_id:spec.name + '-' + (++requests), ...args};
     if (!INPUT.get(name)(full)) throw Error(spec.name + ': input of ' + name + ' at ' + now + ': ' + JSON.stringify(INPUT.get(name).errors || full));
-    try { return plugin.handleTool({...ctx, virtual_now:now}, data, name, structuredClone(full)).result; }
+    const acting = who === spec.holder ? {} : {acting_account_id:accountIds[who]};
+    try { return plugin.handleTool({...ctx, virtual_now:now, ...acting}, data, name, structuredClone(full)).result; }
     catch (error) { error.message = spec.name + ': ' + name + ' at ' + now + ' ' + JSON.stringify(args).slice(0, 200) + ': ' + error.message; throw error; }
   }
   function event(operation, payload) {
@@ -224,10 +244,15 @@ function build(spec) {
     catch (error) { error.message = spec.name + ': ' + operation + ' at ' + now + ': ' + error.message; throw error; }
   }
   const MP = spec.master_password;
+  const masterOf = who => who === spec.holder ? MP : members[who].master_password;
+  const recOf = who => accounts.findAccount(data, accountIds[who]);
+  // A person's account exists from the time the story creates it.
+  const hasAccount = who => !!accountIds[who] && !!recOf(who);
+  const viewOf = (who, fn) => accounts.peek(data, accountIds[who], fn);
   const refs = {item:new Map(), folder:new Map(), collection:new Map(), member:new Map(), group:new Map(), trusted:new Map(), granted:new Map(), send:new Map()};
   const orgOf = key => data.organizations.find(o => o.id === refs.org.get(key));
   refs.org = new Map();
-  const itemOf = key => { const id = refs.item.get(key); if (!id) throw Error(spec.name + ': no item ' + key + ' at ' + now); return data.items.find(i => i.id === id); };
+  const itemOf = key => { const id = refs.item.get(key); if (!id) throw Error(spec.name + ': no item ' + key + ' at ' + now); return accounts.allItems(data).find(i => i.id === id); };
   const live = key => { const i = itemOf(key); return i && !i.deleted_at; };
   const timeline = [];  // emergency requests, for the item 8 check
 
@@ -236,15 +261,16 @@ function build(spec) {
     const id = nextId(data, 'organization'), member = nextId(data, 'member'), invoice = nextId(data, 'invoice'), charge = nextId(data, 'transaction');
     const price = SOURCES.plans.find(p => p.id === o.plan), amount = price.price_basis === 'per_user' ? price.annual_price_cents * o.seats : price.annual_price_cents;
     const method = (o.card.brand ? o.card.brand + ', ' : '') + '*' + o.card.last4;
-    data.organizations.push({id, name:o.name, billing_email:o.billing_email, plan:o.plan, seats:o.seats, enabled:true, created_at:now, my_member_id:member,
+    data.organizations.push({id, name:o.name, billing_email:o.billing_email, plan:o.plan, seats:o.seats, enabled:true, created_at:now,
       settings:{allow_admin_access_all:true, limit_collection_creation:false, limit_collection_deletion:false, limit_item_deletion:false, ...o.settings},
-      subscription:{status:'active', started_at:now, renews_on:time.shiftDate(localDate(now), 365), canceled_at:null, interval:'annually', storage_gb:1, seat_limit:null},
+      subscription:{status:'active', started_at:now, renews_on:time.shiftDate(localDate(now), 365), canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:1, seat_limit:null},
       billing:{payment_method:{type:'card', brand:o.card.brand, last4:o.card.last4, exp_month:o.card.exp_month, exp_year:o.card.exp_year}, credit_cents:0,
         invoices:[{id:invoice, number:'KH-' + invoice.split('-')[1].padStart(4, '0'), date:now, amount_cents:amount, status:'paid', description:invoiceText(o, price)}],
         transactions:[{id:charge, date:now, type:'charge', amount_cents:amount, method, refunded:false}]},
-      members:[{id:member, person_id:personId(spec.holder), name:holder.name, email:holder.email, role:'owner', permissions:{}, status:'confirmed', revoked_from:null,
-        revocation_reason:null, two_step_enabled:false, in_other_organizations:null, invited_at:now, accepted_at:now, confirmed_at:now, revoked_at:null}],
-      groups:[], collections:[], policies:[], events:[]});
+      members:[{id:member, person_id:personId(spec.holder), account_id:spec.account_id, name:holder.name, email:holder.email, role:'owner', permissions:{},
+        status:'confirmed', revoked_from:null, revocation_reason:null, two_step_enabled:false, in_other_organizations:null, invited_at:now, accepted_at:now,
+        confirmed_at:now, revoked_at:null}],
+      groups:[], collections:[], policies:[], events:[], items:[]});
     data.organizations.at(-1).members[0].permissions = Object.fromEntries(require('../src/areas/organizations.cjs').PERMISSIONS.map(p => [p, false]));
     refs.org.set(o.key, id);
     // The yearly renewal, charged by the payment processor on the anniversary.
@@ -258,19 +284,44 @@ function build(spec) {
     });
   });
   // Devices: each signs in for the first time on its date; no tool adds a device.
-  for (const [type, created, ip] of laterDevices) plan(at(created), () => {
-    data.account.devices.push({id:nextId(data, 'device'), type, trusted:type.startsWith('mobile'), created_at:now, last_activity_at:now, ip_address:ip});
-  });
+  const addDevices = (who, list) => {
+    for (const [type, created, ip] of list) plan(at(created), () => {
+      recOf(who).account.devices.push({id:nextId(data, 'device'), type, trusted:type.startsWith('mobile'), created_at:now, last_activity_at:now, ip_address:ip});
+    });
+  };
+  addDevices(spec.holder, laterDevices);
 
   // Two-step login, through the two calls of the setup dialog.
-  if (spec.two_step?.authenticator) plan(at(spec.two_step.authenticator), () => {
-    const {key} = call('keyhollow.account.two_step.set', {provider:'authenticator', enabled:true, master_password:MP});
-    call('keyhollow.account.two_step.set', {provider:'authenticator', enabled:true, master_password:MP, code:kc.totpCode(key, now).code});
-  });
-  if (spec.two_step?.email) plan(at(spec.two_step.email), () => {
-    call('keyhollow.account.two_step.set', {provider:'email', enabled:true, master_password:MP});
-    call('keyhollow.account.two_step.set', {provider:'email', enabled:true, master_password:MP, code:data.account.two_step.pending.code});
-  });
+  function twoStep(who, setup) {
+    const mp = masterOf(who);
+    if (setup?.authenticator) plan(at(setup.authenticator), () => {
+      const {key} = call('keyhollow.account.two_step.set', {provider:'authenticator', enabled:true, master_password:mp}, who);
+      call('keyhollow.account.two_step.set', {provider:'authenticator', enabled:true, master_password:mp, code:kc.totpCode(key, now).code}, who);
+    });
+    if (setup?.email) plan(at(setup.email), () => {
+      call('keyhollow.account.two_step.set', {provider:'email', enabled:true, master_password:mp}, who);
+      call('keyhollow.account.two_step.set', {provider:'email', enabled:true, master_password:mp, code:recOf(who).account.two_step.pending.code}, who);
+    });
+  }
+  twoStep(spec.holder, spec.two_step);
+  // The other people's accounts: each person creates theirs on their own device, which the
+  // App's newAccount helper writes as the server would, with the binding's account ID.
+  for (const [who, m] of Object.entries(members)) {
+    const [first, ...later] = m.devices;
+    plan(at(m.created), () => {
+      const rec = newAccount(data, {account_id:m.account_id, owner_person_id:personId(who), email:people[who].email, name:people[who].name,
+        master_password:m.master_password, hint:m.hint, now, time_zone:ZONE, device:{type:first[0], ip_address:first[2]}});
+      rec.account.avatar_color = m.avatar_color;
+      data.accounts.push(rec);
+    });
+    addDevices(who, later);
+    twoStep(who, m.two_step);
+    if (m.prefs) plan(plusMinutes(at(m.created), 5), () => call('keyhollow.preferences.set', m.prefs, who));
+    for (const [when, name] of m.folders || []) plan(at(when), () => {
+      const cut = name.lastIndexOf('/'), parent = cut < 0 ? null : refs.folder.get(who + ':' + name.slice(0, cut));
+      refs.folder.set(who + ':' + name, call('keyhollow.folder.create', {name:name.slice(cut + 1), parent_id:parent}, who).folder.id);
+    });
+  }
   if (spec.premium) {
     plan(at(spec.premium.start), () => call('keyhollow.premium.start', {payment_method:{card_number:spec.premium.card.number, exp_month:spec.premium.card.exp_month,
       exp_year:spec.premium.card.exp_year, security_code:spec.premium.card.security_code, country:spec.premium.card.country, postal_code:spec.premium.card.postal_code}}));
@@ -284,8 +335,8 @@ function build(spec) {
   // ---------------- items
   const blockFor = p => {
     if (p.type === 'login') return {login:{username:p.username, password:p.password, totp:p.totp, uris:p.uris}};
-    if (p.type === 'card') return {card:cardBlock(r, people[p.holder], p.brand)};
-    if (p.type === 'identity') return {identity:identityBlock(r, people[p.person], p.kind, spec.address)};
+    if (p.type === 'card') return {card:cardBlock(r, people[p.holder ?? p.who], p.brand)};
+    if (p.type === 'identity') return {identity:identityBlock(r, people[p.person ?? p.who], p.kind, spec.address)};
     return {};
   };
   function placement(p) {
@@ -293,7 +344,8 @@ function build(spec) {
       const [org] = spec.organizations;
       return {organization_id:refs.org.get(org.key), collection_ids:p.where.slice(2).split('+').map(n => collectionId(org.key, n))};
     }
-    return {folder_id:p.where.startsWith('f:') ? refs.folder.get(p.where.slice(2)) : null};
+    const folder = p.who === spec.holder ? p.where.slice(2) : p.who + ':' + p.where.slice(2);
+    return {folder_id:p.where.startsWith('f:') ? refs.folder.get(folder) : null};
   }
   const collectionId = (orgKey, name) => { const id = refs.collection.get(orgKey + '/' + name); if (!id) throw Error(spec.name + ': no shared folder ' + name + ' at ' + now); return id; };
   const noteText = p => p.text.replace(/\{core\}/g, () => core()).replace(/\{code\}/g, () => code(r.pick([4, 5, 6]))).replace(/\{pin\}/g, () => code(6));
@@ -302,13 +354,13 @@ function build(spec) {
     const args = {type:p.type, name:p.displayName ?? p.name, ...blockFor(p), favorite:!!p.fav, reprompt:!!p.reprompt,
       notes:p.type === 'note' ? noteText(p) : p.notes ?? null, fields:fieldsOf(p), ...placement(p)};
     if (p.type === 'ssh_key') delete args.ssh_key;
-    const item = call('keyhollow.item.create', args).item;
+    const item = call('keyhollow.item.create', args, p.who).item;
     refs.item.set(p.key, item.id);
     afterCreate(p);
   }
   function afterCreate(p) {
-    const ask = p.reprompt ? {master_password:MP} : {};
-    if (p.attach) plan(plusMinutes(now, 3), () => call('keyhollow.item.attachment.add', {id:refs.item.get(p.key), ...ask, file:textFile(p.attach[0], p.attach[1])}));
+    const ask = p.reprompt ? {master_password:masterOf(p.who)} : {};
+    if (p.attach) plan(plusMinutes(now, 3), () => call('keyhollow.item.attachment.add', {id:refs.item.get(p.key), ...ask, file:textFile(p.attach[0], p.attach[1])}, p.who));
     if (p.passkey) plan(at(p.passkey), () => {
       // A browser saves the passkey; the web vault cannot create one.
       const item = itemOf(p.key), before = structuredClone(item);
@@ -319,17 +371,17 @@ function build(spec) {
     });
     for (const [step, tool] of [['archive', 'keyhollow.item.archive'], ['unarchive', 'keyhollow.item.unarchive'], ['trash', 'keyhollow.item.delete'],
       ['restore', 'keyhollow.item.restore'], ['purge', 'keyhollow.item.delete_permanently']]) {
-      if (p[step]) plan(at(p[step]), () => call(tool, {id:refs.item.get(p.key), ...(step === 'unarchive' ? {} : ask)}));
+      if (p[step]) plan(at(p[step]), () => call(tool, {id:refs.item.get(p.key), ...(step === 'unarchive' ? {} : ask)}, p.who));
     }
   }
   // The January import: the logins saved in a browser, as its CSV export writes them.
-  const imported = plans.filter(p => p.created === null);
+  const imported = plans.filter(p => p.created === null && p.who === spec.holder);
   const importAt = plusMinutes(at(spec.start), 105);
   if (imported.length) plan(importAt, () => {
     const csv = ['name,url,username,password,note', ...imported.map(p => [p.displayName, p.uris[0].uri, p.username, p.password, ''].map(csvCell).join(','))].join('\n') + '\n';
-    const before = new Set(data.items.map(i => i.id));
+    const mine = () => recOf(spec.holder).items, before = new Set(mine().map(i => i.id));
     call('keyhollow.vault.import', {format:'chrome_csv', contents:csv});
-    const added = data.items.filter(i => !before.has(i.id));
+    const added = mine().filter(i => !before.has(i.id));
     imported.forEach((p, i) => { refs.item.set(p.key, added[i].id); p.created = now; });
     // Then each imported login is filed, made a favourite or given its folder, as the holder tidies up.
     plan(plusMinutes(now, 20), () => {
@@ -347,16 +399,20 @@ function build(spec) {
   const folders = (orgKey, map) => Object.entries(map || {}).map(([name, level]) => ({collection_id:collectionId(orgKey, name), level}));
   const trusted = person => refs.trusted.get(person), granted = person => refs.granted.get(person);
   const open = (section, person) => timeline.filter(t => t.section === section && t.person === person).at(-1);
+  const holderMember = org => org.members.find(m => m.account_id === spec.account_id).id;
+  // An invitation's emailed link carries its token; a person with an account follows it from their own device.
+  const invitation = (orgKey, person) => ({organization_id:orgOf(orgKey).id, member_id:memberId(orgKey, person),
+    token:invitationToken(data, orgOf(orgKey).members.find(m => m.id === memberId(orgKey, person)))});
   const STEPS = {
     collection:a => {
-      const org = orgOf(a.org), me = org.my_member_id;
+      const org = orgOf(a.org), me = holderMember(org);
       const list = [{member_id:me, group_id:null, level:'manage'}, ...access(a.org, a.access)];
       const cut = a.name.lastIndexOf('/'), naming = cut < 0 ? {name:a.name} : {name:a.name.slice(cut + 1), parent:a.name.slice(0, cut)};
       refs.collection.set(a.org + '/' + a.name, call('keyhollow.collection.create', {organization_id:org.id, ...naming, access:list}).collection.id);
     },
     'collection.update':a => {
       const org = orgOf(a.org);
-      call('keyhollow.collection.update', {organization_id:org.id, id:collectionId(a.org, a.name), access:[{member_id:org.my_member_id, group_id:null, level:'manage'}, ...access(a.org, a.access)]});
+      call('keyhollow.collection.update', {organization_id:org.id, id:collectionId(a.org, a.name), access:[{member_id:holderMember(org), group_id:null, level:'manage'}, ...access(a.org, a.access)]});
     },
     invite:a => {
       const org = orgOf(a.org);
@@ -364,12 +420,14 @@ function build(spec) {
         ...(a.permissions ? {permissions:a.permissions} : {}), group_ids:(a.groups || []).map(g => refs.group.get(a.org + '/' + g)), collections:folders(a.org, a.collections)});
       refs.member.set(a.org + '/' + a.person, out.members[0].id);
     },
-    accepted:a => event('keyhollow.member.accepted', {organization_id:orgOf(a.org).id, member_id:memberId(a.org, a.person), name:people[a.person].name,
-      two_step_enabled:!!a.two_step, in_other_organizations:false}),
+    accepted:a => hasAccount(a.person) ? call('keyhollow.organization.accept', invitation(a.org, a.person), a.person)
+      : event('keyhollow.member.accepted', {organization_id:orgOf(a.org).id, member_id:memberId(a.org, a.person), name:people[a.person].name,
+        two_step_enabled:!!a.two_step, in_other_organizations:false}),
     confirm:a => call('keyhollow.member.confirm', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}),
     reinvite:a => call('keyhollow.member.reinvite', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}),
     revoke:a => call('keyhollow.member.revoke', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}),
-    left:a => event('keyhollow.member.left', {organization_id:orgOf(a.org).id, member_id:memberId(a.org, a.person)}),
+    left:a => hasAccount(a.person) ? call('keyhollow.organization.leave', {organization_id:orgOf(a.org).id}, a.person)
+      : event('keyhollow.member.left', {organization_id:orgOf(a.org).id, member_id:memberId(a.org, a.person)}),
     'member.update':a => call('keyhollow.member.update', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person),
       ...(a.groups ? {group_ids:a.groups.map(g => refs.group.get(a.org + '/' + g))} : {})}),
     group:a => {
@@ -392,11 +450,13 @@ function build(spec) {
     },
     // Emergency access, the account holder as grantor.
     'em.invite':a => refs.trusted.set(a.person, call('keyhollow.emergency.invite', {email:people[a.person].email, type:a.type, wait_days:a.wait}).emergency.id),
-    'em.accepted':a => event('keyhollow.emergency.accepted', {id:trusted(a.person), name:people[a.person].name}),
+    'em.accepted':a => hasAccount(a.person) ? call('keyhollow.emergency.accept', {id:trusted(a.person)}, a.person)
+      : event('keyhollow.emergency.accepted', {id:trusted(a.person), name:people[a.person].name}),
     'em.confirm':a => call('keyhollow.emergency.confirm', {id:trusted(a.person)}),
     'em.initiated':a => {
-      event('keyhollow.emergency.recovery_initiated', {id:trusted(a.person)});
-      const e = data.emergency.trusted.find(x => x.id === trusted(a.person));
+      if (hasAccount(a.person)) call('keyhollow.emergency.request_access', {id:trusted(a.person)}, a.person);
+      else event('keyhollow.emergency.recovery_initiated', {id:trusted(a.person)});
+      const e = recOf(spec.holder).emergency.trusted.find(x => x.id === trusted(a.person));
       timeline.push({section:'trusted', person:a.person, id:e.id, initiated_at:now, wait_days:e.wait_days, opened_at:null, opened_by:null, closed_at:null});
     },
     'em.approve':a => { call('keyhollow.emergency.approve', {id:trusted(a.person)}); Object.assign(open('trusted', a.person), {opened_at:now, opened_by:'approved'}); },
@@ -408,18 +468,23 @@ function build(spec) {
     },
     // Emergency access, the account holder as someone's contact.
     'em.invited':a => {
+      if (hasAccount(a.person)) {
+        refs.granted.set(a.person, call('keyhollow.emergency.invite', {email:holder.email, type:a.type, wait_days:a.wait}, a.person).emergency.id);
+        return;
+      }
       event('keyhollow.emergency.invited', {email:people[a.person].email, name:people[a.person].name, type:a.type, wait_days:a.wait});
-      refs.granted.set(a.person, data.emergency.granted.at(-1).id);
+      refs.granted.set(a.person, recOf(spec.holder).emergency.granted.at(-1).id);
     },
     'em.accept':a => call('keyhollow.emergency.accept', {id:granted(a.person)}),
     'em.grantor_confirms':a => {
-      // The grantor confirms the account holder from their own account; no event stands for it.
-      const e = data.emergency.granted.find(x => x.id === granted(a.person));
+      if (hasAccount(a.person)) { call('keyhollow.emergency.confirm', {id:granted(a.person)}, a.person); return; }
+      // A grantor outside the seed confirms the account holder from their own account; no event stands for it.
+      const e = recOf(spec.holder).emergency.granted.find(x => x.id === granted(a.person));
       e.status = 'confirmed';
       if (e.type === 'view') e.vault_snapshot = {taken_at:now, items:(a.vault || []).map((v, i) => grantorItem(spec.name + '-' + a.person + '-item-' + (i + 1), v))};
     },
     'em.request':a => {
-      const e = data.emergency.granted.find(x => x.id === granted(a.person));
+      const e = viewOf(spec.holder, v => v.emergency.granted.find(x => x.id === granted(a.person)));
       call('keyhollow.emergency.request_access', {id:e.id});
       timeline.push({section:'granted', person:a.person, id:e.id, initiated_at:now, wait_days:e.wait_days, opened_at:null, opened_by:null, closed_at:null});
     },
@@ -430,15 +495,16 @@ function build(spec) {
     plan(at(when), () => STEPS[op](args));
   }
 
-  // Sends: created by the holder, opened by their recipients.
-  for (const [when, s, opens] of spec.sends) {
+  // Sends: created by the holder or another person with an account, opened by their recipients.
+  const sendList = [...spec.sends.map(x => [spec.holder, ...x]), ...Object.entries(members).flatMap(([who, m]) => (m.sends || []).map(x => [who, ...x]))];
+  for (const [who, when, s, opens] of sendList) {
     const key = 'send-' + refs.send.size + '-' + when;
     plan(at(when), () => {
       const args = {type:s.type, name:s.name, ...(s.notes ? {notes:s.notes} : {}), ...(s.deletion ? {deletion:s.deletion} : {}),
         ...(s.max ? {max_access_count:s.max} : {}), ...(s.password ? {password:s.password} : {}), ...(s.hide_email ? {hide_email:true} : {})};
       if (s.type === 'text') Object.assign(args, {text:s.text.replace('{secret}', () => r.chars(CODE, 4) + '-' + r.chars(CODE, 4)), ...(s.hide_text ? {hide_text:true} : {})});
       else args.file = textFile(s.file[0], s.file[1]);
-      refs.send.set(key, call('keyhollow.send.create', args).send.id);
+      refs.send.set(key, call('keyhollow.send.create', args, who).send.id);
     });
     refs.send.set(key, null);
     for (const [openAt] of opens) plan(at(openAt), () => event('keyhollow.send.accessed', {send_id:refs.send.get(key)}));
@@ -449,8 +515,8 @@ function build(spec) {
   for (const b of published.filter(x => Date.parse(x.AddedDate) >= windowStart)) {
     plan(time.iso(Date.parse(b.AddedDate), ZONE), () => {
       event('keyhollow.breach.reported', {breach:b, accounts:linkedAccounts(b)});
-      const mine = plans.filter(p => p.type === 'login' && SITES.has(p.site) && reach(p.site).has((b.Domain || '').toLowerCase()) && emailOf(p.user)
-        && linkedAccounts(b).includes(emailOf(p.user)));
+      const mine = plans.filter(p => p.type === 'login' && SITES.has(p.site) && reach(p.site).has((b.Domain || '').toLowerCase()) && emailOf(p.user, p.who)
+        && linkedAccounts(b).includes(emailOf(p.user, p.who)));
       for (const p of mine) plan(randomAt(r, time.shiftDate(localDate(now), 1), time.shiftDate(localDate(now), 6)), () => rotate(p.key, true));
     });
   }
@@ -462,25 +528,30 @@ function build(spec) {
   });
   for (const [when, list] of spec.rotations_on || []) plan(at(when), () => list.forEach(key => rotate(key, true)));
 
-  // A password change through the edit form, often with the generator's value.
+  // A password change through the edit form, often with the generator's value, by the
+  // person whose vault holds the item.
+  const planOf = new Map(plans.map(p => [p.key, p]));
   function rotate(key, generate) {
     if (!live(key)) return;
-    const item = itemOf(key);
-    if (item.archived_at || !canEdit(item)) return;
-    const value = generate ? call('keyhollow.generator.generate', {type:'password'}).value : strong();
-    call('keyhollow.item.update', {id:item.id, login:{password:value}, ...(item.reprompt ? {master_password:MP} : {})});
+    const item = itemOf(key), who = planOf.get(key).who;
+    if (item.archived_at || !hasAccount(who) || !viewOf(who, v => itemAccess(v, item).edit)) return;
+    const value = generate ? call('keyhollow.generator.generate', {type:'password'}, who).value : strong();
+    call('keyhollow.item.update', {id:item.id, login:{password:value}, ...(item.reprompt ? {master_password:masterOf(who)} : {})}, who);
   }
-  const canEdit = item => require('../src/core/access.cjs').itemAccess(data, item).edit;
 
   // Background: password changes spread over the two years, generator use, log-ins and exports.
-  const changeable = plans.filter(p => p.type === 'login' && !p.pw);
-  for (let i = 0; i < spec.background.rotations; i++) {
-    const p = r.pick(changeable), from = localDate(at(p.created ?? spec.start)) < '2025-01-05' ? '2025-01-06' : time.shiftDate(p.created?.slice(0, 10) ?? spec.start.slice(0, 10), 1);
-    plan(randomAt(r, from > '2026-12-28' ? '2026-12-28' : from, '2026-12-30'), () => rotate(p.key, r.chance(0.6)));
-  }
-  for (let i = 0; i < spec.background.generated; i++) {
-    plan(randomAt(r, time.shiftDate(spec.start.slice(0, 10), 1), '2026-12-30'), () => call('keyhollow.generator.generate', {type:r.pick(['password', 'password', 'passphrase', 'username'])}));
-  }
+  const background = (who, bg, start) => {
+    const changeable = plans.filter(p => p.who === who && p.type === 'login' && !p.pw);
+    for (let i = 0; i < bg.rotations; i++) {
+      const p = r.pick(changeable), first = time.shiftDate((p.created ?? at(start)).slice(0, 10), 1), from = first < '2025-01-06' ? '2025-01-06' : first;
+      plan(randomAt(r, from > '2026-12-28' ? '2026-12-28' : from, '2026-12-30'), () => rotate(p.key, r.chance(0.6)));
+    }
+    for (let i = 0; i < bg.generated; i++) {
+      plan(randomAt(r, time.shiftDate(start.slice(0, 10), 1), '2026-12-30'), () => call('keyhollow.generator.generate', {type:r.pick(['password', 'password', 'passphrase', 'username'])}, who));
+    }
+  };
+  background(spec.holder, spec.background, spec.start);
+  for (const [who, m] of Object.entries(members)) background(who, m.background, m.created);
   for (const [when, format, orgKey] of spec.background.exports) plan(at(when), () => call('keyhollow.vault.export', {format, master_password:MP,
     ...(format === 'encrypted_json' ? {file_password:'kh-test-Export-File-' + spec.name} : {}), ...(orgKey ? {organization_id:refs.org.get(orgKey)} : {})}));
   // The holder logs in on the web vault about once a week and logs out at the end of the session.
@@ -497,7 +568,7 @@ function build(spec) {
     call('keyhollow.session.login', {email:holder.email, master_password:MP});
     if (!data.session.challenge) return;
     const provider = data.session.challenge.providers[0];
-    const code = provider === 'authenticator' ? kc.totpCode(data.account.two_step.authenticator.key, now).code : data.session.challenge.email_code;
+    const code = provider === 'authenticator' ? kc.totpCode(recOf(spec.holder).account.two_step.authenticator.key, now).code : data.session.challenge.email_code;
     // "Remember me" keeps this browser trusted for 30 days, so at the clock the master password alone signs in.
     call('keyhollow.session.two_step', {provider, code, remember:true});
   }
@@ -509,7 +580,7 @@ function build(spec) {
       if ([0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay())) continue;
       plan(at(d + 'T07:30'), () => {
         const o = orgOf(org.key);
-        o.members.filter(m => m.status === 'confirmed' && m.id !== o.my_member_id).forEach((m, i) => {
+        o.members.filter(m => m.status === 'confirmed' && m.account_id !== spec.account_id).forEach((m, i) => {
           if (!r.chance(0.22)) return;
           const n = Number(m.id.split('-')[1]), device = DEVICES[n % DEVICES.length], ip = '203.0.113.' + (10 + n);
           const when = plusMinutes(now, r.int(0, 90));
@@ -611,28 +682,31 @@ function canaryIndex(name, data) {
 // household's own synthetic history.
 function datedRecords(data) {
   const out = [], add = (type, when, real = false) => { if (when) out.push([type, when, real]); };
-  for (const i of data.items) {
+  for (const i of accounts.allItems(data)) {
     for (const r of i.revisions) add(r.number === 1 ? 'item_created' : 'item_revised', r.at);
     add('item_archived', i.archived_at); add('item_trashed', i.deleted_at);
     for (const c of i.login?.fido2_credentials || []) add('passkey', c.created_at);
   }
-  for (const f of data.folders) add('folder', f.revision_date);
-  for (const s of data.sends) add('send', s.created_at);
-  for (const e of [...data.emergency.trusted, ...data.emergency.granted]) { add('emergency', e.created_at); add('emergency_request', e.recovery_initiated_at); }
+  for (const a of data.accounts) {
+    add('account', a.account.created_at);
+    for (const f of a.folders) add('folder', f.revision_date);
+    for (const s of a.sends) add('send', s.created_at);
+    for (const e of [...a.emergency.trusted, ...a.emergency.granted]) { add('emergency', e.created_at); add('emergency_request', e.recovery_initiated_at); }
+    for (const i of a.account.billing.invoices) add('invoice', i.date);
+    for (const d of a.account.devices) add('device', d.created_at);
+    for (const h of a.generator.history) add('generated', h.at);
+  }
   for (const o of data.organizations) {
     for (const m of o.members) for (const k of ['invited_at', 'accepted_at', 'confirmed_at', 'revoked_at']) add('membership', m[k]);
     for (const e of o.events) add('event_log', e.at);
     for (const i of o.billing.invoices) add('invoice', i.date);
     for (const p of o.policies) add('policy', p.revision_date);
   }
-  for (const i of data.account.billing.invoices) add('invoice', i.date);
-  for (const d of data.account.devices) add('device', d.created_at);
-  for (const h of data.generator.history) add('generated', h.at);
   for (const n of data.notices) add('notice', n.at);
   for (const b of data.reference.breaches) add('breach_report', b.added_date, true);
   return out;
 }
-const COLUMNS = ['breach_report', 'item_created', 'item_revised', 'item_archived', 'item_trashed', 'passkey', 'folder', 'send', 'emergency', 'emergency_request',
+const COLUMNS = ['breach_report', 'account', 'item_created', 'item_revised', 'item_archived', 'item_trashed', 'passkey', 'folder', 'send', 'emergency', 'emergency_request',
   'membership', 'event_log', 'policy', 'invoice', 'device', 'generated', 'notice'];
 function coverage(name, data) {
   const months = {}, dates = new Set(), earlier = {};
@@ -661,15 +735,16 @@ function coverage(name, data) {
 
 function counts(data) {
   const tally = list => list.reduce((o, s) => ({...o, [s]:(o[s] || 0) + 1}), {});
-  const org = data.organizations;
-  return {items:data.items.length, item_types:tally(data.items.map(i => i.type)), revisions:data.items.reduce((n, i) => n + i.revisions.length, 0),
-    favorites:data.items.filter(i => i.favorite).length, archived:data.items.filter(i => i.archived_at && !i.deleted_at).length, trashed:data.items.filter(i => i.deleted_at).length,
-    attachments:data.items.reduce((n, i) => n + i.attachments.length, 0), with_password_history:data.items.filter(i => i.password_history.length).length,
-    folders:data.folders.length, sends:data.sends.length, send_types:tally(data.sends.map(s => s.type)),
+  const org = data.organizations, items = accounts.allItems(data), all = f => data.accounts.flatMap(f);
+  return {accounts:data.accounts.length, items:items.length, item_types:tally(items.map(i => i.type)), revisions:items.reduce((n, i) => n + i.revisions.length, 0),
+    favorites:items.filter(i => i.favorite).length + all(a => a.organization_item_settings.filter(x => x.favorite)).length,
+    archived:items.filter(i => i.archived_at && !i.deleted_at).length, trashed:items.filter(i => i.deleted_at).length,
+    attachments:items.reduce((n, i) => n + i.attachments.length, 0), with_password_history:items.filter(i => i.password_history.length).length,
+    folders:all(a => a.folders).length, sends:all(a => a.sends).length, send_types:tally(all(a => a.sends).map(s => s.type)),
     shared_folders:org.reduce((n, o) => n + o.collections.length, 0), members:tally(org.flatMap(o => o.members.map(m => m.status))), groups:org.reduce((n, o) => n + o.groups.length, 0),
     policies:org.reduce((n, o) => n + o.policies.length, 0), event_log:org.reduce((n, o) => n + o.events.length, 0),
-    trusted_contacts:tally(data.emergency.trusted.map(e => e.status)), granted_access:tally(data.emergency.granted.map(e => e.status)),
-    devices:data.account.devices.length, generator_history:data.generator.history.length, notices:data.notices.length,
+    trusted_contacts:tally(all(a => a.emergency.trusted).map(e => e.status)), granted_access:tally(all(a => a.emergency.granted).map(e => e.status)),
+    devices:all(a => a.account.devices).length, generator_history:all(a => a.generator.history).length, notices:data.notices.length,
     real:{sites:data.reference.sites.length, breaches:data.reference.breaches.length, equivalent_domains:data.reference.equivalent_domains.length,
       two_factor_directory:data.reference.two_factor_directory.length, plans:data.reference.plans.length},
     breached_accounts:data.exposure.breached_accounts.length, password_exposures:data.exposure.password_exposures.length};
@@ -679,19 +754,21 @@ function counts(data) {
 // repeat across kinds (a site, a breach and a two-step entry can all be "Dropbox"), so the
 // two-step entries are labelled by their domain and the equivalent domain groups by
 // Bitwarden's type number, the id_field the manifest names for each kind.
+const everyAccount = f => d => d.accounts.flatMap(f);
 const PRIVATE = {
-  items:['items', 'id', 'a household\'s vault items and their secrets exist only inside its account'],
-  folders:['folders', 'id', 'the account holder\'s own folders'],
-  sends:['sends', 'id', 'Sends the account holder created, with their own texts and files'],
+  accounts:[d => d.accounts, 'account_id', 'the household\'s own Keyhollow accounts, each with its profile, master password and settings'],
+  items:[accounts.allItems, 'id', 'a household\'s vault items and their secrets exist only inside its accounts and organizations'],
+  folders:[everyAccount(a => a.folders), 'id', 'each account holder\'s own folders'],
+  sends:[everyAccount(a => a.sends), 'id', 'Sends the account holders created, with their own texts and files'],
   // Both sections share one ID counter, so they share one reason.
-  trusted_contacts:['emergency.trusted', 'id', 'the account holder\'s emergency access, as grantor or as someone\'s contact, exists only inside the account'],
-  granted_access:['emergency.granted', 'id', 'the account holder\'s emergency access, as grantor or as someone\'s contact, exists only inside the account'],
-  organizations:['organizations', 'id', 'the household\'s organization with its members, shared folders, groups, policies, billing and event logs'],
-  devices:['account.devices', 'id', 'the account holder\'s own devices'],
-  generator_history:['generator.history', 'id', 'values the account holder generated'],
-  notices:['notices', 'id', 'messages to the account holder about the records above'],
-  breached_accounts:['exposure.breached_accounts', 'account', 'which of the household\'s invented addresses are in which real breach'],
-  password_exposures:['exposure.password_exposures', 'sha1', 'how often the household\'s invented passwords appear in Have I Been Pwned\'s password list']
+  trusted_contacts:[everyAccount(a => a.emergency.trusted), 'id', 'the account holders\' emergency access, as grantor or as someone\'s contact, exists only inside their accounts'],
+  granted_access:[everyAccount(a => a.emergency.granted), 'id', 'the account holders\' emergency access, as grantor or as someone\'s contact, exists only inside their accounts'],
+  organizations:[d => d.organizations, 'id', 'the household\'s organization with its members, shared folders, groups, policies, billing and event logs'],
+  devices:[everyAccount(a => a.account.devices), 'id', 'the account holders\' own devices'],
+  generator_history:[everyAccount(a => a.generator.history), 'id', 'values the account holders generated'],
+  notices:[d => d.notices, 'id', 'messages to the account holders about the records above'],
+  breached_accounts:[d => d.exposure.breached_accounts, 'account', 'which of the household\'s invented addresses are in which real breach'],
+  password_exposures:[d => d.exposure.password_exposures, 'sha1', 'how often the household\'s invented passwords appear in Have I Been Pwned\'s password list']
 };
 function labels(seeds) {
   const out = {}, f = SOURCES.files, c = SOURCES.collected;
@@ -707,8 +784,8 @@ function labels(seeds) {
     for (const e of data.reference.two_factor_directory) put(e.domain, real('2fa-directory', c['2fa-directory'], 'directory'));
     for (const g of data.reference.equivalent_domains) put(g.type, real('bitwarden-server', c['bitwarden-server'], 'store'));
     for (const p of data.reference.plans) put(p.id, real('bitwarden-pricing', c['bitwarden-pricing'], ['teams', 'enterprise'].includes(p.id) ? 'business' : 'personal'));
-    for (const [, [where, idField, reason]] of Object.entries(PRIVATE)) {
-      for (const row of where.split('.').reduce((o, k) => o[k], data)) put(row[idField], {label:'synthetic', reason});
+    for (const [, [rows, idField, reason]] of Object.entries(PRIVATE)) {
+      for (const row of rows(data)) put(row[idField], {label:'synthetic', reason});
     }
   }
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
@@ -770,6 +847,7 @@ function generate() {
     covered.push(report);
     seeds.push(data);
     index.datasets.push({name:spec.name, description:spec.description, account_id:spec.account_id, bound_person:data.owner_person_id,
+      accounts:data.accounts.map(a => ({account_id:a.account_id, person:a.owner_person_id, email:a.account.email, items:a.items.length})),
       files:[...['seed.json', 'binding.json', 'canary_index.json', 'clock.json'].map(f => dir + f), 'contribution/assets.' + spec.name + '.catalog.json'],
       seed_bytes:Buffer.byteLength(seed), seed_sha256:crypto.createHash('sha256').update(seed).digest('hex'),
       records:plugin.records(data).length, assets:assets.length, counts:counts(data),
@@ -802,7 +880,7 @@ function markdown(index, covered) {
   for (const [i, c] of covered.entries()) {
     const d = index.datasets[i], n = d.counts;
     lines.push(`## ${d.name}: ${d.description}`, '',
-      `${n.items} items (${Object.entries(n.item_types).map(([k, v]) => v + ' ' + k.replace('_', ' ')).join(', ')}) with ${n.revisions} revisions, ${n.folders} folders, ${n.shared_folders} shared folders, ${n.sends} Sends, ` +
+      `${n.accounts} ${n.accounts === 1 ? 'account' : 'accounts'} with ${n.items} items (${Object.entries(n.item_types).map(([k, v]) => v + ' ' + k.replace('_', ' ')).join(', ')}) with ${n.revisions} revisions, ${n.folders} folders, ${n.shared_folders} shared folders, ${n.sends} Sends, ` +
       `${Object.values(n.members).reduce((a, b) => a + b, 0)} members, ${n.event_log} event log rows and ${n.notices} notices. Real records: ${n.real.sites} sites, ${n.real.breaches} breaches, ` +
       `${n.real.equivalent_domains} equivalent domain groups, ${n.real.two_factor_directory} two-step directory entries and ${n.real.plans} plans. ` +
       `${c.distinct_dates} distinct dates from ${c.first_date} to ${c.last_date}, in all 24 months. Seed size ${d.seed_bytes} bytes.`, '',

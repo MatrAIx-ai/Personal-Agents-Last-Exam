@@ -103,7 +103,11 @@ test('turning on two-step login or single organization membership revokes the me
   const ama = f.data.organizations[0].members.find(m => m.id === 'member-3');
   assert.deepEqual([ama.status, ama.revoked_from, ama.revocation_reason], ['revoked', 'accepted', 2]);
   assert.deepEqual(f.data.organizations[0].events.map(e => [e.type, e.member_id ?? e.policy_type]), [[1700, 0], [1520, 'member-3']]);
-  const g = onPlan('enterprise', s => { s.organizations[0].members[1].in_other_organizations = true; });
+  // Dev's account also belongs to the office, which the App reads from his account.
+  const g = onPlan('enterprise', s => {
+    s.organizations[1].members.push({...s.organizations[0].members[1], id:'member-15', role:'user'});
+    s.counters.member = 15;
+  });
   assert.deepEqual(set(g, 3, true, null, HOME).revoked_member_ids, ['member-2'], 'the owner is exempt though she belongs to the office too');
   assert.equal(g.data.organizations[0].members[1].revocation_reason, 4);
   // A custom member who manages policies is not exempt: turning the policy on revokes her own seat.

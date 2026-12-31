@@ -15,6 +15,8 @@ const strength = require('../strength.cjs');
 const domains = require('../domains.cjs');
 const time = require('../time.cjs');
 const {breachRecord, searchable} = require('./reference.cjs');
+const {peek} = require('../accounts.cjs');
+const {twoStepOf} = require('../core/members.cjs');
 
 // Each vault report: its title, the banner when it finds items, and the "Good news" text.
 const VAULT_REPORTS = {
@@ -161,8 +163,8 @@ function memberAccess(data, id) {
     const paths = org.collections.flatMap(c => c.access.filter(a => a.member_id === m.id || groups.some(g => g.id === a.group_id))
       .map(a => ({collection:c, group:groups.find(g => g.id === a.group_id) ?? null, level:a.level})));
     const folders = new Set(paths.map(p => p.collection.id));
-    // The account holder's own two-step login is read from the account, as on the Members page.
-    const twoStep = m.id === org.my_member_id ? data.account.two_step.authenticator.enabled || data.account.two_step.email.enabled : m.two_step_enabled;
+    // A linked member's two-step login is read from their account, as on the Members page.
+    const twoStep = twoStepOf(data, m);
     const name = displayName(m), person = {email:m.email, name, two_step_login:twoStep ? 'On' : 'Off',
       // The App keeps no account recovery enrolment, so no member is enrolled.
       account_recovery:'Off'};
@@ -191,10 +193,14 @@ const READS = {
   }
 };
 
-// The account holder's own addresses: the account email and the email addresses saved
-// as usernames on the logins they can see outside the trash.
-const holderAccounts = data => new Set([data.account.email, ...data.items.filter(i => i.type === 'login' && !i.deleted_at && !access.unassigned(i) && access.itemAccess(data, i).visible)
-  .map(i => i.login.username).filter(validEmail)].map(a => a.toLowerCase()));
+// The account holder's own addresses: the account email and the email addresses saved as
+// usernames on the logins they saved themselves and can see outside the trash: their own
+// items, and the shared items whose first revision their membership made. Another
+// member's address on a shared login is that member's to hear about.
+const savedByMe = (data, item) => item.organization_id === null ||
+  item.revisions[0].actor_member_id === myMember(data.organizations.find(o => o.id === item.organization_id))?.id;
+const holderAccounts = data => new Set([data.account.email, ...data.items.filter(i => i.type === 'login' && !i.deleted_at && !access.unassigned(i) &&
+  access.itemAccess(data, i).visible && savedByMe(data, i)).map(i => i.login.username).filter(validEmail)].map(a => a.toLowerCase()));
 
 const EVENTS = {
   // Have I Been Pwned adds a breach. The household accounts named in it are linked, and the
@@ -216,10 +222,15 @@ const EVENTS = {
       if (entry) entry.breach_ids.push(breach.id);
       else data.exposure.breached_accounts.push({account, breach_ids:[breach.id]});
     }
-    const own = holderAccounts(data), mine = accounts.filter(a => own.has(a));
-    if (mine.length && searchable(breach)) {
-      notices.record(data, {type:'breach_reported', at, object_type:'account', object_id:data.account.id,
-        ...notices.TEXTS.breach_reported(breach, mine, time.localDate(breach.added_date, data.account.time_zone))});
+    if (!searchable(breach)) return;
+    // Each account of the seed hears about its own addresses.
+    for (const holder of data.seed.accounts) {
+      if (holder.account.deleted_at) continue;
+      peek(data.seed, holder.account_id, view => {
+        const own = holderAccounts(view), mine = accounts.filter(a => own.has(a));
+        if (mine.length) notices.record(view, {type:'breach_reported', at, object_type:'account', object_id:view.account.id,
+          ...notices.TEXTS.breach_reported(breach, mine, time.localDate(breach.added_date, view.account.time_zone))});
+      });
     }
   }
 };

@@ -28,6 +28,9 @@ const paymentMethod = {oneOf:[
   obj({type:{const:'card'}, brand:nul(str(1, 40)), last4:{type:'string', pattern:'^[0-9]{4}$'}, exp_month:int(1, 12), exp_year:int(2000, 2100)}),
   obj({type:{const:'bank_account'}, bank_name:str(1, 100), last4:{type:'string', pattern:'^[0-9]{4}$'}, verified:bool}),
   obj({type:{const:'paypal'}, email})]};
+// A synthetic test card as the payment forms take it.
+const paymentInput = obj({card_number:any, exp_month:{type:'integer'}, exp_year:{type:'integer'}, security_code:any, country:any, postal_code:any},
+  ['card_number', 'exp_month', 'exp_year', 'security_code', 'country', 'postal_code']);
 const billing = obj({payment_method:nul(paymentMethod), credit_cents:int(0),
   invoices:arr(obj({id:kindId('invoice'), number:str(1, 40), date:dt, amount_cents:int(0), status:en('paid', 'unpaid'), description:str(1, 200)})),
   transactions:arr(obj({id:kindId('transaction'), date:dt, type:en('charge', 'refund', 'credit'), amount_cents:int(0), method:str(1, 100), refunded:bool}))});
@@ -65,5 +68,5 @@ function tool(name, read_only, description, input, output, required = []) {
 }
 const envelope = (operation, payload) => obj({event_id:ID, at:dt, operation:{const:operation}, payload});
 const message = {message:any};
-module.exports = {ID, kindId, str, any, dt, date, int, bool, nul, arr, obj, en, email, uuid, version, deviceType, loose, paymentMethod, billing,
+module.exports = {ID, kindId, str, any, dt, date, int, bool, nul, arr, obj, en, email, uuid, version, deviceType, loose, paymentMethod, paymentInput, billing,
   field, login, card, identity, sshKey, content, itemType, contentInput, uriInput, fieldInput, tool, envelope, message};

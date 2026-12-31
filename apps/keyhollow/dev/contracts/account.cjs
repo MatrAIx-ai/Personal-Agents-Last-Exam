@@ -38,6 +38,7 @@ const accountView = obj({id:any, name:nul(any), email:any, email_verified:bool, 
   organizations:arr(obj({id:any, name:any, plan:any, role:any, status:any, enabled:bool})),
   devices:arr(obj({id:any, name:any, type:en(...Object.keys(DEVICES)), trusted:bool, current:bool, first_login:dt, last_activity_at:dt, recently_active:any,
     pending_auth_request:nul(obj({id:any, fingerprint_phrase:any, requested_at:dt, ip_address:any}))})),
+  pinned_shared_folders:arr(obj({organization_id:any, id:any, name:any})),
   new_device_login_protection:bool, deleted_at:nul(dt)});
 const apiKey = obj({client_id:any, client_secret:any, scope:{const:'api'}, grant_type:{const:'client_credentials'}, rotated_at:dt});
 const mp = {master_password:any};
@@ -55,8 +56,9 @@ const tools = [
     {current_master_password:any, new_master_password:any, confirm_new_master_password:any, hint:nul(any), rotate_key:bool},
     {strength:obj({score:int(0, 4), label:any, variant:any}), exposed_count:int(0), key_rotated:bool, ...c.message, session:sessionView},
     ['current_master_password', 'new_master_password']),
-  tool('keyhollow.password.strength', true, 'Rate a typed password as the strength meter under it does: score 0 to 4 with the meter\'s label ("Weak", "Good" or "Strong") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account\'s email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor\'s email and name count) or file_password (an export\'s file password, which has no warning).',
-    {password:any, form:any, emergency_id:any}, {strength:obj({score:int(0, 4), label:any, variant:any}), warning:nul(obj({title:any, text:any}))}, ['password']),
+  tool('keyhollow.password.strength', true, 'Rate a typed password as the strength meter under it does: score 0 to 4 with the meter\'s label ("Weak", "Good" or "Strong") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account\'s email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor\'s email and name count) file_password (an export\'s file password, which has no warning) or signup (Create account; give email and name, which count against the password). check_breaches also returns exposed_count, how often the household\'s exposure records say the password was found in data breaches, for the "Check known data breaches for this password" box.',
+    {password:any, form:any, emergency_id:any, email:any, name:any, check_breaches:bool},
+    {strength:obj({score:int(0, 4), label:any, variant:any}), warning:nul(obj({title:any, text:any})), exposed_count:nul(int(0))}, ['password']),
   tool('keyhollow.account.two_step.set', false, 'Turn a two-step login provider on or off after the master password. Turning on takes two calls, as the dialogs do: without code the App returns an authenticator key, or emails a code; with code it turns the provider on. Passkey, YubiKey and Duo keep their entry with the reason they cannot work here.',
     {provider:any, enabled:bool, ...mp, code:any, email:any},
     {provider:any, setup:en('pending', 'code_sent', 'enabled', 'disabled'), key:nul(any), otpauth_uri:nul(any), email:nul(any), ...c.message},
@@ -81,4 +83,7 @@ const tools = [
   tool('keyhollow.account.delete', false, 'Delete the account after the master password. Refused while the account owns a paid organization; a free organization it solely owns is deleted with it.',
     mp, {deleted_at:dt, deleted_organization_ids:arr(any), ...c.message}, ['master_password'])
 ];
-module.exports = {seed, tools, events:[]};
+// Sign-ups that sent their verification email and wait for the master password. The token
+// is the one the emailed link carries.
+const signups = arr(obj({email:c.email, name:nul(str(1, 50)), receive_marketing:bool, token:{type:'string', pattern:'^[0-9a-f]{32}$'}, requested_at:dt}), {maxItems:1000});
+module.exports = {seed:{signups}, accountSeed:seed, tools, events:[]};

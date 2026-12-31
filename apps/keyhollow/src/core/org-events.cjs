@@ -85,7 +85,7 @@ function record(data, org, type, fields, at) {
 // Events the account holder causes from this session, which name the session's device.
 function recordMine(data, org, type, subject, at) {
   const device = data.account.devices.find(d => d.id === data.session.device_id);
-  return record(data, org, type, {acting_member_id:org.my_member_id, device_type:device.type, ip_address:device.ip_address, ...subject}, at);
+  return record(data, org, type, {acting_member_id:myMember(org).id, device_type:device.type, ip_address:device.ip_address, ...subject}, at);
 }
 // User events, such as a log in, appear in every organization the account holder is confirmed in.
 function recordUser(data, type, at) {

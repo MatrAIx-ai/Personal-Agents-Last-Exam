@@ -4,6 +4,7 @@
 // Admin Console inventory (section 11) and the public pricing pages, so a dataset
 // can change prices but never what a plan allows.
 const time = require('../time.cjs');
+const actor = require('./actor.cjs');
 const {fail} = require('../domain-utils.cjs');
 
 const PLANS = {
@@ -17,6 +18,11 @@ const PLANS = {
     custom_roles:true, reports:true, member_access_report:true, max_collections:null, max_seats:null}
 };
 const PREMIUM_REQUIRED = 'A Premium membership is required to use this feature.';
+// Every paid organization plan includes 1 GB of file storage, and more is sold in 1 GB
+// steps at $4 per GB a year. Bitwarden's public pricing pages do not give the storage price,
+// so it comes from bitwarden/server's plan fixtures (Admin Console inventory, section 7.5)
+// and is not part of the dataset's plan records.
+const BASE_STORAGE_GB = 1, STORAGE_GB_ANNUAL_CENTS = 400, MAX_STORAGE_ADJUSTMENT = 99;
 const FREE_ORGANIZATION = 'This feature is not available for free organizations. Switch to a paid plan to unlock more features.';
 
 // A cancellation takes effect at the start of the renewal date, in the account's zone.
@@ -24,7 +30,8 @@ function personalPremiumStatus(premium, now, zone) {
   if (premium.status === 'pending_cancellation' && Date.parse(now) >= time.fromLocal(premium.renews_on, '00:00:00', zone)) return 'canceled';
   return premium.status;
 }
-const myMember = org => org.members.find(m => m.id === org.my_member_id);
+// The acting account's own membership, or undefined in an organization it does not belong to.
+const myMember = org => { const id = actor.current(); return id === null ? undefined : org.members.find(m => m.account_id === id); };
 // An organization's data reaches the account holder only once confirmed in an enabled organization.
 const confirmedIn = org => org.enabled && myMember(org)?.status === 'confirmed';
 
@@ -40,5 +47,5 @@ function needPremium(data, now) {
 function needOrganizationAbility(org, ability, message = FREE_ORGANIZATION) {
   if (!PLANS[org.plan][ability]) fail('plan_required', message);
 }
-module.exports = {PLANS, PREMIUM_REQUIRED, FREE_ORGANIZATION, personalPremiumStatus, myMember, confirmedIn, premiumSource, needPremium,
+module.exports = {PLANS, PREMIUM_REQUIRED, FREE_ORGANIZATION, BASE_STORAGE_GB, STORAGE_GB_ANNUAL_CENTS, MAX_STORAGE_ADJUSTMENT, personalPremiumStatus, myMember, confirmedIn, premiumSource, needPremium,
   needOrganizationAbility};

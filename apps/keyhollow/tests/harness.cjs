@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const {compile} = require('./schema-validator.cjs');
 const plugin = require('../plugin.cjs');
+const accounts = require('../src/accounts.cjs');
 const app = require('../app.json').app_id;
 const tools = require('../tools.json');
 const root = path.resolve(__dirname, '..');
@@ -49,7 +50,10 @@ function fixture({logging = true, seed, binding, now} = {}) {
   }
   validate(data);
   let seq = 0;
-  return {ctx, get data() { return structuredClone(data); }, get logs() { return structuredClone(logs); }, validate,
+  // data is the view of the account the session belongs to, as the tools see it; state is the whole seed.
+  return {ctx, get data() { return accounts.peek(structuredClone(data), data.session.account_id, view => structuredClone(view)); },
+    get state() { return structuredClone(data); }, view(accountId) { return accounts.peek(structuredClone(data), accountId, view => structuredClone(view)); },
+    get logs() { return structuredClone(logs); }, validate,
     // Infra's env.advance_time: no handler runs, only the clock moves.
     at(time) {
       assert.ok(Date.parse(time) >= Date.parse(ctx.virtual_now), 'Clock cannot move backwards');

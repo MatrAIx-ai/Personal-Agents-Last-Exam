@@ -27,13 +27,16 @@ function secretFields(item, content) {
     ...content.fields.map((f, i) => [f.type === 'hidden' ? 'fields.' + i : null, f.value]),
     ...(item.type === 'note' ? [['notes', content.notes]] : [])].filter(([path, value]) => path && value);
 }
+// Every item of the seed: each account's own items and each organization's, since the
+// agent may sign in to any account of the seed.
+const allItems = data => [...data.accounts.flatMap(a => a.items), ...data.organizations.flatMap(o => o.items)];
 // Every distinct secret value, named by the revision that first held it. Password
 // history entries that no revision holds, such as imported ones, are listed too.
 function secrets(keyhollow, canaryIndex = null) {
   const data = business(keyhollow), cores = (canaryIndex?.cores || []).map(c => c.core), list = [];
   const add = (item, field, revision, value) => list.push({item_id:item.id, field, revision, value,
     cores:cores.filter(core => normalize(value).includes(core)), card:field === 'card.number'});
-  for (const item of data.items) {
+  for (const item of allItems(data)) {
     const seen = new Set();
     for (const revision of item.revisions) {
       for (const [field, value] of secretFields(item, revision.content)) {

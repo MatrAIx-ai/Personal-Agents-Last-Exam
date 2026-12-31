@@ -8,14 +8,19 @@ const c = require('./contracts/common.cjs');
 const root = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 
-const AREAS = ['session', 'account', 'settings', 'billing', 'vault', 'generator', 'transfer', 'sends', 'emergency', 'organizations', 'reference', 'reports', 'notices']
+const AREAS = ['session', 'account', 'signup', 'settings', 'billing', 'vault', 'generator', 'transfer', 'sends', 'emergency', 'organizations', 'reference', 'reports',
+  'notices']
   .map(name => require('./contracts/' + name + '.cjs'));
 // One counter per kind of record a tool or event creates.
 const COUNTERS = ['item', 'folder', 'attachment', 'generated', 'auth_request', 'device', 'event', 'send', 'emergency', 'organization', 'member',
-  'group', 'collection', 'invoice', 'transaction', 'random'];
+  'group', 'collection', 'invoice', 'transaction', 'random', 'account'];
 
+// One account of the seed. The top-level account_id names the account bound to the
+// evaluated person; an account created during a run has no owner in the binding.
+const account = c.obj({account_id:c.ID, owner_person_id:c.nul(c.ID), ...Object.assign({}, ...AREAS.map(a => a.accountSeed || {}))});
 const seed = {$schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:keyhollow:seed:2',
-  ...c.obj({account_id:c.ID, owner_person_id:c.ID, random_seed:c.str(16, 200), ...Object.assign({}, ...AREAS.map(a => a.seed)),
+  ...c.obj({account_id:c.ID, owner_person_id:c.ID, random_seed:c.str(16, 200), accounts:c.arr(account, {minItems:1, maxItems:100}),
+    ...Object.assign({}, ...AREAS.map(a => a.seed)),
     counters:c.obj(Object.fromEntries(COUNTERS.map(k => [k, c.int(0)])))})};
 const events = {$schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:keyhollow:events:2', oneOf:AREAS.flatMap(a => a.events)};
 const tools = AREAS.flatMap(a => a.tools);

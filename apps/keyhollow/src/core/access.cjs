@@ -28,7 +28,7 @@ function needConfirmed(data, id) {
 }
 // Direct and group entries combine as the server combines them: read only and hidden
 // passwords only when every entry says so, manage when any entry gives it.
-function collectionAccess(org, collection, memberId = org.my_member_id) {
+function collectionAccess(org, collection, memberId = myMember(org)?.id) {
   const groups = PLANS[org.plan].groups ? org.groups.filter(g => g.member_ids.includes(memberId)).map(g => g.id) : [];
   const entries = collection.access.filter(a => a.member_id === memberId || groups.includes(a.group_id)).map(a => LEVELS[a.level]);
   if (!entries.length) return null;

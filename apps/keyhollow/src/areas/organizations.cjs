@@ -13,7 +13,22 @@ const admin = require('../core/admin.cjs');
 const {POLICIES, policyInfo} = require('../core/policies.cjs');
 const {validEmail} = require('../core/user.cjs');
 const time = require('../time.cjs');
-const {checkBilling, addSeats} = require('./billing.cjs');
+const {checkBilling, addSeats, syntheticCard, nextYear, planPrice, invoice, annualCost} = require('./billing.cjs');
+const {needMasterPassword} = require('../core/user.cjs');
+const {binding} = require('../core/policies.cjs');
+const members = require('../core/members.cjs');
+const {accountByEmail, findAccount, sameEmail} = require('../accounts.cjs');
+const {dropMember} = members;
+const notices = require('../core/notices.cjs');
+const {invitationLink} = require('../core/invitations.cjs');
+// The server emails each invitation, and again on "Resend invitation". An address with an
+// account in the seed reaches that account's owner; any other address reaches nobody in the run.
+function sendInvitation(data, org, m, now) {
+  const account = accountByEmail(data.seed, m.email);
+  notices.record(data, {type:'organization_invitation', at:now, object_type:'organization', object_id:m.id,
+    ...notices.TEXTS.organization_invitation(org.name, invitationLink(data, org, m, !!account)),
+    to:m.email, account_id:account?.account_id ?? null, person_id:account?.owner_person_id ?? null});
+}
 const ms = Date.parse;
 
 const ROLES = {owner:'Owner', admin:'Admin', user:'User', custom:'Custom'};
@@ -51,12 +66,10 @@ const findMember = (org, id) => findIn(org, 'members', id, 'Member');
 const findGroup = (org, id) => findIn(org, 'groups', id, 'Group');
 const findCollection = (org, id) => findIn(org, 'collections', id, 'Shared folder');
 
-// Two-step login and other memberships: the App knows the account holder's own; for
-// everyone else the member record carries what the server would know.
-const accountTwoStep = data => data.account.two_step.authenticator.enabled || data.account.two_step.email.enabled;
-const twoStepOf = (data, org, m) => m.id === org.my_member_id ? accountTwoStep(data) : m.two_step_enabled;
-const inOtherOrganizations = (data, org, m) => m.id === org.my_member_id
-  ? data.organizations.some(o => o !== org && ['accepted', 'confirmed'].includes(myMember(o).status)) : m.in_other_organizations;
+// Two-step login and other memberships: the App reads them from the account of a member
+// who has one in the seed; for everyone else the member record carries what the server would know.
+const twoStepOf = (data, org, m) => members.twoStepOf(data, m);
+const inOtherOrganizations = (data, org, m) => members.inOtherOrganizations(data, org, m);
 // The server's checks when a member joins, is confirmed or is restored under the
 // "Require two-step login" and "Single organization membership" policies.
 const POLICY_BLOCKS = {
@@ -90,6 +103,9 @@ const canEditGroupAccess = (org, me, c) => ((admin.isAdmin(me) || isCustom(me, '
   canEditCollection(org, me, c);
 
 // ---------- views ----------
+// The owner's "Delete organization" dialog lists the items it deletes by type, outside the trash.
+const itemCounts = (data, org) => Object.fromEntries(['login', 'note', 'card', 'identity', 'ssh_key']
+  .map(t => [t, data.items.filter(i => i.organization_id === org.id && !i.deleted_at && i.type === t).length]));
 function organizationView(data, org) {
   const me = myMember(org), plan = PLANS[org.plan];
   return {id:org.id, name:org.name, plan:org.plan, plan_name:plan.name, seats:org.seats, occupied_seats:admin.seated(org), enabled:org.enabled,
@@ -97,7 +113,8 @@ function organizationView(data, org) {
     abilities:{groups:plan.groups, event_logs:plan.events, policies:plan.policies, custom_roles:plan.custom_roles, reports:plan.reports,
       member_access_report:plan.member_access_report, premium_for_members:plan.premium_for_members, max_collections:plan.max_collections, max_seats:plan.max_seats},
     areas:admin.AREAS.map(a => ({area:a.area, title:a.title, access:admin.areaAccess(org, me, a.area)})),
-    info:me.role === 'owner' ? {billing_email:org.billing_email, fingerprint_phrase:crypto.fingerprintPhrase('organization:' + org.id), settings:{...org.settings}} : null};
+    info:me.role === 'owner' ? {billing_email:org.billing_email, fingerprint_phrase:crypto.fingerprintPhrase('organization:' + org.id), settings:{...org.settings},
+      item_counts:itemCounts(data, org)} : null};
 }
 function memberActions(org, me, m) {
   if (!admin.canManageUsers(me)) return [];
@@ -118,7 +135,7 @@ function memberRow(data, org, m) {
   return {id:m.id, name:m.name, email:m.email, status:m.status, status_label:STATUS_LABELS[m.status], role:m.role, role_label:ROLES[m.role],
     permissions:PERMISSIONS.filter(p => isCustom(m, p)), two_step_enabled:twoStepOf(data, org, m), groups, collections,
     revocation_reason:m.status === 'revoked' ? REVOCATION_REASONS[m.revocation_reason] : null, invited_at:m.invited_at, accepted_at:m.accepted_at,
-    confirmed_at:m.confirmed_at, revoked_at:m.revoked_at, me:m.id === org.my_member_id, actions:memberActions(org, myMember(org), m),
+    confirmed_at:m.confirmed_at, revoked_at:m.revoked_at, me:m === myMember(org), actions:memberActions(org, myMember(org), m),
     // The "Confirm user" dialog shows the member's fingerprint phrase; the App derives it from the member's address.
     fingerprint_phrase:m.status === 'accepted' ? crypto.fingerprintPhrase('member:' + m.email.toLowerCase()) : null};
 }
@@ -141,7 +158,7 @@ function accessRows(org, c) {
 function collectionRow(data, org, c) {
   const me = myMember(org), grant = access.collectionAccess(org, c);
   return {id:c.id, name:c.name, display_name:lastSegment(c.name), parent:parentOf(c.name), external_id:c.external_id,
-    items:data.items.filter(i => i.organization_id === org.id && !i.deleted_at && i.collection_ids.includes(c.id)).length,
+    items:data.items.filter(i => i.organization_id === org.id && !i.deleted_at && i.collection_ids.includes(c.id)).length, pinned:data.pinned_shared_folders.includes(c.id),
     my_access:grant ? {read_only:grant.read_only, hide_passwords:grant.hide_passwords, manage:grant.manage} : null,
     permissions:{edit:canEditCollection(org, me, c), delete:canDeleteCollection(org, me, c), view_access:canViewAccess(org, me, c)},
     access:canViewAccess(org, me, c) ? accessRows(org, c) : null};
@@ -228,13 +245,6 @@ function needSeats(data, org, me, count, action, now) {
   if (free > 0) fail('invalid_value', `Only ${free} seats remain. Remove an email address, or upgrade your plan.`);
   fail('plan_required', `Seat limit of ${org.seats} has been reached. ` + (me.role === 'owner' ? 'Upgrade your plan to invite more members.'
     : 'Contact your organization owner to upgrade the plan.'));
-}
-function dropMember(data, org, member) {
-  org.members = org.members.filter(m => m !== member);
-  for (const g of org.groups) g.member_ids = g.member_ids.filter(id => id !== member.id);
-  for (const c of org.collections) c.access = c.access.filter(a => a.member_id !== member.id);
-  // An item's history keeps the change but can no longer name a member who has gone.
-  for (const item of data.items) if (item.organization_id === org.id) for (const r of item.revisions) if (r.actor_member_id === member.id) r.actor_member_id = null;
 }
 // The member the account holder may act on, with the row menu's rules. `action` names a
 // step the server refuses on one's own membership, in its words.
@@ -486,11 +496,87 @@ const WRITES = {
     const org = access.findOrganization(data, args.organization_id), me = myMember(org);
     if (!['accepted', 'confirmed', 'revoked'].includes(me.status)) fail('not_allowed_for_status', 'You have not joined ' + org.name + ' yet.');
     if (lastOwner(org, me)) fail('not_allowed_for_status', ONE_OWNER);
-    // The organization and its items leave the account's view; its event log goes with it.
+    // The organization and its items leave the account's view and stay for the other members.
     const removed = data.items.filter(i => i.organization_id === org.id).map(i => i.id);
-    data.items = data.items.filter(i => i.organization_id !== org.id);
-    data.organizations = data.organizations.filter(o => o !== org);
+    dropMember(data, org, me);
+    orgEvents.record(data, org, 1516, {acting_member_id:me.id, member_id:me.id}, ctx.virtual_now);
     return {organization_id:org.id, removed_item_ids:removed, message:'You left the organization'};
+  },
+  // "Add plan" (New organization) and "Start free Families trial": the signed-in account
+  // creates an organization and becomes its confirmed owner, with a Default collection it
+  // manages, as the server creates one. A paid plan starts its free trial, so the card is
+  // kept and charged only when the trial ends.
+  'keyhollow.organization.create'(ctx, data, args) {
+    const now = ctx.virtual_now, plan = args.plan ?? 'free';
+    if (!PLANS[plan]) fail('invalid_value', 'Plans are free, families, teams and enterprise.');
+    const name = String(args.name ?? '').trim(), email = String(args.billing_email ?? '').trim();
+    if (!name) fail('invalid_value', 'Vault name: Input is required.');
+    if ([...name].length > 50) fail('invalid_value', 'Vault name: Input must not exceed 50 characters in length.');
+    if (!email) fail('invalid_value', 'Billing email: Input is required.');
+    if (!validEmail(email)) fail('invalid_value', 'Input is not an email address.');
+    if (binding(data, 3).length) {
+      fail('not_allowed_for_status', 'Your current organization has a policy that does not allow you to join more than one organization. Please contact your organization admins or sign up from a different Bitwarden account.');
+    }
+    if (plan === 'free' && data.organizations.some(o => o.plan === 'free' && myMember(o).role === 'owner' && myMember(o).status === 'confirmed')) {
+      fail('not_allowed_for_status', 'You can only be an admin of one free organization.');
+    }
+    const price = planPrice(data, plan), perUser = price.price_basis === 'per_user';
+    const seats = plan === 'free' ? PLANS.free.max_seats : plan === 'families' ? PLANS.families.max_seats : args.seats ?? 1;
+    if (perUser && (!Number.isInteger(seats) || seats < 1 || seats > 100000)) fail('invalid_value', 'User seats: Input value must be at least 1.');
+    const storage = args.additional_storage_gb ?? 0;
+    if (!Number.isInteger(storage) || storage < 0) fail('invalid_value', 'Additional storage (GB): Input value must be at least 0.');
+    if (storage > 99 || (plan === 'free' && storage)) fail('invalid_value', plan === 'free' ? 'Free organizations have no file storage.' : 'Input value must not exceed 99.');
+    let method = null, subscription = null;
+    if (plan !== 'free') {
+      if (!args.payment_method) fail('invalid_value', 'Payment method: Input is required.');
+      method = syntheticCard(args.payment_method, now, data.account.time_zone);
+      const today = time.localDate(now, data.account.time_zone), trial = price.trial_days ?? 0;
+      subscription = {status:trial ? 'trialing' : 'active', started_at:now, renews_on:trial ? time.shiftDate(today, trial) : nextYear(today),
+        canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:1 + storage, seat_limit:null};
+    }
+    const id = nextId(data, 'organization'), a = data.scope.rec;
+    const owner = {id:nextId(data, 'member'), person_id:a.owner_person_id, account_id:a.account_id, name:a.account.name, email:a.account.email, role:'owner',
+      permissions:Object.fromEntries(PERMISSIONS.map(p => [p, false])), status:'confirmed', revoked_from:null, revocation_reason:null, two_step_enabled:false,
+      in_other_organizations:null, invited_at:now, accepted_at:now, confirmed_at:now, revoked_at:null};
+    const org = {id, name, billing_email:email, plan, seats, enabled:true, created_at:now,
+      settings:{allow_admin_access_all:true, limit_collection_creation:false, limit_collection_deletion:false, limit_item_deletion:false},
+      subscription, billing:{payment_method:method, credit_cents:0, invoices:[], transactions:[]},
+      members:[owner], groups:[], collections:[{id:nextId(data, 'collection'), name:'Default collection', external_id:null,
+        access:[{member_id:owner.id, group_id:null, level:'manage'}]}], policies:[], events:[], items:[]};
+    data.organizations.push(org);
+    // A plan without a free trial is charged at once for its first year.
+    if (subscription?.status === 'active') invoice(data, org.billing, now, annualCost(data, org), price.name + ' plan, annual');
+    return {organization:organizationView(data, org), message:'Your new organization is ready to go!'};
+  },
+  // "Delete organization" in the danger zone: the owner confirms with the master password,
+  // and the organization goes with its items, members, shared folders and event logs. The
+  // members' accounts stay; they are no longer associated with it.
+  'keyhollow.organization.delete'(ctx, data, args) {
+    const org = admin.adminOrganization(data, args.organization_id, 'organization_info');
+    needMasterPassword(data, args.master_password);
+    data.organizations = data.organizations.filter(o => o !== org);
+    data.items = data.items.filter(i => i.organization_id !== org.id);
+    return {id:org.id, message:'The organization and all associated data has been deleted.'};
+  },
+  // "Purge vault" in the danger zone: every item of the organization is deleted for good.
+  'keyhollow.organization.purge_vault'(ctx, data, args) {
+    const org = admin.adminOrganization(data, args.organization_id, 'organization_info');
+    needMasterPassword(data, args.master_password);
+    const removed = data.items.filter(i => i.organization_id === org.id).length;
+    data.items = data.items.filter(i => i.organization_id !== org.id);
+    orgEvents.recordMine(data, org, 1601, {}, ctx.virtual_now);
+    return {organization_id:org.id, deleted_items:removed, message:'Vault purged.'};
+  },
+  // "Pin to sidebar" and "Unpin from sidebar" on a shared folder. The web vault keeps pins
+  // on the device; Keyhollow keeps them in the account's own state, as the pages keep
+  // nothing in browser storage.
+  'keyhollow.collection.pin'(ctx, data, args) {
+    const org = access.needConfirmed(data, args.organization_id), c = findCollection(org, args.id);
+    if (!canViewAllCollections(myMember(org)) && !access.collectionAccess(org, c)) fail('organization_access_denied', 'You cannot reach this shared folder.');
+    const pinned = data.pinned_shared_folders.includes(c.id);
+    if (pinned === !!args.pinned) fail('not_allowed_for_status', args.pinned ? 'This shared folder is already pinned.' : 'This shared folder is not pinned.');
+    data.pinned_shared_folders = args.pinned ? [...data.pinned_shared_folders, c.id] : data.pinned_shared_folders.filter(id => id !== c.id);
+    return {pinned_shared_folders:[...data.pinned_shared_folders], message:args.pinned ? 'Pinned to sidebar' : 'Unpinned from sidebar'};
   },
   'keyhollow.member.invite'(ctx, data, args) {
     const org = manageUsers(data, args.organization_id), me = myMember(org), now = ctx.virtual_now;
@@ -508,12 +594,13 @@ const WRITES = {
     const groups = checkGroupIds(org, args.group_ids ?? []), folders = checkFolders(org, args.collections ?? [], c => canEditCollection(org, me, c));
     needSeats(data, org, me, fresh.length, 'invite', now);
     const invited = fresh.map(email => {
-      const m = {id:nextId(data, 'member'), person_id:null, name:null, email, role, permissions:{...permissions}, status:'invited', revoked_from:null,
+      const m = {id:nextId(data, 'member'), person_id:null, account_id:null, name:null, email, role, permissions:{...permissions}, status:'invited', revoked_from:null,
         revocation_reason:null, two_step_enabled:false, in_other_organizations:false, invited_at:now, accepted_at:null, confirmed_at:null, revoked_at:null};
       org.members.push(m);
       setMemberGroups(org, m.id, groups);
       setAccess(org, 'member_id', m.id, folders, c => folders.some(f => f.collection === c));
       orgEvents.recordMine(data, org, 1500, {member_id:m.id}, now);
+      sendInvitation(data, org, m, now);
       return m;
     });
     return {members:invited.map(m => memberRow(data, org, m)), skipped_emails:emails.filter(e => known.has(e.toLowerCase())), message:'User(s) invited'};
@@ -522,6 +609,7 @@ const WRITES = {
     const org = manageUsers(data, args.organization_id), m = findMember(org, args.id);
     if (m.status !== 'invited') fail('not_allowed_for_status', 'Only an invited member can be sent the invitation again.');
     orgEvents.recordMine(data, org, 1528, {member_id:m.id}, ctx.virtual_now);
+    sendInvitation(data, org, m, ctx.virtual_now);
     return {member:memberRow(data, org, m), message:admin.displayName(m) + ' reinvited'};
   },
   'keyhollow.member.confirm'(ctx, data, args) {
@@ -696,18 +784,25 @@ function memberIds(org, ids) {
   return ids.map(id => findMember(org, id).id);
 }
 
-// Members outside the App's account act on their own; Infra's events stand for them.
+// Members act on their own devices; Infra's events stand for them. The bound account's
+// person is the one the Task follows, so they act through the tools. Events about an
+// organization see the bound account's view of every organization of the seed.
 function outsideMember(data, p) {
   const org = access.findOrganization(data, p.organization_id), m = findMember(org, p.member_id);
-  if (m.id === org.my_member_id) fail('invalid_value', 'The account holder acts through the tools, not through an event.');
+  if (m === myMember(org)) fail('invalid_value', 'The account holder acts through the tools, not through an event.');
   return {org, m};
 }
 const EVENTS = {
+  // An invitee whose address has an account in the seed accepts from that account, so the
+  // member is linked to it and takes its name, two-step login and other memberships.
   'keyhollow.member.accepted'(ctx, data, p, at) {
     const {org, m} = outsideMember(data, p);
     if (m.status !== 'invited') fail('not_allowed_for_status', 'Only an invited member can accept the invitation.');
-    const joined = {...m, status:'accepted', accepted_at:at, name:p.name === undefined ? m.name : (p.name?.trim() || null),
-      two_step_enabled:p.two_step_enabled ?? m.two_step_enabled, in_other_organizations:p.in_other_organizations ?? m.in_other_organizations};
+    const account = accountByEmail(data.seed, m.email);
+    if (account && account.account_id === data.seed.account_id) fail('invalid_value', 'The account holder acts through the tools, not through an event.');
+    const joined = account ? {...m, status:'accepted', accepted_at:at, ...linkedFields(account)}
+      : {...m, status:'accepted', accepted_at:at, name:p.name === undefined ? m.name : (p.name?.trim() || null),
+        two_step_enabled:p.two_step_enabled ?? m.two_step_enabled, in_other_organizations:p.in_other_organizations ?? m.in_other_organizations};
     checkMemberPolicies(data, org, joined, 'accept');
     Object.assign(m, joined);
   },
@@ -720,16 +815,16 @@ const EVENTS = {
   }
 };
 
-function validate(data, bad, {unique, people, checked}) {
+function validateShared(data, bad, {unique, people, checked}) {
   unique(data.organizations, 'organization');
   unique(data.organizations.flatMap(o => o.members), 'member');
   unique(data.organizations.flatMap(o => o.groups), 'group');
   unique(data.organizations.flatMap(o => o.collections), 'shared folder');
   unique(data.organizations.flatMap(o => o.events), 'event');
   for (const org of data.organizations) {
-    const where = 'Organization ' + org.id, plan = PLANS[org.plan], me = myMember(org);
-    if (!me) bad(where + ' does not list the account holder as a member.');
-    if (me.email.toLowerCase() !== data.account.email.toLowerCase() || me.person_id !== data.owner_person_id) bad(where + ': the account holder\'s member record names someone else.');
+    const where = 'Organization ' + org.id, plan = PLANS[org.plan];
+    const linked = org.members.filter(m => m.account_id !== null).map(m => m.account_id);
+    if (new Set(linked).size !== linked.length) bad(where + ' lists one account as two members.');
     for (const m of org.members) {
       if (m.person_id !== null && !people.has(m.person_id)) bad(where + ': member ' + m.id + ' refers to a person outside the binding.');
       const at = {accepted:m.accepted_at, confirmed:m.confirmed_at, revoked:m.revoked_at};
@@ -743,8 +838,14 @@ function validate(data, bad, {unique, people, checked}) {
       if (times.some((t, i) => i && t < times[i - 1])) bad(where + ': member ' + m.id + ' was confirmed before accepting or accepted before being invited.');
       if (m.role === 'custom' && !plan.custom_roles) bad(where + ': the ' + plan.name + ' plan has no custom role.');
       if (m.role !== 'custom' && Object.values(m.permissions).some(Boolean)) bad(where + ': only a custom member has custom permissions.');
-      // The App knows the account holder's other organizations itself.
-      if ((m.id === org.my_member_id) !== (m.in_other_organizations === null)) bad(where + ': only the account holder\'s member record leaves other organizations unstated.');
+      // The App reads a linked member's name, two-step login and other organizations from the account.
+      if ((m.account_id !== null) !== (m.in_other_organizations === null)) bad(where + ': only a member linked to an account leaves other organizations unstated.');
+      if (m.account_id !== null) {
+        const a = findAccount(data, m.account_id);
+        if (!a || a.account.deleted_at) bad(where + ': member ' + m.id + ' is linked to an account the seed does not have.');
+        else if (!sameEmail(a.account.email, m.email) || a.owner_person_id !== m.person_id || a.account.name !== m.name) bad(where + ': member ' + m.id + ' does not match its account.');
+        if (m.status === 'invited' || m.revoked_from === 'invited' || m.two_step_enabled) bad(where + ': member ' + m.id + ' is linked to an account before accepting, or keeps its own two-step login.');
+      }
     }
     if (!org.members.some(m => m.role === 'owner' && m.status === 'confirmed')) bad(where + ' has no confirmed owner.');
     if (admin.seated(org) > org.seats || (plan.max_seats !== null && org.seats > plan.max_seats)) bad(where + ' uses more seats than its plan allows.');
@@ -779,4 +880,12 @@ function validate(data, bad, {unique, people, checked}) {
     checkBilling(org.billing, where, bad);
   }
 }
-module.exports = {READS, WRITES, EVENTS, PERMISSIONS, ROLES, checkPolicyData, validate};
+// The member fields an account gives the member it is linked to.
+const linkedFields = account => ({account_id:account.account_id, person_id:account.owner_person_id, name:account.account.name, email:account.account.email,
+  two_step_enabled:false, in_other_organizations:null});
+// The shared folders an account pinned to its side navigation, kept in its own state.
+function validate(data, bad) {
+  const pins = data.pinned_shared_folders, collections = new Set(data.organizations.flatMap(o => o.collections.map(c => c.id)));
+  if (new Set(pins).size !== pins.length || pins.some(id => !collections.has(id))) bad('Each pinned shared folder must be one of the account\'s organizations\' shared folders, pinned once.');
+}
+module.exports = {READS, WRITES, EVENTS, PERMISSIONS, ROLES, checkPolicyData, checkMemberPolicies, validate, validateShared, linkedFields};

@@ -10,7 +10,7 @@
 // every equivalent domain group and every plan, and the site icons, breach logos and
 // report pictures the pages may show), naming the raw file it was read from.
 //
-// The selection rule, per household: the sites its logins, its people's other accounts
+// The selection rule, per household: the sites its people's logins, in every account, its people's other accounts
 // and the logins of the vaults it may view in an emergency belong to; every breach whose domain is one of those sites' domains, or shares a
 // Bitwarden global equivalent domain group with one, and the breaches its people are
 // linked to in dataset-households.cjs; the two-step directory entries that the Inactive
@@ -53,7 +53,8 @@ for (const h of households) {
   // The sites of the household's logins, of its people's other accounts, and of the logins in the vaults it may view in an emergency.
   const shown = h.story.filter(([, op]) => op === 'em.grantor_confirms').flatMap(([, , a]) => (a.vault || []).filter(v => v[0] === 'login').map(v => v[3]));
   // A login saved with its own address, such as a server on the household's network, belongs to no site, even when its key names one.
-  const ids = new Set([...h.items.filter(i => i.type === 'login' && !i.uri && siteById.has(i.site)).map(i => i.site), ...h.accounts.map(([, site]) => site), ...shown]);
+  const logins = [...h.items, ...Object.values(h.members || {}).flatMap(m => m.items)].filter(i => i.type === 'login' && !i.uri && siteById.has(i.site));
+  const ids = new Set([...logins.map(i => i.site), ...h.accounts.map(([, site]) => site), ...shown]);
   for (const id of ids) if (!siteById.has(id)) throw Error(h.name + ': unknown site ' + id);
   // A site's own domains, and the domains Bitwarden treats as the same through its global groups.
   const reach = new Set();

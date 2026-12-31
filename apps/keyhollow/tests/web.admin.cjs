@@ -350,9 +350,9 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await page.locator('.settings-block', {hasText:'Shared folders settings'}).getByRole('button', {name:'Save'}).click();
     await toast('Updated shared folder management setting');
     record('The shared folder settings save through organization.update', (await mcp.call('keyhollow.organization.get', {organization_id:OFFICE})).organization.info.settings.limit_item_deletion);
-    for (const name of ['Delete organization', 'Purge vault', 'View API key']) {
-      record(name + ' stays visible, disabled, with its reason', await button(name).isDisabled());
-    }
+    // tests/web.functions.cjs deletes an organization and purges a vault; the API key stays disabled with its reason.
+    for (const name of ['Delete organization', 'Purge vault']) record(name + ' is offered in the danger zone', !(await button(name).isDisabled()));
+    record('View API key stays visible, disabled, with its reason', await button('View API key').isDisabled());
     await go(office + '/settings/policies');
     const policies = (await mcp.call('keyhollow.policies.list', {organization_id:OFFICE})).policies;
     record('Policies lists every shown policy in its section with its status', await page.locator('.policy-row').count() === policies.filter(p => p.shown).length);
@@ -395,7 +395,8 @@ module.exports = async function adminChecks({browser, record, errors, out, start
       'Office closed on 31 December.');
     await shot('admin-policies');
     await go(office + '/settings/two-factor');
-    record('Two-step login keeps Duo\'s Manage button, disabled, with its reason', await button('Manage').isDisabled());
+    record('Two-step login keeps Duo\'s Manage button, clickable, with its reason', !(await button('Manage').isDisabled()) &&
+      await page.getByText('Duo is an outside service').isVisible());
     await go(office + '/settings/tools/import');
     await page.getByLabel('File format').selectOption('bitwarden_csv');
     await page.getByLabel('or copy/paste the import file contents').fill('collections,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n' +
@@ -414,10 +415,11 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await toast('Vault data exported');
     record('Export downloads the organization vault after the master password', /^bitwarden_org_export_\d{14}\.json$/.test(orgExport.suggestedFilename()) &&
       JSON.parse(fs.readFileSync(await orgExport.path(), 'utf8')).items.some(i => i.name === 'Office printer'));
-    for (const [route, control] of [['settings/sso', 'Save'], ['settings/domain-verification', 'Add domain'], ['integrations/single-sign-on', null]]) {
+    // Single sign-on's Save stays clickable and says why (tests/web.functions.cjs); the others stay disabled.
+    for (const [route, control, disabled] of [['settings/sso', 'Save', false], ['settings/domain-verification', 'Add domain', true], ['integrations/single-sign-on', null]]) {
       await go(office + '/' + route);
-      record(route + ' says why it cannot work here and keeps its controls disabled', await page.getByText('Not available in Keyhollow').count() + await page.locator('.callout.warning').count() > 0 &&
-        (!control || await button(control).isDisabled()));
+      record(route + ' says why it cannot work here', await page.getByText('Not available in Keyhollow').count() + await page.locator('.callout.warning').count() > 0 &&
+        (!control || await button(control).isDisabled() === disabled));
     }
 
     // Member access drill-in opens the edit dialog.

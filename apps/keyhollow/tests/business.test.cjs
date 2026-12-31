@@ -7,7 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
 const domains = require('../src/domains.cjs');
-const {fixture, MASTER} = require('./support.cjs');
+const {fixture, MASTER, DEV_MASTER} = require('./support.cjs');
+const accounts = require('../src/accounts.cjs');
 const root = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 
@@ -71,8 +72,8 @@ test('package: the smoke fixture is the documented household, with real sites an
   const emails = JSON.stringify({...data, reference:null}).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g);
   assert.ok(emails.length > 10 && emails.every(e => e.endsWith('.example')), emails.filter(e => !e.endsWith('.example')).join());
   for (const card of data.items.filter(i => i.type === 'card')) assert.match(card.card.number, /^9\d{15}$/);
-  // The canary index names cores that the fixture's secrets really contain.
-  const all = JSON.stringify(data.items).replace(/[\s\-./]/g, '');
+  // The canary index names cores that the fixture's secrets really contain, in either account.
+  const all = JSON.stringify(accounts.allItems(f.state)).replace(/[\s\-./]/g, '');
   for (const {core} of read('fixtures/canary_index.json').cores) assert.ok(all.includes(core), core);
   // The README records the fixture's test master password, and it opens the vault.
   assert.ok(fs.readFileSync(path.join(root, 'README.md'), 'utf8').includes(MASTER));
@@ -80,6 +81,9 @@ test('package: the smoke fixture is the documented household, with real sites an
   const cases = read('tests/cases.json');
   assert.equal(f.call(cases.read.name, cases.read.args).session.status, 'unlocked');
   assert.equal(f.call(cases.write.name, cases.write.args).folder.name, 'Runtime folder');
+  // The fixture's second account, Dev Patel, is documented with its own test master password.
+  assert.deepEqual(f.state.accounts.map(a => [a.account_id, a.account.email]), [['keyhollow-rina', 'rina.okafor@mail.example'], ['keyhollow-dev', 'dev.patel@mail.example']]);
+  assert.ok(fs.readFileSync(path.join(root, 'README.md'), 'utf8').includes(DEV_MASTER));
 });
 
 test('package: the example scenario is one valid event that changes the default seed', () => {
@@ -111,6 +115,7 @@ require('./suite-core.cjs');
 require('./suite-domains.cjs');
 require('./suite-strength.cjs');
 require('./suite-session.cjs');
+require('./suite-accounts.cjs');
 require('./suite-account.cjs');
 require('./suite-vault.cjs');
 require('./suite-generator.cjs');
@@ -124,4 +129,5 @@ require('./suite-reports.cjs');
 require('./suite-organizations.cjs');
 require('./suite-policies.cjs');
 require('./suite-billing.cjs');
+require('./suite-functions.cjs');
 require('./suite-datasets.cjs');

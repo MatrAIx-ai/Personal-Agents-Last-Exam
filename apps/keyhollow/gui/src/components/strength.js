@@ -4,8 +4,9 @@
  * ("Weak", "Good" or "Strong") inside it and a live region for screen readers. The App
  * rates the password with keyhollow.password.strength, so the meter and the save agree.
  *
- *   strengthMeter({input, form, emergencyId})  watches input; form is master_password,
- *     takeover (with emergencyId) or file_password. Returns {el, update(), check()}:
+ *   strengthMeter({input, form, emergencyId, extra})  watches input; form is master_password,
+ *     takeover (with emergencyId), file_password or signup (extra() gives the email and
+ *     name being registered). Returns {el, update(), check()}:
  *     update() rates again after the page sets the value itself (the generate button);
  *     check() resolves to the rating of the current value, or null when it is empty.
  *   confirmWeak(rating)  shows the warning the rating carries ("Weak master password")
@@ -17,7 +18,7 @@ import {confirm} from './dialog.js';
 
 const VARIANTS = ['danger', 'warning', 'primary', 'success'];
 
-export function strengthMeter({input, form = 'master_password', emergencyId}) {
+export function strengthMeter({input, form = 'master_password', emergencyId, extra = () => ({})}) {
   const text = h('span', {class:'strength-text'});
   const fill = h('div', {class:'strength-fill'}, text);
   const bar = h('div', {class:'strength-bar', role:'progressbar', 'aria-valuemin':'0', 'aria-valuemax':'100', 'aria-valuenow':'0', 'aria-label':'Password strength'}, fill);
@@ -37,7 +38,7 @@ export function strengthMeter({input, form = 'master_password', emergencyId}) {
   async function rate() {
     const value = input.value, mine = ++asked;
     if (!value) { latest = null; draw(null); return null; }
-    const rating = await read('keyhollow.password.strength', {password:value, form, ...(emergencyId ? {emergency_id:emergencyId} : {})});
+    const rating = await read('keyhollow.password.strength', {password:value, form, ...(emergencyId ? {emergency_id:emergencyId} : {}), ...extra()});
     if (mine === asked) { latest = {value, ...rating}; draw(rating); }
     return rating;
   }

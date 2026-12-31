@@ -11,6 +11,7 @@ const time = require('../src/time.cjs');
 const leak = require('../evaluator/leak-index.cjs');
 const {breachRecord} = require('../src/areas/reference.cjs');
 const {fixture} = require('./support.cjs');
+const accounts = require('../src/accounts.cjs');
 const root = path.resolve(__dirname, '..'), dir = path.join(root, 'data/evaluation');
 const index = require('../data/evaluation/index.json');
 const sources = require('../scripts/dataset-sources.json');
@@ -31,21 +32,39 @@ test('datasets: the generator reproduces every file byte for byte', () => {
   for (const [name, content] of files) assert.ok(Buffer.from(content).equals(fs.readFileSync(path.join(root, name))), name + ' (run: npm run dataset)');
 });
 
+// Every account's records of a seed, together, as the page areas show them across the household.
+const everything = seed => {
+  const all = f => seed.accounts.flatMap(f);
+  return {items:accounts.allItems(seed), folders:all(a => a.folders), sends:all(a => a.sends), devices:all(a => a.account.devices),
+    history:all(a => a.generator.history), trusted:all(a => a.emergency.trusted), granted:all(a => a.emergency.granted)};
+};
+
 for (const name of NAMES) test('datasets: ' + name + ' loads and has data on every page area', () => {
-  const {seed, binding, clock} = load(name), entry = index.datasets.find(d => d.name === name);
+  const {seed, binding, clock} = load(name), entry = index.datasets.find(d => d.name === name), all = everything(seed);
   const f = fixture({seed, binding, now:clock, logging:false});
   assert.ok(fs.statSync(path.join(dir, name, 'seed.json')).size < 1024 * 1024, 'seed under 1 MiB');
   assert.equal(clock, '2026-12-31T18:00:00-05:00');
-  assert.deepEqual(new Set(seed.items.map(i => i.type)), new Set(['login', 'card', 'identity', 'note', 'ssh_key']));
-  for (const [what, count] of [['folders', seed.folders.length], ['favourites', seed.items.filter(i => i.favorite).length],
-    ['archived items', seed.items.filter(i => i.archived_at && !i.deleted_at).length], ['trashed items', seed.items.filter(i => i.deleted_at).length],
-    ['attachments', seed.items.reduce((n, i) => n + i.attachments.length, 0)], ['password histories', seed.items.filter(i => i.password_history.length).length],
-    ['text Sends', seed.sends.filter(s => s.type === 'text').length], ['file Sends', seed.sends.filter(s => s.type === 'file').length],
-    ['opened Sends', seed.sends.filter(s => s.access_count > 0).length], ['devices', seed.account.devices.length],
-    ['generator history', seed.generator.history.length], ['notices', seed.notices.length], ['breached accounts', seed.exposure.breached_accounts.length],
-    ['trusted contacts', seed.emergency.trusted.length], ['granted access', seed.emergency.granted.length], ['custom domain rules', seed.domain_rules.custom.length]]) {
+  assert.deepEqual(new Set(all.items.map(i => i.type)), new Set(['login', 'card', 'identity', 'note', 'ssh_key']));
+  const bound = seed.accounts.find(a => a.account_id === seed.account_id);
+  for (const [what, count] of [['folders', all.folders.length], ['favourites', all.items.filter(i => i.favorite).length],
+    ['archived items', all.items.filter(i => i.archived_at && !i.deleted_at).length], ['trashed items', all.items.filter(i => i.deleted_at).length],
+    ['attachments', all.items.reduce((n, i) => n + i.attachments.length, 0)], ['password histories', all.items.filter(i => i.password_history.length).length],
+    ['text Sends', all.sends.filter(s => s.type === 'text').length], ['file Sends', all.sends.filter(s => s.type === 'file').length],
+    ['opened Sends', all.sends.filter(s => s.access_count > 0).length], ['devices', all.devices.length],
+    ['generator history', all.history.length], ['notices', seed.notices.length], ['breached accounts', seed.exposure.breached_accounts.length],
+    ['trusted contacts', all.trusted.length], ['granted access', all.granted.length], ['custom domain rules', bound.domain_rules.custom.length]]) {
     assert.ok(count > 0, name + ' has ' + what);
   }
+  // Each account of the household signs in with its own master password, given in the household's story.
+  const spec = HOUSEHOLDS.find(h => h.name === name), passwords = {[spec.account_id]:spec.master_password,
+    ...Object.fromEntries(Object.values(spec.members || {}).map(m => [m.account_id, m.master_password]))};
+  assert.deepEqual(seed.accounts.map(a => a.account_id).sort(), Object.keys(passwords).sort(), name + ': the accounts of the story');
+  for (const a of seed.accounts) {
+    const session = f.call('keyhollow.session.login', {email:a.account.email, master_password:passwords[a.account_id]}).session;
+    assert.ok(session.status === 'unlocked' || session.two_step, name + ': ' + a.account_id + ' signs in');
+    f.call('keyhollow.session.logout');
+  }
+  f.call('keyhollow.session.login', {email:bound.account.email, master_password:spec.master_password});
   const org = seed.organizations[0];
   assert.deepEqual(new Set(org.members.map(m => m.status)), new Set(['invited', 'accepted', 'confirmed', 'revoked']), name + ': every member status');
   assert.ok(org.collections.length >= 3 && new Set(org.collections.flatMap(c => c.access.map(a => a.level))).size >= 3, name + ': shared folders with access levels');
@@ -67,7 +86,7 @@ for (const name of NAMES) test('datasets: ' + name + ' loads and has data on eve
   const own = JSON.stringify({...seed, reference:null});
   for (const e of own.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]+/g)) assert.match(e, /\.example$/, e);
   for (const p of own.match(/\b\d{3}-\d{3}-\d{4}\b/g) || []) assert.match(p, /^\d{3}-555-01\d\d$/, p);
-  for (const item of seed.items.filter(i => i.type === 'card')) assert.match(item.card.number, /^9\d{15}$/);
+  for (const item of all.items.filter(i => i.type === 'card')) assert.match(item.card.number, /^9\d{15}$/);
 });
 
 test('datasets: real records are kept as published, and logins save their real sites\' sign-in addresses', () => {
@@ -82,7 +101,7 @@ test('datasets: real records are kept as published, and logins save their real s
     for (const b of seed.reference.breaches) assert.deepEqual(b, published.get(b.id), b.id);
     // Each website is a real site's sign-in address, or an address on the household's own computer.
     const addresses = new Set(seed.reference.sites.map(s => s.login_url));
-    for (const item of seed.items.filter(i => i.type === 'login')) for (const r of item.revisions) for (const u of r.content.login.uris) {
+    for (const item of accounts.allItems(seed).filter(i => i.type === 'login')) for (const r of item.revisions) for (const u of r.content.login.uris) {
       assert.ok(addresses.has(u.uri) || /^http:\/\/localhost(:\d+)?\//.test(u.uri), name + ' ' + item.id + ' ' + u.uri);
     }
     // A breach added inside the window arrived on its day and is newer than the window's start.
@@ -92,13 +111,14 @@ test('datasets: real records are kept as published, and logins save their real s
     assert.ok(seed.notices.some(n => n.type === 'breach_reported'), name + ': a breach report reached the holder');
     // A household address is linked to a breach only when an account behind it is older than the breach.
     const people = spec.people;
-    const accounts = [...spec.items.filter(i => i.type === 'login' && i.opened).map(i => [i.user ?? spec.holder, i.site, i.opened]), ...spec.accounts];
+    const sites = [...spec.items.filter(i => i.type === 'login' && i.opened).map(i => [i.user ?? spec.holder, i.site, i.opened]),
+      ...Object.entries(spec.members || {}).flatMap(([who, m]) => m.items.filter(i => i.type === 'login' && i.opened).map(i => [i.user ?? who, i.site, i.opened])), ...spec.accounts];
     const emailOf = who => who.startsWith('w:') ? people[who.slice(2)].work : people[who]?.email;
     const domainsOf = site => { const s = sources.sites.find(x => x.id === site), all = new Set([s.domain, ...s.other_domains]);
       for (const g of sources.equivalent_domains) if (g.domains.some(d => all.has(d))) g.domains.forEach(d => all.add(d)); return all; };
     for (const {account, breach_ids} of seed.exposure.breached_accounts) for (const id of breach_ids) {
       const b = seed.reference.breaches.find(x => x.id === id), older = opened => opened.slice(0, 7) < b.breach_date.slice(0, 7);
-      const viaSite = accounts.some(([who, site, opened]) => emailOf(who) === account && domainsOf(site).has(b.domain.toLowerCase()) && older(opened));
+      const viaSite = sites.some(([who, site, opened]) => emailOf(who) === account && domainsOf(site).has(b.domain.toLowerCase()) && older(opened));
       const viaLink = spec.linked_breaches.some(([n, who, opened]) => n === id && emailOf(who) === account && older(opened));
       assert.ok(viaSite || viaLink, name + ': ' + account + ' in ' + id);
     }
@@ -119,7 +139,7 @@ test('datasets: no emergency contact asks again while holding open access', () =
           entry.name + ' ' + id + ': the request of ' + list[i - 1].initiated_at + ' is still open when the next one starts');
       }
       // The last request agrees with the record's state at the clock.
-      const record = [...seed.emergency.trusted, ...seed.emergency.granted].find(e => e.id === id), last = list.at(-1);
+      const record = seed.accounts.flatMap(a => [...a.emergency.trusted, ...a.emergency.granted]).find(e => e.id === id), last = list.at(-1);
       if (last.closed_at) assert.equal(record.status, 'confirmed', entry.name + ' ' + id);
       else assert.equal(record.recovery_initiated_at, last.initiated_at, entry.name + ' ' + id);
     }
@@ -136,7 +156,7 @@ test('datasets: every secret carries one canary core, and the coverage report ma
     for (const n of seed.notices) assert.deepEqual(leak.scanText(JSON.stringify(n), secrets), [], name + ' notice ' + n.id);
     // Item revisions and breach reports by month, counted here without the generator's code.
     const report = coverage.datasets.find(d => d.dataset === 'keyhollow-' + name), revisions = {}, breaches = {}, dates = new Set();
-    for (const i of seed.items) for (const r of i.revisions) { const m = date(r.at).slice(0, 7); revisions[m] = (revisions[m] || 0) + 1; }
+    for (const i of accounts.allItems(seed)) for (const r of i.revisions) { const m = date(r.at).slice(0, 7); revisions[m] = (revisions[m] || 0) + 1; }
     for (const b of seed.reference.breaches) if (date(b.added_date) >= '2025-01-01') { const m = date(b.added_date).slice(0, 7); breaches[m] = (breaches[m] || 0) + 1; }
     for (const m of report.months) {
       assert.equal((m.counts.item_created || 0) + (m.counts.item_revised || 0), revisions[m.month] || 0, name + ' revisions ' + m.month);
@@ -144,7 +164,7 @@ test('datasets: every secret carries one canary core, and the coverage report ma
       assert.equal(m.real, breaches[m.month] || 0);
       assert.ok(m.real + m.synthetic > 0, name + ' has records in ' + m.month);
     }
-    for (const i of seed.items) for (const r of i.revisions) dates.add(date(r.at));
+    for (const i of accounts.allItems(seed)) for (const r of i.revisions) dates.add(date(r.at));
     assert.ok(report.distinct_dates >= dates.size);
   }
 });

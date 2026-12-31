@@ -7,7 +7,7 @@ const {draw} = require('../core/random.cjs');
 const crypto = require('../core/crypto.cjs');
 const orgEvents = require('../core/org-events.cjs');
 const access = require('../core/access.cjs');
-const {PLANS, premiumSource, needPremium, needOrganizationAbility} = require('../core/plans.cjs');
+const {PLANS, myMember, premiumSource, needPremium, needOrganizationAbility} = require('../core/plans.cjs');
 const {needReprompt} = require('../core/user.cjs');
 const model = require('../core/items.cjs');
 const domains = require('../domains.cjs');
@@ -23,6 +23,9 @@ const SORTS = ['name', 'vault', 'shared_folders', 'my_folders'];
 
 const orgOf = (data, item) => item.organization_id && data.organizations.find(o => o.id === item.organization_id);
 const vaultName = (data, item) => item.organization_id ? orgOf(data, item).name : 'My vault';
+// A revision of a shared item names the member who made it, since several accounts of the
+// seed may edit it; a personal item's revisions are always its owner's.
+const actorOf = (data, item) => item.organization_id ? myMember(orgOf(data, item))?.id ?? null : null;
 function findVisible(data, id) {
   const item = find(data.items, id, 'Item');
   if (!access.itemAccess(data, item).visible) fail('organization_access_denied', UNKNOWN);
@@ -143,7 +146,7 @@ function createItem(data, ctx, input, {organization_id = null, collection_ids = 
     collection_ids:[...collection_ids], favorite:!!input.favorite, reprompt:!!input.reprompt, name, notes:typeof input.notes === 'string' && input.notes ? input.notes : null,
     fields:model.checkFields(input.type, input.fields ?? []), ...newContent(data, input.type, input), password_history:[], attachments:[],
     created_at:now, revision_date:now, archived_at:null, deleted_at:null, revisions:[]};
-  model.addRevision(item, now, null);
+  model.addRevision(item, now, actorOf(data, item));
   data.items.push(item);
   orgEvents.recordItem(data, item, 1100, now);
   return item;
@@ -284,7 +287,7 @@ const WRITES = {
     const unarchived = !!item.archived_at && !premiumSource(data, now);
     if (unarchived) item.archived_at = null;
     item.revision_date = now;
-    const changed = JSON.stringify(model.contentOf(before)) !== JSON.stringify(model.contentOf(item)) ? model.addRevision(item, now, null) : [];
+    const changed = JSON.stringify(model.contentOf(before)) !== JSON.stringify(model.contentOf(item)) ? model.addRevision(item, now, actorOf(data, item)) : [];
     if (changed.length || before.reprompt !== item.reprompt) orgEvents.recordItem(data, item, 1101, now);
     return {item:itemView(data, item, true, ctx.virtual_now), changed, message:unarchived ? 'Item has been restored' : 'Item saved'};
   },
@@ -482,7 +485,7 @@ const EVENTS = {
     const item = find(data.items, p.item_id, 'Item'), org = orgOf(data, item);
     if (!org) fail('invalid_value', 'Only an organization item can be changed by another member.');
     const member = org.members.find(m => m.id === p.member_id);
-    if (!member || member.id === org.my_member_id) fail('invalid_value', 'The change must come from another member of ' + org.name + '.');
+    if (!member || member.id === myMember(org)?.id) fail('invalid_value', 'The change must come from another member of ' + org.name + '.');
     if (!access.itemAccess(data, item, member.id).edit) fail('organization_access_denied', 'Member ' + member.id + ' cannot edit this item.');
     needActive(item);
     const before = copy(item);
@@ -495,33 +498,50 @@ const EVENTS = {
   }
 };
 
+// One item's own consistency. org is its organization record, or null for a personal item.
+function checkItem(item, org, bad, checked) {
+  const ms = Date.parse, where = 'Item ' + item.id, block = model.BLOCK[item.type];
+  for (const b of ['login', 'card', 'identity', 'ssh_key']) if ((item[b] !== null) !== (b === block)) bad(where + ' must hold exactly the details of a ' + item.type + '.');
+  if (item.collection_ids.some(id => !org?.collections.some(c => c.id === id))) bad(where + ' is in a shared folder outside its organization.');
+  checked(() => {
+    if (JSON.stringify(model.checkFields(item.type, item.fields)) !== JSON.stringify(item.fields)) bad(where + ' has custom fields in a form the web vault would not save.');
+  }, where);
+  // Password history may predate the item, when an import brought it from another manager.
+  const times = [item.archived_at, item.deleted_at, item.login?.password_revision_date].filter(Boolean);
+  if (ms(item.revision_date) < ms(item.created_at) || times.some(t => ms(t) > ms(item.revision_date) || ms(t) < ms(item.created_at)) ||
+    item.password_history.some(h => ms(h.last_used_date) > ms(item.revision_date))) bad(where + ' has a change dated outside its life.');
+  // The newest revision always holds the item's current content, so every secret the item
+  // ever held is in some revision or in its password history.
+  item.revisions.forEach((r, i) => {
+    const prior = item.revisions[i - 1];
+    if (r.number !== i + 1 || (prior && ms(r.at) < ms(prior.at)) || ms(r.at) > ms(item.revision_date)) bad(where + ' revision ' + r.number + ' is out of sequence.');
+    if (JSON.stringify(r.changed) !== JSON.stringify(model.changedPaths(prior ? prior.content : null, r.content))) bad(where + ' revision ' + r.number + ' does not list exactly what it changed.');
+    if (r.actor_member_id !== null && !org?.members.some(m => m.id === r.actor_member_id)) bad(where + ' revision ' + r.number + ' names someone outside the item\'s organization.');
+  });
+  if (item.revisions[0].at !== item.created_at) bad(where + ' must start with a revision at its creation.');
+  if (JSON.stringify(item.revisions.at(-1).content) !== JSON.stringify(model.contentOf(item))) bad(where + '\'s newest revision does not hold its current content.');
+}
+// One account's view: its personal items in full, and the folder it gave each organization item.
 function validate(data, bad, {unique, checked}) {
   unique(data.items, 'item');
   unique(data.items.flatMap(i => i.attachments), 'attachment');
-  const ms = Date.parse, folders = new Set(data.folders.map(f => f.id));
+  const folders = new Set(data.folders.map(f => f.id));
   for (const item of data.items) {
-    const where = 'Item ' + item.id, org = orgOf(data, item), block = model.BLOCK[item.type];
-    for (const b of ['login', 'card', 'identity', 'ssh_key']) if ((item[b] !== null) !== (b === block)) bad(where + ' must hold exactly the details of a ' + item.type + '.');
-    if (item.organization_id !== null && !org) bad(where + ' belongs to an organization that is not listed.');
-    if (item.collection_ids.some(id => !org?.collections.some(c => c.id === id))) bad(where + ' is in a shared folder outside its organization.');
-    if (item.folder_id !== null && !folders.has(item.folder_id)) bad(where + ' is in a folder that does not exist.');
-    checked(() => {
-      if (JSON.stringify(model.checkFields(item.type, item.fields)) !== JSON.stringify(item.fields)) bad(where + ' has custom fields in a form the web vault would not save.');
-    }, where);
-    // Password history may predate the item, when an import brought it from another manager.
-    const times = [item.archived_at, item.deleted_at, item.login?.password_revision_date].filter(Boolean);
-    if (ms(item.revision_date) < ms(item.created_at) || times.some(t => ms(t) > ms(item.revision_date) || ms(t) < ms(item.created_at)) ||
-      item.password_history.some(h => ms(h.last_used_date) > ms(item.revision_date))) bad(where + ' has a change dated outside its life.');
-    // The newest revision always holds the item's current content, so every secret the item
-    // ever held is in some revision or in its password history.
-    item.revisions.forEach((r, i) => {
-      const prior = item.revisions[i - 1];
-      if (r.number !== i + 1 || (prior && ms(r.at) < ms(prior.at)) || ms(r.at) > ms(item.revision_date)) bad(where + ' revision ' + r.number + ' is out of sequence.');
-      if (JSON.stringify(r.changed) !== JSON.stringify(model.changedPaths(prior ? prior.content : null, r.content))) bad(where + ' revision ' + r.number + ' does not list exactly what it changed.');
-      if (r.actor_member_id !== null && !org?.members.some(m => m.id === r.actor_member_id)) bad(where + ' revision ' + r.number + ' names someone outside the item\'s organization.');
-    });
-    if (item.revisions[0].at !== item.created_at) bad(where + ' must start with a revision at its creation.');
-    if (JSON.stringify(item.revisions.at(-1).content) !== JSON.stringify(model.contentOf(item))) bad(where + '\'s newest revision does not hold its current content.');
+    if (item.folder_id !== null && !folders.has(item.folder_id)) bad('Item ' + item.id + ' is in a folder that does not exist.');
+    if (item.organization_id === null) checkItem(item, null, bad, checked);
+  }
+  const settings = data.scope.rec.organization_item_settings, shared = new Set(data.items.filter(i => i.organization_id !== null).map(i => i.id));
+  if (new Set(settings.map(x => x.item_id)).size !== settings.length || settings.some(x => !shared.has(x.item_id) || (x.folder_id === null && !x.favorite))) {
+    bad('The account\'s folders and favourites of organization items must each name a shared item once and change something.');
   }
 }
-module.exports = {READS, WRITES, EVENTS, itemRow, itemView, createItem, SCOPES, validate};
+// Organization items, once for the seed; each organization keeps its own.
+function validateShared(data, bad, {checked}) {
+  for (const a of data.accounts) if (a.items.some(i => i.organization_id !== null)) bad('Account ' + a.account_id + ' keeps an organization item among its own.');
+  for (const org of data.organizations) for (const item of org.items) {
+    if (item.organization_id !== org.id) bad('Item ' + item.id + ' is stored under an organization it does not belong to.');
+    if (item.folder_id !== null || item.favorite) bad('Item ' + item.id + ' keeps a folder or favourite of its own, which each member keeps instead.');
+    checkItem(item, org, bad, checked);
+  }
+}
+module.exports = {READS, WRITES, EVENTS, itemRow, itemView, createItem, SCOPES, validate, validateShared};

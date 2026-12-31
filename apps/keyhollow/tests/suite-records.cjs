@@ -4,14 +4,22 @@
 // later stages build tools on. Each variant passes the schema and fails one check.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, invalidSeed} = require('./support.cjs');
+const {fixture, invalidSeed, raw} = require('./support.cjs');
 
 const org = s => s.organizations[0];
 const cases = {
-  binding:[[s => { s.account_id = 'keyhollow-someone'; }, /binding/]],
+  // s.seed is the whole seed behind the bound account's view.
+  binding:[[s => { s.seed.account_id = 'keyhollow-someone'; }, /binding/],
+    [s => { s.seed.accounts[1].owner_person_id = 'person-ama'; }, /Account keyhollow-dev and its owner/]],
+  accounts:[
+    [s => { s.seed.accounts[1].account.email = 'Rina.Okafor@mail.example'; }, /same email/],
+    [raw(s => { s.session.account_id = 'keyhollow-nobody'; }), /session names an account/],
+    [s => { s.seed.accounts[1].account_id = 'keyhollow-rina'; }, /share one ID/],
+    [s => { s.seed.accounts[1].items[0].id = 'item-1'; }, /Duplicate item ID/],
+    [s => { s.seed.accounts[1].folders[0].id = 'folder-1'; s.seed.accounts[1].items.forEach(i => { i.folder_id = 'folder-1'; }); }, /Duplicate folder ID/]],
   account:[
     [s => { s.account.time_zone = 'Mars/Olympus'; }, /time zone/],
-    [s => { s.account.deleted_at = '2026-12-01T00:00:00-05:00'; }, /deleted account/],
+    [s => { s.account.deleted_at = '2026-12-01T00:00:00-05:00'; }, /linked to an account the seed does not have/],
     [s => { s.account.two_step.authenticator.enabled = true; }, /half set up/],
     [s => { Object.assign(s.account.two_step.email, {enabled:true, email:'r@mail.example', since:'2026-01-01T00:00:00-05:00'}); }, /recovery code/],
     [s => { s.account.kdf.iterations = 1000; }, /KDF/],
@@ -35,6 +43,9 @@ const cases = {
   folders:[[s => { s.folders[0].name = 'Finance//Bills'; }, /empty part/]],
   items:[
     [s => { s.items[13].login = s.items[0].login; }, /exactly the details/],
+    [raw(s => { s.organizations[0].items[0].favorite = true; }), /favourite of its own/],
+    [raw(s => { s.accounts[0].organization_item_settings.push({item_id:'item-17', folder_id:null, favorite:true}); }), /organization items must each name/],
+    [raw(s => { s.accounts[0].items.push(s.organizations[0].items.pop()); }), /keeps an organization item among its own/],
     [s => { s.items[0].collection_ids = ['collection-1']; }, /outside its organization/],
     [s => { s.items[0].folder_id = 'folder-9'; s.counters.folder = 9; }, /folder that does not exist/],
     [s => { s.items[2].login.password = 'changed-without-revision'; }, /newest revision/],
@@ -49,15 +60,21 @@ const cases = {
     [s => { s.sends[0].text = null; }, /block of its type/],
     [s => { s.sends[0].access_count = 4; }, /more often than its limit/],
     [s => { s.sends[0].deletion_date = '2026-12-01T00:00:00-05:00'; }, /end after/],
-    [s => { s.sends.push({...s.sends[0], id:'send-5'}); s.counters.send = 5; }, /access ID/]],
+    [s => { s.sends.push({...s.sends[0], id:'send-5'}); s.counters.send = 5; }, /access ID/],
+    [s => { s.seed.accounts[1].sends.push({...s.sends[0], id:'send-5'}); s.counters.send = 5; }, /access ID/]],
   emergency:[
     [s => { s.emergency.trusted[0].recovery_initiated_at = '2026-12-20T00:00:00-05:00'; }, /recovery time/],
     [s => { s.emergency.granted[0].vault_snapshot = {taken_at:'2026-12-27T00:00:00-05:00', items:[]}; }, /holds a vault/],
     [s => { s.emergency.trusted[0].grantee.email = 'Rina.Okafor@mail.example'; }, /their own contact/],
-    [s => { s.emergency.trusted.push({...s.emergency.trusted[0], id:'emergency-11'}); s.counters.emergency = 11; }, /listed twice/]],
+    [s => { s.emergency.trusted.push({...s.emergency.trusted[0], id:'emergency-11'}); s.counters.emergency = 11; }, /listed twice/],
+    [s => { s.emergency.trusted[1].grantee.name = 'Devendra Patel'; }, /does not match it/],
+    [s => { s.emergency.granted[0].grantor.email = 'dev.patel@mail.example'; }, /keeps it in its own trusted list/]],
   organizations:[
-    [s => { org(s).my_member_id = 'member-9'; s.counters.member = 9; }, /does not list the account holder/],
-    [s => { org(s).members[0].email = 'someone@mail.example'; }, /names someone else/],
+    [s => { org(s).members[0].account_id = null; }, /only a member linked to an account/],
+    [s => { org(s).members[0].email = 'someone@mail.example'; }, /does not match its account/],
+    [s => { org(s).members[1].two_step_enabled = true; }, /keeps its own two-step login/],
+    [s => { org(s).members[2].account_id = 'keyhollow-dev'; org(s).members[2].in_other_organizations = null; }, /one account as two members/],
+    [raw(s => { s.accounts[0].pinned_shared_folders = ['collection-99']; }), /pinned shared folder/],
     [s => { org(s).members[0].role = 'admin'; }, /no confirmed owner/],
     [s => { org(s).seats = 2; }, /more seats/],
     [s => { org(s).groups = [{id:'group-3', name:'Kids', external_id:null, member_ids:[]}]; s.counters.group = 3; }, /no groups/],
@@ -75,8 +92,10 @@ const cases = {
     [s => { s.exposure.breached_accounts[0].breach_ids = ['Adobe']; }, /not in the reference records/],
     [s => { s.exposure.password_exposures.push({...s.exposure.password_exposures[0]}); }, /listed twice/]],
   notices:[[s => { s.notices = [{id:'keyhollow-00000000', type:'two_step_code', at:'2026-12-27T00:00:00-05:00', object_type:'account', object_id:'x', seq:1,
-    title:'t', text:'x'}]; }, /match its content/]],
-  counters:[[s => { s.counters.item = 15; }, /Counter item is behind ID item-16/]]
+    title:'t', text:'x', to:'rina.okafor@mail.example', account_id:'keyhollow-rina', person_id:'person-rina'}]; }, /match its content/],
+    [s => { const n = {type:'two_step_code', at:'2026-12-27T00:00:00-05:00', object_type:'account', object_id:'x', seq:1, title:'t', text:'x',
+      to:'rina.okafor@mail.example', account_id:'keyhollow-rina', person_id:'person-nobody'}; s.notices = [{...n, id:require('../src/core/notices.cjs').noticeId(n)}]; }, /outside the binding/]],
+  counters:[[s => { s.counters.item = 17; }, /Counter item is behind ID item-18/]]
 };
 
 for (const [area, variants] of Object.entries(cases)) {
@@ -86,6 +105,7 @@ for (const [area, variants] of Object.entries(cases)) {
 }
 
 test('the packaged seed is consistent and its counters are tight', () => {
-  const data = fixture().data;
-  assert.deepEqual([data.items.length, data.counters.item, data.counters.collection, data.organizations[0].members.length], [16, 16, 6, 5]);
+  const data = fixture().data, state = fixture().state;
+  assert.deepEqual([data.items.length, data.counters.item, data.counters.collection, data.organizations[0].members.length], [16, 18, 6, 5]);
+  assert.deepEqual(state.accounts.map(a => [a.account_id, a.owner_person_id, a.items.length]), [['keyhollow-rina', 'person-rina', 11], ['keyhollow-dev', 'person-dev', 2]]);
 });
