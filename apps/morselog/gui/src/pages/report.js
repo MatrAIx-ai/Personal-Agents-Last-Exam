@@ -4,9 +4,10 @@ import {h, icon, link, stackable} from '../dom.js';
 import {bar} from '../charts.js';
 import {openExport, EXPORT_KINDS} from '../dialogs/export.js';
 import {NUTRIENTS, NUTRIENT_GROUPS} from '../meta.js';
-import {grouped, dateShort, num} from '../format.js';
+import {grouped, dateMedium, dateShort, num} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, emptyCard, rangeText, tile, plural, waterText, figure, reading, signed, targetText, comparison, scoreRings, balanceList} from './report-parts.js';
 import {helpMark} from '../dialogs/answer.js';
+import {lastFood, fourWeeksTo} from '../last-food.js';
 
 const MACROS = [['protein', 'Protein', 4, 'fill-protein'], ['carbs', 'Carbs', 4, 'fill-carbs'], ['fat', 'Fat', 9, 'fill-fat'], ['alcohol', 'Alcohol', 7, 'fill-grey']];
 export const ALL = NUTRIENTS.map(n => n.id);
@@ -65,6 +66,7 @@ export async function reportPage(ctx) {
   const range = h('p', {class: 'report-range'}, rangeText(s));
   if (!s.counts.counted) {
     return page(range, emptyCard('Nothing to average yet', p.basis === 'completed' && s.counts.logged ? 'No day in this period is marked complete. Count every day with food instead, or complete a day in the diary.' : 'No food was logged in this period. Choose another one, or add what you ate in the diary.',
+      s.counts.logged ? null : lastFood(s.from, day => ['The last day with food is ' + dateMedium(day) + '. ', link(address('/trends/report', fourWeeksTo(day)), {}, 'Show the four weeks before it')], 'card-desc'),
       link('/diary', {class: 'btn btn-primary'}, 'OPEN THE DIARY')), s.measures.some(m => m.readings) ? section('Body Measures', null, measureTable(s)) : null);
   }
   const href = id => address('/trends/charts', {...p.params, charts: id});

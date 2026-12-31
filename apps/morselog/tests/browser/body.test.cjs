@@ -378,9 +378,9 @@ test('biometrics: categories, a measure with its range, and a measure of one’s
   await d.getByRole('tab', {name: 'BROWSE ALL'}).click();
   const kinds = () => d.locator('.measure-row').evaluateAll(rs => rs.map(r => r.dataset.kind));
   assert.ok((await kinds()).length >= 40);
-  await btn(d, 'Lab Results').click();
+  await btn(d, 'Labs').click();
   assert.ok((await kinds()).includes('hba1c') && !(await kinds()).includes('waist'));
-  await btn(d, 'Everything').click();
+  await btn(d, 'All categories').click();
   await d.getByRole('searchbox').fill('fever');
   assert.deepEqual(await kinds(), ['body_temperature']);
   await fits('the measure picker');

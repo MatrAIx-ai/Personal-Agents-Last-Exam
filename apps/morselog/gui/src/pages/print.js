@@ -1,11 +1,12 @@
 // Print Report (/trends/print?period=28&parts=overview,nutrients): a sheet with the parts chosen, and a button that prints only
 // the sheet (gui/styles/reports.css, @media print). One morselog.reports.summary read.
-import {h, icon, stackable} from '../dom.js';
+import {h, icon, link, stackable} from '../dom.js';
 import {NUTRIENT_GROUPS, mealName} from '../meta.js';
-import {num, grouped, dateDay, dateNoYear, unitName, foodName} from '../format.js';
+import {num, grouped, dateDay, dateMedium, dateNoYear, unitName, foodName} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, rangeText, figure, scoreRings, balanceList, plural} from './report-parts.js';
 import {ALL, overview, energySplit, nutrientTable, measureTable} from './report.js';
 import {helpMark} from '../dialogs/answer.js';
+import {lastFood, fourWeeksTo} from '../last-food.js';
 
 const FOOD_DAYS = 31;
 const PARTS = [['overview', 'Overview'], ['nutrients', 'Nutrient averages'], ['scores', 'Scores and balances'], ['measures', 'Body measures'], ['days', 'Daily totals'], ['foods', 'Foods and notes']];
@@ -48,6 +49,7 @@ export async function printPage(ctx) {
     days: () => part('days', 'Daily Totals', s.counts.logged ? dailyTable(s) : none()),
     foods: () => part('foods', 'Foods and Notes', foods ? foodList(s) : h('p', {class: 'box-text'}, 'Foods are listed for periods of at most ' + FOOD_DAYS + ' days. Choose a shorter period to include them.'))
   };
-  return page(h('article', {class: 'card sheet'}, h('header', {class: 'sheet-head'}, h('div', {}, h('p', {class: 'sheet-name'}, s.account.display_name), h('p', {class: 'sheet-range'}, 'Nutrition report, ' + rangeText(s))),
-    h('p', {class: 'muted'}, 'Morselog, made on ' + dateDay(s.today), h('br'), plural(s.counts.counted, 'day') + ' counted')), PARTS.filter(([id]) => parts.includes(id)).map(([id]) => content[id]())));
+  const late = s.counts.logged ? null : lastFood(s.from, day => ['The last day with food is ' + dateMedium(day) + '. ', link(address('/trends/print', {...fourWeeksTo(day), parts: parts.join(',')}), {}, 'Show the four weeks before it')], 'report-range no-print');
+  return page([late, h('article', {class: 'card sheet'}, h('header', {class: 'sheet-head'}, h('div', {}, h('p', {class: 'sheet-name'}, s.account.display_name), h('p', {class: 'sheet-range'}, 'Nutrition report, ' + rangeText(s))),
+    h('p', {class: 'muted'}, 'Morselog, made on ' + dateDay(s.today), h('br'), plural(s.counts.counted, 'day') + ' counted')), PARTS.filter(([id]) => parts.includes(id)).map(([id]) => content[id]()))]);
 }

@@ -92,7 +92,7 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
     }
     const preset = percent ? select([['', 'Your own'], ...o.presets.map(x => [x.id, x.name + ' (' + x.protein + '/' + x.carbs + '/' + x.fat + ')'])],
       o.presets.find(x => start && MACROS.every(([id]) => x[id] === Number(plain(start[id]))))?.id || '', {'aria-label': 'Start from a common split'}) : null, about = h('p', {class: 'field-hint preset-about'});
-    const tell = () => { about.textContent = o.presets.find(x => x.id === preset.value)?.about || 'Percent of energy for each macro.'; };
+    const tell = () => { about.textContent = o.presets.find(x => x.id === preset.value)?.about || (start ? 'Percent of energy for each macro.' : 'No split is saved yet. Until then each macro follows its own nutrient target below.'); };
     if (preset) {
       tell();
       preset.addEventListener('change', () => { const x = o.presets.find(y => y.id === preset.value); if (x) for (const [id] of MACROS) inputs[id].value = x[id]; tell(); sync(); });

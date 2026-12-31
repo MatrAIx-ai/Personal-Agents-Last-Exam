@@ -10,7 +10,7 @@ import {instant, localParts, localInstant} from '../format.js';
 const HOUR = 3600000;
 export function hoursText(hours) {
   const minutes = Math.round(hours * 60), part = minutes % 60, whole = Math.floor(minutes / 60);
-  return (whole || !part ? whole + ' h' : '') + (whole && part ? ' ' : '') + (part ? part + ' min' : '');
+  return (whole || !part ? whole.toLocaleString('en-US') + ' h' : '') + (whole && part ? ' ' : '') + (part ? part + ' min' : '');
 }
 // "16:8", "24 hours", or the goal of a length the person chose.
 export const planName = fast => (fast.preset === 'custom' ? hoursText(fast.goal_hours) : /^\d+-\d+$/.test(fast.preset) ? fast.preset.replace('-', ':') : fast.goal_hours + ' hours');

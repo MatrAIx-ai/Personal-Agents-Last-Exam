@@ -7,13 +7,14 @@ import {read, writeForm} from '../bridge.js';
 import {bar} from '../charts.js';
 import {modal, writer, toast, field} from '../dialog.js';
 import {errorText} from '../meta.js';
-import {time, localParts, dateMedium} from '../format.js';
+import {time, localParts, dateMedium, grouped} from '../format.js';
 
 const ML_PER_FLOZ = 29.5735295625;   // US fluid ounce, exact
 const MAX_GLASSES = 16, MAX_SIZES = 6;
 const shown = (ml, unit) => (unit === 'ml' ? Math.round(ml) : Number((ml / ML_PER_FLOZ).toFixed(1)));
 const toMl = (amount, unit) => (unit === 'ml' ? amount : Number((amount * ML_PER_FLOZ).toFixed(1)));
-export const waterText = (ml, unit) => shown(ml, unit) + ' ' + unit;
+const written = (ml, unit) => grouped(shown(ml, unit), 1);
+export const waterText = (ml, unit) => written(ml, unit) + ' ' + unit;
 // The App's own message says what was wrong with an amount; a completed day has its text in meta.js.
 const explain = e => (e.code === 'invalid_amount' || e.code === 'implausible_value' || e.code === 'invalid_range' ? e.message : null);
 // The limits of the settings come in milliliters; a form in fluid ounces says them in fluid ounces.
@@ -72,7 +73,7 @@ export function waterCard({water, date, refresh, locked = false, total = null}) 
       h('div', {class: 'water-nums'}, h('span', {}, label), h('strong', {}, Math.round(value / goal * 100) + '%')), bar(value / goal, color));
     clear(body,
       h('div', {class: 'water-head'}, icon('water', 'icon'), h('h3', {class: 'water-title'}, 'Water'),
-        h('span', {class: 'water-sum'}, shown(ml, unit) + ' / ' + waterText(goal_ml, unit))),
+        h('span', {class: 'water-sum'}, written(ml, unit) + ' / ' + waterText(goal_ml, unit))),
       h('div', {class: 'glasses'}, row),
       noteHidden || locked ? null : h('div', {class: 'water-note'}, h('p', {}, view.count_in_totals === false ? 'Water logged here is kept apart from the day’s total water.' : 'Water logged here counts toward the day’s total water.'), h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Hide this note', title: 'Hide this note', onclick: () => { noteHidden = true; draw(); }}, icon('close'))),
       locked ? null : h('div', {class: 'water-sizes'}, sizes_ml.map(x => h('button', {type: 'button', class: 'chip', 'aria-label': 'Add ' + waterText(x, unit),

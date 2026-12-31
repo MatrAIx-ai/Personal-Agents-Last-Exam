@@ -14,7 +14,21 @@ node runtime/web/server.cjs --app morselog --registry morselog.registry.json \
 ```
 
 Open the printed access link (`http://127.0.0.1:PORT/#access=…`). A new run starts from the
-delivered data, `seeds/default.json`.
+delivered data, `seeds/default.json`: Maya Chen.
+
+**Another person.** `seeds/index.json` holds a hundred people. One line opens any of them on a run of their own, with their account and
+the people they share with, and prints the access link; stop it with Ctrl+C and start it with the next id:
+
+```sh
+node apps/morselog/tests/browser/support/host.cjs --user list                 # id, name, city, diet, condition
+node apps/morselog/tests/browser/support/host.cjs --user houston-linh-tran
+```
+
+A Host that is already open can change person too: load them into its run, then reload the page.
+
+```sh
+node apps/morselog/tools/load-seed.cjs --user san-diego-xochitl-rivas --run my-run --state-dir .state
+```
 
 The Host listens on 127.0.0.1 only. The page needs the access link once. After that, a session cookie and a CSRF
 token protect `/api/call`.

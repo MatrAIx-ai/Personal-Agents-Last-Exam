@@ -150,8 +150,8 @@ export function timeChart({kind = 'columns', series, limits = [], from, to, unit
     const Y = v => pad.t + (y1 - v) / (y1 - y0) * high;
     svg = s('svg', {class: 'time-chart', width: W, height, viewBox: `0 0 ${W} ${height}`, role: 'img', 'aria-label': label, tabindex: has ? 0 : null});
     for (const v of marks) {
-      svg.append(s('line', {class: v === 0 && columns ? 'chart-base' : 'chart-grid', x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v)}),
-        s('text', {class: 'chart-axis', x: pad.l - 7, y: Y(v) + 4, 'text-anchor': 'end'}, Number(v).toLocaleString('en-US', {maximumFractionDigits: 3})));
+      svg.append(s('line', {class: v === 0 && columns ? 'chart-base' : 'chart-grid', x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v)}));
+      if (all.length) svg.append(s('text', {class: 'chart-axis', x: pad.l - 7, y: Y(v) + 4, 'text-anchor': 'end'}, Number(v).toLocaleString('en-US', {maximumFractionDigits: 3})));      // no figures beside an empty chart
     }
     // Dates count back from the last column or day, as many as fit. About a year or more shows the months instead, evenly
     // spaced, each at its first day.

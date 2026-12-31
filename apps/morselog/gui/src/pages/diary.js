@@ -19,6 +19,7 @@ import {waterCard} from '../dialogs/water.js';
 import {cycleCard, PHASES} from '../dialogs/cycle.js';
 import {openDayTarget} from '../dialogs/day-target.js';
 import {goldCard} from '../dialogs/answer.js';
+import {lastFood} from '../last-food.js';
 
 // How the page is shown, kept while it stays open and across days: the folded groups and the two switches of the energy card.
 const shown = {folded: new Set(), energyNumbers: false, macrosLeft: false};
@@ -123,7 +124,8 @@ function nutritionScore(view) {
   if (!view.totals.entries) {
     return h('div', {class: 'score-row'}, ring({size: 78, stroke: 7, value: '–', label: 'Targets met'}),
       h('div', {class: 'score-box'}, h('p', {class: 'score-title'}, 'No food is logged on this day'),
-        h('p', {class: 'score-text'}, 'The targets are checked as soon as the day has a food.')));
+        h('p', {class: 'score-text'}, 'The targets are checked as soon as the day has a food.'),
+        lastFood(view.date, day => ['The last day with food is ', link('/diary/' + day, {}, dateMedium(day)), '.'], 'score-text')));
   }
   // Only the nutrients the tables below show, and only those the day's foods report.
   const shown = view.targets.rows.filter(r => isShown(view, r.nutrient));
@@ -143,9 +145,11 @@ function nutritionScore(view) {
 // the balance between the two, as chosen in Display Settings. The switch shows the same numbers as a list.
 // Scores of nutrient groups (bone health, electrolytes, ...) and the ratios between nutrients, from reports.scoresFor.
 function groupScores(view) {
-  return h('div', {class: 'highlights group-scores'}, view.analysis.scores.map(s => ring({size: 72, stroke: 6, fraction: s.score === null ? 0 : s.score / 100,
+  const scores = view.analysis.scores, none = view.totals.entries ? scores.filter(s => s.score === null).length : 0;
+  return [h('div', {class: 'highlights group-scores'}, scores.map(s => ring({size: 72, stroke: 6, fraction: s.score === null ? 0 : s.score / 100,
     color: s.score === null ? 'ring-grey' : s.score >= 80 ? 'ring-green' : s.score >= 50 ? 'ring-amber' : 'ring-red', value: s.score === null ? '–' : s.score + '%', label: s.name,
-    title: s.name + ': ' + s.nutrients.map(nutrientName).join(', ')})));
+    title: s.name + ': ' + s.nutrients.map(nutrientName).join(', ')}))),
+    none ? h('p', {class: 'form-note'}, (none === scores.length ? 'No score for this day: ' : 'A dash instead of a score: ') + 'at least half of the day’s foods must report the vitamins and minerals of an area. A custom food often lists only its energy and macros.') : null];
 }
 function balances(view) {
   return h('div', {class: 'balances'}, view.analysis.balances.map(b => h('div', {class: 'balance', dataset: {balance: b.id}, title: b.note},
@@ -178,6 +182,8 @@ function energyCard(view) {
     ring({fraction: x.total ? 1 : 0, segments: x.total ? burned.map(([, v, color]) => ({fraction: v / x.total, color})) : [], color: 'ring-bmr',
       value: x.total === null ? '–' : grouped(x.total), unit: x.total === null ? '' : 'kcal', label: 'Expenditure'}),
     third);
+  // A macro without a split has the nutrient's own target, as in the tables below.
+  const rows = new Map(view.targets.rows.map(r => [r.nutrient, r])), basis = key => { const id = key === 'carbs' && m.carbs_as === 'net' ? 'net_carbs' : key; return rowBasis({id}, view, rows.get(id) || null); };
   const line = (label, value, share) => h('div', {class: 'energy-line'}, h('span', {}, label), h('strong', {}, value), h('span', {class: 'muted'}, share === null ? '' : share + '%'));
   const list = h('div', {class: 'energy-list', hidden: true},
     h('div', {}, h('h3', {class: 'mini-title'}, 'Consumed'), parts.map(([label, v]) => line(label, grouped(v) + ' kcal', sum ? pct(v, sum) : null)), line('Total', grouped(e.consumed) + ' kcal', null)),
@@ -192,22 +198,22 @@ function energyCard(view) {
   }}, h('span', {}, 'RINGS'), icon('swap'));
   if (shown.energyNumbers) swap.click();
   // The four bars count up from what was eaten, or down from what is left.
-  const macroBar = (label, consumed, tgt, unit, color) => {
+  const macroBar = (label, consumed, {target: tgt, text = ''}, unit, color) => {
     const write = x => (unit === 'kcal' ? grouped(x) : num(x, 1));
     if (shown.macrosLeft && tgt) {
       const left = tgt - consumed, share = Math.round(Math.abs(left) / tgt * 100);
       return h('div', {class: 'macro'}, h('div', {class: 'macro-line'}, h('strong', {}, label), h('span', {class: 'macro-val'}, write(Math.abs(left)) + ' ' + unit + (left < 0 ? ' over' : ' left')),
-        h('span', {class: 'macro-pct'}, share + '%')), bar(left < 0 ? 1 : left / tgt, left < 0 ? 'fill-red' : color));
+        h('span', {class: 'macro-pct', title: text}, share + '%')), bar(left < 0 ? 1 : left / tgt, left < 0 ? 'fill-red' : color));
     }
     const p = tgt ? Math.round(consumed / tgt * 100) : null;
     return h('div', {class: 'macro'},
       h('div', {class: 'macro-line'}, h('strong', {}, label), h('span', {class: 'macro-val'}, write(consumed) + (tgt ? ' / ' + write(tgt) : '') + ' ' + unit),
-        h('span', {class: 'macro-pct'}, p === null ? 'No target' : p + '%')),
+        h('span', {class: 'macro-pct', title: text}, p === null ? 'No target' : p + '%')),
       bar(p === null ? 0 : p / 100, color));
   };
   const bars = h('div', {class: 'macro-bars'}), draw = () => {
-    clear(bars, macroBar('Energy', e.consumed, target, 'kcal', 'fill-energy'), macroBar('Protein', m.protein.consumed, m.protein.target, 'g', 'fill-protein'),
-      macroBar(carbsName, m.carbs.consumed, m.carbs.target, 'g', 'fill-carbs'), macroBar('Fat', m.fat.consumed, m.fat.target, 'g', 'fill-fat'));
+    clear(bars, macroBar('Energy', e.consumed, {target}, 'kcal', 'fill-energy'), macroBar('Protein', m.protein.consumed, basis('protein'), 'g', 'fill-protein'),
+      macroBar(carbsName, m.carbs.consumed, basis('carbs'), 'g', 'fill-carbs'), macroBar('Fat', m.fat.consumed, basis('fat'), 'g', 'fill-fat'));
     leftBtn.firstChild.textContent = shown.macrosLeft ? 'REMAINING' : 'CONSUMED';
     leftBtn.title = shown.macrosLeft ? 'Show what you ate' : 'Show what is left'; leftBtn.setAttribute('aria-label', shown.macrosLeft ? 'REMAINING, show what you ate' : 'CONSUMED, show what is left');
   };

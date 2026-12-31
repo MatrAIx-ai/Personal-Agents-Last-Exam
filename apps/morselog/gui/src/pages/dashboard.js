@@ -16,6 +16,7 @@ import {num, grouped, dateDay, dateMedium, addDays, instant} from '../format.js'
 import {askReopen} from './diary.js';
 import {address, plural, figure, signed} from './report-parts.js';
 import {helpMark} from '../dialogs/answer.js';
+import {lastFood, fourWeeksTo} from '../last-food.js';
 
 const ENERGY = [['consumed', 'Consumed'], ['burned', 'Burned'], ['net', 'Net'], ['combined', 'Consumed and burned']];
 const ENERGY_DAYS = [['7', 'Last 7 days'], ['14', 'Last 2 weeks'], ['28', 'Last 4 weeks'], ['56', 'Last 8 weeks']];
@@ -178,7 +179,7 @@ function weekCard(d) {
   const w = d.week;
   const row = (n, over) => h('li', {class: 'week-row'}, h('span', {class: 'week-name'}, link('/trends/charts?' + new URLSearchParams({period: '28', charts: n.nutrient}), {}, n.name),
     h('span', {class: 'muted'}, figure(n.average) + ' of ' + figure(n.limit) + ' ' + n.unit)), bar(n.percent / 100, over ? 'fill-red' : 'fill-grey'), h('span', {class: 'week-pct'}, num(n.percent, 0) + '%'));
-  return card('week', 'Last Week’s Nutrients', !w.days ? h('p', {class: 'dash-lead'}, 'Nothing was logged in the seven days before today.') : [
+  return card('week', 'Last Week’s Nutrients', !w.days ? [h('p', {class: 'dash-lead'}, 'Nothing was logged in the seven days before today.'), lastFood(w.from, day => ['The last day with food is ' + dateMedium(day) + '. ', link(address('/trends/report', fourWeeksTo(day)), {}, 'Show the four weeks before it')], 'dash-small')] : [
     h('p', {class: 'muted dash-small'}, 'Daily averages, ' + dateDay(w.from) + ' to ' + dateDay(w.to) + ', against your targets.'),
     w.short.length ? [h('h3', {class: 'mini-title'}, 'Furthest below target'), h('ul', {class: 'week-list'}, w.short.map(n => row(n, false)))] : h('p', {class: 'dash-small'}, 'No nutrient was regularly below its target.'),
     w.over.length ? [h('h3', {class: 'mini-title'}, 'Above the maximum'), h('ul', {class: 'week-list'}, w.over.map(n => row(n, true)))] : h('p', {class: 'dash-small'}, 'No nutrient was regularly above its maximum.')],

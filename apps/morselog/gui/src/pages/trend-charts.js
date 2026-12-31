@@ -5,9 +5,10 @@ import {h, icon, link} from '../dom.js';
 import {timeChart} from '../charts.js';
 import {select, toast} from '../dialog.js';
 import {NUTRIENTS, NUTRIENT, NUTRIENT_GROUPS} from '../meta.js';
-import {grouped} from '../format.js';
+import {dateMedium, grouped} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, rangeText, limitLines, figure, reading, plural, fluid, signed} from './report-parts.js';
 import {helpMark} from '../dialogs/answer.js';
+import {lastFood, fourWeeksTo} from '../last-food.js';
 
 const STANDARD = ['energy', 'm:weight', 'protein', 'fiber', 'sodium', 'm:blood_pressure', 'exercise', 'water-logged'];
 const ACTIVITY = [['exercise', 'Exercise energy', 'kcal'], ['exercise-minutes', 'Exercise time', 'min'], ['water-logged', 'Water logged', null]];
@@ -72,6 +73,7 @@ export async function chartsPage(ctx) {
     filterBar({p, s, go, extra: [h('label', {class: 'field'}, h('span', {class: 'field-label'}, 'Add a chart'), add),
       asked.length ? h('button', {type: 'button', class: 'link-btn filter-reset', onclick: () => open(p.params, STANDARD)}, 'STANDARD CHARTS') : null]}),
     h('p', {class: 'report-range'}, rangeText(s) + ' · ' + (p.basis === 'completed' ? plural(s.counts.counted, 'completed day') + ' counted' : plural(s.counts.logged, 'day') + ' with food')),
+    s.counts.logged ? null : lastFood(s.from, day => ['The last day with food is ' + dateMedium(day) + '. ', link(address('/trends/charts', {...fourWeeksTo(day), charts: ids.join(',') || 'none'}), {}, 'Show the four weeks before it')], 'report-range'),
     cards.length ? h('div', {class: 'chart-grid-2'}, cards) : h('section', {class: 'card report-empty'}, h('h2', {class: 'card-title'}, 'No charts here'), h('p', {class: 'card-desc'}, 'Add one above, or go back to the standard set.')),
     h('p', {class: 'footnote'}, 'For averages and targets of every nutrient, see the ', link(address('/trends/report', p.params), {}, 'Nutrition Report'), '.'));
   return {title: 'Charts', node};

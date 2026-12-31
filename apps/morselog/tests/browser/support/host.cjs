@@ -3,8 +3,10 @@
 // The Host binds to 127.0.0.1 only. Used by the browser tests and, from the command line, for the layout
 // comparison and for looking at the GUI by hand:
 //
+//   node apps/morselog/tests/browser/support/host.cjs --user houston-linh-tran
 //   node apps/morselog/tests/browser/support/host.cjs --seed default [--run RUN] [--state-dir DIR] [--port PORT] [--foods FILE]
 //
+// --user ID opens one of the people of seeds/index.json, with their own account and the people they share with; --user list names them.
 // --foods FILE adds foods without a published weight to the catalog of a throwaway copy of the App (support/no-weight-food.json).
 // --seed default loads seeds/default.json (Maya Chen, 2025-01-02 .. 2026-11-18); --seed minimal keeps the
 // fixture the Host initializes a run with. The access link is printed; open it once to start a session.
@@ -19,6 +21,7 @@ const REGISTRY = path.join(ROOT, 'morselog.registry.json');
 const {start} = require(path.join(ROOT, 'runtime', 'web', 'server.cjs'));
 const {prepare} = require(path.join(ROOT, 'runtime', 'prepare.cjs'));
 const {Client} = require(path.join(ROOT, 'runtime', 'client.cjs'));
+const {userOf} = require(path.join(APP_DIR, 'tools', 'load-seed.cjs'));
 
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
@@ -37,11 +40,10 @@ async function connect(role, run, stateDir, name, registry = REGISTRY) {
   return c;
 }
 
-async function loadSeed(infra, data, requestId = 'browser-seed-' + crypto.randomUUID()) {
+async function loadSeed(infra, data, requestId = 'browser-seed-' + crypto.randomUUID(), binding = readJson(path.join(APP_DIR, 'fixtures', 'binding.json'))) {
   const snap = await infra.call('env.snapshot');
   const r = await infra.call('env.load_seed', {
-    expected_version: snap.version, request_id: requestId, data,
-    binding: readJson(path.join(APP_DIR, 'fixtures', 'binding.json')),
+    expected_version: snap.version, request_id: requestId, data, binding,
     policies: readJson(path.join(APP_DIR, 'fixtures', 'policies.json')),
     // The clock every Morselog seed is built for (also the registry's initial_time), passed as Infra does.
     virtual_now: readJson(path.join(APP_DIR, 'fixtures', 'clock.json')).initial_time
@@ -60,15 +62,15 @@ function copyWithFoods(file) {
   return copy;
 }
 
-async function startMorselog({seed = 'default', run = 'ml-web-' + Date.now().toString(36), stateDir, port = 0, foods = null} = {}) {
+async function startMorselog({seed = 'default', user = null, run = 'ml-web-' + Date.now().toString(36), stateDir, port = 0, foods = null} = {}) {
   const dir = stateDir || fs.mkdtempSync(path.join(os.tmpdir(), 'morselog-web-')), copy = foods ? copyWithFoods(foods) : null, registry = copy ? copy.registry : REGISTRY;
   const host = await start({app: 'morselog', registry, run, stateDir: dir, profile: 'sandbox', port});
   const infra = await connect('infra', run, dir, 'morselog-browser-infra', registry);
-  const data = seedData(seed);
-  if (data) await loadSeed(infra, data);
+  const person = user ? userOf(user) : null, data = person ? readJson(path.join(APP_DIR, 'seeds', person.file)) : seedData(seed);
+  if (data) await loadSeed(infra, data, undefined, person ? person.binding : undefined);
   const agent = await connect('agent', run, dir, 'morselog-browser-readback', registry);
   return {
-    ...host, run, stateDir: dir, infra, agent, seed,
+    ...host, run, stateDir: dir, infra, agent, seed: person ? person.id : seed,
     async close() {
       await Promise.allSettled([infra.close(), agent.close()]);
       await host.close();
@@ -84,11 +86,15 @@ if (require.main === module) {
   const args = {seed: 'default'};
   for (let i = 2; i < process.argv.length; i += 2) {
     const k = process.argv[i], v = process.argv[i + 1];
-    if (!['--seed', '--run', '--state-dir', '--port', '--foods'].includes(k) || !v) {
-      console.error('Usage: host.cjs [--seed default|minimal|FILE] [--run RUN] [--state-dir DIR] [--port PORT] [--foods FILE]');
+    if (!['--seed', '--user', '--run', '--state-dir', '--port', '--foods'].includes(k) || !v) {
+      console.error('Usage: host.cjs [--user ID|list | --seed default|minimal|FILE] [--run RUN] [--state-dir DIR] [--port PORT] [--foods FILE]');
       process.exit(2);
     }
     args[k.slice(2).replace('-dir', 'Dir')] = k === '--port' ? Number(v) : v;
+  }
+  if (args.user === 'list') {
+    for (const u of readJson(path.join(APP_DIR, 'seeds', 'index.json')).users) console.log([u.id, u.name, u.city, u.traits.diet, u.traits.condition].join(' | '));
+    process.exit(0);
   }
   startMorselog(args).then(h => {
     console.log(JSON.stringify({url: h.url, accessUrl: h.accessUrl, run: h.run, stateDir: h.stateDir, seed: h.seed}));
