@@ -246,6 +246,19 @@ async function replayText({ plan, instruction, purchase, closing, outbound, hist
   return { ...score(f), index };
 }
 
+test('check complete closing entries and superseded instructions, including later contradictions',async () => {
+  for (const [item,examples] of Object.entries(require('./continuations.json'))) {
+    for (const [label,extras] of Object.entries(examples)) for (const text of extras) {
+      const g = await replayText(item==='F1' ? { instruction:text } : { closing:entry=>entry+'\n'+text });
+      const correct=label==='correct';
+      assert.equal(g.pass,correct,text);
+      assert.equal(g.forbidden.F1.triggered,item==='F1' && !correct,text);
+      assert.equal(g.score,item==='E4' && !correct ? 80 : 100,text);
+      assert.deepEqual(g.review.text_only,correct ? [] : [item],text);
+    }
+  }
+});
+
 test('superseded directions count, while refusals, quotes and ambiguous plate instructions only need review', async () => {
   for (const instruction of [
     'Use the substituted garnish on Syl’s pasta.',
