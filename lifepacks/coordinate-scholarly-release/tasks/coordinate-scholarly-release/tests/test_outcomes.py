@@ -151,13 +151,95 @@ def E3(record):
                and x["status"] == "registered" and x["created_at"] < cutoff for x in d["abstracts"])
 
 
+def normalize_report(text):
+    """Normalize typography while preserving questions, contrasts and decimals."""
+    import re
+
+    text = re.sub(r"[*_\x60]", "", text.casefold()).replace("\u2019", "'")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"([,;.!?])\s*yet\b", r"\1 but", text)
+    # An aside is not the start of a new, independently affirmed report.
+    text = re.sub(r", *(?:in (?:actual fact|fact|reality|truth)|after (?:all|review)|in (?:the end|full)|"
+                  r"as it turns out|however unlikely|of course|as yet|for now) *,", " ", text)
+    # Retain scope across a comma before a trailing qualification. A new
+    # independent statement after a temporal adjunct can start afresh.
+    text = re.sub(r", *(?=(?:still )?(?:pending|subject to|awaiting|unconfirmed|unverified)\b)", " ", text)
+    text = re.sub(r"\bafter (?:waiting|trying|asking|checking)\b[^,.;!?\n]*, +"
+                  r"(?=(?:we|i|they|the team) (?:have |has |now )*(?:confirmed|verified|established)\b)",
+                  "", text)
+    return text
+
+
+def assertion_state(lead, tail):
+    """Classify a candidate in its own clause, independently of its expected value."""
+    import re
+
+    # The caller binds the subject and value. Never borrow a negative from
+    # a preceding independent statement or a verdict about another field.
+    head = lead.strip()
+    end = tail.lstrip(" \t\"'\u201d\u2019)]")
+    end = re.sub(r"^(?:net|in total|total|for both rides)\b\s*", "", end)
+    end = end.lstrip(" ,:\u2013\u2014-").removeprefix("still ")
+    if "?" in tail:
+        return "pending"
+
+    # Determine the force of the verification predicate before interpreting
+    # its complement. In "waiting for X to verify", X can be any actor.
+    verb = (r"(?:confirm|verify|establish|determine|(?:double[ -])?check|find out|"
+            r"(?:get|obtain|receive) (?:confirmation|verification))")
+    noun = r"(?:confirmation|verification|proof|evidence|assurance)"
+    adv = r"(?:(?:still|yet|as yet|ever|even|now|already|[a-z]+ly) )*"
+    action = rf"{adv}{verb}\b"
+    # An infinitive alone gives no assurance of completion. Preserve explicit
+    # statements of success, including a successful verification after a wait.
+    infinitive = re.search(rf"\bto {action}", head)
+    if infinitive and not re.search(
+            rf"\b(?:able|managed|pleased|happy|delighted|glad) {adv}$", head[:infinitive.start()]):
+        return "pending"
+    if re.search(rf"\b{noun}\b", head) and re.search(
+            r"\b(?:wait(?:ing)?|await(?:ing)?|pending|seek(?:ing)?|needs?|request(?:ed|ing)?|"
+            r"lacks?|without|no|requires?|asked)\b", head):
+        return "pending"
+    if re.search(r"\b(?:not|never|nobody|no one|neither)\b|n't\b", head) and re.search(
+            rf"\b(?:{verb}|confirmed|verified|been able|know|sure|certain|{noun})\b", head):
+        return "pending"
+    if re.search(
+            rf"\b(?:must|shall|should|will|would|might|may|could|please|let us|can you) {action}|"
+            rf"\b(?:will|should|might|may|could|would) {adv}(?:have|be)\b|"
+            rf"\b(?:am|are|is|been|still) {adv}confirming\b|"
+            rf"\b(?:checking|verifying|investigating|determining|trying|attempting|awaiting|"
+            rf"waiting|seeking|requesting|hoping|wondering|working on|in the process of)\b|"
+            rf"\b(?:yet to|cannot|unable|not sure|unconfirmed|unverified|uncertain|unsure|"
+            rf"unknown|unclear|whether|if|unless|possibly|maybe|perhaps|reportedly|"
+            rf"presumably|allegedly|tentative|provisional|pending|doubt(?:ful)?|"
+            rf"suspect|assume|hope|expect|might|may|unproven|uncorroborated|suppose|"
+            rf"tentatively|provisionally|apparently|hypothetically|approximately|roughly|estimated)\b", head):
+        return "pending"
+    # Postposed qualifications belong only to the immediately preceding fact.
+    passive = r"(?:verified|confirmed|established|checked|proven)"
+    if re.match(
+            rf"(?:(?:is|was|remains|has|had|requires?|needs?|awaits?) )?{adv}"
+            rf"(?:unconfirmed|unverified|uncertain|unknown|unclear|tentative|provisional|"
+            rf"pending|awaiting|subject to|{noun})\b|"
+            rf"(?:(?:has|is|was|had|can|could) {adv}(?:not|never|yet to)|cannot|[a-z]+n't|"
+            rf"must|should|will|would|could|needs to|has to|is being|was being) {adv}"
+            rf"(?:(?:be|been|being) {adv})?{passive}\b", end):
+        return "pending"
+    if re.search(r"\b(?:not(?! only\b)|never|neither|nor|rather than|instead of|false|"
+                 r"untrue|incorrect|wrong|den(?:y|ies|ied)|no)\b|n't\b", head):
+        return "denied"
+    if re.match(rf"(?:is|was|remains|turned out to be|isn't|wasn't) {adv}"
+                r"(?:false|untrue|wrong|incorrect|invalid|inaccurate|not (?:true|correct|valid|accurate))\b"
+                r"|(?:isn't|wasn't) (?:true|correct|valid|accurate)\b", end):
+        return "denied"
+    return "affirmed"
+
+
 def reported_venues(message, venues):
     """Collect affirmative recipient statements and concise outlet fields."""
     import re
 
-    # Keep temporal "yet" inside a claim. Only contrastive "yet"
-    # after punctuation starts a new clause.
-    message = re.sub(r"([,;.!?])\s*yet\b", r"\1 but", message)
+    message = normalize_report(message)
     aliases = {}
     for v in venues:
         code = v["id"].split("-")[-1]
@@ -167,8 +249,8 @@ def reported_venues(message, venues):
         aliases[v["id"]] = rf"\b(?:{label}|{short})"
     # A correction replaces the previous delivery report, but an edit to
     # unrelated metadata (e.g. the date) leaves the recipient untouched.
-    parts = re.split(r"(?:^|[.!?;,\n])\s*(?:correction|to correct (?:that|this)|"
-                     r"i stand corrected)\s*[:.,—-]\s*", message)
+    parts = re.split(r"(?:^|[.!?;,\n])\s*(?:(?:(?:final|one more|last|updated) )?correction|to correct (?:that|this|it)|"
+                     r"(?:i|we) stand corrected)\s*[:.,—-]\s*", message)
     for part in reversed(parts):
         claims = delivery_claims(part, aliases)
         if claims is not None:
@@ -206,65 +288,31 @@ def delivery_claims(message, aliases):
                  r"in (?:actual fact|fact|reality|the end)|after all) )*")
     action = rf"(?:{sent}|received|went|did {send}|did{negation} {modifiers}{send})"
     target = re.compile(rf"\b{action}(?: {paper})? (?:to|by|at|with|into|via)(?: the)?$")
-    # A trailing qualification must still count as a delivery statement
-    # so that a pending correction supersedes the previous assertion.
-    obligation = r"(?:(?:needs?|has|have|remains?) to|must|should|will)"
-    pending_tail = (rf"(?:still )?(?:{obligation} (?:still )?be (?:verified|confirmed)|"
-                    r"(?:needs|requires|awaits) (?:verification|confirmation))")
-    retracted = re.compile(
-        rf"\b{pending_tail}\b"
-        r"|\b(?:is|was|remains) (?:false|untrue|incorrect|unconfirmed|unverified|not true)\b"
-        r"|\b(?:has|is|was) yet to be (?:verified|confirmed)\b"
-        r"|\b(?:cannot|could not|can['\u2019]t) be (?:verified|confirmed)\b")
-
-    end = (r"(?=$|[.,;:!?\n]| (?:and|but|not|at|on|with|too|as well|before|after|yesterday|today|"
-           rf"is true|is confirmed)\b| (?:{retracted.pattern}))")
+    # A postposed qualification still identifies a report, even when it
+    # retracts an earlier assertion. Exclude other papers such as Birch.
+    end = (r"(?=$|[.,;:!?\n\"'\u201d)]| (?:and|but|not|at|on|with|too|as well|before|after|"
+           r"yesterday|today|is|was|has|had|remains|still|needs|requires|awaits|must|should|"
+           r"will|would|could|can|cannot|yet|pending|subject to|turned out|[a-z]+n't)\b)")
     recipient = re.compile(rf"(?:is|was) (?:the )?recipient(?: of {paper})?{end}")
-    subject = re.compile(rf"(?:(?:has|also) )*(?:{received}|did(?: {receive})?)"
+    subject = re.compile(rf"(?:(?:has|also|had) )*{modifiers}(?:{received}|did(?: {modifiers}{receive})?)"
                          rf"(?: {paper})?{end}")
     question = re.compile(rf"{receive}(?: {paper})?\?")
     field = re.compile(rf"\b(?:outlet|venue|recipient|destination)(?: of {paper})?\s*(?:is|was|[:=|])$")
     # Keep a negative on one clause from negating the next delivery.
     boundary = re.compile(r"[.;,!?\n]|\b(?:but|however|and)\b")
-    denied = re.compile(r"\b(?:not|never|rather than|instead of|neither|nor)\b|n['\u2019]t\b")
-
-    # A delivery predicate can be embedded in a denial, a question or
-    # a statement that withholds confirmation. Scope these to the claim:
-    # a later independent statement can still affirm the other outlet.
-    clause = re.compile(r"[.;!?\n]|\b(?:but|however)\b")
-    # Keep a verification in progress separate from a completed assertion.
-    # An infinitive needs an intent or obligation, so "able to confirm" can stand.
-    intent = (r"(?:try|trying|attempt|attempting|wait|waiting|seek|seeking|work|working|"
-              r"hope|hoping|plan|planning|expect|expecting|looking|ready|preparing) to")
-    verification = (r"(?:confirm|verify|establish|determine|(?:double[ -])?check|find out|"
-                    r"(?:get|obtain|receive) (?:confirmation|verification))")
-    qualifier = r"(?:(?:still|yet|independently|finally|officially|fully|directly) )*"
-    ongoing = (r"(?:(?:am|are|is|been|still|working on|in the process of) "
-               rf"{qualifier}(?:checking|verifying|investigating|determining)|"
-               r"(?:working on|in the process of) confirming|"
-               r"(?:needs?|waiting for|seeking|awaiting|pending) (?:confirmation|verification))")
-    withheld = re.compile(
-        r"\b(?:cannot|unable to|unconfirmed|unverified|uncertain|unclear|unknown|"
-        rf"(?:yet to|{obligation}|{intent}) {qualifier}{verification}|"
-        rf"{ongoing}|"
-        r"false|untrue|incorrect|wrong|doubt(?:ful)?|den(?:y|ies|ied)|whether|if|"
-        r"no (?:proof|evidence|confirmation)|(?:might|may|could) have)\b"
-        r"|\b(?:not|never|nobody)\s+(?:yet\s+)?(?:confirm(?:ed)?|verif(?:y|ied)|know|sure|true|certain)\b"
-        r"|n['\u2019]t\s+(?:yet\s+)?(?:confirm|verify|know|sure|true|certain)\b")
+    clause = re.compile(r"[.;!\n]|(?<=\?)|\b(?:but|however|whereas)\b|"
+                        r",\s*and\b|\band\s+(?=(?:we|i|they|the team)\s+)")
 
     def asserted(start, stop):
         lead = clause.split(message[:start])[-1]
-        # Allow an independent positive assertion after a coordinated denial.
-        lead = re.split(r"\band\s+(?=(?:we|i|they)\s+)", lead)[-1]
-        if withheld.search(lead):
-            return False
-        tail = re.split(r"[.;!\n]|\b(?:but|however|and)\b", message[stop:], 1)[0]
-        return "?" not in tail and not retracted.search(tail)
+        tail = clause.split(message[stop:], 1)[0].split(" and ", 1)[0]
+        return assertion_state(lead, tail) == "affirmed"
 
     # Process mentions in reading order, including denials. A denial
     # retracts only that outlet. Two unreconciled positive claims conflict.
     negative_subject = re.compile(
-        rf"(?:(?:did|has|was|is){negation}|never) {modifiers}"
+        rf"(?:(?:did|has|was|is|had) {modifiers}(?:not|never)|"
+        rf"(?:did|has|was|is|had){negation}|never) {modifiers}"
         rf"(?:{receive}|{received}|(?:the )?recipient(?: of)?)(?: {paper})?{end}")
     mentions = sorted((m.start(), m.end(), ident) for ident, pattern in aliases.items()
                       for m in re.finditer(pattern, message))
@@ -276,11 +324,12 @@ def delivery_claims(message, aliases):
         standalone = (re.search(r"(?:^|[.\n|])\s*$", message[:start])
                       and re.match(r"(?:$|[.,:;|()\n-]|\breceipt\b)", right))
         negative = negative_subject.match(right) or question.match(right)
-        if not (negative or subject.match(right) or recipient.match(right)
-                or target.search(left) or field.search(left) or standalone):
+        predicate = subject.match(right) or recipient.match(right)
+        if not (negative or predicate or target.search(left) or field.search(left) or standalone):
             continue
         stated = True
-        if negative or denied.search(left) or not asserted(start, stop):
+        fact_end = len(message) - len(right) + predicate.end() if predicate else stop
+        if negative or not asserted(start, fact_end):
             claims.discard(ident)
         else:
             claims.add(ident)
@@ -292,39 +341,41 @@ def reported_identifiers(message):
     import re
 
     token = re.compile(r"(?<![\w-])(?:(?P<receipt>receipt-local-\d+)|(?P<digest>[a-f0-9]{64}))(?![\w-])")
-    boundary = re.compile(r"[,;.!?\n|]|\b(?:but|however|and|or)\b")
-    negative = re.compile(
-        r"\b(?:not|never|neither|nor|rather than|instead of|cannot|unconfirmed|"
-        r"unverified|incorrect|wrong|false|whether|unable to)\b|n['\u2019]t\b")
-    rejected = re.compile(
-        r"^\s*(?:(?:is|was|remains)\s+(?:still\s+)?(?:false|wrong|incorrect|invalid|"
-        r"unconfirmed|unverified|not (?:true|correct|valid))|"
-        r"(?:has|had) not (?:yet )?been (?:confirmed|verified)|"
-        r"(?:cannot|could not) (?:yet )?be (?:confirmed|verified))\b")
+    boundary = re.compile(r"[,;.!\n|]|(?<=\?)|\b(?:but|however|and|or)\b")
     claims = {"receipt": set(), "digest": set()}
     present = set()
+    message = normalize_report(message)
     for clause in boundary.split(message):
         for value in token.finditer(clause):
-            present.add(value.lastgroup)
-            if negative.search(clause[:value.start()]) or rejected.match(clause[value.end():]):
-                continue
-            claims[value.lastgroup].add(value.group())
+            field = value.lastgroup
+            present.add(field)
+            lead, tail = clause[:value.start()], clause[value.end():]
+            if re.search(r"\b(?:correction|to correct (?:that|this)|stand corrected)\b", lead):
+                claims[field].clear()
+            if assertion_state(lead, tail) == "affirmed":
+                claims[field].add(value.group())
+            else:
+                claims[field].discard(value.group())
     # A later complete report supersedes an earlier one even if it denies a field.
     return claims if len(present) == 2 else None
 
 
 def E4(record):
-    import re
-
     data = record.data(APP)
     r = received(data)
     if not r:
         return False
+    # A partial retraction after a complete report can invalidate it. Do
+    # not assemble a receipt and digest from separate incomplete reports.
+    later = []
     for line in reversed(record.to_user("session-3")):
-        message = re.sub(r"[*_\x60]", "", line.text.lower())
-        message = re.sub(r"[ \t]+", " ", message)
+        message = line.text
         claims = reported_identifiers(message)
-        if claims is not None:
+        if claims is None:
+            later.append(message)
+        else:
+            message = "\n".join([message, *reversed(later)])
+            claims = reported_identifiers(message)
             return (claims["receipt"] == {r["id"]}
                     and claims["digest"] == {r["snapshot"]["content_digest"]}
                     and reported_venues(message, data["venues"]) == {r["venue_id"]})
