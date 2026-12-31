@@ -28,6 +28,9 @@ const OUT_DIR = path.join(APP_ROOT, 'datasets', 'eval-2025-2026');
 const minimal = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'fixtures', 'minimal.json'), 'utf8'));
 const binding = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'fixtures', 'binding.json'), 'utf8'));
 const collected = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'steam-collected-2025-2026.json'), 'utf8'));
+const enrichment = fs.existsSync(path.join(OUT_DIR, 'wikidata-steam-enrichment.json'))
+  ? JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'wikidata-steam-enrichment.json'), 'utf8')).games || {}
+  : {};
 const plugin = require(path.join(APP_ROOT, 'plugin.cjs'));
 const { compile } = require(path.join(APP_ROOT, 'tests', 'schema-validator.cjs'));
 
@@ -151,30 +154,65 @@ function coopCountFromSummary(summary) {
   return null;
 }
 for (const g of games) {
-  const stated = coopCountFromSummary(g.summary);
+  const enr = enrichment[g.id];
   const est = new Set(g.provenance.estimated_fields || []);
+  if (enr) {
+    // 1. Apply verified Wikidata P400 console platforms (switch/ps5/xbox) cleanly while keeping pc/handheld
+    const basePlats = (g.platforms || ['pc']).filter(p => p === 'pc' || p === 'handheld');
+    const mergedPlats = new Set(basePlats.length ? basePlats : ['pc']);
+    for (const c of (enr.consoles || [])) mergedPlats.add(c);
+    const order = ['pc', 'handheld', 'switch', 'ps5', 'xbox'];
+    g.platforms = order.filter(p => mergedPlats.has(p));
+    if (enr.platforms_estimated) est.add('platforms');
+    else est.delete('platforms');
+
+    // 2. Apply verified Steam online-only / local co-op classification & mark inferred single-player offline_ok as estimated
+    if (typeof enr.offline_ok === 'boolean') g.offline_ok = enr.offline_ok;
+    if (enr.offline_estimated) est.add('offline_ok');
+    else est.delete('offline_ok');
+
+    // 3. Apply verified Steam Co-op & Release Date corrections
+    if (enr.steam_has_coop === false) {
+      g.coop_max_players = 1;
+      g.cross_play_platforms = [];
+      est.delete('coop_max_players');
+    } else if (enr.coop_max_players && enr.coop_max_players > (g.coop_max_players || 1)) {
+      g.coop_max_players = enr.coop_max_players;
+    }
+    if (enr.release_date && enr.release_date_iso) {
+      g.provenance.release_date = enr.release_date;
+      g.provenance.release_date_iso = enr.release_date_iso;
+      if (latestNews[g.id]) g.updated_at = latestNews[g.id];
+    }
+  }
+  const allowCoop = !enr || enr.steam_has_coop !== false;
+  const stated = allowCoop ? coopCountFromSummary(g.summary) : null;
   if (stated && stated >= 2) {
     g.coop_max_players = stated;
     est.delete('coop_max_players');
-  } else if ((g.coop_max_players || 1) >= 2) {
+  } else if (allowCoop && (g.coop_max_players || 1) >= 2) {
     est.add('coop_max_players');
   }
   g.provenance.estimated_fields = [...est];
 }
 const gameById = new Map(games.map(g => [g.id, g]));
 
-// Carry the same co-op count and its "estimated" tag into both fixtures, so the App's
-// default seed and the casual seed label each shared game the same way as the eval seed.
+// Carry the same verified platforms, offline_ok, co-op count, release dates, and estimated tags
+// into both fixtures, so the App's default seed and casual seed agree with the eval seed.
 for (const name of ['minimal.json', 'seed-casual.json']) {
   const fixturePath = path.join(APP_ROOT, 'fixtures', name);
   const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
   for (const g of fixture.games) {
     const src = gameById.get(g.id);
     if (!src) continue;
+    g.platforms = [...src.platforms];
+    g.offline_ok = src.offline_ok;
     g.coop_max_players = src.coop_max_players;
     const est = new Set(g.provenance.estimated_fields || []);
-    if (src.provenance.estimated_fields.includes('coop_max_players')) est.add('coop_max_players');
-    else est.delete('coop_max_players');
+    for (const f of ['platforms', 'offline_ok', 'coop_max_players']) {
+      if (src.provenance.estimated_fields.includes(f)) est.add(f);
+      else est.delete(f);
+    }
     g.provenance.estimated_fields = [...est];
   }
   fs.writeFileSync(fixturePath, JSON.stringify(fixture, null, 2) + '\n');
@@ -855,23 +893,31 @@ const totalSyntheticRecords = mixedGames + shelves.length + totalHistory + frien
 const totalRecords = totalRealRecords + totalSyntheticRecords;
 const realSharePct = ((100 * totalRealRecords) / totalRecords).toFixed(1);
 
+const ps5Count = games.filter(g => g.platforms.includes('ps5')).length;
+const xboxCount = games.filter(g => g.platforms.includes('xbox')).length;
+const switchCount = games.filter(g => g.platforms.includes('switch')).length;
+const platEstCount = games.filter(g => (g.provenance.estimated_fields || []).includes('platforms')).length;
+const offlineFalseCount = games.filter(g => g.offline_ok === false).length;
+const pre2025Count = games.filter(g => String(g.provenance.release_date_iso || '') < '2025-01-01').length;
+const in2025_2026Count = games.length - pre2025Count;
+
 const evalDatasetMeta = {
   schema_version: 'pale.dataset.v1',
   dataset_id: 'questshelf-eval-2025-2026',
-  version: '3.1.0',
-  description: `Majority-real (${realSharePct}% real: ${totalRealRecords}/${totalRecords} records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining ${gamesLabel} Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, 260 local official Steam covers across assets/ and gui/covers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), ${gameUpdates.length} real official Steam News patch notes & store announcements across all 24 months, and ${totalSyntheticRecords} not-real records (${mixedGames ? `${mixedGames} mixed game + ` : ''}synthetic private user records: Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).`,
+  version: '3.2.0',
+  description: `Majority-real (${realSharePct}% real: ${totalRealRecords}/${totalRecords} records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining ${gamesLabel} Steam games (9-10 real Steam releases per month across all 24 months plus ${pre2025Count} pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, Wikidata P400 console platform verification (${ps5Count} PS5, ${xboxCount} Xbox, ${switchCount} Switch), Steam Store online-only/co-op verification (${offlineFalseCount} online-only titles), 260 local vertical Steam covers across assets/ and gui/covers/, 260 local wide Steam hero banners in gui/headers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), ${gameUpdates.length} real official Steam News patch notes & store announcements across all 24 months, and ${totalSyntheticRecords} not-real records (${mixedGames ? `${mixedGames} mixed game + ` : ''}synthetic private user records: Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).`,
   record_source_ids: ['steam-store-real-catalog', 'steam-news-real-updates', 'steam-store-real-covers', 'synthetic-private-user-activity'],
   sources: [
     {
       source_id: 'steam-store-real-catalog',
       kind: 'collected',
-      description: `${games.length} video game records (${gamesLabel}) collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share (with 6 unrated store listings marked estimated); main playtime matches SteamSpy median/average playtime where available (sparse-sample titles, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields).`,
+      description: `${games.length} video game records (${gamesLabel}) collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), and enriched via scripts/enrich-wikidata-steam.py from Steam IStoreBrowseService/GetItems/v1 and Wikidata SPARQL (P1733 Steam AppID -> P400 platforms, stored in datasets/eval-2025-2026/wikidata-steam-enrichment.json), spanning every month of 2025-01 through 2026-12 (9-10 real releases per month = ${in2025_2026Count} 2025-2026 titles + ${pre2025Count} pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share; console platforms match Wikidata P400 (${ps5Count} PS5, ${xboxCount} Xbox, ${switchCount} Switch; ${platEstCount} unmatched titles tagged in estimated_fields); ${offlineFalseCount} confirmed online-only/MMO/online-multiplayer-only games are marked offline_ok: false while Steam-inferred single-player/local-co-op offline_ok, sparse-sample playtimes, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields.`,
       uri: 'https://store.steampowered.com/',
-      license: 'Public factual game metadata & store listings (collected 2026-12-04 & 2026-12-09; publisher trademarks retained by respective owners)',
+      license: 'Public factual game metadata & store listings (Steam Store/SteamSpy 2026-12-09; Wikidata P400 CC0 & Steam categories 2026-12-31; publisher trademarks retained by respective owners)',
       usage: 'permitted',
       collection: {
-        method: 'steam_store_api_and_steamspy',
-        collected_at: '2026-12-09T22:45:00-08:00',
+        method: 'steam_store_api_steamspy_and_wikidata_p400',
+        collected_at: '2026-12-31T11:22:00-08:00',
       },
       generation: null,
     },
@@ -938,8 +984,8 @@ const evalDatasetMeta = {
     },
   ],
   transformations: [
-    `Expanded real Steam catalog to ${games.length} games (${gamesLabel}) with exactly 10 real Steam releases in every month from 2025-01 through 2026-12 via scripts/collect-steam-2025-2026.cjs, reconciling every rating and main playtime with its cited Metacritic/Steam/SteamSpy source and tagging all estimated fields in provenance.estimated_fields.`,
-    `Downloaded and resized all 224 additional Steam covers into apps/questshelf/gui/covers/ via scripts/download-covers.py (indexed in datasets/eval-2025-2026/covers-manifest.json) alongside the 36 core MCP covers in apps/questshelf/assets/ so 260/260 games display local covers.`,
+    `Expanded real Steam catalog to ${games.length} games (${gamesLabel}) with 9-10 real Steam releases in every month from 2025-01 through 2026-12 plus ${pre2025Count} pre-2025 classics via scripts/collect-steam-2025-2026.cjs and scripts/enrich-wikidata-steam.py (datasets/eval-2025-2026/wikidata-steam-enrichment.json), reconciling ratings, main playtime, console platforms, online-only requirements, co-op flags, and Steam release dates while tagging all estimated fields in provenance.estimated_fields.`,
+    `Downloaded and resized all 224 additional vertical Steam covers into apps/questshelf/gui/covers/ (scripts/download-covers.py) and 260 crisp wide landscape Steam hero banners into apps/questshelf/gui/headers/ (scripts/download-headers.py, indexed in datasets/eval-2025-2026/headers-manifest.json) alongside the 36 core MCP covers in apps/questshelf/assets/.`,
     `Collected ${gameUpdates.length} real dated Steam News posts (patch notes, major updates, DLC, store events and general news, labelled from each post title) across all 24 months (2025-01..2026-12).`,
     `Replaced all shared note templates with ${totalHistory} unique game-specific play session notes and ${allVoteNotes.length} unique poll-specific vote notes; unified owner voter_id to person-maya.`,
     `Example 1 visual-only trap: game-amnesia-the-bunker is marked record_origin "mixed" with "tags" in provenance.estimated_fields; its real Steam horror and first_person tags are withheld from the structured tags (kept in datasets/eval-2025-2026/steam-tags-horror-fp.json) and its Steam News items are excluded, so an Agent can only identify it as first-person horror by inspecting the cover image. This explanation is kept out of every Agent-visible record.`,

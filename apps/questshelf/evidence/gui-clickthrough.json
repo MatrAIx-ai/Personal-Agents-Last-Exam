@@ -1,5 +1,5 @@
 {
-  "tested_at": "2026-12-29T07:21:39.180Z",
+  "tested_at": "2026-12-31T20:31:29.264Z",
   "checks": [
     {
       "name": "default: Home at 1280 px: every card shows its whole cover",
@@ -122,6 +122,11 @@
       "detail": ""
     },
     {
+      "name": "R5 M3: Cast vote dialog uses checkboxes (0 select[multiple])",
+      "ok": true,
+      "detail": "multi=0 boxes=2"
+    },
+    {
       "name": "the vote dialog starts from the vote already cast",
       "ok": true,
       "detail": ""
@@ -130,6 +135,11 @@
       "name": "voting again keeps the note and does not add a vote",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "R5 M3: editing an existing poll lets a single click add a friend without clearing already-invited friends",
+      "ok": true,
+      "detail": "[\"friend-alex\"] -> [\"friend-alex\",\"friend-lin\"]"
     },
     {
       "name": "saving a poll without changes keeps the game order",
@@ -364,12 +374,72 @@
     {
       "name": "a tag can be searched the way the page writes it",
       "ok": true,
-      "detail": "53 games"
+      "detail": "55 games"
     },
     {
       "name": "shelf and platform filters together find as many games as the Agent tool",
       "ok": true,
       "detail": "4 combinations"
+    },
+    {
+      "name": "R5 M1: game detail header uses sharp wide landscape artwork at 1280px",
+      "ok": true,
+      "detail": "{\"w\":920,\"h\":260,\"rw\":1108,\"rh\":208}"
+    },
+    {
+      "name": "R5 M1: transient header fetch failure is not cached and recovers on Refresh",
+      "ok": true,
+      "detail": "offline=false recovered={\"w\":920,\"h\":260}"
+    },
+    {
+      "name": "R5 M2: Show 60 more expands library and Back restores expanded count and scroll position",
+      "ok": true,
+      "detail": "60->120, back=120 y=1800"
+    },
+    {
+      "name": "R5 M2: full library reaches all 260 games via pagination/Show all",
+      "ok": true,
+      "detail": "60 -> 260"
+    },
+    {
+      "name": "R5 M2: library sort by title, release date, and shortest playtime reorders catalog deterministically",
+      "ok": true,
+      "detail": "title=007 First Light rel=Drunken Goddess Reflux shortest=Our Life: Now & Forever"
+    },
+    {
+      "name": "R5 M2: library search ignores trademark signs and apostrophes",
+      "ok": true,
+      "detail": "4/4 matched"
+    },
+    {
+      "name": "R5 M3: dialogs use checkboxes (0 select[multiple]), single clicks add cleanly, and empty owned_platforms shows validation error",
+      "ok": true,
+      "detail": "friends=[\"friend-alex\",\"friend-lin\"] ffPicked=[\"pc\",\"ps5\"] emptyErr=Please select at least one owned platform."
+    },
+    {
+      "name": "R5 M5: Diablo IV Online required/Oct 17 2023/PS5, Split Fiction offline playable, MSFS 2020 Aug 18 2020, Slay the Spire 2 co-op & 9 Kings non-co-op",
+      "ok": true,
+      "detail": "stsInCoop=true nineKingsInCoop=false"
+    },
+    {
+      "name": "R5 M1: at 390px phone, game title and Log hours button fit on the first screen with 0px overflow",
+      "ok": true,
+      "detail": "{\"titleTop\":347,\"titleBottom\":374,\"btnTop\":503,\"btnBottom\":537,\"sw\":390}"
+    },
+    {
+      "name": "R5 M4: tapping a poll at 390px brings the chosen poll title cleanly below the sticky header with loaded covers",
+      "ok": true,
+      "detail": "{\"top\":196,\"headerH\":185,\"bottom\":1229,\"y\":1688,\"sw\":390,\"imgs\":2,\"cards\":2}"
+    },
+    {
+      "name": "R5 M4: ↑ All polls returns to list and Refresh/Back preserve scroll position without re-scrolling to poll card",
+      "ok": true,
+      "detail": "allPolls=113 refresh=0 back=2200"
+    },
+    {
+      "name": "R5 M4: tapping a poll at 768px brings the chosen poll title cleanly below the sticky header",
+      "ok": true,
+      "detail": "{\"top\":113,\"headerH\":102,\"y\":1499,\"sw\":753}"
     },
     {
       "name": "eval: / at 390 px has no sideways scroll and no broken picture",

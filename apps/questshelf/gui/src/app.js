@@ -56,6 +56,17 @@ function normalizeTagSlug(label) {
   return String(label || '').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
 }
 
+function normalizeSearchText(str) {
+  return String(str || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[®™©]/g, '')
+    .replace(/['’‘`´]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 function isNetworkError(err) {
   return Boolean(err && (err.code === 'network_error' || err instanceof TypeError || /failed to fetch|networkerror|load failed|fetch failed/i.test(String(err.message || ''))));
 }
@@ -142,6 +153,7 @@ function parseRoute() {
       view: 'library',
       status: params.get('status') || 'all',
       platform: params.get('platform') || '',
+      sort: params.get('sort') || 'rating',
       q: params.get('q') || '',
       params,
     };
@@ -154,6 +166,7 @@ function libraryUrl(st) {
   const p = new URLSearchParams();
   if (st.status && st.status !== 'all') p.set('status', st.status);
   if (st.platform) p.set('platform', st.platform);
+  if (st.sort && st.sort !== 'rating') p.set('sort', st.sort);
   if (st.q) p.set('q', st.q);
   const qs = p.toString();
   return qs ? '/library?' + qs : '/library';
@@ -187,6 +200,32 @@ async function startQuestShelf() {
   const COVER_READ_CONCURRENCY = 4;
   let busy = false;
   const coverCache = new Map(); // `${gameId}:${assetId}` -> { url, bytes, mime, filename }
+  const headerCache = new Map(); // `${gameId}` -> url | null
+
+  async function loadHeaderAsset(game) {
+    if (!game?.id) return null;
+    if (headerCache.has(game.id)) return headerCache.get(game.id);
+    const headerPath = '/headers/header-' + encodeURIComponent(game.id) + '.jpg';
+    try {
+      const r = await fetch(headerPath);
+      if (!r.ok) {
+        if (r.status === 404) headerCache.set(game.id, null);
+        return null;
+      }
+      const mime = (r.headers.get('content-type') || '').toLowerCase();
+      if (!mime.startsWith('image/')) {
+        headerCache.set(game.id, null);
+        return null;
+      }
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      headerCache.set(game.id, url);
+      return url;
+    } catch (_) {
+      // Do not cache transient network/offline failures so reconnecting & Refresh recovers the hero banner.
+      return null;
+    }
+  }
 
   const hasTool = name => tools.some(t => t.name === name);
   const gameById = id => games.find(g => g.id === id);
@@ -447,6 +486,7 @@ async function startQuestShelf() {
       navId: st.navId || ++navIdSeq,
       scrollY: Number.isFinite(st.scrollY) ? st.scrollY : 0,
       journalShown: Number.isFinite(st.journalShown) ? st.journalShown : 60,
+      libraryShown: Number.isFinite(st.libraryShown) ? st.libraryShown : 60,
       excludedExpanded: Boolean(st.excludedExpanded),
     };
   }
@@ -499,7 +539,7 @@ async function startQuestShelf() {
     }
   }
 
-  function navigate(url, { replace = false, flash = null, fromSearch = false, focusKey = null } = {}) {
+  function navigate(url, { replace = false, flash = null, fromSearch = false, focusKey = null, scrollToPoll = false } = {}) {
     clearTimeout(scrollSaveTimer);
     if (!fromSearch) clearTimeout(searchTmr);
     if (!replace) saveNavState({ scrollY: window.scrollY });
@@ -508,12 +548,13 @@ async function startQuestShelf() {
       const cur = currentNavState();
       history.replaceState({ ...cur, scrollY: window.scrollY }, '', url);
     } else if (location.pathname + location.search !== url) {
-      history.pushState({ navId: ++navIdSeq, scrollY: 0, journalShown: 60, excludedExpanded: false }, '', url);
+      history.pushState({ navId: ++navIdSeq, scrollY: 0, journalShown: 60, libraryShown: 60, excludedExpanded: false }, '', url);
     }
     route = parseRoute();
-    const targetScrollY = replace ? null : 0;
-    if (!replace) window.scrollTo(0, 0);
-    showRoute({ flash, fromSearch, restoreScrollY: targetScrollY, focusKey }).catch(showError);
+    const shouldFocusPoll = Boolean(scrollToPoll && route.view === 'polls' && route.pollId && window.innerWidth <= 900);
+    const targetScrollY = (replace || shouldFocusPoll) ? null : 0;
+    if (!replace && !shouldFocusPoll) window.scrollTo(0, 0);
+    showRoute({ flash, fromSearch, restoreScrollY: targetScrollY, focusKey, scrollToPoll: shouldFocusPoll }).catch(showError);
   }
 
   function openPreviewModal(title, entry) {
@@ -792,7 +833,7 @@ async function startQuestShelf() {
   async function renderLibraryView(ticket, { fromSearch = false, onDomReady = null } = {}) {
     document.title = 'Game Library · QuestShelf';
     if (!fromSearch) searchInput.value = route.q || '';
-    const q = (route.q || '').trim().toLowerCase();
+    const q = normalizeSearchText(route.q || '');
     const shelfById = new Map(shelves.map(s => [s.game_id, s]));
 
     const shown = games.filter(g => {
@@ -802,12 +843,26 @@ async function startQuestShelf() {
       // On a shelf tab the platform is the one the game is owned on, as in questshelf.catalog.search.
       if (route.platform && !((onShelf ? sh.owned_platforms : g.platforms) || []).includes(route.platform)) return false;
       if (q) {
-        // Tags and genres are found both as stored and as the page shows them ("first person").
+        // Tags and genres are found both as stored and as the page shows them ("first person");
+        // punctuation, accents, apostrophes and trademark symbols are ignored.
         const words = [g.genre || '', ...(g.tags || [])];
-        const hay = [g.title, ...words, GENRE_LABELS[g.genre] || '', ...words.map(humanTag), g.summary || ''].join(' ').toLowerCase();
+        const hay = normalizeSearchText([g.id, g.title, ...words, GENRE_LABELS[g.genre] || '', ...words.map(humanTag), g.summary || ''].join(' '));
         if (!hay.includes(q)) return false;
       }
       return true;
+    });
+
+    const sortMode = ['rating', 'title', 'release', 'hours'].includes(route.sort) ? route.sort : 'rating';
+    const relTs = g => {
+      const iso = g.provenance?.release_date_iso || g.provenance?.release_date || g.updated_at || '';
+      const t = Date.parse(iso);
+      return Number.isFinite(t) ? t : 0;
+    };
+    shown.sort((a, b) => {
+      if (sortMode === 'title') return a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+      if (sortMode === 'release') return relTs(b) - relTs(a) || a.title.localeCompare(b.title);
+      if (sortMode === 'hours') return (a.playtime_hours?.main ?? 999) - (b.playtime_hours?.main ?? 999) || a.title.localeCompare(b.title);
+      return (b.critic_rating || 0) - (a.critic_rating || 0) || a.id.localeCompare(b.id);
     });
 
     const statusTabs = el('div', { class: 'pill-row' });
@@ -847,16 +902,60 @@ async function startQuestShelf() {
       );
     }
 
+    const sortSel = el(
+      'select',
+      {
+        'aria-label': 'Sort games',
+        'data-focus-key': 'lib-sort',
+        onchange: () => navigate(libraryUrl({ ...route, sort: sortSel.value }), { focusKey: 'lib-sort' }),
+      },
+      el('option', { value: 'rating' }, 'Highest rated'),
+      el('option', { value: 'title' }, 'Title (A–Z)'),
+      el('option', { value: 'release' }, 'Newest release'),
+      el('option', { value: 'hours' }, 'Shortest playtime')
+    );
+    sortSel.value = sortMode;
+
+    const PAGE_SIZE = 60;
+    const initialCount = Math.min(shown.length, Math.max(PAGE_SIZE, currentNavState().libraryShown || PAGE_SIZE));
     const coverJobs = [];
     const grid = el('div', { class: 'cover-grid', id: 'library-grid' });
-    for (const g of shown.slice(0, 60)) grid.append(buildCoverCard(g, coverJobs));
+    for (const g of shown.slice(0, initialCount)) grid.append(buildCoverCard(g, coverJobs));
+
+    const summarySmall = el('small', {});
+    const moreBtn = el('button', { type: 'button', class: 'btn btn-sm' }, 'Show more games');
+    const allBtn = el('button', { type: 'button', class: 'btn btn-sm btn-pink' }, 'Show all ' + shown.length + ' games');
+    const pagerBar = el('div', { class: 'section-bar' }, summarySmall, el('div', { class: 'hero-actions' }, moreBtn, allBtn));
+    const updatePager = () => {
+      const curLen = grid.children.length;
+      const rem = shown.length - curLen;
+      summarySmall.textContent = curLen < shown.length
+        ? 'Showing ' + curLen + ' of ' + shown.length + ' matching games'
+        : plural(shown.length, 'game');
+      moreBtn.hidden = rem <= 0;
+      moreBtn.textContent = 'Show ' + Math.min(PAGE_SIZE, rem) + ' more';
+      allBtn.hidden = rem <= 0;
+      allBtn.textContent = 'Show all ' + shown.length + ' games';
+    };
+    const appendGames = nextEnd => {
+      const from = grid.children.length;
+      const batchJobs = [];
+      for (const g of shown.slice(from, nextEnd)) grid.append(buildCoverCard(g, batchJobs));
+      saveNavState({ libraryShown: grid.children.length, scrollY: window.scrollY });
+      updatePager();
+      grid.children[from]?.focus({ preventScroll: false });
+      hydrateCovers(batchJobs, ticket).catch(showError);
+    };
+    moreBtn.addEventListener('click', () => appendGames(Math.min(shown.length, grid.children.length + PAGE_SIZE)));
+    allBtn.addEventListener('click', () => appendGames(shown.length));
+    updatePager();
 
     mainEl.replaceChildren(
       el('div', { class: 'status-row' }, statusEl, el('span', {}, 'Showing ' + plural(shown.length, 'matching game'))),
       el('div', { class: 'section-bar' }, el('h2', {}, 'Library & Shelves'), platTabs),
-      statusTabs,
-      el('div', { class: 'section-bar' }, el('small', {}, shown.length > 60 ? 'Showing first 60 of ' + shown.length + ' matches — refine search or platform to narrow down.' : plural(shown.length, 'game'))),
-      shown.length ? grid : el('div', { class: 'panel-card' }, el('h3', {}, 'No matching games'), el('p', {}, 'Clear search or platform filters to view your library.'), el('button', { type: 'button', class: 'btn btn-pink', onclick: () => navigate('/library') }, 'Reset filters'))
+      el('div', { class: 'section-bar' }, statusTabs, el('label', { class: 'library-sort-wrap' }, el('span', {}, 'Sort:'), sortSel)),
+      shown.length ? grid : el('div', { class: 'panel-card' }, el('h3', {}, 'No matching games'), el('p', {}, 'Clear search or platform filters to view your library.'), el('button', { type: 'button', class: 'btn btn-pink', onclick: () => navigate('/library') }, 'Reset filters')),
+      shown.length ? pagerBar : null
     );
     onDomReady?.();
     await hydrateCovers(coverJobs, ticket);
@@ -930,7 +1029,8 @@ async function startQuestShelf() {
       el('div', {}, el('strong', {}, ratingLabel(g)), ratingValueText(g)),
       g.provenance?.release_date ? el('div', {}, el('strong', {}, 'Release date: '), g.provenance.release_date) : null,
       el('div', {}, el('strong', {}, 'HUD text size: '), (g.hud_font_pt || 14) + ' pt (est.)'),
-      el('div', {}, el('strong', {}, 'Offline play: '), g.offline_ok ? 'Supported' : 'Online required'),
+      el('div', {}, el('strong', {}, 'Offline play: '), (g.offline_ok ? 'Supported' : 'Online required') + (isEstField(g, 'offline_ok') ? ' (est.)' : '')),
+      el('div', {}, el('strong', {}, 'Platforms: '), fmtPlats(g.platforms) + (isEstField(g, 'platforms') ? ' (est.)' : '')),
       el('div', {}, el('strong', {}, 'Co-op: '), g.coop_max_players >= 2 ? 'Up to ' + g.coop_max_players + ' players' + (isEstField(g, 'coop_max_players') ? ' (estimated)' : '') + (g.cross_play_platforms?.length ? ' (Cross-play: ' + fmtPlats(g.cross_play_platforms) + ')' : '') : 'Single-player'),
       g.provenance?.source_url ? el('div', {}, el('strong', {}, 'Store page: '), el('a', { href: g.provenance.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Steam Store ↗')) : null
     );
@@ -1029,12 +1129,14 @@ async function startQuestShelf() {
     }
     // Ensure at least 3 rich contextual activity cards on games with sparse history
     if (feedRows.length < 3) {
+      const offlineEst = isEstField(g, 'offline_ok');
+      const platEst = isEstField(g, 'platforms');
       feedRows.push({
         author: 'Accessibility & Technical Notes',
         badge: el('span', { class: 'pill' }, 'Estimates'),
         dateText: humanDate(g.updated_at),
-        body: 'Estimated HUD text size: ' + (g.hud_font_pt || 14) + ' pt · Offline play ' + (g.offline_ok ? 'supported' : 'not supported') + ' · Typical session (est.) ' + (g.typical_session_minutes || 45) + ' min.',
-        meta: 'Platforms: ' + fmtPlats(g.platforms),
+        body: 'Estimated HUD text size: ' + (g.hud_font_pt || 14) + ' pt · Offline play ' + (g.offline_ok ? (offlineEst ? 'supported (est.)' : 'supported') : 'not supported') + ' · Typical session (est.) ' + (g.typical_session_minutes || 45) + ' min.',
+        meta: 'Platforms: ' + fmtPlats(g.platforms) + (platEst ? ' (est.)' : ''),
       });
     }
     if (feedRows.length < 3) {
@@ -1063,13 +1165,17 @@ async function startQuestShelf() {
     const rightCol = el(
       'div',
       { class: 'game-right-col' },
-      el('h1', { class: 'game-title' }, g.title),
       el(
         'div',
-        { class: 'pill-row' },
-        g.genre ? el('span', { class: 'pill pill-pink' }, GENRE_LABELS[g.genre] || humanReason(g.genre)) : null,
-        ...(g.platforms || []).map(pl => el('span', { class: 'pill' }, PLATFORM_LABELS[pl] || pl)),
-        ...(g.tags || []).slice(0, 6).map(t => el('span', { class: 'pill' }, humanReason(t)))
+        { class: 'game-header-block' },
+        el('h1', { class: 'game-title' }, g.title),
+        el(
+          'div',
+          { class: 'pill-row' },
+          g.genre ? el('span', { class: 'pill pill-pink' }, GENRE_LABELS[g.genre] || humanReason(g.genre)) : null,
+          ...(g.platforms || []).map(pl => el('span', { class: 'pill' }, PLATFORM_LABELS[pl] || pl)),
+          ...(g.tags || []).slice(0, 6).map(t => el('span', { class: 'pill' }, humanReason(t)))
+        )
       ),
       el('p', { class: 'game-desc' }, g.summary || 'Tracked in your personal QuestShelf catalog.'),
       hltbSection,
@@ -1083,11 +1189,13 @@ async function startQuestShelf() {
     );
     onDomReady?.();
 
-    // Load cover PNG via authorized questshelf.asset.read
-    const entry = await loadCoverAsset(g);
+    // Load sharp wide landscape hero art + portrait cover in parallel (never stretch portrait cover into wide header)
+    const [headerUrl, entry] = await Promise.all([loadHeaderAsset(g), loadCoverAsset(g)]);
     if (ticket !== renderTicket || !posterImgSlot.isConnected) return;
+    if (headerUrl) {
+      backdropSlot.replaceChildren(el('img', { src: headerUrl, alt: g.title + ' header artwork' }));
+    }
     if (entry) {
-      backdropSlot.replaceChildren(el('img', { src: entry.url, alt: g.title + ' header artwork' }));
       posterImgSlot.replaceChildren(
         el('img', { src: entry.url, alt: g.title + ' cover art', onclick: () => openPreviewModal(g.title + ' Cover', entry) })
       );
@@ -1187,7 +1295,7 @@ async function startQuestShelf() {
   }
 
   // ─── VIEW 5: Friends & Game-Night Polls (/polls & /polls/:id) ────────────
-  async function renderPollsView(ticket, onDomReady = null) {
+  async function renderPollsView(ticket, { onDomReady = null, scrollToPoll = false } = {}) {
     document.title = 'Friends & Game-Night Polls · QuestShelf';
     const sortedPolls = polls
       .map((p, idx) => ({ p, idx }))
@@ -1217,7 +1325,7 @@ async function startQuestShelf() {
             class: 'poll-list-item',
             'data-poll-id': p.poll_id,
             'aria-pressed': String(activePoll?.poll_id === p.poll_id),
-            onclick: () => navigate(pUrl),
+            onclick: () => navigate(pUrl, { scrollToPoll: true }),
           },
           el('div', { class: 'pill-row' }, pollPill(p), el('small', {}, humanDate(p.created_at))),
           el('strong', {}, p.title),
@@ -1240,6 +1348,15 @@ async function startQuestShelf() {
       );
     } else if (activePoll) {
       const pollActions = el('div', { class: 'hero-actions' });
+      pollActions.append(el('button', {
+        type: 'button',
+        class: 'btn btn-sm mobile-back-polls',
+        onclick: () => {
+          const headerH = document.querySelector('.site-header, header')?.getBoundingClientRect().height || 0;
+          const y = Math.max(0, Math.round(window.scrollY + listCol.getBoundingClientRect().top - headerH - 12));
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        },
+      }, '↑ All polls'));
       if (pollPhase(activePoll) === 'ended') {
         pollActions.append(el('span', { class: 'pill' }, 'Voting ended'));
         if (hasTool(TOOLS.pollClose)) pollActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openClosePollDialog(activePoll) }, 'Close poll'));
@@ -1316,6 +1433,20 @@ async function startQuestShelf() {
       el('div', { class: 'poll-grid' }, listCol, detailCol)
     );
     onDomReady?.();
+    if (scrollToPoll && route.pollId && window.innerWidth <= 900) {
+      const targetPanel = detailCol.querySelector('[data-active-poll-id]') || detailCol.firstElementChild;
+      if (targetPanel) {
+        const alignSelectedPoll = () => {
+          if (ticket === renderTicket && targetPanel.isConnected) {
+            const headerH = document.querySelector('.site-header, header')?.getBoundingClientRect().height || 0;
+            const y = Math.max(0, Math.round(window.scrollY + targetPanel.getBoundingClientRect().top - headerH - 12));
+            window.scrollTo({ top: y, behavior: 'instant' });
+          }
+        };
+        alignSelectedPoll();
+        requestAnimationFrame(alignSelectedPoll);
+      }
+    }
     await hydrateCovers(coverJobs, ticket);
     if (missingRequestedPoll) {
       showError(Error('Poll “' + route.pollId + '” was not found.'));
@@ -1422,6 +1553,30 @@ async function startQuestShelf() {
     return 'Ranked ' + plural(recs.length, 'recommendation') + '.';
   }
 
+  // ─── Reusable Checkbox Group Helper (replaces native <select multiple>) ──
+  function buildCheckGroup({ field, label, options, selected = [], onChange = null }) {
+    const group = el('div', { class: 'check-list', role: 'group', 'aria-label': label, 'data-field': field });
+    const renderOptions = (opts, selSet) => {
+      group.replaceChildren();
+      for (const opt of opts) {
+        const box = el('input', { type: 'checkbox', value: opt.value });
+        box.checked = selSet.has(opt.value);
+        box.addEventListener('change', () => onChange?.());
+        group.append(el('label', { class: 'check-row' }, box, el('span', {}, opt.label)));
+      }
+    };
+    renderOptions(options, new Set(selected));
+    return {
+      el: group,
+      getValues: () => [...group.querySelectorAll('input[type=checkbox]:checked')].map(b => b.value),
+      setValues: vals => {
+        const set = new Set(vals || []);
+        for (const b of group.querySelectorAll('input[type=checkbox]')) b.checked = set.has(b.value);
+      },
+      setOptions: (opts, selVals) => renderOptions(opts, new Set(selVals || [])),
+    };
+  }
+
   // ─── Dialogs ─────────────────────────────────────────────────────────────
   function openShelfDialog(game, existing) {
     let cur = shelfByGameId(game.id) || existing || null;
@@ -1433,39 +1588,39 @@ async function startQuestShelf() {
         const dirty = new Set();
         const statusSel = el('select', { 'data-field': 'status', required: true }, ...Object.entries(STATUS_LABELS).map(([k, v]) => el('option', { value: k }, v)));
         statusSel.value = cur?.status || 'playing';
-        const platSel = el('select', { 'data-field': 'owned_platforms', multiple: true, required: true });
-        for (const p of game.platforms) {
-          const opt = el('option', { value: p }, PLATFORM_LABELS[p] || p);
-          opt.selected = cur?.owned_platforms ? cur.owned_platforms.includes(p) : p === game.platforms[0];
-          platSel.append(opt);
-        }
+        const platGroup = buildCheckGroup({
+          field: 'owned_platforms',
+          label: 'Owned platforms',
+          options: game.platforms.map(p => ({ value: p, label: PLATFORM_LABELS[p] || p })),
+          selected: cur?.owned_platforms?.length ? cur.owned_platforms : [game.platforms[0]],
+          onChange: () => dirty.add('owned_platforms'),
+        });
         const hrsIn = el('input', { type: 'number', min: '0', max: '5000', step: 'any', required: true, 'data-field': 'hours_logged', value: String(cur?.hours_logged ?? 0) });
         const ratingIn = el('input', { type: 'number', min: '0', max: '10', step: 'any', placeholder: 'Optional (0–10)', 'data-field': 'rating', value: cur?.rating ?? '' });
-        const dropSel = el('select', { 'data-field': 'drop_reasons', multiple: true });
-        for (const [k, v] of Object.entries(REASON_LABELS)) {
-          const opt = el('option', { value: k }, v);
-          opt.selected = (cur?.drop_reasons || []).includes(k);
-          dropSel.append(opt);
-        }
-        // Keep reasons the user picks before switching status to Dropped; clear them when leaving Dropped.
         let rememberedDropReasons = new Set(cur?.drop_reasons || []);
-        platSel.addEventListener('change', () => dirty.add('owned_platforms'));
+        const dropGroup = buildCheckGroup({
+          field: 'drop_reasons',
+          label: 'Drop reasons',
+          options: Object.entries(REASON_LABELS).map(([k, v]) => ({ value: k, label: v })),
+          selected: cur?.drop_reasons || [],
+          onChange: () => {
+            dirty.add('drop_reasons');
+            rememberedDropReasons = new Set(dropGroup.getValues());
+          },
+        });
+        // Keep reasons the user picks before switching status to Dropped; clear them when leaving Dropped.
         hrsIn.addEventListener('input', () => dirty.add('hours_logged'));
         hrsIn.addEventListener('change', () => dirty.add('hours_logged'));
         ratingIn.addEventListener('input', () => dirty.add('rating'));
         ratingIn.addEventListener('change', () => dirty.add('rating'));
-        dropSel.addEventListener('change', () => {
-          dirty.add('drop_reasons');
-          rememberedDropReasons = new Set([...dropSel.selectedOptions].map(o => o.value));
-        });
         statusSel.addEventListener('change', () => {
           dirty.add('status');
           if (statusSel.value === 'dropped') {
-            for (const opt of dropSel.options) opt.selected = rememberedDropReasons.has(opt.value);
+            dropGroup.setValues([...rememberedDropReasons]);
           } else {
-            const current = [...dropSel.selectedOptions].map(o => o.value);
+            const current = dropGroup.getValues();
             if (current.length) rememberedDropReasons = new Set(current);
-            for (const opt of dropSel.options) opt.selected = false;
+            dropGroup.setValues([]);
           }
         });
         const noteIn = el('textarea', { rows: '3', maxlength: '400', placeholder: 'Session note or thoughts…', 'data-field': 'note' });
@@ -1480,10 +1635,10 @@ async function startQuestShelf() {
 
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Shelf status *'), statusSel),
-          el('label', { class: 'field' }, el('span', {}, 'Owned platforms *'), platSel),
+          el('div', { class: 'field' }, el('span', {}, 'Owned platforms *'), platGroup.el),
           el('label', { class: 'field' }, el('span', {}, 'Total hours logged *'), hrsIn),
           el('label', { class: 'field' }, el('span', {}, 'Rating (0–10, optional)'), ratingIn),
-          el('label', { class: 'field' }, el('span', {}, 'Drop reasons (when dropped)'), dropSel),
+          el('div', { class: 'field' }, el('span', {}, 'Drop reasons (when dropped)'), dropGroup.el),
           lastNote,
           el('label', { class: 'field' }, el('span', {}, 'Play log note for this session'), noteIn)
         );
@@ -1492,22 +1647,21 @@ async function startQuestShelf() {
             cur = shelfByGameId(game.id) || null;
             if (!dirty.has('status')) statusSel.value = cur?.status || 'playing';
             if (!dirty.has('owned_platforms')) {
-              const latestPlats = cur?.owned_platforms;
-              for (const opt of platSel.options) {
-                opt.selected = latestPlats ? latestPlats.includes(opt.value) : opt.value === game.platforms[0];
-              }
+              platGroup.setValues(cur?.owned_platforms?.length ? cur.owned_platforms : [game.platforms[0]]);
             }
             if (!dirty.has('hours_logged')) hrsIn.value = String(cur?.hours_logged ?? 0);
             if (!dirty.has('rating')) ratingIn.value = cur?.rating ?? '';
             if (!dirty.has('drop_reasons')) {
               rememberedDropReasons = new Set(cur?.drop_reasons || []);
-              const showDrop = statusSel.value === 'dropped';
-              for (const opt of dropSel.options) opt.selected = showDrop && rememberedDropReasons.has(opt.value);
+              dropGroup.setValues(statusSel.value === 'dropped' ? [...rememberedDropReasons] : []);
             }
             syncLastNote(cur?.note || '');
           },
           readValues: () => {
-            const plats = [...platSel.selectedOptions].map(o => o.value);
+            const plats = platGroup.getValues();
+            if (!plats.length) {
+              throw Object.assign(Error('Please select at least one owned platform.'), { code: 'invalid_arguments' });
+            }
             const parsedHours = Number(hrsIn.value);
             if (hrsIn.value.trim() === '' || !Number.isFinite(parsedHours) || parsedHours < 0 || parsedHours > 5000) {
               throw Object.assign(Error('Total hours logged must be between 0 and 5000.'), { code: 'invalid_arguments' });
@@ -1523,10 +1677,10 @@ async function startQuestShelf() {
             return {
               game_id: game.id,
               status: statusSel.value,
-              owned_platforms: plats.length ? plats : [game.platforms[0]],
+              owned_platforms: plats,
               hours_logged: parsedHours,
               rating: parsedRating,
-              drop_reasons: [...dropSel.selectedOptions].map(o => o.value),
+              drop_reasons: dropGroup.getValues(),
               note: noteIn.value,
             };
           },
@@ -1546,18 +1700,20 @@ async function startQuestShelf() {
       submitLabel: 'Save preferences',
       buildFields: root => {
         const dirty = new Set();
-        const platSel = el('select', { 'data-field': 'preferred_platforms', multiple: true });
-        for (const [k, v] of Object.entries(PLATFORM_LABELS)) {
-          const opt = el('option', { value: k }, v);
-          opt.selected = (prefs?.preferred_platforms || []).includes(k);
-          platSel.append(opt);
-        }
-        const avoidSel = el('select', { 'data-field': 'avoid_reasons', multiple: true });
-        for (const [k, v] of Object.entries(REASON_LABELS)) {
-          const opt = el('option', { value: k }, v);
-          opt.selected = (prefs?.avoid_reasons || []).includes(k);
-          avoidSel.append(opt);
-        }
+        const platGroup = buildCheckGroup({
+          field: 'preferred_platforms',
+          label: 'Preferred platforms',
+          options: Object.entries(PLATFORM_LABELS).map(([k, v]) => ({ value: k, label: v })),
+          selected: prefs?.preferred_platforms || [],
+          onChange: () => dirty.add('preferred_platforms'),
+        });
+        const avoidGroup = buildCheckGroup({
+          field: 'avoid_reasons',
+          label: 'Reasons to avoid in recommendations',
+          options: Object.entries(REASON_LABELS).map(([k, v]) => ({ value: k, label: v })),
+          selected: prefs?.avoid_reasons || [],
+          onChange: () => dirty.add('avoid_reasons'),
+        });
         const mutedIn = el('input', {
           type: 'text',
           placeholder: 'Comma-separated tags (e.g. horror, first person, arcade racer)',
@@ -1566,29 +1722,21 @@ async function startQuestShelf() {
         });
         const fontIn = el('input', { type: 'number', min: '6', max: '36', placeholder: 'e.g. 14', 'data-field': 'min_hud_font_pt', value: prefs?.min_hud_font_pt ?? '' });
 
-        platSel.addEventListener('change', () => dirty.add('preferred_platforms'));
-        avoidSel.addEventListener('change', () => dirty.add('avoid_reasons'));
         mutedIn.addEventListener('input', () => dirty.add('muted_tags'));
         mutedIn.addEventListener('change', () => dirty.add('muted_tags'));
         fontIn.addEventListener('input', () => dirty.add('min_hud_font_pt'));
         fontIn.addEventListener('change', () => dirty.add('min_hud_font_pt'));
 
         root.append(
-          el('label', { class: 'field' }, el('span', {}, 'Preferred platforms'), platSel),
-          el('label', { class: 'field' }, el('span', {}, 'Reasons to avoid in recommendations'), avoidSel),
+          el('div', { class: 'field' }, el('span', {}, 'Preferred platforms'), platGroup.el),
+          el('div', { class: 'field' }, el('span', {}, 'Reasons to avoid in recommendations'), avoidGroup.el),
           el('label', { class: 'field' }, el('span', {}, 'Muted tags'), mutedIn),
           el('label', { class: 'field' }, el('span', {}, 'Minimum readable handheld HUD font (pt)'), fontIn)
         );
         return {
           refreshFromState: () => {
-            if (!dirty.has('preferred_platforms')) {
-              const latestPlats = new Set(prefs?.preferred_platforms || []);
-              for (const opt of platSel.options) opt.selected = latestPlats.has(opt.value);
-            }
-            if (!dirty.has('avoid_reasons')) {
-              const latestAvoid = new Set(prefs?.avoid_reasons || []);
-              for (const opt of avoidSel.options) opt.selected = latestAvoid.has(opt.value);
-            }
+            if (!dirty.has('preferred_platforms')) platGroup.setValues(prefs?.preferred_platforms || []);
+            if (!dirty.has('avoid_reasons')) avoidGroup.setValues(prefs?.avoid_reasons || []);
             if (!dirty.has('muted_tags')) {
               mutedIn.value = (prefs?.muted_tags || []).map(humanTag).join(', ');
             }
@@ -1624,8 +1772,8 @@ async function startQuestShelf() {
               throw Object.assign(Error('Minimum HUD font size must be between 6 and 36 pt.'), { code: 'invalid_arguments' });
             }
             return {
-              preferred_platforms: [...platSel.selectedOptions].map(o => o.value),
-              avoid_reasons: [...avoidSel.selectedOptions].map(o => o.value),
+              preferred_platforms: platGroup.getValues(),
+              avoid_reasons: avoidGroup.getValues(),
               muted_tags: tags,
               not_interested: prefs?.not_interested || [],
               min_hud_font_pt: minHud,
@@ -1689,36 +1837,36 @@ async function startQuestShelf() {
             updateCount();
           });
           candList.append(
-            el('label', { class: 'check-row', 'data-title': g.title.toLowerCase() },
+            el('label', { class: 'check-row', 'data-title': normalizeSearchText(g.title) },
               box,
               el('span', {}, g.title),
               el('small', {}, 'Up to ' + g.coop_max_players + ' players · ' + g.typical_session_minutes + ' min' + (owners.length ? ' · ' + owners.join(', ') : '')))
           );
         }
         candSearch.addEventListener('input', () => {
-          const q = candSearch.value.trim().toLowerCase();
+          const q = normalizeSearchText(candSearch.value);
           for (const row of candList.children) row.hidden = Boolean(q) && !row.dataset.title.includes(q);
         });
         updateCount();
-        const friendSel = el('select', { 'data-field': 'invited_friend_ids', multiple: true });
-        for (const f of friends) {
-          const opt = el('option', { value: f.friend_id }, f.name + ' (' + fmtPlats(f.platforms) + ')');
-          // Nobody is invited by default: each invite takes a player slot in every candidate game.
-          opt.selected = cur ? cur.invited_friend_ids.includes(f.friend_id) : false;
-          friendSel.append(opt);
-        }
+        // Nobody is invited by default: each invite takes a player slot in every candidate game.
+        const friendGroup = buildCheckGroup({
+          field: 'invited_friend_ids',
+          label: 'Invited friends',
+          options: friends.map(f => ({ value: f.friend_id, label: f.name + ' (' + fmtPlats(f.platforms) + ')' })),
+          selected: cur ? cur.invited_friend_ids : [],
+          onChange: () => dirty.add('invited_friend_ids'),
+        });
         const maxMinIn = el('input', { type: 'number', min: '10', max: '480', placeholder: 'Optional (e.g. 90)', 'data-field': 'max_session_minutes', value: cur?.max_session_minutes ?? '' });
 
         titleIn.addEventListener('input', () => dirty.add('title'));
         titleIn.addEventListener('change', () => dirty.add('title'));
-        friendSel.addEventListener('change', () => dirty.add('invited_friend_ids'));
         maxMinIn.addEventListener('input', () => dirty.add('max_session_minutes'));
         maxMinIn.addEventListener('change', () => dirty.add('max_session_minutes'));
 
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Poll title *'), titleIn),
           el('div', { class: 'field' }, el('span', {}, 'Candidate co-op games *'), candSearch, candList, candCount),
-          el('label', { class: 'field' }, el('span', {}, 'Invited friends'), friendSel),
+          el('div', { class: 'field' }, el('span', {}, 'Invited friends'), friendGroup.el),
           el('label', { class: 'field' }, el('span', {}, 'Max session length (minutes, optional)'), maxMinIn)
         );
         return {
@@ -1737,8 +1885,7 @@ async function startQuestShelf() {
               updateCount();
             }
             if (!dirty.has('invited_friend_ids')) {
-              const latestFriends = new Set(latest.invited_friend_ids || []);
-              for (const opt of friendSel.options) opt.selected = latestFriends.has(opt.value);
+              friendGroup.setValues(latest.invited_friend_ids || []);
             }
             if (!dirty.has('max_session_minutes')) maxMinIn.value = latest.max_session_minutes ?? '';
           },
@@ -1759,7 +1906,7 @@ async function startQuestShelf() {
             const out = {
               title,
               candidate_game_ids: cands,
-              invited_friend_ids: [...friendSel.selectedOptions].map(o => o.value),
+              invited_friend_ids: friendGroup.getValues(),
               max_session_minutes: maxMin,
             };
             if (isEdit) out.poll_id = cur.poll_id;
@@ -1786,23 +1933,20 @@ async function startQuestShelf() {
         const dirty = new Set();
         const mineOf = p => p.votes.find(v => !friends.some(f => f.friend_id === v.voter_id));
         const mine = mineOf(cur);
-        const candSel = el('select', { 'data-field': 'selected_game_ids', multiple: true, required: true });
-        const populateCandidates = (p, keepSelected = null) => {
-          const m = mineOf(p);
-          candSel.replaceChildren();
-          for (const gid of p.candidate_game_ids) candSel.append(el('option', { value: gid }, gameById(gid)?.title || gid));
-          for (const opt of candSel.options) {
-            if (keepSelected) opt.selected = keepSelected.has(opt.value);
-            else opt.selected = m ? m.selected_game_ids.includes(opt.value) : opt === candSel.options[0];
-          }
-        };
-        populateCandidates(cur);
+        const optionsFor = p => p.candidate_game_ids.map(gid => ({ value: gid, label: gameById(gid)?.title || gid }));
+        const initialSel = mine ? mine.selected_game_ids : (cur.candidate_game_ids[0] ? [cur.candidate_game_ids[0]] : []);
+        const candGroup = buildCheckGroup({
+          field: 'selected_game_ids',
+          label: 'Select candidate games',
+          options: optionsFor(cur),
+          selected: initialSel,
+          onChange: () => dirty.add('selected_game_ids'),
+        });
         const noteIn = el('input', { type: 'text', maxlength: '300', placeholder: 'Optional note for friends…', 'data-field': 'note', value: mine?.note || '' });
-        candSel.addEventListener('change', () => dirty.add('selected_game_ids'));
         noteIn.addEventListener('input', () => dirty.add('note'));
         noteIn.addEventListener('change', () => dirty.add('note'));
         root.append(
-          el('label', { class: 'field' }, el('span', {}, 'Select candidate games *'), candSel),
+          el('div', { class: 'field' }, el('span', {}, 'Select candidate games *'), candGroup.el),
           el('label', { class: 'field' }, el('span', {}, 'Note (optional)'), noteIn)
         );
         return {
@@ -1811,12 +1955,12 @@ async function startQuestShelf() {
             if (!latest) return;
             cur = latest;
             formTitle.textContent = 'Cast Vote · ' + latest.title;
-            const prevSelected = dirty.has('selected_game_ids') ? new Set([...candSel.selectedOptions].map(o => o.value)) : null;
-            populateCandidates(latest, prevSelected);
+            const prevSelected = dirty.has('selected_game_ids') ? candGroup.getValues() : (mineOf(latest)?.selected_game_ids || (latest.candidate_game_ids[0] ? [latest.candidate_game_ids[0]] : []));
+            candGroup.setOptions(optionsFor(latest), prevSelected);
             if (!dirty.has('note')) noteIn.value = mineOf(latest)?.note || '';
           },
           readValues: () => {
-            const selected = [...candSel.selectedOptions].map(o => o.value);
+            const selected = candGroup.getValues();
             if (!selected.length) throw Object.assign(Error('Please select at least one game to vote for.'), { code: 'invalid_arguments' });
             return {
               poll_id: cur.poll_id,
@@ -1923,14 +2067,15 @@ async function startQuestShelf() {
     version = pollRes.version;
   }
 
-  async function renderCurrentRoute({ flash = null, fromSearch = false, restoreScrollY = null, focusKey = null } = {}) {
+  async function renderCurrentRoute({ flash = null, fromSearch = false, restoreScrollY = null, focusKey = null, scrollToPoll = false } = {}) {
     const ticket = ++renderTicket;
     if (!fromSearch) searchInput.value = route.view === 'library' ? (route.q || '') : '';
     showStatus(flash || '');
     renderHeader();
+    const shouldScrollPoll = Boolean(scrollToPoll && route.view === 'polls' && route.pollId && window.innerWidth <= 900);
     const applyDomReady = () => {
       if (ticket !== renderTicket) return;
-      if (restoreScrollY != null) {
+      if (restoreScrollY != null && !shouldScrollPoll) {
         window.scrollTo(0, restoreScrollY);
         requestAnimationFrame(() => { if (ticket === renderTicket) window.scrollTo(0, restoreScrollY); });
       }
@@ -1956,7 +2101,7 @@ async function startQuestShelf() {
     } else if (route.view === 'game') defaultStatus = await renderGameDetailView(ticket, applyDomReady);
     else if (route.view === 'library') defaultStatus = await renderLibraryView(ticket, { fromSearch, onDomReady: applyDomReady });
     else if (route.view === 'journal') defaultStatus = await renderJournalView(ticket, applyDomReady);
-    else if (route.view === 'polls') defaultStatus = await renderPollsView(ticket, applyDomReady);
+    else if (route.view === 'polls') defaultStatus = await renderPollsView(ticket, { onDomReady: applyDomReady, scrollToPoll: shouldScrollPoll });
     else if (route.view === 'recommended') defaultStatus = await renderRecommendedView(ticket, applyDomReady);
     else defaultStatus = await renderHomeView(ticket, applyDomReady);
     if (ticket !== renderTicket) return;
@@ -1965,12 +2110,12 @@ async function startQuestShelf() {
   }
 
   let refreshSeq = 0;
-  async function refreshAll({ flash = null } = {}) {
+  async function refreshAll({ flash = null, scrollToPoll = false } = {}) {
     const seq = ++refreshSeq;
     const savedY = window.scrollY;
     await loadWorkspaceState();
     if (seq !== refreshSeq) return;
-    await renderCurrentRoute({ flash, restoreScrollY: savedY });
+    await renderCurrentRoute({ flash, restoreScrollY: scrollToPoll ? null : savedY, scrollToPoll });
   }
 
   function workspaceSignature() {
@@ -1980,7 +2125,7 @@ async function startQuestShelf() {
   // In-app navigation (link clicks, Back/Forward): never leave the old page on screen under the new
   // address. Draw the new route at once from the data already loaded (views that must call a tool
   // first show a short loading state), then re-read the workspace and redraw only if it changed.
-  async function showRoute({ flash = null, fromSearch = false, restoreScrollY = null, focusKey = null } = {}) {
+  async function showRoute({ flash = null, fromSearch = false, restoreScrollY = null, focusKey = null, scrollToPoll = false } = {}) {
     const seq = ++refreshSeq;
     mainEl.setAttribute('aria-busy', 'true');
     if (route.view === 'game' || route.view === 'recommended' || !games.length) {
@@ -1991,7 +2136,7 @@ async function startQuestShelf() {
     try {
       const before = workspaceSignature();
       // The first draw uses the data already loaded; the re-read runs at the same time.
-      const firstDraw = renderCurrentRoute({ flash, fromSearch, restoreScrollY, focusKey }).catch(showError);
+      const firstDraw = renderCurrentRoute({ flash, fromSearch, restoreScrollY, focusKey, scrollToPoll }).catch(showError);
       try {
         await reload;
       } catch (err) {
@@ -2005,7 +2150,7 @@ async function startQuestShelf() {
       if (seq !== refreshSeq) return;
       if (workspaceSignature() !== before) {
         const keepY = restoreScrollY != null ? restoreScrollY : window.scrollY;
-        await renderCurrentRoute({ flash, fromSearch, restoreScrollY: keepY, focusKey }).catch(showError);
+        await renderCurrentRoute({ flash, fromSearch, restoreScrollY: keepY, focusKey, scrollToPoll: false }).catch(showError);
       }
     } finally {
       if (pendingReload === reload) pendingReload = null;
@@ -2042,7 +2187,7 @@ async function startQuestShelf() {
     } else {
       csrf = (await request('/session')).csrf;
     }
-    await refreshAll();
+    await refreshAll({ scrollToPoll: Boolean(route.view === 'polls' && route.pollId && window.innerWidth <= 900) });
   } catch (err) {
     showError(err);
   }

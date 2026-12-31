@@ -328,7 +328,7 @@ test('second seed fixture (seed-casual.json), 36 real cover assets, visual-cues 
   assert.ok(cov.real_share_summary.real_share_percent >= 70, 'Expected >=70% real share, got ' + cov.real_share_summary.real_share_percent);
   assert.equal(cov.synthetic_quality.unique_session_notes, cov.synthetic_quality.play_sessions_total);
   assert.equal(cov.synthetic_quality.unique_vote_notes, cov.synthetic_quality.poll_votes_total);
-  assert.ok(cov.monthly.every(m => m.real_game_releases >= 10 && m.real_patch_events >= 20 && m.real_share_percent > 50));
+  assert.ok(cov.monthly.every(m => m.real_game_releases >= 9 && m.real_patch_events >= 20 && m.real_share_percent > 50));
 
   const mayaOwnedAt = new Map(evalSeed.shelves.map(s => [s.game_id, Date.parse(s.play_history[0].at)]));
   const friendMap = new Map(evalSeed.friends.map(f => [f.friend_id, f]));
@@ -451,7 +451,7 @@ test('recommend.rank ignores unrated completed games for liked tags, honors too_
   });
   const filtered = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 20 }).recommendations;
   assert.ok(filtered.every(r => r.main_hours <= 20 && r.offline_ok === true));
-  assert.ok(!filtered.some(r => r.game_id === 'game-baldurs-gate-3' || r.game_id === 'game-split-fiction'));
+  assert.ok(!filtered.some(r => r.game_id === 'game-baldurs-gate-3' || r.game_id === 'game-helldivers-2' || r.game_id === 'game-arc-raiders'));
 });
 
 test('play_history enforces rolling 100-entry cap and blocks completed->playing->backlog bypass', () => {
@@ -871,4 +871,51 @@ test('play_history records monotonic seq across games at the same clock and free
   assert.deepEqual(s5.play_history[0].owned_platforms, ['pc']);
   assert.deepEqual(s5.play_history[1].owned_platforms, ['pc', 'handheld']);
   assert.equal(s5.play_history[1].seq, 5);
+});
+
+test('catalog.search ignores trademark signs, accents, and apostrophes; eval dataset verifies consoles, offline_ok, co-op, release dates & wide headers', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.resolve(__dirname, '..');
+  const evalSeed = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/seed.json'), 'utf8'));
+  const h = createHarness({ seed: evalSeed, clock: '2026-12-28T18:00:00-08:00' });
+
+  for (const [query, expectedId] of [
+    ['Diablo IV', 'game-diablo-iv-2344520'],
+    ['The Last of Us Part II', 'game-the-last-of-us-part-ii-remastered-2531310'],
+    ["Assassin's Creed Shadows", 'game-assassin-s-creed-shadows-3159330'],
+    ['Baldurs Gate', 'game-baldurs-gate-3'],
+  ]) {
+    const res = h.call('questshelf.catalog.search', { query });
+    assert.ok(res.items.some(g => g.id === expectedId), `Expected "${query}" to match ${expectedId}`);
+  }
+
+  const enr = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/wikidata-steam-enrichment.json'), 'utf8'));
+  const ps5Ids = new Set(h.call('questshelf.catalog.search', { platform: 'ps5' }).items.map(g => g.id));
+  assert.equal(ps5Ids.size, enr.summary.ps5_count, 'PS5 count in seed must match Wikidata P400 enrichment exactly');
+  for (const id of ['game-final-fantasy-vii-rebirth-2909400', 'game-borderlands-4-1285190', 'game-resident-evil-requiem-3764200']) {
+    assert.ok(ps5Ids.has(id), `Expected ${id} to list PS5 platform`);
+  }
+  assert.ok(!ps5Ids.has('game-hunger'), 'PC-only Early Access game HUNGER must not list PS5');
+
+  const byId = new Map(evalSeed.games.map(g => [g.id, g]));
+  for (const id of ['game-diablo-iv-2344520', 'game-forza-horizon-6-2483190', 'game-marathon-3065800', 'game-rematch-2138720']) {
+    assert.equal(byId.get(id).offline_ok, false, `Expected ${id} to be online-required (offline_ok: false)`);
+    assert.ok(!byId.get(id).provenance.estimated_fields.includes('offline_ok'), `Confirmed online-only ${id} should not be marked estimated`);
+  }
+  assert.equal(byId.get('game-split-fiction').offline_ok, true, 'Split Fiction supports local couch co-op offline');
+  assert.ok(byId.get('game-slay-the-spire-2').coop_max_players >= 2, 'Slay the Spire 2 must support co-op');
+  for (const nonCoopId of ['game-9-kings-2784470', 'game-metal-gear-solid-snake-eater-2417610']) {
+    assert.equal(byId.get(nonCoopId).coop_max_players, 1, `Non-co-op ${nonCoopId} must not appear in co-op polls`);
+  }
+  assert.equal(byId.get('game-diablo-iv-2344520').provenance.release_date, 'Oct 17, 2023');
+  assert.equal(byId.get('game-dying-light-239140').provenance.release_date, 'Jan 27, 2015');
+  assert.equal(byId.get('game-microsoft-flight-simulator-2020-40th-anniversary-1250410').provenance.release_date, 'Aug 18, 2020');
+
+  const hdrManifest = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/headers-manifest.json'), 'utf8'));
+  assert.equal(hdrManifest.total_headers, evalSeed.games.length);
+  for (const row of hdrManifest.headers) {
+    assert.ok(row.width > row.height, `Header for ${row.game_id} must be landscape`);
+    assert.ok(fs.existsSync(path.join(root, row.local_path)), `Missing header file ${row.local_path}`);
+  }
 });

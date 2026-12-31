@@ -5,7 +5,7 @@
 ## Scope & Provenance
 
 - **Dataset file:** `datasets/eval-2025-2026/seed.json`
-- **SHA-256:** `f6488325edd0f5f164501b9c1e88c0e60978578c6af5c5bc99e32de9460d0c4d`
+- **SHA-256:** `9837ba7acd712896c5e2864feb97390e6fb452b77dcaec1ea3c6dc126da97f18`
 - **Provenance:** Majority-real (78.7% real by record count; 75.8% real by dated events): 259 real Steam Store games + 1 mixed (Amnesia: The Bunker with Example 1 visual-inspection tags intentionally withheld; real Steam tags kept in steam-tags-horror-fp.json) + 522 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).
 - **Declared time zone:** `America/Los_Angeles`
 - **Coverage window:** `2025-01-01` through `2026-12-31` (inclusive)
@@ -31,15 +31,15 @@
 
 | Scope | Timestamped events | Unique timestamps | Global deduplicated distinct dates | Earliest date | Latest date | Months covered | Gaps |
 | --- | ---: | ---: | ---: | --- | --- | --- | --- |
-| **All sources (Real catalog + Real Steam patches + Private user activity)** | 1031 | 964 | **463** | 2025-01-01 | 2026-12-27 | **24/24** | None |
+| **All sources (Real catalog + Real Steam patches + Private user activity)** | 1031 | 964 | **462** | 2025-01-01 | 2026-12-27 | **24/24** | None |
 | **Private user activity only** (play history, friend libraries, polls, preferences) | 249 | 249 | **181** | 2025-01-04 | 2026-12-27 | **24/24** | None |
 
 ## Per-Source Breakdown (Dated Events)
 
 | Source | Authoritative date field | Category | Events | Distinct dates | Provenance |
 | --- | --- | --- | ---: | ---: | --- |
-| `games.release_date_2025_2026` | `games[].updated_at (real 2025-2026 Steam Store release dates)` | real_catalog | 240 | 189 | real (Steam Store release date) |
-| `games.classic_steam_activity` | `games[].updated_at (pre-2025 classics: real 2025-2026 Steam News / collection date)` | real_catalog | 20 | 18 | real (Steam News / Store snapshot) |
+| `games.release_date_2025_2026` | `games[].updated_at (real 2025-2026 Steam Store release dates)` | real_catalog | 237 | 186 | real (Steam Store release date) |
+| `games.classic_steam_activity` | `games[].updated_at (pre-2025 classics: real 2025-2026 Steam News / collection date)` | real_catalog | 23 | 18 | real (Steam News / Store snapshot) |
 | `game_updates.published_at` | `game_updates[].published_at (official Steam News patches & store events)` | real_updates | 522 | 280 | real (Steam News API) |
 | `shelves.play_history.at` | `shelves[].play_history[].at` | user_activity | 156 | 145 | synthetic (private user play logs) |
 | `shelves.updated_at` | `shelves[].updated_at (only when no play_history match)` | user_activity | 0 | 0 | synthetic (private user shelf) |
@@ -55,7 +55,7 @@
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2025-01 | 10 | 0 | 20 | 12 | 42 | 20 | **71.4%** |
 | 2025-02 | 10 | 0 | 22 | 11 | 43 | 21 | **74.4%** |
-| 2025-03 | 10 | 0 | 22 | 19 | 51 | 24 | **62.7%** |
+| 2025-03 | 9 | 0 | 22 | 19 | 50 | 23 | **62.0%** |
 | 2025-04 | 10 | 0 | 22 | 22 | 54 | 27 | **59.3%** |
 | 2025-05 | 10 | 0 | 22 | 13 | 45 | 21 | **71.1%** |
 | 2025-06 | 10 | 0 | 22 | 9 | 41 | 20 | **78.0%** |
@@ -68,15 +68,15 @@
 | 2026-01 | 10 | 0 | 22 | 14 | 46 | 17 | **69.6%** |
 | 2026-02 | 10 | 1 | 22 | 3 | 36 | 14 | **91.7%** |
 | 2026-03 | 10 | 2 | 21 | 11 | 44 | 18 | **75.0%** |
-| 2026-04 | 10 | 0 | 22 | 8 | 40 | 16 | **80.0%** |
-| 2026-05 | 10 | 3 | 21 | 9 | 43 | 20 | **79.1%** |
+| 2026-04 | 9 | 0 | 22 | 8 | 39 | 16 | **79.5%** |
+| 2026-05 | 10 | 4 | 21 | 9 | 44 | 20 | **79.5%** |
 | 2026-06 | 10 | 2 | 22 | 6 | 40 | 20 | **85.0%** |
 | 2026-07 | 10 | 0 | 22 | 7 | 39 | 21 | **82.1%** |
-| 2026-08 | 10 | 2 | 22 | 4 | 38 | 16 | **89.5%** |
+| 2026-08 | 9 | 2 | 22 | 4 | 37 | 16 | **89.2%** |
 | 2026-09 | 10 | 0 | 22 | 8 | 40 | 23 | **80.0%** |
 | 2026-10 | 10 | 0 | 22 | 4 | 36 | 20 | **88.9%** |
 | 2026-11 | 10 | 2 | 22 | 12 | 46 | 20 | **73.9%** |
-| 2026-12 | 10 | 7 | 22 | 18 | 57 | 15 | **68.4%** |
+| 2026-12 | 10 | 9 | 22 | 18 | 59 | 15 | **69.5%** |
 
 ## Reproduction & Loading Commands
 

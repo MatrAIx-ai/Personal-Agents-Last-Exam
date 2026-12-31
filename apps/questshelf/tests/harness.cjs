@@ -7,10 +7,10 @@ const { compile } = require('./schema-validator.cjs');
 const root = path.resolve(__dirname, '..');
 const readJson = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
 
-function createHarness() {
-  const seed = readJson('fixtures/minimal.json');
+function createHarness(opts = {}) {
+  const seed = opts.seed || readJson('fixtures/minimal.json');
   const binding = readJson('fixtures/binding.json');
-  const clock = readJson('fixtures/clock.json');
+  const clock = opts.clock ? { initial_time: opts.clock } : readJson('fixtures/clock.json');
   const catalog = readJson('contribution/assets.catalog.json');
   const seedValidator = compile(readJson('schemas/seed.schema.json'), path.join(root, 'schemas'));
   const eventValidator = compile(readJson('schemas/events.schema.json'), path.join(root, 'schemas'));

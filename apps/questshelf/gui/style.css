@@ -342,11 +342,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: #111318;
   position: relative;
 }
+.game-backdrop:empty {
+  display: none;
+}
+.game-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(17, 19, 24, 0.08) 0%, rgba(17, 19, 24, 0.55) 100%);
+  pointer-events: none;
+}
 .game-backdrop img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.72) saturate(1.1);
+  object-position: center 35%;
+  display: block;
 }
 .game-layout {
   display: grid;
@@ -375,6 +386,30 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.game-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.library-sort-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.library-sort-wrap select {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+.mobile-back-polls {
+  display: none;
 }
 .shelf-box {
   background: var(--surface);
@@ -680,7 +715,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; color: #ffffff; }
   flex-wrap: wrap;
 }
 
-/* ─── Responsive Mobile (390×844 zero overflow) ────────────────────────── */
+/* ─── Responsive Mobile (390×844 & 768px zero overflow) ────────────────── */
 @media (max-width: 900px) {
   .site-header, .page-main, .site-footer { max-width: 100vw; overflow-x: clip; }
   .site-header { height: auto; }
@@ -688,14 +723,52 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; color: #ffffff; }
   .top-nav { flex-wrap: wrap; }
   .header-controls { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
   .page-main { padding: 14px 12px 44px; }
-  .home-hero h1, .game-title { font-size: 28px; }
-  .game-backdrop { height: 150px; }
+  .home-hero h1 { font-size: 28px; }
+  .game-title { font-size: 24px; line-height: 1.15; margin: 0; }
+  .game-backdrop { height: 104px; margin-bottom: 12px; }
   .cover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .game-layout, .poll-grid { grid-template-columns: 1fr; }
-  .game-left-col { min-height: 0; }
+  .poll-grid { grid-template-columns: 1fr; }
+  .game-layout {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px 14px;
+    align-items: start;
+  }
+  .game-left-col, .game-right-col { display: contents; }
+  .game-poster-box { display: contents; }
+  .game-poster-box > .cover-img-wrap {
+    grid-column: 1;
+    grid-row: 1;
+    width: 96px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .game-header-block {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .game-poster-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .game-poster-actions > .btn-pink {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+  .game-desc,
+  .game-right-col > section,
+  .shelf-box {
+    grid-column: 1 / -1;
+  }
   .hltb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .journal-row { grid-template-columns: 1fr; gap: 8px; }
   .rec-grid { grid-template-columns: 1fr; }
+  .mobile-back-polls { display: inline-flex; }
 }
 .check-list {
   max-height: 220px;

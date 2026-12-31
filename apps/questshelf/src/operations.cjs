@@ -65,12 +65,23 @@ function findPoll(data, pollId) {
   return p;
 }
 
+function normalizeSearchText(str) {
+  return String(str || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[®™©]/g, '')
+    .replace(/['’‘`´]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 function handleTool(ctx, data, name, args) {
   if (name === 'questshelf.catalog.search') {
     const sMap = shelfMap(data);
     const muted = new Set(data.preferences.muted_tags || []);
     const notInterested = new Set(data.preferences.not_interested || []);
-    const q = (args.query || '').toLocaleLowerCase();
+    const q = normalizeSearchText(args.query || '');
 
     const items = data.games.filter(g => {
       const shelf = sMap.get(g.id);
@@ -97,7 +108,7 @@ function handleTool(ctx, data, name, args) {
         if (g.tags.some(t => muted.has(t))) return false;
       }
       if (q) {
-        const hay = `${g.id} ${g.title} ${g.genre} ${g.summary} ${g.tags.join(' ')}`.toLocaleLowerCase();
+        const hay = normalizeSearchText(`${g.id} ${g.title} ${g.genre} ${g.summary} ${g.tags.join(' ')}`);
         if (!hay.includes(q)) return false;
       }
       return true;

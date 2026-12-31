@@ -81,13 +81,13 @@ async function openApp(seed) {
     };
     const field = f => `document.querySelector('dialog[open] [data-field="${f}"]')`;
     const type = async (f, text) => { await ev(`${field(f)}.focus();${field(f)}.select()`); await send('Input.insertText', { text }); };
-    const pick = (f, ...values) => ev(`(()=>{const s=${field(f)};for(const o of s.options)o.selected=${Q(values)}.includes(o.value);s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
-    const picked = f => ev(`[...${field(f)}.selectedOptions].map(o=>o.value)`);
+    const pick = (f, ...values) => ev(`(()=>{const s=${field(f)};if(s.tagName==='SELECT'){for(const o of s.options)o.selected=${Q(values)}.includes(o.value);s.dispatchEvent(new Event('change',{bubbles:true}))}else{const want=new Set(${Q(values)});for(const b of s.querySelectorAll('input[type=checkbox]')){const nxt=want.has(b.value);if(b.checked!==nxt)b.click();}}})()`);
+    const picked = f => ev(`(()=>{const s=${field(f)};return s.tagName==='SELECT'?[...s.selectedOptions].map(o=>o.value):[...s.querySelectorAll('input[type=checkbox]:checked')].map(b=>b.value)})()`);
     const text = (sel = 'main') => ev(`[...document.querySelectorAll(${Q(sel)})].map(e=>e.innerText).join('\\n')`);
     await size(1280, 900);
     await send('Page.navigate', { url: host.accessUrl }); await sleep(400); await ready();
     return {
-      ev, go, click, field, type, pick, picked, text, size, errors, close,
+      ev, go, click, field, type, pick, picked, text, size, ready, errors, close,
       dialogOpen: () => ev(`!!document.querySelector('dialog[open]')`),
       formError: () => text('.form-error'),
       call: (name, args = {}) => agent.call('questshelf.' + name, args),
@@ -184,11 +184,23 @@ async function defaultSeed(w) {
   const open = (await w.call('poll.list')).polls.find(p => p.status === 'open');
   const mine = p => p.votes.find(v => !p.invited_friend_ids.includes(v.voter_id));
   await w.go('/polls'); await w.click('Cast vote');
+  const multiInVoteDlg = await w.ev(`document.querySelectorAll('dialog[open] select[multiple]').length`);
+  const voteCheckboxes = await w.ev(`document.querySelectorAll('dialog[open] [data-field="selected_game_ids"] input[type=checkbox]').length`);
+  check('R5 M3: Cast vote dialog uses checkboxes (0 select[multiple])', multiInVoteDlg === 0 && voteCheckboxes >= 2, `multi=${multiInVoteDlg} boxes=${voteCheckboxes}`);
   check('the vote dialog starts from the vote already cast', same((await w.picked('selected_game_ids')).sort(), mine(open).selected_game_ids.slice().sort()) && await w.ev(w.field('note') + '.value') === mine(open).note);
   await w.click('Submit vote', 2);
   const voted = await poll(open.poll_id);
   check('voting again keeps the note and does not add a vote', mine(voted).note === mine(open).note && voted.votes.length === open.votes.length);
-  await w.click('Edit poll'); await w.click('Save poll changes');
+  await w.click('Edit poll');
+  const beforeInvited = await w.picked('invited_friend_ids');
+  const unpickedFriend = await w.ev(`document.querySelector('dialog[open] [data-field="invited_friend_ids"] input[type=checkbox]:not(:checked)')?.value || ''`);
+  if (unpickedFriend) await w.ev(`document.querySelector('dialog[open] [data-field="invited_friend_ids"] input[value="' + ${Q(unpickedFriend)} + '"]').click()`);
+  const afterInvited = await w.picked('invited_friend_ids');
+  if (unpickedFriend) await w.ev(`document.querySelector('dialog[open] [data-field="invited_friend_ids"] input[value="' + ${Q(unpickedFriend)} + '"]').click()`);
+  check('R5 M3: editing an existing poll lets a single click add a friend without clearing already-invited friends',
+    beforeInvited.length >= 1 && Boolean(unpickedFriend) && afterInvited.length === beforeInvited.length + 1 && beforeInvited.every(id => afterInvited.includes(id)),
+    `${JSON.stringify(beforeInvited)} -> ${JSON.stringify(afterInvited)}`);
+  await w.click('Save poll changes');
   check('saving a poll without changes keeps the game order', same((await poll(open.poll_id)).candidate_game_ids, open.candidate_game_ids));
   await w.click('Edit poll'); await w.type('title', '   '); await w.click('Save poll changes');
   const pageSays = await w.formError(), mcpSays = await w.write('poll.update', { poll_id: open.poll_id, title: '   ' });
@@ -213,6 +225,7 @@ async function defaultSeed(w) {
   const newPoll = async title => { await w.click('New game-night poll'); await w.type('title', title); await w.ev(`document.querySelector('dialog[open] .check-row input').click()`); await w.click('Create poll', 2); };
   await newPoll('Next week');
   check('a new poll is refused with the step that is missing', /has ended, but that poll is not closed yet/.test(await w.formError()), await w.formError());
+  await w.shot('06-poll-conflict-rejected');
   await w.click('Cancel'); await w.go('/polls');
   check('after the deadline voting is no longer offered', !/Cast vote|Edit poll/.test(await w.text()) && /Voting ended/.test(await w.text()));
   await w.click('Close poll'); await w.click('Close poll & tally winner', 2);
@@ -314,6 +327,7 @@ async function defaultSeed(w) {
   await w.type('hours_logged', '6000');
   await w.click('Save shelf entry');
   const r3HrsErr = await w.formError();
+  await w.shot('03-shelf-invalid-hours-error');
   await w.ev(`history.back()`); await sleep(300);
   const r3BackClosedDialog = !await w.dialogOpen();
   check('hours > 5000 names limit and Back closes an open dialog', /5000/.test(r3HrsErr) && r3BackClosedDialog, `${r3HrsErr} | closed=${r3BackClosedDialog}`);
@@ -490,6 +504,146 @@ async function evalSeed(w) {
     if (await found() !== n) differ.push(status + ' ' + platform + ': page ' + await found() + ', tool ' + n);
   }
   check('shelf and platform filters together find as many games as the Agent tool', differ.length === 0, differ.join('; ') || '4 combinations');
+
+  // R5 M1: Sharp landscape hero banner at 1280px (Killing Floor 3) + transient offline header recovery
+  await w.go('/games/game-killing-floor-3-1430190');
+  await sleep(350);
+  const kfDesk = await w.ev(`(()=>{const i=document.querySelector('.game-backdrop img');return i?{w:i.naturalWidth,h:i.naturalHeight,rw:Math.round(i.getBoundingClientRect().width),rh:Math.round(i.getBoundingClientRect().height)}:null})()`);
+  check('R5 M1: game detail header uses sharp wide landscape artwork at 1280px', Boolean(kfDesk) && kfDesk.w > kfDesk.h && kfDesk.w >= 800, JSON.stringify(kfDesk));
+  await w.shot('08-desktop-killing-floor-3-sharp-hero');
+  await w.ev(`(()=>{window.__origHdrFetch=window.fetch;window.fetch=(u,...a)=>String(u).includes('/headers/')?Promise.reject(new TypeError('offline header')):window.__origHdrFetch(u,...a)})()`);
+  await w.ev(`(()=>{history.pushState({},'','/games/game-diablo-iv-2344520');dispatchEvent(new PopStateEvent('popstate'))})()`);
+  await sleep(250); await w.ready();
+  const hdrWhileOffline = await w.ev(`Boolean(document.querySelector('.game-backdrop img'))`);
+  await w.ev(`(()=>{if(window.__origHdrFetch){window.fetch=window.__origHdrFetch;delete window.__origHdrFetch}})()`);
+  await w.click('Refresh');
+  await sleep(350); await w.ready();
+  const hdrAfterRecover = await w.ev(`(()=>{const i=document.querySelector('.game-backdrop img');return i?{w:i.naturalWidth,h:i.naturalHeight}:null})()`);
+  check('R5 M1: transient header fetch failure is not cached and recovers on Refresh', !hdrWhileOffline && Boolean(hdrAfterRecover) && hdrAfterRecover.w >= 800 && hdrAfterRecover.w > hdrAfterRecover.h, `offline=${hdrWhileOffline} recovered=${JSON.stringify(hdrAfterRecover)}`);
+
+  // R5 M2: Incremental Show 60 more + Back restoration, Show all 260, sort (title/release/hours), and trademark/apostrophe-insensitive search
+  await w.go('/library');
+  const libStart = await w.ev(`document.querySelectorAll('#library-grid .cover-card').length`);
+  await w.click('Show 60 more');
+  const lib120 = await w.ev(`document.querySelectorAll('#library-grid .cover-card').length`);
+  await w.ev(`window.scrollTo(0, 1800)`); await sleep(200);
+  await w.ev(`document.querySelectorAll('#library-grid .cover-card')[75]?.click()`); await sleep(350); await w.ready();
+  await w.ev(`history.back()`); await sleep(350); await w.ready();
+  const libBackCount = await w.ev(`document.querySelectorAll('#library-grid .cover-card').length`);
+  const libBackY = await w.ev(`Math.round(window.scrollY)`);
+  check('R5 M2: Show 60 more expands library and Back restores expanded count and scroll position', libStart === 60 && lib120 === 120 && libBackCount === 120 && libBackY >= 1000, `${libStart}->${lib120}, back=${libBackCount} y=${libBackY}`);
+  await w.click('Show all 260 games');
+  const libAll = await w.ev(`document.querySelectorAll('#library-grid .cover-card').length`);
+  check('R5 M2: full library reaches all 260 games via pagination/Show all', libStart === 60 && libAll === 260, `${libStart} -> ${libAll}`);
+  await w.ev(`(()=>{const s=document.querySelector('select[aria-label="Sort games"]');s.value='title';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await sleep(250);
+  const firstAlphaTitle = await w.ev(`document.querySelector('#library-grid .cover-card-title')?.innerText || ''`);
+  const expectedFirstAlpha = all.slice().sort((a, b) => a.title.localeCompare(b.title))[0].title;
+  await w.ev(`(()=>{const s=document.querySelector('select[aria-label="Sort games"]');s.value='release';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await sleep(250);
+  const firstRelTitle = await w.ev(`document.querySelector('#library-grid .cover-card-title')?.innerText || ''`);
+  const expectedNewestRel = all.slice().sort((a, b) => Date.parse(b.provenance?.release_date_iso || b.provenance?.release_date || b.updated_at || 0) - Date.parse(a.provenance?.release_date_iso || a.provenance?.release_date || a.updated_at || 0) || a.title.localeCompare(b.title))[0].title;
+  await w.ev(`(()=>{const s=document.querySelector('select[aria-label="Sort games"]');s.value='hours';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await sleep(250);
+  const firstHrsTitle = await w.ev(`document.querySelector('#library-grid .cover-card-title')?.innerText || ''`);
+  const expectedShortestTitle = all.slice().sort((a, b) => (a.playtime_hours?.main ?? 999) - (b.playtime_hours?.main ?? 999) || a.title.localeCompare(b.title))[0].title;
+  check('R5 M2: library sort by title, release date, and shortest playtime reorders catalog deterministically',
+    firstAlphaTitle === expectedFirstAlpha && firstRelTitle === expectedNewestRel && firstHrsTitle === expectedShortestTitle,
+    `title=${firstAlphaTitle} rel=${firstRelTitle} shortest=${firstHrsTitle}`);
+  const searchMisses = [];
+  for (const [qStr, expectSub] of [['Diablo IV', 'Diablo'], ['The Last of Us Part II', 'Last of Us'], ["Assassin's Creed Shadows", 'Shadows'], ['Baldurs Gate', "Baldur's Gate"]]) {
+    await w.go('/library?q=' + encodeURIComponent(qStr));
+    const titles = await w.ev(`[...document.querySelectorAll('#library-grid .cover-card-title')].map(e=>e.innerText)`);
+    if (!titles.some(t => t.toLowerCase().includes(expectSub.toLowerCase()))) searchMisses.push(qStr + ' -> ' + JSON.stringify(titles));
+  }
+  check('R5 M2: library search ignores trademark signs and apostrophes', searchMisses.length === 0, searchMisses.join('; ') || '4/4 matched');
+
+  // R5 M3: Checkboxes replace all 6 <select multiple> lists (incl. Preferences & empty owned_platforms validation)
+  await w.go('/polls');
+  const anyMultiBefore = await w.ev(`document.querySelectorAll('select[multiple]').length`);
+  await w.click('Preferences');
+  const multiInPrefsDlg = await w.ev(`document.querySelectorAll('dialog[open] select[multiple]').length`);
+  const prefCheckCount = await w.ev(`document.querySelectorAll('dialog[open] [data-field="preferred_platforms"] input[type=checkbox], dialog[open] [data-field="avoid_reasons"] input[type=checkbox]').length`);
+  await w.click('Cancel');
+  await w.click('New game-night poll');
+  const multiInPollDlg = await w.ev(`document.querySelectorAll('dialog[open] select[multiple]').length`);
+  const friendBoxes = await w.ev(`document.querySelectorAll('dialog[open] [data-field="invited_friend_ids"] input[type=checkbox]').length`);
+  await w.ev(`const bs=document.querySelectorAll('dialog[open] [data-field="invited_friend_ids"] input[type=checkbox]');bs[0].click();bs[1].click();`);
+  const twoFriendsChecked = await w.picked('invited_friend_ids');
+  const stsInCoop = await w.ev(`[...document.querySelectorAll('dialog[open] .check-row span')].some(s=>s.innerText.includes('Slay the Spire 2'))`);
+  const nineKingsInCoop = await w.ev(`[...document.querySelectorAll('dialog[open] .check-row span')].some(s=>s.innerText.includes('9 Kings'))`);
+  await w.click('Cancel');
+  await w.go('/games/game-final-fantasy-vii-rebirth-2909400');
+  await w.click('Log hours / update shelf');
+  const multiInShelfDlg = await w.ev(`document.querySelectorAll('dialog[open] select[multiple]').length`);
+  const ffPlats = await w.ev(`[...document.querySelectorAll('dialog[open] [data-field="owned_platforms"] input[type=checkbox]')].map(b=>b.value)`);
+  await w.ev(`document.querySelector('dialog[open] [data-field="owned_platforms"] input[value="ps5"]')?.click()`);
+  const ffPicked = await w.picked('owned_platforms');
+  // Uncheck all owned_platforms checkboxes and verify clear client validation error keeps dialog open
+  await w.ev(`for(const b of document.querySelectorAll('dialog[open] [data-field="owned_platforms"] input[type=checkbox]:checked'))b.click()`);
+  await w.click('Save shelf entry');
+  const emptyPlatErr = await w.formError();
+  const emptyPlatStillOpen = await w.dialogOpen();
+  await w.click('Cancel');
+  check('R5 M3: dialogs use checkboxes (0 select[multiple]), single clicks add cleanly, and empty owned_platforms shows validation error',
+    anyMultiBefore === 0 && multiInPrefsDlg === 0 && prefCheckCount >= 6 && multiInPollDlg === 0 && multiInShelfDlg === 0 && friendBoxes >= 2 && twoFriendsChecked.length === 2 && ffPlats.includes('ps5') && ffPicked.includes('pc') && ffPicked.includes('ps5') && emptyPlatStillOpen && /platform/i.test(emptyPlatErr),
+    `friends=${JSON.stringify(twoFriendsChecked)} ffPicked=${JSON.stringify(ffPicked)} emptyErr=${emptyPlatErr}`);
+
+  // R5 M5: Verified consoles, online-required status, local co-op offline_ok, release dates, and co-op accuracy
+  await w.go('/games/game-diablo-iv-2344520');
+  const diabloText = await w.text();
+  await w.go('/games/game-split-fiction');
+  const splitText = await w.text();
+  await w.go('/games/game-microsoft-flight-simulator-2020-40th-anniversary-1250410');
+  const msfsText = await w.text();
+  check('R5 M5: Diablo IV Online required/Oct 17 2023/PS5, Split Fiction offline playable, MSFS 2020 Aug 18 2020, Slay the Spire 2 co-op & 9 Kings non-co-op',
+    diabloText.includes('Online required') && diabloText.includes('Oct 17, 2023') && diabloText.includes('PS5') && !splitText.includes('Online required') && msfsText.includes('Aug 18, 2020') && stsInCoop && !nineKingsInCoop,
+    `stsInCoop=${stsInCoop} nineKingsInCoop=${nineKingsInCoop}`);
+
+  // R5 M1 & M4 on narrow mobile (390x844) and tablet (768x1024)
+  await w.size(390, 844);
+  await w.go('/games/game-killing-floor-3-1430190');
+  await sleep(350);
+  const mobGameRects = await w.ev(`(()=>{const h=document.querySelector('.game-title').getBoundingClientRect();const b=[...document.querySelectorAll('.game-poster-actions button')].find(x=>x.innerText.includes('Log hours')).getBoundingClientRect();return {titleTop:Math.round(h.top),titleBottom:Math.round(h.bottom),btnTop:Math.round(b.top),btnBottom:Math.round(b.bottom),sw:document.documentElement.scrollWidth}})()`);
+  check('R5 M1: at 390px phone, game title and Log hours button fit on the first screen with 0px overflow',
+    mobGameRects.titleTop >= 0 && mobGameRects.titleBottom < 650 && mobGameRects.btnBottom < 750 && mobGameRects.sw <= 390,
+    JSON.stringify(mobGameRects));
+  await w.shot('09-mobile-390-killing-floor-3-first-screen');
+
+  await w.go('/polls');
+  await w.ev(`document.querySelectorAll('.poll-list-item')[2]?.click()`);
+  await sleep(150); await w.ready(); await sleep(200);
+  const pollMobRect = await w.ev(`(()=>{const h=document.querySelector('.site-header, header')?.getBoundingClientRect().height||0;const p=document.querySelector('[data-active-poll-id]');const r=p?p.getBoundingClientRect():null;const imgs=[...document.querySelectorAll('.cand-card .cover-img-wrap img')].filter(i=>i.naturalWidth>0).length;const cards=document.querySelectorAll('.cand-card').length;return r?{top:Math.round(r.top),headerH:Math.round(h),bottom:Math.round(r.bottom),y:Math.round(window.scrollY),sw:document.documentElement.scrollWidth,imgs,cards}:null})()`);
+  check('R5 M4: tapping a poll at 390px brings the chosen poll title cleanly below the sticky header with loaded covers',
+    Boolean(pollMobRect) && pollMobRect.top >= pollMobRect.headerH && pollMobRect.top <= pollMobRect.headerH + 36 && pollMobRect.sw <= 390 && pollMobRect.imgs === pollMobRect.cards && pollMobRect.cards > 0,
+    JSON.stringify(pollMobRect));
+  await w.shot('10-mobile-390-poll-selected-in-view');
+
+  // Verify ↑ All polls jumps back to poll list AND Refresh keeps scroll position (no yank back to poll card), and Back preserves scroll
+  await w.ev(`document.querySelector('.mobile-back-polls')?.click()`);
+  await sleep(600);
+  const yAfterAllPolls = await w.ev(`Math.round(window.scrollY)`);
+  await w.click('Refresh');
+  await sleep(250); await w.ready();
+  const yAfterRefresh = await w.ev(`Math.round(window.scrollY)`);
+  await w.ev(`window.scrollTo(0, 2200)`); await sleep(350);
+  await w.ev(`document.querySelector('a[href="/library"]')?.click()`); await sleep(300); await w.ready();
+  await w.ev(`history.back()`); await sleep(350); await w.ready();
+  const yAfterBack = await w.ev(`Math.round(window.scrollY)`);
+  check('R5 M4: ↑ All polls returns to list and Refresh/Back preserve scroll position without re-scrolling to poll card',
+    yAfterAllPolls < 400 && yAfterRefresh < 400 && yAfterBack >= 1800,
+    `allPolls=${yAfterAllPolls} refresh=${yAfterRefresh} back=${yAfterBack}`);
+
+  await w.size(768, 1024);
+  await w.go('/polls');
+  await w.ev(`document.querySelectorAll('.poll-list-item')[2]?.click()`);
+  await sleep(150); await w.ready(); await sleep(200);
+  const pollTabRect = await w.ev(`(()=>{const h=document.querySelector('.site-header, header')?.getBoundingClientRect().height||0;const p=document.querySelector('[data-active-poll-id]');const r=p?p.getBoundingClientRect():null;return r?{top:Math.round(r.top),headerH:Math.round(h),y:Math.round(window.scrollY),sw:document.documentElement.scrollWidth}:null})()`);
+  check('R5 M4: tapping a poll at 768px brings the chosen poll title cleanly below the sticky header',
+    Boolean(pollTabRect) && pollTabRect.top >= pollTabRect.headerH && pollTabRect.top <= pollTabRect.headerH + 36 && pollTabRect.sw <= 768,
+    JSON.stringify(pollTabRect));
+  await w.size(1280, 900);
+
   await phonePages(w, 'eval', ['/', '/library', '/journal', '/polls', '/recommended?pool=catalog', '/games/game-celeste']);
   check('eval: no page errors', w.errors.length === 0, w.errors.slice(0, 2).join(' / '));
 }
