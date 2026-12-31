@@ -295,7 +295,7 @@ async function sweepPage(p, spec, ctx, rows, failed) {
       const moved = after.url !== before.url || calls.some(c => c.args && Object.hasOwn(c.args, 'request_id'));
       result = moved ? 'FAIL: an out-of-scope control did something (' + outcome(before, after, calls, x) + ')' : NOT_IN_VERSION + ' (“' + (x.later || x.title || 'aria-disabled') + '”)';
     } else if (!problem && !result) {
-      result = (x.role === 'radio' && x.checked) || (x.role === 'option' && x.selected) ? 'already selected (no change expected)'
+      result = (x.role === 'radio' && x.checked) || ((x.role === 'option' || x.role === 'tab') && x.selected) ? 'already selected (no change expected)'
         : x.readOnly && /selected for copying/.test(action) ? 'its text is selected, ready to copy: “' + x.value.slice(0, 80) + '”' : 'FAIL: no visible response';
     }
     if (errs.length) result = 'FAIL: console error: ' + errs.join(' / ').slice(0, 300) + ' (' + result + ')';
@@ -393,10 +393,11 @@ async function sweep(ctx) {
     {label: 'Appointments, past', open: fixed('/appointments?tab=past')},
     {label: 'Appointment', open: fixed('/appointments/' + encodeURIComponent(appts[0].id))},
     {label: 'Reschedule', open: fixed('/appointments/' + encodeURIComponent(appts[0].id) + '/reschedule')},
-    {label: 'Cancel', open: fixed('/appointments/' + encodeURIComponent(appts[0].id) + '/cancel'), isolate: [/^Cancel this visit$/], setup: async () => { await ctx.fresh(); return '/appointments/' + encodeURIComponent(appts[0].id) + '/cancel'; }},
+    {label: 'Cancel', open: fixed('/appointments/' + encodeURIComponent(appts[0].id) + '/cancel'), isolate: [/^Cancel (this visit$|and accept the )/], setup: async () => { await ctx.fresh(); return '/appointments/' + encodeURIComponent(appts[0].id) + '/cancel'; }},
     ...(toReview ? [{label: 'Review', open: fixed('/appointments/' + encodeURIComponent(toReview.appointment_id) + '/review')}] : []),
     ...[['Care team', '/care-team'], ['Messages', '/messages'], ['Insurance cards', '/account/insurance'], ['Family', '/account/family'], ['Reviews', '/account/reviews'], ['Fees', '/account/fees'], ['Profile', '/account/profile'], ['Settings', '/account/settings'],
-      ['Password', '/password'], ['How it works', '/how-it-works'], ['Help', '/help'], ['Help topic', '/help/booking'], ['About', '/about'], ['Privacy choices', '/privacy-choices']].map(([label, r]) => ({label, open: fixed(r)})),
+      ['How it works', '/how-it-works'], ['Help', '/help'], ['Help topic', '/help/booking'], ['About', '/about'], ['Privacy choices', '/privacy-choices']].map(([label, r]) => ({label, open: fixed(r)})),
+    {label: 'Password', open: fixed('/password'), isolate: [/^Send the link$/], setup: async () => { await ctx.fresh(); return '/password'; }},
     {label: 'Not found (clinician)', open: fixed('/doctor/prv-does-not-exist')},
     {label: 'Not found (path)', open: fixed('/no-such-page')},
     {label: 'Logged out: home', open: async () => { await ctx.signOut(); return '/'; }},

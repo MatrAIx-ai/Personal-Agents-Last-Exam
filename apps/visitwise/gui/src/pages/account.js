@@ -95,7 +95,7 @@ export async function insurancePage(ctx) {
     const kinds = [['medical', 'Medical'], ['dental', 'Dental'], ['vision', 'Vision']].filter(([k]) => cat.plans.some(p => (p.kind || 'medical') === k));
     const kind = select(kinds, (plan && plan.kind) || (kinds[0] || [])[0], {class: 'select', 'aria-label': 'Kind of plan'});
     const carrier = h('select', {class: 'select', 'aria-label': 'Carrier'}), planSel = h('select', {class: 'select', 'aria-label': 'Plan'});
-    const fillPlans = () => { const xs = cat.plans.filter(p => p.carrier_id === carrier.value && (p.kind || 'medical') === kind.value); planSel.replaceChildren(h('option', {value: ''}, 'Choose a plan'), ...xs.map(p => h('option', {value: p.id}, p.name))); };
+    const fillPlans = () => { const xs = cat.plans.filter(p => p.carrier_id === carrier.value && (p.kind || 'medical') === kind.value); planSel.replaceChildren(h('option', {value: ''}, carrier.value ? 'Choose a plan' : 'Choose a carrier first'), ...xs.map(p => h('option', {value: p.id}, p.name))); planSel.disabled = !carrier.value; };
     const fill = () => { const ids = new Set(cat.plans.filter(p => (p.kind || 'medical') === kind.value).map(p => p.carrier_id)); carrier.replaceChildren(h('option', {value: ''}, 'Choose a carrier'), ...cat.carriers.filter(c => ids.has(c.id)).map(c => h('option', {value: c.id}, c.name))); fillPlans(); };
     kind.addEventListener('change', fill); carrier.addEventListener('change', fillPlans); fill();
     if (plan) { carrier.value = plan.carrier_id; fillPlans(); planSel.value = plan.id; }
