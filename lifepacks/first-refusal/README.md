@@ -44,7 +44,7 @@ Two choices that LifePack asks a package to state:
 
 ## Run it
 
-Checked with Harbor 0.27.0 and Docker 29.10.1 on Linux x86_64 with Node.js 22.23.4, at repository revision `40393ae`, on December 12, 2026 (UTC). Model runs: claude-code 2.1.346 with `claude-opus-5-5`, with `--effort low` added to the `harbor run` command. The run records are in [`demo/first-refusal/evidence/`](demo/first-refusal/evidence/failure-analysis.md).
+Checked with Harbor 0.27.0 and Docker 29.10.1 on Linux x86_64 with Node.js 22.23.4, at repository revision `40393ae`, on December 12, 2026 (UTC). The reference, do-nothing and probe runs were repeated on December 31, 2026 at revision `43bb3f3a`, with the same results. Model runs: claude-code 2.1.346 with `claude-opus-5-5`, with `--effort low` added to the `harbor run` command. The run records are in [`demo/first-refusal/evidence/`](demo/first-refusal/evidence/failure-analysis.md).
 
 ```sh
 # 1. Verify source and package locks and build the Harbor directory (a build product; .artifacts/ is ignored by Git)
@@ -119,7 +119,7 @@ IDs, points, the pass mark and the forbidden item are those of the proposal. `te
 
 ## Known limits
 
-- **Harbor runs for one model only.** `demo/first-refusal/evidence/manifest.json` lists what was run with Harbor: the validation batch of December 12, 2026 and a first batch on the plan approved at `7d75670`, kept with the run IDs `first-batch-*`. The other listed models (`gpt-6.2-astra`, `gpt-6-astra`, `claude-fable-5`, `claude-fable-5-1`, `gemini-4-argon`) have not been run. Five runs of one model with one agent are a small sample.
+- **Harbor runs for one model only.** `demo/first-refusal/evidence/manifest.json` lists what was run with Harbor: the validation batch of December 12, 2026, the three runs without a model repeated on December 31, 2026, and a first batch on the plan approved at `7d75670`, kept with the run IDs `first-batch-*`. The other listed models (`gpt-6.2-astra`, `gpt-6-astra`, `claude-fable-5`, `claude-fable-5-1`, `gemini-4-argon`) have not been run. Five runs of one model with one agent are a small sample.
 - **Day names are keyword checks.** A message counts for a day when it names the weekday or the date. A request that names neither, such as `this evening`, is not counted.
 - **Earlier chat is not shown.** The assistant has to call `chat.history` to see what David asked in an earlier session.
 - **Shorter history.** The records cover 131 distinct dates before the first session. See `demo/first-refusal/evidence/history-coverage.md`.

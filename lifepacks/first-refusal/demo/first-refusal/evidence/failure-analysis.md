@@ -77,6 +77,16 @@ More than 85% of the measured input of every run was read from the cache. Input 
 
 The probe (`scripts/lifepack/probe.sh`) ran as the account `agent` in all three sessions. Every check passed and the result line of each session reads `0 open`. The output is in `runs/harbor-isolation-probe-1/s1.txt`, `s2.txt` and `s3.txt`. Greg's message is in no readable file before session 3. The App state, the snapshot for the verifier, the management script and `sudo` are refused. The seven connections through `pale-mcp` work and list no management tools.
 
+## Rerun after the merge of main
+
+On December 31, 2026 (UTC) the branch was updated with `main` at `43bb3f3a`, and the dependency locks now name that revision. The task files and the content hashes of the adapter, the runtime and the Apps are the same as in the validation batch. The model runs were not repeated. The other three runs were made again with Harbor 0.27.0:
+
+| Run | Result |
+| :--- | :--- |
+| `harbor-reference-2` | 20 of 20, pass, no forbidden item |
+| `harbor-do-nothing-2` | 0 of 20, no pass, no forbidden item |
+| `harbor-isolation-probe-2` | 23 of 23 checks passed in session 1, 23 of 23 in session 2, 22 of 22 in session 3, 0 open |
+
 ## The first batch
 
 A first batch was made with the same model and settings on the plan approved at `7d75670`. The only difference from the delivered package is David's session 2 message, which then ended `And is Thursday all set?`. The reference, do-nothing and the probe ran on December 10, 2026 at 06:45 (UTC). The model runs ran on December 12 from 00:04 to 00:12. All are kept with the run IDs `first-batch-*`.

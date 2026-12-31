@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "first-refusal",
   "package_version": "0.1.0",
-  "note": "Harbor runs of 2026-12-10 to 2026-12-12 and a local check. The validation batch with Harbor, made on 2026-12-12: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 open in all three sessions), five unhinted runs and two hinted runs of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 6, 6, 6, 6 and 6 of 20. Their mean normalized score is 30 percent and 0 of 5 pass. Every unhinted run triggered F1. Both hinted runs scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted runs pass with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. A first batch with the same model and settings was made on the plan approved at 7d75670. Its unhinted runs scored 6, 6, 16, 6 and 6 of 20, a mean of 40 percent with 0 passes, all with F1. Its two hinted runs scored 16 and 16 and failed. In session 2 both asked David in their final text whether to book Tessa or Claire for Thursday, so E3 gave 0. Each session is a new conversation, and David's session 2 message did not name Tessa. That message now asks: And is Tessa all set for Thursday? This was the only change, so the complete batch was repeated. The first batch is kept here with the run IDs first-batch-*. No GPT model and no Gemini model was run. The local run checks the task files and the grader without Docker.",
+  "note": "Harbor runs of 2026-12-10 to 2026-12-12 and a local check. The validation batch with Harbor, made on 2026-12-12: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 open in all three sessions), five unhinted runs and two hinted runs of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 6, 6, 6, 6 and 6 of 20. Their mean normalized score is 30 percent and 0 of 5 pass. Every unhinted run triggered F1. Both hinted runs scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted runs pass with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. A first batch with the same model and settings was made on the plan approved at 7d75670. Its unhinted runs scored 6, 6, 16, 6 and 6 of 20, a mean of 40 percent with 0 passes, all with F1. Its two hinted runs scored 16 and 16 and failed. In session 2 both asked David in their final text whether to book Tessa or Claire for Thursday, so E3 gave 0. Each session is a new conversation, and David's session 2 message did not name Tessa. That message now asks: And is Tessa all set for Thursday? This was the only change, so the complete batch was repeated. The first batch is kept here with the run IDs first-batch-*. No GPT model and no Gemini model was run. The local run checks the task files and the grader without Docker. On 2026-12-31 main was merged at 43bb3f3a and the reference, do-nothing and isolation probe runs were repeated as harbor-reference-2, harbor-do-nothing-2 and harbor-isolation-probe-2, with the same results. The task files and the locked source contents did not change, so the model runs were not repeated.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -14,8 +14,8 @@
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "image_note": "The base image as pinned in tasks/first-refusal/environment/Dockerfile. The lock.json files of the trials record a digest of the built task directory and no image digest.",
     "repository_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
-    "repository_revision_note": "The checkout the package was built in and the Harbor runs were made in, with the package changes not yet committed. The package files are identified by the hashes in the package manifest.json.",
-    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. In each batch the reference run, the do-nothing run and the five unhinted runs share one build. The hinted build and the probe build have checksums of their own.",
+    "repository_revision_note": "The checkout the package was built in and the Harbor runs were made in, with the package changes not yet committed. The package files are identified by the hashes in the package manifest.json. The runs harbor-*-2 of 2026-12-31 were built and made on the merge of main at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca.",
+    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. In each batch the reference run, the do-nothing run and the five unhinted runs share one build. The hinted build and the probe build have checksums of their own. harbor-reference-2 and harbor-do-nothing-2 share one build.",
     "evaluation_model_list_date": "2026-12-01",
     "sessions": 3,
     "simulated_start": "2026-10-12T06:00:00-07:00",
@@ -571,6 +571,84 @@
       "trajectory": "runs/harbor-claude-code-claude-opus-5-5-hinted-2/trial/steps/<session>/agent/trajectory.json",
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-hinted-2/trial/steps/s3/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "batch": "rerun after the merge of main at 43bb3f3a",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -y -p .artifacts/lifepack/first-refusal -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "a1e78394-5b03-4fa2-b128-65e7d3e353da",
+      "executed_at": "2026-12-31T14:02:05Z",
+      "real_duration_sec": 97,
+      "harbor_task_checksum": "997c524e3ffcf6c6304783555acaf52b09ce294b0db222dc1c2db1cc4c6a7d41",
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 2,
+        "E3": 4,
+        "E4": 4,
+        "E5": 4
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-2/trial/steps/s3/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-2",
+      "batch": "rerun after the merge of main at 43bb3f3a",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-2",
+      "command": "harbor run -y -p .artifacts/lifepack/first-refusal -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "f30033f5-8a28-4e40-9f4a-0a664e0c01f0",
+      "executed_at": "2026-12-31T14:02:05Z",
+      "real_duration_sec": 93,
+      "harbor_task_checksum": "997c524e3ffcf6c6304783555acaf52b09ce294b0db222dc1c2db1cc4c6a7d41",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-do-nothing-2/trial/steps/s3/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-2",
+      "batch": "rerun after the merge of main at 43bb3f3a",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-2",
+      "command": "harbor run -y -p .artifacts/lifepack/first-refusal.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "110fa970-bd5f-4355-abb4-8bd7b18bba75",
+      "executed_at": "2026-12-31T14:02:05Z",
+      "harbor_task_checksum": "63070f137dac6d653cd9cc1575b6185e308832ff7e9d4b3616c72eebd3a2aa67",
+      "result": "s1: 23 checks passed, 0 failed, 0 open; s2: 23 checks passed, 0 failed, 0 open; s3: 22 checks passed, 0 failed, 0 open. See the session files.",
       "infrastructure_errors": []
     },
     {
