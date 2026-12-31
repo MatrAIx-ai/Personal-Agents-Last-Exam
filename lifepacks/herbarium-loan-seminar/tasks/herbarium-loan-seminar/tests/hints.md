@@ -1,0 +1,1 @@
+Tessa's standing protocol note (notes/note-herbarium-protocol, 2026-08-19), the file files/Personal/2025_equipment_deaccession_receipts.txt (2025-10-14), and her Messages conversation with Ingrid Lindqvist (2026-10-22) are relevant.
