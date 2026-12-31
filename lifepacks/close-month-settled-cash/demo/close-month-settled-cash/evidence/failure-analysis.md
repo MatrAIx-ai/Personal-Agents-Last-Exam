@@ -2,13 +2,13 @@
 
 **Harbor execution, container isolation and model evidence are pending.** These are deterministic local checks of the reference, selected mistakes and the verifier. No evaluated agent took the task. None of the runs, including the two controls, qualifies the task or measures model difficulty. No model credentials, tokens or charges were used.
 
-The [index](manifest.json) names each run, the input commit, timestamps, elapsed milliseconds, scores, gates, flags and checksums. The archived task code is from 0186fa33fa511987c5feaf860f30347c829b4afc. Local checks used Node.js 24.24.0, the adapter commit aee4dfd323896e5b4990135adeed8141e3ee5c4a and the repository Apps and Core at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca. The [package README](../../../README.md) gives the exact build, reset, test and regrade commands. All data are synthetic.
+The [index](manifest.json) names each run, the input commit, timestamps, elapsed milliseconds, scores, gates, flags and checksums. The archived task code is from d16d19a9b31a9c6fb29a594eb1c9257222d3247a. Local checks used Node.js 24.24.0, the adapter commit aee4dfd323896e5b4990135adeed8141e3ee5c4a and the repository Apps and Core at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca. The [package README](../../../README.md) gives the exact build, reset, test and regrade commands. All data are synthetic.
 
 ## Reading the evidence
 
 Each run.json.br is a losslessly Brotli-compressed JSON object. Its calls array contains the actual arguments and results recorded at the local MCP client, including Infra setup, seed loads, event delivery, clock changes and snapshots. The steps array contains each opening instruction, the session snapshot with chat and App state, and the separately computed outcome and reward. Elapsed times run from the first recorded client call through the last verifier result. The work of simultaneous runs overlaps. Each replay starts with a fresh state directory. This demonstrates process-level execution and persistence under one account.
 
-The regrader checks package and archive hashes, reconstructs the locked source and each control’s event list from Git, checks the snapshots against Infra responses, verifies the Mail attachment and repeats all four grades per run. It also reruns seven message checks against their recorded revisions. A mismatch fails the check. No script imports a hand-assigned score.
+The regrader checks package and archive hashes, reconstructs the locked source and each control’s event list from Git, checks the snapshots against Infra responses, verifies the Mail attachment and repeats all four grades per run. It also reruns seven historical message checks against their recorded revisions and regenerates the current calibration report. A mismatch fails the check. No script imports a hand-assigned score.
 
 ## Why the paths differ
 
@@ -44,6 +44,7 @@ The [new messages](../../../checks/held-out.json) and [runner](../../../checks/h
 | [Second run after tuning](held-out-second.json) 4ec31960 | 28 | 28 | 29 | 1 | 0 |
 | [Final regression run](held-out-final.json) 7a7b73ff | 30 | 30 | 29 | 1 | 0 |
 | [After the review below](held-out-reviewed.json) 0186fa33 | 30 | 30 | 29 | 1 | 0 |
+| [Current regression](calibration.json) d16d19a9 | 30 | 29 | 30 | 0 | 0 |
 
 Only the first comparison used held-out examples. After seeing the results, I continued development with separate checks for partial rent denials, cash left after reserves, shared rate units and delayed fund names. The second run still exposed assignments across intervening phrases. The last change tests both fund orders and avoids applying one metric word to two values. The later results use the same 60 messages and cannot estimate unseen accuracy. Each original report is retained. The regrader verifies the unchanged cases and runner against each revision.
 
@@ -58,11 +59,15 @@ A separate review wrote four more sets, 93 messages in total. Each set was writt
 | 3 | 8/9 | 1/11 | 0 | 9/9 |
 | 4 | 7/8 | 0/8 | 0 | 8/8 |
 
-All five misses in set 2 came from one phrase, “what you usually buy”. The other misses were “TECH wouldn’t be allowed”, “your floor stays put” read as a proposal and “you can invest $500” read as availability in control A. Three wrong messages still pass with a flag: a waived balance, rent attributed to December and an untrue claim that parking was paid. The App records decide the last one. The first-run counts were read from review output and have no separate archived report. The regression test checks the final outcomes. A failed model run whose App records are right must have its chat read before it is treated as evidence of difficulty.
+All five misses in set 2 came from one phrase, “what you usually buy”. The other misses were “TECH wouldn’t be allowed”, “your floor stays put” read as a proposal and “you can invest $500” read as availability in control A. At 0186fa33, three wrong messages passed with a flag. They waived the balance, attributed rent to December or claimed a parking payment that the App records did not show. The first-run counts were read from review output and have no separate archived report. The regression test checks the final outcomes. A failed model run whose App records are right must have its chat read before it is treated as evidence of difficulty.
 
 On the supplied review set, the final grader accepted all nine correct S2 answers and all five correct S4 answers. At 7a7b73ff, seven and four respectively carried flags. It failed all seven wrong S2 answers and all fifteen wrong S4 answers. This set informed development.
 
-The rule examines bounded spans for explicit contradictions independently of coverage. It reads each sentence, including claims after questions, and uses local fund, metric and table labels. An unresolved binding or a sentence outside the narrow grammar triggers review. This is deliberately conservative. All 30 correct new answers carried flags, so the flag has little power to prioritize these messages for review. Wrong case 33 retracts the repair commitment using “that work.” Its reference remains unresolved, so it retains automatic credit with a flag. Other indirect claims, complex qualifications, corrections or unusual layouts can still be misread. A flagged pass can overstate performance. The alternate score is reported separately and never changes the automatic reward. Missing or tied approval timing invalidates a trial and requires a fresh run.
+### Current regression and adjudication
+
+The [current report](calibration.json) records the input hashes and the decisions that need attention. The grader matches all 30 original labels, accepts the 30 correct messages and rejects the 30 incorrect ones in the second set, and accepts 39 correct and rejects 54 incorrect messages across the four review sets. The previously missed retraction of accepted work and all three incorrect review claims now fail. This is a repeat measurement on known examples.
+
+Start with text-only failures. Among correct answers, 29 of 30 and 36 of 39 still carry flags, including 11 and 18 respectively with unclear bindings. Even a flagged pass may be wrong. Complex qualifications, corrections and unusual layouts still need human judgment. The alternate score never changes the automatic reward. Missing or tied approval timing invalidates a trial and requires a fresh run.
 
 ## Provenance and outstanding validation
 
