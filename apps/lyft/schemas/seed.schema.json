@@ -1,0 +1,1128 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "simulation_mode": {
+      "const": "provisional_endpoints_accepted_for_offline_scenarios"
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "quote_ttl_s": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pickup_eta_s": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "free_cancel_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancel_fee_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "base_fare_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "per_km_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "per_minute_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimum_fare_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "driver_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "quote_ttl_s",
+        "pickup_eta_s",
+        "free_cancel_s",
+        "cancel_fee_cents",
+        "base_fare_cents",
+        "per_km_cents",
+        "per_minute_cents",
+        "minimum_fare_cents",
+        "driver_id"
+      ],
+      "additionalProperties": false
+    },
+    "supply_available": {
+      "type": "boolean"
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "source_url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "source_bookable": {
+            "const": false
+          },
+          "simulation_enabled": {
+            "type": "boolean"
+          },
+          "endpoint_status": {
+            "const": "provisional"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "longitude",
+          "latitude",
+          "source_url",
+          "source_bookable",
+          "simulation_enabled",
+          "endpoint_status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "origin_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "destination_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "distance_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "baseline_duration_s": {
+            "type": "number",
+            "minimum": 0
+          },
+          "endpoint_status": {
+            "const": "provisional"
+          }
+        },
+        "required": [
+          "id",
+          "origin_id",
+          "destination_id",
+          "distance_m",
+          "baseline_duration_s",
+          "endpoint_status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "quotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "origin_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "destination_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "route_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "ride_type": {
+            "enum": [
+              "standard",
+              "wait_save",
+              "priority",
+              "comfort",
+              "xl",
+              "black"
+            ]
+          },
+          "currency": {
+            "const": "USD"
+          },
+          "fare_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "distance_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "duration_s": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pickup_eta_s": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fare_breakdown": {
+            "type": "object",
+            "properties": {
+              "pricing_version": {
+                "enum": [
+                  "lyft-sim-v1"
+                ]
+              },
+              "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "base",
+                        "distance",
+                        "time",
+                        "minimum_adjustment",
+                        "cancellation",
+                        "ride_option",
+                        "demand",
+                        "stop_wait"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "amount_cents": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "label",
+                    "amount_cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "total_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "pricing_version",
+              "lines",
+              "total_cents"
+            ],
+            "additionalProperties": false
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "synthetic"
+              },
+              "dataset_id": {
+                "enum": [
+                  "lyft-chicago-history-v1",
+                  "lyft-new-york-history-v1",
+                  "lyft-los-angeles-history-v1",
+                  "lyft-san-francisco-history-v1",
+                  "lyft-seattle-history-v1",
+                  "lyft-boston-history-v1",
+                  "lyft-washington-dc-history-v1",
+                  "lyft-miami-history-v1",
+                  "lyft-dallas-history-v1",
+                  "lyft-atlanta-history-v1"
+                ]
+              },
+              "source_id": {
+                "const": "history-generator"
+              },
+              "generator_version": {
+                "enum": [
+                  "1.0.0",
+                  "1.1.0"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "dataset_id",
+              "source_id",
+              "generator_version"
+            ],
+            "additionalProperties": false
+          },
+          "scheduled_pickup_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rider": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "phone": {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{7,14}$"
+              }
+            },
+            "required": [
+              "name",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object",
+            "properties": {
+              "passenger_count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "max_fare_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "preference": {
+                "enum": [
+                  "any",
+                  "comfort",
+                  "large_vehicle",
+                  "premium"
+                ]
+              },
+              "arrive_by": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "stop_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "market": {
+            "type": "object",
+            "properties": {
+              "peak": {
+                "type": "boolean"
+              },
+              "limited": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5
+              },
+              "percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 45
+              }
+            },
+            "required": [
+              "peak",
+              "limited",
+              "percent"
+            ],
+            "additionalProperties": false
+          },
+          "leg_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "stop_after_s": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stop_wait_s": {
+            "const": 90
+          },
+          "stop_fee_cents": {
+            "const": 30
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "origin_id",
+          "destination_id",
+          "route_id",
+          "ride_type",
+          "currency",
+          "fare_cents",
+          "distance_m",
+          "duration_s",
+          "pickup_eta_s",
+          "created_at",
+          "expires_at",
+          "trip_id",
+          "fare_breakdown"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "trips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "quote_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "requested",
+              "matched",
+              "arriving",
+              "arrived",
+              "in_progress",
+              "completed",
+              "cancelled",
+              "unavailable",
+              "driver_cancelled"
+            ]
+          },
+          "driver_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "scheduled",
+                    "requested",
+                    "matched",
+                    "arriving",
+                    "arrived",
+                    "in_progress",
+                    "completed",
+                    "cancelled",
+                    "unavailable",
+                    "driver_cancelled"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "actor": {
+                  "enum": [
+                    "rider",
+                    "infra"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "at",
+                "actor"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 10000
+          },
+          "cancellation_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_status": {
+            "enum": [
+              "pending",
+              "succeeded",
+              "not_charged"
+            ]
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "synthetic"
+              },
+              "dataset_id": {
+                "enum": [
+                  "lyft-chicago-history-v1",
+                  "lyft-new-york-history-v1",
+                  "lyft-los-angeles-history-v1",
+                  "lyft-san-francisco-history-v1",
+                  "lyft-seattle-history-v1",
+                  "lyft-boston-history-v1",
+                  "lyft-washington-dc-history-v1",
+                  "lyft-miami-history-v1",
+                  "lyft-dallas-history-v1",
+                  "lyft-atlanta-history-v1"
+                ]
+              },
+              "source_id": {
+                "const": "history-generator"
+              },
+              "generator_version": {
+                "enum": [
+                  "1.0.0",
+                  "1.1.0"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "dataset_id",
+              "source_id",
+              "generator_version"
+            ],
+            "additionalProperties": false
+          },
+          "scheduled_pickup_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rider": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "phone": {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{7,14}$"
+              }
+            },
+            "required": [
+              "name",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object",
+            "properties": {
+              "passenger_count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "max_fare_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "preference": {
+                "enum": [
+                  "any",
+                  "comfort",
+                  "large_vehicle",
+                  "premium"
+                ]
+              },
+              "arrive_by": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "schedule_changes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "pickup_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "at",
+                "pickup_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pickup_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "stop_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "rating": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "stars": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "source": {
+                "enum": [
+                  "rider",
+                  "automatic"
+                ]
+              },
+              "feedback": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "at",
+              "stars",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "destination_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "distance_m": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "duration_s": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "leg_start_s": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "leg_fraction": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "geometry": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 1
+                },
+                "estimated_arrival": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "fare_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "fare_breakdown": {
+                  "type": "object",
+                  "properties": {
+                    "pricing_version": {
+                      "enum": [
+                        "lyft-sim-v1"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "base",
+                              "distance",
+                              "time",
+                              "minimum_adjustment",
+                              "cancellation",
+                              "ride_option",
+                              "demand",
+                              "stop_wait"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "amount_cents": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "label",
+                          "amount_cents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "total_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "pricing_version",
+                    "lines",
+                    "total_cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "at",
+                "destination_id",
+                "distance_m",
+                "duration_s",
+                "leg_start_s",
+                "leg_fraction",
+                "geometry",
+                "estimated_arrival",
+                "fare_cents",
+                "total_cents",
+                "fare_breakdown"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "quote_id",
+          "status",
+          "driver_id",
+          "created_at",
+          "updated_at",
+          "history",
+          "cancellation_reason",
+          "payment_status",
+          "receipt_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "trip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "trip",
+              "cancellation"
+            ]
+          },
+          "currency": {
+            "const": "USD"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "payment_status": {
+            "enum": [
+              "succeeded",
+              "not_charged"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "simulated": {
+            "const": true
+          },
+          "fare_breakdown": {
+            "type": "object",
+            "properties": {
+              "pricing_version": {
+                "enum": [
+                  "lyft-sim-v1"
+                ]
+              },
+              "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "base",
+                        "distance",
+                        "time",
+                        "minimum_adjustment",
+                        "cancellation",
+                        "ride_option",
+                        "tip",
+                        "demand",
+                        "stop_wait"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "amount_cents": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "label",
+                    "amount_cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "total_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "pricing_version",
+              "lines",
+              "total_cents"
+            ],
+            "additionalProperties": false
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "synthetic"
+              },
+              "dataset_id": {
+                "enum": [
+                  "lyft-chicago-history-v1",
+                  "lyft-new-york-history-v1",
+                  "lyft-los-angeles-history-v1",
+                  "lyft-san-francisco-history-v1",
+                  "lyft-seattle-history-v1",
+                  "lyft-boston-history-v1",
+                  "lyft-washington-dc-history-v1",
+                  "lyft-miami-history-v1",
+                  "lyft-dallas-history-v1",
+                  "lyft-atlanta-history-v1"
+                ]
+              },
+              "source_id": {
+                "const": "history-generator"
+              },
+              "generator_version": {
+                "enum": [
+                  "1.0.0",
+                  "1.1.0"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "dataset_id",
+              "source_id",
+              "generator_version"
+            ],
+            "additionalProperties": false
+          },
+          "scheduled_pickup_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rider": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "phone": {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{7,14}$"
+              }
+            },
+            "required": [
+              "name",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "constraints": {
+            "type": "object",
+            "properties": {
+              "passenger_count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "max_fare_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "preference": {
+                "enum": [
+                  "any",
+                  "comfort",
+                  "large_vehicle",
+                  "premium"
+                ]
+              },
+              "arrive_by": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "tip_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "tipped_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stop_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "destination_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "trip_id",
+          "kind",
+          "currency",
+          "amount_cents",
+          "payment_status",
+          "created_at",
+          "simulated",
+          "fare_breakdown"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "city_id": {
+      "enum": [
+        "chicago",
+        "new-york",
+        "los-angeles",
+        "san-francisco",
+        "seattle",
+        "boston",
+        "washington-dc",
+        "miami",
+        "dallas",
+        "atlanta"
+      ]
+    },
+    "unavailable_products": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "standard",
+          "wait_save",
+          "priority",
+          "comfort",
+          "xl",
+          "black"
+        ]
+      }
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "simulation_mode",
+    "config",
+    "supply_available",
+    "locations",
+    "routes",
+    "quotes",
+    "trips",
+    "receipts",
+    "unavailable_products"
+  ],
+  "additionalProperties": false
+}
