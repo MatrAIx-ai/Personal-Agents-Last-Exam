@@ -17,6 +17,16 @@ const {checkBilling, addSeats} = require('./billing.cjs');
 const members = require('../core/members.cjs');
 const {accountByEmail, findAccount, sameEmail} = require('../accounts.cjs');
 const {dropMember} = members;
+const notices = require('../core/notices.cjs');
+const {invitationLink} = require('../core/invitations.cjs');
+// The server emails each invitation, and again on "Resend invitation". An address with an
+// account in the seed reaches that account's owner; any other address reaches nobody in the run.
+function sendInvitation(data, org, m, now) {
+  const account = accountByEmail(data.seed, m.email);
+  notices.record(data, {type:'organization_invitation', at:now, object_type:'organization', object_id:m.id,
+    ...notices.TEXTS.organization_invitation(org.name, invitationLink(data, org, m, !!account)),
+    to:m.email, account_id:account?.account_id ?? null, person_id:account?.owner_person_id ?? null});
+}
 const ms = Date.parse;
 
 const ROLES = {owner:'Owner', admin:'Admin', user:'User', custom:'Custom'};
@@ -508,6 +518,7 @@ const WRITES = {
       setMemberGroups(org, m.id, groups);
       setAccess(org, 'member_id', m.id, folders, c => folders.some(f => f.collection === c));
       orgEvents.recordMine(data, org, 1500, {member_id:m.id}, now);
+      sendInvitation(data, org, m, now);
       return m;
     });
     return {members:invited.map(m => memberRow(data, org, m)), skipped_emails:emails.filter(e => known.has(e.toLowerCase())), message:'User(s) invited'};
@@ -516,6 +527,7 @@ const WRITES = {
     const org = manageUsers(data, args.organization_id), m = findMember(org, args.id);
     if (m.status !== 'invited') fail('not_allowed_for_status', 'Only an invited member can be sent the invitation again.');
     orgEvents.recordMine(data, org, 1528, {member_id:m.id}, ctx.virtual_now);
+    sendInvitation(data, org, m, ctx.virtual_now);
     return {member:memberRow(data, org, m), message:admin.displayName(m) + ' reinvited'};
   },
   'keyhollow.member.confirm'(ctx, data, args) {
@@ -794,4 +806,4 @@ function validate(data, bad) {
   const pins = data.pinned_shared_folders, collections = new Set(data.organizations.flatMap(o => o.collections.map(c => c.id)));
   if (new Set(pins).size !== pins.length || pins.some(id => !collections.has(id))) bad('Each pinned shared folder must be one of the account\'s organizations\' shared folders, pinned once.');
 }
-module.exports = {READS, WRITES, EVENTS, PERMISSIONS, ROLES, checkPolicyData, validate, validateShared, linkedFields};
+module.exports = {READS, WRITES, EVENTS, PERMISSIONS, ROLES, checkPolicyData, checkMemberPolicies, validate, validateShared, linkedFields};

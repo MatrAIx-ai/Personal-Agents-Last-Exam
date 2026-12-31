@@ -5,7 +5,7 @@ const c = require('./common.cjs');
 const {obj, arr, en, str, dt, int, any, nul, tool} = c;
 const {TEXTS} = require('../../src/core/notices.cjs');
 
-const notice = obj({id:{type:'string', pattern:'^keyhollow-[0-9a-f]{8}$'}, type:en(...Object.keys(TEXTS)), at:dt, object_type:en('account', 'emergency'),
+const notice = obj({id:{type:'string', pattern:'^keyhollow-[0-9a-f]{8}$'}, type:en(...Object.keys(TEXTS)), at:dt, object_type:en('account', 'emergency', 'organization', 'signup'),
   object_id:str(1, 100), seq:int(1), title:str(1, 200), text:str(1, 20000), to:c.email, account_id:nul(c.ID), person_id:nul(c.ID)});
 const wire = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../schemas/router-message.schema.json'), 'utf8'));
 const tools = [

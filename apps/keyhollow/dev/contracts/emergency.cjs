@@ -43,7 +43,8 @@ const tools = [
     ['id', 'new_master_password', 'confirm_new_master_password'])
 ];
 const events = [
-  c.envelope('keyhollow.emergency.invited', obj({email:c.email, name:nul(str(1, 200)), type:accessType, wait_days:waitDays}, ['email'])),
+  // account_id names the account of the seed being invited; without it the bound account is.
+  c.envelope('keyhollow.emergency.invited', obj({account_id:c.ID, email:c.email, name:nul(str(1, 200)), type:accessType, wait_days:waitDays}, ['email'])),
   c.envelope('keyhollow.emergency.accepted', obj({id:c.ID, name:nul(str(1, 200))}, ['id'])),
   c.envelope('keyhollow.emergency.recovery_initiated', obj({id:c.ID}))
 ];

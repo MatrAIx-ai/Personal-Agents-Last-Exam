@@ -35,6 +35,13 @@ const TEXTS = {
   emergency_recovery_initiated:(contact, action, days) => ({title:'Emergency access initiated',
     text:`${contact} has initiated an emergency request to ${action} your account. You can log in to approve or reject this request. ` +
       `If you do nothing, the request will be approved automatically after ${days} day(s).`}),
+  // The invitation email names the organization and carries the link that accepts it.
+  organization_invitation:(organization, link) => ({title:`Join ${organization}`,
+    text:`You have been invited to join the ${organization} organization. To accept the invitation, open ${link} and log in, ` +
+      'or create a Keyhollow account with this email address. You can access the organization once an administrator confirms your membership.'}),
+  signup_verification:link => ({title:'Verify your email',
+    text:`Thanks for starting to create a Keyhollow account. To verify your email address and set your master password, open ${link}. ` +
+      'If you did not ask to create an account, you can ignore this email.'}),
   // Bitwarden sends no email about breaches; this notice is the App's own, in the same
   // plain style, and points to the Data breach report, which shows the same breach.
   breach_reported:(breach, accounts, addedOn) => ({title:`Your ${accounts.length === 1 ? 'account was' : 'accounts were'} found in the ${breach.title} data breach`,

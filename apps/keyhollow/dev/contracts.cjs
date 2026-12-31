@@ -8,7 +8,8 @@ const c = require('./contracts/common.cjs');
 const root = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 
-const AREAS = ['session', 'account', 'settings', 'billing', 'vault', 'generator', 'transfer', 'sends', 'emergency', 'organizations', 'reference', 'reports', 'notices']
+const AREAS = ['session', 'account', 'signup', 'settings', 'billing', 'vault', 'generator', 'transfer', 'sends', 'emergency', 'organizations', 'reference', 'reports',
+  'notices']
   .map(name => require('./contracts/' + name + '.cjs'));
 // One counter per kind of record a tool or event creates.
 const COUNTERS = ['item', 'folder', 'attachment', 'generated', 'auth_request', 'device', 'event', 'send', 'emergency', 'organization', 'member',

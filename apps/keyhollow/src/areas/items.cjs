@@ -23,6 +23,9 @@ const SORTS = ['name', 'vault', 'shared_folders', 'my_folders'];
 
 const orgOf = (data, item) => item.organization_id && data.organizations.find(o => o.id === item.organization_id);
 const vaultName = (data, item) => item.organization_id ? orgOf(data, item).name : 'My vault';
+// A revision of a shared item names the member who made it, since several accounts of the
+// seed may edit it; a personal item's revisions are always its owner's.
+const actorOf = (data, item) => item.organization_id ? myMember(orgOf(data, item))?.id ?? null : null;
 function findVisible(data, id) {
   const item = find(data.items, id, 'Item');
   if (!access.itemAccess(data, item).visible) fail('organization_access_denied', UNKNOWN);
@@ -143,7 +146,7 @@ function createItem(data, ctx, input, {organization_id = null, collection_ids = 
     collection_ids:[...collection_ids], favorite:!!input.favorite, reprompt:!!input.reprompt, name, notes:typeof input.notes === 'string' && input.notes ? input.notes : null,
     fields:model.checkFields(input.type, input.fields ?? []), ...newContent(data, input.type, input), password_history:[], attachments:[],
     created_at:now, revision_date:now, archived_at:null, deleted_at:null, revisions:[]};
-  model.addRevision(item, now, null);
+  model.addRevision(item, now, actorOf(data, item));
   data.items.push(item);
   orgEvents.recordItem(data, item, 1100, now);
   return item;
@@ -284,7 +287,7 @@ const WRITES = {
     const unarchived = !!item.archived_at && !premiumSource(data, now);
     if (unarchived) item.archived_at = null;
     item.revision_date = now;
-    const changed = JSON.stringify(model.contentOf(before)) !== JSON.stringify(model.contentOf(item)) ? model.addRevision(item, now, null) : [];
+    const changed = JSON.stringify(model.contentOf(before)) !== JSON.stringify(model.contentOf(item)) ? model.addRevision(item, now, actorOf(data, item)) : [];
     if (changed.length || before.reprompt !== item.reprompt) orgEvents.recordItem(data, item, 1101, now);
     return {item:itemView(data, item, true, ctx.virtual_now), changed, message:unarchived ? 'Item has been restored' : 'Item saved'};
   },

@@ -3072,7 +3072,7 @@
   },
   {
     "name": "keyhollow.password.strength",
-    "description": "Rate a typed password as the strength meter under it does: score 0 to 4 with the meter's label (\"Weak\", \"Good\" or \"Strong\") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account's email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor's email and name count) or file_password (an export's file password, which has no warning).",
+    "description": "Rate a typed password as the strength meter under it does: score 0 to 4 with the meter's label (\"Weak\", \"Good\" or \"Strong\") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account's email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor's email and name count) file_password (an export's file password, which has no warning) or signup (Create account; give email and name, which count against the password). check_breaches also returns exposed_count, how often the household's exposure records say the password was found in data breaches, for the \"Check known data breaches for this password\" box.",
     "read_only": true,
     "scope": "keyhollow.password.strength",
     "resource_target": "bound account",
@@ -3087,6 +3087,15 @@
         },
         "emergency_id": {
           "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "check_breaches": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -3165,6 +3174,17 @@
               "type": "null"
             }
           ]
+        },
+        "exposed_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -3172,7 +3192,8 @@
         "app_id",
         "version",
         "strength",
-        "warning"
+        "warning",
+        "exposed_count"
       ],
       "additionalProperties": false
     }
@@ -4567,6 +4588,624 @@
         "version",
         "deleted_at",
         "deleted_organization_ids",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.invitation.get",
+    "description": "Read the organization invitation an emailed \"Join organization\" link names, before anyone logs in: the organization, the invited address and whether an account already uses it, which decides between \"Log in\" and \"Create account\". Refuses a link whose invitation was accepted, revoked or removed.",
+    "read_only": true,
+    "scope": "keyhollow.invitation.get",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "organization_id",
+        "member_id",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "invitation": {
+          "type": "object",
+          "properties": {
+            "organization_id": {
+              "type": "string"
+            },
+            "organization_name": {
+              "type": "string"
+            },
+            "member_id": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "account_exists": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "organization_id",
+            "organization_name",
+            "member_id",
+            "email",
+            "account_exists"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "invitation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.signup.start",
+    "description": "Start creating an account (\"Create account\": email address, name and \"Receive updates from Bitwarden in your inbox\"), while logged out. The server emails a link that verifies the address and opens the master password step; it goes to the bound person's Mail, since no account holds the address yet. An address that already has an account gets the same reply and no email.",
+    "read_only": false,
+    "scope": "keyhollow.signup.start",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "email": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "receive_marketing": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "email"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "email": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "email",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.signup.finish",
+    "description": "Finish creating an account (\"Set a strong password\", then \"Create account\"), while logged out: the emailed link's email and token, or an organization invitation to that address, then master_password, confirm_master_password and an optional hint of at most 50 characters. The master password needs 12 characters, or more under the inviting organization's master password requirements. The new account logs in at once, and an invitation it came from is accepted and waits for an administrator to confirm the member. The weak and exposed password questions are asked by the page before this call, with keyhollow.password.strength.",
+    "read_only": false,
+    "scope": "keyhollow.signup.finish",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "email": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        },
+        "invitation": {
+          "type": "object",
+          "properties": {
+            "organization_id": {
+              "type": "string"
+            },
+            "member_id": {
+              "type": "string"
+            },
+            "token": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "master_password": {
+          "type": "string"
+        },
+        "confirm_master_password": {
+          "type": "string"
+        },
+        "hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "email",
+        "master_password",
+        "confirm_master_password"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "account_id",
+            "email",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "strength": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "label": {
+              "type": "string"
+            },
+            "variant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "score",
+            "label",
+            "variant"
+          ],
+          "additionalProperties": false
+        },
+        "invitation": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "organization_id": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "accepted",
+                    "invited"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "organization_id",
+                "status",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "logged_out",
+                "locked",
+                "unlocked"
+              ]
+            },
+            "email": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "since": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "two_step": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "authenticator",
+                          "email"
+                        ]
+                      }
+                    },
+                    "default_provider": {
+                      "enum": [
+                        "authenticator",
+                        "email"
+                      ]
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "email_code_sent": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "providers",
+                    "default_provider",
+                    "started_at",
+                    "email_code_sent"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "auth_request": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "fingerprint_phrase": {
+                      "type": "string"
+                    },
+                    "requested_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "fingerprint_phrase",
+                    "requested_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "device": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "email",
+            "since",
+            "two_step",
+            "auth_request",
+            "device"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account",
+        "strength",
+        "invitation",
+        "session",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.organization.accept",
+    "description": "Accept an organization invitation from its emailed link, as the signed-in account, which must be the one the invitation was sent to. The member then waits for an administrator to confirm them (\"Needs confirmation\"). The organization's two-step login and single organization policies can refuse the account.",
+    "read_only": false,
+    "scope": "keyhollow.organization.accept",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id",
+        "member_id",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "member_status": {
+          "enum": [
+            "accepted"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "organization_id",
+        "member_id",
+        "member_status",
         "message"
       ],
       "additionalProperties": false

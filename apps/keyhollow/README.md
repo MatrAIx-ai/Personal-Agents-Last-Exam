@@ -67,6 +67,7 @@ Write tools take `expected_version` and `request_id`; Core checks the version an
 
 | Area | Tools |
 | :--- | :--- |
+| Create account and join an organization | `keyhollow.signup.start`, `keyhollow.signup.finish`, `keyhollow.invitation.get` (read), `keyhollow.organization.accept` |
 | Session | `keyhollow.session.get` (read), `keyhollow.session.login`, `keyhollow.session.two_step`, `keyhollow.session.unlock`, `keyhollow.session.lock`, `keyhollow.session.logout`, `keyhollow.session.request_hint`, `keyhollow.session.login_with_device` |
 | My account and Security | `keyhollow.account.get` (read), `keyhollow.account.update_profile`, `keyhollow.account.change_email`, `keyhollow.account.confirm_email_change`, `keyhollow.account.change_master_password`, `keyhollow.account.two_step.set`, `keyhollow.account.two_step.recovery_code` (read), `keyhollow.account.kdf.set`, `keyhollow.account.api_key.view` (read), `keyhollow.account.api_key.rotate`, `keyhollow.account.auth_request.answer`, `keyhollow.account.rotate_key`, `keyhollow.account.new_device_protection.set`, `keyhollow.account.deauthorize_sessions`, `keyhollow.account.purge_vault`, `keyhollow.account.delete` |
 | Password strength meters (master password, takeover and export file password) | `keyhollow.password.strength` (read) |

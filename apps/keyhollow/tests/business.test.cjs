@@ -115,6 +115,7 @@ require('./suite-core.cjs');
 require('./suite-domains.cjs');
 require('./suite-strength.cjs');
 require('./suite-session.cjs');
+require('./suite-accounts.cjs');
 require('./suite-account.cjs');
 require('./suite-vault.cjs');
 require('./suite-generator.cjs');
