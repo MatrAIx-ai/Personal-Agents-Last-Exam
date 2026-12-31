@@ -355,6 +355,12 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await go('#/organizations/organization-2/settings/two-factor');
     record('The organization\'s Duo says it is not available here', await saysNotHere(button('Manage'), 'Duo (Organization)'));
 
+    // At 768 pixels, beside the navigation, each two-step login provider keeps room for its text,
+    // with the reason of a provider that cannot work here under the text rather than beside it.
+    await page.setViewportSize({width:768, height:900});
+    await go('#/settings/security/two-factor');
+    const textWidths = await page.locator('main .st-provider-text').evaluateAll(list => list.map(t => t.getBoundingClientRect().width));
+    record('At 768 pixels every two-step login provider keeps room for its text', textWidths.length === 5 && Math.min(...textWidths) >= 150);
     // The new pages at 390 pixels.
     for (const [name, hash] of [['add-plan', '#/settings/add-plan'], ['billing', '#/organizations/organization-2/billing/subscription'],
       ['organization-info', '#/organizations/organization-2/settings/account'], ['two-step', '#/settings/security/two-factor']]) {
