@@ -1,86 +1,52 @@
 #!/usr/bin/env node
 'use strict';
-// Build the Census-derived package data and the GUI base map from U.S. Census Bureau TIGER/Line 2026
-// shapefiles, the 2026 Gazetteer files and the 2020 ZCTA relationship files.
+// Build the ZIP table and the ten base maps from U.S. Census Bureau TIGER/Line 2026 shapefiles, the 2026 Gazetteer
+// files and the 2020 ZCTA relationship files.
 //
-// Build time only: nothing here runs in the App. Node built-ins only, no network, deterministic (inputs are
-// checked against the SHA-256 values recorded below; every list is sorted; no clock, no randomness).
+// Build time only: nothing here runs in the App. Node built-ins only, no network, deterministic (inputs are checked
+// against the SHA-256 values in tools/census-inputs.json; every list is sorted; no clock, no randomness).
 //
-//   node tools/build-geo.cjs --census <raw/census>           write data/zcta.json, data/slices.json and
-//                                                            gui/src/geo/<slice>.js
-//   node tools/build-geo.cjs --census <raw/census> --check   rebuild into a temporary folder and compare with
-//                                                            the committed files (exit 1 if any differs)
-//   node tools/build-geo.cjs --census <raw/census> --out <dir>  write into <dir> instead of the package
+//   node tools/build-geo.cjs --census <raw/census>             write data/zcta.json and gui/src/geo/<metro>.js
+//   node tools/build-geo.cjs --census <raw/census> --check     rebuild in memory and compare with the committed files
+//   node tools/build-geo.cjs --census <raw/census> --metros la,phoenix   only these maps (zcta.json is always whole)
+//   node tools/build-geo.cjs --census <raw/census> --record    write tools/census-inputs.json from the files read
 //
 // Rules:
-//   - A ZCTA is in Los Angeles County when more than half of its land area lies in county 06037 (2020
-//     ZCTA-to-county relationship file, AREALAND_PART / AREALAND_ZCTA5_20).
-//   - zcta.json: centroid = the Gazetteer internal point; land_sqmi from the Gazetteer; city = the Census place
-//     (incorporated city or CDP) holding the largest share of the ZCTA's land (at least 5%), else null;
-//     neighborhood = a CDP holding at least 25% of the land when the city is a different, incorporated place,
-//     else null. Census has no names for neighbourhoods inside a city, so none are invented.
-//   - The slice map: everything inside the slice's bounding box (its ZCTAs plus a margin), clipped to the box
-//     and simplified with Douglas-Peucker. Draw order: fill the frame with water, then land (county),
-//     then water (TIGER area water: ocean, marina, creeks), ZCTA outlines, roads, places.
+//   - A ZCTA files under a metro (tools/metros.cjs) when more than half of its land is in the metro's core county or
+//     counties, or at least 5% of its land is in the city (2020 relationship files).
+//   - zcta.json: point = the Gazetteer internal point; land_sqmi from the Gazetteer; city = the Census place
+//     (incorporated city or CDP) holding the largest share of the ZCTA's land (at least 5%), else null; neighborhood =
+//     a CDP holding at least 25% of the land when the city is a different, incorporated place, else null; in New York
+//     City, the borough, which is the county. Census has no names for other neighbourhoods, so none are invented.
+//   - A metro's map: everything inside the city's bounding box plus a margin (Los Angeles: the county's mainland,
+//     because its catalogue has offices outside the city), clipped to the box and simplified with Douglas-Peucker. Draw
+//     order: fill the frame with water, then land (counties), then water (TIGER area water), roads, places.
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 
+const {METROS} = require('./metros.cjs');
+
 const APP_DIR = path.join(__dirname, '..');
-const OUT_REL = {zcta: 'data/zcta.json', slices: 'data/slices.json', geoDir: 'gui/src/geo'};
-const COUNTY = '06037';
-const STATE = '06';
+const OUT_REL = {zcta: 'data/zcta.json', geoDir: 'gui/src/geo'};
 const SIZE_LIMIT = 300 * 1024;
-
-// Every input, with the SHA-256 of the file as downloaded (see data/PROVENANCE.md for URLs and dates).
-const INPUTS = {
-  relCounty: {file: 'rel2020-zcta520-county20/tab20_zcta520_county20_natl.txt',
-    sha256: '3ed41278d637dc249e0323306f68be8a6c234e3090f4de88ef328dee71aeaaaf'},
-  relPlace: {file: 'rel2020-zcta520-place20/tab20_zcta520_place20_natl.txt',
-    sha256: '698a5dad71ed419411677d0ffd8ecd9331067f59c472cdd239b92c12f698285d'},
-  gazZcta: {file: 'gaz2026-zcta/2026_Gaz_zcta_national.zip', member: '2026_Gaz_zcta_national.txt',
-    sha256: 'f1e9046b91f6e60686a99343cb2752834c02b0764939403b331c78c017e2c54c'},
-  gazPlace: {file: 'gaz2026-place/2026_Gaz_place_national.zip', member: '2026_Gaz_place_national.txt',
-    sha256: 'af678e2d990827c89ee39b98c82de6e90b693c7361ff0e559ae3076670dd2863'},
-  zcta: {file: 'tiger2026-zcta520/tl_2026_us_zcta520.zip', base: 'tl_2026_us_zcta520',
-    sha256: '563a12245eacd2d2f9bafe58314e918fbf70dedd33750b1fff8a280acb317d12'},
-  county: {file: 'tiger2026-county/tl_2026_us_county.zip', base: 'tl_2026_us_county',
-    sha256: 'b527c9ba7aeb8f17ef118f026eae5e5a938aa1d00b873bc32342d0dce59321c0'},
-  water: {file: 'tiger2026-areawater-06037/tl_2026_06037_areawater.zip', base: 'tl_2026_06037_areawater',
-    sha256: '00d7988095695c58ec45df205f2396f3d833d581685c7941b56ec8b6778695d2'},
-  roads: {file: 'tiger2026-prisecroads-06/tl_2026_06_prisecroads.zip', base: 'tl_2026_06_prisecroads',
-    sha256: 'c57ce6c837b1d28d28ac60c8fe7cf8ea1705e2a08f26b6d61cda05b66d70efe8'}
+const RECORD = path.join(__dirname, 'census-inputs.json');
+const FILES = {
+  relCounty: 'rel2020-zcta520-county20/tab20_zcta520_county20_natl.txt',
+  relPlace: 'rel2020-zcta520-place20/tab20_zcta520_place20_natl.txt',
+  gazZcta: 'gaz2026-zcta/2026_Gaz_zcta_national.zip',
+  gazPlace: 'gaz2026-place/2026_Gaz_place_national.zip',
+  county: 'tiger2026-county/tl_2026_us_county.zip',
+  place: st => `tiger2026-place-${st}/tl_2026_${st}_place.zip`,
+  water: c => `tiger2026-areawater-${c}/tl_2026_${c}_areawater.zip`,
+  roads: st => `tiger2026-prisecroads-${st}/tl_2026_${st}_prisecroads.zip`
 };
-
-// The metro slices. v1 has one: the Westside around Palms (90034). The ZIP list was chosen with
-// tools/build-cms.cjs so that each of the 25 specialties has enough CMS clinicians (see data/PROVENANCE.md).
-const SLICES = [{
-  id: 'la-westside',
-  name: 'Westside, Los Angeles',
-  home_zip: '90034',
-  // Palms and Mar Vista, Culver City, Rancho Park and Beverlywood, Century City, Beverly Hills, West Los Angeles
-  // and Sawtelle, Westwood and UCLA, Mid-City and Mid-Wilshire, Beverly Grove, Santa Monica, Venice, Marina del
-  // Rey, Playa Vista, Ladera Heights, Baldwin Hills and West Adams: about 9 miles east to west and 8 north to south.
-  zips: ['90008', '90016', '90019', '90024', '90025', '90034', '90035', '90036', '90048', '90056', '90064', '90066',
-    '90067', '90073', '90094', '90095', '90210', '90211', '90212', '90230', '90232', '90291', '90292', '90401',
-    '90402', '90403', '90404', '90405'],
-  margin_deg: 0.035
-}];
-
-// Simplification tolerance in degrees (about 11 m at 34 degrees N) per layer.
-const TOLERANCE = {land: 0.0001, water: 0.0001, zcta: 0.00008, roads: 0.00008};
-
-// The county base map (v2): all of Los Angeles County, for seeds anywhere in it. Not a slice (data/slices.json and
-// tools/build-cms.cjs keep the v1 slice); its frame is the county's mainland plus a margin. Coarser tolerances keep
-// it small: about 40 m for land and water and 50 m for roads, under a pixel at the county view. Islands
-// (Santa Catalina, San Clemente) lie outside the frame; no seeded office is on them (tools/build-seeds.cjs checks
-// that every office is on this map's land).
-const COUNTY_MAP = {id: 'la-county', name: 'Los Angeles County', margin_deg: 0.03, mainland_min_lat: 33.65,
-  tolerance: {land: 0.0004, water: 0.0004, roads: 0.0005}, min_water_area: 5e-5};
-// Water polygons smaller than this (square degrees, about 0.02 km2) are dropped unless named.
-const MIN_WATER_AREA = 2e-6;
+const BOROUGH = {'36005': 'Bronx', '36047': 'Brooklyn', '36061': 'Manhattan', '36081': 'Queens', '36085': 'Staten Island'};
+// Simplification in degrees (0.0003 is about 30 m) and the smallest unnamed water kept, in square degrees.
+const DETAIL = {land: 0.0003, water: 0.0003, roads: 0.0003, min_water: 1.5e-5};
+// Los Angeles County's mainland is a much larger frame: coarser, and without the islands south of this latitude.
+const LA_COUNTY = {geoid: '06037', mainland_min_lat: 33.65, detail: {land: 0.0004, water: 0.0004, roads: 0.0005, min_water: 5e-5}};
 
 // ---- zip (plain, non-zip64) ------------------------------------------------------------------------------
 
@@ -216,8 +182,8 @@ async function readShp(chunks, keep, onRecord) {
   }
 }
 
-async function loadLayer(census, input, fields, keep) {
-  const z = openZip(path.join(census, input.file));
+async function loadLayer(file, fields, keep) {
+  const z = openZip(file), input = {base: path.basename(file, '.zip')};
   try {
     const rows = readDbf(z.read(input.base + '.dbf'), fields);
     const out = [];
@@ -363,148 +329,93 @@ function sha256File(file) {
   return h.digest('hex');
 }
 
-const placeName = namelsad => namelsad.replace(/ (city|town|CDP|village)$/, '');
+const placeName = namelsad => namelsad.replace(/ (city|town|CDP|village|borough)$/, '');
 
 // ---- build -----------------------------------------------------------------------------------------------
 
-async function build(census, log) {
-  for (const [key, input] of Object.entries(INPUTS)) {
-    const f = path.join(census, input.file);
+async function build(census, {only, record, log}) {
+  // Every input file is checked against its recorded SHA-256 the first time it is used.
+  const known = fs.existsSync(RECORD) ? JSON.parse(fs.readFileSync(RECORD, 'utf8')).files : {}, used = {};
+  const input = rel => {
+    const f = path.join(census, rel);
+    if (used[rel]) return f;
     if (!fs.existsSync(f)) throw new Error('missing input ' + f);
     const got = sha256File(f);
-    if (got !== input.sha256) throw new Error(`${f}: SHA-256 ${got} differs from the recorded ${input.sha256} (${key})`);
-  }
-  const read = input => fs.readFileSync(path.join(census, input.file), 'utf8');
-  const unzipText = input => { const z = openZip(path.join(census, input.file)); try { return z.read(input.member).toString('utf8'); } finally { z.close(); } };
+    if (!record && known[rel] !== got) throw new Error(`${rel}: SHA-256 ${got} differs from the recorded ${known[rel]}`);
+    used[rel] = got;
+    return f;
+  };
+  const unzipText = rel => { const z = openZip(input(rel)); try { return z.read(path.basename(rel, '.zip') + '.txt').toString('utf8'); } finally { z.close(); } };
 
-  // 1. Los Angeles County ZCTAs (majority of land).
-  const la = new Map();
-  for (const r of pipeTable(read(INPUTS.relCounty))) {
-    if (r.GEOID_COUNTY_20 !== COUNTY || !r.GEOID_ZCTA5_20) continue;
-    const total = Number(r.AREALAND_ZCTA5_20), part = Number(r.AREALAND_PART);
-    if (total > 0 && part / total > 0.5) la.set(r.GEOID_ZCTA5_20, {share: part / total});
+  // 1. ZCTAs per metro.
+  const coreOf = new Map(METROS.flatMap(m => m.core.map(c => [c, m.id]))), placeOf = new Map(METROS.map(m => [m.place, m.id])), of = new Map(), county = new Map();
+  for (const r of pipeTable(fs.readFileSync(input(FILES.relCounty), 'utf8'))) {
+    const id = coreOf.get(r.GEOID_COUNTY_20), total = Number(r.AREALAND_ZCTA5_20), part = Number(r.AREALAND_PART);
+    if (!id || !r.GEOID_ZCTA5_20 || !(total > 0)) continue;
+    const have = county.get(r.GEOID_ZCTA5_20);
+    if (!have || part > have.part) county.set(r.GEOID_ZCTA5_20, {geoid: r.GEOID_COUNTY_20, part});
+    const sum = (of.get(r.GEOID_ZCTA5_20 + id) || 0) + part / total;
+    of.set(r.GEOID_ZCTA5_20 + id, sum);
   }
-  // 2. Gazetteer internal points and land area.
-  const gaz = new Map(pipeTable(unzipText(INPUTS.gazZcta)).map(r => [r.GEOID, r]));
-  // 3. Places: largest land share per ZCTA.
-  const gazPlaces = pipeTable(unzipText(INPUTS.gazPlace)).filter(r => r.USPS === 'CA');
-  const placeInfo = new Map(gazPlaces.map(r => [r.GEOID, {name: placeName(r.NAME), lsad: r.LSAD}]));
-  const parts = new Map();
-  for (const r of pipeTable(read(INPUTS.relPlace))) {
-    if (!la.has(r.GEOID_ZCTA5_20) || !r.GEOID_PLACE_20 || !r.GEOID_PLACE_20.startsWith(STATE)) continue;
-    const total = Number(r.AREALAND_ZCTA5_20);
-    if (!(total > 0)) continue;
-    const info = placeInfo.get(r.GEOID_PLACE_20);
-    // The 2026 Gazetteer name wins; the 2020 relationship name is the fallback for a place since renamed or gone.
-    const name = info ? info.name : placeName(r.NAMELSAD_PLACE_20);
-    const cdp = info ? info.lsad === '57' : / CDP$/.test(r.NAMELSAD_PLACE_20);
+  const metroOf = new Map([...of].filter(([, share]) => share > 0.5).map(([k]) => [k.slice(0, 5), k.slice(5)]));
+  const relPlace = pipeTable(fs.readFileSync(input(FILES.relPlace), 'utf8')).filter(r => r.GEOID_ZCTA5_20 && r.GEOID_PLACE_20 && Number(r.AREALAND_ZCTA5_20) > 0);
+  for (const r of relPlace) if (placeOf.has(r.GEOID_PLACE_20) && !metroOf.has(r.GEOID_ZCTA5_20) && Number(r.AREALAND_PART) / Number(r.AREALAND_ZCTA5_20) >= 0.05) metroOf.set(r.GEOID_ZCTA5_20, placeOf.get(r.GEOID_PLACE_20));
+  // 2. Gazetteer points, and the place with the largest share of each ZCTA.
+  const gaz = new Map(pipeTable(unzipText(FILES.gazZcta)).map(r => [r.GEOID, r])), gazPlaces = pipeTable(unzipText(FILES.gazPlace)), place = new Map(gazPlaces.map(r => [r.GEOID, r]));
+  const counties = await loadLayer(input(FILES.county), ['GEOID', 'NAMELSAD', 'INTPTLAT', 'INTPTLON'], () => true);
+  const core = new Map(METROS.map(m => [m.id, counties.filter(c => m.core.includes(c.attrs.GEOID)).flatMap(c => c.parts)])), parts = new Map();
+  for (const r of relPlace) {
+    const id = metroOf.get(r.GEOID_ZCTA5_20);
+    if (!id) continue;
+    const g = place.get(r.GEOID_PLACE_20);
+    // The 2026 Gazetteer name wins; the 2020 relationship name is the fallback for a place since renamed or gone. A CDP
+    // counts only when its internal point lies in the core counties (a ZCTA on the line can reach into another's CDP).
+    const cdp = g ? g.LSAD === '57' : / CDP$/.test(r.NAMELSAD_PLACE_20), inside = !cdp || (g && pointInRings([Number(g.INTPTLONG), Number(g.INTPTLAT)], core.get(id)));
+    if (!inside) continue;
     if (!parts.has(r.GEOID_ZCTA5_20)) parts.set(r.GEOID_ZCTA5_20, []);
-    parts.get(r.GEOID_ZCTA5_20).push({geoid: r.GEOID_PLACE_20, name, cdp, share: Number(r.AREALAND_PART) / total});
+    parts.get(r.GEOID_ZCTA5_20).push({geoid: r.GEOID_PLACE_20, name: placeName(g ? g.NAME : r.NAMELSAD_PLACE_20), cdp, share: Number(r.AREALAND_PART) / Number(r.AREALAND_ZCTA5_20)});
   }
-  // CDPs count only when their Census internal point lies in the county (a ZCTA on the county line can reach
-  // into a neighbouring county's CDP).
-  const countyParts = (await loadLayer(census, INPUTS.county, ['GEOID'], r => r.GEOID === COUNTY)).flatMap(c => c.parts);
-  const gazPlaceById = new Map(gazPlaces.map(r => [r.GEOID, r]));
-  const inCounty = geoid => { const g = gazPlaceById.get(geoid); return !!g && pointInRings([Number(g.INTPTLONG), Number(g.INTPTLAT)], countyParts); };
-  for (const list of parts.values()) for (const p of list) p.cdp = p.cdp && inCounty(p.geoid) ? true : p.cdp ? 'outside' : false;
   const zctas = [];
-  for (const zip of [...la.keys()].sort()) {
-    const g = gaz.get(zip);
+  for (const zip of [...metroOf.keys()].sort()) {
+    const g = gaz.get(zip), id = metroOf.get(zip);
     if (!g) throw new Error('ZCTA ' + zip + ' is not in the 2026 Gazetteer');
-    const ps = (parts.get(zip) || []).sort((a, b) => b.share - a.share || (a.geoid < b.geoid ? -1 : 1));
-    const usable = ps.filter(p => p.cdp !== 'outside');
-    const top = usable[0] && usable[0].share >= 0.05 ? usable[0] : null;
-    const cdp = !top || top.cdp ? null : usable.find(p => p.cdp === true && p.share >= 0.25);
-    zctas.push({zip, lat: r5(Number(g.INTPTLAT)), lng: r5(Number(g.INTPTLONG)), city: top ? top.name : null,
-      neighborhood: cdp ? cdp.name : null, land_sqmi: Number(Number(g.ALAND_SQMI).toFixed(3)),
-      county_land_share: Number(la.get(zip).share.toFixed(3))});
+    const ps = (parts.get(zip) || []).sort((a, b) => b.share - a.share || (a.geoid < b.geoid ? -1 : 1)), top = ps[0] && ps[0].share >= 0.05 ? ps[0] : null, cdp = !top || top.cdp ? null : ps.find(p => p.cdp && p.share >= 0.25);
+    zctas.push({zip, metro_id: id, lat: r5(Number(g.INTPTLAT)), lng: r5(Number(g.INTPTLONG)), city: top ? top.name : null, neighborhood: id === 'nyc' ? BOROUGH[county.get(zip).geoid] : cdp ? cdp.name : null, land_sqmi: Number(Number(g.ALAND_SQMI).toFixed(3))});
   }
-  log(`Los Angeles County: ${zctas.length} ZCTAs (majority of land in ${COUNTY})`);
-  const byZip = new Map(zctas.map(z => [z.zip, z]));
+  log('ZIPs: ' + METROS.map(m => m.id + ' ' + zctas.filter(z => z.metro_id === m.id).length).join(', '));
 
-  // 4. Slices.
-  const slices = [];
+  // 3. One base map per metro.
   const geo = {};
-  for (const s of SLICES) {
-    for (const z of s.zips) if (!byZip.has(z)) throw new Error(`${s.id}: ${z} is not a Los Angeles County ZCTA`);
-    if (!s.zips.includes(s.home_zip)) throw new Error(`${s.id}: home ZIP not in the slice`);
-    geo[s.id] = {slice: s};
+  for (const m of METROS) {
+    if (only && !only.includes(m.id)) continue;
+    const la = m.id === 'la', D = la ? LA_COUNTY.detail : DETAIL, st = m.place.slice(0, 2);
+    const city = (await loadLayer(input(FILES.place(st)), ['GEOID'], r => r.GEOID === m.place)).flatMap(c => c.parts);
+    const b = bboxOf(la ? core.get('la').filter(r => r.every(([, y]) => y > LA_COUNTY.mainland_min_lat)) : city), box = [r5(b[0] - m.pad), r5(b[1] - m.pad), r5(b[2] + m.pad), r5(b[3] + m.pad)];
+    const near = counties.filter(c => boxesMeet(bboxOf(c.parts), box)).map(c => ({c, rings: polygonLayer(c.parts, box, D.land, 0)})).filter(x => x.rings.length).sort((a, b) => (a.c.attrs.GEOID < b.c.attrs.GEOID ? -1 : 1));
+    const waters = [], roads = [], states = [...new Set(near.map(x => x.c.attrs.GEOID.slice(0, 2)))].sort();
+    for (const {c} of near) if (!la || c.attrs.GEOID === '06037') waters.push(...await loadLayer(input(FILES.water(c.attrs.GEOID)), ['HYDROID', 'FULLNAME', 'MTFCC'], (r, ...bb) => boxesMeet(bb, box)));
+    for (const s of states) roads.push(...await loadLayer(input(FILES.roads(s)), ['LINEARID', 'FULLNAME', 'RTTYP', 'MTFCC'], (r, ...bb) => boxesMeet(bb, box)));
+    const land = near.map(x => ({name: x.c.attrs.NAMELSAD, rings: x.rings}));
+    if (m.id === 'san-diego') land.push({name: null, rings: [southOfBorder(core.get('san-diego'), box)]});
+    const inBox = ({lat, lng}) => lng >= box[0] && lng <= box[2] && lat >= box[1] && lat <= box[3];
+    const places = gazPlaces.map(p => ({name: placeName(p.NAME), kind: p.LSAD === '57' ? 'cdp' : 'city', rank: p.LSAD === '57' ? 2 : 1, lat: r5(Number(p.INTPTLAT)), lng: r5(Number(p.INTPTLONG)), geoid: p.GEOID})).filter(p => inBox(p) && !(m.id === 'nyc' && p.geoid === m.place)).map(({geoid, ...p}) => p);   // New York City is labelled by borough
+    if (m.id === 'nyc') for (const [g, name] of Object.entries(BOROUGH)) { const c = counties.find(x => x.attrs.GEOID === g).attrs; places.push({name, kind: 'borough', rank: 1, lat: r5(Number(c.INTPTLAT)), lng: r5(Number(c.INTPTLON))}); }
+    geo[m.id] = {schema: 'visitwise.geo.v1', slice: m.id, source: 'census-tiger-2026', bbox: box, background: 'water', layers: {
+      water: waters.sort((a, b) => (a.attrs.HYDROID < b.attrs.HYDROID ? -1 : 1)).map(w => ({name: w.attrs.FULLNAME || null, kind: waterKind(w.attrs.MTFCC), rings: polygonLayer(w.parts, box, D.water, D.min_water)})).filter(f => f.rings.length),
+      land, zcta: [], roads: buildRoads(roads, box, D.roads, st === '06' ? 'CA-' : 'SR-'),
+      places: places.sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : 1))}};
   }
+  return {zctas, geo, used};
+}
 
-  // ZCTA polygons of the whole county region (the slice boxes come from the slice ZCTAs).
-  const region = [-119.2, 32.6, -117.4, 35.0];
-  const zpolys = new Map();
-  for (const r of await loadLayer(census, INPUTS.zcta, ['ZCTA5CE20'], (a, ...b) => boxesMeet(b, region))) zpolys.set(r.attrs.ZCTA5CE20, r.parts);
-  for (const z of zctas) if (!zpolys.has(z.zip)) throw new Error('no TIGER polygon for ZCTA ' + z.zip);
-
-  for (const s of SLICES) {
-    const b = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const z of s.zips) for (const ring of zpolys.get(z)) for (const [x, y] of ring) {
-      if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y;
-    }
-    const box = [r5(b[0] - s.margin_deg), r5(b[1] - s.margin_deg), r5(b[2] + s.margin_deg), r5(b[3] + s.margin_deg)];
-    const home = byZip.get(s.home_zip);
-    slices.push({id: s.id, name: s.name, time_zone: 'America/Los_Angeles', home_zip: s.home_zip,
-      center: {lat: home.lat, lng: home.lng}, bbox: box, zips: s.zips.slice().sort(), geo_module: `gui/src/geo/${s.id}.js`});
-    geo[s.id].box = box;
-  }
-  const boxes = SLICES.map(s => geo[s.id].box);
-  const meetsAny = bb => boxes.some(b => boxesMeet(bb, b));
-
-  const counties = await loadLayer(census, INPUTS.county, ['GEOID', 'NAMELSAD'], (r, ...bb) => r.GEOID.startsWith(STATE) && meetsAny(bb));
-  const waters = await loadLayer(census, INPUTS.water, ['HYDROID', 'FULLNAME', 'MTFCC'], (r, ...bb) => meetsAny(bb));
-  const roads = await loadLayer(census, INPUTS.roads, ['LINEARID', 'FULLNAME', 'RTTYP', 'MTFCC'], (r, ...bb) => meetsAny(bb));
-  const places = pipeTable(unzipText(INPUTS.gazPlace)).filter(r => r.USPS === 'CA');
-
-  for (const s of SLICES) {
-    const box = geo[s.id].box, inSlice = new Set(s.zips);
-    const land = counties.filter(c => bboxOf(c.parts) && boxesMeet(bboxOf(c.parts), box))
-      .sort((a, b) => (a.attrs.GEOID < b.attrs.GEOID ? -1 : 1))
-      .map(c => ({name: c.attrs.NAMELSAD, rings: polygonLayer(c.parts, box, TOLERANCE.land, 0)}))
-      .filter(f => f.rings.length);
-    const water = waters.filter(w => boxesMeet(bboxOf(w.parts), box))
-      .sort((a, b) => (a.attrs.HYDROID < b.attrs.HYDROID ? -1 : 1))
-      .map(w => ({name: w.attrs.FULLNAME || null, kind: waterKind(w.attrs.MTFCC),
-        rings: polygonLayer(w.parts, box, TOLERANCE.water, w.attrs.FULLNAME ? 0 : MIN_WATER_AREA)}))
-      .filter(f => f.rings.length && (f.name || f.rings.some(r => Math.abs(ringArea(r)) >= MIN_WATER_AREA)));
-    const zcta = [...zpolys.keys()].sort().filter(z => boxesMeet(bboxOf(zpolys.get(z)), box))
-      .map(z => ({zip: z, in_slice: inSlice.has(z), rings: polygonLayer(zpolys.get(z), box, TOLERANCE.zcta, 0)}))
-      .filter(f => f.rings.length);
-    const roadLayer = buildRoads(roads.filter(r => boxesMeet(bboxOf(r.parts), box)), box);
-    const placeLayer = places.map(p => ({p, lat: Number(p.INTPTLAT), lng: Number(p.INTPTLONG)}))
-      .filter(({lat, lng}) => lng >= box[0] && lng <= box[2] && lat >= box[1] && lat <= box[3])
-      .map(({p, lat, lng}) => ({name: placeName(p.NAME), kind: p.LSAD === '57' ? 'cdp' : 'city',
-        rank: p.LSAD === '57' ? 2 : 1, lat: r5(lat), lng: r5(lng)}))
-      .sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : 1));
-    geo[s.id].module = {schema: 'visitwise.geo.v1', slice: s.id, source: 'census-tiger-2026', bbox: box, background: 'water',
-      layers: {water, land, zcta, roads: roadLayer, places: placeLayer}};
-  }
-  // The county map: the mainland part of 06037 (rings whose points all lie north of mainland_min_lat), plus margin.
-  const mainland = countyParts.filter(r => r.every(([, y]) => y > COUNTY_MAP.mainland_min_lat));
-  const cb = bboxOf(mainland), m = COUNTY_MAP.margin_deg;
-  const cbox = [r5(cb[0] - m), r5(cb[1] - m), r5(cb[2] + m), r5(cb[3] + m)];
-  const T = COUNTY_MAP.tolerance;
-  const [cCounties, cWaters, cRoads] = [
-    await loadLayer(census, INPUTS.county, ['GEOID', 'NAMELSAD'], (r, ...bb) => r.GEOID.startsWith(STATE) && boxesMeet(bb, cbox)),
-    await loadLayer(census, INPUTS.water, ['HYDROID', 'FULLNAME', 'MTFCC'], (r, ...bb) => boxesMeet(bb, cbox)),
-    await loadLayer(census, INPUTS.roads, ['LINEARID', 'FULLNAME', 'RTTYP', 'MTFCC'], (r, ...bb) => boxesMeet(bb, cbox))];
-  const countyModule = {schema: 'visitwise.geo.v1', slice: COUNTY_MAP.id, source: 'census-tiger-2026', bbox: cbox, background: 'water',
-    layers: {
-      water: cWaters.sort((a, b) => (a.attrs.HYDROID < b.attrs.HYDROID ? -1 : 1))
-        .map(w => ({name: w.attrs.FULLNAME || null, kind: waterKind(w.attrs.MTFCC), rings: polygonLayer(w.parts, cbox, T.water, COUNTY_MAP.min_water_area)}))
-        .filter(f => f.rings.length),
-      land: cCounties.sort((a, b) => (a.attrs.GEOID < b.attrs.GEOID ? -1 : 1))
-        .map(c => ({name: c.attrs.NAMELSAD, rings: polygonLayer(c.parts, cbox, T.land, 0)})).filter(f => f.rings.length),
-      // No ZIP outlines at county scale: 295 of them would be most of the file (about 240 KB even at 100 m) and
-      // clutter the county view; roads and place names carry the orientation.
-      zcta: [],
-      roads: buildRoads(cRoads, cbox, T.roads),
-      places: places.map(p => ({p, lat: Number(p.INTPTLAT), lng: Number(p.INTPTLONG)}))
-        .filter(({lat, lng}) => lng >= cbox[0] && lng <= cbox[2] && lat >= cbox[1] && lat <= cbox[3])
-        .map(({p, lat, lng}) => ({name: placeName(p.NAME), kind: p.LSAD === '57' ? 'cdp' : 'city', rank: p.LSAD === '57' ? 2 : 1, lat: r5(lat), lng: r5(lng)}))
-        .sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : 1))
-    }};
-  return {zctas, slices, geo, county: countyModule};
+// TIGER has no land south of the Mexican border. So that the San Diego map does not show it as sea, the strip between
+// the county's southern line and the frame is drawn as unnamed land, from the coast east.
+function southOfBorder(parts, box) {
+  const ring = parts.flat().filter(([x, y]) => y < 32.72 && x > -117.1255 && x < box[2] + 0.2);
+  const low = new Map();
+  for (const [x, y] of ring) { const k = Math.round(x * 50); if (!low.has(k) || y < low.get(k)[1]) low.set(k, [x, y]); }
+  const line = [...low].sort((a, b) => a[0] - b[0]).map(([, p]) => [r5(Math.min(p[0], box[2])), r5(p[1])]);
+  return [...line, [box[2], line[line.length - 1][1]], [box[2], box[1]], [line[0][0], box[1]], line[0]];
 }
 
 // Even-odd point in polygon over all rings (holes included).
@@ -527,20 +438,20 @@ const waterKind = mtfcc => ({H2053: 'ocean', H2051: 'bay', H2030: 'lake', H2040:
 
 // Route-numbered roads (TIGER RTTYP I, U, S). TIGER stores a freeway once per name, so the common name of each
 // route record (e.g. "San Diego Fwy" for I-405) is the RTTYP M record that shares most of its vertices.
-function routeRef(r) {
+function routeRef(r, prefix) {
   const n = r.FULLNAME.replace(/\s+/g, ' ').trim();
   let m;
   if (r.RTTYP === 'I' && (m = /^I- ?(\d+[A-Z]?)\b/.exec(n))) return {kind: 'interstate', ref: 'I-' + m[1]};
   if (r.RTTYP === 'U' && (m = /^US Hwy (\d+[A-Z]?)\b/.exec(n))) return {kind: 'us', ref: 'US-' + m[1]};
-  if (r.RTTYP === 'S' && (m = /^State Rte (\d+[A-Z]?)\b/.exec(n))) return {kind: 'state', ref: 'CA-' + m[1]};
+  if (r.RTTYP === 'S' && (m = /^(?:[NSEW] )?State (?:Rte|Hwy|Loop|Spur) (\d+[A-Za-z]?)\b/.exec(n))) return {kind: 'state', ref: prefix + m[1].toUpperCase()};
   return null;
 }
 
-function buildRoads(recs, box, tol = TOLERANCE.roads) {
+function buildRoads(recs, box, tol, prefix) {
   const key = ([x, y]) => x + ',' + y;
   const routes = [];
-  for (const r of recs) { const ref = routeRef(r.attrs); if (ref) routes.push({r, ...ref, names: new Map()}); }
-  const at = new Map();
+  for (const r of recs) { const ref = routeRef(r.attrs, prefix); if (ref) routes.push({r, ...ref, names: new Map()}); }
+  const at = new Map(), named = [];
   routes.forEach((rt, i) => { for (const part of rt.r.parts) for (const p of part) { const k = key(p); if (!at.has(k)) at.set(k, new Set()); at.get(k).add(i); } });
   for (const r of recs) {
     if (r.attrs.RTTYP !== 'M' || !r.attrs.FULLNAME) continue;
@@ -549,12 +460,15 @@ function buildRoads(recs, box, tol = TOLERANCE.roads) {
     const hits = new Map();
     for (const p of pts) for (const i of at.get(key(p)) || []) hits.set(i, (hits.get(i) || 0) + 1);
     const name = r.attrs.FULLNAME.replace(/\s+/g, ' ').replace(/^[NSEW] /, '').trim();
-    for (const [i, n] of hits) if (n >= 0.5 * pts.length) routes[i].names.set(name, (routes[i].names.get(name) || 0) + n);
+    let numbered = 0;
+    for (const [i, n] of hits) if (n >= 0.5 * pts.length) { routes[i].names.set(name, (routes[i].names.get(name) || 0) + n); numbered++; }
+    // A toll road, parkway or drive with a name and no number (FDR Dr, Hardy Toll Rd): drawn without a shield.
+    if (!numbered && r.attrs.MTFCC === 'S1100') named.push({name, r});
   }
   const groups = new Map();
   for (const rt of routes) {
-    const named = [...rt.names].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-    const name = named.length ? named[0][0] : null;
+    const names = [...rt.names].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    const name = names.length ? names[0][0] : null;
     const cls = rt.r.attrs.MTFCC === 'S1100' ? 'freeway' : 'highway';
     const k = [rt.kind, rt.ref, name || '', cls].join('|');
     if (!groups.has(k)) groups.set(k, {name, ref: rt.ref, kind: rt.kind, class: cls, lines: []});
@@ -563,13 +477,18 @@ function buildRoads(recs, box, tol = TOLERANCE.roads) {
       if (s.length >= 2) groups.get(k).lines.push(s);
     }
   }
-  const order = {interstate: 0, us: 1, state: 2};
-  const num = ref => parseInt(ref.replace(/^\D+/, ''), 10);
+  for (const {name, r} of named) {
+    if (!groups.has('road|' + name)) groups.set('road|' + name, {name, ref: null, kind: 'road', class: 'freeway', lines: []});
+    for (const part of r.parts) for (const run of clipLine(part, box)) { const s = roundPts(simplifyLine(run, tol)); if (s.length >= 2) groups.get('road|' + name).lines.push(s); }
+  }
+  const order = {interstate: 0, us: 1, state: 2, road: 3};
+  const num = ref => (ref ? parseInt(ref.replace(/^\D+/, ''), 10) : 0);
   return [...groups.values()].filter(g => g.lines.length)
-    .map(g => ({...g, lines: g.lines.sort((a, b) => cmpPt(a[0], b[0]) || a.length - b.length)}))
-    .sort((a, b) => order[a.kind] - order[b.kind] || num(a.ref) - num(b.ref) || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0) ||
+    .map(g => ({...g, lines: dedupeLines(g.lines).sort((a, b) => cmpPt(a[0], b[0]) || a.length - b.length)}))
+    .sort((a, b) => order[a.kind] - order[b.kind] || num(a.ref) - num(b.ref) || ((a.ref || '') < (b.ref || '') ? -1 : (a.ref || '') > (b.ref || '') ? 1 : 0) ||
       (a.class < b.class ? -1 : a.class > b.class ? 1 : 0) || ((a.name || '') < (b.name || '') ? -1 : 1));
 }
+const dedupeLines = lines => { const seen = new Set(); return lines.filter(l => { const k = JSON.stringify(l); return seen.has(k) ? false : (seen.add(k), true); }); };
 const cmpPt = (a, b) => a[0] - b[0] || a[1] - b[1];
 
 // ---- output ----------------------------------------------------------------------------------------------
@@ -588,59 +507,31 @@ function geoModuleText(mod) {
 }
 
 function outputs(result) {
-  const files = {};
-  files[OUT_REL.zcta] = JSON.stringify({schema: 'visitwise.zcta.v1', source: 'census-gazetteer-2026',
-    county: {geoid: COUNTY, name: 'Los Angeles County', rule: 'more than half of the ZCTA land area in the county (2020 relationship file)'},
-    zctas: result.zctas}, null, 2) + '\n';
-  files[OUT_REL.slices] = JSON.stringify({schema: 'visitwise.slices.v1', source: 'census-tiger-2026', slices: result.slices}, null, 2) + '\n';
-  for (const s of SLICES) files[`${OUT_REL.geoDir}/${s.id}.js`] = geoModuleText(result.geo[s.id].module);
-  files[`${OUT_REL.geoDir}/${COUNTY_MAP.id}.js`] = geoModuleText(result.county);
+  const {zctas, geo} = result, head = {schema: 'visitwise.zcta.v2', source: 'census-gazetteer-2026', rule: 'more than half of the ZCTA\'s land in the metro\'s core counties, or at least 5% of it in the city (2020 relationship files)',
+    metros: METROS.map(m => ({id: m.id, core_counties: m.core, place_geoid: m.place}))};
+  const files = {[OUT_REL.zcta]: JSON.stringify(head).slice(0, -1) + ',\n"zctas":[\n' + zctas.map(z => JSON.stringify(z)).join(',\n') + '\n]}\n'};
+  for (const [id, mod] of Object.entries(geo)) files[`${OUT_REL.geoDir}/${id}.js`] = geoModuleText(mod);
   return files;
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
-  const census = opt('--census');
-  const check = args.includes('--check');
-  const log = m => process.stdout.write(m + '\n');
-  if (!census) { process.stderr.write('usage: build-geo.cjs --census <raw/census> [--check] [--out <dir>]\n'); process.exit(2); }
-  const result = await build(path.resolve(census), log);
-  const files = outputs(result);
-  const failures = [];
-  for (const [rel, text] of Object.entries(files)) {
-    const kb = (Buffer.byteLength(text) / 1024).toFixed(1);
-    log(`${rel}: ${kb} KB`);
-    if (rel.startsWith(OUT_REL.geoDir) && Buffer.byteLength(text) >= SIZE_LIMIT) failures.push(`${rel} is ${kb} KB (limit 300 KB)`);
+  const args = process.argv.slice(2), opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; }, log = m => process.stdout.write(m + '\n');
+  if (!opt('--census')) { process.stderr.write('usage: build-geo.cjs --census <raw/census> [--metros <ids>] [--check | --record]\n'); process.exit(2); }
+  const result = await build(path.resolve(opt('--census')), {only: opt('--metros') && opt('--metros').split(','), record: args.includes('--record'), log}), files = outputs(result), failures = [];
+  for (const [id, mod] of Object.entries(result.geo)) {
+    const L = mod.layers, bytes = Buffer.byteLength(files[`${OUT_REL.geoDir}/${id}.js`]);
+    log(`${id.padEnd(13)}${(bytes / 1024).toFixed(0)} KB  water ${L.water.length}, land ${L.land.length}, roads ${L.roads.length}, places ${L.places.length}`);
+    if (bytes >= SIZE_LIMIT) failures.push(`${id}.js is ${(bytes / 1024).toFixed(0)} KB (limit 300 KB)`);
   }
-  for (const s of SLICES) {
-    const L = result.geo[s.id].module.layers;
-    log(`${s.id}: water ${L.water.length}, land ${L.land.length}, zcta ${L.zcta.length}, roads ${L.roads.length} (${[...new Set(L.roads.map(r => r.ref))].join(' ')}), places ${L.places.length}`);
-  }
-  {
-    const L = result.county.layers;
-    log(`${COUNTY_MAP.id}: water ${L.water.length}, land ${L.land.length}, zcta ${L.zcta.length}, roads ${L.roads.length} (${[...new Set(L.roads.map(r => r.ref))].join(' ')}), places ${L.places.length}`);
-  }
-  if (check) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'visitwise-data-geo-check-'));
-    for (const [rel, text] of Object.entries(files)) {
-      fs.mkdirSync(path.dirname(path.join(tmp, rel)), {recursive: true});
-      fs.writeFileSync(path.join(tmp, rel), text);
-      const committed = path.join(APP_DIR, rel);
-      if (!fs.existsSync(committed)) failures.push(`${rel}: not committed`);
-      else if (!fs.readFileSync(committed).equals(fs.readFileSync(path.join(tmp, rel)))) failures.push(`${rel}: differs from a rebuild (${path.join(tmp, rel)})`);
-    }
-    if (!failures.length) { fs.rmSync(tmp, {recursive: true}); log('check: rebuild is identical to the committed files'); }
-  } else {
-    const outDir = opt('--out') ? path.resolve(opt('--out')) : APP_DIR;
-    for (const [rel, text] of Object.entries(files)) {
-      fs.mkdirSync(path.dirname(path.join(outDir, rel)), {recursive: true});
-      fs.writeFileSync(path.join(outDir, rel), text);
-    }
-    log('wrote ' + Object.keys(files).map(f => path.join(outDir, f)).join(', '));
+  if (args.includes('--check')) {
+    for (const [rel, text] of Object.entries(files)) if (!fs.existsSync(path.join(APP_DIR, rel)) || fs.readFileSync(path.join(APP_DIR, rel), 'utf8') !== text) failures.push(rel + ' differs from a fresh build');
+    if (!failures.length) log('check: ' + Object.keys(files).length + ' files are what a fresh build gives');
+  } else if (!failures.length) {
+    for (const [rel, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(APP_DIR, rel)), {recursive: true}); fs.writeFileSync(path.join(APP_DIR, rel), text); }
+    if (args.includes('--record')) fs.writeFileSync(RECORD, JSON.stringify({note: 'SHA-256 of every Census file tools/build-geo.cjs reads, relative to <raw>/census (URLs in data/PROVENANCE.md).', files: Object.fromEntries(Object.entries(result.used).sort((a, b) => (a[0] < b[0] ? -1 : 1)))}, null, 1) + '\n');
   }
   if (failures.length) { process.stderr.write('FAILED:\n  ' + failures.join('\n  ') + '\n'); process.exit(1); }
 }
 
 if (require.main === module) main().catch(e => { process.stderr.write(String(e && e.stack || e) + '\n'); process.exit(1); });
-module.exports = {openZip, readDbf, readShp, simplifyLine, simplifyRing, clipRing, clipLine, build, SLICES, INPUTS, COUNTY_MAP, pointInRings};
+module.exports = {openZip, readDbf, readShp, simplifyLine, simplifyRing, clipRing, clipLine, build, pointInRings};
