@@ -364,10 +364,11 @@ test('about pages: the figures and releases they name match the package data', (
   const read = file => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', file), 'utf8');
   const help = read('gui/src/pages/help.js'), plans = read('gui/src/pages/account.js'), count = require('../../data/nutrients.json').nutrients.length;
   for (const [, n] of (help + plans).matchAll(/(\d+) nutrients/g)) assert.equal(Number(n), count);
-  const {releases} = require('../../data/catalog.json'), months = {'04': 'April', 10: 'October'};
+  const {releases} = require('../../data/catalog.json'), months = {'01': 'January', '04': 'April', 10: 'October'};
   for (const {id} of releases) {
-    const [, name, year, month] = /^fdc-(foundation|sr-legacy|survey|branded)-(\d{4})-(\d{2})$/.exec(id);
-    assert.match(help, new RegExp({foundation: 'Foundation Foods', 'sr-legacy': 'SR Legacy', survey: 'Survey Foods[^\']*', branded: 'Branded Foods'}[name] + ', ' + months[month] + ' ' + year), id);
+    const [, name, year, month = '01'] = /^(fdc-(?:foundation|sr-legacy|survey|branded)|menustat)-(\d{4})(?:-(\d{2}))?$/.exec(id);
+    const title = {'fdc-foundation': 'Foundation Foods, ', 'fdc-sr-legacy': 'SR Legacy, ', 'fdc-survey': 'Survey Foods[^\']*, ', 'fdc-branded': 'Branded Foods, ', menustat: '\'MenuStat\'[^]*?'}[name];
+    assert.match(help, new RegExp(title + months[month] + ' ' + year), id);
   }
   assert.match(help, new RegExp(require('../../data/met.json').url.replace(/[/.]/g, '\\$&')));
 });

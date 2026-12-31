@@ -126,6 +126,8 @@ export const aboutPage = article('About Us', 'A food diary that shows more than 
 const SOURCES = [
   ['Foods and nutrients', 'USDA FoodData Central', 'U.S. Department of Agriculture, Agricultural Research Service', 'https://fdc.nal.usda.gov/', 'Public domain (CC0 1.0)',
     ['Foundation Foods, October 2026', 'SR Legacy, April 2018 (final)', 'Survey Foods (FNDDS 2021–2023), October 2024', 'Branded Foods, October 2026: a sample, from product labels']],
+  ['Restaurant foods', 'MenuStat', 'New York City Department of Health and Mental Hygiene, from what U.S. restaurant chains publish', 'https://data.cityofnewyork.us/d/qgc5-ecnb', 'NYC Open Data, no restrictions on use',
+    ['January 2018, and January 2017 for items that the later table leaves out', 'Menus change: what a restaurant serves today can differ', 'Where a chain publishes no weight, the food is logged in servings']],
   ['Default targets', 'Dietary Guidelines for Americans', 'U.S. Departments of Agriculture and of Health and Human Services', 'https://www.dietaryguidelines.gov/', 'Public domain',
     ['2020–2025: daily goals by age, sex and life stage, and energy needs', '2025–2030: protein per kilogram of body weight']],
   ['Upper limits and further minimums', 'Fact sheets for health professionals', 'National Institutes of Health, Office of Dietary Supplements', 'https://ods.od.nih.gov/', 'Public domain, unchanged', ['The Targets + Profile page names the sheet behind each figure']],
@@ -137,6 +139,6 @@ export async function sourcesPage() {
     SOURCES.map(([use, name, who, url, terms, parts]) => h('section', {class: 'card source-card'}, h('p', {class: 'mini-title'}, use), h('h2', {class: 'card-title'}, name), h('p', {class: 'box-text'}, who), h('ul', {class: 'plain-list'}, parts.map(p => h('li', {}, p))),
       h('p', {class: 'source-meta'}, url + ' · ' + terms))),
     h('section', {class: 'card source-card'}, h('p', {class: 'mini-title'}, 'In numbers'), h('p', {class: 'box-text'}, grouped(total) + ' foods can be logged from the list, with up to 94 nutrients each. A figure the source does not report is shown as not reported, never as zero.'),
-      h('p', {class: 'box-text'}, 'None of these organizations has checked or endorsed Morselog.')));
+      h('p', {class: 'box-text'}, 'None of these organizations or restaurants has checked or endorsed Morselog.')));
   return {title: 'Data sources', node};
 }
