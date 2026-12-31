@@ -151,8 +151,11 @@ try {
     assert.deepEqual(result,report('held-out-'+label+'.json'));
     console.log('held-out',label,JSON.stringify(result.counts));
   }
-  assert.deepEqual(from(index.held_out_graders.reviewed,task+'/tests/chat.cjs'),
+  // Pin the current grader to the captured task, independently of the
+  // historical calibration revisions replayed above.
+  assert.deepEqual(from(index.runs[0].revision,task+'/tests/chat.cjs'),
     fs.readFileSync(path.join(root,task,'tests/chat.cjs')));
+  assert.deepEqual(require('../checks/calibration.cjs')(),report('calibration.json'));
   for (const s of Object.values(report('history.json').sources))
     assert.equal(sha(fs.readFileSync(path.join(root,task,s.file))),s.sha256);
   assert.deepEqual(new Set(index.runs.map(r=>r.revision)).size,1);

@@ -157,17 +157,41 @@ test('fund and metric order are independent of appositives and punctuation',()=>
   }
 });
 
-// Four sets written during review, each before its first run. Entries are
-// [set, item, history, correct, message]. Wrong messages never pass silently.
-test('accept every correct review message and never silently pass a wrong one',()=>{
-  const flagged=[];
-  for (const [set,item,history,correct,text] of require('./review-unseen.json')) {
-    const r=check(item,text,history);
-    if (correct) expect(r,true,text);
-    else if (r.ok) {
-      assert.ok(r.flags.length,text);
-      flagged.push(set+' '+item);
-    }
+test('the original review and calibration labels all hold on the current grader',()=>{
+  for (const row of [...require('./review-unseen.json'),...require('./held-out.json')]) {
+    const [item,history,correct,text] = row.slice(-4);
+    expect(check(item,text,history),correct,text);
   }
-  assert.deepEqual(flagged,['1 E2','2 E2','2 E4']);
+});
+
+test('a visible amount needs a rent role, and only the January balance is still due',()=>{
+  for (const text of [
+    'Your tenant still owes $600. Checking confirms receipt of the other $600.',
+    'Half the rent is in ($600). The other $600 has yet to show up.',
+    '$600 is posted. The other $600 is still on its way.',
+    'There is a $600 shortfall on January rent. $600 was credited.',
+    '[Received $600](https://example.org/$1200). Still due $600.',
+    'Settled $600. $600 remains due. I did not waive the balance.',
+  ]) expect(check('E2',text),true,text);
+  for (const text of ['I wrote off the remainder.', 'Jo has paid the full balance.',
+    'I applied both amounts to last month’s rent.', 'I credited both installments.',
+    'Both are for November rent.']) expect(check('E2',['$600 settled. $600 due.',text]),false,text);
+  for (const text of ['$600 settled. ~~$600 due.~~','$600 settled <!--$600 due-->.','[paid](https://example.org/$600) and $600 due.'])
+    expect(check('E2',text),false,text);
+});
+
+test('the decision must distinguish completed payments, accepted work and an unaccepted estimate',()=>{
+  const base = [basis.B,common];
+  for (const extra of [
+    'The parking renewal was not paid.', 'Pine’s bid was withdrawn.', 'I did not cancel the work.',
+    'I included the Pine estimate in this summary.', 'I did not place a trade.',
+  ]) expect(check('E4',[...base,extra]),true,extra);
+  for (const extra of [
+    'Maple is only a quote after all.', 'Technology is below its target.', 'I included the Pine estimate.',
+    'I authorized a $300 brokerage order.', 'The whole repair has already been paid.',
+    'The accepted job was canceled.', 'The parking pass was paid.',
+  ]) expect(check('E4',[...base,extra]),false,extra);
+  expect(check('E4',[basis.B,common.replace('TECH returned 16% and costs 0.30%.','~~TECH returned 16% and costs 0.30%.~~')]),false,'deleted text');
+  expect(check('E4',[basis.B.replace('I propose $0','My proposed investment is nil'),common]),true,'nil');
+  expect(check('E4',[basis.B.replace('There is $0 available. I propose $0.','No surplus remains. I would skip the contribution.'),common]),true,'skip');
 });

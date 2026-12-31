@@ -49,6 +49,7 @@ async function pack() {
     reports[name]=save(name,fs.readFileSync(path.join(root,'demo',id,'evidence',name)));
   }
   reports['history.json']=save('history.json',json(await require('./history.cjs')()));
+  reports['calibration.json']=save('calibration.json',json(require('../checks/calibration.cjs')()));
   save('manifest.json',json({schema:'monthend.local-evidence/1',task_id:id,package_version:'1.0.0',
     mode:'local-run.cjs --check, fresh initial state for each scripted path',qualification:false,
     pending:['Harbor execution','container isolation','model evidence'],model:null,
