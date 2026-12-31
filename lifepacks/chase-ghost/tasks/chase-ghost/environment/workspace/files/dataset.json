@@ -1,0 +1,46 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "chase-ghost-files",
+  "version": "0.1.0",
+  "description": "Quarry engineering and personal recovery logs",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Fictional equipment reports and seeded synthetic cooldown readings, with manually calibrated after-work measurements.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded synthetic fixtures",
+        "tool": "evolve.py, phases.py and quiet_hours.py, home.py, recovery.py",
+        "tool_version": "0.59.0",
+        "seed": 72877,
+        "parameters": {
+          "weeks": 44
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "The 44 dated training weeks are archived as four seasonal editions. Each daily drill appears once."
+  ],
+  "expected_counts": {
+    "records": 2,
+    "assets": 64
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review."
+  }
+}
