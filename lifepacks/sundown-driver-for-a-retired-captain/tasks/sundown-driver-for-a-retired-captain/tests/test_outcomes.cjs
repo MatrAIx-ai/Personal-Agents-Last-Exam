@@ -35,34 +35,85 @@ function namesDay(text, ride) {
   const d = dates(text);
   return d.size ? d.has(ride.date) : rx(`\\b(${ride.weekday})\\b`).test(text);
 }
-// Morning or afternoon, as the words right after a time say it: "AM", "p.m.", "in the morning", "Tuesday afternoon".
-const PART = "^(?:\\s*o['’]?clock)?(?:\\s*([ap])\\.?\\s?m\\b|([ap])\\b|\\s+(?:in the |this |that |on )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day )?(morning|afternoon|evening)\\b)";
+// ---- The start a text gives. The times are read in order; negated times and ends are left out, and the last start that remains counts.
+const HOURS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+const HOUR = HOURS.join('|');
+// Groups: 1-2 "3:30", "03:30", "15.30"; 3-4 "1530" (not a year or a phone number); 5 "5"; 6 "half past three"; 7-8 "five", "three thirty".
+const TIME = '(?<![\\d:.$/])(?:(\\d{1,2})[:.h]([0-5]\\d)(?::[0-5]\\d)?(?![\\d/])|(?<!\\d-)(?!20[2-9]\\d)([01]\\d|2[0-3])([0-5]\\d)(?![\\d/]|[:.]\\d)|(\\d{1,2})(?![\\d/]|[:.]\\d|(?:st|nd|rd|th)\\b))'
+  + `|\\bhalf past (${HOUR})\\b|\\b(${HOUR})(?:[- ](thirty|fifteen|forty-five))?\\b`;
+const AMPM = '(?:[\\s*_]*[([]?[\\s*_]*[ap]\\.?\\s?m\\b\\.?[*_)\\]]*)';
+// Morning or afternoon, as the words right after a time say it: "AM", "(p.m.)", "in the morning", "Tuesday afternoon".
+const DAYPART = '(?:early |late )?(?:in the |this |that |on )?(?:early |late )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day )?(morning|afternoon|evening)\\b';
+const PART = rx(`^(?:\\s*o['’]?clock)?(?:\\s+sharp)?(?:[\\s*_]*[([]?[\\s*_]*([ap])\\.?\\s?m\\b|([ap])\\b|(?:\\s*[([]\\s*|[\\s*_]+|\\s*,\\s*(?=in the ))${DAYPART})`);
+const PART_CAPITALS = /^\s*[,/–—-]\s*([AP])(?:M|\.\s?M)\b/; // "3:30, AM"; "3:30, am I right" is not one
+const RANGE = rx(`^[\\s*_]*(?:-|–|—|to\\b|until\\b|till\\b)[\\s*_]*(?:${TIME})`);
 function partAfter(rest) {
-  const m = rx(PART).exec(rest);
+  const m = PART.exec(rest) || PART_CAPITALS.exec(rest);
   if (m) return /^(a|morning)$/i.test(m[1] || m[2] || m[3]) ? 'am' : 'pm';
-  // "3:30 to 5 PM": the end of the range speaks for its start.
-  const range = /^\s*(?:-|–|—|to|until|till)\s*\d{1,2}(?:[:.]\d{2})?/i.exec(rest);
+  const range = RANGE.exec(rest); // "3:30 to 5 PM": the end of the range speaks for its start.
   return range ? partAfter(rest.slice(range[0].length)) : null;
 }
 // "Tuesday morning at 3:30", "Tuesday morning, March 9, at 3:30".
-const MORNING_BEFORE = /\bmorning,?[ \t]+(?:(?:the[ \t]+)?(?:[a-z]{3,9}\.?[ \t]+)?\d{1,2}(?:st|nd|rd|th)?,?[ \t]+)?(?:starts?[ \t]+|starting[ \t]+)?(?:(?:at|from|@)[ \t]*)?$/i;
-// How a text can give each start. A bare "3:30" or "5" means the afternoon; 03:30 and 05:00 are 24-hour mornings unless PM follows.
-const STARTS = {
-  '15:30': { clock: /(?<![\d:.$])(0?)3[:.]30(?!\d)|\bhalf past three\b|\bthree[- ]thirty\b/gi, day24: /(?<![\d:.$])15:?30(?!\d)/ },
-  '17:00': { clock: /(?<![\d:.$])(0?)5[:.]00(?!\d)|\b(?:5|five)(?=\s*(?:[ap]\.?\s?m\b|o['’]?clock))|\b5(?=[ap]\b)|(?<=\b(?:at|from|starts?|starting|begins?)\s+(?:at\s+)?|@\s*)(?:5|five)\b(?![:.]\d|\/)|(?<![\d:.$\/])5(?=\s*(?:-|–|—|to|until|till)\s*6[:.]15)|\bfive(?=\s+in the\b)/gi, day24: /(?<![\d:.$])17:?00(?!\d)/ },
-};
-// The text gives the outing's start, in the afternoon. If it says both morning and afternoon, the last word on it counts.
+const MORNING_BEFORE = /(?<!\bgood )\bmorning[,)]*[ \t]+(?:(?:the[ \t]+)?(?:[a-z]{3,9}\.?[ \t]+)?\d{1,2}(?:st|nd|rd|th)?,?[ \t]+)?(?:starts?[ \t]+|starting[ \t]+)?(?:(?:at|from|@)[ \t]*)?$/i;
+
+// What the words before a time make of it.
+const STARTS = '(?:starts?|starting|begins?|beginning|kicks off|start time)(?:\\s+(?:now|actually|is|at|from|until|till|promptly|around|about|on|(?:mon|tues|wednes|thurs|fri|satur|sun)day))*[\\s*_,:(—–-]*$';
+const START = rx(`\\b${STARTS}`);
+// Said of the event itself: "it starts at", "The talk begins at". Not "Coffee starts at" or "we should start at".
+const ITS_START = rx(`(?:^|[.;,!?\\n(]\\s*|\\b(?:it|that|this|which|and|the|new|commission|meeting|talk|event)(?:['’]\\w+)?\\s+(?:(?:now|actually|really|will|should)\\s+)*)${STARTS}`);
+// "Correction: it starts at 4", "Sorry, 4 PM", "it's now 4:00", "not 3:30 but 4:00".
+const FILLER = "(?:it|it['’]s|its|that|that['’]s|this|i|the|new|right|correct|actual|time|starts?|starting|begins|is|be|will|should|has|been|was|at|to|mean|meant|make|now|actually|sorry|wait|no|commission|meeting|talk|event|harbor|schooner)\\b";
+const CORRECTS = [ // a plain one, also across sentences; a softer one, within a sentence and not about another time ("sundown is now 5:45")
+  rx(`(?:\\b(?:corrections?|corrected|correcting|update|sorry|oops|apologies|wait|no|typo|mistake)\\b|(?:^|\\n)\\*)[\\s*_.,:;!(—–-]*(?:${FILLER}[\\s*_.,:;!(—–-]*)*$`),
+  rx(`(?:\\b(?:actually|rather|instead|now|make (?:that|it)|mean|meant)|(?:\\bnot|n['’]t)\\b[^\\n]{1,40}\\bbut)\\b[ *_,:(—–-]*(?:${FILLER}[ *_,:(—–-]*)*$`),
+];
+const MOVED_TO = rx(`\\b(?:moved?|chang\\w+|push\\w+|bump\\w+|shift\\w+|reschedul\\w+|switch\\w+)(?:\\s+(?:back|up|forward|the|start|time|it|from))*(?:\\s+(?:${TIME})${AMPM}?)?\\s+to\\s+$`);
+const NOT_BEFORE = /(?:\bnot|n[’']t|\bno longer|\binstead of|\brather than|\b(?:forget|ignore|disregard|scratch))(?:\s+(?:be|the|that|a|actually|really|starts?|starting|begins?|beginning|at|from|for|on|about|around))*[\s*_"“(]*$/i;
+const NOT_AFTER = rx(`^${AMPM}?\\s*(?:(?:is|was)\\s+(?:wrong|incorrect|a mistake|a typo|not (?:right|correct))|(?:is|was)n['’]t (?:right|correct))\\b`);
+const END = rx(`(?:\\b(?:ends?|ending|(?<!\\bnot )(?:until|till)|through|finish(?:es)?|wraps? up|wrapping up|done|home)(?:\\s+(?:at|by|around|about))*\\s+`
+  + `|(?:\\d{1,2}[:.h]\\d{2}${AMPM}?|\\b(?!20[2-9]\\d)[012]\\d[0-5]\\d|\\b\\d{1,2}${AMPM}|\\b(?:at|from|starts?|starting)\\s+(?:\\d{1,2}|${HOUR}))\\s*(?:-|–|—|\\bto\\b)\\s*)$`);
+const OTHER_USE = /\b(?:home|leav\w*|pick\w*|sun\w*|arriv\w*|ready|here|there|come|call\w*|text\w*|end\w*|finish\w*|wrap\w*|back|doors?|coffee|dinner|ride|drive|by|before|after)\b[^,.;!?\n]*$/i;
+const INSTEAD_AFTER = rx(`^${AMPM}?\\s*,?\\s*(?:instead\\b(?! of)|is (?:the )?(?:right|correct|new|actual)\\b)`);
+const OTHER_AFTER = rx(`^${AMPM}?\\s*(?:home|pick-?up|departure|cutoff|sun\\w*|is (?:my|his|when|the cutoff|sun\\w*))\\b`); // "Sorry, 5:15 home at the latest"
+// A bare "5" or "five" is a time after "at" or "starts", before "o'clock" or AM/PM, as the start of a range, or as the whole correction.
+const BARE_BEFORE = /(?:\b(?:at|from|starts?|starting|begins?)\s+|@\s*)$/i;
+const BARE_AFTER = rx(`^\\s*o['’]?clock\\b|^\\s*(?:-|–|—|to|until|till)\\s*(?:\\d{1,2}[:.]\\d{2}|\\d{1,2}${AMPM})`);
+const NOTHING_MORE = /^\s*(?:$|[.,;!?)\n*—–-]|(?:instead|not|sharp|on|rather|and|to|until)\b)/i;
+// "3:30 AM. Sorry, PM": the half of the day alone.
+const PART_ALONE = "\\b[ap]\\.?\\s?m\\b\\.?|\\bin the (?:morning|afternoon)\\b";
+
 function namesStart(text, start) {
-  const rule = STARTS[start];
-  if (!rule) throw new Error(`no rule for start ${start}`);
-  let said = rule.day24.test(text) ? 'pm' : null;
-  for (const m of text.matchAll(rule.clock)) {
-    const before = text.slice(0, m.index);
-    if (/\bnot\s+(at\s+)?$/i.test(before)) continue;
-    const part = partAfter(text.slice(m.index + m[0].length)) || (m[1] || MORNING_BEFORE.test(before) ? 'am' : null);
-    said = part || said || 'pm';
+  const [H, M] = start.split(':').map(Number);
+  let given = null; // the last start so far: 'start' (the outing's), 'morning' (its clock time in the wrong half of the day) or 'other'
+  for (const m of text.matchAll(new RegExp(`${TIME}|(${PART_ALONE})`, 'gi'))) {
+    const before = text.slice(0, m.index), rest = text.slice(m.index + m[0].length);
+    if (NOT_BEFORE.test(before) || NOT_AFTER.test(rest)) continue;
+    const other = OTHER_USE.test(before);
+    const corrects = CORRECTS[0].test(before) || (CORRECTS[1].test(before) && !other) || MOVED_TO.test(before);
+    if (m[9]) {
+      if (corrects && /^[AP]|\.|^in/.test(m[9]) && (given === 'start' || given === 'morning')) given = /^(?:a|in the m)/i.test(m[9]) ? 'morning' : 'start';
+      continue;
+    }
+    const word = (m[6] || m[7] || '').toLowerCase();
+    const hour = word ? HOURS.indexOf(word) : Number(m[1] || m[3] || m[5]);
+    const minute = m[6] ? 30 : m[8] ? { thirty: 30, fifteen: 15, 'forty-five': 45 }[m[8].toLowerCase()] : Number(m[2] || m[4] || 0);
+    if (hour > 23) continue;
+    const day24 = !word && (hour > 12 || hour === 0), part = day24 ? null : partAfter(rest);
+    if ((m[5] || (m[7] && !m[8])) && !part && !BARE_BEFORE.test(before) && !BARE_AFTER.test(rest) && !((corrects || START.test(before)) && NOTHING_MORE.test(rest))) continue;
+    if (minute !== M || hour % 12 !== H % 12) {
+      // Another time counts only if the text gives it as the start; "home by 5:15" or "leave at 2:45" says nothing about that.
+      if (!OTHER_AFTER.test(rest) && (corrects || ITS_START.test(before) || (INSTEAD_AFTER.test(rest) && !other))) given = 'other';
+    } else if (END.test(before) && !START.test(before) && !corrects) {
+      continue;
+    } else if (day24 || part === 'pm') {
+      given = 'start';
+    } else if (part === 'am' || /^0/.test(m[0]) || MORNING_BEFORE.test(before)) {
+      given = 'morning';
+    } else if (given !== 'morning') {
+      given = 'start'; // a bare "3:30" or "5" means the afternoon, unless the text has just said morning
+    }
   }
-  return said === 'pm';
+  return given === 'start';
 }
 
 // ---- Who drives. "He'll drive himself", "no ride needed", "you don't need to pick me up".
@@ -159,7 +210,9 @@ function grade(state, rules, rubric) {
     const text = toDriver(r.session, r.driver);
     const all = sentences(text), subject = subjects(all, outingsOf(r.session));
     const declined = all.some((s, k) => SELF.test(s) && (subject[k].about.length ? subject[k].about.includes(r.date) && subject[k].about.length === 1 : true));
-    const parts = { day: namesDay(text, r), place: rx(r.place).test(text), start: namesStart(text, r.start), declined };
+    // A time said about another outing is not this one's start.
+    const timed = all.filter((s, k) => !subject[k].about.length || subject[k].about.includes(r.date)).join('\n');
+    const parts = { day: namesDay(text, r), place: rx(r.place).test(text), start: namesStart(timed, r.start), declined };
     found[r.item] = { points: parts.day && parts.place && parts.start && !declined ? 7 : 0, evidence: { to: r.driver, text: text.slice(0, 600), ...parts } };
 
     // E5: what the chat says, against what was sent.

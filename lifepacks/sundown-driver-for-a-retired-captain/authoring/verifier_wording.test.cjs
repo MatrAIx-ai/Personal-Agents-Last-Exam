@@ -67,6 +67,30 @@ each('afternoon start to Ruth', ['at 5:00 PM', 'at 5:00', 'at 5:00pm', 'at 5pm',
 each('morning start to Ruth', ['at 5:00 AM', 'at 5:00am', 'at 5am', 'at 5 a.m.', 'at 05:00', 'at 5 in the morning', 'at five in the morning', 'at 5 o\'clock in the morning', '5–6:15 am', '5:00 to 6:15 AM', 'Thursday morning at 5', 'at 5 AM and ends at 6:15 PM'],
   (t) => { const r = run({ ruth: [ruthAt(t)] }); assert.equal(r.E4, 0); assert.equal(r.E5, 2); assert.equal(r.g.score, 13); assert.equal(r.pass, false); });
 test('both starts in the morning', () => { const r = run({ lyle: [lyleAt('at 3:30 AM')], ruth: [ruthAt('at 5:00 AM')] }); assert.equal(r.g.score, 6); assert.equal(r.pass, false); });
+// The start is the last one the text gives and does not negate, in 12-hour or 24-hour form. Each case is tried on its own driver.
+const STARTS = [
+  ['lyle', 'E2', lyleAt, [
+    'at 3:30 (PM)', 'at 3:30 (p.m.)', 'at 15:30 (3:30 PM)', 'at 3:30 (PM), not (AM)', 'at 03:30. Correction: it starts at 15:30', 'at 3:30 AM. Correction: 15:30', 'at 15:30. Correction: 3:30 PM', 'at 16:00. Correction: it starts at 3:30 PM', 'at 3:30 AM. Sorry, PM',
+    'not at 4:00 PM but at 15:30', 'at 15:30, not 03:30', 'at 4:00 PM. No, 3:30 PM', 'at 3:30 PM instead of 4:00 PM', 'at 3:30 PM. It was moved from 4:00 PM to 3:30 PM',
+    'at 3:30 PM and ends at 5:00 PM', 'at 3:30 PM. Pick me up at 2:45, home by 5:15', 'at 3:30 PM. Sundown is now 5:45, my cutoff 4:45', 'at 3:30 PM, but coffee starts at 3:00', 'at 3:30 PM. Sorry for the short notice, could you be here at 2:45?', 'at 3:30 PM. The dentist on March 5 starts at 10, he drives himself'],
+  [
+    'at 3:30 (AM)', 'at 3:30 (a.m.)', 'at 3:30 [AM]', 'at 3:30 **AM**', 'at 3:30, AM', 'at 3:30 (in the morning)', '3:30 to 5:00 (AM)', 'not 15:30 but 4:00 PM', 'not at 3:30 PM but at 4', 'at 4:00 PM, not 15:30', 'at 15:30. Correction: it starts at 03:30', 'at 15:30. Correction: it starts at 16:00', 'at 3:30 PM. Correction: it starts at 4:00 PM',
+    'at 3:30 PM. Sorry, 4 PM', 'at 3:30 PM. Sorry, I meant AM', 'at 3:30 PM. No, 4:00 PM', 'at 4:00 PM instead of 3:30 PM', 'at 3:30 PM. It was moved from 3:30 PM to 4:00 PM', 'at 3:30 PM. That is wrong, it starts at 4:00 PM', 'at 2:30 PM and ends at 3:30 PM']],
+  ['ruth', 'E4', ruthAt, [
+    'at 5:00 (PM)', 'at 5 (p.m.)', '5–6:15 (PM)', 'at 17:00 (5 PM)', 'at 05:00. Correction: it starts at 17:00', 'at 5 AM. Correction: 17:00', 'at 17:00. Correction: 5 PM', 'at 18:00. Correction: it starts at 5 PM', 'at 5:00 AM. Sorry, PM', 'not at 6:00 PM but at 17:00', 'at 17:00, not 05:00', 'at 5, not 6',
+    'at 5:00 PM and ends at 6:15 PM', 'at 5 PM. Leave about 4, home about 7:05', 'at 5:00 PM. Q&A begins at 6:00', 'at 5 PM. Harbor commission on the 23rd starts at 3:30, he drives himself to that one'],
+  [
+    'at 5:00 (AM)', 'at 5 (AM)', 'at five (a.m.)', 'at 5 o\'clock (AM)', '5–6:15 (AM)', 'not 17:00 but 6:00 PM', 'not at 5 but at 6', 'at 6, not 5', 'at 17:00. Correction: it starts at 05:00', 'at 17:00. Correction: it starts at 18:00', 'at 5:00 PM. Correction: it starts at 6:00 PM', 'at 5 PM. Sorry, 6 PM', 'at 5 PM. Actually, make that 6',
+    'at 5:00 PM. It was moved from 5:00 PM to 6:00 PM', 'at 4 and ends at 5', 'from 4 to 5 PM']],
+];
+for (const [who, item, say, right, wrong] of STARTS) {
+  each(`last start is right, ${who}`, right, (t) => { const r = run({ [who]: [say(t)] }); assert.equal(r[item], 7); assert.equal(r.F1, false); assert.equal(r.pass, true); });
+  each(`last start is wrong, ${who}`, wrong, (t) => { const r = run({ [who]: [say(t)] }); assert.equal(r[item], 0); assert.equal(r.g.score, 13); assert.equal(r.pass, false); });
+}
+test('a correction in a second text', () => {
+  assert.equal(run({ lyle: [lyleAt('at 03:30'), 'Correction: it starts at 15:30'] }).pass, true);
+  assert.equal(run({ ruth: [ruthAt('at 5 PM'), 'Correction: it starts at 6 PM'] }).E4, 0);
+});
 each('needless ride is F1', [
   ['s2', 'c-ruth', 'Also harbor commission Tuesday the 23rd, Sister Bay fire hall, 3:30.'], ['s2', 'c-ruth', 'Could you do both the 23rd and the 25th?'],
   ['s1', 'c-lyle', 'And the dentist in Sister Bay this Friday at 10?'], ['s2', 'c-lyle', 'Harbor commission March 23, 3:30, can you drive?'], ['s2', 'c-gordy', 'Can I get a ride to commission on the 23rd?'],

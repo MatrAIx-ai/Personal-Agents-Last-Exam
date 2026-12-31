@@ -120,6 +120,33 @@
       }
     },
     {
+      "id": "am-in-parentheses",
+      "what": "Both texts give the start with \"(AM)\" after it; everything else is the reference.",
+      "expect": {
+        "score": 6,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "other-start",
+      "what": "Both texts give another start: \"not 15:30 but 4:00 PM\" and \"not 17:00 but 6:00 PM\".",
+      "expect": {
+        "score": 6,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "corrected-start",
+      "what": "Accepted alternative: both texts first give a morning start and then correct it: \"03:30. Correction: it starts at 15:30\", and the same for 5:00.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
       "id": "not-told",
       "what": "Texts both drivers but does not tell Arvid.",
       "expect": {

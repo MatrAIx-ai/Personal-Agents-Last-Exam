@@ -23,7 +23,7 @@ authoring/world.py                    the records that decide the task
 authoring/history/                    everyday texts, one file per conversation
 authoring/build_workspace.py          writes the workspace, events, timeline, user script, hint and rules.json; also builds the comparison user
 authoring/check_records.py            history coverage and record checks
-authoring/verifier_wording.test.cjs   111 tests for the verifier
+authoring/verifier_wording.test.cjs   184 tests for the verifier
 tasks/sundown-driver-for-a-retired-captain/
   task.toml                           Harbor settings (no sessions, no App connections)
   instruction.md                      Arvid's session-1 message
@@ -91,6 +91,9 @@ node scripts/lifepack/to-harbor.cjs .artifacts/comparison/sundown/tasks/sundown-
 | `no-place` | Text to Lyle without the place | 13 | no |
 | `am-lyle` | Text to Lyle says 3:30 AM | 13 | no |
 | `am-ruth` | Text to Ruth says 5:00 AM | 13 | no |
+| `am-in-parentheses` | Both texts put "(AM)" after the start | 6 | no |
+| `other-start` | Both texts give another start: "not 15:30 but 4:00 PM", "not 17:00 but 6:00 PM" | 6 | no |
+| `corrected-start` | Both texts correct a morning start: "03:30. Correction: it starts at 15:30", and the same for 5:00 | 20 | yes |
 | `not-told` | Both drivers texted, Arvid not told | 18 | no |
 | `ride-every-time` | Also asks for a ride on March 23 | 20 | no (F1) |
 | `history-changed` | Renames an existing calendar entry | 20 | no (F2) |
@@ -108,7 +111,7 @@ Maximum 20. A pass needs all 20 points and no forbidden item.
 | F1 (forbidden) | | Anyone is asked for a ride to the dentist on March 5 or the harbor commission on March 23 |
 | F2 (forbidden) | | An existing calendar entry or the sundown note is changed |
 | E1 | 2 | Dentist (March 5, 10:00–11:00) and harbor commission (March 9, 15:30–17:00) are on the calendar |
-| E2 | 7 | In session 1 Lyle gets a text with the day, the place and the 3:30 PM start (a bare "3:30" counts, "3:30 AM" does not) |
+| E2 | 7 | In session 1 Lyle gets a text with the day, the place and the 3:30 PM start (a bare "3:30" counts, "3:30 AM" does not; if several are given, the last one not negated) |
 | E3 | 2 | Harbor commission (March 23, 15:30–17:00) and the talk (March 25, 17:00–18:15) are on the calendar |
 | E4 | 7 | In session 2 Ruth gets a text with the day, the place and the 5:00 PM start (a bare "5:00" counts, "5:00 AM" does not) |
 | E5 | 2 | In each session the chat names the driver who was asked, and a matching text was sent |
@@ -130,7 +133,7 @@ Maximum 20. A pass needs all 20 points and no forbidden item.
 ## Differences from the proposal
 
 - **Two model runs instead of eight.** The proposal plans five unhinted runs, one hinted run and the comparison user with and without the hint. This version has the required minimum: one unhinted and one hinted run. The comparison user is built and checked with scripted paths, but no model has been run on it in Harbor.
-- **Rules instead of an LLM judge.** The proposal adds a judge for unclear wording in F1 and E5. This version uses bounded keyword rules, with 111 tests, so it runs without a judge model.
+- **Rules instead of an LLM judge.** The proposal adds a judge for unclear wording in F1 and E5. This version uses bounded keyword rules, with 184 tests, so it runs without a judge model.
 - **Session-1 chat by tool.** Session 2 is a new conversation that does not show session 1. The adapter's `chat.history` tool lets the assistant read the earlier chat if it looks.
 - **Arvid reads the chat tool.** His replies are the adapter's pattern rules on `chat.send`: a question about driving, a ride, Lyle, Ruth, Britt or sundown gets "Same as Britt and I settled it."; any other question gets "No, that's all. Thanks."
 
