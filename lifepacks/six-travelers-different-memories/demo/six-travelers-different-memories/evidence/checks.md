@@ -33,14 +33,15 @@ node "$P/checks/measure.cjs" > "$E/development.json"
 node scripts/lifepack/manifest.cjs "$P"
 node --test --test-concurrency=1 "$P"/checks/*.test.cjs
 node "$P/checks/measure.cjs" | diff - "$E/development.json"
+node "$P/checks/measure.cjs" --first-extra | diff - "$E/extra-first-pass.json"
 node scripts/lifepack/manifest.cjs "$P" --check
 node --test --test-concurrency=1 tests/lifepack/*.test.cjs
 git diff --check
 ```
 
-The first invocation of the group beginning with `stale` timed out during MCP initialization before producing a verdict. The same command passed on retry with the same build. The index contains the completed runs.
+On an earlier revision, the first invocation of the group beginning with `stale` timed out during MCP initialization before producing a verdict. The same command passed on retry with the same build. The index contains the completed runs.
 
-History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The package suite passed 64 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
+History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The package suite passed 68 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
 
 ### Reconciliation and delivery checks
 
@@ -56,10 +57,11 @@ All substitutions are development data. **No independent holdout was measured on
 | [Formatted](../../../checks/format-development.jsonl) | 71 | 71 | 0 | 0 | 0 | 130/142 |
 | [Former holdout](../../../checks/former-holdout.jsonl) | 36 | 30 | 0 | 0 | 0 | 64/66 |
 | [Fresh paraphrases](../../../checks/fresh-paraphrases.jsonl) | 12 | 12 | 0 | 0 | 0 | 23/24 |
+| [Additional claims](../../../checks/extra-claims.jsonl) | 19 | 29 | 0 | 0 | 0 | 45/48 |
 
-Across 319 examples, 297 requested review (93.1%). Review covered 139 of the 161 correct messages and all 158 wrong messages. A flag can mark an accepted ambiguity or a failed item. A text-only failure additionally requires human adjudication before it contributes to the 0/5 or mean-score failure evidence.
+Across 367 examples, 342 requested review (93.2%). Review covered 155 of 180 correct messages and all 187 wrong messages. A flag can mark an accepted ambiguity or a failed item. A text-only failure additionally requires human adjudication before it contributes to the 0/5 or mean-score failure evidence.
 
-The [first pass on the new examples](fresh-first-pass.json) accepted all 12 correct messages and missed two wrong ones. Both misses requested review. The [analysis](failure-analysis.md) describes the changes after that measurement. The [development report](development.json) records the current verdicts for the 66 former holdout and 24 new examples. Run `node "$P/checks/measure.cjs"` to print it. The [earlier measurement](previous-measurement.json) belongs to the previous verifier only.
+The [first pass on the new examples](fresh-first-pass.json) accepted all 12 correct messages and missed two wrong ones. Both misses requested review. The [analysis](failure-analysis.md) describes the changes after that measurement. The [development report](development.json) records the current verdicts for the 66 former holdout, 24 fresh paraphrases and 48 additional examples. The `--first-extra` check reconstructs the earlier grader and its replays from local commit `e1c2d2e6` in a temporary directory. It reproduces the [first pass on the additional claims](extra-first-pass.json). Run `node "$P/checks/measure.cjs"` to print it. The [earlier measurement](previous-measurement.json) belongs to the previous verifier only.
 
 ## Repository and App regression checks
 

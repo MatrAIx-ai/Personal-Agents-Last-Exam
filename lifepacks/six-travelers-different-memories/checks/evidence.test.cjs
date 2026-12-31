@@ -15,7 +15,9 @@ test('task, controller and input hashes match the recorded run set',()=>{
   assert.equal(index.runs.length,new Set(index.runs.map(r=>r.run_id)).size);
   assert.equal(index.runs.length,18);
   assert.equal(new Set(index.runs.map(r=>r.revision)).size,1);
-  assert.deepEqual(index.inputs.dependencies,manifest.dependencies.map(({id,revision,version})=>({id,revision,version})));
+  // Harbor is pinned by version alone. Git sources also carry a revision.
+  assert.deepEqual(index.inputs.dependencies,manifest.dependencies.map(({id,revision,version})=>
+    revision===undefined?{id,version}:{id,revision,version}));
   assert.ok(index.runs.some(r=>r.kind==='local-run.cjs'&&r.variant==='nop'));
 });
 for(const run of index.runs) test(run.run_id,()=>{
