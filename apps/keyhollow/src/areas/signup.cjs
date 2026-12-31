@@ -187,4 +187,4 @@ function validateShared(data, bad) {
   if (new Set(emails).size !== emails.length) bad('A pending sign-up is listed twice.');
   if (data.signups.some(s => accountByEmail(data, s.email))) bad('A pending sign-up names an address that already has an account.');
 }
-module.exports = {READS, WRITES, validateShared, newAccount, EXPIRED};
+module.exports = {READS, WRITES, validateShared, newAccount, linkGrants, EXPIRED};

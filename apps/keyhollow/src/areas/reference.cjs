@@ -6,7 +6,7 @@ const {validEmail} = require('../core/user.cjs');
 const time = require('../time.cjs');
 const PLAN_IDS = ['free', 'families', 'teams', 'enterprise', 'premium'];
 // The public sources a reference record may come from; contribution/dataset*.json describes each.
-const SOURCES = new Set(['sites-philadelphia', 'hibp-breaches', 'bitwarden-server', '2fa-directory', 'bitwarden-pricing']);
+const SOURCES = new Set(['sites-philadelphia', 'sites-united-states', 'hibp-breaches', 'bitwarden-server', '2fa-directory', 'bitwarden-pricing']);
 
 // Have I Been Pwned's breach fields, in the order its API publishes them. A breach record
 // keeps every one, in snake case, with its Name as the record ID.

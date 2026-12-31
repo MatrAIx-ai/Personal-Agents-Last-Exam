@@ -15,7 +15,8 @@ const args = process.argv.slice(2), at = args.indexOf('--raw'), raw = at >= 0 &&
 const ids = args.filter((a, i) => i !== at && i !== at + 1);
 if (!raw || !ids.length) { console.error('Usage: node scripts/real-data-examples.cjs --raw <folder> <record id> ...'); process.exit(2); }
 const sources = require('./dataset-sources.json');
-const NAMES = ['family', 'roommates', 'alone'];
+const accounts = require('../src/accounts.cjs');
+const NAMES = require('../data/evaluation/index.json').datasets.map(d => d.name);
 const seeds = NAMES.map(n => [n, JSON.parse(fs.readFileSync(path.join(ROOT, 'data/evaluation', n, 'seed.json'), 'utf8'))]);
 const readRaw = file => fs.readFileSync(path.join(raw, file), 'utf8');
 const escape = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'})[c]);
@@ -35,9 +36,10 @@ function find(id) {
 function original({kind, record}) {
   const f = sources.files;
   if (kind === 'site') {
-    const entry = JSON.parse(readRaw(f.sites.path)).find(s => s.id === record.id), host = new URL(entry.login_url).hostname;
+    // Each site is read from the collection that holds it, as the source selection recorded.
+    const file = sources.site_checks[record.id].file, entry = JSON.parse(readRaw(file)).find(s => s.id === record.id), host = new URL(entry.login_url).hostname;
     const icon = path.join(raw, 'site-icons', host + '.png');
-    return {title:'As collected in ' + f.sites.path + ', checked ' + entry.checked_at, note:'The entry with its check log, and the icon Bitwarden\'s icon service serves for ' + host + '.',
+    return {title:'As collected in ' + file + ', checked ' + entry.checked_at, note:'The entry with its check log, and the icon Bitwarden\'s icon service serves for ' + host + '.',
       body:(fs.existsSync(icon) ? '<p><img class="icon" src="data:image/png;base64,' + fs.readFileSync(icon).toString('base64') + '"></p>' : '') + pre(entry)};
   }
   if (kind === 'two-step directory entry') {
@@ -59,7 +61,7 @@ function original({kind, record}) {
 // The logins that save a site's sign-in address, by name only.
 function uses({kind, record}) {
   if (kind !== 'site') return '';
-  const rows = seeds.flatMap(([n, s]) => s.items.filter(i => i.type === 'login' && i.login.uris.some(u => u.uri === record.login_url)).map(i => n + ': ' + i.name + ' (' + i.id + ')'));
+  const rows = seeds.flatMap(([n, s]) => accounts.allItems(s).filter(i => i.type === 'login' && i.login.uris.some(u => u.uri === record.login_url)).map(i => n + ': ' + i.name + ' (' + i.id + ')'));
   return '<h3>Logins that save its sign-in address</h3>' + pre(rows.join('\n'));
 }
 

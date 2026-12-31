@@ -6,7 +6,14 @@
   "seed_files": [
     "data/evaluation/family/seed.json",
     "data/evaluation/roommates/seed.json",
-    "data/evaluation/alone/seed.json"
+    "data/evaluation/alone/seed.json",
+    "data/evaluation/dallas/seed.json",
+    "data/evaluation/brooklyn/seed.json",
+    "data/evaluation/virginia-beach/seed.json",
+    "data/evaluation/cleveland/seed.json",
+    "data/evaluation/charlotte/seed.json",
+    "data/evaluation/denver/seed.json",
+    "data/evaluation/cherry-hill/seed.json"
   ],
   "labels": "evidence/data/labels.json",
   "kinds": [
@@ -116,55 +123,17 @@
       "identifying_fields": []
     },
     {
-      "kind": "items",
-      "path": "items",
-      "id_field": "id",
-      "date_field": "created_at",
+      "kind": "accounts",
+      "path": "accounts",
+      "id_field": "account_id",
+      "date_field": null,
       "public": false,
-      "reason": "a household's vault items and their secrets exist only inside its account",
+      "reason": "each person's own Keyhollow account, with its profile, settings, devices, folders, personal items, Sends, generator history and emergency access, exists only inside the account",
       "people": "invented",
       "public_references": {
-        "login.uris[].uri": "sites.login_url",
-        "revisions[].content.login.uris[].uri": "sites.login_url"
-      }
-    },
-    {
-      "kind": "folders",
-      "path": "folders",
-      "id_field": "id",
-      "date_field": "revision_date",
-      "public": false,
-      "reason": "the account holder's own folders",
-      "people": "invented"
-    },
-    {
-      "kind": "sends",
-      "path": "sends",
-      "id_field": "id",
-      "date_field": "created_at",
-      "public": false,
-      "reason": "Sends the account holder created, with their own texts and files",
-      "people": "invented"
-    },
-    {
-      "kind": "trusted_contacts",
-      "path": "emergency.trusted",
-      "id_field": "id",
-      "date_field": "created_at",
-      "public": false,
-      "reason": "the account holder's emergency access, as grantor or as someone's contact, exists only inside the account",
-      "people": "invented"
-    },
-    {
-      "kind": "granted_access",
-      "path": "emergency.granted",
-      "id_field": "id",
-      "date_field": "created_at",
-      "public": false,
-      "reason": "the account holder's emergency access, as grantor or as someone's contact, exists only inside the account",
-      "people": "invented",
-      "public_references": {
-        "vault_snapshot.items[].login.uris[].uri": "sites.login_url"
+        "items[].login.uris[].uri": "sites.login_url",
+        "items[].revisions[].content.login.uris[].uri": "sites.login_url",
+        "emergency.granted[].vault_snapshot.items[].login.uris[].uri": "sites.login_url"
       }
     },
     {
@@ -173,26 +142,12 @@
       "id_field": "id",
       "date_field": "created_at",
       "public": false,
-      "reason": "the household's organization with its members, shared folders, groups, policies, billing and event logs",
-      "people": "invented"
-    },
-    {
-      "kind": "devices",
-      "path": "account.devices",
-      "id_field": "id",
-      "date_field": "created_at",
-      "public": false,
-      "reason": "the account holder's own devices",
-      "people": "invented"
-    },
-    {
-      "kind": "generator_history",
-      "path": "generator.history",
-      "id_field": "id",
-      "date_field": "at",
-      "public": false,
-      "reason": "values the account holder generated",
-      "people": "invented"
+      "reason": "the group's organizations with their members, shared folders, shared items, groups, policies, billing and event logs",
+      "people": "invented",
+      "public_references": {
+        "items[].login.uris[].uri": "sites.login_url",
+        "items[].revisions[].content.login.uris[].uri": "sites.login_url"
+      }
     },
     {
       "kind": "notices",
@@ -200,7 +155,7 @@
       "id_field": "id",
       "date_field": "at",
       "public": false,
-      "reason": "messages to the account holder about the records above",
+      "reason": "messages to the account holders about the records above",
       "people": "invented"
     },
     {
@@ -222,13 +177,13 @@
       "people": "invented"
     }
   ],
-  "selection": "Each household's seed holds the real records that matter to it, chosen by scripts/dataset-sources.cjs from the raw folder and listed per household in scripts/dataset-sources.json. Sites: the ones its logins, its people's other accounts and the vaults it may view in an emergency belong to, 223 of the 300 collected (322 rows across the three seeds), with at least five rows per category across the seeds. Breaches: every Have I Been Pwned breach whose domain is one of those sites' domains or shares a Bitwarden global equivalent domain group with one, and the breaches of other services that the households' invented addresses are linked to, 53 of the 1062 listed (99 rows); an address is linked only when an account behind it is older than the breach. Breaches of the households' own sites are mostly verified and include the large, well-known breaches of popular services, so the seeds hold a larger share of verified breaches than the whole list. Two-step directory entries: the ones the Inactive two-step login report finds for the households' logins, so banking, retail, health, entertainment and government services are over-represented and cryptocurrency, hosting and domain services, which no household uses, are absent; 59 of the 1295 (106 rows). Every seed holds all 22 equivalent domain groups and all 5 plans. Every record keeps its fields as published.",
+  "selection": "Each seed holds the real records that matter to its people, chosen by scripts/dataset-sources.cjs from the raw folder and listed per seed in scripts/dataset-sources.json. Sites: the ones every account's logins, the people's other accounts and the vaults they may view in an emergency belong to, 523 of the 559 collected (1,314 rows across the ten seeds). The sites were collected in two lists: 300 that a Philadelphia household signs in to (sites-philadelphia) and 259 more used across the United States, most of them national services (sites-united-states); the seeds use 268 of the first and 255 of the second. Each person's sites are chosen in scripts/dataset-people.cjs to fit that person's life and place. Hy-Vee fits none of the people, and three sites of the second list record a sign-in host beginning with www. among their other domains, which the contact scan reads as a link and cannot exempt inside a list, so those four are not used. A login saved with its own address, such as a server on the household's network, belongs to no site. Each site's check, in scripts/dataset-sources.json, says whether its sign-in address answered a live request or, where the site refused automated requests or its robots.txt disallowed them, which Wayback Machine capture or other public source confirms it. Breaches: every Have I Been Pwned breach whose domain is one of those sites' domains or shares a Bitwarden global equivalent domain group with one, and the breaches of other services that the people's invented addresses are linked to, 100 of the 1062 listed (242 rows); an address is linked only when an account behind it is older than the breach. Breaches of the people's own sites are mostly verified and include the large, well-known breaches of popular services, so the seeds hold a larger share of verified breaches than the whole list and no sensitive ones. Two-step directory entries: the ones the Inactive two-step login report finds for the people's logins, so banking, retail, health, government and work services are over-represented and cryptocurrency, hosting and domain services, which only a few people use, are rare; 103 of the 1295 (345 rows). Every seed holds all 22 equivalent domain groups and all 5 plans. Every record keeps its fields as published.",
   "product_counts": [
     {
       "kind": "sites",
-      "query": "Bitwarden publishes no list of sites; the count is the collected list of sites a Philadelphia household signs in to, each checked at its sign-in address",
-      "count": 300,
-      "captured": "2026-12-27"
+      "query": "Bitwarden publishes no list of sites; the count is the two collected lists, each site checked at its sign-in address: 300 sites a Philadelphia household signs in to (27 December 2026) and 259 more used across the United States (31 December 2026)",
+      "count": 559,
+      "captured": "2026-12-31"
     },
     {
       "kind": "breaches",
@@ -259,7 +214,14 @@
   "clocks": {
     "data/evaluation/family/seed.json": "2026-12-31T18:00:00-05:00",
     "data/evaluation/roommates/seed.json": "2026-12-31T18:00:00-05:00",
-    "data/evaluation/alone/seed.json": "2026-12-31T18:00:00-05:00"
+    "data/evaluation/alone/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/dallas/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/brooklyn/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/virginia-beach/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/cleveland/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/charlotte/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/denver/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/cherry-hill/seed.json": "2026-12-31T18:00:00-05:00"
   },
   "product_domains": [
     "bitwarden.com",
@@ -267,24 +229,27 @@
   ],
   "pictures": {
     "policy": "The pages show each site's icon as Bitwarden's icon service serves it and each breach's logo as Have I Been Pwned publishes it, as the web vault and Have I Been Pwned show them; each picture is its owner's mark, and gui/public/site-icons/manifest.json records its source address and hash. No picture is part of a seed record; logo_path keeps the published address.",
-    "licence": "Owners' marks shown as published, not relicensed"
+    "licence": "Owners' marks shown as published, not relicensed",
+    "collection": "evidence/data/picture-collection.json gives the local collection of the site icons, breach logos and report pictures in the form of local_collection, written by collect_stats.py from the same raw folder and parsed file."
   },
   "local_collection": [
     {
       "kind": "sites",
-      "records": 300,
-      "pages": 1,
-      "raw_files": 1,
-      "raw_bytes": 114850,
-      "raw_list_sha256": "61d36d93fdb945bdc4df0d670ca80490b2f268d2ab8d4b890e4c2505ad0fc66b",
+      "records": 559,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 227114,
+      "raw_list_sha256": "1abd26837fa8a38305d6c61d3235f34e07ee355c35cdc24fcb4378b6bacd2dd7",
       "by_source": {
-        "sites-philadelphia": 300
+        "sites-philadelphia": 300,
+        "sites-united-states": 259
       },
       "by_month": {
-        "2026-12": 300
+        "2026-12": 559
       },
       "dates": [
-        "2026-12-27"
+        "2026-12-27",
+        "2026-12-31"
       ]
     },
     {
@@ -627,7 +592,7 @@
     }
   },
   "leak_scan": {
-    "run_at": "2026-12-27",
+    "run_at": "2026-12-31",
     "terms": 0,
     "hits": 0,
     "covers": []

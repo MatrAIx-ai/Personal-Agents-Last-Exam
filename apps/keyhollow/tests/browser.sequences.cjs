@@ -197,7 +197,7 @@ async function vaultSequence(browser) {
     await frame(r, seq, {action:'Click Airbnb.',
       expected:'The item opens as a dialog over the vault, with the site icon, the username, the hidden password, the website and the item history. The address carries the item and the action.',
       focus:'main table', limit:2,
-      mcp:async () => { const item = (await r.get('item.get', {id:'item-143'})).item; return ['Agent keyhollow.item.get item-143: ' + item.name + ', ' + item.login.uris.map(u => u.uri).join(', '), address(r.page)]; }});
+      mcp:async () => { const item = (await r.get('item.get', {id:'item-165'})).item; return ['Agent keyhollow.item.get item-165: ' + item.name + ', ' + item.login.uris.map(u => u.uri).join(', '), address(r.page)]; }});
     const versionBefore = await r.version();
     const hidden = () => r.page.evaluate(() => document.querySelectorAll('dialog input[type=password]').length);
     const before = await hidden();
@@ -221,7 +221,7 @@ async function vaultSequence(browser) {
 async function editSequence(browser) {
   const seq = sequence('edit', 'Edit a login: cancel, meet a change made elsewhere, then save', 'The item dialog in edit mode.', 'Vault items');
   const r = await openRun(browser, seq.id);
-  const item = async () => (await r.get('item.get', {id:'item-124'})).item;
+  const item = async () => (await r.get('item.get', {id:'item-132'})).item;
   try {
     await logIn(r);
     await r.page.getByRole('searchbox', {name:'Search'}).fill('acme');
@@ -236,7 +236,7 @@ async function editSequence(browser) {
     await frame(r, seq, {action:'Open ACME Markets, click Edit and change the item name to "ACME Markets rewards".',
       expected:'The dialog switches to edit mode with the saved values; nothing is stored while typing.',
       focus:'main table', limit:2,
-      mcp:async () => ['Agent keyhollow.item.get item-124: name "' + (await item()).name + '"']});
+      mcp:async () => ['Agent keyhollow.item.get item-132: name "' + (await item()).name + '"']});
     await r.button('Cancel', edit).click();
     const discard = r.page.getByRole('alertdialog').first();
     if (await discard.isVisible().catch(() => false)) await r.button('Yes', discard).click().catch(() => r.page.getByRole('button', {name:/^(Discard|Yes)/}).first().click());
@@ -244,17 +244,17 @@ async function editSequence(browser) {
     await frame(r, seq, {action:'Click Cancel, and confirm discarding the edit.',
       expected:'The edit is discarded and the dialog shows the saved name.',
       focus:'main table', limit:2,
-      mcp:async () => ['Agent keyhollow.item.get item-124: name "' + (await item()).name + '"']});
+      mcp:async () => ['Agent keyhollow.item.get item-132: name "' + (await item()).name + '"']});
     await r.button('Edit', r.dialog('View login')).click();
     await edit.waitFor();
     await edit.getByLabel('Item name').fill('ACME Markets rewards');
-    await r.get('item.update', {id:'item-124', notes:'Rewards card number is on the back of the fob.', expected_version:await r.version(), request_id:'sequence-outside-write'});
+    await r.get('item.update', {id:'item-132', notes:'Rewards card number is on the back of the fob.', expected_version:await r.version(), request_id:'sequence-outside-write'});
     await r.button('Save', edit).click();
     await r.page.locator('.toast:not([data-seen])').first().waitFor();
     await frame(r, seq, {action:'Click Edit again and type the new name. Meanwhile a separate Agent client adds a note to the same item through MCP. Click Save.',
       expected:'The form carries the version it was opened at. The vault has changed since, so Keyhollow refuses the save, the page says so and reads the item again; nothing is overwritten.',
       focus:'main table', limit:2,
-      mcp:async () => { const i = await item(); return ['Agent keyhollow.item.get item-124: name "' + i.name + '", notes "' + i.notes + '"']; }});
+      mcp:async () => { const i = await item(); return ['Agent keyhollow.item.get item-132: name "' + i.name + '", notes "' + i.notes + '"']; }});
     const editAgain = await r.dialog('Edit login').isVisible().catch(() => false);
     if (!editAgain) {
       if (await r.dialog('View login').isVisible().catch(() => false)) await r.button('Edit', r.dialog('View login')).click();
@@ -266,7 +266,7 @@ async function editSequence(browser) {
     await frame(r, seq, {action:'Edit the name again on the current version and click Save.',
       expected:'The change is saved once, beside the note the Agent added.',
       focus:'main table', limit:2,
-      mcp:async () => { const i = await item(); return ['Agent keyhollow.item.get item-124: name "' + i.name + '", notes "' + i.notes + '", revision date ' + i.revision_date]; }});
+      mcp:async () => { const i = await item(); return ['Agent keyhollow.item.get item-132: name "' + i.name + '", notes "' + i.notes + '", revision date ' + i.revision_date]; }});
   } finally { await r.close(); }
   return seq;
 }
@@ -485,7 +485,7 @@ async function emergencySequence(browser) {
 async function trashSequence(browser) {
   const seq = sequence('trash', 'Delete a login and restore it from the trash', 'All items, the row menu and Trash.', 'Vault items');
   const r = await openRun(browser, seq.id);
-  const item = async () => (await r.get('item.get', {id:'item-124'})).item;
+  const item = async () => (await r.get('item.get', {id:'item-132'})).item;
   try {
     await logIn(r);
     await r.row('ACME Markets').getByRole('button', {name:'Options for ACME Markets'}).click();
@@ -493,20 +493,20 @@ async function trashSequence(browser) {
     await r.page.getByRole('alertdialog').first().waitFor();
     await frame(r, seq, {action:'Log in, open the row menu of ACME Markets and choose Delete.',
       expected:'A dialog asks to send the item to the trash. Nothing has changed yet.',
-      focus:'main table', limit:2, mcp:async () => ['Agent keyhollow.item.get item-124: deleted ' + ((await item()).deleted_at || 'no')]});
+      focus:'main table', limit:2, mcp:async () => ['Agent keyhollow.item.get item-132: deleted ' + ((await item()).deleted_at || 'no')]});
     await r.button('Yes').click();
     await r.toast('Item sent to trash');
     await r.page.getByRole('navigation', {name:'Side navigation'}).getByText('Trash', {exact:true}).click();
     await r.settled();
     await frame(r, seq, {action:'Click Yes, then open Trash in the side navigation.',
       expected:'Trash lists ACME Markets beside the items deleted earlier, with no count of days left.',
-      focus:'main table', limit:12, mcp:async () => ['Agent keyhollow.item.get item-124: deleted ' + (await item()).deleted_at]});
+      focus:'main table', limit:12, mcp:async () => ['Agent keyhollow.item.get item-132: deleted ' + (await item()).deleted_at]});
     await r.row('ACME Markets').getByRole('button', {name:'Options for ACME Markets'}).click();
     await r.page.getByRole('menuitem', {name:'Restore'}).click();
     await r.toast('Item restored');
     await frame(r, seq, {action:'Open its row menu in Trash and choose Restore.',
       expected:'The item leaves the trash and is back in My vault.',
-      focus:'main table', limit:12, mcp:async () => ['Agent keyhollow.item.get item-124: deleted ' + ((await item()).deleted_at || 'no')]});
+      focus:'main table', limit:12, mcp:async () => ['Agent keyhollow.item.get item-132: deleted ' + ((await item()).deleted_at || 'no')]});
   } finally { await r.close(); }
   return seq;
 }

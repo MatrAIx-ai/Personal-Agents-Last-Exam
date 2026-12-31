@@ -18,7 +18,7 @@ const access = require('../src/core/access.cjs');
 const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
 const available = fs.existsSync(path.join(root, 'runtime/client.cjs'));
 const index = require('../data/evaluation/index.json');
-const HOUSEHOLDS = require('../scripts/dataset-households.cjs');
+const HOUSEHOLDS = require('../scripts/dataset-people.cjs');
 const {datasetSeed} = require('../dev/bundles.cjs');
 const ZONE = 'America/New_York';
 const MONTHS = Array.from({length:24}, (_, i) => (2025 + Math.floor(i / 12)) + '-' + String(i % 12 + 1).padStart(2, '0'));
@@ -55,7 +55,8 @@ test('each evaluation dataset loads through one env.load_seed call and reads bac
       for (const s of (await agent.call('keyhollow.sends.list')).sends) count('sends', s.created_at ?? (await agent.call('keyhollow.send.get', {id:s.id})).send.created_at);
       for (const h of (await agent.call('keyhollow.generator.history.list')).history) count('generated', h.at);
       const events = [];
-      for (const o of seed.organizations) {
+      // The organizations the bound account belongs to; another person's organization in the seed is not its to read.
+      for (const o of seed.organizations.filter(x => x.members.some(m => m.account_id === seed.account_id && m.status === 'confirmed'))) {
         for (const m of (await agent.call('keyhollow.members.list', {organization_id:o.id})).members) for (const k of ['invited_at', 'accepted_at', 'confirmed_at']) count('members', m[k]);
         if (o.plan !== 'enterprise') continue;
         // The page reads at most a year at a time.
@@ -82,7 +83,13 @@ test('each evaluation dataset loads through one env.load_seed call and reads bac
         const login = await write('keyhollow.session.login', {email:a.account.email, master_password:masters[a.account_id]});
         assert.ok(login.session, JSON.stringify(login).slice(0, 300));
         let session = login.session;
-        if (session.two_step) session = (await write('keyhollow.session.two_step', {provider:'authenticator', code:crypto.totpCode(a.account.two_step.authenticator.key, now).code})).session;
+        if (session.two_step?.providers.includes('authenticator')) {
+          session = (await write('keyhollow.session.two_step', {provider:'authenticator', code:crypto.totpCode(a.account.two_step.authenticator.key, now).code})).session;
+        } else if (session.two_step) {
+          // The emailed code reaches the person as a notice, which they read as their email.
+          const mail = (await agent.call('keyhollow.outbound', {person_id:a.owner_person_id})).notices.at(-1);
+          session = (await write('keyhollow.session.two_step', {provider:'email', code:mail.data.content.body.text.match(/\d{6}/)[0]})).session;
+        }
         assert.equal(session.status, 'unlocked', entry.name + ': ' + a.account_id + ' logs in');
         const own = [];
         for (const scope of ['all', 'archive', 'trash']) own.push(...(await agent.call('keyhollow.items.list', {scope})).items);

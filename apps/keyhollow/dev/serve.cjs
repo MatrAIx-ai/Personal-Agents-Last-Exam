@@ -2,7 +2,7 @@
 // Starts the public Web Host on a Keyhollow run and prints its access link.
 //
 //   node dev/serve.cjs                        the family dataset, the App's default seed, in run gui-family
-//   node dev/serve.cjs --dataset roommates    family, roommates, alone or fixture (the smoke fixture)
+//   node dev/serve.cjs --dataset roommates    any evaluation dataset in data/evaluation/index.json, or fixture (the smoke fixture)
 //   options: --run NAME  --port N  --state-dir DIR  --profile sandbox|scenario
 //
 // The family dataset is the App's own seed, which the Host loads when it creates the run.
@@ -16,7 +16,7 @@ const path = require('node:path');
 const {datasetSeed, smokeSeed} = require('./bundles.cjs');
 
 const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
-const DATASETS = ['family', 'roommates', 'alone', 'fixture'];
+const DATASETS = [...require('../data/evaluation/index.json').datasets.map(d => d.name), 'fixture'];
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) {
   const key = process.argv[i], value = process.argv[i + 1];

@@ -3,7 +3,7 @@
 // description, its file catalog and the bytes of its bundled files. The evaluation
 // test, the Web Host launcher and the tests that run on the smoke fixture use it, so a
 // seed always arrives with the provenance and files its records name.
-//   datasetBundle('family' | 'roommates' | 'alone')   an evaluation dataset
+//   datasetBundle(name)                               an evaluation dataset, by its name in data/evaluation/index.json
 //   smokeBundle()                                     the smoke fixture
 const fs = require('node:fs'), path = require('node:path');
 const app = path.resolve(__dirname, '..');

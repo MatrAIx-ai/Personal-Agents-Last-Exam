@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Writes the three evaluation datasets. Each one replays a two-year story of a
-// synthetic household through the App's own tool and Infra event handlers, so every
+// Writes the ten evaluation datasets. Each one replays a two-year story of a group of
+// synthetic people through the App's own tool and Infra event handlers, so every
 // record obeys the same rules as a live run; the fixed seed makes the output identical
 // on every run. The public records (sites, breaches, equivalent domains, two-step
 // directory entries and plans) are the real ones in scripts/dataset-sources.json.
@@ -15,12 +15,14 @@
 // whoever signed in there. People without an account act through Infra events.
 //
 // A few changes have no handler, because outside parties make them and no Infra event
-// stands for them: an organization being founded and renewed each year, a person creating
-// their account on their own device, a new device signing in, a passkey saved from a
-// browser, a grantor outside the seed confirming the account holder as their emergency
-// contact, and other members signing in to the studio's organization. Those are written
-// with the App's own record helpers at their time in the story, and each is named in the
-// step that writes it.
+// stands for them: the three households' organizations being founded (before Keyhollow
+// could create one; the other seeds' organizations are created with
+// keyhollow.organization.create), the payment processor's charges when a free trial ends
+// and on each yearly renewal, a person creating their account on their own device, a new
+// device signing in, a passkey saved from a browser, a grantor outside the seed confirming
+// the account holder as their emergency contact, and other members signing in to an
+// office's organization. Those are written with the App's own record helpers at their time
+// in the story, and each is named in the step that writes it.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const plugin = require('../plugin.cjs');
 const time = require('../src/time.cjs');
@@ -34,12 +36,13 @@ const domains = require('../src/domains.cjs');
 const WORDS = require('../src/wordlist.cjs');
 const leak = require('../evaluator/leak-index.cjs');
 const accounts = require('../src/accounts.cjs');
-const {newAccount} = require('../src/areas/signup.cjs');
+const {newAccount, linkGrants} = require('../src/areas/signup.cjs');
 const {invitationToken} = require('../src/core/invitations.cjs');
 const {itemAccess} = require('../src/core/access.cjs');
 const {compile} = require('../tests/schema-validator.cjs');
 const SOURCES = require('./dataset-sources.json');
-const HOUSEHOLDS = require('./dataset-households.cjs');
+const billing = require('../src/areas/billing.cjs');
+const HOUSEHOLDS = require('./dataset-people.cjs');
 
 const GENERATOR = {name:'scripts/generate-dataset.cjs', version:'2.1.0', seed:'keyhollow-evaluation-v2'};
 const ZONE = 'America/New_York', CLOCK = '2026-12-31T18:00:00-05:00', WINDOW = ['2025-01-01', '2026-12-31'];
@@ -87,6 +90,8 @@ function build(spec) {
   // The account each person of the household keeps, if any: the holder's, bound to the
   // evaluated person, and the other people's.
   const accountIds = {[spec.holder]:spec.account_id, ...Object.fromEntries(Object.entries(members).map(([key, m]) => [key, m.account_id]))};
+  // The zone each account chooses in its settings; the story's times stay in the counting zone.
+  const zoneOf = who => people[who].time_zone ?? spec.time_zone ?? ZONE;
   const binding = {people:Object.entries(people).map(([key, p]) => ({person_id:personId(key), name:p.name ?? p.email})),
     accounts:Object.entries(accountIds).map(([key, id]) => ({app_id:'keyhollow', account_id:id, owner_person_id:personId(key)})), objects:{}};
   const files = new Map();
@@ -191,8 +196,8 @@ function build(spec) {
   for (const b of pre) for (const a of linkedAccounts(b)) breachedAccounts.set(a, [...(breachedAccounts.get(a) || []), b.Name]);
   const [firstDevice, ...laterDevices] = spec.devices;
   const holderAccount = {account_id:spec.account_id, owner_person_id:personId(spec.holder),
-    account:{id:crypto.createHash('sha256').update(spec.account_id).digest('hex').replace(/^(.{8})(.{4})(.{3})(.{3})(.{12}).*$/, '$1-$2-4$3-a$4-$5'),
-      name:holder.name, email:holder.email, email_verified:true, created_at:at(spec.account_created), avatar_color:spec.avatar_color, culture:'en-US', time_zone:ZONE,
+    account:{id:uuidOf(spec.account_id),
+      name:holder.name, email:holder.email, email_verified:true, created_at:at(spec.account_created), avatar_color:spec.avatar_color, culture:'en-US', time_zone:zoneOf(spec.holder),
       master_password:{...kc.saltedHash(spec.master_password, draw('master-password')), hint:spec.hint, changed_at:at(spec.account_created)},
       kdf:{type:'pbkdf2', iterations:600000, memory_mib:null, parallelism:null}, key_rotated_at:null,
       premium:{status:'none', since:null, renews_on:null, canceled_at:null, cancel_reason:null},
@@ -252,12 +257,52 @@ function build(spec) {
   const refs = {item:new Map(), folder:new Map(), collection:new Map(), member:new Map(), group:new Map(), trusted:new Map(), granted:new Map(), send:new Map()};
   const orgOf = key => data.organizations.find(o => o.id === refs.org.get(key));
   refs.org = new Map();
+  // Shared folder names are unique within a seed, so an item's shared folder names its organization.
+  refs.collectionOrg = new Map();
+  const setCollection = (orgKey, name, id) => { refs.collection.set(orgKey + '/' + name, id); refs.collectionOrg.set(name, orgKey); };
   const itemOf = key => { const id = refs.item.get(key); if (!id) throw Error(spec.name + ': no item ' + key + ' at ' + now); return accounts.allItems(data).find(i => i.id === id); };
-  const live = key => { const i = itemOf(key); return i && !i.deleted_at; };
+  // A login its owner has not saved yet, or has deleted, is not changed.
+  const live = key => { const i = refs.item.has(key) && itemOf(key); return !!i && !i.deleted_at; };
   const timeline = [];  // emergency requests, for the item 8 check
 
-  // Organizations: founded by the holder (no tool creates one), then renewed each year.
-  for (const o of spec.organizations) plan(at(o.created), () => {
+  // The payment processor's charges, which no tool or event makes: when a free trial ends
+  // and on each yearly renewal after it, unless the subscription was cancelled.
+  const cycles = new Set();
+  function billingCycle(orgKey) {
+    const s = orgOf(orgKey)?.subscription, when = s && at(s.renews_on + 'T06:00');
+    if (!s || s.canceled_at || Date.parse(when) > Date.parse(CLOCK) || cycles.has(orgKey + when)) return;
+    cycles.add(orgKey + when);
+    plan(when, () => {
+      const org = orgOf(orgKey), sub = org?.subscription;
+      if (!sub || sub.canceled_at || at(sub.renews_on + 'T06:00') !== when) return;
+      Object.assign(sub, {status:'active', renews_on:billing.nextYear(sub.renews_on)});
+      billing.invoice(data, org.billing, now, billing.annualCost(data, org), invoiceText(org, SOURCES.plans.find(p => p.id === org.plan)));
+      billingCycle(orgKey);
+    });
+  }
+  // The same processor renews a person's Premium each year until it is cancelled.
+  function premiumCycle(who) {
+    const p = recOf(who).account.premium, when = at(p.renews_on + 'T06:00');
+    if (p.status !== 'active' || Date.parse(when) > Date.parse(CLOCK)) return;
+    plan(when, () => {
+      const a = recOf(who).account;
+      if (a.premium.status !== 'active' || at(a.premium.renews_on + 'T06:00') !== when) return;
+      billing.invoice(data, a.billing, now, SOURCES.plans.find(x => x.id === 'premium').annual_price_cents, '1 Premium membership');
+      a.premium.renews_on = billing.nextYear(a.premium.renews_on);
+      premiumCycle(who);
+    });
+  }
+  // The other seeds' organizations: their owner creates each with the App's tool.
+  for (const o of spec.organizations.filter(o => !o.card)) plan(at(o.created), () => {
+    const perSeat = ['teams', 'enterprise'].includes(o.plan);
+    const {organization} = call('keyhollow.organization.create', {name:o.name, billing_email:o.billing_email, plan:o.plan, ...(perSeat ? {seats:o.seats} : {}),
+      ...(o.payment_method ? {payment_method:o.payment_method} : {})}, o.owner ?? spec.holder);
+    refs.org.set(o.key, organization.id);
+    setCollection(o.key, 'Default collection', orgOf(o.key).collections[0].id);
+    billingCycle(o.key);
+  });
+  // The three households' organizations: founded by the holder (no tool created one then), then renewed each year.
+  for (const o of spec.organizations.filter(o => o.card)) plan(at(o.created), () => {
     const id = nextId(data, 'organization'), member = nextId(data, 'member'), invoice = nextId(data, 'invoice'), charge = nextId(data, 'transaction');
     const price = SOURCES.plans.find(p => p.id === o.plan), amount = price.price_basis === 'per_user' ? price.annual_price_cents * o.seats : price.annual_price_cents;
     const method = (o.card.brand ? o.card.brand + ', ' : '') + '*' + o.card.last4;
@@ -310,9 +355,14 @@ function build(spec) {
     const [first, ...later] = m.devices;
     plan(at(m.created), () => {
       const rec = newAccount(data, {account_id:m.account_id, owner_person_id:personId(who), email:people[who].email, name:people[who].name,
-        master_password:m.master_password, hint:m.hint, now, time_zone:ZONE, device:{type:first[0], ip_address:first[2]}});
+        master_password:m.master_password, hint:m.hint, now, time_zone:zoneOf(who), device:{type:first[0], ip_address:first[2]}});
       rec.account.avatar_color = m.avatar_color;
+      // A random ID whose digits read as a telephone number would trip the real-data check's
+      // contact scan, so such an ID is drawn again from the account's name in the binding.
+      for (let n = 1; PHONE_LIKE.test(rec.account.id); n++) rec.account.id = uuidOf(m.account_id + '#' + n);
       data.accounts.push(rec);
+      // As at sign-up, emergency invitations sent to the address before it had an account now reach it.
+      linkGrants(data, rec);
     });
     addDevices(who, later);
     twoStep(who, m.two_step);
@@ -322,10 +372,15 @@ function build(spec) {
       refs.folder.set(who + ':' + name, call('keyhollow.folder.create', {name:name.slice(cut + 1), parent_id:parent}, who).folder.id);
     });
   }
-  if (spec.premium) {
-    plan(at(spec.premium.start), () => call('keyhollow.premium.start', {payment_method:{card_number:spec.premium.card.number, exp_month:spec.premium.card.exp_month,
-      exp_year:spec.premium.card.exp_year, security_code:spec.premium.card.security_code, country:spec.premium.card.country, postal_code:spec.premium.card.postal_code}}));
-    if (spec.premium.cancel) plan(at(spec.premium.cancel[0]), () => call('keyhollow.premium.cancel', {reason:spec.premium.cancel[1]}));
+  // Premium bought by the holder or another person with an account.
+  for (const [who, premium] of [[spec.holder, spec.premium], ...Object.entries(members).map(([who, m]) => [who, m.premium])]) {
+    if (!premium) continue;
+    plan(at(premium.start), () => {
+      call('keyhollow.premium.start', {payment_method:{card_number:premium.card.number, exp_month:premium.card.exp_month,
+        exp_year:premium.card.exp_year, security_code:premium.card.security_code, country:premium.card.country, postal_code:premium.card.postal_code}}, who);
+      premiumCycle(who);
+    });
+    if (premium.cancel) plan(at(premium.cancel[0]), () => call('keyhollow.premium.cancel', {reason:premium.cancel[1]}, who));
   }
   for (const [when, name] of spec.folders) plan(at(when), () => {
     const cut = name.lastIndexOf('/'), parent = cut < 0 ? null : refs.folder.get(name.slice(0, cut));
@@ -336,13 +391,13 @@ function build(spec) {
   const blockFor = p => {
     if (p.type === 'login') return {login:{username:p.username, password:p.password, totp:p.totp, uris:p.uris}};
     if (p.type === 'card') return {card:cardBlock(r, people[p.holder ?? p.who], p.brand)};
-    if (p.type === 'identity') return {identity:identityBlock(r, people[p.person ?? p.who], p.kind, spec.address)};
+    if (p.type === 'identity') return {identity:identityBlock(r, people[p.person ?? p.who], p.kind, members[p.who]?.address ?? spec.address)};
     return {};
   };
   function placement(p) {
     if (p.where.startsWith('c:')) {
-      const [org] = spec.organizations;
-      return {organization_id:refs.org.get(org.key), collection_ids:p.where.slice(2).split('+').map(n => collectionId(org.key, n))};
+      const names = p.where.slice(2).split('+'), orgKey = refs.collectionOrg.get(names[0]) ?? spec.organizations[0].key;
+      return {organization_id:refs.org.get(orgKey), collection_ids:names.map(n => collectionId(orgKey, n))};
     }
     const folder = p.who === spec.holder ? p.where.slice(2) : p.who + ':' + p.where.slice(2);
     return {folder_id:p.where.startsWith('f:') ? refs.folder.get(folder) : null};
@@ -394,51 +449,70 @@ function build(spec) {
   for (const p of plans) if (p.created) plan(at(p.created), () => createItem(p));
 
   // ---------------- story steps
+  // A step acts through the account of `by` when it names one, and through the holder's otherwise.
+  const by = a => a.by ?? spec.holder;
   const memberId = (orgKey, person) => { const id = refs.member.get(orgKey + '/' + person); if (!id) throw Error(spec.name + ': no member ' + person); return id; };
   const access = (orgKey, map) => Object.entries(map).map(([person, level]) => ({member_id:memberId(orgKey, person), group_id:null, level}));
   const folders = (orgKey, map) => Object.entries(map || {}).map(([name, level]) => ({collection_id:collectionId(orgKey, name), level}));
-  const trusted = person => refs.trusted.get(person), granted = person => refs.granted.get(person);
-  const open = (section, person) => timeline.filter(t => t.section === section && t.person === person).at(-1);
-  const holderMember = org => org.members.find(m => m.account_id === spec.account_id).id;
+  // Emergency access records, by grantor and contact; the holder grants unless the step names another grantor.
+  const trustKey = a => by(a) + '>' + a.person;
+  const trusted = a => refs.trusted.get(trustKey(a)), granted = person => refs.granted.get(person);
+  const open = id => timeline.filter(t => t.id === id).at(-1);
+  const actingMember = (org, who) => org.members.find(m => m.account_id === accountIds[who]).id;
   // An invitation's emailed link carries its token; a person with an account follows it from their own device.
   const invitation = (orgKey, person) => ({organization_id:orgOf(orgKey).id, member_id:memberId(orgKey, person),
     token:invitationToken(data, orgOf(orgKey).members.find(m => m.id === memberId(orgKey, person)))});
   const STEPS = {
     collection:a => {
-      const org = orgOf(a.org), me = holderMember(org);
-      const list = [{member_id:me, group_id:null, level:'manage'}, ...access(a.org, a.access)];
+      const org = orgOf(a.org), list = [{member_id:actingMember(org, by(a)), group_id:null, level:'manage'}, ...access(a.org, a.access)];
+      if (a.from) {
+        const id = collectionId(a.org, a.from);
+        call('keyhollow.collection.update', {organization_id:org.id, id, name:a.name, access:list}, by(a));
+        setCollection(a.org, a.name, id);
+        return;
+      }
       const cut = a.name.lastIndexOf('/'), naming = cut < 0 ? {name:a.name} : {name:a.name.slice(cut + 1), parent:a.name.slice(0, cut)};
-      refs.collection.set(a.org + '/' + a.name, call('keyhollow.collection.create', {organization_id:org.id, ...naming, access:list}).collection.id);
+      setCollection(a.org, a.name, call('keyhollow.collection.create', {organization_id:org.id, ...naming, access:list}, by(a)).collection.id);
     },
     'collection.update':a => {
       const org = orgOf(a.org);
-      call('keyhollow.collection.update', {organization_id:org.id, id:collectionId(a.org, a.name), access:[{member_id:holderMember(org), group_id:null, level:'manage'}, ...access(a.org, a.access)]});
+      call('keyhollow.collection.update', {organization_id:org.id, id:collectionId(a.org, a.name), access:[{member_id:actingMember(org, by(a)), group_id:null, level:'manage'},
+        ...access(a.org, a.access)]}, by(a));
     },
     invite:a => {
       const org = orgOf(a.org);
       const out = call('keyhollow.member.invite', {organization_id:org.id, emails:[people[a.person].email], member_role:a.role ?? 'user',
-        ...(a.permissions ? {permissions:a.permissions} : {}), group_ids:(a.groups || []).map(g => refs.group.get(a.org + '/' + g)), collections:folders(a.org, a.collections)});
+        ...(a.permissions ? {permissions:a.permissions} : {}), group_ids:(a.groups || []).map(g => refs.group.get(a.org + '/' + g)), collections:folders(a.org, a.collections)}, by(a));
       refs.member.set(a.org + '/' + a.person, out.members[0].id);
     },
     accepted:a => hasAccount(a.person) ? call('keyhollow.organization.accept', invitation(a.org, a.person), a.person)
       : event('keyhollow.member.accepted', {organization_id:orgOf(a.org).id, member_id:memberId(a.org, a.person), name:people[a.person].name,
         two_step_enabled:!!a.two_step, in_other_organizations:false}),
-    confirm:a => call('keyhollow.member.confirm', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}),
-    reinvite:a => call('keyhollow.member.reinvite', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}),
-    revoke:a => call('keyhollow.member.revoke', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}),
+    confirm:a => call('keyhollow.member.confirm', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}, by(a)),
+    reinvite:a => call('keyhollow.member.reinvite', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}, by(a)),
+    revoke:a => call('keyhollow.member.revoke', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}, by(a)),
+    restore:a => call('keyhollow.member.restore', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person)}, by(a)),
     left:a => hasAccount(a.person) ? call('keyhollow.organization.leave', {organization_id:orgOf(a.org).id}, a.person)
       : event('keyhollow.member.left', {organization_id:orgOf(a.org).id, member_id:memberId(a.org, a.person)}),
     'member.update':a => call('keyhollow.member.update', {organization_id:orgOf(a.org).id, id:memberId(a.org, a.person),
-      ...(a.groups ? {group_ids:a.groups.map(g => refs.group.get(a.org + '/' + g))} : {})}),
+      ...(a.role ? {member_role:a.role} : {}), ...(a.permissions ? {permissions:a.permissions} : {}),
+      ...(a.groups ? {group_ids:a.groups.map(g => refs.group.get(a.org + '/' + g))} : {})}, by(a)),
     group:a => {
       const org = orgOf(a.org);
-      const out = call('keyhollow.group.create', {organization_id:org.id, name:a.name, member_ids:a.members.map(p => memberId(a.org, p)), collections:folders(a.org, a.collections)});
+      const out = call('keyhollow.group.create', {organization_id:org.id, name:a.name, member_ids:a.members.map(p => memberId(a.org, p)), collections:folders(a.org, a.collections)}, by(a));
       refs.group.set(a.org + '/' + a.name, out.group.id);
     },
-    'group.update':a => call('keyhollow.group.update', {organization_id:orgOf(a.org).id, id:refs.group.get(a.org + '/' + a.name), member_ids:a.members.map(p => memberId(a.org, p))}),
-    policy:a => call('keyhollow.policy.set', {organization_id:orgOf(a.org).id, type:a.type, enabled:a.enabled, data:a.data}),
-    seats:a => call('keyhollow.billing.update_seats', {organization_id:orgOf(a.org).id, seats:a.seats}),
-    payment:a => call('keyhollow.billing.payment_method.update', {organization_id:orgOf(a.org).id, payment_method:a.card}),
+    'group.update':a => call('keyhollow.group.update', {organization_id:orgOf(a.org).id, id:refs.group.get(a.org + '/' + a.name), member_ids:a.members.map(p => memberId(a.org, p))}, by(a)),
+    policy:a => call('keyhollow.policy.set', {organization_id:orgOf(a.org).id, type:a.type, enabled:a.enabled, data:a.data}, by(a)),
+    seats:a => call('keyhollow.billing.update_seats', {organization_id:orgOf(a.org).id, seats:a.seats}, by(a)),
+    payment:a => call('keyhollow.billing.payment_method.update', {organization_id:orgOf(a.org).id, payment_method:a.card}, by(a)),
+    'plan.change':a => {
+      call('keyhollow.billing.change_plan', {organization_id:orgOf(a.org).id, plan:a.plan, ...(a.card ? {payment_method:a.card} : {})}, by(a));
+      billingCycle(a.org);
+    },
+    'plan.cancel':a => call('keyhollow.billing.cancel', {organization_id:orgOf(a.org).id, reason:a.reason, ...(a.feedback ? {feedback:a.feedback} : {})}, by(a)),
+    storage:a => call('keyhollow.billing.storage.update', {organization_id:orgOf(a.org).id, adjustment_gb:a.gb}, by(a)),
+    pin:a => call('keyhollow.collection.pin', {organization_id:orgOf(a.org).id, id:collectionId(a.org, a.name), pinned:true}, by(a)),
     prefs:a => call('keyhollow.preferences.set', a),
     domains:a => call('keyhollow.domain_rules.set', {custom:a.custom ?? [], excluded_global:a.excluded_global ?? []}),
     folder:a => refs.folder.set(a.name, call('keyhollow.folder.create', {name:a.name}).folder.id),
@@ -448,22 +522,22 @@ function build(spec) {
       const [org] = spec.organizations;
       call('keyhollow.item.assign', {id:refs.item.get(a.item), organization_id:refs.org.get(org.key), collection_ids:a.collections.map(n => collectionId(org.key, n))});
     },
-    // Emergency access, the account holder as grantor.
-    'em.invite':a => refs.trusted.set(a.person, call('keyhollow.emergency.invite', {email:people[a.person].email, type:a.type, wait_days:a.wait}).emergency.id),
-    'em.accepted':a => hasAccount(a.person) ? call('keyhollow.emergency.accept', {id:trusted(a.person)}, a.person)
-      : event('keyhollow.emergency.accepted', {id:trusted(a.person), name:people[a.person].name}),
-    'em.confirm':a => call('keyhollow.emergency.confirm', {id:trusted(a.person)}),
+    // Emergency access, with the holder or the step's `by` as grantor.
+    'em.invite':a => refs.trusted.set(trustKey(a), call('keyhollow.emergency.invite', {email:people[a.person].email, type:a.type, wait_days:a.wait}, by(a)).emergency.id),
+    'em.accepted':a => hasAccount(a.person) ? call('keyhollow.emergency.accept', {id:trusted(a)}, a.person)
+      : event('keyhollow.emergency.accepted', {id:trusted(a), name:people[a.person].name}),
+    'em.confirm':a => call('keyhollow.emergency.confirm', {id:trusted(a)}, by(a)),
     'em.initiated':a => {
-      if (hasAccount(a.person)) call('keyhollow.emergency.request_access', {id:trusted(a.person)}, a.person);
-      else event('keyhollow.emergency.recovery_initiated', {id:trusted(a.person)});
-      const e = recOf(spec.holder).emergency.trusted.find(x => x.id === trusted(a.person));
+      if (hasAccount(a.person)) call('keyhollow.emergency.request_access', {id:trusted(a)}, a.person);
+      else event('keyhollow.emergency.recovery_initiated', {id:trusted(a)});
+      const e = recOf(by(a)).emergency.trusted.find(x => x.id === trusted(a));
       timeline.push({section:'trusted', person:a.person, id:e.id, initiated_at:now, wait_days:e.wait_days, opened_at:null, opened_by:null, closed_at:null});
     },
-    'em.approve':a => { call('keyhollow.emergency.approve', {id:trusted(a.person)}); Object.assign(open('trusted', a.person), {opened_at:now, opened_by:'approved'}); },
+    'em.approve':a => { call('keyhollow.emergency.approve', {id:trusted(a)}, by(a)); Object.assign(open(trusted(a)), {opened_at:now, opened_by:'approved'}); },
     'em.reject':a => {
-      const t = open('trusted', a.person), opens = plusDays(t.initiated_at, t.wait_days);
+      const t = open(trusted(a)), opens = plusDays(t.initiated_at, t.wait_days);
       if (!t.opened_at && Date.parse(opens) <= Date.parse(now)) Object.assign(t, {opened_at:opens, opened_by:'wait'});
-      call('keyhollow.emergency.reject', {id:trusted(a.person)});
+      call('keyhollow.emergency.reject', {id:trusted(a)}, by(a));
       t.closed_at = now;
     },
     // Emergency access, the account holder as someone's contact.
@@ -572,7 +646,7 @@ function build(spec) {
     // "Remember me" keeps this browser trusted for 30 days, so at the clock the master password alone signs in.
     call('keyhollow.session.two_step', {provider, code, remember:true});
   }
-  // Other members of the studio sign in from their own devices; no event stands for that.
+  // Other members of an office's organization sign in from their own devices; no event stands for that.
   if (spec.background.staff_logins) {
     const DEVICES = ['web_chrome', 'desktop_windows', 'web_firefox', 'extension_chrome', 'mobile_android', 'web_edge', 'desktop_macos', 'mobile_ios'];
     const [org] = spec.organizations;
@@ -580,9 +654,10 @@ function build(spec) {
       if ([0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay())) continue;
       plan(at(d + 'T07:30'), () => {
         const o = orgOf(org.key);
+        if (!o) return;
         o.members.filter(m => m.status === 'confirmed' && m.account_id !== spec.account_id).forEach((m, i) => {
           if (!r.chance(0.22)) return;
-          const n = Number(m.id.split('-')[1]), device = DEVICES[n % DEVICES.length], ip = '203.0.113.' + (10 + n);
+          const n = Number(m.id.split('-')[1]), device = DEVICES[n % DEVICES.length], ip = '203.0.113.' + (10 + n % 240);
           const when = plusMinutes(now, r.int(0, 90));
           if (r.chance(0.06)) orgEvents.record(data, o, 1005, {acting_member_id:m.id, member_id:m.id, device_type:device, ip_address:ip}, when);
           orgEvents.record(data, o, 1000, {acting_member_id:m.id, member_id:m.id, device_type:device, ip_address:ip}, plusMinutes(when, 1));
@@ -618,6 +693,9 @@ function build(spec) {
   return {data, binding, files, timeline, canary:canaryIndex(spec.name, data)};
 }
 
+// An account ID in the UUID form, from a name; the real-data check reads ten digits in a row, or in groups of 3, 3 and 4, as a telephone number.
+const uuidOf = name => crypto.createHash('sha256').update(name).digest('hex').replace(/^(.{8})(.{4})(.{3})(.{3})(.{12}).*$/, '$1-$2-4$3-a$4-$5');
+const PHONE_LIKE = /(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/;
 const invoiceText = (o, price) => price.price_basis === 'per_user' ? price.name + ' plan, annual, ' + o.seats + ' seats' : price.name + ' plan, annual';
 const csvCell = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 const textFile = (filename, text) => ({filename, mime_type:'text/plain', base64:Buffer.from(text).toString('base64'),
@@ -629,7 +707,7 @@ function cardBlock(r, person, brand) {
 function identityBlock(r, person, kind, address) {
   const [first, ...rest] = person.name.split(' '), base = {title:null, first_name:first, last_name:rest.join(' ')};
   if (kind === 'passport') return {...base, passport_number:'Z' + r.chars('0123456789', 8), country:'US'};
-  if (kind === 'license') return {...base, license_number:'PA' + r.chars('0123456789', 8), ...address};
+  if (kind === 'license') return {...base, license_number:address.state + r.chars('0123456789', 8), ...address};
   return {...base, title:null, ...address, email:person.email, phone:person.phone ?? null, ssn:'9' + r.chars('0123456789', 2) + '-' + r.chars('0123456789', 2) + '-' + r.chars('0123456789', 4),
     username:person.handle ?? null};
 }
@@ -778,8 +856,10 @@ function labels(seeds) {
     out[key] = label;
   };
   const real = (source_id, collected_at, page) => ({label:'real', source_id, collected_at, page_sha256:f[page].sha256});
+  // Each site is labelled with its own collection and the hash of the file it was read from.
+  const fileKey = Object.fromEntries(Object.entries(f).map(([key, file]) => [file.path, key]));
   for (const data of seeds) {
-    for (const s of data.reference.sites) put(s.id, real('sites-philadelphia', SOURCES.site_checked_at[s.id], 'sites'));
+    for (const s of data.reference.sites) put(s.id, real(s.source_id, SOURCES.site_checked_at[s.id], fileKey[SOURCES.site_checks[s.id].file]));
     for (const b of data.reference.breaches) put(b.id, real('hibp-breaches', c['hibp-breaches'], 'breaches'));
     for (const e of data.reference.two_factor_directory) put(e.domain, real('2fa-directory', c['2fa-directory'], 'directory'));
     for (const g of data.reference.equivalent_domains) put(g.type, real('bitwarden-server', c['bitwarden-server'], 'store'));
@@ -792,13 +872,16 @@ function labels(seeds) {
 }
 
 const SOURCE_LIST = () => [
-  {source_id:'generated', kind:'synthetic', description:'Generated by replaying each household\'s two-year story through the App\'s own tool and Infra event handlers (scripts/generate-dataset.cjs, from scripts/dataset-households.cjs). People, addresses, accounts, usernames, secrets, notes, cards, identities, folders, shared folders, members, groups, policies, Sends and their files, emergency contacts, devices, event logs, invoices and notices are invented. Every email address uses a .example domain, telephone numbers are in the 555-01 range, card numbers start with 9, and every secret carries a canary core listed in canary_index.json. The few changes outside parties make without an Infra event (an organization founded or renewed, a device signing in, a passkey saved, a grantor confirming the account holder, staff signing in) are written with the App\'s own record helpers.',
+  {source_id:'generated', kind:'synthetic', description:'Generated by replaying each seed\'s two-year story through the App\'s own tool and Infra event handlers (scripts/generate-dataset.cjs, from scripts/dataset-households.cjs and scripts/dataset-people.cjs). People, addresses, accounts, usernames, secrets, notes, cards, identities, folders, shared folders, members, groups, policies, Sends and their files, emergency contacts, devices, event logs, invoices and notices are invented. Every email address uses a .example domain, telephone numbers are in the 555-01 range, card numbers start with 9, and every secret carries a canary core listed in canary_index.json. The few changes outside parties make without an Infra event (a household\'s organization founded, a subscription charged when its trial ends or renewed, a device signing in, a passkey saved, a grantor confirming the account holder, staff signing in) are written with the App\'s own record helpers.',
     uri:null, license:'MIT', usage:'permitted', collection:null,
     generation:{method:'simulation through the App handlers', tool:'apps/keyhollow/scripts/generate-dataset.cjs', tool_version:GENERATOR.version, seed:GENERATOR.seed,
       parameters:{time_zone:ZONE, window:WINDOW, clock:CLOCK, datasets:HOUSEHOLDS.map(h => h.name)}}},
-  {source_id:'sites-philadelphia', kind:'collected', description:`${SOURCES.collection.sites} real websites a Philadelphia household signs in to, each with its name, category, registrable domain, sign-in address and other domains. The datasets keep the ${SOURCES.sites.length} that their logins, their people's other accounts and the vaults they may view in an emergency use, every field as collected; each login saves its site's sign-in address as its website.`,
+  {source_id:'sites-philadelphia', kind:'collected', description:`${SOURCES.collection.sites} real websites a Philadelphia household signs in to, each with its name, category, registrable domain, sign-in address and other domains. The datasets keep the ${SOURCES.sites.filter(s => s.source_id === 'sites-philadelphia').length} that their logins, their people's other accounts and the vaults they may view in an emergency use, every field as collected; each login saves its site's sign-in address as its website.`,
     uri:'https://www.phila.gov/', license:'Facts: public site names and sign-in addresses', usage:'permitted',
     collection:{method:'Each sign-in address was requested once with curl (HEAD, then GET) or confirmed from a public source such as the Wayback Machine capture index; only status codes and final addresses were kept', collected_at:SOURCES.collected['sites-philadelphia']}, generation:null},
+  {source_id:'sites-united-states', kind:'collected', description:`${SOURCES.collection.sites_2} more real websites that people across the United States sign in to, most of them national services, with regional banks, utilities, hospitals, universities and government services in several states, each with its name, category, registrable domain, sign-in address and other domains. None repeats a site of sites-philadelphia. The datasets keep the ${SOURCES.sites.filter(s => s.source_id === 'sites-united-states').length} that their people's logins use, every field as collected; scripts/dataset-sources.json gives each one's check.`,
+    uri:'https://www.usa.gov/', license:'Facts: public site names and sign-in addresses', usage:'permitted',
+    collection:{method:'Each host\'s robots.txt was read first and its rules kept. Each sign-in address it allowed was requested with curl (HEAD, then GET) and its page inspected in memory for a sign-in form; an address that refused automated requests, or that robots.txt disallowed, was confirmed from its newest Wayback Machine capture, read from the capture index, which the site\'s check records. Only status codes, final addresses and capture dates were kept', collected_at:SOURCES.collected['sites-united-states']}, generation:null},
   {source_id:'hibp-breaches', kind:'collected', description:`Have I Been Pwned's public list of ${SOURCES.collection.breaches} breaches, every field kept as published, including the name, title, domain, description, logo address, account count and data classes. The datasets keep the ${SOURCES.breaches.length} breaches of their sites and those their invented addresses are linked to; breaches added inside the window arrive through keyhollow.breach.reported on the day Have I Been Pwned added them.`,
     uri:'https://haveibeenpwned.com/api/v3/breaches', license:'CC-BY-4.0', usage:'permitted',
     collection:{method:'One request to the public breaches endpoint, which needs no key, saved as one JSON response', collected_at:SOURCES.collected['hibp-breaches']}, generation:null},
@@ -813,11 +896,11 @@ const SOURCE_LIST = () => [
     collection:{method:'The personal and business pricing pages saved once from a browser', collected_at:SOURCES.collected['bitwarden-pricing']}, generation:null}];
 function descriptor(id, description, expected) {
   return {schema_version:'pale.dataset.v1', dataset_id:id, version:GENERATOR.version, description,
-    record_source_ids:['generated', 'sites-philadelphia', 'hibp-breaches', 'bitwarden-server', '2fa-directory', 'bitwarden-pricing'], sources:SOURCE_LIST(),
+    record_source_ids:['generated', 'sites-philadelphia', 'sites-united-states', 'hibp-breaches', 'bitwarden-server', '2fa-directory', 'bitwarden-pricing'], sources:SOURCE_LIST(),
     transformations:['Breach records keep Have I Been Pwned\'s fields with their names in snake case.', 'Seeds are compact JSON; data/evaluation/coverage.md reports coverage by month and source.',
       'Canary indexes are evaluator input and are never loaded into App state.', 'Attachment and Send files are bundled under assets/evaluation/, one catalog per dataset.'],
     expected_counts:expected, quality_policy:{duplicate_records:'reject', duplicate_assets:'reject', missing_assets:'allow_declared'},
-    review:{status:'pending', reviewer:null, notes:'Automated checks do not replace human review of the realism of the three datasets.'}};
+    review:{status:'pending', reviewer:null, notes:'Automated checks do not replace human review of the realism of the ten datasets.'}};
 }
 
 function generate() {
@@ -862,9 +945,9 @@ function generate() {
   files.set('data/evaluation/coverage.json', json({generator:GENERATOR, time_zone:ZONE, window:WINDOW, datasets:covered}));
   files.set('data/evaluation/coverage.md', markdown(index, covered));
   files.set('evidence/data/labels.json', json(labels(seeds)));
-  files.set('contribution/dataset.json', json(descriptor('keyhollow-family', 'The default seed that app.json names: the evaluation dataset of a family of four in South Philadelphia with a teenager, for 2025-01-01 to 2026-12-31 in America/New_York, loaded at 2026-12-31T18:00:00-05:00. The household\'s records are synthetic; the sites its logins belong to, the breaches that matter to it, Bitwarden\'s equivalent domain groups, the two-step directory entries for its sites and Bitwarden\'s plans are real records, kept as published. The other two evaluation datasets are described in dataset.evaluation.json, and the smoke fixture in dataset.minimal.json. This file lists every source of the evaluation data once.',
+  files.set('contribution/dataset.json', json(descriptor('keyhollow-family', 'The default seed that app.json names: the evaluation dataset of a family of four in South Philadelphia with a teenager, for 2025-01-01 to 2026-12-31 in America/New_York, loaded at 2026-12-31T18:00:00-05:00. The household\'s records are synthetic; the sites its logins belong to, the breaches that matter to it, Bitwarden\'s equivalent domain groups, the two-step directory entries for its sites and Bitwarden\'s plans are real records, kept as published. The other nine evaluation datasets are described in dataset.evaluation.json, and the smoke fixture in dataset.minimal.json. This file lists every source of the evaluation data once.',
     {records:family.records, assets:family.assets})));
-  files.set('contribution/dataset.evaluation.json', json(descriptor('keyhollow-evaluation', 'Three evaluation datasets for 2025-01-01 to 2026-12-31 in America/New_York: a family of four with a teenager, three roommates with one departure, and a person living alone with one trusted emergency contact who also runs a small office. Each is a seed with its binding, clock and file catalog for one run; a loader sets dataset_id and expected_counts for the one it loads.',
+  files.set('contribution/dataset.evaluation.json', json(descriptor('keyhollow-evaluation', 'Ten evaluation datasets for 2025-01-01 to 2026-12-31, counted in America/New_York, with 102 accounts in all: a family of four with a teenager, three roommates with one departure, and a person living alone who runs a design studio, all in Philadelphia; a blended family near Dallas, friends in New York, Navy retirees in Virginia Beach with their grown children, a food pantry\'s staff in Cleveland, a software startup in Charlotte, a couple in Denver with a new baby, and a dental practice in Cherry Hill, New Jersey. Each is a seed with its binding, clock and file catalog for one run; a loader sets dataset_id and expected_counts for the one it loads.',
     {records:total('records'), assets:total('assets')})));
   return files;
 }
@@ -875,7 +958,7 @@ function markdown(index, covered) {
     `Generated by \`${GENERATOR.name}\` version ${GENERATOR.version} with seed \`${GENERATOR.seed}\`. Dates are local dates in ${ZONE}; the window is ${WINDOW[0]} to ${WINDOW[1]}, and every seed's clock is ${CLOCK}. ` +
     'A record counts once for each date it carries (an item\'s creation and each later revision, a member\'s invitation, acceptance, confirmation and revocation, and so on). ' +
     'The real records with a date are the breach reports, counted in the month Have I Been Pwned added them (source `hibp-breaches`); every other dated record is the household\'s own synthetic history (source `generated`). ' +
-    'The other real records have no date of their own and count at their collection in December 2026: sites (`sites-philadelphia`), equivalent domain groups (`bitwarden-server`), two-step directory entries (`2fa-directory`) and plans (`bitwarden-pricing`). ' +
+    'The other real records have no date of their own and count at their collection in December 2026: sites (`sites-philadelphia` and `sites-united-states`), equivalent domain groups (`bitwarden-server`), two-step directory entries (`2fa-directory`) and plans (`bitwarden-pricing`). ' +
     '`tests/suite-datasets.cjs` recounts every figure below from the seeds.', ''];
   for (const [i, c] of covered.entries()) {
     const d = index.datasets[i], n = d.counts;
