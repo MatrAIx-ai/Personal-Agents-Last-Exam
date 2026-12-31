@@ -405,6 +405,18 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await go('#/settings/security/two-factor');
     const textWidths = await page.locator('main .st-provider-text').evaluateAll(list => list.map(t => t.getBoundingClientRect().width));
     record('At 768 pixels every two-step login provider keeps room for its text', textWidths.length === 5 && Math.min(...textWidths) >= 150);
+    // At 768 pixels Bitwarden keeps the navigation open and scrolls the item table sideways inside its card,
+    // so the page itself never scrolls sideways; Keyhollow does the same on every vault page.
+    for (const [name, hash] of [['All items', '#/vault'], ['My vault', '#/vault/my-vault'], ['an organization vault', '#/vault/organization-2'],
+      ['Archive', '#/vault/archive'], ['Trash', '#/vault/trash'], ['the Admin Console\'s shared folders', '#/organizations/organization-2/vault']]) {
+      await go(hash);
+      const layout = await page.evaluate(() => {
+        const scroll = document.querySelector('main .table-scroll'), nav = document.querySelector('.sidenav').getBoundingClientRect();
+        return {page:document.documentElement.scrollWidth - document.documentElement.clientWidth, nav:Math.round(nav.width), navLeft:Math.round(nav.left),
+          inside:!!scroll && scroll.getBoundingClientRect().right <= window.innerWidth};
+      });
+      record('At 768 pixels ' + name + ' keeps the navigation open and does not scroll sideways', layout.page === 0 && layout.nav === 296 && layout.navLeft === 0 && layout.inside);
+    }
     // The new pages at 390 pixels.
     for (const [name, hash] of [['add-plan', '#/settings/add-plan'], ['billing', '#/organizations/organization-2/billing/subscription'],
       ['organization-info', '#/organizations/organization-2/settings/account'], ['two-step', '#/settings/security/two-factor']]) {

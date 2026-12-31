@@ -354,7 +354,10 @@ button.folder-chip:hover { border-color: var(--border); background: var(--border
 .filters-button { display: none; }
 .applied-filters { display: none; }
 
-.table-scroll { flex: 1; min-height: 0; overflow: auto; }
+/* The table scrolls sideways inside its card, as Bitwarden's does beside the open navigation. The
+   scroll box is also the containing block of the table's visually hidden labels, which are
+   absolutely positioned; without it they would reach past the window and scroll the whole page. */
+.table-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; }
 table.table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
 .table thead th {
   position: sticky; top: 0; z-index: 1; height: 48px; padding: 0 16px; background: var(--bg-secondary);
