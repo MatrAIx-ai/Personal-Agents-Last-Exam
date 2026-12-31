@@ -125,7 +125,8 @@ const WRITES = {
       // A second request replaces the first, so only the newest link works.
       const token = crypto.randomText(draw(data, 'signup-token'), 32, '0123456789abcdef');
       data.signups = [...data.signups.filter(s => !sameEmail(s.email, email)), {email, name, receive_marketing:!!args.receive_marketing, token, requested_at:now}];
-      notices.record(data, {type:'signup_verification', at:now, object_type:'signup', object_id:email.toLowerCase(), ...notices.TEXTS.signup_verification(signupLink(email, token)),
+      // Mail's wire schema forbids "@" in object IDs, so the notice names the request by its token, not the address.
+      notices.record(data, {type:'signup_verification', at:now, object_type:'signup', object_id:token, ...notices.TEXTS.signup_verification(signupLink(email, token)),
         to:email, account_id:null, person_id:seed.owner_person_id});
     }
     return {email, message:CHECK_EMAIL};

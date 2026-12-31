@@ -39,7 +39,8 @@ async function setup(dir, run, {config = 'router.config.json', rinaMail = true} 
   }
   const mail = await open('mail', 'agent', run, dir, 'kh-mail-reader', {registry:path.join(root, 'examples/registry.mail.json')});
   const registry = path.join(app, 'registry.local.json');
-  const infra = await open('keyhollow', 'infra', run, dir, 'kh-infra', {registry});
+  // The sandbox profile lets the agent connection start a sign-up, as the Web Host's pages do.
+  const infra = await open('keyhollow', 'infra', run, dir, 'kh-infra', {registry, initialProfile:'sandbox'});
   assert.equal((await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, ...smoke})).status, 'ready');
   const agent = await open('keyhollow', 'agent', run, dir, 'kh-host-reader', {registry});
   assert.equal((await infra.call('env.apply_event', {expected_version:(await infra.call('env.snapshot')).version, event:breach})).status, 'committed');
@@ -76,7 +77,14 @@ test('Keyhollow notices reach the Mail inbox once, joined to the committed recei
       after.revision === before.revision);
     const next = await deliver({agent:run.agent, router:run.router, after:sent.cursor});
     check('The sender\'s cursor leaves nothing to resend', next.rows.length === 0);
-    report.delivered = sent.rows;
+    // No account holds an address being verified, so its email goes to the bound person, who asked for it at the browser.
+    await run.agent.call('keyhollow.signup.start', {expected_version:(await run.infra.call('env.snapshot')).version, request_id:'mail-signup',
+      email:'nia.brooks@mail.example', name:'Nia Brooks'});
+    const verify = await deliver({agent:run.agent, router:run.router, after:sent.cursor});
+    const letter = verify.rows.length === 1 && verify.rows[0].status === 'committed' ? (await run.mail.call('mail.get', {id:verify.rows[0].event_id})).message : null;
+    check('A sign-up\'s verification email reaches the bound person\'s inbox', letter?.subject === 'Verify your email' && letter.to[0] === mailSeed.address &&
+      /#\/finish-signup\?email=nia\.brooks%40mail\.example&token=[0-9a-f]{32}\./.test(letter.body) && (await run.inbox()).length === 2);
+    report.delivered = [...sent.rows, ...verify.rows];
   } finally { await run.close(); fs.rmSync(dir, {recursive:true, force:true}); }
 });
 
