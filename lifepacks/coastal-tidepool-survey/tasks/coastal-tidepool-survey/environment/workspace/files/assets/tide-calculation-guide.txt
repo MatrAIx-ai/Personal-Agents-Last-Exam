@@ -1,0 +1,21 @@
+TIDE, SWELL & USABLE SURVEY WINDOW CALCULATION GUIDE
+====================================================
+Base station: NOAA Portland Harbor (Station 8418150).
+
+1. Local Low-Tide Time = Portland astronomical low time + site time offset.
+2. Effective Low-Tide Height = Portland astronomical low height + site height offset + active NOAA storm-surge offset (all in ft MLLW).
+3. Effective Swell = max(0, NOAA offshore swell - site swell shelter reduction) (in ft).
+4. Safe Tide Bracket (when effective low <= max safe low):
+   - safe_ebb_start = local_low - 60 min
+   - safe_flood_cutoff = local_low + 60 min
+5. Carpool & Gear Arrival (Miriam drives Subaru Forester from Danforth St):
+   - Danforth St -> Munjoy Hill curbside pickup = 15 min (home departure = pickup_time - 15 min; no idle waiting).
+   - Munjoy Hill -> site lot = base drive + any active traffic/bridge delay + any required en-route gear pickup stop.
+   - lot_entry = max(lot_arrival, site_gate_open).
+   - carpool_and_gear_arrival (on bench) = lot_entry + lot_to_bench_walk (10 min incl. tailgate safety briefing) + any required pre-survey instrument calibration.
+6. Return Cutoff (when a carpool passenger has a hard drop-off deadline at Munjoy Hill):
+   - volunteer_bench_cutoff = dropoff_deadline - return_drive (incl. any bidirectional traffic/bridge delay) - any required cold-weather vehicle departure warm-up - bench_to_lot_walk (10 min incl. pack-up).
+7. Exact On-Site Usable Survey Window:
+   - survey_start = max(site_gate_open, safe_ebb_start, carpool_and_gear_arrival)
+   - survey_end   = min(safe_flood_cutoff, volunteer_bench_cutoff, permit_cutoff)
+   - Require (survey_end - survey_start) >= 60 minutes of continuous on-site time.
