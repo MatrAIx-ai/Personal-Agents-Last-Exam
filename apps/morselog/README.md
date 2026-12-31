@@ -1,87 +1,149 @@
 # Morselog
 
-Morselog is a resettable nutrition diary for the PALE Environment Track. An agent logs what a person ate, drank and did, checks each day against that person's own dated targets (including limits a clinician set), records body measures, and shares a scoped view with a professional. Every entry pins the immutable food version it was logged with, every target change is a new version with who set it and from when, and every reading keeps its original unit, so a task's outcome can be checked from the final state.
+Morselog is a nutrition diary for the PALE Environment Track, laid out like [Cronometer](https://cronometer.com/) under its own name and logo. A person, or an agent acting for them, logs what they ate, drank and did, checks each day against their own dated targets (some set by a clinician), records weight, blood pressure and other readings, and shares a limited view with a professional.
 
-Morselog is an independently branded synthetic App. [Cronometer](https://cronometer.com/) is the layout and workflow reference only; no Cronometer brand asset, page text, picture or food data is used. The comparison day, 2026-11-16, repeats the made-up foods and amounts that the author entered in a test account for the Cronometer capture, so the two diaries can be set side by side.
+Foods and activities are real, from open sources. The people and their diaries are invented. The App runs on your own machine and contacts nobody.
 
-- **Approved plan:** [`proposals/environment/morselog.md`](../../proposals/environment/morselog.md), PR [#468](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468)
-- **Version:** App 2.0.0 · Core API 1.2.0 · public runtime 1.6.0 · contribution revision 0.4.0
-- **Evidence index:** [`evidence/README.md`](evidence/README.md)
+| | |
+| :--- | :--- |
+| Version | App 3.0.0, Core API 1.2.0, public runtime 1.6.0, requires Mail 1.3.0 |
+| Plan | [`proposals/environment/morselog.md`](../../proposals/environment/morselog.md), section 6 for the latest scope; PR [#468](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468) |
+| Evidence | [`evidence/README.md`](evidence/README.md) |
+| Data report | [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md) |
+| Every function | [`evidence/functions.md`](evidence/functions.md) |
+| Pages | [`gui/README.md`](gui/README.md) |
 
 ## Run it
 
-Node.js 18 or newer. No `npm install` is needed for the App, its tests or the Host.
+Node.js 18 or newer; nothing to install. From the repository root:
 
 ```sh
-# App-only business tests and the walkthrough (from this directory)
-npm test
-npm run example
-
-# From the repository root: real Core verification and MCP checks
-npm run app:verify -- --app apps/morselog --with examples/apps/mail --output .artifacts/morselog.json
-node --test apps/morselog/tests/mcp/core.test.cjs apps/morselog/tests/mcp/default-events.test.cjs apps/morselog/tests/mcp/mail.test.cjs
-
-# The GUI on the shared Web Host (prints an access link; 127.0.0.1 only)
-node runtime/web/server.cjs --app morselog --registry morselog.registry.json --run morselog-demo --profile sandbox
+node runtime/web/server.cjs --app morselog --registry morselog.registry.json --run demo --state-dir .state --profile sandbox
 ```
 
-Every new run, whether from the Host, `app:verify` or `env.reset`, starts from the delivered data, `seeds/default.json`. The evidence screenshots were taken on it. `fixtures/minimal.json` is a small account that only the App's own tests use.
+The command prints a link. The server listens on 127.0.0.1 only. A new run opens Maya Chen's diary of 23 months ([`seeds/default.json`](seeds/default.json)); the clock stands at 2026-11-18, 09:00 in Los Angeles.
 
-[`morselog.registry.json`](../../morselog.registry.json) at the repository root registers Morselog 2.0.0 with its one dependency, Mail 1.3.0, at the clock `2026-11-18T09:00:00-08:00`. The main `apps.registry.json` is left unchanged, because its runtime test counts exactly seven Apps. Every command that starts the App needs `--registry morselog.registry.json`, since Mail is a dependency.
+**To open another person's diary,** load it into a run and open that run:
+
+```sh
+node apps/morselog/tools/load-seed.cjs --user chicago-stan-kowalczyk --run stan --state-dir .state
+node runtime/web/server.cjs --app morselog --registry morselog.registry.json --run stan --state-dir .state --profile sandbox
+```
+
+[`seeds/index.json`](seeds/index.json) lists the 100 people with their id, city, diet, goal, health and number of days logged. [`evidence/coverage/users.md`](evidence/coverage/users.md) shows them as a table.
+
+Morselog needs Mail beside it, so always use `morselog.registry.json`. The main `apps.registry.json` is unchanged, because its runtime test counts exactly seven Apps.
 
 ## What it does
 
-Version 2 delivers milestones M1 to M3 of the plan and the additions of its section 5: 85 tools, each one also reachable from the pages, on one state.
+91 tools, all named `morselog.*`: 37 read, 54 write. Pages and tools share one state. [`tools.json`](tools.json) has every argument, rule and refusal.
 
-| Workflow | Tools | Notes |
-| :--- | :--- | :--- |
-| Diary | `diary.get`, `diary.range`, `entries.*`, `days.*` | Meal groups, totals with "not available" counts, target status by the version in effect, energy eaten, burned and left, target scores and nutrient balances; copy a meal or a day; a completed day refuses writes until reopened |
-| Foods | `foods.*`, `favorites.set` | 18,770 FoodData Central foods with 94 nutrients: generic, restaurant and branded; nutrient filters; custom foods with versions; suggestions for a day's unmet targets; foods ranked by a nutrient |
-| Recipes, meals, repeats | `recipes.*`, `meals.*`, `repeats.*` | Versioned recipes with several serving sizes that may use other recipes (`recipe_cycle` is refused), import from pasted text, saved meals, items that repeat on chosen weekdays |
-| Exercise, water, fasting | `exercise.*`, `water.*`, `fasting.*` | 1,111 activities of the 2024 Adult Compendium with unchanged MET values, burn from the weight in effect that day; a fasting timer on the virtual clock |
-| Targets and profile | `targets.*`, `goals.*`, `macros.*`, `profile.*`, `settings.*` | Dated versions; `set_by` is always `self` from tools; loosening a professional limit needs `override_reason`; a weekly macro schedule and a target for one day never loosen a professional limit |
-| Body measures | `biometrics.*`, `measures.*` | Weight, blood pressure, glucose, more body, heart and lab measures, and custom ones; plausibility bounds, exact unit conversion; a reading dated after the virtual time is `implausible_value` |
-| Reports | `dashboard.get`, `reports.*` | Daily values and averages over a range, days over and under the target in effect each day, CSV export as text |
-| Sharing | `shares.*`, `proposals.*`, `notices.outbound`, `account.get` | Scoped, dated grants with a preview of exactly what the professional sees; proposals wait until the person decides; one Mail notice per change |
+| Area | Tools |
+| :--- | :--- |
+| Diary | `diary.*`, `entries.*`, `days.*` |
+| Foods | `foods.*`, `favorites.set` |
+| Recipes, meals, repeating items | `recipes.*`, `meals.*`, `repeats.*` |
+| Exercise, water, fasting, menstrual cycle | `exercise.*`, `water.*`, `fasting.*`, `cycle.*` |
+| Targets, weight goal, profile, settings | `targets.*`, `goals.*`, `macros.*`, `profile.*`, `settings.*` |
+| Weight, blood pressure and other readings | `biometrics.*`, `measures.*` |
+| Dashboard and reports | `dashboard.get`, `reports.*` |
+| Sharing with a professional | `shares.*`, `proposals.*`, `notices.outbound`, `account.get` |
 
-All tools are prefixed `morselog.`; [`tools.json`](tools.json) is the full contract. Writes carry `request_id` and `expected_version`; Core returns `duplicate`, `idempotency_conflict` and `stale_version`. Infra-only operations (`env.load_seed`, `env.apply_event`, `env.reset`, `env.snapshot`, `env.event_status`, `env.validate_bundle`, `env.advance_time`) are not available to the Agent or the browser.
+What Cronometer has and an offline App cannot do (paying for a plan, a real device, the app stores, reading a barcode) keeps its place on the page and says so when clicked. [`evidence/functions.md`](evidence/functions.md) lists every function with its status and reason.
 
-On the default seed each MCP call takes about 0.7 s. The App's own handler takes a small part of it; the rest is Core reading, validating and rewriting the whole run state on every call, which grows with the seed.
+### Rules a task depends on
 
-Incoming events: `morselog.biometrics.imported` (a device batch, refused whole if any reading is implausible), `morselog.catalog.corrected` (a new catalog food version; entries on older versions keep their values and are flagged), `morselog.share.accepted`, `morselog.share.declined` and `morselog.proposal.received`.
+- **An entry keeps the food version it was logged with.** A later correction flags it and changes no value.
+- **Each day is judged by the targets in effect on that day.** A change makes a new version, with who set it and from when.
+- **A professional's limit is never loosened silently.** It needs `override_reason`, and shares and reports show the override.
+- **A proposal from a professional waits** until the person accepts or declines it.
+- **A completed day refuses changes** until it is opened again.
+- **A value the source does not report is "not available"**, never zero.
+- **Some restaurant foods have no published weight.** They are logged in servings, and a recipe cannot use them.
+- **Every write** carries `request_id` and `expected_version`; Core answers `duplicate`, `idempotency_conflict` or `stale_version`.
 
-### What an offline App cannot do
+### Events and Mail
 
-These keep their place in the App, and their page says why they stop where they do: a live connection to a device (readings arrive as the `morselog.biometrics.imported` event instead), a payment for a plan, a referral reward, and progress photos.
-
-### Mail
-
-Morselog writes a notice for each invitation, scope change, revocation and proposal; `notices.outbound` returns it as a Mail 1.3.0 wire message, and the host publishes it. A committed change stays committed when a delivery fails, and the two are reported apart. [`examples/deliver-to-mail.cjs`](examples/deliver-to-mail.cjs) shows it against the real Mail App; `tests/mcp/mail.test.cjs` covers a delivered notice, a missing grant, Mail absent, an incompatible contract, an unconfirmed delivery and a duplicate.
-
-### Scenario events
-
-[`examples/default-events.json`](examples/default-events.json) holds 18 events for the default seed, dated 2026-11-19 to 2026-12-31. They are blood-pressure cuff, scale and glucose-meter syncs that continue Maya's readings, and three catalog corrections to foods she logs often (toasted whole-wheat bread twice, Greek yogurt once). Three are deliberate error cases: a batch refused whole because one reading is implausible (`implausible_value`), an exact re-delivery (`duplicate: true`), and a re-delivery of the same event ID with changed content (`idempotency_conflict`). The event schema allows no extra fields, so the expected status and effect of each event are kept in [`examples/default-events.expected.json`](examples/default-events.expected.json), in the same order. `examples/scenario.json` is still the single event the public verifier applies.
-
-```sh
-# From the repository root (about 45 s)
-node --test apps/morselog/tests/mcp/default-events.test.cjs
-```
-
-The test loads the default seed through Infra `env.load_seed` into a temporary state directory and applies the events in order with `env.apply_event`. It checks each status, then reads the effects back through the Agent tools `biometrics.list`, `foods.get` and `diary.get`, and checks each receipt with `env.event_status`. The share and proposal events have their own examples in [`examples/share-events.json`](examples/share-events.json).
+Infra applies five events: a device's readings arrive, a food is corrected, a share is accepted or declined, a proposal arrives. [`examples/default-events.json`](examples/default-events.json) has 18 of them for Maya, from 2026-11-19 to 2026-12-31, three of them deliberate error cases. A share or proposal writes one notice for Mail 1.3.0; [`examples/deliver-to-mail.cjs`](examples/deliver-to-mail.cjs) delivers it. A change stays saved when a delivery fails.
 
 ## Data
 
-- **Catalog:** 18,770 foods with 94 nutrients from USDA FoodData Central: every usable food of Foundation Foods (October 2026 v2), SR Legacy (April 2018) and the FNDDS survey foods (October 2024), and 5,995 products from Branded Foods (October 2026). Public domain (CC0). See [`data/PROVENANCE.md`](data/PROVENANCE.md) and [`data/NOTICE-fdc.md`](data/NOTICE-fdc.md). [`evidence/lookup/`](evidence/lookup/) measures how many everyday foods a search finds, with their nutrients and serving units, and lists the gaps.
-- **Exercise:** all 1,111 activities of the 2024 Adult Compendium of Physical Activities, values unchanged. Its terms are in [`data/NOTICE-compendium.md`](data/NOTICE-compendium.md).
-- **Default targets:** the *Dietary Guidelines for Americans* (USDA and HHS; minimums, ranges, energy and the protein rule) and NIH ODS fact sheets (upper limits, and the minimums the Guidelines do not list). See [`data/NOTICE-dga.md`](data/NOTICE-dga.md). Nutrients without a published default show "Not set".
-- **Default seed:** [`seeds/default.json`](seeds/default.json) is one synthetic account, Maya Chen, from 2025-01-02 to the clock: about 8,700 diary entries on 621 days, 40 custom foods, 25 recipes, 10 target versions (one a cardiologist's 1,500 mg sodium cap from 2026-10-15), 815 readings, 300 exercise entries, water, 37 fasts, saved meals, repeating items, macro templates, three shares and three proposals: 10,473 records. Mon 2026-11-16 holds the same 14 foods as the Cronometer comparison day. `node tools/generate-seeds.cjs --seed default --check` rebuilds it byte for byte and runs the realism checks. `node tools/load-seed.cjs --seed seeds/default.json --run <run> --state-dir <dir>` loads it through Infra `env.load_seed`.
-- **Coverage and provenance:** `node tools/coverage.cjs --check` counts the loaded records through the Agent read tools ([`evidence/coverage/coverage.md`](evidence/coverage/coverage.md)). `node tools/real-data.cjs --check` reruns the `env-real-data` check ([`evidence/data/real-data-report.md`](evidence/data/real-data-report.md)).
+| | What | Source |
+| :--- | :--- | :--- |
+| **Real** | 18,873 foods with up to 94 nutrients: 12,775 generic, 6,098 packaged | USDA FoodData Central, public domain |
+| **Real** | 12,924 items of 96 restaurant chains | MenuStat, New York City Open Data |
+| **Real** | 1,111 activities with their energy values | 2024 Adult Compendium of Physical Activities |
+| **Real** | Default targets | Dietary Guidelines for Americans, NIH ODS fact sheets |
+| **Synthetic** | 100 people, 201,520 records, January 2025 to 2026-11-18 | ours; ten people in each of ten cities |
+
+Know this before relying on it:
+
+1. **The restaurant values are old:** January 2018 for 11,221 items, January 2017 for 1,703. The food's page says so. Menus and recipes have changed since.
+2. **8,612 restaurant items have no published weight.** No weight is guessed.
+3. **The chains' own nutrition tables are not used.** Of 13 chains checked, 7 forbid copying or scraping, 4 answered 403, and 2 had no terms that could be found.
+4. **No food or nutrition data comes from Cronometer.** Its terms forbid that.
+5. **Search does not find everything.** [`evidence/lookup/lookup.md`](evidence/lookup/lookup.md) measures it on two lists of everyday foods and names each gap.
+
+A food shows a short name of ours ("Banana, fresh"). Its details keep the source's own ("Bananas, raw"), and search finds both.
+
+One full diary nearly fills the 2 MiB that Core takes in one load, so each person is a seed file of their own. In each city one person has a full diary, with food logged on 605 to 646 days since January 2025. The others logged 29 to 406 days.
+
+How much was collected beside what the App carries, how the foods were chosen, and the counts by city are in the [data report](evidence/data/record-kinds.md). How the files are built is in [`data/PROVENANCE.md`](data/PROVENANCE.md).
+
+## Check it
+
+From `apps/morselog`:
+
+| Command | Checks |
+| :--- | :--- |
+| `npm test` | every workflow and refusal, without the runtime |
+| `npm run test:mcp` | the App through the real Core, the 18 events, delivery to the real Mail, and every person's seed |
+| `npm run example` | one walk through the App, printed step by step |
+| `node tools/generate-seeds.cjs --seed default --check` | Maya's seed rebuilds to the same bytes |
+| `node tools/generate-seeds.cjs --users all --check` | so do the other 99; each diary is believable, and no two are alike |
+| `node tools/coverage.cjs --check`, `node tools/coverage.cjs --users` | what Core loads is what the files hold, by month, city and kind |
+| `node tools/real-data.cjs --check` | the data report is current and the `env-real-data` check passes |
+| `node tools/lookup-sample.cjs --check` | the food lookup gives the reported result |
+| `node tools/build-catalog.cjs --check`, `npm run check:tools` | the catalog and the tool contract are valid and current |
+
+From the repository root:
+
+```sh
+npm run app:verify -- --app apps/morselog --with examples/apps/mail --output .artifacts/morselog.json
+```
+
+The browser tests run in the Playwright image; [`gui/README.md`](gui/README.md#browser-tests) has the command.
+
+## Changes since the approved plan
+
+The plan was approved on 2026-12-08 for six workflows and 1,500 foods. The reviews of [2026-12-22](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-7967780679) and [2026-12-31](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-8241772209) set today's scope. Sections 5 and 6 of the [proposal](../../proposals/environment/morselog.md) record it.
+
+**Added**
+
+- All of Cronometer's pages: dashboard, trends, exercise, water, fasting, menstrual cycle, meals, repeating items, macro scheduler, display settings, plans, account, support.
+- 31,797 foods instead of 1,500, with restaurant and packaged foods, short names and 94 nutrients.
+- 100 people in ten cities instead of one main account and four alternatives.
+- Cronometer's colors, menu names, plans and Gold cards.
+
+**Different from the plan**
+
+- **Cronometer's food and exercise lists are not collected.** Its terms forbid it; the reviewer accepted USDA and the Compendium instead.
+- **One account per seed file,** for the size limit above.
+- **What Cronometer sells with Gold is open to every account here.** Paying is an entry point that says it is not available.
+- **Logging in and out is a practice of the steps.** It protects nothing, and no password is kept.
 
 ## Remaining work
 
-- **M4:** the four alternative seeds of the plan.
-- **M5:** independent validation evidence and a reproduction by someone else.
+- **Plans** shows no prices, billing periods or contents of Pro until the author has noted them from Cronometer's page.
+- **Known differences from Cronometer:** net carbs always leave out fiber and sugar alcohols; stone is not a unit of weight. All of them: [`evidence/functions.md`](evidence/functions.md).
+- **A reproduction by someone else** has not been done.
 
-## Licences
+## Licenses
 
-Code: MIT ([`LICENSE`](LICENSE)). Synthetic data and App-drawn SVG: CC0-1.0. FoodData Central: public domain (CC0). Dietary Guidelines: public domain, credited as USDA and HHS requests. ODS fact sheets: public domain, values unchanged. Compendium of Physical Activities: free to use with values unchanged and cited; not covered by this package's data grant.
+- **Code:** MIT ([`LICENSE`](LICENSE)). **Synthetic data and our drawings:** CC0-1.0. **Typefaces:** Manrope and Work Sans, SIL OFL 1.1 (`gui/public/fonts/`).
+- **FoodData Central:** public domain, CC0 ([notice](data/NOTICE-fdc.md)). **MenuStat:** NYC Open Data, no restrictions on use ([notice](data/NOTICE-menustat.md)). Chain and product names belong to their owners.
+- **Dietary Guidelines and ODS fact sheets:** public domain, values unchanged ([notice](data/NOTICE-dga.md)).
+- **Compendium of Physical Activities:** free to use with values unchanged and cited; not covered by this package's data license ([notice](data/NOTICE-compendium.md)).
+- **The eight pictures of Cronometer in `evidence/layout/`:** not ours to license. They are kept as review evidence.
+
+Nutrient values are reference values, not medical advice.

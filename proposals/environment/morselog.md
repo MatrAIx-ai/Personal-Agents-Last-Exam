@@ -17,6 +17,8 @@ Both domains above use the exact names from the homepage list. Food & dining is 
 
 ## 2. What you plan to build
 
+*The reviews of the delivered App changed the scope twice: section 5 (2026-12-22) and section 6 (2026-12-31). The latest section holds where they differ.*
+
 **✍️ Your answer (required):** A resettable nutrition diary in which an agent logs what a person ate and checks each day against that person's own targets: targets that change over time and that a clinician may have set. The agent can also share a scoped view with a dietitian and withdraw it. The environment stores every entry, every target version with who set it and from when, every biometric reading and every share grant with its scope and expiry, so the outcome of a task can be checked from final state.
 
 **Why this is distinct from the health and food work already in the track** (each PR checked with `gh` on 2026-12-07):
@@ -122,3 +124,27 @@ The [review of the first version](https://github.com/MatrAIx-ai/Personal-Agents-
 | Account | Sharing with preview and proposals, connected devices, referrals, account, plans, support and the About pages |
 
 What an offline synthetic App cannot do keeps its entry point, and its page says why: a live device connection, a payment, a referral reward and a photo upload.
+
+## 6. Scope agreed in the review of 2026-12-31
+
+The [review of version 2](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-8241772209) changed what Morselog has to deliver. App 3.0.0 follows it. Where sections 2 to 5 say something else, this section holds.
+
+| Area | Scope now | What it replaces |
+| :--- | :--- | :--- |
+| Cronometer's data | Not collected. The review accepts USDA FoodData Central for the foods and the Adult Compendium for the exercises, and withdraws its request of 2026-12-22 to collect them from Cronometer | That request |
+| Foods | 31,797: 18,873 from FoodData Central and 12,924 items of 96 restaurant chains from MenuStat, the table that New York City's health department collected from the chains in January 2017 and January 2018. The values are old, and each food's details say so. 8,612 of the items have no published weight and are logged by the serving | 18,770 foods (§3, §4) |
+| Restaurants' own nutrition tables | Not used. Of 13 chains checked, 7 forbid copying or scraping, 4 answered 403 and 2 had no terms that could be found | The review's request for them |
+| Food names | A short name on every page ("Banana, fresh"); the source's own name stays in the food's details, and search finds both | USDA's names |
+| People | 100 synthetic people, ten in each of New York City, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas and San Jose, with different diets, goals, health and habits. One in each city has a full diary from January 2025 to the clock. Each is a seed file of their own, because one full diary nearly fills the 2 MiB of one load | One default and four alternative seeds (§4, M4) |
+| Look | Cronometer's colors on every page, its menu names, its plans and Gold cards, the store badges and social links. Name, logo, icons and words stay Morselog's own | Morselog's own theme and an invented Plans page |
+| Functions | Every function that the saved pages show, except advertising. New since version 2: menstrual cycle, weekly check-in, coach, a practice log-in, score details, time eaten, cooked weight, tags, two more nutrient balances. Six new tools: `goals.check_in` and `cycle.get`, `.log`, `.update`, `.delete`, `.set` (91 in all) | §5 |
+| What cannot exist offline | Keeps its place, can be clicked and says that it is not available. [`evidence/functions.md`](../../apps/morselog/evidence/functions.md) gives the reason for each | §5, last paragraph |
+| Data report | Collected locally beside what the App carries, by source and month; how the records were chosen; people and records by city. The date and city minimums of PR #832 concern real public observations. Foods have neither a date nor a place, and diaries are private, so neither applies | §4, coverage report |
+
+**License of the new source.** NYC Open Data, FAQ (https://www.nyc.gov/opendata/get-started/FAQs), read 2026-12-31: "Open Data belongs to all New Yorkers. There are no restrictions on the use of Open Data." `data/NOTICE-menustat.md` names the source and version and lists the changes made.
+
+**Size.** The catalog is 12 MB, the 100 seeds 35 MB, each under 2 MiB.
+
+**Milestones.** The 100 people take the place of M4's four alternative seeds. M5 remains: a reproduction by someone else.
+
+**Still open.** The Plans page shows no prices, billing periods or contents of Pro until the author has noted them from Cronometer's page, because its terms do not allow a program to read the site for this work.
