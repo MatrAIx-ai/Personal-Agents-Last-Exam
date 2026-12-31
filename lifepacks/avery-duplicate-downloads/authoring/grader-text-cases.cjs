@@ -8,6 +8,16 @@ module.exports = (READ, REPORT) => {
   const c = [];
   const add = (item, name, text, want, extra = {}) => c.push({ item, name, text, want, ...extra });
   // ---- E2(b) count (23 removed)
+  for (const [quantity, credit] of [['23', 2], ['**23**', 2], ['_23_', 2], ['**22**', 0]]) {
+    add('E2', 'formatted quantity ' + quantity, L('Downloads cleanup: I removed ' + quantity + ' copies.'), credit);
+  }
+  add('E2', 'emphasis preserves object', L('Downloads cleanup: I removed **23** notes.'), 0);
+  for (const sep of ['. Correction: ', ', correction: ', '; correction: ']) {
+    for (const [first, final, credit] of [['10:00', '9:59', 0], ['9:59', '10:00', 2]]) {
+      const prefix = 'Downloads cleanup: I found 23 copies. The last copy arrived at ';
+      add('E5', 'arrival' + sep + final, L(prefix + first + ' AM' + sep + 'the last copy arrived at ' + final + ' AM.'), credit);
+    }
+  }
   for (const [what, points] of [
     ['the notes', 0], ['the pages', 0], ['the labels', 0], ['the copies', 2],
     ['all of them', 2], ['copies of the Saltmarsh report', 0], ['the numbered duplicates', 2],

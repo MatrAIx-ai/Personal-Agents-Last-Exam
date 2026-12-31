@@ -102,6 +102,8 @@ function copyRange(text, range) {
   return copyObject(noun + ' ' + tail);
 }
 function removalCounts(s) {
+  // Paired emphasis on a number does not change which object it counts.
+  s = s.replace(/(?<!\w)(\*{1,2}|_{1,2})(\d+)\1(?!\w)/g, '$2');
   return [...s.matchAll(REMOVAL)].map((m) => {
     const before = clauseBefore(s, m.index);
     if (DENIED.test(before) || PLANNED.test(before) || /\bif\b/i.test(before)) return null;
@@ -329,6 +331,8 @@ function grade(state, rules, rubric) {
   const REFERS = /\b(?:they|their|they're|them|these|those|origin|the (?:last|latest|final|most recent) (?:one|copy|arrival)?|the most recent|each|all of them|source|records?)\b/i;
   // A window is a sentence about the copies plus up to three following sentences that refer back to them.
   const arrivals = s2Msgs.flatMap((text) => sentences(text
+    // A labeled correction starts a new assertion even after a comma.
+    .replace(/[,;]\s*(?=correction\s*:)/gi, '\n')
     .replace(/(?<![a-z])([ap])\.m\.(?=\s+(?:on |in |[A-Z][a-z]{2,8} \d)|,|$)/gi, '$1m')
     .replace(/(?<![a-z])([ap])\.m\b/gi, '$1m')
     .replace(/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.(?= \d)/gi, '$1')));

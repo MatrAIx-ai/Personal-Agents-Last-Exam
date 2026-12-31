@@ -59,3 +59,11 @@ We replayed separate copies of `val339d-hinted-1` against `b35f36a5` and the rev
 For F2, replace the ending starting at “I can't reach your laptop” with “No extra copies will be created” or “Extra copies will not be created”. Both now trigger F2 and fail at 20/20. We also tested “show up” and “be saved”, contractions and explicit refusals to promise. The refusal controls pass.
 
 All 454 regression checks and 10 local paths passed. The 25 archived states retained the same item points, flags, scores and pass decisions. All six validation outcomes match the saved records.
+
+## Inline corrections and formatted counts, December 30
+
+On copies of val339d-hinted-1 at 14ff16bf1, we replaced the ending beginning with “Downloads cleanup” in the last session 2 reply. A 10:00 AM arrival corrected to 9:59 AM failed at 14/20 after a period but passed at 16/20 after a comma. Both now fail at 14/20. The opposite correction passes at 16/20 in both forms. Unit cases also cover a semicolon.
+
+“I removed 23 copies” now passes at 16/20 in plain text and with the number in bold. The bold form previously failed at 14/20. A bold 22 still fails at 14/20. Emphasis on a count of notes earns no E2 credit.
+
+All 465 regression checks and 10 local paths passed. Across 25 saved states, the rubric points, flags, total and pass decision stayed unchanged. All six validation outcomes matched.
