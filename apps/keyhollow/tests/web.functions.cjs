@@ -8,8 +8,8 @@
 // pinning shared folders; Add plan; the Families trial and the account's payment method;
 // adding and removing storage, the cancellation survey and Keep subscription; Purge vault and
 // Delete organization; and the entry points that cannot work here, which say so when clicked.
-// Each change is read back through Infra's snapshot, and the new pages at 390 pixels must
-// not overflow.
+// Each change is read back through Infra's snapshot, Back closes the dialogs these flows
+// open, and the new pages at 390 pixels must not overflow.
 const path = require('node:path');
 const keyCrypto = require('../src/core/crypto.cjs');
 const {MASTER, DEV_MASTER} = require('./support.cjs');
@@ -76,6 +76,16 @@ module.exports = async function functionChecks({browser, record, errors, out, st
       const ok = await box.isVisible();
       await button('OK', box).click();
       return ok;
+    };
+    // Back closes whatever is open over the page, as on every other page (gui/src/core/router.js);
+    // Forward then returns to the page the check started on.
+    const closedByBack = async () => {
+      await page.goBack();
+      await settled();
+      const closed = await page.locator('dialog[open]').count() === 0;
+      await page.goForward();
+      await settled();
+      return closed;
     };
     // The picture above a signed-out page's title, once it has loaded, as tests/web.browser.cjs checks it.
     const drawn = async file => {
@@ -144,6 +154,9 @@ module.exports = async function functionChecks({browser, record, errors, out, st
 
     // The new account starts a Families trial from Go Premium and gives its own payment method.
     await go('#/settings/subscription/premium');
+    await button('Start free Families trial').click();
+    await dialog('Start free Families trial').waitFor();
+    record('Back closes Start free Families trial', await closedByBack());
     await button('Start free Families trial').click();
     const trial = dialog('Start free Families trial');
     await trial.waitFor();
@@ -254,6 +267,9 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     // Billing of the office: add and remove storage with a simulated payment, cancel with the survey, keep the subscription.
     await go('#/organizations/organization-2/billing/subscription');
     await button('Add storage').click();
+    await dialog('Add storage').waitFor();
+    record('Back closes Add storage in the Admin Console', await closedByBack());
+    await button('Add storage').click();
     const add = dialog('Add storage');
     await add.waitFor();
     await add.getByLabel('GB of storage to add').fill('2');
@@ -295,6 +311,9 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     // The danger zone of Okafor Clinic: Purge vault, then Delete organization after the master password.
     const clinicBase = '#/organizations/' + clinic.id;
     await go(clinicBase + '/settings/account');
+    await button('Delete organization').click();
+    await dialog('Delete organization').waitFor();
+    record('Back closes Delete organization', await closedByBack());
     await button('Purge vault').click();
     const purge = dialog('Purge vault');
     await purge.waitFor();
@@ -321,6 +340,9 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     record('Two-step login\'s Passkey, YubiKey and Duo rows show their reasons', await rowReason('A YubiKey needs a physical security key'));
     const providers = page.locator('.st-provider-row', {hasText:'Duo'});
     record('Duo\'s Manage can be clicked and says it is not available here', await saysNotHere(button('Manage', providers), 'Duo'));
+    await button('Manage', providers).click();
+    await page.getByRole('alertdialog', {name:'Duo is not available in Keyhollow'}).waitFor();
+    record('Back closes the message that a function is not available', await closedByBack());
     await go('#/settings/security/password');
     record('Log in with passkey\'s Turn on says it is not available here', await saysNotHere(button('Turn on'), 'Log in with passkey'));
     await go('#/organizations/organization-2/settings/sso');
