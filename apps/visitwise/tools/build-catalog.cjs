@@ -22,6 +22,7 @@ const S = require('./catalog-synthetic.cjs');
 const G = require('./build-geo.cjs');
 const N = require('./catalog-plans.cjs');
 const GEO = require('./catalog-geocode.cjs');
+const R = require('./catalog-report.cjs');
 const {METROS} = require('./metros.cjs');
 const {compile} = require('../tests/schema-validator.cjs');
 
@@ -30,6 +31,7 @@ const CMS_SOURCE = 'cms-ndf-2026-12-04', NPPES_SOURCE = 'nppes-2026-12-14', ZOCD
 // v2's public records (apps/visitwise/seeds/seed-1.json at commit 73005727), kept as they were.
 const V2 = {file: 'visitwise-v3/zocdoc-v2/seed-1.json', sha256: '70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a'};
 const HOSPITAL_MILES = 40;
+const CITY = {Phila: 'Philadelphia', 'N Hollywood': 'North Hollywood', 'Cambria Hts': 'Cambria Heights', 'New York City': 'New York', 'Jbsa Ft Sam Houston': 'Fort Sam Houston'};
 
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
 const pad = (n, w) => String(n).padStart(w, '0');
@@ -95,7 +97,7 @@ function buildMetro(m, ctx) {
     }
   }
   // Practices and their offices.
-  const prac = new Map(), locs = new Map();
+  const prac = new Map(), locs = new Map(), corrections = [];
   for (const p of chosen) {
     const first = p.rows[0], group = Boolean(first.pac), pid = 'prac-' + m.id + '-' + (first.pac || p.npi);
     if (!prac.has(pid)) prac.set(pid, {id: pid, group, name: group ? T.orgName(first.org) : p.facility ? T.orgName(p.name) : displayName(p).replace(/^Dr\. /, ''), org: first.org, pac: first.pac || null, size: group ? first.size : p.facility || p.source === 'nppes' ? null : 1,
@@ -104,8 +106,15 @@ function buildMetro(m, ctx) {
     p.practice_id = pid;
     p.location_ids = p.rows.map(r => {
       const g = point(r), id = 'loc-' + m.id + '-' + P.sha1([pid, r.a1, r.a2, r.zip].join('|')).slice(0, 10), ph = T.phone(r.phone);
-      if (!locs.has(id)) locs.set(id, {id, practice_id: pid, ...T.splitStreet(r.a1, r.a2), city: T.orgName(r.city), state: r.state, zip: r.zip, lat: g.lat, lng: g.lng, phone: ph, tz: m.tz, coord_source: 'census-geocoder',
-        provenance: {label: 'real', source_id: p.source === 'cms' ? CMS_SOURCE : NPPES_SOURCE}});
+      // The source row's state is a typo when the ZIP's city and the geocoder's match agree on another one: theirs is used.
+      // An abbreviated city name is written out, so that one city has one name in the directories.
+      const matched = /, ([A-Z]{2}), \d{5}$/.exec(g.address)[1], city = T.orgName(r.city), fixed = {};
+      if (matched !== r.state && matched === m.state) fixed.state = [r.state, matched, 'ZIP ' + r.zip + ' and the Census geocoder match ' + g.address];
+      if (CITY[city]) fixed.city = [city, CITY[city], 'the same city, abbreviated'];
+      if (!locs.has(id)) for (const [field, [published, used, basis]] of Object.entries(fixed)) corrections.push({location_id: id, provider_id: 'prv-' + p.npi, field, published, used, basis});
+      const wrong = Object.keys(fixed);
+      if (!locs.has(id)) locs.set(id, {id, practice_id: pid, ...T.splitStreet(r.a1, r.a2), city: fixed.city ? fixed.city[1] : city, state: fixed.state ? matched : r.state, zip: r.zip, lat: g.lat, lng: g.lng, phone: ph, tz: m.tz, coord_source: 'census-geocoder',
+        provenance: {label: wrong.length ? 'mixed' : 'real', source_id: p.source === 'cms' ? CMS_SOURCE : NPPES_SOURCE, ...(wrong.length ? {fields_real: ['practice_id', 'street', 'suite', 'city', 'state', 'zip', 'lat', 'lng', 'phone'].filter(f => !wrong.includes(f))} : {})}});
       pr.locs.add(id); pr.phones.set(ph, (pr.phones.get(ph) || 0) + 1);
       return id;
     });
@@ -137,7 +146,7 @@ function buildMetro(m, ctx) {
   out.templates = out.templates.map((t, i) => ({id: 'tpl-' + m.id + '-' + pad(i + 1, 5), ...t}));
   out.exceptions = [...S.metroClosures(), ...out.exceptions].map((e, i) => ({id: 'exc-' + m.id + '-' + pad(i + 1, 5), ...e}));
   if (m.id === 'la') addV2(out, v2, m);
-  return {doc: out, tally};
+  return {doc: out, tally, corrections};
 }
 // The 25 Zocdoc-sourced providers with their practices, offices, hours, closures and reviews, as v2 had them.
 function addV2(out, v2, m) {
@@ -169,11 +178,12 @@ const countsOf = d => Object.fromEntries(['providers', 'practices', 'locations',
 const indexText = ix => { const {metros, carriers, plans, ...head} = ix; return JSON.stringify(head).slice(0, -1) + ',\n' + Object.entries({metros, carriers, plans}).map(([k, v]) => JSON.stringify(k) + ':' + lines(v)).join(',\n') + '\n}\n'; };
 
 function checkRefs(docs, index) {
-  const bad = [], ids = new Map(), plan = new Set(index.plans.map(p => p.id)), spec = new Set(require('./specialty-map.cjs').SPECIALTIES.map(s => s.slug));
+  const stateOf = new Map(METROS.map(m => [m.id, m.state])), bad = [], ids = new Map(), plan = new Set(index.plans.map(p => p.id)), spec = new Set(require('./specialty-map.cjs').SPECIALTIES.map(s => s.slug));
   for (const d of docs) {
     for (const k of ['practices', 'locations', 'providers', 'templates', 'exceptions', 'reviews']) for (const r of d[k]) { if (ids.has(r.id)) bad.push(r.id + ' is in ' + ids.get(r.id) + ' and ' + d.metro_id); ids.set(r.id, d.metro_id); }
     const pr = new Map(d.practices.map(x => [x.id, x])), lo = new Map(d.locations.map(x => [x.id, x])), pv = new Set(d.providers.map(x => x.id));
     for (const l of d.locations) if (!pr.has(l.practice_id) || !pr.get(l.practice_id).location_ids.includes(l.id)) bad.push(l.id + ' is not an office of its practice');
+    for (const l of d.locations) if (l.state !== stateOf.get(d.metro_id)) bad.push(l.id + ' is in ' + l.state + ', not ' + stateOf.get(d.metro_id));
     for (const p of d.practices) for (const l of p.location_ids) if (!lo.has(l)) bad.push(p.id + ' has no ' + l);
     for (const p of d.providers) {
       if (!pr.has(p.practice_id)) bad.push(p.id + ' has no practice');
@@ -212,6 +222,7 @@ async function build(raw, ids) {
     metros: metros.map((m, i) => { const text = metroText(docs[i]); files['data/catalog/' + m.id + '.json'] = text; const c = ctx.zips.get(m.home_zip); return {id: m.id, name: m.name, state: m.state, tz: m.tz, center: {lat: c.lat, lng: c.lng}, home_zip: m.home_zip, file: m.id + '.json', sha256: sha256(text), counts: countsOf(docs[i])}; }),
     carriers: listed.carriers, plans: listed.plans};
   files['data/catalog/index.json'] = indexText(index);
+  files['data/catalog-report.json'] = JSON.stringify(R.report({docs, built, metros, index, ctx}), null, 1) + '\n';
   const problems = [...checkRefs(docs, index), ...checkSchema('index.json', index, 'catalog-index.schema.json'), ...docs.flatMap(d => checkSchema(d.metro_id + '.json', d, 'catalog.schema.json'))];
   if (problems.length) throw new Error(problems.length + ' problems:\n  ' + problems.slice(0, 20).join('\n  '));
   return {files, docs, index, built, metros, ctx};
