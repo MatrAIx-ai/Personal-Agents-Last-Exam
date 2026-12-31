@@ -16,7 +16,7 @@ import {h, clear, withReason} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {read, write} from '../core/api.js';
 import {go, href} from '../core/router.js';
-import {dateTime} from '../core/format.js';
+import {dateTime, clock} from '../core/format.js';
 import {button, iconButton, busy, copyToClipboard} from '../components/controls.js';
 import {openDialog, confirm} from '../components/dialog.js';
 import {openPopover} from '../components/menu.js';
@@ -401,8 +401,7 @@ function devices(ctx) {
 
 function loginRequest(ctx, device) {
   const request = device.pending_auth_request, email = ctx.data.account.email;
-  // The App's clock is not on the page; the session's start is the latest time the page knows.
-  const minutes = Math.floor((Date.parse(ctx.session.since) - Date.parse(request.requested_at)) / 60000);
+  const minutes = Math.floor((Date.parse(clock()) - Date.parse(request.requested_at)) / 60000);
   const row = (label, content, mono) => h('div', {class:'request-row'}, h('strong', {}, label), h('span', {class:mono ? 'mono fingerprint-code' : null}, content));
   const answer = approved => busy(approved ? confirmButton : denyButton, async () => {
     try {

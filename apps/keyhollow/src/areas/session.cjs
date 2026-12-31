@@ -60,7 +60,8 @@ function needStatus(data, allowed, message) {
 
 const READS = {
   'keyhollow.session.get'(ctx, data) {
-    return {session:sessionView(data)};
+    // The pages read this on every route and take today's date from now, never from the computer's clock.
+    return {session:sessionView(data), now:ctx.virtual_now};
   }
 };
 

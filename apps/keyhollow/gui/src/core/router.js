@@ -10,10 +10,12 @@
  *   setQuery(patch, opts) changes some query values on the current path; null or ""
  *                         removes a value.
  *   href(path, query)     the "#..." string for a link.
- *   start(handler)        handler(location) runs now and on every change.
+ *   start(handler, {onLeave})  handler(location) runs now and on every change. onLeave()
+ *                         runs when go() moves to another path, and before any change that
+ *                         go() did not make: Back, Forward, a link or the address bar.
  */
 const routes = [];
-let handler = null;
+let handler = null, leave = null, expected = null;
 
 export function addRoutes(list) {
   for (const route of list) {
@@ -50,11 +52,17 @@ export function href(path, query = {}) {
 export function go(path, {query = {}, replace = false} = {}) {
   const target = href(path, query);
   if (target === location.hash) return;
+  // What is open over the page closes now, so a dialog the caller opens next belongs to the new page.
+  if (parse(target).path !== parse().path) leave?.();
   if (replace) {
     // replaceState fires no hashchange, so the handler is called here.
     history.replaceState(null, '', location.pathname + target);
     handler?.(parse());
-  } else location.hash = target;
+  } else {
+    // The browser keeps the address in its own encoding, which is what the hashchange listener compares.
+    expected = new URL(target, location.href).hash;
+    location.hash = target;
+  }
 }
 
 export function setQuery(patch, {replace = true} = {}) {
@@ -62,8 +70,14 @@ export function setQuery(patch, {replace = true} = {}) {
   go(now.path, {query:{...now.query, ...patch}, replace});
 }
 
-export function start(fn) {
+export function start(fn, {onLeave} = {}) {
   handler = fn;
-  window.addEventListener('hashchange', () => handler(parse()));
+  leave = onLeave;
+  window.addEventListener('hashchange', () => {
+    // Back and Forward leave the view even when only the query changes.
+    if (expected === null || location.hash !== expected) leave?.();
+    expected = null;
+    handler(parse());
+  });
   handler(parse());
 }

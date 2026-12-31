@@ -11,14 +11,14 @@
 // the pages at 390 pixels must not overflow.
 const fs = require('node:fs');
 const path = require('node:path');
-const {MASTER} = require('./support.cjs');
+const {MASTER, ZONE} = require('./support.cjs');
 
 module.exports = async function adminChecks({browser, record, errors, out, start, Client, registry, stateDir}) {
   const run = 'browser-admin';
   const host = await start({app:'keyhollow', registry, run, stateDir, profile:'sandbox'});
   const mcp = new Client('keyhollow', 'agent', run, stateDir, 'keyhollow-browser-admin', {registry});
   const infra = new Client('keyhollow', 'infra', run, stateDir, 'keyhollow-browser-admin-loader', {registry});
-  const context = await browser.newContext({viewport:{width:1440, height:900}});
+  const context = await browser.newContext({viewport:{width:1440, height:900}, timezoneId:ZONE});
   try {
     await mcp.initialize(); await infra.initialize();
     // The App's default seed is the family dataset; these checks run on a fresh run of the smoke fixture.
@@ -277,6 +277,12 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     const accessCsv = await download(() => button('Export').click());
     record('Member access exports one row per access path', /^bitwarden_member-access_export_\d{14}\.csv$/.test(accessCsv.suggestedFilename()) &&
       fs.readFileSync(await accessCsv.path(), 'utf8').split('\r\n').length === access.export_rows.length + 1);
+    await page.locator('main table tbody tr').first().locator('button.item-name').click();
+    await page.locator('dialog[open]').waitFor();
+    await page.goBack();
+    await settled();
+    record('Back from Member access closes the member dialog it opened', page.url().endsWith(office + '/reporting/reports') &&
+      await page.locator('dialog[open]').count() === 0);
     await go(home + '/reporting/reports/weak-passwords-report');
     record('A household report lists the weak password found by report.get', await page.getByText('Weak passwords found').isVisible() &&
       await page.locator('main table tbody tr').count() === (await mcp.call('keyhollow.report.get', {kind:'weak_passwords', organization_id:HOME})).report.rows.length);
@@ -293,9 +299,14 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await settled();
     record('The organization switcher moves to the other organization', page.url().includes(home + '/vault'));
     record('A Families organization has no Groups entry', await page.getByRole('navigation', {name:'Side navigation'}).getByText('Groups', {exact:true}).count() === 0);
+    // From here on this browser's clock says June 2031, while the App's clock stays at the
+    // fixture's 28 December 2026, 09:00 in New York, so a date taken from the computer shows.
+    await page.clock.setFixedTime(new Date('2031-06-15T12:00:00Z'));
     await go(home + '/reporting/events');
     record('Event logs on Families shows the upgrade state with example rows', await page.getByText('Upgrade to see event logs from your organization.').first().isVisible() &&
       await page.locator('main table tbody tr').count() === 11 && await button('Update').isDisabled());
+    record('The upgrade state takes its range and example times from the App\'s clock', await from.inputValue() === '2026-11-28T00:00' &&
+      await to.inputValue() === '2026-12-28T23:59' && /^Dec 28, 2026,/.test(await page.locator('main table tbody tr td').first().textContent()));
     await shot('admin-events-upgrade');
     record('A Families organization has no Policies entry', await page.getByRole('navigation', {name:'Side navigation'}).getByText('Policies', {exact:true}).count() === 0);
     await go(home + '/settings/policies');
@@ -534,6 +545,14 @@ module.exports = async function adminChecks({browser, record, errors, out, start
       await phone.screenshot({path:path.join(out, 'phone-admin-' + route.replace(/\//g, '-') + '.png')});
     }
     await phone.close();
+
+    // Infra moves the App's clock past the new year. The signed-out frame's footer must give the
+    // App's year, 2027, not the year the session began, 2026, nor this browser's, 2031.
+    await infra.call('env.advance_time', {expected_version:(await infra.call('env.snapshot')).version, virtual_now:'2027-01-02T10:00:00-05:00',
+      request_id:'admin-new-year'});
+    await go('#/send/send-1/not-a-key');
+    await page.getByRole('heading', {name:'View Send'}).waitFor();
+    record('The public Send page\'s footer gives the year of the App\'s clock', (await page.locator('.anon-footer').textContent()).includes('© 2027 Keyhollow'));
   } finally {
     await context.close();
     await mcp.close();

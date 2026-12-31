@@ -10,7 +10,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const keyCrypto = require('../src/core/crypto.cjs');
-const {MASTER, seedWith, freeHousehold} = require('./support.cjs');
+const {MASTER, ZONE, seedWith, freeHousehold} = require('./support.cjs');
 
 const EMAIL = 'rina.okafor@mail.example';
 
@@ -389,7 +389,7 @@ async function freePlanRun({browser, record, errors, out, start, Client, registr
   const host = await start({app:'keyhollow', registry, run, stateDir, profile:'sandbox'});
   const infra = new Client('keyhollow', 'infra', run, stateDir, 'keyhollow-settings-infra', {registry});
   const mcp = new Client('keyhollow', 'agent', run, stateDir, 'keyhollow-settings-reader', {registry});
-  const context = await browser.newContext({viewport:{width:1440, height:900}});
+  const context = await browser.newContext({viewport:{width:1440, height:900}, timezoneId:ZONE});
   try {
     await infra.initialize(); await mcp.initialize();
     const loaded = await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, data:seedWith(freeHousehold),

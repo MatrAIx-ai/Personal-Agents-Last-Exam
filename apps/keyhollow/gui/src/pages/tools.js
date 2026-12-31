@@ -323,9 +323,11 @@ async function importPage(ctx) {
       result = isProtected(args) ? await askFilePassword(args) : await write('keyhollow.vault.import', args);
     } catch (error) { return importFailed(error, file); }
     if (!result) return;
+    // The result shows over the vault, as in the web vault. Leaving this page closes what is open
+    // over it, so the vault opens first.
+    go(orgId ? '/vault/' + orgId : '/vault');
     if (result.skipped.length) skippedDialog(result.skipped);
     else successDialog(result);
-    go(orgId ? '/vault/' + orgId : '/vault');
   }
   function isProtected(args) {
     if (args.format !== 'bitwarden_json') return false;
