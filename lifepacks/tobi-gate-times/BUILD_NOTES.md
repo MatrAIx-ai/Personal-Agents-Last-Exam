@@ -18,7 +18,7 @@ The runtime records each committed calendar write in a receipt and its revision 
 
 ## Validation, 25 December 2026
 
-The tested revision is `2aaded0cacfa0f5104bb222f598693b5ba4db8b1`. The commit that adds the evidence changes this file, the README and the manifest, and adds the [evidence directory](demo/tobi-gate-times/evidence/). The files under `tasks/` and `authoring/` stay at the tested revision.
+The six main validation runs and the two comparison runs used `2aaded0cacfa0f5104bb222f598693b5ba4db8b1`.
 
 The six pilots used `2a7b77d6b16df0d98a252f6f67dd63a1227c2727`. Between the two revisions only the date format in 45 work email subjects changed. The grader is the same.
 
@@ -27,3 +27,7 @@ Before the model runs, the reference scored 20 and no action scored 0 on both hi
 In the ten unhinted main sessions the assistant always read Rowe's letter. Three runs also saw Dan's complaint of 10 September. None saw Helen's reply to it or the agreement of 25 September. None of the eight runs opened the old science entry in the calendar, so this batch does not show whether that entry misleads an assistant. See the [per-session table](demo/tobi-gate-times/evidence/failure-analysis.md#what-the-tools-returned).
 
 The snapshots are compressed with `gzip -n -9 --rsyncable`. All 40 reproduce their original outcome and reward after decompression.
+
+## Offline rescoring
+
+The [original runs and evidence](demo/tobi-gate-times/evidence/) published at `977e899f` remain unchanged. Commit `b7b28d30` corrected how the verifier counts pickup changes in session 2 and added regression checks. We rescored all 40 saved states offline with the original and corrected verifiers. Scores and pass results matched for every state. We did not rerun the model or change the task difficulty.
