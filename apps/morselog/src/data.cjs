@@ -11,18 +11,20 @@ let cache = null;
 const readFile = key => JSON.parse(fs.readFileSync(path.join(DIR, FILES[key]), 'utf8'));
 
 // catalog.json holds each food's nutrients as comma-separated text in the order of `nutrient_ids` (empty = not reported)
-// and its portions as [label, grams]; a food's nutrient object is made the first time it is read.
+// and its portions as [label, grams]; a food's nutrient object is made the first time it is read. `name` is the short display
+// name; `s` is the source's own full description, left out when it is the same.
 function unpack(catalog) {
   const ids = catalog.nutrient_ids.split(' ');
   return catalog.foods.map(f => new CatalogFood(f, catalog.releases[f.r].id, ids));
 }
 class CatalogFood {
-  #packed; #ids; #values = null; #portions = null; #folded = null;
+  #packed; #ids; #values = null; #portions = null;
   constructor(f, release, ids) {
     this.id = f.id; this.version = 1; this.release = release; this.name = f.name; this.category = f.c; this.per = f.per || 'g';
     this.#packed = f; this.#ids = ids;
   }
   get fdc_id() { return this.id.startsWith('fdc-') ? Number(this.id.slice(4)) : null; }   // a restaurant's own item (rst-) has none
+  get source_name() { return this.#packed.s || this.name; }
   get nutrients() {
     if (!this.#values) {
       this.#values = {};
@@ -32,7 +34,6 @@ class CatalogFood {
   }
   get packed() { return this.#packed.n; }   // nutrient values as text, in nutrient_ids order: one column can be read without unpacking
   get portions() { return this.#portions ||= this.#packed.p.map(([label, grams]) => ({label, grams})); }
-  get folded() { return this.#folded ||= this.name.toLocaleLowerCase('en-US').trim(); }   // for search
 }
 
 function build() {

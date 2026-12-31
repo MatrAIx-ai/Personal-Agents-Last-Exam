@@ -40,7 +40,7 @@ function catalogVersion(index, id, v) {
   for (const c of applied) values[c.nutrient] = c.value;
   const release = data.get().releases.get(food.release);
   return {
-    id, version: v, latest_version: latest, kind: 'catalog', name: food.name, category: food.category, status: 'active',
+    id, version: v, latest_version: latest, kind: 'catalog', name: food.name, source_name: food.source_name, category: food.category, status: 'active',
     nutrients: values, portions: portionsOf(food), serving: catalogServing(food.portions),
     created_at: last ? last.at : null, note: last ? last.note : null,
     source: {dataset: release ? release.dataset : food.release, release: food.release, fdc_id: food.fdc_id},

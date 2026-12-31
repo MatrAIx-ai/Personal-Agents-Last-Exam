@@ -26,9 +26,9 @@ test('foods: search ranks by tier (first segment, leading word, word, substring)
   const f = fixture();
   const exact = f.call(T('foods.search'), {query: 'homemade MAPLE granola'});
   assert.equal(exact.items[0].id, GRANOLA);
-  assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'category', 'source_group', 'per', 'favorite', 'serving',
+  assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'source_name', 'category', 'source_group', 'per', 'favorite', 'serving',
     'energy_per_serving', 'energy_per_100g', 'created_at', 'updated_at', 'source']);
-  assert.equal(exact.items[0].source, null, 'custom foods have no FDC source');
+  assert.deepEqual([exact.items[0].source, exact.items[0].source_name], [null, null], 'custom foods have no source');
   // "apple": foods that are apples come before juices, sauces, pies and branded products; the plain raw apple is first.
   const apple = f.call(T('foods.search'), {query: '  Apple ', scope: 'catalog', limit: 50});
   const ids = apple.items.map(i => i.id);
@@ -168,6 +168,8 @@ test('foods: foods.get shows per-100 g values, the missing list, units, versions
   assert.deepEqual([view.kind, view.version, view.latest_version, view.status], ['catalog', 1, 1, 'active']);
   assert.equal(view.nutrients.energy, banana.nutrients.energy);
   assert.deepEqual(view.source, {dataset: catalog().releases.get(banana.release).dataset, release: banana.release, fdc_id: banana.fdc_id});
+  assert.equal(view.source_name, 'Bananas, raw', 'the source\'s own description, unchanged');
+  assert.deepEqual([GRANOLA, OATS].map(id => f.call(T('foods.get'), {food_id: id}).food.source_name), [null, null]);
   assert.deepEqual(view.missing, catalog().registry.map(n => n.id).filter(n => banana.nutrients[n] === undefined));
   assert.deepEqual(view.serving, {label: banana.portions[0].label, grams: banana.portions[0].grams, amount: 1, unit: banana.portions[0].label});
   const plain = food(x => x.portions.length === 0, 'a food without portions');

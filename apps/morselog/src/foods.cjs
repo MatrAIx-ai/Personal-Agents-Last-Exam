@@ -101,7 +101,7 @@ function foodView(food) {
     if (food.nutrients[n.id] === undefined) missing.push(n.id);
     else values[n.id] = round(food.nutrients[n.id]);
   }
-  return {...summary(food), nutrients: values, missing, portions: food.portions.map(p => ({label: p.label, grams: round(p.grams)})),
+  return {...summary(food), source_name: food.source_name ?? null, nutrients: values, missing, portions: food.portions.map(p => ({label: p.label, grams: round(p.grams)})),
     serving: servingView(food.serving), units: units.unitsFor(food), versions: food.versions.map(v => ({...v})),
     source: food.source ? {...food.source} : null, corrections: food.corrections.map(c => ({...c}))};
 }
@@ -239,7 +239,7 @@ function passes(filters, r, value) {
 // One row of a search result, a ranking or a suggestion.
 function itemView(r, c, starred) {
   const food = r.resolve(c.id);
-  return {id: food.id, version: food.version, kind: food.kind, name: food.name, category: food.category, source_group: c.group,
+  return {id: food.id, version: food.version, kind: food.kind, name: food.name, source_name: food.source_name ?? null, category: food.category, source_group: c.group,
     per: food.kind === 'catalog' ? data.get().foods.get(food.id).per : 'g', favorite: starred.has(food.id), serving: servingView(food.serving),
     energy_per_serving: round(perServing(food, 'energy')), energy_per_100g: round(food.nutrients.energy), ...recency(c.record),
     source: food.source ? {...food.source} : null};
