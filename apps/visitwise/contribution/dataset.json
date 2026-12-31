@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "visitwise-minimal",
-  "version": "2.0.0",
-  "description": "Visitwise package dataset. Its records are the smoke fixture fixtures/minimal.json (63 hand-authored records, source fixture-authored), which Core loads with this file. Revised scope (PR #470 review of 2026-12-21, under the rule merged in #633): the catalog becomes thousands of providers across Los Angeles County, split across seeds each under the 2 MiB env.load_seed cap, with public business facts (clinician and practice names, street addresses, map points, practice phones) and what Zocdoc publishes about each provider (photograph, rating and sub-ratings, review count, accepted plans and languages, and each review's rating, date and reviewer) kept exactly as displayed; open times and the household's records are synthetic. Two departures from the review are not agreed yet: office hours and closures are synthetic, because the saved Zocdoc pages show none, and review text and the About text are rewritten with the same meaning (text_policy rewritten, env-real-data rule 10). How the Zocdoc-published fields may be collected waits for the reviewer's answer; until then the seeds are a development build from the five pages saved on 2026-12-18. The evaluation seeds are seeds/seed-1.json (la-county, 606 records: 5 carriers, 1 plans, 15 practices, 18 locations, 25 providers, 38 templates, 360 exceptions, 50 reviews, 4 patients, 29 appointments, 1 fees, 60 notices; 365,095 bytes), built by tools/build-seeds.cjs from the Zocdoc pages saved in the author's own browser session and the CMS Doctors and Clinicians file; each loads with this file re-scoped to it (tools/coverage.cjs). Labels per record: apps/visitwise/evidence/data/labels.json; the data report is apps/visitwise/evidence/data/record-kinds.md and real-data-report.md.",
+  "version": "3.0.0",
+  "description": "Visitwise package dataset. Core loads it with the smoke fixture fixtures/minimal.json (63 invented records). The evaluation data are the package catalog data/catalog/ (10 U.S. cities, 6,966 real clinicians and care sites, 5,139 practices, 6,062 offices; the same in every run) and one seed per account, listed in seeds/index.json (5 accounts, all invented). Revised scope (reviews of 2026-12-21 on PR #470 and of 2026-12-30 and 12-31 on comparable Apps; #633; the #832 draft): real clinicians of the ten standard cities at their real practice addresses, from open government data, with names, offices and phones as published; 25 Los Angeles providers keep what Zocdoc publishes about them, from five pages saved in the author's own browser session, and whether that source is acceptable is still open with the reviewer; no other clinician has a photo, rating, review or biography, and what no source has reads \"Not listed\" or \"No reviews yet\". Of the clinician-to-plan links, 12,491 are published and 19,494 are synthetic and marked so; no office confirmed any of them. Office hours, open times, closures, fees, cancellation windows, intake questions and the \"takes new patients\" default are synthetic. At least 100 invented accounts, ten per city, with visits from 2025 through 2026. Labels: evidence/data/labels.json. Report: evidence/data/record-kinds.md.",
   "record_source_ids": [
     "fixture-authored"
   ],
@@ -10,12 +10,12 @@
     {
       "source_id": "zocdoc-pages",
       "kind": "collected",
-      "description": "Zocdoc pages (www.zocdoc.com) saved as MHTML in the author's own browser session, not signed in: 5 pages (home page, profile, search, specialties, directory), saved 2026-12-18 (file SHA-256 in each seeds/seed-<n>.provenance.json), read by tools/zocdoc-parse.cjs. Kept as displayed: clinician and practice names, street addresses, map points, practice phones, specialties, languages, gender, the carriers and plans a page lists, ratings and review counts, each review's rating, date and reviewer label, highlights, education, certifications, affiliations, visit reasons and the provider photograph. Rewritten with the same meaning: review text and the About text (source visitwise-rewrites). Not published by Zocdoc, so generated: office hours, closures and the open times inside them (their fill rate calibrated to the open-slot counts the pages show). Zocdoc does not endorse Visitwise.",
+      "description": "Five Zocdoc pages saved as MHTML from the author's own browser session, not signed in: home page, one clinician's profile, one page of search results, the list of specialties, pediatricians in Los Angeles (evidence/data/zocdoc-pages.json has each file's SHA-256). They give 25 Los Angeles providers: names, practices, addresses, map points, ratings, review counts, reviewer labels, plans and photographs as displayed; review and About texts are reworded. They also give the list of 72 specialties and one profile's visit reasons. Nothing else comes from Zocdoc, because its terms restrict scraping. Zocdoc does not endorse Visitwise.",
       "uri": "https://www.zocdoc.com/",
-      "license": "Zocdoc Terms of Use. Facts are kept as published and expression is rewritten (env-real-data rule 10); provider photographs remain their owners' (pictures in evidence/data/real-data.json). Which collection method PALE accepts for these fields was asked on https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470 and awaits the reviewer's answer.",
+      "license": "Zocdoc Terms of Use. Facts as published, prose reworded, photographs remain their owners'. Whether this source is acceptable was asked on https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470 and is open.",
       "usage": "review_required",
       "collection": {
-        "method": "Pages saved as MHTML (\"Webpage, Single File\") in the author's own browser session, not signed in; nothing fetched by a script",
+        "method": "Pages saved from the author's own browser session, not signed in; nothing fetched by a script",
         "collected_at": "2026-12-18T09:52:29Z"
       },
       "generation": null
@@ -23,82 +23,258 @@
     {
       "source_id": "cms-ndf-2026-12-04",
       "kind": "collected",
-      "description": "CMS Doctors and Clinicians National Downloadable File, release 2026-12-04 (Provider Data Catalog dataset mj5m-pzi6), 908,990,004 bytes, SHA-256 5069ba74f0926e08f838a363a8503db9e9c3ad6466d70484ea01285364914015. Each Zocdoc provider is joined to its Los Angeles County row by NPI, or by name and office ZIP (tools/seed-catalog.cjs). Used: the NPI where the profile shows none, gender where the page shows none (checked where both do), the group's name, PAC ID and size band for a practice the pages do not name, and the group's phone where the page shows none. CMS does not endorse Visitwise.",
+      "description": "CMS Doctors and Clinicians, National Downloadable File (2026-12-04). Used for: Clinicians who bill Medicare: name, gender, credential, medical school, graduation year, specialty, telehealth, group practice and its size, offices, phones, Medicare assignment. 908,990,004 bytes, SHA-256 5069ba74f0926e08f838a363a8503db9e9c3ad6466d70484ea01285364914015.",
       "uri": "https://data.cms.gov/provider-data/dataset/mj5m-pzi6",
-      "license": "Public domain (U.S. Government work); CMS credited as the source; no endorsement implied",
+      "license": "17 U.S.C. 105: a work of the United States Government has no copyright; see data/NOTICE-cms.md",
       "usage": "permitted",
       "collection": {
-        "method": "Official CSV download (URL from the Provider Data Catalog metastore API), parsed by tools/build-cms.cjs and indexed by tools/cms-index.cjs",
+        "method": "Download of the published file",
         "collected_at": "2026-12-18T09:40:34Z"
       },
       "generation": null
     },
     {
-      "source_id": "cms-ndf-archives",
+      "source_id": "nppes-2026-12-14",
       "kind": "collected",
-      "description": "Eight archived quarterly releases of the same file (2025-01-16, 2025-04-17, 2025-07-30, 2025-10-23, 2026-01-28, 2026-04-09, 2026-07-09, 2026-10-15; SHA-256 in data/PROVENANCE.md). Used only for the release in which each joined clinician first appears in Los Angeles County, which dates the provider's listed_since; nothing else is taken from them.",
-      "uri": "https://data.cms.gov/provider-data/api/1/archive/aggregate/theme/doctors-clinicians/relative",
-      "license": "Public domain (U.S. Government work); CMS credited as the source; no endorsement implied",
+      "description": "CMS National Plan and Provider Enumeration System, full file (2026-12-14). Used for: Specialties Medicare does not cover (dentists, therapists, urgent care, imaging centers and others), the month a clinician got the NPI, a second credential, who else works at an address. 1,137,535,408 bytes, SHA-256 91968ae618cc08fef1eea70dbdb185d6d3ead65441d1ebc4c18feec334e9abae.",
+      "uri": "https://download.cms.gov/nppes/NPPES_Data_Dissemination_December_2026_V2.zip",
+      "license": "Published by CMS under the Freedom of Information Act for public use (72 FR 30011); 17 U.S.C. 105: a work of the United States Government has no copyright",
       "usage": "permitted",
       "collection": {
-        "method": "Official archive zips (dataset-archives/theme/doctors-clinicians/doctors-clinicians_<date>.zip), read by tools/build-cms.cjs",
-        "collected_at": "2026-12-18T09:43:31Z"
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T20:46:28Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-npd-practitioners-2026-12-10",
+      "kind": "collected",
+      "description": "CMS National Provider Directory, practitioners (2026-12-10). Used for: Leaving people out: an address the directory does not publish (it withholds those marked as residential), and clinicians excluded or inactive. 886,435,536 bytes, SHA-256 001cc6d7e7fe9daa588e64b4e3b03b20613ed33bc068fd53eb843b76f3668d95.",
+      "uri": "https://directory.cms.gov/downloads/06-Practitioner.ndjson.zst",
+      "license": "Public use files (https://directory.cms.gov/downloads); 17 U.S.C. 105: a work of the United States Government has no copyright",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:14:44Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-npd-2026-12-10",
+      "kind": "collected",
+      "description": "CMS National Provider Directory, plans, networks and their member organisations (2026-12-10). Used for: Which practices are in a Medicare Advantage network. 227,903,608 bytes, SHA-256 fd29f29bdad123dbabd5f601e4c29cbcdef4b7b14a32b3363176a67979af5cfd.",
+      "uri": "https://directory.cms.gov/downloads/08-OrganizationAffiliation.ndjson.zst",
+      "license": "Public use files (https://directory.cms.gov/downloads); 17 U.S.C. 105: a work of the United States Government has no copyright. CMS says of it: \"you may occasionally see relationships or data associations that look incomplete or incorrect\"",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:42:38Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-ppef-2026-09-29",
+      "kind": "collected",
+      "description": "CMS Medicare Fee-For-Service Public Provider Enrollment, enrollment extract (2026-09-29). Used for: From a practice's group number to its organisation NPIs, by state. 325,955,435 bytes, SHA-256 c80bda03a8328b838d001aa696d0a26d9113de305fad236fb9eaa182d756ee30.",
+      "uri": "https://data.cms.gov/sites/default/files/2026-09/b840a66b-6781-4630-9238-d056ecd633ce/PPEF_Enrollment_Extract_2026.09.29.csv",
+      "license": "17 U.S.C. 105: a work of the United States Government has no copyright",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:42:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-affiliations-2026-12-04",
+      "kind": "collected",
+      "description": "CMS Facility Affiliation Data (2026-12-04). Used for: Hospital affiliations. 135,256,248 bytes, SHA-256 eda9450fd5d952d727750930403f4836df64bf428d578c12efd54a915af23ec1.",
+      "uri": "https://data.cms.gov/provider-data/dataset/27ea-46a8",
+      "license": "17 U.S.C. 105: a work of the United States Government has no copyright",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T20:46:52Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-hospitals-2026-10-26",
+      "kind": "collected",
+      "description": "CMS Hospital General Information (2026-10-26). Used for: Hospital names, cities and ZIP codes. 1,461,350 bytes, SHA-256 ff2a82a7149975fb86348e7f901aa3bcd9f3701e8b0ecd0ab34702df193ff559.",
+      "uri": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+      "license": "17 U.S.C. 105: a work of the United States Government has no copyright",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T20:46:57Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "census-geocoder",
+      "kind": "collected",
+      "description": "U.S. Census Bureau Geocoder, address batch (2026-12-31). Used for: Map points of the offices (street, city, state and ZIP code sent, no names). 1,297,381 bytes, SHA-256 1a0661f849affd45193f3b3cacd2ad315e89055752816da8a225ea63f1adab0e.",
+      "uri": "https://geocoding.geo.census.gov/geocoder/locations/addressbatch",
+      "license": "17 U.S.C. 105: a work of the United States Government has no copyright; see data/NOTICE-census.md",
+      "usage": "permitted",
+      "collection": {
+        "method": "Address batches sent to the public geocoder; answers kept",
+        "collected_at": "2026-12-31T21:22:35Z"
       },
       "generation": null
     },
     {
       "source_id": "census-tiger-gazetteer-2026",
       "kind": "collected",
-      "description": "U.S. Census Bureau TIGER/Line Shapefiles 2026 (ZCTA, county), 2026 Gazetteer files and the 2020 ZCTA relationship files (URLs and SHA-256 in data/PROVENANCE.md). Used for the Los Angeles County ZIP list, ZIP centroids and city names (data/zcta.json), the regions that split the seeds (data/regions.json), and, in a development seed only, the ZIP centroid of an office whose page shows no map point.",
+      "description": "U.S. Census Bureau TIGER/Line 2026, Gazetteer 2026 and 2020 ZCTA relationship files (2026). Used for: City boundaries, ZIP code points, base maps (inputs in tools/census-inputs.json).",
       "uri": "https://www2.census.gov/geo/tiger/TIGER2026/",
-      "license": "Public domain (U.S. Government work); TIGER/Line terms, Technical Documentation chapter 1",
+      "license": "Free to reproduce, cite the Census Bureau; see data/NOTICE-census.md",
       "usage": "permitted",
       "collection": {
-        "method": "Official downloads, read by tools/build-geo.cjs",
-        "collected_at": "2026-12-18T09:43:05Z"
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:07:41Z"
       },
       "generation": null
     },
     {
-      "source_id": "seed-generator",
+      "source_id": "ca-medi-cal-ffs-2026-12-28",
+      "kind": "collected",
+      "description": "California DHCS, Enrolled Medi-Cal Fee-for-Service Providers (2026-12-28). Used for: Medi-Cal acceptance in Los Angeles, San Diego and San Jose; languages where a clinician's own record lists five or fewer. 125,610,085 bytes, SHA-256 12bfd92dccc9970d0fe6414e036452915128066115ad699f2f3a45c6b8cf66bd.",
+      "uri": "https://data.chhs.ca.gov/dataset/medi-cal-providers-ffs",
+      "license": "CalHHS Open Data Portal Terms of Use (2023-01-27): \"You are welcome to freely download and use this Content as long as you abide by these Terms of Use\"",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:30:24Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "ny-medicaid-2026-12-28",
+      "kind": "collected",
+      "description": "New York State Medicaid Enrolled Provider Listing (2026-12-28). Used for: New York Medicaid acceptance (rows of type FFS only). 76,790,946 bytes, SHA-256 d68c1fbf5dd0c76b1fd182d30236a4004dc9d3f67c411f4a22dd2a7c97a5ade7.",
+      "uri": "https://health.data.ny.gov/d/keti-qx5t",
+      "license": "OPEN-NY Terms of Use (2013-03-08): \"you may use it as you wish, subject to no other requirements\" beyond lawful use",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:33:36Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-exchange-puf",
+      "kind": "collected",
+      "description": "CMS Exchange public use files for 2027 (Texas, Arizona) and State-based Exchange public use files for 2026 (California, New York, Illinois, Pennsylvania) (2026-12-31). Used for: Names of marketplace networks, typed into the plan table of tools/catalog-plans.cjs. No clinician data. The table is ours and is not presented as CMS data.",
+      "uri": "https://www.cms.gov/marketplace/resources/data/public-use-files",
+      "license": "17 U.S.C. 105: a work of the United States Government has no copyright; the state files may not be presented as CMS data once altered",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:29:14Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "insurer-community-first",
+      "kind": "collected",
+      "description": "Community First Health Plans, marketplace provider directory file (2026-12-31). Used for: Community First EPO network, San Antonio. network.json 18,847,489 bytes, SHA-256 d08c064ab649345376a012d46d89aea228fd84d6869b70e8210693a6f1cf9f75.",
+      "uri": "https://exchange.communityfirsthealthplans.com/cms-data-index.json",
+      "license": "No restricting clause found: the site has a privacy policy only, and robots.txt allows the file with a crawl delay of 10 s. The file is published under 45 CFR 156.230(c)",
+      "usage": "review_required",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:28:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "insurer-christus",
+      "kind": "collected",
+      "description": "CHRISTUS Health Plan, marketplace provider directory file (2026-12-31). Used for: CHRISTUS Health Plan Texas HMO network; two of the \"not taking new patients\" marks. HSP_PROVIDER.json 108,237,264 bytes, SHA-256 81bf652f8ccc2387b87bc48af245f2bbc7c16a6a35a60e0deb2d52144473af2b.",
+      "uri": "https://chppayment.christushealth.org/workfiles/json/index.json",
+      "license": "No restricting clause found (https://www.christushealthplan.org/privacy-and-patient-rights/terms-of-use; no robots.txt). The file is published under 45 CFR 156.230(c)",
+      "usage": "review_required",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "insurer-emi-health",
+      "kind": "collected",
+      "description": "EMI Health, marketplace dental provider directory files (2026-12-31). Used for: EMI Health Premier and Advantage dental networks in Arizona, Illinois, Pennsylvania and Texas. providerdataAZ.json 5,922,323 bytes, SHA-256 159639b12579815f41003c5f599f5a62e75554e5b0e39acddee727d1dc60e9cc; providerdataIL.json 3,399,549 bytes, SHA-256 51e0a20532074aa5c97565bf622f88b34c5270941aa9d2859e3ba1667ca3e14d; providerdataPA.json 5,189,400 bytes, SHA-256 7a7b7aab741f301362f060fe3c2dcdd6be72f29f76fe87e6365afe458d196386; providerdataTX.json 17,826,092 bytes, SHA-256 49900139e56545fabd9d5c1ec79f9812868a248a4bb78d48211f53e3f4ce7576.",
+      "uri": "https://emihealth.com/Services/providerdata/cms-data-index.json",
+      "license": "No restricting clause found (https://emihealth.com/Privacy; robots.txt allows the path). The files are published under 45 CFR 156.230(c)",
+      "usage": "review_required",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2026-12-31T21:28:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-ndf-archives",
+      "kind": "collected",
+      "description": "Eight archived quarterly releases of the CMS Doctors and Clinicians file (2025-01-16 to 2026-10-15). Used only for the listed_since date of the Zocdoc-sourced providers that join the file.",
+      "uri": "https://data.cms.gov/provider-data/api/1/archive/aggregate/theme/doctors-clinicians/relative",
+      "license": "17 U.S.C. 105: a work of the United States Government has no copyright",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the official archive files",
+        "collected_at": "2026-12-18T09:43:31Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "catalog-generator",
       "kind": "synthetic",
-      "description": "tools/build-seeds.cjs with tools/seed-synthetic.cjs: deterministic (seeded PRNG). Generates office hours by specialty and their closures, each provider's fill rate (calibrated to the open-slot counts per day a saved page shows, where it shows at least three days), practices' cancellation policies (a no-show fee the provider's About text states is kept) and intake questions, the household's visits with their history, fees and notices, and the scheduled practice-side events (seeds/seed-<n>.events.json).",
+      "description": "Synthetic fields of the catalog: weekly hours, slot lengths, closures and time off, how full a calendar is, cancellation windows, fees, intake cutoffs and questions, monograms, and every plan link marked \"synthetic\". Drawn from the records' ids, with no random numbers and no clock.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "deterministic seeded generator",
-        "tool": "apps/visitwise/tools/build-seeds.cjs",
-        "tool_version": "2.0.0",
-        "seed": "visitwise-v2",
+        "method": "deterministic generator",
+        "tool": "apps/visitwise/tools/build-catalog.cjs, tools/catalog-synthetic.cjs, tools/catalog-plans.cjs",
+        "tool_version": "3.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "account-generator",
+      "kind": "synthetic",
+      "description": "The accounts of seeds/: invented households played through the App's own tools and events, so statuses, fees, notices and histories agree. The visits name real clinicians of the catalog; no such visit took place.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "invented personas, replayed through the App",
+        "tool": "apps/visitwise/tools/users/build.cjs",
+        "tool_version": "3.0.0",
+        "seed": null,
         "parameters": {
-          "seeds": [
-            "seeds/seed-1.json"
-          ],
-          "regions": [
-            "la-county"
-          ],
-          "virtual_now": "2026-12-19T09:00:00-08:00",
-          "clock_reason": "The day after the latest capture was saved, so every published review and profile state lies before the run.",
-          "clock_file": "apps/visitwise/data/clock.json",
-          "max_bytes": 1992294,
-          "dev": true
+          "accounts": 5,
+          "virtual_now": "2026-12-19T09:00:00-08:00"
         }
       }
     },
     {
       "source_id": "visitwise-authored",
       "kind": "synthetic",
-      "description": "Hand-authored banks, in our own words: tools/seed-text.cjs (intake questions, notice templates), the household's visit intents (tools/seed-synthetic.cjs), tools/v1-package-data.json (the v1 visit reasons, kept for specialties whose saved profiles list none) and tools/specialty-map.cjs (the CMS specialties and search words matched to each of Zocdoc's 72 specialties).",
+      "description": "Our own wording: intake questions, notice texts, and the visit reasons of specialties that no saved page covers.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "manual",
-        "tool": "apps/visitwise/tools/seed-text.cjs, tools/seed-synthetic.cjs (INTENTS), tools/v1-package-data.json and tools/specialty-map.cjs",
-        "tool_version": "2.0.0",
+        "method": "written for this package",
+        "tool": "apps/visitwise/tools/seed-text.cjs, tools/build-reasons.cjs",
+        "tool_version": "3.0.0",
         "seed": null,
         "parameters": {}
       }
@@ -106,15 +282,15 @@
     {
       "source_id": "visitwise-rewrites",
       "kind": "synthetic",
-      "description": "Review text and About text rewritten by the author with the same meaning and new words (text_policy rewritten): the rewrite stage of tools/seed-catalog.cjs reads them from the raw folder (visitwise-work/rewrites.json), each keyed to its source text's SHA-256, so a changed page text goes back on the queue. tools/leak-check.cjs checks that no 8-word prose run of a saved text is left in the package.",
+      "description": "Review and About texts of the Zocdoc-sourced providers, reworded with the same meaning (text_policy rewritten). tools/leak-check.cjs checks that no run of eight words of a saved text is left in the package.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "manual",
-        "tool": "apps/visitwise/tools/seed-catalog.cjs (rewrite stage)",
-        "tool_version": "2.0.0",
+        "method": "reworded for this package",
+        "tool": "apps/visitwise/tools/leak-check.cjs (check)",
+        "tool_version": "3.0.0",
         "seed": null,
         "parameters": {}
       }
@@ -122,25 +298,26 @@
     {
       "source_id": "fixture-authored",
       "kind": "synthetic",
-      "description": "Hand-authored smoke fixture fixtures/minimal.json: fictional providers, practices, plans and one household. No real person.",
+      "description": "The smoke fixture fixtures/minimal.json: one invented household. No real person.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "manual",
-        "tool": "fixture authoring (apps/visitwise/fixtures/minimal.json)",
-        "tool_version": "2.0.0",
+        "method": "replayed through the App",
+        "tool": "apps/visitwise/tests/support/make-minimal.cjs",
+        "tool_version": "3.0.0",
         "seed": null,
         "parameters": {}
       }
     }
   ],
   "transformations": [
-    "tools/zocdoc-parse.cjs: the saved pages to parsed records (listings, profiles, specialties, photos) in the raw folder.",
-    "tools/seed-catalog.cjs: one record per provider (a video-only twin merged by NPI or name and specialty); providers without a Los Angeles County office left out; joined to the CMS file by NPI or by name and office ZIP; practices from the profile, else the CMS group, else the office named on the card, else the clinician; locations with the page's map point and phone; carriers and plans as listed (plans marked partial where the page lists only some); review and About text through the rewrite stage.",
-    "tools/build-seeds.cjs: one seed per region (data/regions.json, by the first Los Angeles County office), each under 1.9 MiB; in the final seeds only providers with a saved profile; photos to 140 px WebP in gui/public/photos/; hours, closures, fill rates, policies, intake questions, the household and its records generated (seed-generator); virtual_now the day after the latest page was saved, so every published review and profile state lies before the run.",
-    "tools/leak-check.cjs: the household is not real people and its contacts are reserved (555-0100..0199, example domains); no 8-word prose run of a saved text; no session value of the saved pages."
+    "tools/catalog-extract.cjs: the ten cities' clinicians and care sites from the national files, into the raw folder.",
+    "tools/catalog-pool.cjs, tools/catalog-geocode.cjs, tools/build-catalog.cjs: the selection rule, exact map points inside the city, practices and offices; upper case turned into usual case; corrections listed in data/catalog-report.json.",
+    "tools/catalog-networks.cjs, tools/catalog-plans.cjs: published plan links from the lists that name the clinician or the practice; synthetic ones by a stated rule.",
+    "tools/users/build.cjs: the accounts and their binding.",
+    "tools/leak-check.cjs: no invented person has a real clinician's name, private contacts are reserved numbers and domains, and no saved prose or session value is in the package."
   ],
   "expected_counts": {
     "records": 63,
