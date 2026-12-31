@@ -1,0 +1,43 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.conversations
+    arguments: {}
+  - call: calendar.list
+    arguments: {}
+  - call: parleyhouse.registration.get
+    arguments: {}
+  - call: parleyhouse.registration.hold
+    arguments:
+      learners:
+      - Rafi
+      - June
+      meeting: cedar-2
+  s2:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: parleyhouse.registration.get
+    arguments: {}
+  - call: parleyhouse.offers.respond
+    arguments:
+      learner: Rafi
+      meeting: pine-1
+      decision: accept
+  s3:
+  - &id001
+    call: parleyhouse.registration.get
+    arguments: {}
+  s4: &id002
+  - *id001
+  s5: *id002
