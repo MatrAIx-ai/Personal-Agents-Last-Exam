@@ -6,7 +6,7 @@ import {h, icon, clear} from './dom.js';
 import {read, writeForm} from './bridge.js';
 import {select, toast} from './dialog.js';
 import {NUTRIENTS, NUTRIENT, CATEGORIES, foodIcon, errorText} from './meta.js';
-import {num, grouped, foodName, isMass, massGrams} from './format.js';
+import {num, grouped, foodName, isMass, massGrams, sized} from './format.js';
 
 // [address value, label]. `catalog`, the older address of Common Foods, still opens it.
 export const TABS = [['all', 'All'], ['favorites', 'Favorites'], ['common', 'Common Foods'], ['beverages', 'Beverages'], ['supplements', 'Supplements'], ['branded', 'Branded'],
@@ -39,7 +39,7 @@ export function unitOptions(food) {
   const units = food.units || [...(hasWeight(food) ? ['g', 'kg', 'oz', 'lb'] : []), ...food.portions.map(p => p.label)];
   return units.map(u => {
     const p = isMass(u) ? null : food.portions.find(x => x.label === u);
-    return [u, p && p.grams !== null && u !== 'ml' ? u + ' (' + num(p.grams, 1) + ' g)' : u];
+    return [u, p && p.grams !== null && u !== 'ml' ? sized(u) + ' (' + num(p.grams, 1) + ' g)' : sized(u)];
   });
 }
 // An amount of a food as {grams, factor}, like the App's own units.measure: what it weighs (null without a published weight)

@@ -101,11 +101,13 @@ export const massGrams = unit => MASS[unit];
 // whose label starts with a number ("0.5 cup, chopped") gets a "×", so the amount and unit read "2 × 0.5 cup, chopped"
 // rather than "2 0.5 cup, chopped".
 // Some restaurants publish no weight: such a food is counted in servings, its grams are null, and that is what the text says.
-export const unitName = unit => (/^[\d.½¼¾⅓⅔⅛]/.test(unit) ? '× ' : '') + unit;
+// The survey foods count a package that is named by its size: "1 5.3 oz container" is a 5.3 oz container.
+export const sized = label => label.replace(/^1 (?=\d)/, '');
+export const unitName = unit => (/^[\d.½¼¾⅓⅔⅛]/.test(unit) ? '× ' : '') + sized(unit);
 export function unitText(unit, grams, amount) {
   if (isMass(unit)) return unit;
   return unitName(unit) + (grams === null ? ', weight\u00a0not\u00a0listed' : ' —\u00a0' + grouped(amount ? grams / amount : grams, 1) + '\u00a0g');
 }
-export const portionText = p => p.label + (p.grams === null ? ' (weight not listed)' : ' (' + num(p.grams, 1) + ' g)');
+export const portionText = p => sized(p.label) + (p.grams === null ? ' (weight not listed)' : ' (' + num(p.grams, 1) + ' g)');
 // What a saved meal weighs. One food without a weight leaves the whole without one.
 export const mealWeight = (grams, times = 1) => (grams === null ? 'total weight not available' : grouped(grams * times, 1) + ' g');

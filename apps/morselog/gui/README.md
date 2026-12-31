@@ -174,17 +174,18 @@ output of the last run is `evidence/layout/wording-audit.txt`.
 | File | What it covers |
 |---|---|
 | `tests/browser/gui.test.cjs` | The diary, Add Food, biometrics, custom foods, recipes and targets; every rail item; every page at 1920, 1600, 1280, 1000 and 390 px; conflicts, outside changes, addresses, error codes and forbidden requests. It writes the evidence sequences |
-| `tests/browser/look.test.cjs` | The colors, the contrast and the width of every page at 1920, 1280 and 390 px; the menu's names; every entry point's answer; the check mark, calendar, folding and switches of the diary; Plans; the coach, the check-in, the cycle and the time eaten |
-| `tests/browser/no-weight.test.cjs` | A restaurant food without a weight, from logging it to the printed report |
+| `tests/browser/look.test.cjs` | The colors, the contrast and the width of every page at 1920, 1280 and 390 px; the menu's names; every entry point's answer; the check mark, calendar, folding and switches of the diary; Plans; the coach, the check-in, the cycle, the time eaten, the practice log-in, score details, tags |
+| `tests/browser/people.test.cjs` | Six of the hundred people on nine pages at 1280 and 390 px: names in other alphabets, diaries that stopped, targets without a split; a Host that changes person |
+| `tests/browser/no-weight.test.cjs` | A restaurant food without a weight, from logging it to the printed report, and a real one found by the name of its chain |
 | `tests/browser/activity.test.cjs` | Exercise, water and fasting |
 | `tests/browser/body.test.cjs` | Macros, weight goal, energy use, nutrient targets, profile, macro schedule, display settings, custom measures |
 | `tests/browser/meals.test.cjs` | Recipe editor and import, saved meals, repeating items, food sources, suggestions, finder, search |
 | `tests/browser/reports.test.cjs` | Dashboard, charts, report, export, print view, snapshots |
 | `tests/browser/sharing.test.cjs` | Shares, preview, proposals, account, devices, referrals, support, about pages |
 | `tests/browser/tour.test.cjs` | One walk through each area added in version 2, writing its evidence sequence |
-| `tests/browser/sweep.test.cjs` | Clicks every kind of control on 34 pages and in their dialogs at 1920, 1280 and 390 px. With `MORSELOG_SWEEP_DIR` it records what each click did; `tools/sweep-report.cjs` turns that into `evidence/sweep/controls.md` |
+| `tests/browser/sweep.test.cjs` | Clicks every kind of control on 40 pages and in their dialogs at 1920, 1280 and 390 px. With `MORSELOG_SWEEP_DIR` it records what each click did; `tools/sweep-report.cjs` turns that into `evidence/sweep/controls.md` |
 
-Each file starts its own Host with `seeds/default.json` and reads every change back through a separate Agent MCP connection.
+Each file starts its own Host, with `seeds/default.json` unless the table says otherwise, and reads every change back through a separate Agent MCP connection.
 They need Playwright for Node: `<pwnode>` is a folder whose `node_modules` holds the `playwright` package. Run them from the
 repository root, one file at a time or several at once:
 
