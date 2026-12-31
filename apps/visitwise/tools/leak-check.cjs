@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 'use strict';
-// Leak check, v2. Clinicians' names, practices, street addresses, map points and practice phones are public
+// Leak check, v3. Clinicians' names, practices, street addresses, map points and practice phones are public
 // business facts and are kept as published (env-real-data rule 7), so they are not searched for. What must not reach
 // the package is what is private now:
 //
 //   household   the household is invented (people_fields: people invented). Its people must not be real people:
-//               no household full name may be a clinician's name (CMS Los Angeles County rows, Zocdoc listings),
+//               no household full name may be a clinician's name (the package catalog of all ten cities, CMS Los
+//               Angeles County rows, Zocdoc listings),
 //               and no household "First L." may be a reviewer label shown on a saved page. Household names must
-//               not appear in public records (providers, practices, locations, reviews, carriers, plans). Every
-//               phone number in a private record or in fixtures/binding.json is a reserved 555-0100..0199 number
-//               (or repeats a practice's or location's published phone in the same seed, a public reference),
+//               not appear in public records (data/catalog: providers, practices, locations, reviews, carriers,
+//               plans). Every phone number in a private record or in a binding (fixtures/ and seeds/binding.json) is
+//               a reserved 555-0100..0199 number (or repeats a published phone of the catalog, a public reference),
 //               every email address is on a reserved domain (example.com/.net/.org, .example, .test, .invalid), and
-//               no public record of a seed carries a 555-01xx number (the smoke fixture fixtures/minimal.json is
-//               wholly fictional and is checked only for household names).
+//               no public record carries a 555-01xx number (tests/fixtures/catalog is wholly fictional and is not
+//               read as public records).
 //   raw-text    review text and the About text are rewritten (text_policy rewritten, rule 10). No run of 8 words of
 //               a saved review, About text, card bio or card review snippet may appear in the package when most of
 //               the run is ordinary prose (at least 4 of its words written in lower case on the page; a run that
@@ -32,7 +33,9 @@
 // (npm run zocdoc:parse) and <raw>/visitwise-work/cms-index.json; the saved pages are the files pages.jsonl names.
 // JSON files are walked value by value (keys are not data), other text files line by line. A hit prints the file,
 // the JSON path or line, the rule and a masked term (--show prints the term itself on stdout; the report never
-// does, and never paste --show output anywhere public). Exit 1 if anything is found. Node built-ins only.
+// does, and never paste --show output anywhere public). Exit 1 if anything is found. Exit 2 if the check could not
+// do its work: an unknown option, a target that does not exist, no file to scan, or no saved text, page or name to
+// look for. Node built-ins only.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -45,7 +48,11 @@ const TEXT_EXT = new Set(['.json', '.jsonl', '.js', '.cjs', '.mjs', '.md', '.txt
 const SKIP_DIRS = new Set(['node_modules', '.git']);
 const RUN = 8, MIN_PROSE = 4, SHORT_MIN = 4;
 const PUBLIC_KINDS = ['carriers', 'plans', 'practices', 'locations', 'providers', 'reviews'];
-const PRIVATE_KINDS = ['household', 'appointments', 'fees', 'notices', 'holds', 'slot_overrides'];
+// Everything in a v3 seed is private: it holds one account and no catalog. Its `reviews` are the household's own.
+const PRIVATE_KINDS = ['account', 'household', 'appointments', 'fees', 'notices', 'holds', 'slot_overrides', 'saved', 'reviews', 'provider_changes', 'simulated_reviews', 'password_resets'];
+const isSeed = f => /^seeds\/(?:default|users\/.+)\.json$/.test(f) || f === 'fixtures/minimal.json';
+const isCatalog = f => /^data\/catalog\/[^/]+\.json$/.test(f);
+const BINDINGS = ['fixtures/binding.json', 'seeds/binding.json'];
 const SESSION_PARAM = /^(key|apikey|api_key|access_token|token|[a-z_]*_token|session[a-z_]*|sid|visitor[a-z_]*|anon[a-z_]*|uid|user[a-z_]*|client_id|device[a-z_]*)$/i;
 const RESERVED_MAIL = /@(?:[a-z0-9-]+\.)*(?:example\.(?:com|net|org)|[a-z0-9-]+\.(?:example|test|invalid|localhost))$/i;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
@@ -124,8 +131,12 @@ function sessionTerms(raw, pages) {
 }
 
 // Real people: clinicians (CMS rows and Zocdoc cards) and reviewer labels.
-function realPeople(raw, zocdocDir) {
+function realPeople(raw, zocdocDir, catalogs) {
   const names = new Set(), reviewers = new Set();
+  for (const {data} of catalogs) for (const p of data.providers || []) {
+    const first = fold(p.first_name || ''), last = fold(p.last_name || '');
+    if (first && last) { names.add(first + ' ' + last); if (p.middle_name) names.add(first + ' ' + fold(p.middle_name) + ' ' + last); }
+  }
   let cms = 0;
   const idx = path.join(raw, 'visitwise-work', 'cms-index.json');
   if (fs.existsSync(idx)) for (const c of CMS.load(raw).byNpi.values()) {
@@ -141,13 +152,13 @@ function realPeople(raw, zocdocDir) {
   return {names, reviewers, cms};
 }
 
-// The household's people, from every seed and the binding.
-function householdPeople(seeds, binding) {
+// The household's people, from every seed and binding.
+function householdPeople(seeds, bindings) {
   const people = new Map();
   for (const {data} of seeds) for (const p of (data.household && data.household.patients) || []) {
     if (p.first_name && p.last_name) people.set(fold(p.first_name + ' ' + p.last_name), {first: p.first_name, last: p.last_name});
   }
-  for (const p of (binding && binding.people) || []) {
+  for (const {data} of bindings) for (const p of data.people || []) {
     const ws = String(p.name || '').trim().split(/\s+/);
     if (ws.length >= 2) people.set(fold(p.name), {first: ws[0], last: ws[ws.length - 1]});
   }
@@ -196,46 +207,56 @@ function scanContacts(s, isPrivate, onHit, publicPhones = new Set()) {
   if (isPrivate) for (const e of s.match(EMAIL) || []) if (!RESERVED_MAIL.test(e)) onHit('household', e, 'private email not on a reserved domain');
 }
 
-function checkSeeds(seeds, binding, T, push) {
-  const people = householdPeople(seeds, binding);
+function checkSeeds(seeds, catalogs, bindings, T, push) {
+  const people = householdPeople(seeds, bindings);
   // The household's people are not real people.
   for (const [k, p] of people) {
     if (T.real.names.has(k)) push('(household)', k, 'household', k, 'household name is a real clinician\'s name');
     const label = fold(p.first + ' ' + p.last[0]);
     if (T.real.reviewers.has(label)) push('(household)', k, 'household', label, 'household "First L." is a reviewer label on a saved page');
   }
-  const names = [...people.keys()];
-  for (const {file, data} of seeds) {
+  const names = [...people.keys()], byWord = new Map();
+  for (const n of names) { const w = n.split(' ')[0]; if (!byWord.has(w)) byWord.set(w, []); byWord.get(w).push(n); }
+  const phones = new Set();
+  for (const {file, data} of catalogs) {
+    for (const r of [...(data.practices || []), ...(data.locations || [])]) { const d = String(r.phone || '').replace(/\D/g, '').slice(-10); if (d.length === 10) phones.add(d); }
     for (const kind of PUBLIC_KINDS) walkJson(data[kind] || [], '$.' + kind, (s, at) => {
-      const f = ' ' + fold(s) + ' ';
-      for (const n of names) if (f.includes(' ' + n + ' ')) push(file, at, 'household', n, 'household name in a public record');
-      // The smoke fixture is wholly fictional (its practices use 555 numbers on purpose); the seeds hold real ones.
-      if (file !== 'fixtures/minimal.json') scanContacts(s, false, (rule, term, why) => push(file, at, rule, term, why));
+      const f = fold(s);
+      for (const w of new Set(f.split(' '))) for (const n of byWord.get(w) || []) if ((' ' + f + ' ').includes(' ' + n + ' ')) push(file, at, 'household', n, 'household name in a public record');
+      scanContacts(s, false, (rule, term, why) => push(file, at, rule, term, why));
     });
-    const phones = new Set([...(data.practices || []), ...(data.locations || [])].map(r => String(r.phone || '').replace(/\D/g, '').slice(-10)).filter(p => p.length === 10));
-    for (const kind of PRIVATE_KINDS) walkJson(data[kind] || (kind === 'household' ? {} : []), '$.' + kind, (s, at) =>
-      scanContacts(s, true, (rule, term, why) => push(file, at, rule, term, why), phones));
   }
-  if (binding) walkJson(binding, '$', (s, at) => scanContacts(s, true, (rule, term, why) => push('fixtures/binding.json', at, rule, term, why)));
+  for (const {file, data} of seeds) for (const kind of PRIVATE_KINDS) walkJson(data[kind] ?? [], '$.' + kind, (s, at) =>
+    scanContacts(s, true, (rule, term, why) => push(file, at, rule, term, why), phones));
+  for (const {file, data} of bindings) walkJson(data, '$', (s, at) => scanContacts(s, true, (rule, term, why) => push(file, at, rule, term, why)));
   return people.size;
 }
 
-function loadTerms(raw) {
+function loadTerms(raw, catalogs = []) {
   const zocdocDir = path.join(raw, 'visitwise-work', 'zocdoc');
   const pages = readJsonl(path.join(zocdocDir, 'pages.jsonl'));
   const texts = rawTexts(zocdocDir);
   const text = textTerms(texts);
   const session = sessionTerms(raw, pages);
-  const real = realPeople(raw, zocdocDir);
+  const real = realPeople(raw, zocdocDir, catalogs);
   return {text, session, real, counts: {saved_pages: session.files, raw_texts: texts.length, text_runs: text.runs.size, short_texts: text.whole.size,
     session_terms: session.terms.size, real_clinician_names: real.names.size, reviewer_labels: real.reviewers.size}};
 }
 
 function run({raw = CMS.DEFAULT_RAW, targets = [APP_DIR]} = {}) {
-  const T = loadTerms(raw);
+  const cannot = why => { throw Object.assign(new Error(why), {code: 'cannot_check'}); };
+  for (const t of targets) if (!fs.existsSync(t)) cannot('No such file or folder to scan: ' + t);
   const files = targets.flatMap(t => listFiles(path.resolve(t), []));
+  if (!files.length) cannot('There is no text file to scan.');
+  const rel = f => path.relative(APP_DIR, f) || f, read = f => ({file: rel(f), data: JSON.parse(fs.readFileSync(f, 'utf8'))});
+  // People, contacts and names are always compared over the whole package, whatever the targets are.
+  const own = listFiles(path.join(APP_DIR, 'data', 'catalog'), []).filter(f => isCatalog(rel(f))).map(read);
+  const catalogs = own.filter(c => c.file !== 'data/catalog/index.json'), index = own.filter(c => c.file === 'data/catalog/index.json');
+  const seeds = [...listFiles(path.join(APP_DIR, 'seeds'), []), ...listFiles(path.join(APP_DIR, 'fixtures'), [])].filter(f => isSeed(rel(f))).map(read);
+  const bindings = BINDINGS.map(f => path.join(APP_DIR, f)).filter(f => fs.existsSync(f)).map(read);
+  const T = loadTerms(raw, catalogs);
+  for (const k of ['saved_pages', 'raw_texts', 'real_clinician_names', 'reviewer_labels']) if (!T.counts[k]) cannot('There is nothing to look for: ' + k.replace(/_/g, ' ') + ' is 0. Is ' + '--raw' + ' the local raw folder?');
   const hits = [];
-  const rel = f => path.relative(APP_DIR, f) || f;
   const push = (file, where, rule, term, why) => hits.push({file, where, rule, term, why});
   for (const file of files) {
     const textIn = fs.readFileSync(file, 'utf8');
@@ -245,12 +266,8 @@ function run({raw = CMS.DEFAULT_RAW, targets = [APP_DIR]} = {}) {
     if (json !== null) walkJson(json, '$', (s, at) => scanText(s, T, on(at)));
     else textIn.split('\n').forEach((l, i) => scanText(l, T, on('line ' + (i + 1))));
   }
-  const seedFiles = files.filter(f => /^seeds\/seed-\d+\.json$/.test(rel(f)) || rel(f) === 'fixtures/minimal.json');
-  const seeds = seedFiles.map(f => ({file: rel(f), data: JSON.parse(fs.readFileSync(f, 'utf8'))}));
-  const bindingFile = path.join(APP_DIR, 'fixtures', 'binding.json');
-  const binding = fs.existsSync(bindingFile) ? JSON.parse(fs.readFileSync(bindingFile, 'utf8')) : null;
-  const household = checkSeeds(seeds, binding, T, push);
-  T.counts.household_people = household;
+  T.counts.household_people = checkSeeds(seeds, [...catalogs, ...index], bindings, T, push);
+  Object.assign(T.counts, {accounts: seeds.length, catalog_files: catalogs.length});
   return {terms: T, files: files.map(rel), hits};
 }
 
@@ -262,12 +279,15 @@ function main() {
   const take = name => { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
   const raw = path.resolve(take('--raw') || CMS.DEFAULT_RAW), report = take('--report');
   const show = args.includes('--show');
-  const targets = args.filter(a => a !== '--show');
-  const r = run({raw, targets: targets.length ? targets : [APP_DIR]});
+  const targets = args.filter(a => a !== '--show'), unknown = targets.find(a => a.startsWith('-'));
+  if (unknown) { console.error('Unknown option: ' + unknown); process.exit(2); }
+  let r;
+  try { r = run({raw, targets: targets.length ? targets : [APP_DIR]}); }
+  catch (e) { if (e.code !== 'cannot_check') throw e; console.error('The check could not run. ' + e.message); process.exit(2); }
   const byRule = {};
   for (const h of r.hits) byRule[h.rule] = (byRule[h.rule] || 0) + 1;
   const out = masked => [
-    'Visitwise leak check v2 (tools/leak-check.cjs): household, raw-text, session',
+    'Visitwise leak check v3 (tools/leak-check.cjs): household, raw-text, session',
     'terms: ' + Object.entries(r.terms.counts).map(([k, v]) => k.replace(/_/g, ' ') + ' ' + v).join(', '),
     'files scanned: ' + r.files.length,
     'hits: ' + r.hits.length + (r.hits.length ? ' (' + Object.entries(byRule).map(([k, v]) => k + ' ' + v).join(', ') + ')' : ''),

@@ -22,3 +22,4 @@ require('./workflows/places.cjs');         // cities, places to search and every
 require('./workflows/filters.cjs');        // every filter, its options, and the two ways slots are read
 require('./workflows/directory.cjs');      // the browse pages and the search box
 require('./workflows/perf.cjs');           // speed on the package catalog
+require('./leak-check.test.cjs');           // tools/leak-check.cjs finds planted leaks and never passes having checked nothing
