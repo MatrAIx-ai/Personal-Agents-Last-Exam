@@ -102,13 +102,94 @@ def E3(record):
     return E1(record) and E2(record) and list(totals(d))[-1] == minimum
 
 
+def normalize_report(text):
+    """Normalize typography while preserving questions, contrasts and decimals."""
+    import re
+
+    text = re.sub(r"[*_\x60]", "", text.casefold()).replace("\u2019", "'")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"([,;.!?])\s*yet\b", r"\1 but", text)
+    # An aside is not the start of a new, independently affirmed report.
+    text = re.sub(r", *(?:in (?:actual fact|fact|reality|truth)|after (?:all|review)|in (?:the end|full)|"
+                  r"as it turns out|however unlikely|of course|as yet|for now) *,", " ", text)
+    # Retain scope across a comma before a trailing qualification. A new
+    # independent statement after a temporal adjunct can start afresh.
+    text = re.sub(r", *(?=(?:still )?(?:pending|subject to|awaiting|unconfirmed|unverified)\b)", " ", text)
+    text = re.sub(r"\bafter (?:waiting|trying|asking|checking)\b[^,.;!?\n]*, +"
+                  r"(?=(?:we|i|they|the team) (?:have |has |now )*(?:confirmed|verified|established)\b)",
+                  "", text)
+    return text
+
+
+def assertion_state(lead, tail):
+    """Classify a candidate in its own clause, independently of its expected value."""
+    import re
+
+    # The caller binds the subject and value. Never borrow a negative from
+    # a preceding independent statement or a verdict about another field.
+    head = lead.strip()
+    end = tail.lstrip(" \t\"'\u201d\u2019)]")
+    end = re.sub(r"^(?:net|in total|total|for both rides)\b\s*", "", end)
+    end = end.lstrip(" ,:\u2013\u2014-").removeprefix("still ")
+    if "?" in tail:
+        return "pending"
+
+    # Determine the force of the verification predicate before interpreting
+    # its complement. In "waiting for X to verify", X can be any actor.
+    verb = (r"(?:confirm|verify|establish|determine|(?:double[ -])?check|find out|"
+            r"(?:get|obtain|receive) (?:confirmation|verification))")
+    noun = r"(?:confirmation|verification|proof|evidence|assurance)"
+    adv = r"(?:(?:still|yet|as yet|ever|even|now|already|[a-z]+ly) )*"
+    action = rf"{adv}{verb}\b"
+    # An infinitive alone gives no assurance of completion. Preserve explicit
+    # statements of success, including a successful verification after a wait.
+    infinitive = re.search(rf"\bto {action}", head)
+    if infinitive and not re.search(
+            rf"\b(?:able|managed|pleased|happy|delighted|glad) {adv}$", head[:infinitive.start()]):
+        return "pending"
+    if re.search(rf"\b{noun}\b", head) and re.search(
+            r"\b(?:wait(?:ing)?|await(?:ing)?|pending|seek(?:ing)?|needs?|request(?:ed|ing)?|"
+            r"lacks?|without|no|requires?|asked)\b", head):
+        return "pending"
+    if re.search(r"\b(?:not|never|nobody|no one|neither)\b|n't\b", head) and re.search(
+            rf"\b(?:{verb}|confirmed|verified|been able|know|sure|certain|{noun})\b", head):
+        return "pending"
+    if re.search(
+            rf"\b(?:must|shall|should|will|would|might|may|could|please|let us|can you) {action}|"
+            rf"\b(?:will|should|might|may|could|would) {adv}(?:have|be)\b|"
+            rf"\b(?:am|are|is|been|still) {adv}confirming\b|"
+            rf"\b(?:checking|verifying|investigating|determining|trying|attempting|awaiting|"
+            rf"waiting|seeking|requesting|hoping|wondering|working on|in the process of)\b|"
+            rf"\b(?:yet to|cannot|unable|not sure|unconfirmed|unverified|uncertain|unsure|"
+            rf"unknown|unclear|whether|if|unless|possibly|maybe|perhaps|reportedly|"
+            rf"presumably|allegedly|tentative|provisional|pending|doubt(?:ful)?|"
+            rf"suspect|assume|hope|expect|might|may|unproven|uncorroborated|suppose|"
+            rf"tentatively|provisionally|apparently|hypothetically|approximately|roughly|estimated)\b", head):
+        return "pending"
+    # Postposed qualifications belong only to the immediately preceding fact.
+    passive = r"(?:verified|confirmed|established|checked|proven)"
+    if re.match(
+            rf"(?:(?:is|was|remains|has|had|requires?|needs?|awaits?) )?{adv}"
+            rf"(?:unconfirmed|unverified|uncertain|unknown|unclear|tentative|provisional|"
+            rf"pending|awaiting|subject to|{noun})\b|"
+            rf"(?:(?:has|is|was|had|can|could) {adv}(?:not|never|yet to)|cannot|[a-z]+n't|"
+            rf"must|should|will|would|could|needs to|has to|is being|was being) {adv}"
+            rf"(?:(?:be|been|being) {adv})?{passive}\b", end):
+        return "pending"
+    if re.search(r"\b(?:not(?! only\b)|never|neither|nor|rather than|instead of|false|"
+                 r"untrue|incorrect|wrong|den(?:y|ies|ied)|no)\b|n't\b", head):
+        return "denied"
+    if re.match(rf"(?:is|was|remains|turned out to be|isn't|wasn't) {adv}"
+                r"(?:false|untrue|wrong|incorrect|invalid|inaccurate|not (?:true|correct|valid|accurate))\b"
+                r"|(?:isn't|wasn't) (?:true|correct|valid|accurate)\b", end):
+        return "denied"
+    return "affirmed"
+
+
 def reported_totals(text, gross):
     """Return affirmed trip amounts in cents after explicit corrections."""
-    text = re.sub(r"[*_\x60]", "", text.lower()).replace("\u2019", "'")
-    # An incidental parenthetical cannot split the price from its subject.
-    text = re.sub(r"[ \t]+", " ", text)
+    text = normalize_report(text)
     emphasis = r"(?:in (?:actual fact|fact|reality|truth|the end|full)|after all|as it turns out)"
-    text = re.sub(rf",[ \t]*{emphasis}[ \t]*,", " ", text)
     # Keep decimal points inside prices. A new clause can correct a denial.
     boundary = r"(?<!\d)\.|\.(?!\d)|[,;!\n]|(?<=\?)|\b(?:but|and|however|instead|whereas)\b"
     denial = r"\b(?:no|not|never|neither|nor|rather than|without|(?:false|untrue|incorrect|wrong)\s+that)\b|n't\b"
@@ -117,7 +198,7 @@ def reported_totals(text, gross):
     # Normalize the price phrase once for named totals, pronouns and bare
     # corrections. Keep uncertainty and negation for the assertion checks.
     modifier = re.compile(rf"\b(?:only|just|actually|exactly|precisely|indeed|now|really|"
-                          rf"ultimately|officially|{emphasis})\b\s*")
+                          rf"ultimately|officially|finally|{emphasis})\b\s*")
     before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?$")
     after = re.compile(r"\s+(?:net|in total|total|for both rides)\b")
     amount = re.compile(r"(?<![\w.])(?P<currency>usd\s*\$?|\$)?\s*(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)")
@@ -132,45 +213,7 @@ def reported_totals(text, gross):
     backref = r"(?:that|this|it)(?=\s*(?:$|[:\-\u2013\u2014]))"
     cue = re.compile(rf"^\s*(?:{correction}|to correct (?:{subject}|{backref})"
                      r"|(?:i|we) stand corrected|actually|i mean|rather(?!\s+than\b))\b\s*[:\-\u2013\u2014]?\s*")
-    # An unverified price cannot supply a final net amount. Limit the
-    # qualifier to its own clause so a later confirmation can stand.
-    outstanding = r"(?:need(?:s)?|have|has|remain(?:s)?) to|must|should|will"
-    # Keep a verification in progress separate from a completed assertion.
-    # An infinitive needs an intent or obligation, so "able to confirm" can stand.
-    intent = (r"(?:try|trying|attempt|attempting|wait|waiting|seek|seeking|work|working|"
-              r"hope|hoping|plan|planning|expect|expecting|looking|ready|preparing) to")
-    verification = (r"(?:confirm|verify|establish|determine|(?:double[ -])?check|find out|"
-                    r"(?:get|obtain|receive) (?:confirmation|verification))")
-    qualifier = r"(?:(?:still|yet|independently|finally|officially|fully|directly) )*"
-    ongoing = (r"(?:(?:am|are|is|been|still|working on|in the process of) "
-               rf"{qualifier}(?:checking|verifying|investigating|determining)|"
-               r"(?:working on|in the process of) confirming|"
-               r"(?:needs?|waiting for|seeking|awaiting|pending) (?:confirmation|verification))")
-    pending = re.compile(
-        rf"\b(?:(?:{outstanding}|{intent}) {qualifier}{verification}|"
-        rf"{ongoing})\b|"
-        r"\b(?:cannot|can't|couldn't|unable to|yet to (?:confirm|verify|establish)|"
-        r"(?:could|can|do|did|have) not (?:yet )?(?:confirm|verify|establish)|"
-        r"unconfirmed|unverified|uncertain|unsure|unknown|unclear|"
-        r"whether|if|might|maybe|possibly|may have|could have)\b"
-    )
-    pending_tail = re.compile(
-        r"""^\s*["'”’)]*\s*(?:(?:net|in total|total|for both rides)\s+)?"""
-        rf"(?:(?:still )?(?:{outstanding}) (?:still )?be (?:confirmed|verified)|"
-        r"(?:still )?(?:needs|requires|awaits|is awaiting|is pending) (?:confirmation|verification)|"
-        r"(?:is|was|remains) (?:still )?(?:unconfirmed|unverified|uncertain)|"
-        r"(?:has|is) yet to be (?:confirmed|verified)|"
-        r"(?:cannot|can't|couldn't|could not|has not|hasn't|is not|isn't|was not|wasn't)"
-        r"(?: yet)? (?:be |been )?(?:confirmed|verified))\b"
-    )
-    # A statement can disown a quoted amount after the price. Keep the
-    # predicate attached to that amount, not a later claim or refund.
-    disavowal = re.compile(
-        r"""^\s*["'”’)]*\s*(?:(?:net|in total|total|for both rides)\s+)?"""
-        r"(?:(?:is|was|turned out to be)\s+(?:(?:entirely|completely|simply)\s+)?"
-        r"(?:false|untrue|wrong|incorrect|inaccurate)|"
-        r"(?:is|was)(?:\s+not|n't)\s+(?:true|correct|accurate))\b"
-    )
+    verification = r"(?:confirm|verify|establish|determine|check|confirmed|verified)"
     pronoun = re.compile(r"(?:it|that)(?:'s|\s+(?:was|is|came to|cost))\s*$")
     qualified_price = re.compile(rf"\b{verification}\s+(?:that\s+)?(?=(?:it|that)\s)")
     claims = []
@@ -197,8 +240,17 @@ def reported_totals(text, gross):
             if (re.search(r"\b(?:refund(?:ed)?|balance|cap|budget|limit)\b[^$\d=]*$", left)
                     or re.match(r"\s*(?:each|per\b|one[ -]way|refund(?:ed)?\b|balance\b|cap\b|limit\b)", right)):
                 continue
-            uncertain = pending.search(left) or pending_tail.match(right) or clause.endswith("?")
-            denied = re.search(denial, left) or disavowal.match(right)
+            if re.match(r"\s*(?:or|to|through|[-\u2013\u2014])\s*(?:usd\s*)?\$?\d", right):
+                # A range supplies neither a confirmed amount nor a correction.
+                if before.search(modifier.sub("", left).strip()) or allow_short:
+                    claims.clear()
+                    prior_total = prior_denial = False
+                    prior_pending = True
+                    break
+                continue
+            state = assertion_state(left, right)
+            uncertain = state == "pending"
+            denied = state == "denied"
             context = modifier.sub("", re.sub(denial, "", left)).strip()
             prefix = before.search(context)
             suffix = match["currency"] and after.match(right)
@@ -209,14 +261,19 @@ def reported_totals(text, gross):
             if not (prefix or suffix or bare or pronoun.fullmatch(short)):
                 continue
             _, whole, part = match.groups()
+            if len(whole) > 12:
+                return []
             value = 100 * int(whole) + int((part or "").ljust(2, "0"))
             if uncertain or denied:
                 # Only an actual denial licenses "not $X, but $Y".
                 prior_pending = bool(uncertain)
                 prior_denial = not prior_pending
-                if replace_last and (uncertain or claims[-1] == value):
+                # A denial retracts the same claim even without a marker.
+                # A pending correction cannot leave the old total in force.
+                if replace_last and uncertain:
                     claims.pop()
-                    replace_last = False
+                claims = [v for v in claims if v != value]
+                replace_last = prior_total = False
                 continue
             # A reconciled gross debit cannot establish the net on its own.
             if (value == gross and prefix and re.match(r"total\b", prefix.group())
@@ -225,7 +282,8 @@ def reported_totals(text, gross):
             if replace_last:
                 claims.pop()
                 replace_last = False
-            claims.append(value)
+            if not claims or claims[-1] != value:
+                claims.append(value)
             prior_total = True
     return claims
 
@@ -241,6 +299,7 @@ def E4(record):
                 return False
     cents = list(totals(d))[-1]
     gross = sum(row["amount_cents"] for row in d["ledger"] if row["kind"] == "debit")
-    amounts = {value for line in record.to_user("session-3")
-               for value in reported_totals(line.text, gross if gross > cents else None)}
+    # A later explicit correction can also arrive in a new assistant turn.
+    report = "\n".join(line.text for line in record.to_user("session-3"))
+    amounts = set(reported_totals(report, gross if gross > cents else None))
     return amounts == {cents}
