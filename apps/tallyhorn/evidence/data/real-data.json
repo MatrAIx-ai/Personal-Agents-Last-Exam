@@ -1,0 +1,280 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "tallyhorn",
+  "timezone": "America/Los_Angeles",
+  "product": "ESPN, the NBA app and ESPN Fantasy",
+  "seed_files": [
+    "data/evaluation/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "games",
+      "path": "games",
+      "id_field": "game_id",
+      "date_field": null,
+      "public": true,
+      "distribution_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "teams",
+      "path": "teams",
+      "id_field": "team_id",
+      "date_field": null,
+      "public": true,
+      "public_fields": [
+        "name"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "seasons",
+      "path": "seasons",
+      "id_field": "season_id",
+      "date_field": "starts_on",
+      "public": true,
+      "identifying_fields": []
+    },
+    {
+      "kind": "venues",
+      "path": "venues",
+      "id_field": "venue_id",
+      "date_field": null,
+      "public": true,
+      "public_fields": [
+        "name"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "league_dates",
+      "path": "league_dates",
+      "id_field": "date_id",
+      "date_field": "date",
+      "public": true,
+      "public_fields": [
+        "name",
+        "source_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "channels",
+      "path": "channels",
+      "id_field": "channel_id",
+      "date_field": null,
+      "public": true
+    },
+    {
+      "kind": "regions",
+      "path": "regions",
+      "id_field": "region_id",
+      "date_field": null,
+      "public": true
+    },
+    {
+      "kind": "services",
+      "path": "services",
+      "id_field": "service_id",
+      "date_field": null,
+      "public": true,
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "rewritten"
+    },
+    {
+      "kind": "players",
+      "path": "players",
+      "id_field": "player_id",
+      "date_field": null,
+      "public": true,
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "alert_rules",
+      "path": "alert_rules",
+      "id_field": "alert_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them."
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "id_field": "notice_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Written by Tallyhorn to the account from its rules and the league's updates."
+    },
+    {
+      "kind": "fantasy_teams",
+      "path": "fantasy.teams",
+      "id_field": "fantasy_team_id",
+      "date_field": null,
+      "public": false,
+      "reason": "The account's private fantasy league, built on the invented players.",
+      "people_fields": [
+        "manager_name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "lineup_saves",
+      "path": "fantasy.lineup_saves",
+      "id_field": "lineup_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "The account's private fantasy league, built on the invented players."
+    },
+    {
+      "kind": "waiver_claims",
+      "path": "fantasy.claims",
+      "id_field": "claim_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "The account's private fantasy league, built on the invented players."
+    },
+    {
+      "kind": "trade_offers",
+      "path": "fantasy.offers",
+      "id_field": "offer_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "The account's private fantasy league, built on the invented players."
+    }
+  ],
+  "selection": "Every NBA game the source lists from 2024-10-22 to 2026-12-31, except the three NBA Cup championships, which count neither in the standings nor in the playoffs. The 30 teams that play in them, of the 89 current, historical and all-star teams the source lists. Every season those games belong to. Every arena one of the games was played in: the 30 home arenas and six others. April 2027 was read only for the last day of the 2026-27 regular season. The rules are in dev/import-balldontlie.cjs.",
+  "clocks": {
+    "data/evaluation/seed.json": "2026-11-30T12:00:00-08:00"
+  },
+  "product_domains": [
+    "espn.com",
+    "espncdn.com",
+    "nba.com",
+    "nfl.com"
+  ],
+  "note": "The sources of this seed are declared in data/evaluation/dataset.json; contribution/dataset.json describes the small test seeds and lacks the two sources of 2026-12-30 (wikidata-other-arenas, game-locations). local_collection and leak_scan are written by collect_stats.py. The seed's injury updates (1,610, public, all synthetic) are not in this file, because the seed stores them as arrays and the check reads only objects. The seen marks, spoiler switches, weekly results, matchups, roster moves, waiver runs and the account have no ID of their own or are single objects, so the check cannot read them either. record-kinds.md counts them. A game's date is nested (scheduled.starts_at), so the check shows games in one row; record-kinds.md gives them by month.",
+  "local_collection": [
+    {
+      "kind": "teams",
+      "records": 89,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 12432,
+      "raw_list_sha256": "974fbddbb23506bd0378074c1232fef8fc9e42c1f401922c997ec076a21cf10c",
+      "by_source": {
+        "balldontlie": 89
+      },
+      "by_month": {
+        "2026-12": 89
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "games",
+      "records": 3237,
+      "pages": 4,
+      "raw_files": 4,
+      "raw_bytes": 2871717,
+      "raw_list_sha256": "5dc2a147a5fcaf7090283d7beb2531b44230a031a3700ccc2bf3222a558f10e2",
+      "by_source": {
+        "balldontlie": 3237
+      },
+      "by_month": {
+        "2024-10": 71,
+        "2024-11": 222,
+        "2024-12": 192,
+        "2025-01": 227,
+        "2025-02": 176,
+        "2025-03": 238,
+        "2025-04": 149,
+        "2025-05": 39,
+        "2025-06": 7,
+        "2025-10": 80,
+        "2025-11": 219,
+        "2025-12": 198,
+        "2026-01": 233,
+        "2026-02": 166,
+        "2026-03": 239,
+        "2026-04": 144,
+        "2026-05": 38,
+        "2026-06": 5,
+        "2026-10": 88,
+        "2026-11": 215,
+        "2026-12": 203,
+        "2027-04": 88
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "seasons",
+      "records": 5,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 2653297,
+      "raw_list_sha256": "e6d87889078a6a25cb69f9dc08208fd43263865a444b07dda0f4f8712c821180",
+      "by_source": {
+        "balldontlie": 5
+      },
+      "by_month": {
+        "2024-10": 1,
+        "2025-04": 1,
+        "2025-10": 1,
+        "2026-04": 1,
+        "2026-10": 1
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "venues",
+      "records": 6,
+      "pages": 6,
+      "raw_files": 6,
+      "raw_bytes": 1107430,
+      "raw_list_sha256": "7187d2cd50a0636f2803f38eba00d7b707e5a45b2f6719625b8dfe2ae81ae815",
+      "by_source": {
+        "wikidata-other-arenas": 6
+      },
+      "by_month": {
+        "2026-12": 6
+      },
+      "dates": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "kind": "league_dates",
+      "records": 1,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 755731,
+      "raw_list_sha256": "4550b204b57755e7d61986119655c88e439e4eef638bec6917c53f0aea66ff91",
+      "by_source": {
+        "wikipedia": 1
+      },
+      "by_month": {
+        "2024-12": 1
+      },
+      "dates": [
+        "2026-12-30"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-30",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "schema": "tallyhorn.browser-acceptance.v2",
+  "app_id": "tallyhorn",
+  "code_sha256": "23c4f7404b8532ecab1c355d4c0116c74fcdafc52bf5799dd41c3b766acb2173",
+  "code_commit": "98843aef20bf512161af2a8060edf8ea89e82cdb",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "browser_channel": "chrome",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-30T12:00:00-08:00",
+  "accounts": {
+    "ines": "tallyhorn-ines",
+    "noa": "tallyhorn-noa"
+  },
+  "started_at": "2026-12-31T11:17:12.119Z",
+  "runs": {
+    "browser-tallyhorn-a": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-kTKRhv"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Scores, with the bound account holder, region and fantasy team in the header",
+    "The code hash (dev/code-hash.cjs) walks the package as runtime digestTree does: with nothing left out it gives the same hash",
+    "S3 an unknown game shows a not-found message",
+    "S3 an unknown team shows a not-found message",
+    "S3 an unknown player shows a not-found message",
+    "S3 an unknown address shows a not-found message, not another page",
+    "S3 an off-season day shows the empty state",
+    "S3 Scores and Where to watch agree with Calendar on the day of an NBA Cup championship",
+    "S3 a game played away from the home team's arena shows its real place and no home-arena photograph",
+    "No page state of this part shows an ID, a raw time, an empty value or the platform's words: []",
+    "No unexpected console errors, page errors or failed requests in this part: []"
+  ],
+  "sequences": [
+    {
+      "id": "s3",
+      "title": "Links to records that do not exist, and a day with no games",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to a game that does not exist.",
+          "expected": "A not-found message and a way back to Scores.",
+          "observed": "Nothing here — Tallyhorn has no such game, team or player. Check the link, or start from Scores.",
+          "screenshot": "s3-01.jpg",
+          "url_route": "#/game/g-nope"
+        },
+        {
+          "n": 2,
+          "action": "Open a link to a team that does not exist.",
+          "expected": "A not-found message and a way back to Scores.",
+          "observed": "Nothing here — Tallyhorn has no such game, team or player. Check the link, or start from Scores.",
+          "screenshot": null,
+          "url_route": "#/club/tm-nope"
+        },
+        {
+          "n": 3,
+          "action": "Open a link to a player that does not exist.",
+          "expected": "A not-found message and a way back to Scores.",
+          "observed": "Nothing here — Tallyhorn has no such game, team or player. Check the link, or start from Scores.",
+          "screenshot": null,
+          "url_route": "#/player/pl-nope"
+        },
+        {
+          "n": 4,
+          "action": "Open addresses Tallyhorn has no page for: #/nonsense, #/constructor and #/%E0.",
+          "expected": "A not-found message and a way back to Scores, with no section highlighted.",
+          "observed": "Nothing here — Tallyhorn has no page at this address. Check the link, or start from Scores.",
+          "screenshot": "s3-04.jpg",
+          "url_route": "#/%E0"
+        },
+        {
+          "n": 5,
+          "action": "Open Scores for Wednesday, July 15, 2026 (the off-season).",
+          "expected": "An empty state: no games that day.",
+          "observed": "No games — No games are scheduled on Wed, Jul 15, 2026.",
+          "screenshot": "s3-05.jpg",
+          "url_route": "#/scores/2026-07-15"
+        },
+        {
+          "n": 6,
+          "action": "Open Scores and Where to watch for Tuesday, December 16, 2025 (the NBA Cup championship), follow the link to Calendar, then open Scores for the next day.",
+          "expected": "Both pages say that the championship is on this day in Las Vegas and that Tallyhorn does not carry it, and neither says that no games are scheduled; Calendar lists it on Dec 16. The next day has no such line.",
+          "observed": "Tue, Dec 16\tNBA Cup championship game\tNBA Cup\tLas Vegas, Nevada\ten.wikipedia.org ↗",
+          "screenshot": "s3-06.jpg",
+          "url_route": "#/scores/2025-12-17"
+        },
+        {
+          "n": 7,
+          "action": "Open the 2025 NBA Cup semifinal San Antonio at Oklahoma City, the Spurs' game with Phoenix in Austin (Feb 19, 2026), and Scores for the semifinals' day.",
+          "expected": "Each game page names the arena and city the game was played in (T-Mobile Arena, Las Vegas; Moody Center, Austin), says that it is not the home team's arena and shows no photograph; the scoreboard names the arena with its city.",
+          "observed": "VenueT-Mobile Arena, Las VegasTVBaseline Magic · Baseline Knicks | VenueT-Mobile Arena, Las VegasTVBaseline Thunder · Baseline Spurs",
+          "screenshot": "s3-07.jpg",
+          "url_route": "#/scores/2025-12-13"
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "visible_scan": {
+    "states": 7,
+    "times_seen": 61,
+    "hits": []
+  },
+  "harness_lock_retries": 0,
+  "expected_failures": {
+    "provoked": 0,
+    "recovered": [],
+    "planted": 0
+  },
+  "passed": true,
+  "finished_at": "2026-12-31T11:17:37.472Z"
+}
