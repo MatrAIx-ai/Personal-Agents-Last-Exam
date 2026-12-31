@@ -24,7 +24,7 @@ import {addressText, catalog, commonRank} from '../parts.js';
 import {searchBar} from '../searchbar.js';
 import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, ageText, fitsAges} from '../format.js';
 import {answerPlace} from '../places.js';
-import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, planType, planText, eligibleText, TERMS_NOTE} from '../meta.js';
+import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, coverageText, planText, eligibleText, TERMS_NOTE} from '../meta.js';
 import {navigate} from '../router.js';
 import {slotLabel} from './provider.js';
 
@@ -285,7 +285,7 @@ export async function bookPage(ctx) {
     h('div', {class: 'choice-list choice-list-1'},
       covs.map(c => {
         const on = activeOn(c), net = on && inNet(c.plan_id);
-        return radio('coverage', c.id, !selfPay && c.id === covId, planText(c.carrier_name, c.plan_name) + ' (' + planType(c.plan_type) + ')',
+        return radio('coverage', c.id, !selfPay && c.id === covId, coverageText(c),
           (on ? (net ? 'In-network on ' + dateLong(visitDate) : 'Out of network on the visit date') : 'Not active on the visit date')
           + ' · Member ' + c.member_id, () => set({cov: c.id, pay: ''}, {local: true}), !on);
       }),

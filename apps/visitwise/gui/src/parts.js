@@ -220,3 +220,18 @@ export const commonRank = r => (r.ages ? 2 : COMMON.test(r.label) ? 0 : 1);
 export const reasonsFor = (cat, specialtyId) => cat.visit_reasons.filter(r => !specialtyId || (r.specialty_ids || []).includes(specialtyId));
 export const specialtyById = (cat, id) => cat.specialties.find(s => s.id === id);
 export {read};
+
+// A long list opens a few rows at a time: `box` gets the first rows, and the button (null when that is all) adds up to
+// twenty more, moves the focus to the first new one and goes once everything is shown.
+export function showMore(box, items, draw, first, label) {
+  let shown = 0;
+  const add = n => { const next = items.slice(shown, shown + n).map(draw); box.append(...next); shown += next.length; return next; };
+  add(first);
+  if (shown >= items.length) return null;
+  const more = h('button', {type: 'button', class: 'btn btn-outline btn-small list-more', onclick: () => {
+    const next = add(20);
+    if (shown >= items.length) more.remove();
+    next[0].querySelector('a, button').focus();
+  }}, label);
+  return more;
+}

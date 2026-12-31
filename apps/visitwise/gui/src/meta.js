@@ -44,6 +44,8 @@ export const planShort = (carrier, plan) => {
   return name;
 };
 export const planText = (carrier, plan) => (!carrier ? String(plan || '') : carrier + ' · ' + (planShort(carrier, plan) || ''));
+// A person's plan where two of theirs stand side by side: "Delta Dental · PPO (dental)", and the type where the name leaves it out.
+export const coverageText = c => { const extra = c.kind && c.kind !== 'medical' ? c.kind : planType(c.plan_type); return planText(c.carrier_name, c.plan_name) + (extra && !String(c.plan_name).toLowerCase().includes(extra.toLowerCase()) ? ' (' + extra + ')' : ''); };
 export const planType = t => PLAN_TYPES[String(t || '').toLowerCase()] || (/^[a-z]{2,4}$/.test(String(t || '')) ? String(t).toUpperCase() : String(t || ''));
 
 export const RELATIONSHIPS = {self: 'You', spouse: 'Spouse', partner: 'Partner', child: 'Child', dependent: 'Dependent', parent: 'Parent', sibling: 'Sibling', other: 'Family member'};

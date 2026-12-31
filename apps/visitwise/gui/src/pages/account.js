@@ -6,7 +6,7 @@ import {read, allowed} from '../bridge.js';
 import {portrait} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {modal, inline, writer, field, select, toast} from '../dialog.js';
-import {catalog, starRow, providerHref, saveButton, orNotListed, metroName} from '../parts.js';
+import {catalog, starRow, providerHref, saveButton, orNotListed, metroName, showMore} from '../parts.js';
 import {dateLong, dateMedium, localDate, instant, instantLong, money, count, addDays, ageText} from '../format.js';
 import {relationshipLabel, planText, planShort, TERMS_NOTE} from '../meta.js';
 import {ACCOUNT_LINKS} from '../links.js';
@@ -167,9 +167,11 @@ export async function familyPage(ctx) {
 export async function reviewsPage(ctx) {
   const household = await ctx.household(), tz = homeTzOf(household), r = await read('reviews.mine', {});
   const who = id => { const p = (household.patients || []).find(x => x.id === id); return p ? ' for ' + p.first_name : ''; };
+  // The visits still to review, a few at a time, so that what the family wrote stays in reach.
+  const waiting = h('div', {class: 'saved-strip'}), moreWaiting = showMore(waiting, r.to_review || [], v => h('div', {class: 'saved-chip'}, portrait(v.provider, {size: 48}),
+      h('span', {}, h('span', {class: 'saved-name'}, v.provider.display_name), h('span', {class: 'saved-spec'}, dateMedium(localDate(v.start)) + who(v.patient_id))), h('span', {class: 'push'}, may('reviews.submit', link('/appointments/' + encodeURIComponent(v.appointment_id) + '/review', {class: 'btn btn-outline btn-small'}, 'Leave a review')))), 6, 'Show more visits to review');
   return accountPage(household, 'reviews', {title: 'Your reviews', heading: 'Reviews', line: 'What you wrote after your visits, and the visits you can still review.', route: 'reviews'},
-    (r.to_review || []).length ? h('section', {class: 'ap-group'}, h('h2', {class: 'ap-group-title'}, 'Waiting for your review', h('span', {class: 'muted'}, count(r.to_review.length, 'visit'))), h('div', {class: 'saved-strip'}, r.to_review.slice(0, 12).map(v => h('div', {class: 'saved-chip'}, portrait(v.provider, {size: 48}),
-      h('span', {}, h('span', {class: 'saved-name'}, v.provider.display_name), h('span', {class: 'saved-spec'}, dateMedium(localDate(v.start)) + who(v.patient_id))), h('span', {class: 'push'}, may('reviews.submit', link('/appointments/' + encodeURIComponent(v.appointment_id) + '/review', {class: 'btn btn-outline btn-small'}, 'Leave a review'))))))) : null,
+    (r.to_review || []).length ? h('section', {class: 'ap-group'}, h('h2', {class: 'ap-group-title'}, 'Waiting for your review', h('span', {class: 'muted'}, count(r.to_review.length, 'visit'))), waiting, moreWaiting) : null,
     h('section', {class: 'ap-group'}, h('h2', {class: 'ap-group-title'}, 'Written by you', h('span', {class: 'muted'}, count((r.reviews || []).length, 'review'))), (r.reviews || []).length ? h('div', {class: 'cards is-tight'}, r.reviews.map(v => h('article', {class: 'card', dataset: {id: v.id}}, h('div', {class: 'card-head'}, h('div', {}, h('h3', {}, link(providerHref(v.provider_id), {class: 'dir-name'}, v.provider_name)), h('p', {class: 'muted small'}, 'Visit of ' + dateMedium(localDate(v.visit_start)) + who(v.patient_id))), starRow(v.ratings.overall)),
       v.text ? h('p', {}, v.text) : h('p', {class: 'muted'}, 'Stars only.'), h('p', {class: 'review-by'}, 'Bedside manner ' + v.ratings.bedside + ' · Wait time ' + v.ratings.wait + ' · ' + (v.updated_at ? 'Edited ' + instant(v.updated_at, tz) : 'Written ' + instant(v.submitted_at, tz))), h('div', {class: 'btn-row'}, link('/appointments/' + encodeURIComponent(v.appointment_id) + '/review', {class: 'btn btn-outline btn-small'}, 'Edit'), link('/appointments/' + encodeURIComponent(v.appointment_id), {class: 'btn btn-ghost btn-small'}, 'See the visit')))))
       : h('p', {class: 'empty'}, 'You have not written a review yet.')));

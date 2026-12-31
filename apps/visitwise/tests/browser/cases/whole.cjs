@@ -77,12 +77,16 @@ test('every seed: each file in seeds/ the App can load, and an account of each c
         await visit(p, other.url, '/appointments');
         assert.equal(await p.locator('.ap-row').count(), up.appointments.length, name + ': its visits');
         // Past visits: a few of each person at first, and all of them after "Show earlier visits".
-        const past = (await get('appointments.list', {when: 'past'})).appointments, rows = p.locator('.ap-row'), more = p.locator('.ap-more');
+        const past = (await get('appointments.list', {when: 'past'})).appointments, rows = p.locator('.ap-row'), more = p.locator('.list-more');
         await visit(p, other.url, '/appointments?tab=past');
         const each = Object.values(past.reduce((m, a) => ({...m, [a.patient.id]: (m[a.patient.id] || 0) + 1}), {}));
         assert.equal(await rows.count(), each.reduce((n, k) => n + Math.min(k, each.length > 1 ? 6 : 20), 0), name + ': the latest visits of each person');
         for (let i = 0; i < 40 && await more.count(); i++) await more.first().click();
         assert.deepEqual((await rows.evaluateAll(els => els.map(e => e.dataset.id))).sort(), past.map(a => a.id).sort(), name + ': every past visit');
+        const mine = await get('reviews.mine');
+        await visit(p, other.url, '/account/reviews');
+        for (let i = 0; i < 20 && await more.count(); i++) await more.first().click();
+        assert.equal(await p.getByRole('link', {name: 'Leave a review'}).count(), mine.to_review.length, name + ': every visit to review');
         const notes = await get('notices.list');
         await visit(p, other.url, '/messages');
         assert.equal(await p.locator('.msg-row').count(), Math.min(20, notes.notices.length), name + ': its messages');

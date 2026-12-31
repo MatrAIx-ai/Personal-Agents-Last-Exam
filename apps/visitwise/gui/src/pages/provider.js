@@ -187,7 +187,7 @@ export async function providerPage(ctx) {
   if (prov.medicare_assignment === true) hl.push(['hl-plans', 'Accepts Medicare assignment', 'Charges no more than the amount Medicare approves.']);
   const acc = got.accepts || null;
   const highlights = h('div', {id: 'highlights'},
-    h('div', {class: 'highlights'}, hl.slice(0, 6).map(([ic, t, d]) => h('div', {class: 'hl'}, icon(ic, 'hl-icon'), h('div', {}, h('p', {class: 'hl-title'}, t), h('p', {class: 'hl-text'}, d))))),
+    hl.length ? h('div', {class: 'highlights'}, hl.slice(0, 6).map(([ic, t, d]) => h('div', {class: 'hl'}, icon(ic, 'hl-icon'), h('div', {}, h('p', {class: 'hl-title'}, t), h('p', {class: 'hl-text'}, d))))) : null,
     h('div', {class: 'hl-row'}, icon('hl-plans', 'hl-icon'), h('div', {}, h('p', {class: 'hl-title'}, 'In-network insurances'),
       acc && acc.carrier_count ? h('p', {class: 'hl-text'}, acc.carriers.join(', ')) : h('p', {class: 'hl-text'}, 'Not listed; visits are self-pay.'),
       acc && acc.more_count ? link('#plans', {class: 'ulink'}, '(' + acc.more_count + ') more in-network ' + plural(acc.more_count, 'carrier')) : acc && acc.carrier_count ? link('#plans', {class: 'ulink'}, 'See the plans') : null)));
@@ -329,7 +329,7 @@ export async function providerPage(ctx) {
   const facility = !(prov.first_name && prov.last_name);
   const about = h('section', {class: 'psec', id: 'about'}, h('h2', {class: 'psec-title'}, 'About ' + shortName),
     bio || h('p', {}, shortName + ' is listed as ' + aOrAn(inWords(prov.specialty_label || prov.primary_specialty.label))
-      + (prov.practice.name && prov.practice.name !== name ? ' with ' + prov.practice.name : '') + (loc ? ' in ' + loc.city + ', ' + loc.state : '') + '.'),
+      + (prov.practice.name && prov.practice.name !== name.replace(/^Dr\. /, '') ? ' with ' + prov.practice.name : '') + (loc ? ' in ' + loc.city + ', ' + loc.state : '') + '.'),
     prov.bio && prov.bio.length > 180 ? bioBtn : null);
 
   // Networks that no insurer or practice published are said to be simulated, never put in the practice's mouth.
