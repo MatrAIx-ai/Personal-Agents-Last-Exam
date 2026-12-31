@@ -459,3 +459,35 @@ test('An edit dated before the previous edit is rejected', () => {
   env.event(edit('ev-edit-late', '2027-02-21T10:00:00-08:00', '2026-12-20T10:00:00-08:00'));
   expectCode(() => env.event(edit('ev-edit-early', '2027-02-21T11:00:00-08:00', '2026-11-20T10:00:00-08:00')), 'invalid_event');
 });
+
+test('Replies and answers made of four-byte characters commit with trimmed, well-formed notices', () => {
+  const env = fixture();
+  const emoji = '😀'.repeat(1000);
+  env.event({ event_id: 'ev-emoji-reply', at: '2027-02-21T10:00:00-08:00', operation: 'cornerpost.owner.replied',
+    payload: { review_id: 'rv-ana-01', reply_id: 'or-emoji', text: emoji } });
+  env.event({ event_id: 'ev-emoji-answer', at: '2027-02-21T11:00:00-08:00', operation: 'cornerpost.question.answered',
+    payload: { question_id: 'qn-01', answer_id: 'an-emoji', author: { kind: 'owner' }, text: emoji } });
+  for (const notice of env.data.notifications.slice(-2)) {
+    assert.ok(notice.text.length <= 2000);
+    assert.equal(Buffer.from(notice.text, 'utf8').toString('utf8'), notice.text);
+    assert.match(notice.text, /😀…"/);
+  }
+});
+
+test('A later report wins over an imported report whose ID is not a number', () => {
+  const env = fixture();
+  const seedData = env.data;
+  seedData.reports[0].report_id = 'rp-imported';
+  seedData.reports[0].created_at = env.ctx.virtual_now;
+  seedData.reports.push({ ...seedData.reports[0], report_id: 'rp-1', status: 'resolved', outcome: 'kept', resolved_at: env.ctx.virtual_now });
+  seedData.reports[0].status = 'withdrawn';
+  seedData.reports[0].withdrawn_at = env.ctx.virtual_now;
+  assert.equal(derive.latestReportForReview(seedData, seedData.reports[0].review_id).report_id, 'rp-1');
+});
+
+test('Imported list note times cannot be in the future, and notice dates are Pacific dates', () => {
+  rejectsSeed((d) => { d.lists[0].items[0].note_updated_at = '2031-12-15T00:00:00Z'; }, /note_updated_at is later than the App clock/);
+  const { formatLocalShortDate } = require('../src/domain-utils.cjs');
+  assert.equal(formatLocalShortDate('2026-10-19T00:30:00+09:00'), 'October 18');
+  assert.equal(formatLocalShortDate('2026-10-18T23:30:00-07:00'), 'October 18');
+});

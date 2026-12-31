@@ -203,6 +203,7 @@ const state = {
   activeDialogOpen: false,
   formDirty: false,
   pendingReqIds: new Map(),
+  unansweredAsks: new Map(),
   createdLists: new Map(), // list name -> { id, at }: lists created by a Save to List whose add step has not finished
   renderSeq: 0,
 };
@@ -280,21 +281,27 @@ async function callTool(name, args = {}, { syncVersion = true } = {}) {
 // recent write is kept: starting any different write drops the older entry, so a lost response can only be replayed
 // by retrying that same action right away, never after the user has gone on to something else.
 const PENDING_REQUEST_TTL_MS = 2 * 60 * 1000;
-function stableRequest(key, args) {
+// Posting a question is the one write the server cannot recognize as a repeat, so an unanswered one keeps its
+// request ID until it gets a definite answer, however long that takes and whatever else is saved meanwhile.
+function stableRequest(key, args, { name, version } = {}) {
   const fingerprint = JSON.stringify(args);
   const now = Date.now();
-  const existing = state.pendingReqIds.get(key);
+  const unresolved = name === 'cornerpost.questions.ask';
+  const entries = unresolved ? state.unansweredAsks : state.pendingReqIds;
+  const existing = entries.get(key);
   // An entry older than the TTL is a stale lost-response record: replaying it could hide a newer, deliberate write.
-  if (existing && existing.fingerprint === fingerprint && now - existing.created_at < PENDING_REQUEST_TTL_MS) return existing;
+  if (existing && existing.fingerprint === fingerprint && (unresolved || now - existing.created_at < PENDING_REQUEST_TTL_MS)) return existing;
   const rand = crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : String(now);
-  const entry = { id: 'gui-' + rand, version: state.version, fingerprint, created_at: now };
-  state.pendingReqIds.clear();
-  state.pendingReqIds.set(key, entry);
+  const entry = { id: 'gui-' + rand, version: version || state.version, fingerprint, created_at: now };
+  if (!unresolved) entries.clear();
+  entries.set(key, entry);
   return entry;
 }
 // Only the attempt that owns the entry may clear it; a slower earlier attempt must not drop a newer one.
 function clearRequestId(key, owner) {
-  if (!owner || state.pendingReqIds.get(key) === owner) state.pendingReqIds.delete(key);
+  for (const entries of [state.pendingReqIds, state.unansweredAsks]) {
+    if (!owner || entries.get(key) === owner) entries.delete(key);
+  }
 }
 
 // True when the write may have committed even though the page got no answer: a network failure, a timeout or a
@@ -305,11 +312,12 @@ function outcomeUnknown(err) {
   return /^http_(5\d\d|408|400)$/.test(String(err.code));
 }
 
-async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch) {
+async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch, version = null) {
   if ((expectedEpoch != null && state.renderedEpoch != null && state.renderedEpoch !== expectedEpoch) ||
       (state.version && expectedEpoch != null && state.version.epoch !== expectedEpoch) ||
       (state.version && state.renderedEpoch != null && state.version.epoch !== state.renderedEpoch)) {
     state.pendingReqIds.clear();
+    state.unansweredAsks.clear();
     state.createdLists.clear();
     state.banner = {
       kind: 'warn',
@@ -322,7 +330,7 @@ async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch
     throw err;
   }
   const key = reqKey || name + JSON.stringify(args);
-  const pending = stableRequest(key, args);
+  const pending = stableRequest(key, args, { name, version });
   const payload = { ...args, request_id: pending.id, expected_version: pending.version };
   try {
     const res = await callTool(name, payload);
@@ -335,6 +343,7 @@ async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch
       const epochChanged = Boolean(err.current_version && state.renderedEpoch != null && err.current_version.epoch !== state.renderedEpoch);
       if (epochChanged) {
         state.pendingReqIds.clear();
+    state.unansweredAsks.clear();
         state.createdLists.clear();
       }
       state.banner = {
@@ -774,9 +783,11 @@ function openAskQuestionDialog(place, onDone) {
         if (!text) return;
         submitBtn.disabled = true;
         try {
-          await writeTool('cornerpost.questions.ask', { place_id: place.place_id, text }, 'ask:' + place.place_id + ':' + hashKey(text), formEpoch);
+          const posted = await writeTool('cornerpost.questions.ask', { place_id: place.place_id, text }, 'ask:' + place.place_id + ':' + hashKey(text), formEpoch);
           dlg.close();
-          setBanner('ok', 'Your public question was posted.');
+          setBanner('ok', posted.duplicate
+            ? 'That question was already posted. If it has since been deleted, post it again.'
+            : 'Your public question was posted.');
           await onDone();
         } catch (err) {
           errP.textContent = friendlyError(err);
@@ -1273,7 +1284,7 @@ async function renderSearch(params) {
 
 // 3. BUSINESS DETAIL (/places/:id)
 // Reports against reviews that are no longer shown on the page.
-function removedReportsPanel(reports) {
+function removedReportsPanel(reports, onWithdraw) {
   if (!reports.length) return null;
   const statusText = (rp) => rp.status === 'resolved'
     ? (rp.outcome === 'removed' ? 'Resolved: the review was removed' : 'Resolved: the review was kept')
@@ -1286,7 +1297,10 @@ function removedReportsPanel(reports) {
       'p',
       { 'data-testid': 'removed-report' },
       `Review by ${reviewer_name} · Reported ${formatDate(report.created_at)} · ${statusText(report)}`,
-      report.resolution_note ? ` · Moderator note: ${report.resolution_note}` : null
+      report.resolution_note ? ` · Moderator note: ${report.resolution_note}` : null,
+      report.status === 'open'
+        ? el('button', { type: 'button', class: 'cp-btn sm', 'data-testid': 'withdraw-removed-report', onclick: () => onWithdraw(report) }, 'Withdraw report')
+        : null
     ))
   );
 }
@@ -1623,7 +1637,7 @@ async function renderPlaceDetail(placeId, params, formEpoch = state.renderedEpoc
       pagination({ page, limit, total: revRes.total, count: revRes.reviews.length, label: 'recommended reviews',
         onPage: page => updateRevParams({ page }) }),
       notRecBanner,
-      removedReportsPanel(place.my_removed_reports),
+      removedReportsPanel(place.my_removed_reports, handleWithdraw),
       qaSection
     )
   );
@@ -1917,7 +1931,8 @@ async function renderWriteReview(placeId, formEpoch = state.renderedEpoch) {
             photo = { ...enc, caption: captionInput.value.trim() };
           }
           if (existing) {
-            const saved = (await callTool('cornerpost.reviews.get', { review_id: existing.review_id })).review;
+            const read = await callTool('cornerpost.reviews.get', { review_id: existing.review_id });
+            const saved = read.review;
             if ((saved.text !== existing.text || saved.rating !== existing.rating) && (saved.text !== text || saved.rating !== rating)) {
               if (!confirmAction(`This review was changed in another session. It now reads: ${saved.rating} stars, “${saved.text}”. Replace it with your version?`)) {
                 submitBtn.disabled = false;
@@ -1934,7 +1949,8 @@ async function renderWriteReview(placeId, formEpoch = state.renderedEpoch) {
               'cornerpost.reviews.update',
               payload,
               'rev-upd:' + existing.review_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null, removeList }),
-              formEpoch
+              formEpoch,
+              read.version
             );
             setBanner('ok', 'Your review has been updated.');
           } else {
@@ -2098,13 +2114,14 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
       onsubmit: async (e) => {
         e.preventDefault();
         try {
-          const saved = (await callTool('cornerpost.lists.get', { list_id: list.list_id })).list;
-          if (!confirmOverwrite([[renameInput, saved.name], [descInput, saved.description]])) return;
+          const read = await callTool('cornerpost.lists.get', { list_id: list.list_id });
+          if (!confirmOverwrite([[renameInput, read.list.name], [descInput, read.list.description]])) return;
           await writeTool(
             'cornerpost.lists.update',
             { list_id: list.list_id, name: renameInput.value.trim(), description: descInput.value.trim() },
             'list-upd:' + list.list_id + ':' + renameInput.value.trim(),
-            formEpoch
+            formEpoch,
+            read.version
           );
           forgetDraft(renameInput, descInput);
           await refreshListsSummary();
@@ -2204,14 +2221,15 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
               onsubmit: async (e) => {
                 e.preventDefault();
                 try {
-                  const saved = (await callTool('cornerpost.lists.get', { list_id: list.list_id })).list
-                    .items.find((x) => x.place.place_id === p.place_id);
+                  const read = await callTool('cornerpost.lists.get', { list_id: list.list_id });
+                  const saved = read.list.items.find((x) => x.place.place_id === p.place_id);
                   if (saved && !confirmOverwrite([[noteArea, saved.note]])) return;
                   await writeTool(
                     'cornerpost.lists.item.note',
                     { list_id: list.list_id, place_id: p.place_id, note: noteArea.value.trim() },
                     'note:' + list.list_id + ':' + p.place_id + ':' + hashKey(noteArea.value.trim()),
-                    formEpoch
+                    formEpoch,
+                    read.version
                   );
                   forgetDraft(noteArea);
                   setBanner('ok', `Saved private note for ${p.name}.`);
@@ -2350,6 +2368,7 @@ async function renderRoute({ silent = false, scrollY = null } = {}) {
     if (epochChanged) {
       const hadEdits = hasUnsavedEdits();
       state.pendingReqIds.clear();
+    state.unansweredAsks.clear();
       state.createdLists.clear();
       state.formDirty = false;
       state.version = nextVersion;
@@ -2401,6 +2420,7 @@ async function renderRoute({ silent = false, scrollY = null } = {}) {
     if (summary?.version) {
       if (state.renderedEpoch != null && summary.version.epoch !== state.renderedEpoch) {
         state.pendingReqIds.clear();
+    state.unansweredAsks.clear();
         state.createdLists.clear();
         state.formDirty = false;
         state.knownCategories = new Set(Object.keys(CATEGORY_LABELS));

@@ -50,13 +50,19 @@ function clampSummary(text) {
   return text.length <= MAX_SUMMARY ? text : text.slice(0, MAX_SUMMARY - 1).replace(/\s+\S*$/, '') + '…';
 }
 
-// Generated prose must fit the stored limits, or a valid business event would roll back. Cuts whole code points.
+// Generated prose must fit the stored limits, or a valid business event would roll back. The limits count UTF-16
+// units, and a cut never splits a surrogate pair.
 function fit(text, max) {
-  const chars = Array.from(text);
-  return chars.length <= max ? text : chars.slice(0, max - 1).join('').trimEnd() + '…';
+  if (text.length <= max) return text;
+  let out = '';
+  for (const char of text) {
+    if (out.length + char.length > max - 1) break;
+    out += char;
+  }
+  return out.trimEnd() + '…';
 }
 function quoted(prefix, quote, suffix, max = 2000) {
-  return prefix + fit(quote, max - Array.from(prefix + suffix).length) + suffix;
+  return prefix + fit(quote, max - (prefix + suffix).length) + suffix;
 }
 
 function addNotification(data, { kind, object_type, object_id, place_id, title, text, created_at, event_id }) {
@@ -258,6 +264,7 @@ function applyEvent(ctx, data, event) {
       const reviewerId = payload.author.reviewer_id || null;
       const rev = reviewerId ? data.reviewers.find((u) => u.reviewer_id === reviewerId) : null;
       if (reviewerId && !rev) fail('invalid_event', 'Unknown answer reviewer_id: ' + reviewerId);
+      if (rev && answeredMs < parseIsoMs(rev.joined_at)) fail('invalid_event', 'answered_at precedes the reviewer joining.');
       author = {
         kind: reviewerId === data.user_reviewer_id ? 'user' : 'reviewer',
         reviewer_id: reviewerId,

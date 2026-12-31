@@ -960,7 +960,7 @@ test('A Host timeout answer after the write committed does not post the question
     const v = (await agent.call('cornerpost.lists.list', {})).version;
     await agent.call('cornerpost.lists.create', { name: 'Elsewhere', request_id: 'timeout-mcp', expected_version: v });
     await page.click('[data-testid="question-submit"]');
-    await waitForBanner(page, /question was posted/);
+    await waitForBanner(page, /already posted/);
     const asked = (await agent.call('cornerpost.questions.list', { place_id: 'pl-02', limit: 50 })).questions
       .filter((q) => q.text === 'Is Saturday pickup available?');
     assert.equal(asked.length, 1);
@@ -1011,5 +1011,74 @@ test('The reporter can read the outcome after moderation removes the reported re
     assert.equal(res.status, 'committed');
     await page.goto(new URL('/places/pl-01', page.url()).href, { waitUntil: 'networkidle' });
     assert.match(await page.textContent('[data-testid="removed-reports"]'), /Resolved: the review was removed/);
+  });
+});
+
+test('An unanswered question keeps its request ID past the retry window and across other saves', async () => {
+  await withSession(async ({ page, agent }) => {
+    await page.goto(new URL('/places/pl-02', page.url()).href, { waitUntil: 'networkidle' });
+    let dropped = 0;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON();
+      if (dropped === 0 && body.name === 'cornerpost.questions.ask') {
+        dropped++;
+        await route.fetch();
+        await route.abort('aborted');
+        return;
+      }
+      await route.continue();
+    });
+    const ask = async (text) => {
+      await page.click('[data-testid="ask-question-btn"]');
+      await page.fill('[data-testid="question-input"]', text);
+      await page.click('[data-testid="question-submit"]');
+    };
+    await ask('Do you ship motorcycles?');
+    await page.waitForSelector('[data-testid="ask-question-dialog"] .cp-banner.error:not([hidden])');
+    await page.click('[data-testid="ask-question-dialog"] >> text=Cancel');
+    await refreshOnFocus(page); // the first question committed, so the page needs the newer version
+    await ask('Is there a weekend surcharge?');
+    await waitForBanner(page, /question was posted/);
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 10 * 60 * 1000; });
+    await ask('Do you ship motorcycles?');
+    await waitForBanner(page, /already posted/);
+    const asked = (await agent.call('cornerpost.questions.list', { place_id: 'pl-02', limit: 50 })).questions;
+    assert.equal(asked.filter((q) => q.text === 'Do you ship motorcycles?').length, 1);
+  });
+});
+
+test('A note save checked against an older read cannot overwrite a newer note', async () => {
+  await withSession(async ({ page, agent }) => {
+    await page.goto(new URL('/lists/lst-1', page.url()).href, { waitUntil: 'networkidle' });
+    const input = '[data-testid="item-note-input-pl-01"]';
+    await page.fill(input, 'Draft from this page');
+    let release;
+    let seen;
+    const held = new Promise((resolve) => { release = resolve; });
+    const reading = new Promise((resolve) => { seen = resolve; });
+    let holding = true;
+    await page.route('**/api/call', async (route) => {
+      if (holding && route.request().postDataJSON().name === 'cornerpost.lists.get') {
+        holding = false;
+        const response = await route.fetch();
+        seen();
+        await held;
+        await route.fulfill({ response });
+        return;
+      }
+      await route.continue();
+    });
+    await page.click('[data-testid="save-note-btn-pl-01"]');
+    await reading;
+    const version = (await agent.call('cornerpost.lists.list', {})).version;
+    await agent.call('cornerpost.lists.item.note', { list_id: 'lst-1', place_id: 'pl-01', note: 'Written by the other session', request_id: 'ooo-1', expected_version: version });
+    // Another read lets the page see the newer version before the older one arrives.
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(800);
+    release();
+    await waitForBanner(page, /changed in another session/);
+    const note = (await agent.call('cornerpost.lists.get', { list_id: 'lst-1' })).list.items.find((x) => x.place.place_id === 'pl-01').note;
+    assert.equal(note, 'Written by the other session');
   });
 });

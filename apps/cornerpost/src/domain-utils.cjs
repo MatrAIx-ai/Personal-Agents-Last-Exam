@@ -29,21 +29,9 @@ function canSeeReview(data, review) {
 }
 
 /**
- * Formats an ISO-8601 timestamp with offset into its local calendar date (e.g. "January 1")
- * without shifting evening Pacific timestamps into the next UTC day.
- * If the timestamp carries "Z", converts into America/Los_Angeles.
+ * Formats an instant as its America/Los_Angeles calendar date (e.g. "January 1"), the same date the pages show.
  */
 function formatLocalShortDate(iso) {
-  if (typeof iso === 'string' && /[+-]\d{2}:\d{2}$/.test(iso)) {
-    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T/);
-    if (m) {
-      const monthIdx = Number(m[2]) - 1;
-      const dayNum = Number(m[3]);
-      if (monthIdx >= 0 && monthIdx < 12 && dayNum >= 1 && dayNum <= 31) {
-        return MONTHS[monthIdx] + ' ' + dayNum;
-      }
-    }
-  }
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return String(iso);
   const parts = new Intl.DateTimeFormat('en-US', {

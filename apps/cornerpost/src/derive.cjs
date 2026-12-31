@@ -128,9 +128,9 @@ function latestReportForReview(data, reviewId) {
   // Prefer an open report, otherwise most recently created.
   const open = matches.find((rp) => rp.status === 'open');
   if (open) return open;
-  // IDs are sequence numbers, so rp-10 is newer than rp-9.
-  return matches.slice().sort((a, b) =>
-    Date.parse(b.created_at) - Date.parse(a.created_at) || b.report_id.localeCompare(a.report_id, 'en', { numeric: true }))[0];
+  // Reports are stored in the order they were made, and imported IDs need not be numbers: on equal times the
+  // later record is the newer one.
+  return matches.reduce((best, rp) => (Date.parse(rp.created_at) >= Date.parse(best.created_at) ? rp : best));
 }
 
 function viewerSummary(data) {

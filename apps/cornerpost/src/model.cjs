@@ -49,36 +49,19 @@ function validateSeed(ctx, data) {
 
   // Saved history never lies ahead of the App clock: an event advances the clock before the state is validated.
   const nowMs = ctx?.virtual_now ? parseIsoMs(ctx.virtual_now) : null;
-  const notFuture = (value, label) => {
-    if (nowMs !== null && value != null && parseIsoMs(value) > nowMs) {
-      fail('invalid_seed', label + ' is later than the App clock.');
+  const notFuture = (node, label) => {
+    if (Array.isArray(node)) {
+      for (const item of node) notFuture(item, label);
+    } else if (node && typeof node === 'object') {
+      for (const [key, value] of Object.entries(node)) {
+        if (typeof value !== 'string') notFuture(value, key);
+        else if ((key === 'at' || key.endsWith('_at')) && parseIsoMs(value) > nowMs) {
+          fail('invalid_seed', label + ' ' + key + ' is later than the App clock.');
+        }
+      }
     }
   };
-  for (const p of data.places) {
-    notFuture(p.created_at, 'Listing creation ' + p.place_id);
-    for (const h of p.history) notFuture(h.changed_at, 'Place history ' + h.change_id);
-  }
-  for (const u of data.reviewers) notFuture(u.joined_at, 'Reviewer join date ' + u.reviewer_id);
-  for (const r of data.reviews) {
-    for (const key of ['posted_at', 'edited_at', 'removed_at']) notFuture(r[key], 'Review ' + r.review_id + ' ' + key);
-    for (const eh of r.edit_history) notFuture(eh.edited_at, 'Review ' + r.review_id + ' edit history');
-    if (r.owner_reply) notFuture(r.owner_reply.replied_at, 'Owner reply ' + r.owner_reply.reply_id);
-  }
-  for (const q of data.questions) {
-    notFuture(q.asked_at, 'Question ' + q.question_id);
-    for (const a of q.answers) notFuture(a.answered_at, 'Answer ' + a.answer_id);
-  }
-  for (const rp of data.reports) {
-    for (const key of ['created_at', 'resolved_at', 'withdrawn_at']) notFuture(rp[key], 'Report ' + rp.report_id + ' ' + key);
-  }
-  for (const l of data.lists) {
-    notFuture(l.created_at, 'List ' + l.list_id);
-    notFuture(l.updated_at, 'List ' + l.list_id);
-    for (const it of l.items) notFuture(it.added_at, 'List item in ' + l.list_id);
-  }
-  for (const n of data.notifications) notFuture(n.created_at, 'Notification ' + n.notification_id);
-  for (const e of data.applied_event_ids) notFuture(e.at, 'Applied event ' + e.event_id);
-  for (const d of data.deleted_records || []) notFuture(d.deleted_at, 'Deleted record ' + d.id);
+  if (nowMs !== null) notFuture(data, 'Record');
 
   // Delete and edit permissions rest on authorship, so the author kind and the reviewer ID must agree.
   const checkAuthor = (author, label) => {
