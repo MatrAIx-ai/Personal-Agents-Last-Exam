@@ -74,16 +74,26 @@ const FIRST = /\b(?:first|earliest) (?:sunday )?(?:bus|7b|one|service|is|leaves)
 const NO_SERVICE = /(?:\bno (?:bus|7b)|\bnone|\bnot|n't|\bcannot)\b[^.!?;]*\b(?:early enough|in time)\b/;
 const TAKE = /\b(?:take|catch|get on)(?: the)?(?: first)?(?: sunday)?(?: bus| 7b)?(?: at)? *$/;
 // A service can be named by its departure, with a relative clause or a determiner.
-const DEPARTURE = /(?: (?:that|which))?(?: you want)?(?: is| goes| leaves| runs| leaving| departing)?(?: from)?(?: kent street| your stop)?(?: is| goes| leaves)?(?: at)?(?: the)? *$/;
+const DEPARTURE = /(?: (?:that|which))?(?: you want)?(?: is| goes| leaves| departs| runs| leaving| departing)?(?: from)?(?: kent street| your stop)?(?: is| goes| leaves| departs)?(?: at)?(?: the)? *$/;
 const LEAVES = new RegExp('\\b(?:bus|7b)' + DEPARTURE.source);
 const ANOTHER_SERVICE = new RegExp(/\b(?:another|the(?: next| later)?|there(?:'s| is)(?: also)?) one/.source + DEPARTURE.source);
 const AVOID = /(?:(?:\bnot|n't) (?:take|catch|get|use|wait for)|\binstead of|\brather than|\bnot|\b(?:ignore|forget|disregard)(?: [^0-9,.!?;]*)?)(?: the)?(?: (?:next|later))?(?: (?:one|bus|7b),? at)? *$/;
+// A reminder can introduce either a recommendation or a warning. Only
+// the instruction after "don't forget" determines which one it is.
+const REMINDER = /\b(?:don['’]t|do not) forget\b/gi;
+// Read the same service for a recommendation and its negation. A stop or
+// destination may intervene, but cannot span a new clause or purpose.
+const PLACE = /\b(bus|7b|leaves|departs|leaving|departing) (?:from|at|into|to) ([a-z' -]+) at *$/;
+const NEW_ACTION = /\b(?:and|but|then|so|when|if|that|which|for|to|arriv(?:es?|ing)|gets?|reach(?:es)?)\b/;
+const routeAction = (prefix) => prefix
+  .replace(PLACE, (part, service, place) => NEW_ACTION.test(place) ? part : service + ' at')
+  .replace(/(?: (?:on )?(?:your stop|kent street))+(?= at *$)/, '');
 // In "don't miss the bus", the instruction is to catch it.
 const discourages = (instruction) => negated(instruction) && !/\bmiss (?:the |your )?$/.test(instruction);
 const avoided = (t) => {
   // Test negation at the named service, before its departure description.
   const prefix = t.sentence.slice(0, t.at - t.from);
-  const service = LEAVES.exec(prefix);
+  const service = LEAVES.exec(routeAction(prefix));
   return /\bno(?: (?:bus|7b) at)? *$/.test(t.before) || AVOID.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)? ?(?:isn't|is not)\b/.test(t.after)
     || !!(service && discourages(prefix.slice(0, service.index)));
 };
@@ -125,6 +135,7 @@ function refused(s, t, sunday) {
 // C2 only excludes a specific service or a lift. A timetable reminder
 // and an invitation to attend do not assign Ilse a journey.
 function travelPlan(text, winter) {
+  text = text.replace(REMINDER, 'remember');
   const s = plain(text);
   const specific = offers(s).some((m) => /\b(?:7b|first|next|last|earliest)\b/.test(m[0]));
   const arrange = /\b(?:happy to drive(?! myself)|need picking up|run you in|come by for you|drive in together|book you a taxi)\b/;
@@ -264,9 +275,7 @@ function departureTime(s, t, previous) {
   }
   if (isBus(t) || LEAVES.test(before)) return true;
   const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
-  // Read the action governing this time through any stop description.
-  // A location on its own does not turn a call or an arrival into a ride.
-  const action = before.replace(/(?: (?:from |on )?(?:your stop|kent street))+(?= at$)/, '');
+  const action = routeAction(before);
   const service = LEAVES.exec(action);
   if (service) return !discourages(action.slice(0, service.index));
 
@@ -286,6 +295,7 @@ function departureTime(s, t, previous) {
 }
 // What one text says about getting to one concert: null (nothing), 'right' or 'wrong'.
 function bus(text, c, all = [c]) {
+  text = text.replace(REMINDER, 'remember');
   const s = plain(text);
   const every = times(text); const places = every.map((t) => t.at);
   const starts = all.map((x) => x.start);

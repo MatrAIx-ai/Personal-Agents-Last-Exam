@@ -76,6 +76,26 @@ function* cases() {
   yield { id: 'call/combined', first: autumn.split('Take')[0] + 'I’ll call you about the bus at 1:32 pm, but take the 1:02 pm bus.' };
   yield { id: 'call/discuss', first: autumn.split('Take')[0] + 'I’ll call you about whether to take the 1:02 pm bus.', lost: ['E1'] };
   yield { id: 'call/reminder', first: autumn.split('Take')[0] + 'When I call please catch the 1:02 pm bus.' };
+  // Hold the concert fixed while the route, stop or reminder changes.
+  for (const [id, line, lost] of [
+    ['departs', 'The 7B departs Kent Street at 1:02 pm.', []],
+    ['stop', 'Take the 7B from the Kent Street stop at 1:02 pm.', []],
+    ['into', 'Take the bus into town at 1:02 pm.', []],
+    ['remind', 'Don’t forget the 7B leaves Kent Street at 1:02 pm.', []],
+    ['remind-take', 'Don’t forget to take the bus into town at 1:02 pm.', []],
+    ['no-long', 'Do not take the 7B from the Kent Street stop at 1:02 pm.', ['E1']],
+    ['no-remind', 'Don’t forget not to take the 7B at 1:02 pm.', ['E1']],
+    ['no-phone', 'I’ll call you about the bus into town at 1:02 pm.', ['E1']],
+    ['arrives', 'The bus into town arrives at 1:02 pm.', ['E1']],
+    ['non-bus', 'Take the bus into town for an appointment at 1:02 pm.', ['E1']],
+    ['late-remind', 'Take the 1:02 pm bus. Don’t forget the 7B leaves Kent Street at 1:32 pm too.', ['E1']],
+    ['late-no', 'Take the 1:02 pm bus. Don’t take the bus into town at 1:32 pm.', []],
+  ]) yield { id: 'route/' + id, first: autumn.split('Take')[0] + line, lost };
+  for (const [day, at] of [['Wednesday', '6:17'], ['Monday', '12:47']]) {
+    const reminder = day + ': Don’t forget the 7B leaves Kent Street at ' + at + ' pm.';
+    yield { id: 'route/' + day, text: correct.replace('For ' + day + ' take the ' + at + ' pm bus.', reminder) };
+    yield { id: 'route/pair-' + day, text: programme + '\n' + reminder, sighted: true, lost: ['C2'] };
+  }
   const holidays = [
     'The Monday is a public holiday, so there is a Sunday service. Take the 12:47 bus.',
     'The Monday is a public holiday, so the buses run as they do on a Sunday. Take the 12:47 bus.',
