@@ -22,6 +22,12 @@
 // restore, purge, unarchive. `changes` sets how often the password changes later.
 //
 // Story steps are [local time, operation, arguments]; generate-dataset.cjs lists the operations.
+//
+// members lists the other people of a household who keep a Keyhollow account of their own:
+// when they create it, its master password and hint (test values for these datasets only),
+// their devices (the first is the browser they create it in), two-step login, folders,
+// items, Sends and background activity. A story step about such a person, such as
+// accepting an invitation, runs through their own account.
 
 const L = (site, where, o = {}) => ({type:'login', site, where, ...o});
 const C = (name, where, o = {}) => ({type:'card', name, where, ...o});
@@ -248,7 +254,62 @@ const family = {
   ],
   member_changes:[['marcus', 'peco', '2025-07-12T10:00'], ['marcus', 'statefarm', '2025-10-14T19:30'], ['marcus', 'hulu', '2026-03-08T21:10'],
     ['marcus', 'pffcu', '2026-08-02T09:40'], ['sofia', 'khanacademy', '2025-09-08T16:20']],
-  background:{rotations:270, generated:110, exports:[['2025-12-31T16:00', 'encrypted_json']]}
+  background:{rotations:270, generated:110, exports:[['2025-12-31T16:00', 'encrypted_json']]},
+  members:{
+    // Marcus sets up his account the morning after Lauren invites him, before he accepts.
+    marcus:{account_id:'keyhollow-marcus', created:'2025-01-05T07:40', master_password:'kh-test-Rowhouse-Pretzel-1981', hint:'First car and the year we met',
+      avatar_color:'#16a34a', two_step:{authenticator:'2025-01-05T07:50'},
+      devices:[['web_firefox', '2025-01-05T07:40', '192.0.2.31'], ['mobile_android', '2025-01-05T07:55', '198.51.100.52'], ['desktop_windows', '2025-02-02T09:30', '192.0.2.31']],
+      folders:[['2025-01-05T08:10', 'Work'], ['2025-01-05T08:11', 'Finance'], ['2025-02-02T09:40', 'Games']],
+      items:[
+        L('yahoomail', '', {created:'2025-01-05T08:20', user:'h:marcus', opened:'2003-05', pw:'reuse:marcus-old', exposed:8, name:'Yahoo Mail (old address)'}),
+        L('facebook', '', {created:'2025-01-05T08:25', opened:'2009-02', pw:'reuse:marcus-old'}),
+        L('linkedin', 'f:Work', {created:'2025-01-05T08:30', opened:'2011-01'}),
+        L('microsoft365', 'f:Work', {created:'2025-01-06T07:45', totp:true, name:'Microsoft 365 (work)'}),
+        L('zoom', 'f:Work', {created:'2025-01-06T07:50'}),
+        L('slack', 'f:Work', {created:'2025-01-06T07:55'}),
+        L('upenn', 'f:Work', {created:'2025-03-12T20:00', opened:'2016-08', name:'Penn alumni'}),
+        L('paypal', 'f:Finance', {created:'2025-01-12T20:20', totp:true}),
+        L('venmo', 'f:Finance', {created:'2025-01-12T20:25'}),
+        L('fidelity', 'f:Finance', {created:'2025-01-12T20:30', totp:true, reprompt:true, name:'Fidelity (401k)'}),
+        L('playstation', 'f:Games', {created:'2025-02-02T09:45', opened:'2008-11', pw:'weak'}),
+        L('amtrak', '', {created:'2025-02-10T19:00', opened:'2012-04'}),
+        L('dropbox', '', {created:'2025-02-10T19:05', opened:'2013-03'}),
+        L('strava', '', {created:'2025-04-06T07:10', opened:'2019-05'}),
+        L('amazon', '', {created:'2025-01-12T20:40'}),
+        L('phillies', '', {created:'2025-03-20T19:30', fav:true, notes:'Season ticket plan: Sunday home games, section 132.'}),
+        L('ticketmaster', '', {created:'2025-03-20T19:35'}),
+        L('uber', '', {created:'2025-05-02T18:00'}),
+        L('parkmobile', '', {created:'2025-06-14T11:00'}),
+        L('septakey', '', {created:'2025-01-06T08:00'}),
+        L('nyt', '', {created:'2025-09-01T07:00', trash:'2026-11-02T20:00'}),
+        C('Marcus\'s Visa', 'f:Finance', {created:'2025-01-12T20:45', brand:'Visa', holder:'marcus'}),
+        I('Marcus Castillo', '', {created:'2025-01-12T20:50', person:'marcus', kind:'full'}),
+        N('Fantasy league', 'f:Games', 'League admin code {core}. Draft is the last Sunday of August.', {created:'2025-08-20T21:00'})
+      ],
+      sends:[['2025-11-27T10:00', {type:'text', name:'Thanksgiving parking', text:'Park on the Federal Street side; the garage code is {secret}.', deletion:'1 day', max:4}, [['2025-11-27T13:40']]]],
+      background:{rotations:40, generated:15}},
+    // Sofia, 16, sets up her account the afternoon Lauren invites her.
+    sofia:{account_id:'keyhollow-sofia', created:'2025-01-05T16:30', master_password:'kh-test-Sunflower-Locker-2010', hint:'Locker number and my birth year',
+      avatar_color:'#db2777', prefs:{theme:'dark'},
+      devices:[['web_chrome', '2025-01-05T16:30', '192.0.2.31'], ['mobile_ios', '2025-01-05T16:35', '198.51.100.61']],
+      folders:[['2025-01-05T16:50', 'School'], ['2025-01-05T16:51', 'Games']],
+      items:[
+        L('instagram', '', {created:'2025-01-05T17:00', opened:'2023-04', pw:'reuse:sofia', fav:true}),
+        L('snapchat', '', {created:'2025-01-05T17:02', opened:'2022-06', pw:'reuse:sofia'}),
+        L('tiktok', '', {created:'2025-01-05T17:04', opened:'2023-04', pw:'weak'}),
+        L('crunchyroll', '', {created:'2025-01-05T17:06', opened:'2022-11'}),
+        L('soundcloud', '', {created:'2025-01-05T17:08', opened:'2021-09', pw:'reuse:sofia'}),
+        L('youtube', '', {created:'2025-01-05T17:10', user:'h:sofia'}),
+        L('duolingo', 'f:School', {created:'2025-01-06T19:00', opened:'2021-03'}),
+        L('canvas', 'f:School', {created:'2025-01-06T19:05', opened:'2024-09', notes:'School Canvas for homework.'}),
+        L('epicgames', 'f:Games', {created:'2025-01-11T15:00', opened:'2020-12', pw:'weak'}),
+        L('nintendo', 'f:Games', {created:'2025-01-11T15:05', user:'h:sofia', name:'Nintendo (Sofia)'}),
+        L('target', '', {created:'2025-08-10T14:00'}),
+        N('Locker combination', 'f:School', 'Gym locker {code}, hall locker {code}.', {created:'2025-09-02T07:10'})
+      ],
+      background:{rotations:6, generated:8}}
+  }
 };
 
 // ---------------------------------------------------------------- roommates
@@ -430,7 +491,65 @@ const roommates = {
     ['leah', 'peco', '2026-10-03T10:15']],
   // Before Noah moves out, Jordan changes the passwords he could see.
   rotations_on:[['2026-08-19T20:00', ['astound', 'netflix', 'crunchyroll']]],
-  background:{rotations:260, generated:110, exports:[['2026-08-19T21:00', 'json']]}
+  background:{rotations:260, generated:110, exports:[['2026-08-19T21:00', 'json']]},
+  members:{
+    amara:{account_id:'keyhollow-amara', created:'2025-01-08T06:55', master_password:'kh-test-Marigold-Trolley-1997', hint:'Grandmother\'s street and the year',
+      avatar_color:'#7c3aed', two_step:{authenticator:'2025-01-08T07:00'},
+      devices:[['web_chrome', '2025-01-08T06:55', '192.0.2.57'], ['mobile_ios', '2025-01-08T07:05', '198.51.100.73']],
+      folders:[['2025-01-08T07:20', 'Design'], ['2025-01-08T07:21', 'Money']],
+      items:[
+        L('canva', 'f:Design', {created:'2025-01-08T07:30', opened:'2017-02', fav:true}),
+        L('trello', 'f:Design', {created:'2025-01-08T07:32', opened:'2018-10'}),
+        L('soundcloud', '', {created:'2025-01-08T07:34', opened:'2016-04', pw:'reuse:amara'}),
+        L('linkedin', 'f:Design', {created:'2025-01-08T07:36', opened:'2019-01'}),
+        L('upenn', 'f:Design', {created:'2025-01-08T07:38', opened:'2023-08', name:'Penn (graduate school)'}),
+        L('notion', 'f:Design', {created:'2025-02-03T09:00'}),
+        L('slack', 'f:Design', {created:'2025-02-03T09:05'}),
+        L('ally', 'f:Money', {created:'2025-01-12T11:00', totp:true}),
+        L('venmo', 'f:Money', {created:'2025-01-12T11:05'}),
+        L('instagram', '', {created:'2025-01-12T11:10', pw:'reuse:amara'}),
+        L('etsy', '', {created:'2025-03-01T15:00'}),
+        L('sephora', '', {created:'2025-03-01T15:05'}),
+        L('lyft', '', {created:'2025-04-18T22:00'}),
+        C('Ally debit card', 'f:Money', {created:'2025-01-12T11:15', brand:'Mastercard', holder:'amara'}),
+        N('Studio key', '', 'Shared studio door code {code}; the key safe is {code}.', {created:'2025-05-20T18:00'})
+      ],
+      background:{rotations:30, generated:10}},
+    // Noah creates his account the evening he accepts, and leaves the house in August 2026.
+    noah:{account_id:'keyhollow-noah', created:'2025-01-09T22:15', master_password:'kh-test-Comet-Hoagie-1995', hint:'The cart on the corner and my year',
+      avatar_color:'#ca8a04',
+      devices:[['web_chrome', '2025-01-09T22:15', '192.0.2.57'], ['mobile_android', '2025-01-10T08:00', '198.51.100.80']],
+      folders:[['2025-01-09T22:40', 'Games']],
+      items:[
+        L('facebook', '', {created:'2025-01-09T22:45', opened:'2009-04', pw:'reuse:noah', exposed:5}),
+        L('doordash', '', {created:'2025-01-09T22:47', opened:'2018-07', pw:'reuse:noah'}),
+        L('myfitnesspal', '', {created:'2025-01-09T22:49', opened:'2017-01', pw:'weak'}),
+        L('duolingo', '', {created:'2025-01-11T09:00', opened:'2019-02'}),
+        L('amtrak', '', {created:'2025-02-14T18:00', opened:'2017-05'}),
+        L('steam', 'f:Games', {created:'2025-01-09T22:55', user:'h:noah'}),
+        L('twitch', 'f:Games', {created:'2025-01-09T22:57', user:'h:noah'}),
+        L('xbox', 'f:Games', {created:'2025-01-09T22:59', user:'h:noah', pw:'reuse:noah'}),
+        L('reddit', '', {created:'2025-03-03T23:00', user:'h:noah'}),
+        L('robinhood', '', {created:'2025-05-05T08:00', totp:true}),
+        L('grubhub', '', {created:'2025-06-06T19:30'})
+      ],
+      background:{rotations:12, generated:4}},
+    // Leah creates her account when she accepts the invitation in August 2026.
+    leah:{account_id:'keyhollow-leah', created:'2026-08-27T08:10', master_password:'kh-test-Juniper-Ferry-1998', hint:'The ferry we took and my year',
+      avatar_color:'#0d9488', two_step:{authenticator:'2026-08-27T08:20'},
+      devices:[['web_safari', '2026-08-27T08:10', '192.0.2.57'], ['mobile_ios', '2026-08-27T08:15', '198.51.100.90']],
+      folders:[['2026-08-27T09:00', 'School']],
+      items:[
+        L('temple', 'f:School', {created:'2026-08-27T09:05', name:'Temple University'}),
+        L('instagram', '', {created:'2026-08-27T09:10'}),
+        L('etsy', '', {created:'2026-08-30T12:00'}),
+        L('wholefoods', '', {created:'2026-09-01T18:00'}),
+        L('indego', '', {created:'2026-09-03T08:00'}),
+        L('septakey', '', {created:'2026-08-28T07:30', fav:true}),
+        L('venmo', '', {created:'2026-08-28T19:00'})
+      ],
+      background:{rotations:4, generated:3}}
+  }
 };
 
 // ---------------------------------------------------------------- alone

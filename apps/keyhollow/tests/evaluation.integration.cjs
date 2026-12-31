@@ -2,7 +2,8 @@
 // Loads each evaluation dataset into real Core with one env.load_seed call, carrying its
 // provenance and its bundled files, and reads it back month by month through the Agent
 // tools: every item and its revisions, the Sends, the generator history, the members and,
-// where the plan keeps them, the event logs. Run from a public checkout:
+// where the plan keeps them, the event logs. Each account of the household is read by
+// logging in to it, as a person would in the browser. Run from a public checkout:
 // node --test tests/evaluation.integration.cjs
 // Set KEYHOLLOW_EVIDENCE=1 to write evidence/dataset/readback.json.
 const test = require('node:test');
@@ -11,6 +12,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const time = require('../src/time.cjs');
+const crypto = require('../src/core/crypto.cjs');
+const accounts = require('../src/accounts.cjs');
+const access = require('../src/core/access.cjs');
 const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
 const available = fs.existsSync(path.join(root, 'runtime/client.cjs'));
 const index = require('../data/evaluation/index.json');
@@ -25,8 +29,11 @@ test('each evaluation dataset loads through one env.load_seed call and reads bac
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'keyhollow-evaluation-')), clients = [], readback = [];
   try {
     for (const entry of index.datasets) {
-      const master = HOUSEHOLDS.find(h => h.name === entry.name).master_password;
-      const open = async role => { const c = new Client('keyhollow', role, 'kh-eval-' + entry.name, dir, 'kh-eval', {registry:path.join(app, 'registry.local.json')});
+      const spec = HOUSEHOLDS.find(h => h.name === entry.name), master = spec.master_password;
+      const masters = {[spec.account_id]:master, ...Object.fromEntries(Object.values(spec.members || {}).map(m => [m.account_id, m.master_password]))};
+      // The sandbox profile lets the agent connection log in to each account, as the Web Host's pages do.
+      const open = async role => { const c = new Client('keyhollow', role, 'kh-eval-' + entry.name, dir, 'kh-eval', {registry:path.join(app, 'registry.local.json'),
+        ...(role === 'infra' ? {initialProfile:'sandbox'} : {})});
         clients.push(c); await c.initialize(); return c; };
       const infra = await open('infra'), agent = await open('agent');
       const request = {expected_version:(await infra.call('env.snapshot')).version, request_id:'load-' + entry.name, ...datasetSeed(entry.name)};
@@ -36,7 +43,8 @@ test('each evaluation dataset loads through one env.load_seed call and reads bac
       assert.equal(loaded.status, 'ready', JSON.stringify(loaded));
       assert.equal(loaded.loaded, entry.records);
       assert.equal(loaded.quality.automated_pass, true);
-      assert.equal((await agent.call('keyhollow.account.get')).account.email, request.data.account.email);
+      const seed = request.data, bound = seed.accounts.find(a => a.account_id === seed.account_id);
+      assert.equal((await agent.call('keyhollow.account.get')).account.email, bound.account.email);
 
       // Every dated record the tools return, by month.
       const months = Object.fromEntries(MONTHS.map(m => [m, {revisions:0, sends:0, generated:0, members:0, events:0}]));
@@ -46,7 +54,7 @@ test('each evaluation dataset loads through one env.load_seed call and reads bac
       for (const row of rows) for (const r of (await agent.call('keyhollow.item.get', {id:row.id, master_password:master})).item.revisions) count('revisions', r.at);
       for (const s of (await agent.call('keyhollow.sends.list')).sends) count('sends', s.created_at ?? (await agent.call('keyhollow.send.get', {id:s.id})).send.created_at);
       for (const h of (await agent.call('keyhollow.generator.history.list')).history) count('generated', h.at);
-      const seed = request.data, events = [];
+      const events = [];
       for (const o of seed.organizations) {
         for (const m of (await agent.call('keyhollow.members.list', {organization_id:o.id})).members) for (const k of ['invited_at', 'accepted_at', 'confirmed_at']) count('members', m[k]);
         if (o.plan !== 'enterprise') continue;
@@ -61,9 +69,28 @@ test('each evaluation dataset loads through one env.load_seed call and reads bac
         }
         for (const e of events) count('events', e.at);
       }
-      assert.equal(rows.length, seed.items.length, entry.name + ': every item is listed');
+      // An account lists its own items and the shared items its shared folders reach.
+      const reachable = a => accounts.peek(structuredClone(seed), a.account_id, v => v.items.filter(i => !access.unassigned(i) && access.itemAccess(v, i).visible).length);
+      assert.equal(rows.length, reachable(bound), entry.name + ': every item of the bound account is listed');
       for (const m of MONTHS) assert.ok(Object.values(months[m]).some(n => n > 0), entry.name + ' has records in ' + m);
-      readback.push({dataset:entry.name, account:seed.account.email, loaded:loaded.loaded, assets:entry.assets, request_bytes:bytes,
+      // Every other account of the household: log out, log in with its master password and two-step login, and list its vault.
+      const listed = [{account_id:bound.account_id, email:bound.account.email, items:rows.length}];
+      const now = (await infra.call('env.snapshot')).snapshot.virtual_now;
+      for (const a of seed.accounts.filter(x => x !== bound)) {
+        await agent.call('keyhollow.session.logout', {expected_version:(await infra.call('env.snapshot')).version, request_id:'logout-' + a.account_id}).catch(() => null);
+        const write = async (name, args) => agent.call(name, {expected_version:(await infra.call('env.snapshot')).version, request_id:name + '-' + a.account_id, ...args});
+        const login = await write('keyhollow.session.login', {email:a.account.email, master_password:masters[a.account_id]});
+        assert.ok(login.session, JSON.stringify(login).slice(0, 300));
+        let session = login.session;
+        if (session.two_step) session = (await write('keyhollow.session.two_step', {provider:'authenticator', code:crypto.totpCode(a.account.two_step.authenticator.key, now).code})).session;
+        assert.equal(session.status, 'unlocked', entry.name + ': ' + a.account_id + ' logs in');
+        const own = [];
+        for (const scope of ['all', 'archive', 'trash']) own.push(...(await agent.call('keyhollow.items.list', {scope})).items);
+        assert.equal(own.length, reachable(a), entry.name + ': every item of ' + a.account_id + ' is listed');
+        assert.equal((await agent.call('keyhollow.account.get')).account.email, a.account.email);
+        listed.push({account_id:a.account_id, email:a.account.email, items:own.length});
+      }
+      readback.push({dataset:entry.name, account:bound.account.email, accounts:listed, loaded:loaded.loaded, assets:entry.assets, request_bytes:bytes,
         quality_pass:loaded.quality.automated_pass, items:rows.length, organizations:seed.organizations.length, event_log_rows:events.length,
         months:MONTHS.map(m => ({month:m, ...months[m]}))});
     }

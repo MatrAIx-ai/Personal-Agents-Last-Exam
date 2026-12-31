@@ -193,10 +193,14 @@ const READS = {
   }
 };
 
-// The account holder's own addresses: the account email and the email addresses saved
-// as usernames on the logins they can see outside the trash.
-const holderAccounts = data => new Set([data.account.email, ...data.items.filter(i => i.type === 'login' && !i.deleted_at && !access.unassigned(i) && access.itemAccess(data, i).visible)
-  .map(i => i.login.username).filter(validEmail)].map(a => a.toLowerCase()));
+// The account holder's own addresses: the account email and the email addresses saved as
+// usernames on the logins they saved themselves and can see outside the trash: their own
+// items, and the shared items whose first revision their membership made. Another
+// member's address on a shared login is that member's to hear about.
+const savedByMe = (data, item) => item.organization_id === null ||
+  item.revisions[0].actor_member_id === myMember(data.organizations.find(o => o.id === item.organization_id))?.id;
+const holderAccounts = data => new Set([data.account.email, ...data.items.filter(i => i.type === 'login' && !i.deleted_at && !access.unassigned(i) &&
+  access.itemAccess(data, i).visible && savedByMe(data, i)).map(i => i.login.username).filter(validEmail)].map(a => a.toLowerCase()));
 
 const EVENTS = {
   // Have I Been Pwned adds a breach. The household accounts named in it are linked, and the

@@ -54,7 +54,8 @@ function item({type, name, created, org = null, collections = [], folder = null,
     created_at:created, revision_date:created, archived_at:null, deleted_at:null, revisions:[]};
   if (kind) record[kind] = kind === 'ssh_key' ? block : model.buildBlock(kind, model.emptyBlock(kind), block);
   if (passkeys.length) record.login.fido2_credentials = passkeys;
-  model.addRevision(record, created, null);
+  // Rina saved every shared item, so their first revisions name her membership.
+  model.addRevision(record, created, org === 'organization-1' ? 'member-1' : null);
   // Later changes, oldest first: each is {at, by, login} and goes through password history.
   for (const change of history) {
     const before = structuredClone(record);
