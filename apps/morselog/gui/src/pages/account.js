@@ -1,4 +1,4 @@
-// Your Account, Sync a Device, Referrals and Plans. The first two read morselog.account.get; an export is
+// Your Account, Sync a Device and Referrals. The first two read morselog.account.get; an export is
 // morselog.reports.export, saved as a file by the browser.
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
@@ -70,7 +70,7 @@ export async function devicesPage() {
       h('ul', {class: 'device-types'}, TYPES.map(([pic, name, what, kind]) => h('li', {}, icon(pic, 'food-icon-lg'), h('strong', {}, name), h('span', {class: 'muted'}, what),
         kind ? link('/diary?add=biometric&kind=' + kind, {class: 'btn btn-small', 'aria-label': 'Enter a reading from a ' + name.toLowerCase()}, 'Enter a reading')
           : link(name.startsWith('Watch') ? '/diary?add=exercise' : '/diary?add=biometric', {class: 'btn btn-small', 'aria-label': (name.startsWith('Watch') ? 'Enter exercise from a ' : 'Enter a reading from a ') + name.toLowerCase()}, name.startsWith('Watch') ? 'Enter exercise' : 'Enter a reading')))),
-      h('p', {class: 'form-note'}, 'The device readings already in this diary were sent to it by the environment Morselog runs in, the way a linked cuff or scale would send them.')));
+      h('p', {class: 'form-note'}, 'Readings a device sent to this diary keep its name, and they are listed above.')));
   return {title: 'Sync a device', node};
 }
 
@@ -88,29 +88,4 @@ export async function referralsPage() {
     card('refer-why', 'No Codes or Rewards', null, h('p', {class: 'box-text'}, 'On a public service this page would give you a personal link and thank you for each person who joins. Nobody can sign up here: Morselog runs as a private copy with one account, and it sells nothing. A link or a reward would lead nowhere, so there is none.'),
       h('p', {class: 'box-text'}, 'To let a dietitian, clinician or coach read your diary, use ', link('/more/sharing', {}, 'Sharing'), '. To give a friend a recipe, use ', link('/more/sharing', {}, 'Share a recipe'), ' on the same page.')));
   return {title: 'Referrals', node};
-}
-
-// ---- plans ----
-// [feature, in Basic, in Plus, here: the page to open, or the reason it is missing]
-const FEATURES = [
-  ['Logging', [['Food diary with 94 nutrients', 1, 1, '/diary'], ['Common, branded and restaurant foods', 1, 1, '/foods/search'], ['Your own foods and recipes', 1, 1, '/foods/custom'], ['Exercise, water and body readings', 1, 1, '/diary'],
-    ['Recipe import from pasted text', 0, 1, '/foods/recipes'], ['Saved meals and repeating items', 0, 1, '/foods/meals'], ['Fasting timer and history', 0, 1, '/more/fasting'], ['Measures of your own', 0, 1, '/diary?add=biometric'],
-    ['Logging from a photo or a barcode', 0, 1, null, 'Not offered: it needs a camera and an online service']]],
-  ['Targets', [['Targets for every nutrient, with a history', 1, 1, '/targets'], ['A weight goal with its energy target', 1, 1, '/targets'], ['Different macros on different weekdays', 0, 1, '/more/macros'], ['Foods that fill today’s gaps', 0, 1, '/foods/suggest'], ['Foods ranked by one nutrient', 0, 1, '/foods/finder']]],
-  ['Reports', [['Dashboard and a nutrition report', 1, 1, '/dashboard'], ['Charts for any period', 0, 1, '/trends/charts'], ['Printed report and CSV files', 0, 1, '/trends/print']]],
-  ['Sharing', [['A dietitian or clinician can read what you choose', 1, 1, '/more/sharing'], ['Recipes to a friend', 0, 1, '/more/sharing'], ['Readings straight from a device', 1, 1, null, 'Not possible offline; readings can be entered by hand']]],
-  ['Service', [['No adverts', 0, 1, '/about/morselog'], ['Help topics', 1, 1, '/support']]]
-];
-export async function plansPage() {
-  const yes = label => h('span', {class: 'plan-yes'}, icon('check', 'icon', label));
-  const mark = on => on ? yes('Included') : h('span', {class: 'muted', 'aria-label': 'Not included'}, '–');
-  const plan = (id, name, about, points, state, cls = '') => h('section', {class: 'card plan-card ' + cls, id}, h('h2', {class: 'card-title card-title-lg'}, name), h('p', {class: 'plan-about'}, about), h('ul', {class: 'plain-list'}, points.map(x => h('li', {}, x))), h('p', {class: 'plan-state'}, state));
-  const rows = FEATURES.flatMap(([group, items]) => [h('tr', {class: 'group-row'}, h('th', {colspan: '4'}, group)), ...items.map(([name, basic, plus, href, why]) => h('tr', {}, h('td', {}, name), h('td', {class: 'plan-col'}, mark(basic)), h('td', {class: 'plan-col'}, mark(plus)),
-    h('td', {}, href ? [yes('Included'), link(href, {class: 'link-btn', 'aria-label': 'Open: ' + name}, 'OPEN')] : h('span', {class: 'muted'}, why))))]);
-  const node = h('div', {class: 'plans-page'}, head('Plans', 'Your account already has all of Morselog. Nothing here is for sale, and the App has no way to take a payment.', 'The plans below only show how a commercial diary might split the same features.'),
-    h('div', {class: 'plan-cards'}, plan('plan-basic', 'Basic', 'What a free plan would cover.', ['A complete food diary', 'Targets and one weight goal', 'A dashboard and a report'], 'Included in your account'),
-      plan('plan-plus', 'Plus', 'What a paid plan would add.', ['Fasting, recipe import and saved meals', 'Weekday macros and food suggestions', 'Charts, printing and files'], [h('span', {class: 'badge badge-ok'}, 'Your account'), ' at no charge'], 'is-yours'),
-      plan('plan-clinic', 'Clinic', 'What a professional would use.', ['A list of clients', 'Notes and targets for each one', 'Staff accounts'], 'Not part of Morselog. A professional sees only what you share.')),
-    h('section', {class: 'card share-card'}, h('h2', {class: 'card-title card-title-lg'}, 'Feature by Feature'), h('div', {class: 'table-scroll'}, h('table', {class: 'data-table plan-table'}, h('thead', {}, h('tr', {}, h('th', {}, 'Feature'), h('th', {class: 'plan-col'}, 'Basic'), h('th', {class: 'plan-col'}, 'Plus'), h('th', {}, 'Your account'))), h('tbody', {}, rows)))));
-  return {title: 'Plans', node};
 }

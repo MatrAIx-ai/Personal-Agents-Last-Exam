@@ -11,8 +11,8 @@ const TOPICS = [
   ['Logging', [
     ['log-food', 'How do I log what I ate?', ['Open the diary on the right day and choose FOOD, or the plus sign beside a meal. Type a name, pick a result, then set the amount and the unit. The numbers below the form change as you type.', 'If a food has no cup or slice, weigh it: grams and ounces always work.'], ['Open the diary', '/diary']],
     ['fix-entry', 'I logged the wrong amount. Can I fix it?', ['Select the food in the diary. You can change its amount, unit, meal or date, or delete it. Earlier versions stay in the history at the bottom of that form.'], ['Open the diary', '/diary']],
-    ['copy-day', 'How do I repeat a meal?', ['The copy button beside a meal puts its foods on another day. For something you eat most mornings, set it up as a repeating item and log it with one press.'], ['Repeating Items', '/foods/repeat']],
-    ['completed', 'Why can’t I change a day?', ['A day marked complete is locked, so a finished day is not altered by accident. Choose Reopen on the day card, make the change, and mark it complete again.'], ['Open the diary', '/diary']],
+    ['copy-day', 'How do I repeat a meal?', ['The copy button beside a meal puts its foods on another day. For something you eat most mornings, set it up under Repeat Items and log it with one press.'], ['Repeat Items', '/foods/repeat']],
+    ['completed', 'Why can’t I change a day?', ['A day marked complete is locked, so a finished day is not altered by accident. Press the check mark beside the date to open the day again, make the change, and press it once more.'], ['Open the diary', '/diary']],
     ['exercise-burn', 'How is burned energy worked out?', ['Each activity has a published intensity value. Morselog multiplies it by your body weight that day and the hours you spent. If your watch gives a number you trust more, enter that instead.'], ['Data Sources', '/about/sources']],
     ['fasting', 'How does the fasting timer count?', ['It runs from the start you set to the moment you end it, even with the page closed. You can correct both times afterwards.'], ['Fasting', '/more/fasting']]]],
   ['Foods and recipes', [
@@ -21,10 +21,10 @@ const TOPICS = [
     ['recipe', 'How do I add a recipe?', ['List the ingredients and the number of servings, and Morselog works out one serving. You can also paste a recipe as text and check what it matched.'], ['Custom Recipes', '/foods/recipes']],
     ['recipe-change', 'If I edit a recipe, do old days change?', ['No. Each logged food keeps the version it was logged with. Only new entries use the edited one.'], ['Custom Recipes', '/foods/recipes']]]],
   ['Targets', [
-    ['defaults', 'Where do my targets come from?', ['Until you set one, a target follows public guidance for your age, sex and life stage. The Targets page names the source of each.'], ['Targets', '/targets']],
-    ['professional-limit', 'A target says “Professional”. What is that?', ['A dietitian or clinician set it. You can always make it stricter. To loosen it, Morselog asks for a reason and marks the change.'], ['Targets', '/targets']],
-    ['weekday-macros', 'Can training days have other macros?', ['Yes. Save a template for each kind of day and give it to weekdays.'], ['Macro Schedule', '/more/macros']],
-    ['weight-goal', 'How does a weight goal set my energy?', ['Morselog starts from the energy you use in a day and takes away or adds what your weekly rate needs. It refuses a goal faster than 1 kg a week, or one below what your body uses at rest. Ask a clinician before a large change.'], ['Targets', '/targets']]]],
+    ['defaults', 'Where do my targets come from?', ['Until you set one, a target follows public guidance for your age, sex and life stage. The Targets + Profile page names the source of each.'], ['Targets + Profile', '/targets']],
+    ['professional-limit', 'A target says “Professional”. What is that?', ['A dietitian or clinician set it. You can always make it stricter. To loosen it, Morselog asks for a reason and marks the change.'], ['Targets + Profile', '/targets']],
+    ['weekday-macros', 'Can training days have other macros?', ['Yes. Save a template for each kind of day and give it to weekdays.'], ['Macro Scheduler', '/more/macros']],
+    ['weight-goal', 'How does a weight goal set my energy?', ['Morselog starts from the energy you use in a day and takes away or adds what your weekly rate needs. It refuses a goal faster than 1 kg a week, or one below what your body uses at rest. Ask a clinician before a large change.'], ['Targets + Profile', '/targets']]]],
   ['Sharing and privacy', [
     ['invite', 'How do I share with my dietitian?', ['Choose Invite a professional on the Sharing page. Pick the person, the parts they may read, the days, and the last day of access. They can read nothing until they accept.'], ['Sharing', '/more/sharing']],
     ['preview', 'What exactly will they see?', ['Every open share has a Preview. It shows their view, with nothing added or hidden for you.'], ['Sharing', '/more/sharing']],
@@ -32,6 +32,7 @@ const TOPICS = [
     ['stop-sharing', 'How do I stop sharing?', ['Choose End access. It works at once. A share also ends by itself after its last day.'], ['Sharing', '/more/sharing']],
     ['proposal', 'A professional proposed a target. Do I have to take it?', ['No. It waits until you accept or decline, for as long as you like, and changes nothing in the meantime.'], ['Sharing', '/more/sharing']]]],
   ['Reports and account', [
+    ['plans', 'What is Gold, and do I need it?', ['Gold is the plan with every extra. You do not need it here: whatever Morselog has from Gold already works in your account, and nothing can be bought.'], ['Plans', '/plans']],
     ['export', 'How do I get my records out?', ['Your Account saves foods, daily totals, readings or exercise as a CSV file. For paper, use Print Report.'], ['Your Account', '/more/account']],
     ['units', 'How do I switch to pounds or milliliters?', ['Every unit is set under Display Settings. Readings you already have are shown in the new unit; what was measured stays as it was.'], ['Display Settings', '/more/display']],
     ['device', 'Can Morselog read my scale or watch?', ['Not in this copy, which runs offline. Enter the reading by hand; Sync a Device lists where.'], ['Sync a Device', '/more/devices']],
@@ -82,7 +83,7 @@ export const privacyPage = article('Privacy', 'What Morselog keeps, where it sta
   ['Changing and removing records', 'You can change or delete your entries, readings, exercise, water and fasts. A deleted food keeps its history, so past corrections stay traceable. Targets and shares keep earlier versions for the same reason.'],
   ['The person in this diary', 'The account you see is made up for testing. It describes nobody real.']
 ]);
-export const termsPage = article('Terms of Use', 'The rules for using Morselog, in plain words.', [
+export const termsPage = article('Terms of Service', 'The rules for using Morselog, in plain words.', [
   ['What it is for', 'Morselog is a diary for food and health records, built as a test environment for software assistants. Use it to keep, review and share the records of the account it holds.'],
   ['Not medical advice', 'Targets, scores and balances are general reference figures. They do not diagnose anything and do not replace a clinician. Do not start, stop or change a treatment because of a number shown here.'],
   ['Estimates', 'Nutrient values are averages from public databases and product labels. Burned energy and energy needs are formulas. Your own figures will differ.'],
@@ -90,7 +91,21 @@ export const termsPage = article('Terms of Use', 'The rules for using Morselog, 
   ['No warranty, no charge', 'Morselog is free software under the MIT licence and comes without a warranty. It sells nothing and takes no payment.'],
   ['Names', 'Product and brand names in the food list belong to their owners, who have no part in Morselog.']
 ]);
-export const aboutPage = article('About Morselog', 'A food diary that shows more than calories.', [
+// The reference's About group also leads to a blog, a forum and a help site. Morselog has none of them: each entry says so and
+// names the page that answers instead.
+export const blogPage = article('Blog', 'Morselog has no blog.', [
+  ['Why not', 'A blog lives on a public website, and this copy of Morselog runs without the internet. There are no posts to read here.'],
+  ['What is new', 'The megaphone at the top of every page lists what changed in the App.', h('p', {}, link('/support', {class: 'link-btn'}, 'HELP TOPICS'))]
+]);
+export const forumsPage = article('Forums', 'Morselog has no forum.', [
+  ['Why not', 'A forum needs other people online, and this copy of Morselog holds one account and runs without the internet. Nobody would see a post.'],
+  ['Where to ask', 'Support answers the usual questions about the App. For questions about your diet, ask a dietitian or clinician, and share your diary with them if you like.', h('p', {}, link('/support', {class: 'link-btn'}, 'HELP TOPICS')), h('p', {}, link('/more/sharing', {class: 'link-btn'}, 'SHARING'))]
+]);
+export const helpDeskPage = article('Support', 'The help site is not available here.', [
+  ['Why not', 'Morselog has no separate help site and no support team to write to: this copy runs without the internet.'],
+  ['Help inside the App', 'The Support page has short answers on logging, foods, targets, sharing and reports, with a search.', h('p', {}, link('/support', {class: 'link-btn'}, 'OPEN SUPPORT'))]
+]);
+export const aboutPage = article('About Us', 'Morselog: a food diary that shows more than calories. that shows more than calories.', [
   ['What it does', 'Morselog records what you eat and compares each day with targets for energy, macros, vitamins and minerals. It keeps the history behind every number: which version of a food you logged, who set a target and from when, and who could read what.'],
   ['Why it exists', 'It is an open test environment. Software assistants practise real chores in it, such as logging a dinner within a sodium limit or sharing two weeks of meals with a dietitian, and the outcome can be checked from the records.'],
   ['How it is made', 'Plain web pages over a small set of tools, with no outside service. The person, their diary and their readings are synthetic. Food, target and activity figures come from public sources.', h('p', {}, link('/about/sources', {class: 'link-btn'}, 'DATA SOURCES'))],
@@ -102,7 +117,7 @@ const SOURCES = [
     ['Foundation Foods, October 2026', 'SR Legacy, April 2018 (final)', 'Survey Foods (FNDDS 2021–2023), October 2024', 'Branded Foods, October 2026: a sample, from product labels']],
   ['Default targets', 'Dietary Guidelines for Americans', 'U.S. Departments of Agriculture and of Health and Human Services', 'https://www.dietaryguidelines.gov/', 'Public domain',
     ['2020–2025: daily goals by age, sex and life stage, and energy needs', '2025–2030: protein per kilogram of body weight']],
-  ['Upper limits and further minimums', 'Fact sheets for health professionals', 'National Institutes of Health, Office of Dietary Supplements', 'https://ods.od.nih.gov/', 'Public domain, unchanged', ['The Targets page names the sheet behind each figure']],
+  ['Upper limits and further minimums', 'Fact sheets for health professionals', 'National Institutes of Health, Office of Dietary Supplements', 'https://ods.od.nih.gov/', 'Public domain, unchanged', ['The Targets + Profile page names the sheet behind each figure']],
   ['Exercise intensity', '2024 Adult Compendium of Physical Activities', 'Herrmann SD and others, Journal of Sport and Health Science, 2024;13(1):6–12', 'https://pacompendium.com/', 'Free to use with citation, values unchanged', ['Energy burned = intensity value × body weight × hours']]
 ];
 export async function sourcesPage() {
