@@ -6,7 +6,7 @@
 //   node apps/visitwise/tests/browser/support/host.cjs [--seed NAME|minimal|FILE] [--events FILE] [--run RUN]
 //                                                       [--state-dir DIR] [--port PORT]
 //
-// --seed NAME loads seeds/NAME.json; --seed minimal loads fixtures/minimal.json (the smoke fixture). Without --seed it is the
+// --seed NAME loads seeds/NAME.json or the account of that id in seeds/index.json; --seed minimal loads fixtures/minimal.json (the smoke fixture). Without --seed it is the
 // seed gui/serve.cjs opens: seeds/default.json, else the first seed in the App's format, else minimal. --events applies a JSON array of scheduled Infra
 // events (env.apply_event) after the load. The access link is printed; open it once to start a session.
 //

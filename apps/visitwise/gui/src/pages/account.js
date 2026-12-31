@@ -7,7 +7,7 @@ import {portrait} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {modal, inline, writer, field, select, toast} from '../dialog.js';
 import {catalog, starRow, providerHref, saveButton, orNotListed, metroName} from '../parts.js';
-import {dateLong, dateMedium, localDate, instant, instantLong, money, count, addDays} from '../format.js';
+import {dateLong, dateMedium, localDate, instant, instantLong, money, count, addDays, ageText} from '../format.js';
 import {relationshipLabel, planText, planShort, TERMS_NOTE} from '../meta.js';
 import {ACCOUNT_LINKS} from '../links.js';
 import {logOut} from '../session.js';
@@ -159,7 +159,7 @@ export async function familyPage(ctx) {
   return accountPage(household, 'family', {title: 'Your family', heading: 'Family', line: 'The people you book visits for.', route: 'family'}, h('div', {class: 'btn-row acct-tools'}, may('patients.add', btn('Add a family member', add, 'btn btn-primary'))),
     h('div', {class: 'cards-2'}, people.map(p => { const cov = (p.coverages || []).find(c => c.id === p.current_coverage_id), g = people.find(x => x.person_id === p.guardian_person_id);
       return h('article', {class: 'card', dataset: {id: p.id}}, h('div', {class: 'card-head'}, h('div', {class: 'person'}, h('span', {class: 'person-dot', 'aria-hidden': 'true'}, (p.first_name[0] + p.last_name[0]).toUpperCase()), h('div', {}, h('h2', {}, full(p)), h('p', {class: 'muted small'}, relationshipLabel(p.relationship))))),
-        dl([['Date of birth', dateLong(p.birth_date).replace(/^\w+, /, '') + ' (' + p.age + ')'], ['Sex', p.sex ? p.sex.charAt(0).toUpperCase() + p.sex.slice(1) : ''], g ? ['Responsible adult', full(g)] : null, ['Insurance', cov ? planText(cov.carrier_name, cov.plan_name) : 'None on file']]),
+        dl([['Date of birth', dateLong(p.birth_date).replace(/^\w+, /, '') + ' (' + (p.age >= 2 ? p.age : ageText(p.birth_date, today)) + ')'], ['Sex', p.sex ? p.sex.charAt(0).toUpperCase() + p.sex.slice(1) : ''], g ? ['Responsible adult', full(g)] : null, ['Insurance', cov ? planText(cov.carrier_name, cov.plan_name) : 'None on file']]),
         h('div', {class: 'btn-row'}, may('patients.update', btn('Edit', () => edit(p))), link('/appointments?patient=' + encodeURIComponent(p.id), {class: 'btn btn-outline btn-small'}, 'Visits'), p.relationship === 'self' ? null : may('patients.remove', btn('Remove', () => remove(p), 'btn btn-ghost btn-small')))); })));
 }
 

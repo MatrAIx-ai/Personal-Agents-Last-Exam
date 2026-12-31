@@ -22,7 +22,7 @@ import {practiceMark} from '../marks.js';
 import {inline, writer} from '../dialog.js';
 import {addressText, catalog, commonRank} from '../parts.js';
 import {searchBar} from '../searchbar.js';
-import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, age as ageOf, fitsAges} from '../format.js';
+import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, ageText, fitsAges} from '../format.js';
 import {answerPlace} from '../places.js';
 import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, planType, planText, eligibleText, TERMS_NOTE} from '../meta.js';
 import {navigate} from '../router.js';
@@ -276,7 +276,7 @@ export async function bookPage(ctx) {
       : h('p', {class: 'muted'}, 'No visit reason fits this time for this patient.'));
   const s2 = step(2, 'patient', 'Who the visit is for', patient && patient.first_name + ' ' + patient.last_name,
     [h('div', {class: 'choice-list'}, patients.map(x => radio('patient', x.id, x.id === patientId, x.first_name + ' ' + x.last_name + (x.relationship === 'self' ? ' (you)' : ''),
-      relationshipLabel(x.relationship) + ' · ' + (x.age !== undefined && x.age !== null ? x.age : ageOf(x.birth_date, visitDate)) + ' years' + (x.is_dependent ? ' · you book as guardian' : ''),
+      relationshipLabel(x.relationship) + ' · ' + ageText(x.birth_date, today) + (x.is_dependent ? ' · you book as guardian' : ''),
       () => set({patient: x.id, cov: '', pay: '', reason: ''})))),
     h('p', {class: 'policy-note'}, status === 'returning'
       ? (patient ? patient.first_name : 'This patient') + ' has been seen at ' + prov.practice.name + ' before: this is a returning-patient visit.'

@@ -112,7 +112,7 @@ export async function specialtyPage(ctx) {
     h('h1', {class: 'spec-title'}, Number(info.total).toLocaleString('en-US') + ' ', h('b', {}, info.total === 1 ? s.label : plural), ' you can book in ', h('b', {}, city)),
     h('p', {class: 'spec-sub'}, 'Look at the week ahead, check your plan and book online.'),
     searchBar({variant: 'wide', values: {specialty: id, ...where, plan: planId, carrier: carrierId, patient: patientId}, catalog: cat, household})));
-  const ins = plansBand({cat, household, cls: 'city-ins', title: 'Find someone in your network: ' + count(cat.plans.length, 'plan') + ' to choose from', sub: 'Add your insurance to see which ' + inWords(plural) + ' take it',
+  const ins = plansBand({cat, household, cls: 'city-ins', title: 'Find someone in your network: ' + count(cat.plans.length, 'plan') + ' to choose from', sub: 'which ' + inWords(plural) + ' take it',
     current: planId, carrier: carrierId, onPick: got => navigate(specialtyHref(id, {metro: metroId, plan: got.plan, patient: got.patient}))});
 
   const results = found.results || [];

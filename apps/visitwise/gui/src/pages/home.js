@@ -51,16 +51,17 @@ export function plansBand({cat, household, title, sub, onPick, cls, current = ''
   // The carriers most people have come first; the rest keep the App's order.
   const KNOWN = [/^blue ?cross/i, /^united ?health/i, /^aetna/i, /^cigna/i, /^medicare$/i], known = c => (KNOWN.findIndex(r => r.test(c.name)) + 1) || 99;
   const carriers = [...(cat.carriers || [])].sort((a, b) => known(a) - known(b));
+  const covered = ((household && household.patients) || []).some(p => (p.coverages || []).some(c => c.active_today));
   const choose = async c => {
     const got = await pickPlan({plans: cat.plans, carriers, household, current: {plan: current}, carrier: c || ''});
     if (got) onPick(got);
   };
   return h('section', {class: cls},
-    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title'}, title), h('p', {class: 'section-sub'}, sub))),
+    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title'}, title), h('p', {class: 'section-sub'}, (covered ? 'Choose' : 'Add') + ' your insurance to see ' + sub))),
     h('div', {class: 'carrier-tiles'}, carriers.slice(0, 5).map(c => h('button', {type: 'button', class: 'carrier-tile' + (c.id === carrier || cat.plans.some(p => p.id === current && p.carrier_id === c.id) ? ' is-on' : ''), 'aria-label': 'Plans from ' + c.name,
       onclick: () => choose(c.id)}, carrierLogo(c, {width: 124, decorative: true}))),
     h('button', {type: 'button', class: 'carrier-tile carrier-tile-more', onclick: () => choose()}, 'See all (' + carriers.length.toLocaleString('en-US') + ')')),
-    h('div', {class: 'carrier-actions'}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => choose()}, current ? 'Change your insurance' : 'Add your insurance coverage')));
+    h('div', {class: 'carrier-actions'}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => choose()}, current ? 'Change your insurance' : covered ? 'Choose your insurance' : 'Add your insurance coverage')));
 }
 
 // The specialties the reference lists under each city.
@@ -117,7 +118,7 @@ export async function homePage(ctx) {
 
   const plural = s => String(s.plural || s.label);
   const plans = plansBand({cat, household, cls: 'home-plans section', title: 'Find someone in your network: ' + count(cat.plans.length, 'plan') + ' to choose from',
-    sub: 'Add your insurance to see ' + inWords(plural(first)) + ' who take it', onPick: got => navigate(searchHref({specialty: first.id, zip, plan: got.plan, patient: got.patient}))});
+    sub: inWords(plural(first)) + ' who take it', onPick: got => navigate(searchHref({specialty: first.id, zip, plan: got.plan, patient: got.patient}))});
 
   const hasRatings = isRated(rated);
   const rows = [

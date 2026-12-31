@@ -20,8 +20,9 @@ It starts the Web Host on a new run in a new folder under the system's temporary
 through the Infra MCP (`env.snapshot`, then `env.load_seed`), closes the Infra connection and prints a link to open. Ctrl-C
 stops it.
 
-- **Seed**: `seeds/default.json`, else the first seed in `seeds/` in this App's format, else `fixtures/minimal.json`.
-  `--seed NAME` picks `seeds/NAME.json`, `--seed minimal` the fixture, and a path any file.
+- **Seed**: `seeds/default.json`, which is also what a new run of the bare Host opens. `--seed NAME` picks
+  `seeds/NAME.json` or the account of that id in `seeds/index.json` (such as `ines-valdovinos`), `--seed minimal` the
+  small household of `fixtures/minimal.json`, and a path any file. The script loads it over the run's own start.
 - **People**: a file in `seeds/` is loaded with `seeds/binding.json`, any other with `fixtures/binding.json`.
 - `--port`, `--run` and `--state-dir` are optional. The run must be new.
 

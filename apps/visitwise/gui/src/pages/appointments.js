@@ -11,7 +11,7 @@ import {practiceMark} from '../marks.js';
 import {createMap} from '../map.js';
 import {inline, writer, toast} from '../dialog.js';
 import {addressText, providerHref} from '../parts.js';
-import {dateLong, time, timeTz, instant, instantLong, localDate, money, plural, dowShort, monDay} from '../format.js';
+import {dateLong, time, timeTz, instant, instantLong, localDate, money, plural, count, dowShort, monDay} from '../format.js';
 import {statusLabel, visitTypeLabel, historyText, relationshipLabel, sliceFor, planText, errorText, TERMS_NOTE} from '../meta.js';
 import {accountPage} from './account.js';
 
@@ -46,6 +46,15 @@ export async function toCalendar(ids) {
   } catch (e) { toast(errorText(e)); }
 }
 
+// The questions the office needs answered before an upcoming visit and has no answer to.
+const openQuestions = a => (a.upcoming && a.intake && a.intake.can_update && a.intake.missing) || [];
+// What an upcoming visit still needs from the family.
+const PLAN_TROUBLE = {out_of_network: 'This plan is not in network on the visit date', coverage_not_active: 'This plan is not active on the visit date'};
+function todo(a) {
+  const open = openQuestions(a).length, plan = a.upcoming && PLAN_TROUBLE[a.coverage_check];
+  return [plan ? plan + '.' : '', open ? count(open, 'question') + ' from the office to answer.' : ''].filter(Boolean).map(t => h('p', {class: 'np-note ap-todo'}, t));
+}
+
 function apRow(a) {
   const href = visitHref(a.id), day = localDate(a.start), done = !a.upcoming;
   return h('article', {class: 'ap-row', dataset: {id: a.id}},
@@ -54,7 +63,7 @@ function apRow(a) {
     h('div', {class: 'ap-main'}, portrait(a.provider, {size: 56}),
       h('div', {}, link(href, {class: 'ap-who'}, a.visit_reason.label + ' with ' + a.provider.display_name),
         h('p', {class: 'ap-sub'}, dateLong(day) + ' at ' + timeTz(a.start, a.tz_label)),
-        h('p', {class: 'ap-sub'}, visitTypeLabel(a.visit_type) + ' · for ' + a.patient.first_name))),
+        h('p', {class: 'ap-sub'}, visitTypeLabel(a.visit_type) + ' · for ' + a.patient.first_name), todo(a))),
     h('div', {class: 'ap-place'}, h('p', {}, a.practice.name), h('p', {}, a.visit_type === 'video' ? 'Video visit' : addressText(a.location)), h('div', {}, chip(a.status))),
     h('div', {class: 'ap-actions'}, link(href, {class: 'btn btn-outline btn-small'}, 'View details'),
       a.upcoming ? [actionLink('appointments.reschedule', visitHref(a.id, 'reschedule'), 'btn btn-ghost btn-small', 'Reschedule'), actionLink('appointments.cancel', visitHref(a.id, 'cancel'), 'btn btn-ghost btn-small', 'Cancel visit')] : null,
@@ -80,8 +89,8 @@ export async function appointmentsPage(ctx) {
   for (const a of appts) { if (!byPatient.has(a.patient.id)) byPatient.set(a.patient.id, []); byPatient.get(a.patient.id).push(a); }
   const order = people.map(p => p.id);
   const groups = [...byPatient.keys()].sort((x, y) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99));
-  // A long history opens a few visits at a time: six of each person, or twenty of the one chosen.
-  const step = who ? 20 : 6;
+  // A long history opens a few visits at a time: six of each person, or twenty when there is only one.
+  const step = groups.length > 1 ? 6 : 20;
   const body = appts.length ? groups.map(pid => {
     const mine = byPatient.get(pid), first = mine[0].patient;
     const rows = h('div', {class: 'ap-rows'}, (tab === 'past' ? mine.slice(0, step) : mine).map(apRow));
@@ -123,7 +132,7 @@ export async function appointmentPage(ctx) {
   const next = a.book_again && a.book_again.next_available;
 
   const row = (k, v) => (v === null || v === undefined || v === '' ? null : [h('dt', {}, k), h('dd', {}, v)]);
-  const check = {out_of_network: 'This plan is not in network on the visit date. Choose another plan, or pay for the visit yourself.', coverage_not_active: 'This plan is not active on the visit date. Choose another plan, or pay for the visit yourself.'}[a.coverage_check];
+  const check = PLAN_TROUBLE[a.coverage_check] && PLAN_TROUBLE[a.coverage_check] + '. Choose another plan, or pay for the visit yourself.';
   const visit = h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'Visit'), h('dl', {class: 'review-list'},
     row('When', dateLong(day) + ', ' + time(a.start) + ' – ' + timeTz(a.end, tz)), row('Reason', a.visit_reason.label + ' · ' + visitTypeLabel(a.visit_type)),
     row('Patient', a.patient.first_name + ' ' + a.patient.last_name + ' (' + (a.patient_status === 'returning' ? 'returning' : 'new') + ' patient)'), row('Status', chip(a.status)),
@@ -182,10 +191,11 @@ function coverageCard(ctx, household, a, check) {
 
 function intakeCard(ctx, a, asked, practice, homeTz) {
   const answers = a.intake_answers || {}, say = v => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)), can = a.upcoming && a.intake && a.intake.can_update && asked.length;
-  const known = Object.entries(answers), label = id => (asked.find(q => q.id === id) || {}).label || 'Your answer';
-  return editable(ctx, {title: 'Answers for the office', tool: 'intake.update', label: can ? 'Change your answers' : '',
+  const known = Object.entries(answers), label = id => (asked.find(q => q.id === id) || {}).label || 'Your answer', open = openQuestions(a);
+  return editable(ctx, {title: 'Answers for the office', tool: 'intake.update', label: can ? (open.length ? 'Answer the rest' : 'Change your answers') : '',
     off: a.upcoming && a.intake && !a.intake.can_update && asked.length ? 'The office closed its questions ' + instant(a.intake.cutoff_at, a.tz_label) + '.' : '',
-    view: [known.length ? h('dl', {class: 'review-list'}, known.flatMap(([k, v]) => [h('dt', {}, label(k)), h('dd', {}, say(v))])) : h('p', {class: 'muted'}, 'No questions were answered for this visit.'),
+    view: [open.length ? h('p', {class: 'np-note'}, 'The office still needs ' + count(open.length, 'answer') + ' from you before this visit.') : null,
+      known.length || open.length ? h('dl', {class: 'review-list'}, known.flatMap(([k, v]) => [h('dt', {}, label(k)), h('dd', {}, say(v))]), open.flatMap(k => [h('dt', {}, label(k)), h('dd', {class: 'muted'}, 'Not answered yet')])) : h('p', {class: 'muted'}, 'No questions were answered for this visit.'),
       can ? h('p', {class: 'policy-note muted'}, 'You can change them until ' + instantLong(a.intake.cutoff_at, a.tz_label) + '.') : null],
     form() {
       const now = {...answers};

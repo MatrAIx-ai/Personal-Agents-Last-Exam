@@ -65,7 +65,9 @@ function seedFile(name) {
 // Who the account holders of a seed are: seeds/binding.json names everyone in seeds/, fixtures/binding.json the fixture's.
 function bindingFile(file) {
   const own = path.join(SEEDS, 'binding.json');
-  return path.resolve(file).startsWith(SEEDS + path.sep) && fs.existsSync(own) ? own : path.join(APP_DIR, 'fixtures', 'binding.json');
+  if (!path.resolve(file).startsWith(SEEDS + path.sep)) return path.join(APP_DIR, 'fixtures', 'binding.json');
+  if (!fs.existsSync(own)) throw new Error('seeds/binding.json is missing: it names the account holders of every file in seeds/. Build it with `npm run build:accounts` in apps/visitwise.');
+  return own;
 }
 module.exports = {seedFile, bindingFile, loadable, accounts};
 
@@ -90,7 +92,7 @@ async function loadSeed(o, data, file) {
   await infra.initialize();
   try {
     const snap = await infra.call('env.snapshot');
-    // A new run is at epoch 1 (fixtures/minimal.json); each load or reset starts a later epoch.
+    // A new run opens the seed app.json names, at epoch 1; each load or reset starts a later epoch.
     if (snap.snapshot && snap.snapshot.epoch > 1) throw new Error('Run ' + o.run + ' has been loaded before (epoch ' + snap.snapshot.epoch + '); use a new --run.');
     const r = await infra.call('env.load_seed', {
       expected_version: snap.version, request_id: 'review-seed-' + crypto.randomUUID(), data,

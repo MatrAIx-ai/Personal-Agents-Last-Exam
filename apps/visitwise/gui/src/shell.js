@@ -195,7 +195,7 @@ export function setAccount(household) {
   if (!household || !parts) return;
   const now = household.virtual_now || household.now;
   if (now) {
-    const text = dateShort(localDate(now)) + ' · ' + time(now) + ' ' + zoneShort(now);
+    const text = dateShort(localDate(now)) + ' · ' + time(now) + ' ' + ((household && household.metro && household.metro.tz_label) || zoneShort(now));
     parts.clock.textContent = text;
     parts.barClock.textContent = text;
     parts.appClock.textContent = text;

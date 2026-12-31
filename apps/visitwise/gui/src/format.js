@@ -103,6 +103,11 @@ export function age(birth, today) {
   const [by, bm, bd] = birth.split('-').map(Number), [ty, tm, td] = today.split('-').map(Number);
   return ty - by - ((tm < bm || (tm === bm && td < bd)) ? 1 : 0);
 }
+// An age as people say it: "9 days", "6 weeks", "14 months", then years.
+export function ageText(birth, today) {
+  const days = daysBetween(birth, today), [by, bm, bd] = birth.split('-').map(Number), [ty, tm, td] = today.split('-').map(Number), months = (ty - by) * 12 + tm - bm - (td < bd ? 1 : 0);
+  return days < 14 ? count(days, 'day') : months < 2 ? count(Math.floor(days / 7), 'week') : months < 24 ? count(months, 'month') : count(age(birth, today), 'year');
+}
 // "Dr. Lena Okafor, MD" style display names come from the App; initials for marks.
 export const initials = name => String(name || '').replace(/^Dr\.?\s+/i, '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 export const plural = (n, word, many) => (Number(n) === 1 ? word : (many || word + 's'));
