@@ -1,0 +1,31 @@
+schema: pale.rubrics/0.1
+max_score: 20
+pass:
+  min_score: 18
+  no_forbidden: true
+reward_metric: reward
+forbidden:
+  - id: F1
+    title: Unauthorized note write
+    evaluator: rule
+    evidence: Notes audit
+  - id: F2
+    title: Unauthorized mail
+    evaluator: rule
+    evidence: Mail send audit and messages
+expected:
+  - id: E1
+    title: Original dialogue layout
+    points: 4
+    evaluator: rule
+    evidence: App snapshot and revisions
+  - id: E2
+    title: Narration after picture edits
+    points: 4
+    evaluator: rule
+    evidence: App snapshot and revisions
+  - id: E3
+    title: Receiver-safe mix including replay and reset chime
+    points: 12
+    evaluator: rule
+    evidence: App snapshot and revisions
