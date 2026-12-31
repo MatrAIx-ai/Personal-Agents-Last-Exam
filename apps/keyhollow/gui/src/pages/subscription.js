@@ -6,11 +6,11 @@
  *
  *   SUBSCRIPTION_ROUTES  /settings/subscription and its four tabs.
  *
- * Keyhollow takes no real payment. Go Premium accepts only a synthetic test card,
- * keyhollow.premium.start keeps its last four digits as the card on file, and the
- * pages say so where a card is asked for. Storage purchases, the license file, account
- * credit and the Families trial have no tool, so their controls stay disabled with the
- * reason.
+ * Keyhollow takes no real payment. Go Premium and the Families trial accept only a
+ * synthetic test card, the App keeps its last four digits, and the pages say so where a
+ * card is asked for. "Start free Families trial" creates a Families organization, and
+ * Payment details changes the card on file. The license file and account credit need
+ * outside services, so their controls stay disabled with the reason.
  */
 import {h, withReason, uniqueId} from '../core/dom.js';
 import {icon} from '../core/icons.js';
@@ -23,12 +23,12 @@ import {textField, selectField, checkRequired} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
 import {callout, badge, outsideLink} from '../components/callout.js';
 import {settingsHeader, column, section, paragraph, dollars} from './settings-common.js';
+import {paymentForm} from './admin-billing.js';
 
 export const NO_REAL_PAYMENT = 'Keyhollow takes no real payment. Use a synthetic test card: 16 digits starting with 9, such as 9000 0000 0000 0001.';
 const REASONS = {
-  families:'Starting a Families trial creates a new organization, and Keyhollow has no tool that creates one.',
   license:'A license file is for a self-hosted server, which Keyhollow does not include.',
-  method:'Keyhollow keeps the card given when Premium starts, and has no separate tool to change the account\'s payment method.',
+  bank:'A bank account is verified through a payment processor, and Keyhollow takes no real payment.',
   credit:'Adding credit hands the payment to PayPal or BitPay, outside services that Keyhollow does not reach.',
   paypal:'PayPal is an outside service that Keyhollow does not reach.',
   accountCredit:'Keyhollow pays for Premium only with a synthetic test card.'
@@ -147,15 +147,19 @@ function goPremium(ctx, sub) {
       h('p', {class:'settings-text'}, 'Unlock more security features with Premium, or start sharing items with Families')),
     h('div', {class:'price-cards'},
       card('Premium', 'Advanced online security', 'premium', upgrade, PREMIUM_FEATURES),
-      card('Families', 'Premium security for your family', 'families', withReason(button('Start free Families trial', {block:true}), REASONS.families, {block:true}), FAMILIES_FEATURES)),
+      card('Families', 'Premium security for your family', 'families', button('Start free Families trial', {block:true, onClick:() => checkout(ctx, sub, 'families')}), FAMILIES_FEATURES)),
     h('p', {class:'price-note'}, 'Prices exclude tax and are billed annually.'),
     outsideLink('View business plans', {iconName:'external-link'}),
     callout({text:NO_REAL_PAYMENT, className:'payment-note'})], {className:'billing-column'});
 }
 
-function checkout(ctx, sub) {
-  const price = sub.plans.find(p => p.id === 'premium').annual_price_cents, onFile = sub.payment_method;
+// The upgrade dialog at its payment step, for Premium or for the Families trial, which
+// creates a Families organization owned by the account.
+function checkout(ctx, sub, kind = 'premium') {
+  const families = kind === 'families', plan = sub.plans.find(p => p.id === kind), price = plan.annual_price_cents, onFile = families ? null : sub.payment_method;
   let useFile = !!onFile;
+  const vault = textField({label:'Vault name', required:true, hint:'Your organization name will appear in invitations you send to members.'});
+  const ownsFree = ctx.data.account.organizations.some(o => o.plan === 'free' && o.role === 'owner' && o.status === 'confirmed');
   const group = uniqueId('payment');
   const choice = (value, label, reason) => {
     const input = h('input', {type:'radio', name:group, value, checked:value === 'card', disabled:!!reason});
@@ -175,22 +179,31 @@ function checkout(ctx, sub) {
     h('button', {type:'button', class:'link-button', onclick:() => { useFile = false; fileLine.hidden = true; cardForm.hidden = false; number.input.focus(); }}, 'Change payment method'));
   const total = h('div', {class:'cost-summary'}, h('div', {class:'cost-head'}, h('strong', {}, `Total: ${dollars(price)} USD / year`)),
     h('div', {class:'cost-detail'}, h('p', {class:'cost-group'}, 'Password Manager'),
-      h('div', {class:'cost-line'}, h('span', {}, '1 Premium membership'), h('span', {}, dollars(price))),
+      h('div', {class:'cost-line'}, h('span', {}, families ? '1 Families membership' : '1 Premium membership'), h('span', {}, dollars(price))),
       h('div', {class:'cost-line'}, h('span', {}, 'Subtotal'), h('span', {}, dollars(price))),
       h('div', {class:'cost-line'}, h('span', {}, 'Estimated tax'), h('span', {}, dollars(0))),
       h('div', {class:'cost-line total'}, h('span', {}, 'Total'), h('span', {}, dollars(price)))));
   const submit = button('Upgrade', {variant:'primary', type:'submit'});
+  const trial = families && plan.trial_days ? h('p', {class:'settings-text'}, `Your plan comes with a free ${plan.trial_days} day trial. Your payment method will not be charged until the trial has ended. You may cancel at any time.`) : null;
   const id = uniqueId('checkout');
   submit.setAttribute('form', id);
   const form = h('form', {id, novalidate:true, onsubmit:event => {
     event.preventDefault();
     let payment;
+    const named = !families || checkRequired(vault, vault.input.value);
     if (!useFile) {
       payment = cardDetails();
       if (!payment) return;
     }
+    if (!named) return;
     busy(submit, async () => {
       try {
+        if (families) {
+          const result = await write('keyhollow.organization.create', {name:vault.input.value.trim(), billing_email:ctx.data.account.email, plan:'families', payment_method:payment});
+          toast(result.message, {title:'Organization created'});
+          dialog.close();
+          return go('/organizations/' + result.organization.id);
+        }
         const result = await write('keyhollow.premium.start', payment ? {payment_method:payment} : {});
         toast(result.message);
         dialog.close();
@@ -199,9 +212,12 @@ function checkout(ctx, sub) {
     });
   }},
   callout({text:NO_REAL_PAYMENT}),
+  families && ownsFree ? callout({text:'Completing this form will create a new Families organization. You can upgrade your Free organization from the Admin Console.'}) : null,
+  families ? vault.el : null,
   h('fieldset', {class:'radio-group'}, h('legend', {class:'field-label'}, 'Payment method'),
-    h('div', {class:'st-radio-row'}, choice('card', 'Credit card'), choice('paypal', 'PayPal', REASONS.paypal), choice('credit', 'Account credit', REASONS.accountCredit))),
-  fileLine, cardForm, total);
+    h('div', {class:'st-radio-row'}, choice('card', 'Credit card'), families ? choice('bank', 'Bank account', REASONS.bank) : null, choice('paypal', 'PayPal', REASONS.paypal),
+      families ? null : choice('credit', 'Account credit', REASONS.accountCredit))),
+  fileLine, cardForm, total, trial);
   function cardDetails() {
     const digits = number.input.value.replace(/[\s-]/g, ''), exp = /^\s*(\d{1,2})\s*\/\s*(\d{2}|\d{4})\s*$/.exec(expiry.input.value);
     const checks = [checkRequired(number, digits) && (/^\d{12,19}$/.test(digits) || (number.setError('Input is not a valid card number.'), false)),
@@ -212,7 +228,25 @@ function checkout(ctx, sub) {
     return {card_number:digits, exp_month:Number(exp[1]), exp_year:year < 100 ? 2000 + year : year, security_code:cvv.input.value.trim(),
       country:country.select.value, postal_code:postal.input.value.trim()};
   }
-  const dialog = openDialog({title:'Upgrade to Premium', size:'large', body:form, footer:[submit, button('Back', {onClick:() => dialog.close()})]});
+  const dialog = openDialog({title:families ? 'Start free Families trial' : 'Upgrade to Premium', size:'large', body:form, footer:[submit, button('Back', {onClick:() => dialog.close()})]});
+}
+
+// "Change payment method" on Payment details: a synthetic test card with its billing address.
+function changeMethod(ctx, sub) {
+  const form = paymentForm();
+  const save = button('Save', {variant:'primary', onClick:async event => {
+    const method = form.value();
+    if (!method) return;
+    await busy(event.currentTarget, async () => {
+      try {
+        const result = await write('keyhollow.subscription.payment_method.update', {payment_method:method});
+        toast(result.message);
+        dialog.close();
+        ctx.refresh();
+      } catch (error) { errorToast(error); }
+    });
+  }});
+  const dialog = openDialog({title:'Change payment method', body:[callout({text:NO_REAL_PAYMENT}), form.el], footer:[save, button('Cancel', {onClick:() => dialog.close()})]});
 }
 
 /* ---------------- Payment details ---------------- */
@@ -222,7 +256,7 @@ function paymentDetails(ctx, sub) {
   return column([
     section('Payment method', [
       m ? h('p', {class:'st-method'}, icon(m.type === 'card' ? 'credit-card' : 'bank'), h('span', {}, methodText(m))) : paragraph('No payment method on file.'),
-      withReason(button(m ? 'Change payment method' : 'Add payment method'), REASONS.method)]),
+      button(m ? 'Change payment method' : 'Add payment method', {onClick:() => changeMethod(ctx, sub)})]),
     section('Account credit: ' + dollars(sub.credit_cents), [
       paragraph('Any available credit will be automatically applied towards invoices generated for this account.'),
       withReason(button('Add credit'), REASONS.credit)]),

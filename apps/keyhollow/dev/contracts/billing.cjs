@@ -9,7 +9,8 @@ const view = obj({premium:obj({status:en('none', 'active', 'pending_cancellation
   renews_on:nul(date), canceled_at:nul(dt), price:obj({amount_cents:int(0), interval:{const:'year'}}),
   next_charge:nul(obj({amount_cents:int(0), date}))}),
   payment_method:nul(c.paymentMethod), credit_cents:int(0), invoices:c.billing.properties.invoices, transactions:c.billing.properties.transactions,
-  plans:arr(obj({id:any, name:any, annual_price_cents:int(0), monthly_price_cents:int(0)}))});
+  plans:arr(obj({id:any, name:any, annual_price_cents:int(0), monthly_price_cents:int(0), basis:en('per_seat', 'flat'), trial_days:nul(int(0))})),
+  organization_storage:obj({base_gb:int(0), price_cents_per_gb:int(0), interval:{const:'year'}})});
 const card = c.paymentInput;
 // An organization's Billing pages in the Admin Console.
 const orgView = obj({organization_id:any, plan:any, plan_name:any, seats:int(0), occupied_seats:int(0),
@@ -20,7 +21,7 @@ const orgView = obj({organization_id:any, plan:any, plan_name:any, seats:int(0),
   upgrade_options:arr(obj({plan:en(...PLAN_ORDER), name:any, annual_price_cents:int(0), basis:en('per_seat', 'flat'), monthly_price_cents:int(0)}))});
 const org = {organization_id:any};
 const tools = [
-  tool('keyhollow.subscription.get', true, 'Read Settings, Subscription: the Premium membership and where Premium comes from, the next charge, the payment method, account credit, invoices and transactions, and the Premium and Families prices.',
+  tool('keyhollow.subscription.get', true, 'Read Settings, Subscription: the Premium membership and where Premium comes from, the next charge, the payment method, account credit, invoices and transactions, and every plan\'s price and free trial with the price of an organization\'s additional storage, which the Go Premium and Add plan pages show.',
     {}, {subscription:view}),
   tool('keyhollow.premium.start', false, 'Upgrade to Premium ($19.80 a year) with a synthetic test card (16 digits starting with 9) or the card on file; on a pending cancellation it reinstates the subscription instead ("Keep subscription").',
     {payment_method:card}, {subscription:view, ...c.message}),

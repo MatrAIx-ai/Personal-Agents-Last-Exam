@@ -1,21 +1,22 @@
 /*
  * Admin Console, Billing (inventory section 7): Subscription, Payment details and
- * Billing history, the change plan dialog and the payment method form. Billing is
- * synthetic: Keyhollow takes no real payment, accepts only test card numbers that start
- * with 9, and bills organizations annually because the public pricing page gives
- * annual prices only. Each page says so.
+ * Billing history, the change plan dialog, the payment method form, the storage
+ * dialogs, the cancellation survey and "Keep subscription". Billing is synthetic:
+ * Keyhollow takes no real payment, accepts only test card numbers that start with 9,
+ * and bills organizations annually because the public pricing page gives annual prices
+ * only. Each page says so.
  *
  *   BILLING_ROUTES
  *   openChangePlan(ctx)  the "Upgrade your plan" dialog; resolves to true after an upgrade.
  *     Members (seat limits) and Event logs ("Upgrade plan") open it too.
  */
-import {h, clear, withReason} from '../core/dom.js';
+import {h, clear, withReason, uniqueId} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {read, write} from '../core/api.js';
 import {go} from '../core/router.js';
 import {date, fileSize} from '../core/format.js';
 import {button, busy} from '../components/controls.js';
-import {openDialog} from '../components/dialog.js';
+import {openDialog, confirm} from '../components/dialog.js';
 import {formField, textBox, selectBox, checkbox, MESSAGES} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
 import {base, guard, money, longDate, NO_PAYMENT} from './admin-common.js';
@@ -178,11 +179,14 @@ async function subscriptionPage(ctx) {
     parts.push(h('section', {class:'billing-block'}, h('p', {class:'label-rule'}, h('strong', {}, 'Details')),
       h('table', {class:'plain-table'}, h('tbody', {}, h('tr', {}, h('td', {}, 'Password Manager - Free Organization'), h('td', {class:'align-end'}, 'Free'))))), upgradeButton);
   } else {
-    const perSeat = s.price.basis === 'per_seat', total = perSeat ? billing.seats * s.price.amount_cents : s.price.amount_cents;
+    const perSeat = s.price.basis === 'per_seat', planTotal = perSeat ? billing.seats * s.price.amount_cents : s.price.amount_cents;
+    const storageCost = s.storage.additional_gb * s.storage.price_cents_per_gb, total = planTotal + storageCost;
     const details = h('div', {class:'cart-details'},
       h('div', {class:'cart-group'}, h('div', {class:'cart-group-title'}, 'Password Manager'),
         h('div', {class:'cart-line'}, h('span', {}, perSeat ? `${billing.seats} ${billing.seats === 1 ? 'member' : 'members'} x ${money(s.price.amount_cents)} / year`
-          : `1 Password Manager plan price x ${money(s.price.amount_cents)} / year`), h('span', {}, money(total)))),
+          : `1 Password Manager plan price x ${money(s.price.amount_cents)} / year`), h('span', {}, money(planTotal))),
+        storageCost ? h('div', {class:'cart-line'}, h('span', {}, `${s.storage.additional_gb} additional storage GB x ${money(s.storage.price_cents_per_gb)} / year`),
+          h('span', {}, money(storageCost))) : null),
       h('div', {class:'cart-line'}, h('span', {}, 'Estimated tax'), h('span', {}, money(0))),
       h('div', {class:'cart-line total'}, h('span', {}, 'Total'), h('span', {}, money(total) + ' / year')));
     const toggleDetails = h('button', {type:'button', class:'icon-button', 'aria-expanded':'true', 'aria-label':'Collapse purchase details', onclick:() => {
@@ -197,7 +201,8 @@ async function subscriptionPage(ctx) {
       : s.status === 'unpaid' ? ['Your subscription is past due and has been paused.']
       : ['Your next charge is for ', h('strong', {}, money(s.next_charge?.amount_cents ?? total) + ' USD'), ' due on ', h('strong', {}, longDate(s.next_charge?.date ?? s.renews_on, zone))];
     const callout = s.status_label === 'Pending cancellation' ? h('div', {class:'callout warning'}, icon('warning'), h('div', {}, h('p', {class:'callout-title'}, 'Pending cancellation'),
-      h('p', {}, 'The subscription has been marked for cancellation at the end of the current billing period.')))
+      h('p', {}, 'The subscription has been marked for cancellation at the end of the current billing period.'),
+      button('Keep subscription', {onClick:() => keepSubscription(ctx)})))
       : s.status === 'canceled' ? h('div', {class:'callout danger'}, icon('error'), h('div', {}, h('p', {class:'callout-title'}, 'Canceled'), h('p', {}, 'Your subscription is canceled')))
       : null;
     parts.push(h('section', {class:'card subscription-card', 'aria-label':s.title},
@@ -216,16 +221,97 @@ async function subscriptionPage(ctx) {
   const bar = h('div', {class:'storage-bar', role:'progressbar', 'aria-valuemin':'0', 'aria-valuemax':'100', 'aria-valuenow':String(percent), 'aria-label':'Storage used'},
     h('span', {class:'storage-fill'}, percent + '%'));
   bar.firstChild.style.setProperty('width', Math.max(percent, 6) + '%');
-  const storageReason = 'Storage is sold in 1 GB steps through Bitwarden\'s payment processor; Keyhollow takes no real payment and keeps each plan\'s included storage.';
   parts.push(h('section', {class:'billing-block'}, h('h2', {class:'section-title'}, 'Storage'),
     h('p', {}, `Your subscription has a total of ${gb} GB of encrypted file storage. You are currently using ${used ? fileSize(used) : '0 MB'}.`), bar,
-    s && !ended ? h('div', {class:'button-row'}, withReason(button('Add storage'), storageReason), withReason(button('Remove storage'), storageReason)) : null));
+    s && !ended ? h('div', {class:'button-row'}, button('Add storage', {onClick:() => adjustStorage(ctx, billing, 1)}),
+      button('Remove storage', {onClick:() => adjustStorage(ctx, billing, -1)})) : null));
   parts.push(h('section', {class:'billing-block'}, h('h2', {class:'section-title'}, 'Additional options'),
     h('p', {}, 'For additional help in managing your subscription, please contact Customer Support.'),
-    s && !ended ? withReason(button('Cancel subscription', {variant:'danger'}),
-      'Cancelling goes through Bitwarden\'s billing service and its cancellation survey; Keyhollow\'s synthetic subscriptions run for the whole of a run.') : null));
+    s && !ended ? button('Cancel subscription', {variant:'danger', onClick:() => cancelSubscription(ctx, billing)}) : null));
   ctx.shell.body.append(h('div', {class:'billing-page'}, parts));
   if (ctx.query.upgrade && org.plan !== 'enterprise') { if (await openChangePlan(ctx)) ctx.refresh(); }
+}
+
+// "Add storage" and "Remove storage" (inventory 7.2.14). sign is 1 to add and -1 to remove.
+function adjustStorage(ctx, billing, sign) {
+  const s = billing.subscription, adding = sign > 0, price = s.storage.price_cents_per_gb;
+  const amount = textBox({type:'number', value:'0'});
+  amount.input.min = '0'; amount.input.max = '99';
+  const field = formField({label:adding ? 'GB of storage to add' : 'GB of storage to remove', required:true, control:amount.box});
+  const hint = () => {
+    const n = Number(amount.input.value) || 0;
+    if (adding) field.setHint([h('strong', {}, 'Total'), ` ${n} GB × ${money(price)} per GB = ${money(n * price)} / year`]);
+  };
+  amount.input.addEventListener('input', hint);
+  hint();
+  const submit = button('Submit', {variant:'primary', onClick:async event => {
+    const n = Number(amount.input.value);
+    if (amount.input.value === '' || !Number.isInteger(n)) return field.setError(MESSAGES.required);
+    if (n < 0) return field.setError('Input value must be at least 0.');
+    if (n > 99) return field.setError('Input value must not exceed 99.');
+    field.clearError();
+    if (n === 0) { d.close(); return; }
+    await busy(event.currentTarget, async () => {
+      try {
+        const result = await write('keyhollow.billing.storage.update', {organization_id:ctx.organization.id, adjustment_gb:sign * n});
+        toast(result.message);
+        d.close();
+        ctx.refresh();
+      } catch (error) { errorToast(error); }
+    });
+  }});
+  const d = openDialog({title:adding ? 'Add storage' : 'Remove storage', body:[
+    h('p', {}, adding ? 'Adding storage will result in adjustments to your billing totals and immediately charge your payment method on file. The first charge will be prorated for the remainder of the current billing cycle.'
+      : 'Removing storage will result in adjustments to your billing totals that will be prorated as credits toward your next billing charge.'),
+    h('p', {class:'muted small'}, NO_PAYMENT), field.el], footer:[submit, button('Cancel', {onClick:() => d.close()})]});
+  amount.input.focus();
+}
+
+// "Cancel subscription" opens the cancellation survey (inventory 7.2.18): a radio group for
+// Teams and Enterprise, a select for Free and Families, "Other" with its own text, and details.
+function cancelSubscription(ctx, billing) {
+  const org = ctx.organization, business = ['teams', 'enterprise'].includes(org.plan), name = uniqueId('reason');
+  let reason = '';
+  const other = textBox({placeholder:'Describe your reason for canceling'});
+  const otherField = formField({label:'Other', control:other.box});
+  otherField.el.hidden = true;
+  const details = textBox({multiline:true, rows:3});
+  const detailsField = formField({label:'Additional details', control:details.box});
+  const choose = value => { reason = value; complete.disabled = !reason; otherField.el.hidden = reason !== 'other'; };
+  const reasons = business
+    ? h('fieldset', {class:'radio-group block-radios'}, h('legend', {class:'sr-only'}, 'Reason for canceling'), billing.cancel_reasons.map(r =>
+      h('label', {class:'radio-option'}, h('input', {type:'radio', name, value:r.value, onchange:() => choose(r.value)}), h('span', {class:'radio-label'}, r.label))))
+    : (() => {
+      const select = selectBox({options:[{value:'', label:'-- Select --'}, ...billing.cancel_reasons], value:'', onChange:event => choose(event.target.value)});
+      return formField({label:'Select a reason for canceling', required:true, control:select.box}).el;
+    })();
+  const complete = button('Complete cancellation', {variant:'primary', onClick:async event => {
+    const long = [other.input.value, details.input.value].some(t => [...t.trim()].length > 400);
+    if (long) return detailsField.setError('Input must not exceed 400 characters in length.');
+    await busy(event.currentTarget, async () => {
+      try {
+        const texts = {other_reason:reason === 'other' ? other.input.value.trim() : '', feedback:details.input.value.trim()};
+        const result = await write('keyhollow.billing.cancel', {organization_id:org.id, reason, ...Object.fromEntries(Object.entries(texts).filter(([, t]) => t))});
+        toast(result.message);
+        d.close();
+        ctx.refresh();
+      } catch (error) { errorToast(error); }
+    });
+  }});
+  complete.disabled = true;
+  const d = openDialog({title:'Help us improve. Why are you canceling?', body:[reasons, otherField.el, detailsField.el],
+    footer:[complete, button('Close', {onClick:() => d.close()})]});
+}
+
+// "Keep subscription" in the pending cancellation callout (inventory 7.2.13).
+async function keepSubscription(ctx) {
+  if (!await confirm({title:'Keep subscription', type:'info', text:'This will undo your cancellation request and reactivate your subscription.',
+    accept:'Keep and reactivate', cancel:'Cancel'})) return;
+  try {
+    const result = await write('keyhollow.billing.reinstate', {organization_id:ctx.organization.id});
+    toast(result.message);
+    ctx.refresh();
+  } catch (error) { errorToast(error); }
 }
 
 function seatForm(ctx, billing) {

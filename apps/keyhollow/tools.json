@@ -6010,7 +6010,7 @@
   },
   {
     "name": "keyhollow.subscription.get",
-    "description": "Read Settings, Subscription: the Premium membership and where Premium comes from, the next charge, the payment method, account credit, invoices and transactions, and the Premium and Families prices.",
+    "description": "Read Settings, Subscription: the Premium membership and where Premium comes from, the next charge, the payment method, account credit, invoices and transactions, and every plan's price and free trial with the price of an organization's additional storage, which the Go Premium and Add plan pages show.",
     "read_only": true,
     "scope": "keyhollow.subscription.get",
     "resource_target": "bound account",
@@ -6371,16 +6371,57 @@
                   "monthly_price_cents": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "basis": {
+                    "enum": [
+                      "per_seat",
+                      "flat"
+                    ]
+                  },
+                  "trial_days": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "id",
                   "name",
                   "annual_price_cents",
-                  "monthly_price_cents"
+                  "monthly_price_cents",
+                  "basis",
+                  "trial_days"
                 ],
                 "additionalProperties": false
               }
+            },
+            "organization_storage": {
+              "type": "object",
+              "properties": {
+                "base_gb": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "price_cents_per_gb": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "interval": {
+                  "const": "year"
+                }
+              },
+              "required": [
+                "base_gb",
+                "price_cents_per_gb",
+                "interval"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -6389,7 +6430,8 @@
             "credit_cents",
             "invoices",
             "transactions",
-            "plans"
+            "plans",
+            "organization_storage"
           ],
           "additionalProperties": false
         }
@@ -6824,16 +6866,57 @@
                   "monthly_price_cents": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "basis": {
+                    "enum": [
+                      "per_seat",
+                      "flat"
+                    ]
+                  },
+                  "trial_days": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "id",
                   "name",
                   "annual_price_cents",
-                  "monthly_price_cents"
+                  "monthly_price_cents",
+                  "basis",
+                  "trial_days"
                 ],
                 "additionalProperties": false
               }
+            },
+            "organization_storage": {
+              "type": "object",
+              "properties": {
+                "base_gb": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "price_cents_per_gb": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "interval": {
+                  "const": "year"
+                }
+              },
+              "required": [
+                "base_gb",
+                "price_cents_per_gb",
+                "interval"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -6842,7 +6925,8 @@
             "credit_cents",
             "invoices",
             "transactions",
-            "plans"
+            "plans",
+            "organization_storage"
           ],
           "additionalProperties": false
         },
@@ -7259,16 +7343,57 @@
                   "monthly_price_cents": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "basis": {
+                    "enum": [
+                      "per_seat",
+                      "flat"
+                    ]
+                  },
+                  "trial_days": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "id",
                   "name",
                   "annual_price_cents",
-                  "monthly_price_cents"
+                  "monthly_price_cents",
+                  "basis",
+                  "trial_days"
                 ],
                 "additionalProperties": false
               }
+            },
+            "organization_storage": {
+              "type": "object",
+              "properties": {
+                "base_gb": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "price_cents_per_gb": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "interval": {
+                  "const": "year"
+                }
+              },
+              "required": [
+                "base_gb",
+                "price_cents_per_gb",
+                "interval"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -7277,7 +7402,8 @@
             "credit_cents",
             "invoices",
             "transactions",
-            "plans"
+            "plans",
+            "organization_storage"
           ],
           "additionalProperties": false
         },
@@ -11656,16 +11782,57 @@
                   "monthly_price_cents": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "basis": {
+                    "enum": [
+                      "per_seat",
+                      "flat"
+                    ]
+                  },
+                  "trial_days": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
                   "id",
                   "name",
                   "annual_price_cents",
-                  "monthly_price_cents"
+                  "monthly_price_cents",
+                  "basis",
+                  "trial_days"
                 ],
                 "additionalProperties": false
               }
+            },
+            "organization_storage": {
+              "type": "object",
+              "properties": {
+                "base_gb": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "price_cents_per_gb": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "interval": {
+                  "const": "year"
+                }
+              },
+              "required": [
+                "base_gb",
+                "price_cents_per_gb",
+                "interval"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -11674,7 +11841,8 @@
             "credit_cents",
             "invoices",
             "transactions",
-            "plans"
+            "plans",
+            "organization_storage"
           ],
           "additionalProperties": false
         },

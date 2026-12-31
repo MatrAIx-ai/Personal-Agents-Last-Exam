@@ -2,7 +2,7 @@
  * Settings, Security: the tab bar and its five tabs. Session timeout saves each change
  * at once; Master password rates the new password with the strength meter, asks
  * before a weak one, changes the password and logs out, and below it Log in with
- * passkey stays visible with its reason; Two-step login sets up the email and
+ * passkey stays clickable and says why it is not available; Two-step login sets up the email and
  * authenticator providers and shows the recovery code; Devices lists the account's
  * devices and answers another device's log-in request; Keys changes the encryption
  * key settings, rotates the account key and shows or rotates the API key.
@@ -28,6 +28,7 @@ import {verifyDialog} from '../components/verify.js';
 import {strengthMeter, confirmWeak} from '../components/strength.js';
 import {qrCode} from '../components/qr.js';
 import {settingsHeader, column, section, paragraph} from './settings-common.js';
+import {notHere} from '../components/unavailable.js';
 
 const TABS = [['session-timeout', 'Session timeout'], ['password', 'Master password'], ['two-factor', 'Two-step login'],
   ['device-management', 'Devices'], ['security-keys', 'Keys']];
@@ -226,7 +227,7 @@ function passkeys() {
     h('div', {class:'settings-section-head start'}, h('h2', {}, 'Log in with passkey'), badge('Off')),
     paragraph('Use a generated passkey that will automatically log you in without a password. Biometrics, like facial recognition or fingerprint, or another FIDO2 security method will verify your identity. ',
       outsideLink('Learn more about passwordless')),
-    h('div', {class:'st-buttons'}, withReason(button('Turn on', {variant:'primary'}), PASSKEY_REASON)),
+    h('div', {class:'st-buttons'}, notHere(button('Turn on', {variant:'primary'}), {feature:'Log in with passkey', reason:PASSKEY_REASON, quiet:true})),
     callout({text:PASSKEY_REASON})], {className:'passkey-section'});
 }
 
@@ -246,7 +247,7 @@ function twoStep(ctx) {
     }})});
   const rows = account.two_step.providers.map(p => {
     let manage;
-    if (!p.available) manage = withReason(button('Manage'), p.unavailable_reason);
+    if (!p.available) manage = notHere(button('Manage'), {feature:p.name, reason:p.unavailable_reason});
     else if (p.premium && !ctx.data.premium) manage = withReason(button('Manage'), 'A Premium membership is required to use this feature.');
     else manage = button('Manage', {onClick:() => manageProvider(ctx, p)});
     return h('li', {class:'st-provider-row'},

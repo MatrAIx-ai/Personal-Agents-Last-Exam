@@ -6,9 +6,9 @@
  *   SETTINGS_ROUTES  every Settings route of the inventory's route map, with
  *                    /settings opening My account and /create-organization opening Add plan.
  *
- * Pages whose action needs something Keyhollow does not hold (a new organization, a
- * sponsorship offer, Secrets Manager) keep their controls visible and disabled, each
- * with its reason.
+ * Pages whose action needs something Keyhollow does not hold (a sponsorship offer,
+ * Secrets Manager) keep their controls visible and disabled, each with its reason. Add plan
+ * creates an organization with a synthetic test card.
  */
 import {h, clear, withReason, uniqueId} from '../core/dom.js';
 import {icon} from '../core/icons.js';
@@ -17,7 +17,8 @@ import {go} from '../core/router.js';
 import {applyTheme} from '../core/theme.js';
 import {button, iconButton, busy} from '../components/controls.js';
 import {openMenu, openPopover} from '../components/menu.js';
-import {formField, textBox, textField, selectField, checkbox} from '../components/forms.js';
+import {formField, textBox, textField, selectField, checkbox, checkRequired, checkEmail} from '../components/forms.js';
+import {paymentForm} from './admin-billing.js';
 import {toast, errorToast} from '../components/toast.js';
 import {callout, outsideLink, helpLink} from '../components/callout.js';
 import {download} from '/shared/client.js';
@@ -28,7 +29,6 @@ import {EMERGENCY_ROUTES} from './emergency.js';
 import {SUBSCRIPTION_ROUTES} from './subscription.js';
 
 const REASONS = {
-  newOrganization:'Keyhollow has no tool that creates an organization; its organizations come from the dataset.',
   sponsorship:'Redeeming needs a Families sponsorship offer from an Enterprise organization, and Keyhollow holds no sponsorship offers.',
   secretsManager:'Secrets Manager is a separate Bitwarden product with its own data, which Keyhollow does not include.'
 };
@@ -150,25 +150,97 @@ const PLAN_CHOICES = [
   {id:'enterprise', name:'Enterprise', description:'For businesses and other large organizations.', bullets:['All Teams features, plus:', 'On-premises hosting (optional)',
     'SSO Authentication via SAML2.0 and OpenID Connect', 'Enterprise policies', '7 day free trial, cancel anytime']}];
 
+// The organization plans form (Admin Console inventory, section 7.4). Every plan is billed
+// annually, as Keyhollow's plan records give annual prices only, and a paid plan starts its
+// free trial with a synthetic test card.
 async function addPlanPage(ctx) {
   settingsHeader(ctx, 'Add plan');
   const {subscription} = await read('keyhollow.subscription.get');
-  const families = subscription.plans.find(p => p.id === 'families');
-  const price = {free:'Free forever', families:families && dollars(families.monthly_price_cents) + ' /month, includes 6 users'};
+  const plan = id => subscription.plans.find(p => p.id === id), storage = subscription.organization_storage;
+  const monthly = cents => dollars(Math.round(cents / 12));
+  const price = {free:'Free forever', families:monthly(plan('families').annual_price_cents) + ' /month, includes 6 users',
+    teams:monthly(plan('teams').annual_price_cents) + ' per user /month', enterprise:monthly(plan('enterprise').annual_price_cents) + ' per user /month'};
   const name = textField({label:'Vault name', required:true});
   const email = textField({label:'Billing email', required:true, type:'email', value:ctx.data.account.email});
   const group = uniqueId('plan');
-  const start = PLAN_CHOICES.some(p => p.id === ctx.query.plan) ? ctx.query.plan : 'free';
+  let chosen = PLAN_CHOICES.some(p => p.id === ctx.query.plan) ? ctx.query.plan : 'free';
   const plans = h('fieldset', {class:'radio-group plan-choices'}, h('legend', {class:'field-label'}, 'Choose plan'), PLAN_CHOICES.map(p =>
-    h('label', {class:'radio-option plan-choice'}, h('input', {type:'radio', name:group, value:p.id, checked:p.id === start}),
+    h('label', {class:'radio-option plan-choice'}, h('input', {type:'radio', name:group, value:p.id, checked:p.id === chosen, onchange:() => { chosen = p.id; draw(); }}),
       h('span', {}, h('span', {class:'radio-label'}, p.name), h('span', {class:'field-hint'}, p.description),
-        h('ul', {class:'plan-bullets'}, p.bullets.map(b => h('li', {}, b))), price[p.id] && h('span', {class:'st-plan-price'}, price[p.id])))));
+        h('ul', {class:'plan-bullets'}, p.bullets.map(b => h('li', {}, b))), h('span', {class:'st-plan-price'}, price[p.id])))));
+  const seats = textField({label:'User seats', required:true, type:'number', value:'1', placeholder:'# of user seats',
+    hint:'How many user seats do you need? You can also add additional seats later if needed.', onInput:() => draw()});
+  seats.input.min = '1';
+  const extra = textField({label:'Additional storage (GB)', type:'number', value:'0', placeholder:'# of additional GB',
+    hint:`Your plan comes with ${storage.base_gb} GB of encrypted file storage. You can add additional storage for ${monthly(storage.price_cents_per_gb)} per GB /month.`,
+    onInput:() => draw()});
+  extra.input.min = '0'; extra.input.max = '99';
+  const payment = paymentForm();
+  const users = h('section', {class:'plan-section'}, h('h2', {class:'settings-section-title'}, 'Users'), seats.el);
+  const addons = h('section', {class:'plan-section'}, h('h2', {class:'settings-section-title'}, 'Add-ons'), extra.el);
+  const summary = h('section', {class:'plan-section'});
+  const paid = h('section', {class:'plan-section'});
+  const policy = h('div', {});
+  function count(field) { const n = Number(field.input.value); return Number.isInteger(n) && n >= 0 ? n : 0; }
+  function draw() {
+    const p = plan(chosen), perSeat = p.basis === 'per_seat', n = perSeat ? Math.max(count(seats), 0) : 1, gb = chosen === 'free' ? 0 : count(extra);
+    users.hidden = !perSeat;
+    addons.hidden = chosen === 'free';
+    paid.hidden = chosen === 'free';
+    const line = (label, text) => h('div', {class:'cost-line'}, h('span', {}, label), h('span', {}, text));
+    const total = (perSeat ? n * p.annual_price_cents : p.annual_price_cents) + gb * storage.price_cents_per_gb;
+    clear(summary, chosen === 'free' ? [] : [h('h2', {class:'settings-section-title'}, 'Summary'),
+      h('fieldset', {class:'radio-group'}, h('legend', {class:'sr-only'}, 'Billing cadence'),
+        h('label', {class:'radio-option'}, h('input', {type:'radio', name:group + '-cadence', checked:true}), h('span', {class:'radio-label'}, 'Annually'))),
+      perSeat ? line('Users: ' + n + ' × ' + monthly(p.annual_price_cents) + ' × 12 mo.', dollars(n * p.annual_price_cents) + ' /year')
+        : line('Base price: ' + monthly(p.annual_price_cents) + ' × 12 mo.', dollars(p.annual_price_cents) + ' /year'),
+      gb ? line('Additional storage (GB): ' + gb + ' × ' + monthly(storage.price_cents_per_gb) + ' × 12 mo.', dollars(gb * storage.price_cents_per_gb) + ' /year') : null,
+      h('div', {class:'cost-line total'}, h('span', {}, 'Total'), h('span', {}, dollars(total) + ' /year'))]);
+    clear(paid, chosen === 'free' ? [] : [h('h2', {class:'settings-section-title'}, 'Payment information'),
+      h('p', {class:'settings-text'}, h('em', {}, p.trial_days ? `Your plan comes with a free ${p.trial_days} day trial. Your payment method will not be charged until the trial has ended. You may cancel at any time.`
+        : 'Your payment method will be charged immediately and then on a recurring basis each year. You may cancel at any time.')),
+      callout({text:'Keyhollow takes no real payment. Use a synthetic test card: 16 digits starting with 9, such as 9000 0000 0000 0001.'}), payment.el]);
+  }
+  draw();
+  const submit = button('Submit', {variant:'primary', type:'submit'});
+  const form = h('form', {novalidate:true, class:'add-plan', onsubmit:async event => {
+    event.preventDefault();
+    const ok = [checkRequired(name, name.input.value) && nameLength(), checkEmail(email, email.input.value)];
+    let card = null;
+    if (chosen !== 'free') {
+      if (plan(chosen).basis === 'per_seat') ok.push(positive(seats, 1, 100000));
+      ok.push(positive(extra, 0, 99));
+      card = payment.value();
+      ok.push(!!card);
+    }
+    if (!ok.every(Boolean)) return;
+    await busy(submit, async () => {
+      try {
+        const result = await write('keyhollow.organization.create', {name:name.input.value.trim(), billing_email:email.input.value.trim(), plan:chosen,
+          ...(plan(chosen).basis === 'per_seat' ? {seats:count(seats)} : {}), ...(chosen === 'free' ? {} : {additional_storage_gb:count(extra), payment_method:card})});
+        toast(result.message, {title:'Organization created'});
+        go('/organizations/' + result.organization.id);
+      } catch (error) {
+        if (/does not allow you to join more than one organization/.test(error.message)) clear(policy, callout({type:'danger', title:'Error', text:error.message}));
+        else errorToast(error);
+      }
+    });
+  }}, h('div', {class:'field-row'}, name.el, email.el), plans, users, addons, summary, paid, policy, submit);
+  function nameLength() {
+    if ([...name.input.value.trim()].length > 50) { name.setError('Input must not exceed 50 characters in length.'); return false; }
+    return true;
+  }
+  function positive(field, min, max) {
+    const n = Number(field.input.value);
+    if (field.input.value === '' || !Number.isInteger(n)) { field.setError('Input is required.'); return false; }
+    if (n < min) { field.setError(`Input value must be at least ${min}.`); return false; }
+    if (n > max) { field.setError(`Input value must not exceed ${max}.`); return false; }
+    field.clearError();
+    return true;
+  }
   ctx.shell.body.append(column([
     paragraph('You can create a new shared vault with 1 other person for free. If you\'d like to store, manage, and share items with more people, you will need to add a new plan first. Just know that some options may require a billing change.'),
-    h('form', {novalidate:true, class:'add-plan', onsubmit:event => event.preventDefault()},
-      h('div', {class:'field-row'}, name.el, email.el), plans,
-      callout({text:REASONS.newOrganization}),
-      withReason(button('Submit', {variant:'primary', type:'submit'}), REASONS.newOrganization))]));
+    form]));
 }
 
 /* ---------------- Free Bitwarden Families ---------------- */

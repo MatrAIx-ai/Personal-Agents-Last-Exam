@@ -191,8 +191,9 @@ test('domain_rules.get and domain_rules.set: custom groups and excluded global g
 test('subscription.get shows Premium through the Families organization and the published prices', () => {
   const s = fixture().call('keyhollow.subscription.get').subscription;
   assert.deepEqual([s.premium.status, s.premium.source, s.premium.price, s.payment_method], ['none', 'organization', {amount_cents:1980, interval:'year'}, null]);
-  assert.deepEqual(s.plans, [{id:'premium', name:'Premium', annual_price_cents:1980, monthly_price_cents:165},
-    {id:'families', name:'Families', annual_price_cents:4788, monthly_price_cents:399}]);
+  assert.deepEqual(s.plans.map(p => [p.id, p.annual_price_cents, p.monthly_price_cents, p.basis, p.trial_days]), [['free', 0, 0, 'flat', null],
+    ['premium', 1980, 165, 'flat', null], ['families', 4788, 399, 'flat', 7], ['teams', 4800, 400, 'per_seat', 7], ['enterprise', 7200, 600, 'per_seat', 7]]);
+  assert.deepEqual(s.organization_storage, {base_gb:1, price_cents_per_gb:400, interval:'year'});
 });
 
 test('premium.start takes only a synthetic card, charges $19.80 and renews a year later', () => {

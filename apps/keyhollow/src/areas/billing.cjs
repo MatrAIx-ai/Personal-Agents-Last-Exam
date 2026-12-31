@@ -25,8 +25,10 @@ function subscriptionView(data, now) {
     payment_method:copy(a.billing.payment_method), credit_cents:a.billing.credit_cents,
     invoices:copy(a.billing.invoices).sort((x, y) => Date.parse(y.date) - Date.parse(x.date)),
     transactions:copy(a.billing.transactions).sort((x, y) => Date.parse(y.date) - Date.parse(x.date)),
-    plans:data.reference.plans.filter(p => ['premium', 'families'].includes(p.id)).map(p => ({id:p.id, name:p.name,
-      annual_price_cents:p.annual_price_cents, monthly_price_cents:Math.round(p.annual_price_cents / 12)}))};
+    // Every plan the Go Premium and Add plan pages offer, with its price and free trial.
+    plans:data.reference.plans.map(p => ({id:p.id, name:p.name, annual_price_cents:p.annual_price_cents, monthly_price_cents:Math.round(p.annual_price_cents / 12),
+      basis:p.price_basis === 'per_user' ? 'per_seat' : 'flat', trial_days:p.trial_days})),
+    organization_storage:{base_gb:BASE_STORAGE_GB, price_cents_per_gb:STORAGE_GB_ANNUAL_CENTS, interval:'year'}};
 }
 function syntheticCard(card, now, zone) {
   const number = String(card.card_number ?? '').replace(/[\s-]/g, '');

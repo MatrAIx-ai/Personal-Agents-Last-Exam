@@ -100,11 +100,19 @@ function passwordManagerEntries(data, path, refresh) {
     const options = h('button', {type:'button', class:'icon-button hover-only', 'aria-label':'Vault options', 'aria-haspopup':'menu',
       onclick:event => { event.stopPropagation(); organizationMenu(event.currentTarget, org, path, refresh); }}, icon('ellipsis-h'));
     const suspended = !org.enabled ? h('span', {class:'nav-warning', title:'Organization suspended', role:'img', 'aria-label':'Organization suspended'}, icon('warning')) : null;
+    // Shared folders the account pinned, under the organization's "Pinned" label; a pinned
+    // folder that is open is highlighted there instead of under "Shared folders".
+    const pins = account.pinned_shared_folders.filter(p => p.organization_id === org.id);
+    const pinPath = p => base + '/shared-folders/' + encodeURIComponent(p.id), onPin = pins.some(p => path === pinPath(p));
     vaults.push(navGroup({key:'org:' + org.id, label:org.name, tile:vaultTile(orgVault(org)), active:inOrg, end:[suspended, options].filter(Boolean),
       children:[
         navRow({label:'All vault items', iconName:'list-alt', path:base, active:path === base || path === base + '/my-items'}),
-        navRow({label:'Shared folders', iconName:'shared-folder', path:base + '/shared-folders', active:path.startsWith(base + '/shared-folders')})
-      ]}));
+        navRow({label:'Shared folders', iconName:'shared-folder', path:base + '/shared-folders', active:path.startsWith(base + '/shared-folders') && !onPin}),
+        pins.length ? h('div', {class:'nav-pinned', role:'group', 'aria-label':'Pinned'}, h('div', {class:'nav-pinned-label', 'aria-hidden':'true'}, icon('pin'), 'Pinned'),
+          pins.map(p => navRow({label:p.name.split('/').pop(), iconName:'shared-folder', path:pinPath(p), active:path === pinPath(p), title:p.name,
+            end:h('button', {type:'button', class:'icon-button hover-only', 'aria-label':'Options for ' + p.name.split('/').pop(), 'aria-haspopup':'menu',
+              onclick:event => { event.stopPropagation(); pinMenu(event.currentTarget, org, p, refresh); }}, icon('ellipsis-h'))}))) : null
+      ].filter(Boolean)}));
   }
   rows.push(section('Vaults', vaults, {showLabel:several}));
   rows.push(section('Tools', [
@@ -132,6 +140,17 @@ function passwordManagerEntries(data, path, refresh) {
     navGroup({key:'settings', label:'Settings', iconName:'cog', active:path.startsWith('/settings'), children:settingsChildren})
   ]));
   return rows;
+}
+
+// A pinned shared folder's options in the side navigation.
+function pinMenu(anchor, org, pin, refresh) {
+  openMenu(anchor, [{label:'Unpin from sidebar', icon:'pin', onSelect:async () => {
+    try {
+      const result = await write('keyhollow.collection.pin', {organization_id:org.id, id:pin.id, pinned:false});
+      toast(result.message);
+      refresh();
+    } catch (error) { errorToast(error); }
+  }}], {label:'Options for ' + pin.name.split('/').pop()});
 }
 
 // Archive is a button: without Premium and with nothing archived it offers the upgrade instead.

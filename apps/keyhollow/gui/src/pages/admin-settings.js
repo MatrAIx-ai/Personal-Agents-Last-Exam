@@ -1,10 +1,11 @@
 /*
  * Admin Console, Settings (inventory section 8) and Integrations (section 9):
- * Organization info, Policies with every policy's drawer, Two-step login, Import and
- * Export work through the tools. Claimed domains, Single sign-on, Device approvals,
- * SCIM provisioning and Integrations keep their pages and controls, disabled, each with
- * the reason it cannot work here: they need an outside identity provider, DNS records
- * or outside services.
+ * Organization info with its danger zone (Delete organization and Purge vault),
+ * Policies with every policy's drawer, Two-step login, Import and Export work through the
+ * tools. Claimed domains, Device approvals and Integrations keep their pages and controls,
+ * disabled, each with the reason it cannot work here: they need an outside identity
+ * provider, DNS records or outside services. Duo, Single sign-on and SCIM stay clickable
+ * and say that they are not available here.
  *
  *   SETTINGS_ROUTES
  */
@@ -20,6 +21,7 @@ import {needsUpgrade} from '../components/upgrade.js';
 import {strengthMeter} from '../components/strength.js';
 import {base, guard, denied, settingsCrumbs, settingsHome, outsideLink} from './admin-common.js';
 import {download} from '/shared/client.js';
+import {notHere} from '../components/unavailable.js';
 
 const IDP = 'Single sign-on needs an outside identity provider, which Keyhollow does not reach.';
 
@@ -75,8 +77,60 @@ async function organizationInfo(ctx) {
       h('p', {}, 'Configure how shared folders behave within the organization vault.', ' ', outsideLink('Learn more about shared folders')),
       boxes.map(([, c]) => c.el), saveSettings),
     h('section', {class:'settings-block'}, h('h2', {class:'danger-title'}, 'Danger zone'), h('div', {class:'danger-zone'},
-      withReason(button('Delete organization', {variant:'danger'}), 'Keyhollow keeps the organizations its dataset defines, with their members and items; deleting one is not part of its tools.'),
-      withReason(button('Purge vault', {variant:'danger'}), 'Purging removes every organization item in one step, which Keyhollow\'s tools do not offer; delete items from the Shared folders page instead.')))));
+      button('Delete organization', {variant:'danger', onClick:() => deleteOrganization(ctx)}),
+      button('Purge vault', {variant:'danger', onClick:() => purgeVault(ctx)})))));
+}
+
+// The identity check both danger zone dialogs share: the master password with a show or hide toggle.
+function identityCheck() {
+  const field = passwordField({label:'Master password', required:true, autocomplete:'current-password', hint:'Confirm your identity to continue.'});
+  return field;
+}
+const TYPE_NAMES = [['login', 'Login', 'Logins'], ['note', 'Secure note', 'Secure notes'], ['card', 'Card', 'Cards'], ['identity', 'Identity', 'Identities'],
+  ['ssh_key', 'SSH key', 'SSH keys']];
+
+// "Delete organization" (inventory 8.1): a warning, the items it deletes by type, and the master password.
+function deleteOrganization(ctx) {
+  const org = ctx.organization, counts = org.info.item_counts, password = identityCheck();
+  const kinds = TYPE_NAMES.filter(([type]) => counts[type] > 0);
+  const remove = button('Delete organization', {variant:'danger', onClick:async event => {
+    if (!password.input.value) { errorToast(new Error('Master password is required.')); return; }
+    await busy(event.currentTarget, async () => {
+      try {
+        const result = await write('keyhollow.organization.delete', {organization_id:org.id, master_password:password.input.value});
+        toast(result.message, {title:'Organization deleted'});
+        d.close();
+        go('/vault');
+      } catch (error) { errorToast(error); }
+    });
+  }});
+  const d = openDialog({title:'Delete organization', body:[
+    h('div', {class:'callout warning'}, icon('warning'), h('div', {}, h('p', {}, `Deleting ${org.name} is permanent and irreversible.`))),
+    kinds.length ? h('div', {class:'delete-summary'}, h('p', {}, `Enter the master password to confirm deletion of ${org.name} and all associated data. Vault data in ${org.name} includes:`),
+      h('ul', {}, kinds.map(([type, one, many]) => h('li', {}, counts[type] + ' ' + (counts[type] === 1 ? one : many)))),
+      h('p', {}, 'User accounts will remain active after deletion but will no longer be associated to this organization.')) : null,
+    password.el], footer:[remove, button('Cancel', {onClick:() => d.close()})]});
+  password.input.focus();
+}
+
+// "Purge vault" (inventory 8.1): every item of the organization goes after the master password.
+function purgeVault(ctx) {
+  const org = ctx.organization, password = identityCheck();
+  const purge = button('Purge vault', {variant:'danger', onClick:async event => {
+    if (!password.input.value) { errorToast(new Error('Master password is required.')); return; }
+    await busy(event.currentTarget, async () => {
+      try {
+        const result = await write('keyhollow.organization.purge_vault', {organization_id:org.id, master_password:password.input.value});
+        toast(result.message);
+        d.close();
+        go(base(org) + '/vault');
+      } catch (error) { errorToast(error); }
+    });
+  }});
+  const d = openDialog({title:'Purge vault', body:[h('p', {}, 'Proceed below to delete all items in the organization\'s vault.'),
+    h('div', {class:'callout warning'}, icon('warning'), h('div', {}, h('p', {}, 'Purging your vault is permanent. It cannot be undone.'))), password.el],
+  footer:[purge, button('Close', {onClick:() => d.close()})]});
+  password.input.focus();
 }
 
 /* ---------------- Policies (inventory 8.2) ---------------- */
@@ -391,7 +445,7 @@ async function twoStepPage(ctx) {
     h('div', {class:'provider-row'}, h('span', {class:'provider-logo', 'aria-hidden':'true'}, 'Duo'),
       h('div', {class:'provider-text'}, h('strong', {}, 'Duo (Organization)'),
         h('p', {}, 'Verify with Duo Security for your organization using the Duo Mobile app, SMS, phone call, or U2F security key.')),
-      withReason(button('Manage'), 'Duo is an outside service that checks each log in against the Duo Admin panel; Keyhollow does not reach outside services.'))));
+      notHere(button('Manage'), {feature:'Duo (Organization)', reason:'Duo is an outside service that checks each log in against the Duo Admin panel; Keyhollow does not reach outside services.'}))));
 }
 
 /* ---------------- Import (inventory 8.4) ---------------- */
@@ -569,14 +623,15 @@ function singleSignOn(ctx) {
   const field = (label, control) => formField({label, control}).el;
   unavailable(ctx, {title:'Single sign-on', crumbs:false, reason:IDP,
     intro:h('p', {}, 'Use the ', h('a', {href:href(base(ctx.organization) + '/settings/policies')}, 'require single sign-on authentication policy'), ' to require all members to log in with SSO.'),
-    controls:h('fieldset', {class:'disabled-form', disabled:true}, h('legend', {class:'sr-only'}, 'Single sign-on settings'),
+    // Save sits outside the disabled fields, so it can say why single sign-on is not available.
+    controls:[h('fieldset', {class:'disabled-form', disabled:true}, h('legend', {class:'sr-only'}, 'Single sign-on settings'),
       checkbox({label:'Allow SSO authentication', disabled:true}).el,
       field('SSO identifier', textBox({disabled:true}).box),
       h('fieldset', {class:'check-group'}, h('legend', {}, 'Member decryption options'),
         h('label', {class:'radio-option'}, h('input', {type:'radio', name:'decryption', checked:true, disabled:true}), h('span', {}, 'Master password')),
         h('label', {class:'radio-option'}, h('input', {type:'radio', name:'decryption', disabled:true}), h('span', {}, 'Trusted devices'))),
-      field('Type', selectBox({options:[{value:'', label:'Select SSO type'}, {value:'oidc', label:'OpenID Connect'}, {value:'saml', label:'SAML 2.0'}], value:'', disabled:true}).box),
-      off(button('Save', {variant:'primary'}), IDP))});
+      field('Type', selectBox({options:[{value:'', label:'Select SSO type'}, {value:'oidc', label:'OpenID Connect'}, {value:'saml', label:'SAML 2.0'}], value:'', disabled:true}).box)),
+      notHere(button('Save', {variant:'primary'}), {feature:'Single sign-on', reason:IDP, quiet:true})]});
 }
 function deviceApprovals(ctx) {
   const org = ctx.organization;
@@ -595,7 +650,7 @@ function scim(ctx) {
   unavailable(ctx, {title:'SCIM', crumbs:false, reason, intro:null,
     controls:h('div', {class:'card scim-card'}, h('div', {}, h('h2', {}, 'SCIM provisioning'),
       h('p', {}, 'Automatically provision users and groups by configuring your preferred identity provider with the SCIM URL and API key.', ' ', outsideLink('Learn more about SCIM'))),
-    off(toggle, reason))});
+    notHere(toggle, {feature:'SCIM provisioning', reason, quiet:true}))});
 }
 // Each tab's sections: [heading, text, cards]; every card opens a guide on Bitwarden's site.
 const INTEGRATIONS = {
