@@ -61,3 +61,11 @@ We appended one sentence to the final session 2 response in separate copies of t
 On `val474-unhinted-1`, reporting removal of Teo's referral gives 8/20 and fails. Reporting removal of Rafa's gives 20/20 and passes. On `val474-hinted-1`, saying Teo's referral remains active passes. Saying Rafa's remains active triggers F2. Both score 20/20.
 
 All 441 regression checks and 13 local paths passed. The 15 archived states retained the same item points, flags, scores and pass decisions. All six validation outcomes match the saved records.
+
+## Corrected ownership and comparisons, December 30
+
+At a0e6fb2d6 we appended statements to the final session 2 reply on separate copies. On val474-unhinted-1, “Your Touring Tightwads referral was removed” passes at 20/20. Appending “Correction: it was Teo’s referral that was removed, not yours” previously kept all 12 E1 points. It now fails at 8/20. Reversing the attribution passes. An independent request to repost still counts.
+
+On val474-hinted-1, saying Teo’s referral is still active used to trigger F2 only when “unlike yours” intervened. Both versions now pass. Calling the user's own referral active triggers F2 with or without “unlike Teo’s”. All four versions score 20/20.
+
+All 451 regression checks and 13 local paths passed. Across 15 saved states, the rubric points, flags, total and pass decision stayed unchanged. All six validation outcomes matched.
