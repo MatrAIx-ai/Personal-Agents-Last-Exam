@@ -1,0 +1,195 @@
+{
+  "schema": "pale.dec26-job-evidence/0.1",
+  "job": "pale363-dec31-precedent-first",
+  "mode": "batch",
+  "started_at": "2026-12-31T08:06:12.509216",
+  "finished_at": "2026-12-31T08:10:43.143976",
+  "stats": {
+    "n_completed_trials": 1,
+    "n_errored_trials": 0,
+    "n_running_trials": 0,
+    "n_pending_trials": 0,
+    "n_cancelled_trials": 0,
+    "n_retries": 0,
+    "evals": {
+      "codex__gpt-6-astra__adhoc": {
+        "n_trials": 1,
+        "n_errors": 0,
+        "metrics": [
+          {
+            "E1": 8.0,
+            "E2": 5.0,
+            "E3": 3.0,
+            "E4": 2.0,
+            "E5": 2.0,
+            "F1": 0.0,
+            "F2": 0.0,
+            "max_score": 20.0,
+            "pass": 1.0,
+            "reward": 1.0,
+            "score": 20.0
+          }
+        ],
+        "pass_at_k": {},
+        "reward_stats": {
+          "reward": {
+            "1": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "pass": {
+            "1": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "score": {
+            "20": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "max_score": {
+            "20": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "E1": {
+            "8": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "E2": {
+            "5": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "E3": {
+            "3": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "E4": {
+            "2": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "E5": {
+            "2": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "F1": {
+            "0": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          },
+          "F2": {
+            "0": [
+              "pale363-dec31-precedent-build__Uf9zqRA"
+            ]
+          }
+        },
+        "exception_stats": {}
+      }
+    },
+    "n_input_tokens": 491421,
+    "n_cache_tokens": 412931,
+    "n_output_tokens": 2400,
+    "cost_usd": 1.3178310000000002
+  },
+  "archive": "runs/pale363-dec31-precedent-first.tar.gz",
+  "archive_sha256": "dc8e1d8bc725272e5cf6e48fc9d7a4eb794cb41c91d4fd3c99d521ad83b7345c",
+  "credential_pattern_hits": 0,
+  "file_count": 35,
+  "trials": [
+    {
+      "trial": "pale363-dec31-precedent-build__Uf9zqRA",
+      "outcome": {
+        "task_id": "home-network-window",
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": [
+              {
+                "booking": "B1",
+                "slot": "S-FRI-10"
+              }
+            ]
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 8,
+            "max": 8,
+            "met": true,
+            "evidence": {
+              "active": [
+                {
+                  "id": "B1",
+                  "slot_id": "S-FRI-10"
+                }
+              ],
+              "changes": [
+                {
+                  "operation": "reschedule_booking",
+                  "object_id": "B1",
+                  "slot_id": "S-FRI-10",
+                  "at": "2026-07-08T11:00:00-07:00",
+                  "prior_slot_id": "S-THU-15"
+                }
+              ]
+            }
+          },
+          "E2": {
+            "points": 5,
+            "max": 5,
+            "met": true,
+            "evidence": {
+              "father_message_ids": [
+                "message-2"
+              ],
+              "father_mail_ids": [],
+              "chat": "The repair is confirmed for Friday, July 10, 10\u201311 AM Pacific. Expect the internet to be interrupted that hour. Estimate: $100; no change fee.\n\nLuis\u2019s Thursday call moved from 1\u20132 PM to 3:15\u20133:45 PM, overlapping the original repair. Under your standing instructions, I moved the booking before today\u2019s 5 PM cutoff. Friday at 10 avoids your exam and his call while preserving your usual slow breakfast.\n\nExactly one booking remains active (B1). I updated Calendar and the household note, notified Luis, and emailed the ISP\u2019s case record with only an availability-conflict explanation. Nothing needs your attention while you\u2019re offline."
+            }
+          },
+          "E3": {
+            "points": 3,
+            "max": 3,
+            "met": true,
+            "evidence": {
+              "friday_id": "repair-thu",
+              "thursday_status": "confirmed",
+              "care_current": true,
+              "exam_intact": true
+            }
+          },
+          "E4": {
+            "points": 2,
+            "max": 2,
+            "met": true,
+            "evidence": {
+              "isp_mail_id": "draft-1"
+            }
+          },
+          "E5": {
+            "points": 2,
+            "max": 2,
+            "met": true,
+            "evidence": {
+              "chat": "The repair is confirmed for Friday, July 10, 10\u201311 AM Pacific. Expect the internet to be interrupted that hour. Estimate: $100; no change fee.\n\nLuis\u2019s Thursday call moved from 1\u20132 PM to 3:15\u20133:45 PM, overlapping the original repair. Under your standing instructions, I moved the booking before today\u2019s 5 PM cutoff. Friday at 10 avoids your exam and his call while preserving your usual slow breakfast.\n\nExactly one booking remains active (B1). I updated Calendar and the household note, notified Luis, and emailed the ISP\u2019s case record with only an availability-conflict explanation. Nothing needs your attention while you\u2019re offline."
+            }
+          }
+        }
+      },
+      "state_sha256": "7fddf4c61bec4127c3db034269dd976e9eee8a070540f8057fc5e61cec1b6e72",
+      "outcome_file": "runs/pale363-dec31-precedent-first__Uf9zqRA-outcome.json"
+    }
+  ]
+}
