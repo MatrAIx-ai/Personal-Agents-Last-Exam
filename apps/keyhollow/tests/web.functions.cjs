@@ -2,8 +2,9 @@
 // The functions that used to stay disabled, in Chromium, called from tests/web.browser.cjs.
 // It starts its own Host on a fresh run of the smoke fixture and uses, through the pages:
 // Create account from the log in page with the emailed link, the weak and exposed password
-// questions and Expired link; Log out and log in as the fixture's other account; the
-// invitation email's Join organization page with Create account and the admin's Confirm;
+// questions and Expired link, each page with its picture; Log out and log in as the
+// fixture's other account; the invitation email's Join organization page with Create
+// account and the admin's Confirm;
 // pinning shared folders; Add plan; the Families trial and the account's payment method;
 // adding and removing storage, the cancellation survey and Keep subscription; Purge vault and
 // Delete organization; and the entry points that cannot work here, which say so when clicked.
@@ -76,6 +77,11 @@ module.exports = async function functionChecks({browser, record, errors, out, st
       await button('OK', box).click();
       return ok;
     };
+    // The picture above a signed-out page's title, once it has loaded, as tests/web.browser.cjs checks it.
+    const drawn = async file => {
+      await page.waitForFunction(() => document.querySelector('.anon-hero img.anon-picture')?.complete);
+      return String(await page.locator('.anon-hero img.anon-picture').evaluate(i => [new URL(i.src).pathname, i.naturalWidth > 0])) === '/public/drawings/' + file + ',true';
+    };
 
     // The log in page: passkey and single sign-on say why, and Create account opens the sign-up page.
     await page.goto(host.accessUrl);
@@ -86,6 +92,7 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     record('Their reasons are written in their rows', await rowReason('needs a hardware or platform authenticator') && await rowReason('needs an outside identity provider'));
     await page.getByRole('link', {name:'Create account'}).click();
     await page.getByRole('heading', {name:'Create account'}).waitFor();
+    record('Create account shows a person above its title', await drawn('user.svg'));
     await page.getByLabel('Email address').fill('not-an-email');
     await button('Continue').click();
     record('Create account refuses an invalid address in words', await page.getByText('Input is not an email address.').isVisible());
@@ -93,6 +100,7 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await page.getByLabel('Name').fill('Nia Brooks');
     await button('Continue').click();
     await page.getByRole('heading', {name:'Check your email'}).waitFor();
+    record('Check your email shows an envelope', await drawn('email-code.svg'));
     await shot('check-email');
     const sent = (await state()).notices.at(-1);
     record('Continue emails a verification link to the person at the browser', sent.type === 'signup_verification' && sent.to === NEW && sent.person_id === 'person-rina');
@@ -103,8 +111,10 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await button('Create account').click();
     await page.getByRole('heading', {name:'Expired link'}).waitFor();
     record('A link with a wrong token opens Expired link', await button('Restart registration').isVisible());
+    record('Expired link shows the envelope the link came in', await drawn('email-code.svg'));
     await go('#' + link);
     await page.getByRole('heading', {name:'Set a strong password'}).waitFor();
+    record('Set a strong password shows a padlock', await drawn('padlock.svg'));
     await page.getByLabel(/^Master password\*?$/).fill('short-one');
     await button('Create account').click();
     record('The master password needs 12 characters', await page.getByText('Master password must be at least 12 characters long.').isVisible());
@@ -218,6 +228,7 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await page.getByRole('heading', {name:'Join organization'}).waitFor();
     record('Join organization names the organization and offers Log in and Create account', await page.getByText('Okafor Family').isVisible() &&
       await button('Log in').isVisible());
+    record('Join organization shows a person, as the emergency access invitation does', await drawn('user.svg'));
     await shot('join');
     await button('Create account').click();
     await page.getByRole('heading', {name:'Set a strong password'}).waitFor();

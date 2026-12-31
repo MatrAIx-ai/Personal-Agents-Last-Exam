@@ -57,7 +57,7 @@ function signupPage(ctx) {
     const card = h('div', {class:'check-email'}, h('p', {}, 'Follow the link in the email sent to'), h('p', {}, h('strong', {}, address)),
       h('p', {}, 'and continue creating your account.'),
       h('p', {class:'muted'}, 'No email? ', h('button', {type:'button', class:'link-button', onclick:form}, 'Go back'), ' to edit your email address.'));
-    anonFrame(ctx.root, {title:'Check your email', illustration:'send', card,
+    anonFrame(ctx.root, {title:'Check your email', illustration:'envelope', card,
       secondary:['Already have an account? ', h('a', {href:href('/login')}, 'Log in')]});
   }
   form();
@@ -127,14 +127,14 @@ function expiredPage(ctx) {
   const card = h('div', {}, h('p', {}, 'Please restart registration or try logging in.'), h('p', {class:'muted'}, 'You may already have an account.'),
     h('div', {class:'form-spacer'}), button('Restart registration', {variant:'primary', block:true, onClick:() => go('/signup')}),
     h('div', {class:'form-gap'}), button('Log in', {block:true, onClick:() => go('/login')}));
-  anonFrame(ctx.root, {title:'Expired link', illustration:'warning', card});
+  anonFrame(ctx.root, {title:'Expired link', illustration:'envelope', card});
 }
 
 // "Join organization". A signed-in account the invitation was sent to accepts at once, as the
 // web vault does; any other visitor chooses between logging in and creating an account.
 async function acceptPage(ctx) {
   const q = ctx.query, args = {organization_id:q.organization_id, member_id:q.member_id, token:q.token};
-  const frame = card => anonFrame(ctx.root, {title:'Join organization', illustration:'users', card});
+  const frame = card => anonFrame(ctx.root, {title:'Join organization', illustration:'user', card});
   let invitation;
   try { invitation = (await read('keyhollow.invitation.get', args)).invitation; } catch (error) {
     return frame(h('div', {}, h('p', {class:'callout danger'}, icon('error'), h('span', {}, error.message)),
