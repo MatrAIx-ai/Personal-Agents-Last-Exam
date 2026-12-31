@@ -33,6 +33,7 @@ const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const {RELEASES, writeCollection} = require('./build-catalog.cjs');
 const plugin = require('../plugin.cjs');
+const GENERATOR = require('./generate-seeds.cjs');
 
 const APP_DIR = path.join(__dirname, '..');
 const REPO = path.join(APP_DIR, '..', '..');
@@ -313,6 +314,7 @@ function recordKinds(b, man) {
 function datasetText(b) {
   const dataset = JSON.parse(readText(DATASET)), maya = b.accounts.find(a => a.file === 'default.json'), generator = dataset.sources.find(s => s.source_id === 'seed-generator'), P = generator.generation.parameters;
   dataset.expected_counts.records = maya.total;
+  Object.assign(generator.generation, {tool_version: GENERATOR.VERSION, seed: GENERATOR.PRNG_SEED});
   P.records = Object.fromEntries(Object.entries(maya.counts).filter(([, c]) => c));
   P.all_accounts = {...P.all_accounts, seed_files: b.accounts.length, cities: [...new Set(b.accounts.map(a => a.city))], records: sum(b.accounts.map(a => a.total)), bytes: sum(b.accounts.map(a => a.bytes)), full_diaries: b.accounts.filter(a => a.full_diary).length};
   P.catalog = CATALOG + ' (sha256 ' + b.inputs[CATALOG].sha256 + ')';
