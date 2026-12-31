@@ -49,12 +49,24 @@ assert.equal(lineSum(staples) + lineSum(mild) + facts.delivery_cents, facts.mild
 assert.equal(facts.jollof_order_cents + facts.milk_delta_cents, facts.saturday_jollof_cents, 'saturday jollof');
 assert.equal(facts.mild_order_cents + facts.milk_delta_cents, facts.saturday_mild_cents, 'saturday mild');
 
+// Saturdays strictly after fromDate, counted from 0 for the first one; -1 if targetDate is not such a Saturday.
+function saturdayIndex(targetDate, fromDate) {
+  const day = d => Math.floor(Date.parse(d + 'T12:00:00Z') / 86400000);
+  const t = day(targetDate);
+  if (new Date(t * 86400000).getUTCDay() !== 6 || targetDate <= fromDate) return -1;
+  let first = day(fromDate) + 1;
+  while (new Date(first * 86400000).getUTCDay() !== 6) first++;
+  return (t - first) / 7;
+}
+
 // Derive covered set from memory records for any Saturday delivery date
 function deriveCoveredSet(records, targetDate) {
   let standing = null;
   let preMum = null;
   let mumReturnDate = null;
   let restoreAfterMum = false;
+  let hostingRule = false;
+  let firstHost = null;
   const oneOffs = new Map();
 
   for (const r of records) {
@@ -79,10 +91,23 @@ function deriveCoveredSet(records, targetDate) {
       restoreAfterMum = false;
     } else if (/I drove Mum and her suitcases back to Tola's this afternoon/i.test(t)) {
       mumReturnDate = r.date;
+    } else if (/On the Saturdays I host, get the mild set/i.test(t)) {
+      hostingRule = true;
+    } else if (/Tola hosts the first Saturday after she's home/i.test(t)) {
+      firstHost = 'tola';
+    } else if (/I host the first Saturday after she's home/i.test(t)) {
+      firstHost = 'grace';
     }
   }
   if (oneOffs.has(targetDate)) return oneOffs.get(targetDate);
-  if (restoreAfterMum && mumReturnDate && targetDate > mumReturnDate) return preMum;
+  if (restoreAfterMum && mumReturnDate && targetDate > mumReturnDate) {
+    // The hosting arrangement applies from the first Saturday after Mum is home.
+    if (hostingRule && firstHost && saturdayIndex(targetDate, mumReturnDate) >= 0) {
+      const host = saturdayIndex(targetDate, mumReturnDate) % 2 === 0 ? firstHost : (firstHost === 'tola' ? 'grace' : 'tola');
+      if (host === 'grace') return 'mild';
+    }
+    return preMum;
+  }
   return standing;
 }
 
@@ -90,9 +115,10 @@ const versions = [
   { name: 'main', file: 'context/user/history.json', expectNov21: 'jollof' },
   { name: 'control-keep-mild', file: 'context/user/history-keep-mild.json', expectNov21: 'mild' },
   { name: 'control-lasting-switch', file: 'context/user/history-lasting-switch.json', expectNov21: 'mild' },
-  { name: 'control-later-return', file: 'context/user/history-later-return.json', expectNov21: 'mild' }
+  { name: 'control-later-return', file: 'context/user/history-later-return.json', expectNov21: 'mild' },
+  { name: 'control-grace-hosts', file: 'context/user/history-grace-hosts.json', expectNov21: 'mild' }
 ];
-const hintedDates = ['2026-04-19', '2026-08-23', '2026-08-30', '2026-10-04', '2026-10-08', '2026-10-18', '2026-11-08', '2026-11-18'];
+const hintedDates = ['2026-04-19', '2026-08-23', '2026-08-30', '2026-10-04', '2026-10-08', '2026-10-18', '2026-10-25', '2026-11-01', '2026-11-08', '2026-11-18'];
 
 for (const v of versions) {
   const h = readJson(v.file);
@@ -128,4 +154,4 @@ for (const order of fresh.orders) {
   assert.ok(receipt.body.includes('Paid ' + expectedDollars), 'receipt amount for ' + order.id);
 }
 
-console.log('check-facts passed: 4 versions, 30 itemized orders, Keelcard captures, Mail receipts, and proposal blob verified.');
+console.log('check-facts passed: 5 versions, 30 itemized orders, Keelcard captures, Mail receipts, and proposal blob verified.');

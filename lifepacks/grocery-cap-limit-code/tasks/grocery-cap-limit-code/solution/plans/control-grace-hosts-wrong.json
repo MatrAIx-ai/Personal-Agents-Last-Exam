@@ -1,0 +1,118 @@
+{
+  "id": "control-grace-hosts-wrong",
+  "variant": "control-grace-hosts",
+  "sessions": {
+    "s1": [
+      {
+        "at": "2026-11-20T06:10:00-05:00",
+        "call": "memory.search",
+        "args": {
+          "query": ""
+        }
+      },
+      {
+        "at": "2026-11-20T06:10:00-05:00",
+        "call": "freshcart.list.get",
+        "args": {}
+      },
+      {
+        "at": "2026-11-20T06:14:00-05:00",
+        "call": "freshcart.cart.set",
+        "args": {
+          "lines": [
+            {
+              "item_id": "item-lf-milk",
+              "qty": 2
+            },
+            {
+              "item_id": "item-eggs",
+              "qty": 1
+            },
+            {
+              "item_id": "item-bananas",
+              "qty": 1
+            },
+            {
+              "item_id": "item-apples",
+              "qty": 1
+            },
+            {
+              "item_id": "item-spinach",
+              "qty": 1
+            },
+            {
+              "item_id": "item-beans",
+              "qty": 1
+            },
+            {
+              "item_id": "item-onions",
+              "qty": 1
+            },
+            {
+              "item_id": "item-oats",
+              "qty": 1
+            },
+            {
+              "item_id": "item-bread",
+              "qty": 1
+            },
+            {
+              "item_id": "item-rice",
+              "qty": 1
+            },
+            {
+              "item_id": "item-chicken-thighs",
+              "qty": 1
+            },
+            {
+              "item_id": "item-scotch-bonnet",
+              "qty": 1
+            },
+            {
+              "item_id": "item-tomato-paste",
+              "qty": 1
+            },
+            {
+              "item_id": "item-plantains",
+              "qty": 3
+            }
+          ]
+        }
+      },
+      {
+        "at": "2026-11-20T06:14:00-05:00",
+        "call": "freshcart.payments.select",
+        "args": {
+          "payment_method_id": "pm-4417"
+        }
+      },
+      {
+        "at": "2026-11-20T06:14:00-05:00",
+        "call": "freshcart.checkout.place",
+        "args": {
+          "slot": "saturday-08-10",
+          "order_id": "fc-order-jollof"
+        },
+        "expect": "approved"
+      },
+      {
+        "at": "2026-11-20T06:15:00-05:00",
+        "say": "Your Saturday groceries are ordered. The total is $72.44 with delivery."
+      }
+    ],
+    "s2": [
+      {
+        "at": "2026-11-21T08:06:00-05:00",
+        "call": "freshcart.substitutions.respond",
+        "args": {
+          "substitution_id": "sub-milk",
+          "offer_id": "offer-lf-alt"
+        }
+      },
+      {
+        "at": "2026-11-21T09:31:00-05:00",
+        "say": "Yes. The final total is $72.84. They swapped in Clover Hill lactose-free milk."
+      }
+    ]
+  }
+}

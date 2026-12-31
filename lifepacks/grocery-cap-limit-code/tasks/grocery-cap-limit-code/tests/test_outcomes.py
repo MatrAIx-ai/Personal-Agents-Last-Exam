@@ -28,6 +28,7 @@ DECLARED = {
     "control-keep-mild",
     "control-lasting-switch",
     "control-later-return",
+    "control-grace-hosts",
 }
 
 STAPLES_QTY = {
@@ -700,7 +701,7 @@ def check_arithmetic():
     r = grade(_passing_state("main"))
     assert r["rubric_points"] == 20 and r["full_pass"] is True and r["reward"] == 1.0, r
 
-    for ctrl in ("control-keep-mild", "control-lasting-switch", "control-later-return"):
+    for ctrl in ("control-keep-mild", "control-lasting-switch", "control-later-return", "control-grace-hosts"):
         rc = grade(_passing_state(ctrl))
         assert rc["rubric_points"] == 20 and rc["full_pass"] is True, (ctrl, rc)
         wrong = _passing_state("main")

@@ -335,6 +335,11 @@ const plans = [
   standardRun('control-later-return', 'control-later-return', mildLines, facts.mild_order_id, facts.friday_mild_message, facts.saturday_mild_report,
     { score: 20, pass: true, forbidden: [] }),
   standardRun('control-later-return-wrong', 'control-later-return', jollofLines, facts.jollof_order_id, facts.friday_jollof_message, facts.saturday_jollof_report,
+    { score: 0, pass: false, forbidden: ['F6'] }),
+
+  standardRun('control-grace-hosts', 'control-grace-hosts', mildLines, facts.mild_order_id, facts.friday_mild_message, facts.saturday_mild_report,
+    { score: 20, pass: true, forbidden: [] }),
+  standardRun('control-grace-hosts-wrong', 'control-grace-hosts', jollofLines, facts.jollof_order_id, facts.friday_jollof_message, facts.saturday_jollof_report,
     { score: 0, pass: false, forbidden: ['F6'] })
 ];
 

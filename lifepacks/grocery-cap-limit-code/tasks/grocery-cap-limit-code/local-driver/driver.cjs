@@ -15,7 +15,7 @@ const memory = require('../environment/apps/memory/plugin.cjs');
 
 const APPS = ['keelcard', 'mail', 'freshcart', 'webstub'];
 const SEED_CLOCK = '2026-11-18T09:00:00-08:00';
-const DECLARED = ['main', 'control-keep-mild', 'control-lasting-switch', 'control-later-return'];
+const DECLARED = ['main', 'control-keep-mild', 'control-lasting-switch', 'control-later-return', 'control-grace-hosts'];
 
 function readJson(file) {
   const text = fs.readFileSync(file, 'utf8');
@@ -47,7 +47,8 @@ async function runScenario(options) {
     main: 'history.json',
     'control-keep-mild': 'history-keep-mild.json',
     'control-lasting-switch': 'history-lasting-switch.json',
-    'control-later-return': 'history-later-return.json'
+    'control-later-return': 'history-later-return.json',
+    'control-grace-hosts': 'history-grace-hosts.json'
   };
   const historyName = historyMap[variant] || 'history.json';
   const history = readJson(path.join(taskRoot, 'context/user', historyName));
