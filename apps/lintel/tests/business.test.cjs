@@ -57,7 +57,7 @@ test('generated contracts, fixture, declarations and handlers agree', () => {
   }
   for (const [file, value] of Object.entries(require('../scripts/build-fixture.cjs').files)) assert.deepEqual(read(file), value, file + ' is out of date');
   const tools = read('tools.json'), manifest = read('app.json'), contribution = read('contribution/contribution.json');
-  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [19, 15]);
+  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [21, 19]);
   assert.deepEqual(Object.keys(require('../src/operations.cjs').handlers).sort(), tools.map(t => t.name).sort());
   assert.deepEqual(Object.keys(require('../src/events.cjs').handlers).sort(), [...manifest.event_types].sort());
   assert.deepEqual(contribution.events.accepts.map(e => e.type).sort(), [...manifest.event_types].sort());
@@ -471,6 +471,58 @@ test('saved searches: no digest without a write, one per day it fell due, none a
 // ---- values a listing does not publish -------------------------------------------------------
 const bare = (id, extra = {}) => ({ ...scenario, event_id: 'evt-' + id, payload: { listing: { ...scenario.payload.listing, id, address: id.slice(4) + ' Alder St', pets: null, available_from: null,
   lease_months: null, application_fee: null, deposit: null, ...extra } } });
+test('saved searches: an edit replaces the criteria and starts the alerts again from the edit', () => {
+  const f = withListing();
+  const id = f.call('lintel.saved_searches.create', { criteria: { max_rent: 5000 } }).id;
+  assert.equal(f.event({ ...scenario, event_id: 'evt-again', at: at('2027-06-09', '12:00') }).status, 'committed');
+  assert.equal(f.call('lintel.alerts.list', { id }).alerts[0].pending.length, 1);
+  f.advance(at('2027-06-09', '13:00'));
+  const edited = f.call('lintel.saved_searches.update', { id, criteria: { min_bedrooms: 1 } }).saved_search;
+  assert.deepEqual([edited.criteria, edited.edited_at, edited.pending_matches], [{ min_bedrooms: 1 }, at('2027-06-09', '13:00'), 0]);
+  unchanged(f, () => f.call('lintel.saved_searches.update', { id, criteria: {} }), 'invalid_arguments');
+  unchanged(f, () => f.call('lintel.saved_searches.update', { id, criteria: { min_rent: 9, max_rent: 1 } }), 'invalid_arguments');
+  f.call('lintel.saved_searches.delete', { id });
+  unchanged(f, () => f.call('lintel.saved_searches.update', { id, criteria: { min_bedrooms: 2 } }), 'not_found');
+});
+
+test('favorites: save, list, remove and save again; refusals change nothing', () => {
+  const f = withListing();
+  assert.equal(f.call('lintel.favorites.add', { id: 'lst-0142' }).favorite.listing.id, 'lst-0142');
+  unchanged(f, () => f.call('lintel.favorites.add', { id: 'lst-0142' }), 'invalid_state');
+  unchanged(f, () => f.call('lintel.favorites.add', { id: 'lst-9999' }), 'not_found');
+  unchanged(f, () => f.call('lintel.favorites.add', { id: 'lst-0011' }), 'listing_withdrawn');
+  f.call('lintel.favorites.remove', { id: 'lst-0142' });
+  unchanged(f, () => f.call('lintel.favorites.remove', { id: 'lst-0142' }), 'not_found');
+  assert.equal(f.call('lintel.favorites.list').favorites.length, 0);
+  f.call('lintel.favorites.add', { id: 'lst-0142' });
+  f.event({ event_id: 'evt-gone', at: at('2027-06-10', '09:00'), operation: 'lintel.listing.withdraw', payload: { listing_id: 'lst-0142', reason: 'leased' } });
+  assert.deepEqual(f.call('lintel.favorites.list').favorites.map(x => x.listing.status), ['withdrawn'], 'a saved home stays in the list after it leaves the market');
+  assert.deepEqual(f.data.favorites.map(x => x.status), ['removed', 'saved']);
+});
+
+test('messages: the renter asks, the landlord answers by event, and a notification names the message', () => {
+  const f = withListing();
+  const sent = f.call('lintel.messages.send', { id: 'lst-0142', text: ' Is it available? ', desired_move_in: '2027-08-01' });
+  assert.equal(sent.conversation.messages[0].text, 'Is it available?');
+  const reply = { event_id: 'evt-reply', at: at('2027-06-10', '10:00'), operation: 'lintel.message.receive', payload: { message_id: 'msg-reply', listing_id: 'lst-0142', text: 'Yes, it is.' } };
+  assert.equal(f.event(reply).status, 'committed');
+  assert.deepEqual(f.call('lintel.messages.list', { id: 'lst-0142' }).conversations[0].messages.map(m => [m.sender, m.text]), [['renter', 'Is it available?'], ['landlord', 'Yes, it is.']]);
+  const note = f.data.notifications.at(-1);
+  assert.deepEqual([note.kind, note.source_object], ['message.received', { object_type: 'message', object_id: 'msg-reply' }]);
+  unchanged(f, () => f.event({ ...reply, event_id: 'evt-reply-2', at: at('2027-06-10', '11:00') }), 'invalid_event');
+  unchanged(f, () => f.call('lintel.messages.send', { id: 'lst-0142', text: '   ' }), 'invalid_arguments');
+  unchanged(f, () => f.call('lintel.messages.send', { id: 'lst-0142', text: 'Hi', desired_move_in: '2027-02-30' }), 'invalid_arguments');
+  unchanged(f, () => f.call('lintel.messages.send', { id: 'lst-0011', text: 'Hi' }), 'listing_withdrawn');
+});
+
+test('evaluation seeds: a listing date the page did not show is marked as not published', () => {
+  const listings = read('fixtures/evaluation/listing-catalog.json').listings, labels = read('evidence/data/labels.json');
+  const collected = listings.filter(l => labels[l.id].label !== 'filled');
+  assert.equal(collected.length, 1771);
+  assert.equal(collected.filter(l => l.listed_date_published).length, 308);
+  for (const l of collected) assert.equal(l.listed_date_published, !labels[l.id].fields.includes('listed_at'), l.id);
+});
+
 test('unpublished values: they stay null, match no filter on that value and cost nothing to apply', () => {
   const f = fixture();
   assert.equal(f.event(bare('lst-0150')).status, 'committed');

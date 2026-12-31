@@ -1,6 +1,6 @@
 {
   "schema_version": "pale.app-contribution.v1",
-  "contract_revision": "0.7.0",
+  "contract_revision": "0.8.0",
   "app_id": "lintel",
   "app_categories": [
     "external"
@@ -128,6 +128,36 @@
         },
         {
           "name": "lintel.saved_searches.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "lintel.saved_searches.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "lintel.favorites.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "lintel.favorites.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "lintel.favorites.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "lintel.messages.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "lintel.messages.send",
           "effect": "write",
           "caller": "agent"
         },
@@ -284,6 +314,11 @@
       },
       {
         "type": "lintel.offer.issue",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "lintel.message.receive",
         "schema_ref": "schemas/events.schema.json",
         "status": "implemented"
       }

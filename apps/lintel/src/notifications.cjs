@@ -140,5 +140,11 @@ function savedSearchDigest(ctx, data, search, matches, cause) {
     lines.join('\n'), cause, { listing_ids: matches.map(m => m.listing_id) });
 }
 
-module.exports = { notify, tourConfirmed, tourRescheduled, tourCancelled, applicationReceived, applicationStatusChanged, renewalOfferIssued, termsAnswered,
+function messageReceived(ctx, data, message, cause) {
+  const listing = data.listings.find(l => l.id === message.listing_id);
+  return notify(ctx, data, 'message.received', 'message', message.id, 'New message about ' + listing.address,
+    landlordOf(data, listing).name + ' wrote about ' + listing.address + ': ' + message.text, cause);
+}
+
+module.exports = { messageReceived, notify, tourConfirmed, tourRescheduled, tourCancelled, applicationReceived, applicationStatusChanged, renewalOfferIssued, termsAnswered,
   offerIssued, savedSearchDigest, optionWords };

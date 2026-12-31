@@ -24,7 +24,7 @@ const localDate = value => {
 const FIELDS = {
   listings: 'listed_at', slots: 'start', tours: 'confirmed_at', applications: 'created_at', ledger: 'at',
   leases: 'start_date', renewals: 'issued_at', terms_requests: 'created_at', offers: 'issued_at', notices: 'confirmed_at',
-  saved_searches: 'created_at', notifications: 'created_at',
+  saved_searches: 'created_at', favorites: 'saved_at', messages: 'sent_at', notifications: 'created_at',
 };
 const UNDATED = ['landlords', 'agents', 'lease_templates'];
 const rows = [];

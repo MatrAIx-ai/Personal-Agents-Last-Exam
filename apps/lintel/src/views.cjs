@@ -143,7 +143,8 @@ function noticeView(data, notice) {
 // ---- saved searches -------------------------------------------------------------------------
 // A listing is a pending match when it matches and was posted or changed after the search's
 // last digest (or its creation). Digests are notification records; nothing else is stored.
-const since = search => search.last_digest_at || search.created_at;
+// Editing the criteria starts it again from the edit.
+const since = search => [search.created_at, search.last_digest_at, search.edited_at].filter(Boolean).reduce((a, b) => (ms(b) > ms(a) ? b : a));
 function pendingMatches(data, search, matches, until = null) {
   const from = ms(since(search));
   return data.listings
@@ -161,6 +162,14 @@ function savedSearchView(data, search, matches) {
   const current = data.listings.filter(l => l.status === 'listed' && matches(l, search.criteria)).length;
   const { request_id, ...shown } = search;
   return { ...shown, current_matches: current, pending_matches: search.status === 'active' ? pendingMatches(data, search, matches).length : 0 };
+}
+
+const favoriteView = (ctx, data, favorite) => ({ id: favorite.id, saved_at: favorite.saved_at, listing: listingView(ctx, data, data.listings.find(l => l.id === favorite.listing_id)) });
+function conversationView(data, listingId) {
+  const listing = data.listings.find(l => l.id === listingId);
+  const messages = data.messages.filter(m => m.listing_id === listingId).sort((a, b) => ms(a.sent_at) - ms(b.sent_at) || byId(a, b))
+    .map(({ listing_id, request_id, ...shown }) => shown);
+  return { listing_id: listingId, address: listing.address, listing_status: listing.status, landlord: party(landlordOf(data, listing)), last_message_at: messages[messages.length - 1].sent_at, messages };
 }
 
 // Rent is due on the first of each month. Up to three dates ahead, within the current term.
@@ -184,4 +193,4 @@ const notificationView = n => ({ id: n.id, kind: n.kind, created_at: n.created_a
 
 module.exports = { party, landlordOf, agentFor, started, openSlots, listingView, slotView, tourStatus, tourView, missingDocuments, applicationView,
   feeCover, ledgerView, currentLease, leaseView, leaseStatus, upcomingRent, notificationView, passed, renewalStatus, offerStatus, defaultAfter, defaultTerm,
-  nextTermOf, givenNotice, renewalView, convertedEnd, offerView, withdrawableUntil, noticeView, since, pendingMatches, digestDue, savedSearchView, addMonths };
+  nextTermOf, givenNotice, renewalView, convertedEnd, offerView, withdrawableUntil, noticeView, since, pendingMatches, digestDue, savedSearchView, favoriteView, conversationView, addMonths };

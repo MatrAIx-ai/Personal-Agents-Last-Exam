@@ -1,7 +1,7 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "lintel-minimal",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Two datasets with one set of sources. fixtures/evaluation/ is the evaluation dataset: 12 renter accounts, four each in Chicago, Austin and Philadelphia, 37,478 records loaded, each a loadable seed with its clock on 17 December 2026. The App's default seed is one of them, chi-renewing.json (the counts below are this seed's). Its catalog is 1,771 Zillow Rentals listings from pages saved by hand from the contributor's own browser on 16 and 22 December 2026, in data/catalog.json with the published building names, addresses, phone numbers and page links; a value a page does not publish is null. Earlier months of the market from January 2025 are filled from those listings; everything inside a renter account is generated. fixtures/minimal.json is the smoke fixture the tests use: an invented renter account in a fictional metro, 99 records. Raw pages stay on the collector's machine.",
   "record_source_ids": [
     "scripted",
@@ -23,7 +23,7 @@
       "generation": {
         "method": "deterministic template script with scripted replay through the App handlers",
         "tool": "apps/lintel/scripts/build-fixture.cjs",
-        "tool_version": "0.7.0",
+        "tool_version": "0.8.0",
         "seed": null,
         "parameters": {
           "listings": 17,
@@ -124,7 +124,7 @@
       "generation": {
         "method": "deterministic generator replaying scripted renter histories through the App handlers",
         "tool": "apps/lintel/scripts/generate-dataset.cjs",
-        "tool_version": "0.7.0",
+        "tool_version": "0.8.0",
         "seed": null,
         "parameters": {
           "accounts": 12,
@@ -145,7 +145,7 @@
     "fixtures/evaluation/: generated from data/catalog.json by scripts/generate-dataset.cjs; validateSeed runs on every seed. Times are in each city's own time zone."
   ],
   "expected_counts": {
-    "records": 3085,
+    "records": 3094,
     "assets": 0
   },
   "quality_policy": {

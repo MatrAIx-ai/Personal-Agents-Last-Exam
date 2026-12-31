@@ -91,7 +91,7 @@ const buildingKey = l => (l.building || '') + '|' + l.address.replace(/,? (?:Uni
 function byBuilding(items) {
   const groups = new Map();
   for (const l of items) { const key = buildingKey(l); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(l); }
-  return [...groups.values()].map(homes => { const sorted = [...homes].sort((a, b) => a.rent - b.rent || (a.id < b.id ? -1 : 1)); return { homes: sorted, first: sorted[0], listed: homes.reduce((x, l) => (l.listed_at > x ? l.listed_at : x), '') }; });
+  return [...groups.values()].map(homes => { const sorted = [...homes].sort((a, b) => a.rent - b.rent || (a.id < b.id ? -1 : 1)); return { homes: sorted, first: sorted[0], listed: homes.reduce((x, l) => (l.listed_date_published && l.listed_at > x ? l.listed_at : x), '') }; });
 }
 const readOr = (name, args, absent) => read(name, args).catch(error => { if (error.status && absent.includes(error.status)) return null; throw error; });
 // A write keeps one request ID for its retries, so a lost response never repeats a committed effect.
@@ -580,7 +580,7 @@ async function listingPage(id) {
         h('div', { class: 'fact-docs' }, h('h5', {}, 'Application requirements'), h('ul', {}, listing.required_documents.map(d => h('li', {}, DOCS[d] || label(d))))),
         h('div', { class: 'fact-pets' }, h('h5', {}, 'Pets'), h('p', {}, listing.pets ? PETS[listing.pets] : MISSING)),
         h('div', { class: 'fact-lease' }, h('h5', {}, 'Lease terms'), h('p', {}, listing.lease_months ? leaseText(listing.lease_months) + ' months' : MISSING)),
-        h('div', { class: 'fact-listing' }, h('h5', {}, 'Listing'), h('p', {}, 'Listed ' + day(listing.listed_at)))),
+        h('div', { class: 'fact-listing' }, h('h5', {}, 'Listing'), h('p', {}, listing.listed_date_published ? 'Listed ' + day(listing.listed_at) : 'Listing date: ' + MISSING.toLowerCase()))),
       amenities ? null : h('p', { class: 'fine' }, 'This listing does not publish its amenities.')),
     withdrawn || listing.landlord.name === 'The landlord' ? null : h('section', { class: 'office-card' }, h('h3', {}, listing.landlord.name), h('p', { class: 'muted' }, listing.agent ? 'Agent: ' + listing.agent.name : 'Leasing office'),
       listing.phone ? h('p', {}, h('b', {}, 'Phone number '), h('a', { href: 'tel:' + listing.phone.replace(/[^0-9+]/g, '') }, listing.phone)) : null,

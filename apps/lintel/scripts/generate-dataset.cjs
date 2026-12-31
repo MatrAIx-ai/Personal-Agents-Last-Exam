@@ -75,7 +75,7 @@ function market(city) {
       const id = 'lst-' + pfx + '-h' + ym.slice(2, 4) + ym.slice(5, 7) + '-' + String(k + 1).padStart(2, '0');
       const day = ym + '-' + String(1 + hash(id, 'day') % 26).padStart(2, '0');
       const rent = round5(from.rent * RENT_INDEX(monthsBack(ym)));
-      const row = { ...listed(from), id, address: from.address.replace(/, Unit [^,]+/, ''), rent, phone: null, url: null,
+      const row = { ...listed(from), id, address: from.address.replace(/, Unit [^,]+/, ''), rent, phone: null, url: null, listed_date_published: false,
         available_from: from.available_from && addDays(day, 14 + hash(id, 'avail') % 30) };
       const when = at(day, '08:' + String(hash(id, 'min') % 60).padStart(2, '0'));
       const slots = slotsFor(id, addDays(day, 2), 3, id);
@@ -91,7 +91,7 @@ function market(city) {
     const slots = slotsFor(l.id, '2026-12-18', 2, l.id);
     labels[l.id] = { label: l.provenance.label, source_id: 'zillow-rentals-pages', collected_at: l.provenance.collected_at, page_sha256: l.provenance.page_sha256,
       fields: l.provenance.filled, reason: l.provenance.reason };
-    return { id: l.id, when, row: listed(l), slots };
+    return { id: l.id, when, row: { ...listed(l), listed_date_published: Boolean(real) }, slots };
   });
   // A page names the building, not its owner; the landlord record carries that public name.
   for (const l of c.landlords) {
@@ -216,6 +216,16 @@ function story(m, kind) {
     saved(at('2026-10-02', '20:00'), { max_rent: 1500, min_bedrooms: 0 });
     if (cheap[0]) steps.push({ when: at('2026-12-14', '21:15'), applyCurrent: { listing: cheap[0], submit: false, omit: ['pay_stub', 'bank_statement'] } });
   }
+  // Saved homes and questions to landlords, now and in earlier months of the search.
+  const likes = near(kind === 'first' ? 1400 : leases.at(-1).rent, 1, 400, 'saved').filter(x => x.row.building).slice(0, 5);
+  likes.forEach((x, i) => steps.push({ when: at('2026-12-1' + (1 + i), '19:' + (30 + i)), write: ['lintel.favorites.add', { id: x.row.id }] }));
+  if (likes[4]) steps.push({ when: at('2026-12-16', '18:20'), write: ['lintel.favorites.remove', { id: likes[4].row.id }] });
+  const ask = (x, day, text, answer) => {
+    steps.push({ when: at(day, '20:45'), write: ['lintel.messages.send', { id: x.id || x.row.id, text, desired_move_in: '2027-02-01' }] });
+    if (answer) steps.push({ when: at(addDays(day, 1), '10:15'), reply: { listing_id: x.id || x.row.id, text: answer } });
+  };
+  if (likes[0]) ask(likes[0], '2026-12-14', 'Hi, is this home still available for a move in early February?', 'Hi, yes, it is. You can pick a tour time on the listing.');
+  if (likes[1]) ask(likes[1], '2026-12-16', 'Hi, could you tell me which utilities the rent includes?', null);
   return { steps, leases };
 }
 
@@ -230,7 +240,7 @@ function build(city, kind) {
   let data = { account_id: account, owner_person_id: personId, timezone: zone,
     rules: { application_fee_window_days: 30, digest_hour_local: 8 }, landlords: m.landlords, agents: m.agents, listings: [], slots: [], tours: [],
     applications: [], ledger: [], lease_templates: TEMPLATES.filter(t => leases.some(l => l.template_id === t.id)), leases, renewals: [], terms_requests: [],
-    offers: [], notices: [], saved_searches: [], notifications: [] };
+    offers: [], notices: [], saved_searches: [], favorites: [], messages: [], notifications: [] };
   let writes = 0, events = 0;
   const context = (role, now) => Object.freeze({ app_id: 'lintel', run_id: 'dataset-' + account, role, binding: structuredClone(binding), virtual_now: now });
   const read = (now, name, args) => {
@@ -267,6 +277,7 @@ function build(city, kind) {
     if (s.ev) event(s.when, ...s.ev);
     else if (s.tour) write(plus(s.when, 2), 'lintel.tours.book.confirm', { id: s.tour, quote: read(s.when, 'lintel.tours.book.preview', { id: s.tour }).quote });
     else if (s.write) write(s.when, ...s.write);
+    else if (s.reply) event(s.when, 'lintel.message.receive', { message_id: 'msg-r' + s.reply.listing_id.slice(4), ...s.reply }, 'msg-r' + s.reply.listing_id.slice(4));
     else if (s.apply || s.applyCurrent) {
       const a = s.apply || { listing_id: s.applyCurrent.listing.id, documents: docsFor(s.applyCurrent.listing.row, 'December 2026', s.applyCurrent.omit), move_in: (s.applyCurrent.listing.row.available_from || '') < '2027-01-01' ? '2027-02-01' : s.applyCurrent.listing.row.available_from, months: monthsFor(s.applyCurrent.listing.row), submit: s.applyCurrent.submit };
       const id = write(s.when, 'lintel.applications.start', { id: a.listing_id }).id;
@@ -324,7 +335,7 @@ function files() {
     ...Object.fromEntries(Object.entries(shared).map(([k, v]) => [k, [...v.values()].sort((a, b) => (a.id < b.id ? -1 : 1))])) };
   const PRIVATE_REASON = { tours: 'A renter\'s own tour bookings', applications: 'A renter\'s own applications and the landlord\'s decisions', ledger: 'A renter\'s own fees',
     lease_templates: 'Lease wording inside a tenancy, never published', leases: 'A renter\'s own lease', renewals: 'A landlord\'s offer to one tenant', terms_requests: 'A tenant\'s own request',
-    offers: 'A landlord\'s offer to one tenant', notices: 'A tenant\'s own notice', saved_searches: 'A renter\'s own saved searches', notifications: 'Sent to one renter' };
+    offers: 'A landlord\'s offer to one tenant', notices: 'A tenant\'s own notice', saved_searches: 'A renter\'s own saved searches', favorites: 'A renter\'s own saved homes', messages: 'A renter\'s own conversation with a landlord', notifications: 'Sent to one renter' };
   const all = { ...labels };
   for (const r of catalogFile.slots) all[r.id] = { label: 'synthetic', reason: 'Tour times are generated: a listing page offers tour times only inside its request form, which was not used.' };
   for (const seed of Object.values(out)) for (const [k, reason] of Object.entries(PRIVATE_REASON)) for (const r of seed[k]) all[r.id] = all[r.id] || { label: 'synthetic', reason };

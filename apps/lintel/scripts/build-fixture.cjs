@@ -154,7 +154,7 @@ function replay() {
   const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal.binding.json'), 'utf8'));
   let data = { account_id: 'lintel-maya', owner_person_id: 'person-maya', timezone: ZONE, rules: { application_fee_window_days: 30, digest_hour_local: 8 },
     landlords, agents, listings: [], slots: [], tours: [], applications: [], ledger: [], lease_templates, leases, renewals: [],
-    terms_requests: [], offers: [], notices: [], saved_searches: [], notifications: [] };
+    terms_requests: [], offers: [], notices: [], saved_searches: [], favorites: [], messages: [], notifications: [] };
   let writes = 0, events = 0;
   const context = (role, now) => Object.freeze({ app_id: 'lintel', run_id: 'fixture-history', role, binding: structuredClone(binding), virtual_now: now });
   const read = (now, name, args) => plugin.handleTool(context('agent', now), structuredClone(data), name, args).result;

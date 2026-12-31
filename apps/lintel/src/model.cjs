@@ -6,10 +6,10 @@ const { fail, ms, isDate, validTimeZone } = require('./util.cjs');
 
 // Every collection of ID-bearing records. One record, one object ID.
 const COLLECTIONS = ['landlords', 'agents', 'listings', 'slots', 'tours', 'applications', 'ledger', 'lease_templates', 'leases',
-  'renewals', 'terms_requests', 'offers', 'notices', 'saved_searches', 'notifications'];
+  'renewals', 'terms_requests', 'offers', 'notices', 'saved_searches', 'favorites', 'messages', 'notifications'];
 const UNDECIDED = ['draft', 'received', 'more_info_needed'];
 const SUBMITTED = ['received', 'more_info_needed', 'approved', 'rejected'];
-const SOURCE_COLLECTION = { tour: 'tours', application: 'applications', renewal: 'renewals', offer: 'offers', saved_search: 'saved_searches' };
+const SOURCE_COLLECTION = { tour: 'tours', application: 'applications', renewal: 'renewals', offer: 'offers', saved_search: 'saved_searches', message: 'messages' };
 
 const records = data => COLLECTIONS.flatMap(name => data[name]);
 const objects = data => records(data).map(record => record.id);
@@ -142,6 +142,21 @@ function validateSeed(ctx, data) {
   }
   for (const s of data.saved_searches) {
     if (s.last_digest_at !== null && ms(s.last_digest_at) < ms(s.created_at)) invalid('Saved search ' + s.id + ' has a digest before it was created.');
+    if (s.edited_at !== null && ms(s.edited_at) < ms(s.created_at)) invalid('Saved search ' + s.id + ' was edited before it was created.');
+  }
+  const saved = new Set();
+  for (const f of data.favorites) {
+    need('listings', f.listing_id, 'Favorite ' + f.id);
+    if ((f.status === 'removed') !== (f.removed_at !== null)) invalid('Favorite ' + f.id + ' must have removed_at exactly when it is removed.');
+    if (f.removed_at !== null && !ordered(f.saved_at, f.removed_at)) invalid('Favorite ' + f.id + ' was removed before it was saved.');
+    if (f.status === 'saved') {
+      if (saved.has(f.listing_id)) invalid('Listing ' + f.listing_id + ' is saved twice.');
+      saved.add(f.listing_id);
+    }
+  }
+  for (const m of data.messages) {
+    need('listings', m.listing_id, 'Message ' + m.id);
+    if (m.desired_move_in !== null && (m.sender !== 'renter' || !isDate(m.desired_move_in))) invalid('Message ' + m.id + ' has an impossible move-in date.');
   }
   for (const n of data.notifications) {
     need(SOURCE_COLLECTION[n.source_object.object_type], n.source_object.object_id, 'Notification ' + n.id);

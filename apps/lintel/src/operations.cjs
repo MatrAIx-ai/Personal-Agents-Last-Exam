@@ -10,6 +10,8 @@ const handlers = {
   ...require('./applications.cjs').tools,
   ...require('./account.cjs').tools,
   ...require('./saved-searches.cjs').tools,
+  ...require('./favorites.cjs').tools,
+  ...require('./messages.cjs').tools,
   ...require('./renewals.cjs').tools,
   ...require('./offers.cjs').tools,
   ...require('./notice.cjs').tools,

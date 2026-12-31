@@ -22,13 +22,25 @@ function alerts(ctx, data, args) {
   };
 }
 
-function create(ctx, data, args) {
-  const criteria = args.criteria;
+function check(criteria) {
   if (!Object.keys(criteria).length) fail('invalid_arguments', 'A saved search needs at least one criterion.');
   if (criteria.min_rent !== undefined && criteria.max_rent !== undefined && criteria.min_rent > criteria.max_rent) fail('invalid_arguments', 'min_rent is above max_rent.');
-  const search = { id: nextId(data.saved_searches, 'ss'), status: 'active', criteria, created_at: ctx.virtual_now, last_digest_at: null, request_id: args.request_id };
+}
+function create(ctx, data, args) {
+  const criteria = args.criteria;
+  check(criteria);
+  const search = { id: nextId(data.saved_searches, 'ss'), status: 'active', criteria, created_at: ctx.virtual_now, last_digest_at: null, edited_at: null, request_id: args.request_id };
   data.saved_searches.push(search);
   log(ctx, 'lintel.saved_search.created', { saved_search_id: search.id });
+  return { id: search.id, saved_search: view(data, search) };
+}
+
+function update(ctx, data, args) {
+  check(args.criteria);
+  const search = data.saved_searches.find(s => s.id === args.id && s.status === 'active');
+  if (!search) fail('not_found', 'Saved search ' + args.id + ' does not exist or was already deleted.');
+  Object.assign(search, { criteria: args.criteria, edited_at: ctx.virtual_now, request_id: args.request_id });
+  log(ctx, 'lintel.saved_search.updated', { saved_search_id: search.id });
   return { id: search.id, saved_search: view(data, search) };
 }
 
@@ -45,6 +57,7 @@ module.exports = {
     'lintel.saved_searches.list': list,
     'lintel.alerts.list': alerts,
     'lintel.saved_searches.create': create,
+    'lintel.saved_searches.update': update,
     'lintel.saved_searches.delete': remove,
   },
 };

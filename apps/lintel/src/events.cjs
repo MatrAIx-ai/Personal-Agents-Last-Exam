@@ -12,7 +12,7 @@ const { log } = require('./diagnostics.cjs');
 const reject = message => fail('invalid_event', message);
 const need = (records, id, what) => records.find(r => r.id === id) || reject(what + ' ' + id + ' does not exist.');
 const LISTED_DEFAULTS = { agent_id: null, building: null, home_type: null, latitude: null, longitude: null, phone: null, url: null, rent_from: false, bathrooms: null, sqft: null,
-  description: '', walk_to_transit_minutes: null, walk_score: null, transit_score: null, admin_fee: null, amenities: null };
+  description: '', walk_to_transit_minutes: null, walk_score: null, transit_score: null, admin_fee: null, amenities: null, listed_date_published: true };
 
 // Creates a listing or replaces its listed fields. Optional `slots` adds open tour slots.
 function upsertListing(ctx, data, event) {
@@ -130,6 +130,16 @@ function issueOffer(ctx, data, event) {
   notifications.offerIssued(ctx, data, offer, { type: 'event', id: event.event_id });
 }
 
+// The landlord writes in a conversation; the renter reads it in lintel.messages.list.
+function receiveMessage(ctx, data, event) {
+  const { message_id, listing_id, text } = event.payload;
+  isNew(data.messages, message_id, 'Message');
+  const listing = need(data.listings, listing_id, 'Listing');
+  const message = { id: message_id, listing_id: listing.id, sender: 'landlord', text, desired_move_in: null, sent_at: event.at, request_id: null };
+  data.messages.push(message);
+  notifications.messageReceived(ctx, data, message, { type: 'event', id: event.event_id });
+}
+
 const handlers = {
   'lintel.listing.upsert': upsertListing,
   'lintel.listing.withdraw': withdrawListing,
@@ -139,6 +149,7 @@ const handlers = {
   'lintel.renewal.issue_offer': issueRenewal,
   'lintel.renewal.answer_terms': answerTerms,
   'lintel.offer.issue': issueOffer,
+  'lintel.message.receive': receiveMessage,
 };
 
 function applyEvent(ctx, data, event) {

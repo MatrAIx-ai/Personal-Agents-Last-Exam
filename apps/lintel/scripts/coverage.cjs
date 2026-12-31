@@ -31,7 +31,7 @@ const WINDOW = ['2025-01-01', '2026-12-31'];
 const DATE_FIELD = {
   landlords: null, agents: null, lease_templates: null,
   listings: 'listed_at', slots: 'start', tours: 'confirmed_at', applications: 'created_at', ledger: 'at', leases: 'start_date',
-  renewals: 'issued_at', terms_requests: 'created_at', offers: 'issued_at', notices: 'confirmed_at', saved_searches: 'created_at',
+  renewals: 'issued_at', terms_requests: 'created_at', offers: 'issued_at', notices: 'confirmed_at', saved_searches: 'created_at', favorites: 'saved_at', messages: 'sent_at',
   notifications: 'created_at',
 };
 const PUBLIC = new Set(['landlords', 'agents', 'listings', 'slots']);

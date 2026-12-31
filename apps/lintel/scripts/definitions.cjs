@@ -40,8 +40,8 @@ const SLOT_STATUS = ['open', 'booked', 'taken', 'closed'];
 const TOUR_STATUS = ['confirmed', 'cancelled', 'completed'];
 const APPLICATION_STATUS = ['draft', 'received', 'more_info_needed', 'approved', 'rejected', 'withdrawn', 'closed'];
 const NOTIFICATION_KINDS = ['tour.confirmed', 'tour.rescheduled', 'tour.cancelled', 'application.received', 'application.status_changed',
-  'renewal.offer_issued', 'renewal.terms_answered', 'offer.issued', 'saved_search.digest'];
-const SOURCE_OBJECT_TYPES = ['tour', 'application', 'renewal', 'offer', 'saved_search'];
+  'renewal.offer_issued', 'renewal.terms_answered', 'offer.issued', 'saved_search.digest', 'message.received'];
+const SOURCE_OBJECT_TYPES = ['tour', 'application', 'renewal', 'offer', 'saved_search', 'message'];
 
 // ---- records -------------------------------------------------------------------------------
 const party = obj({ id, name: str(120) });
@@ -79,9 +79,10 @@ const listedFields = {
   walk_to_transit_minutes: nullable(int(0, 120)),
   walk_score: nullable(int(0, 100)),
   transit_score: nullable(int(0, 100)),
+  listed_date_published: bool,
 };
 const OPTIONAL_LISTED = ['agent_id', 'building', 'latitude', 'longitude', 'phone', 'url', 'rent_from', 'bathrooms', 'sqft',
-  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score', 'admin_fee', 'amenities', 'home_type'];
+  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score', 'admin_fee', 'amenities', 'home_type', 'listed_date_published'];
 const listing = obj({
   ...listedFields,
   status: oneOfValues('listed', 'withdrawn'),
@@ -235,6 +236,26 @@ const savedSearch = obj({
   criteria: obj(searchCriteria, Object.keys(searchCriteria)),
   created_at: dateTime,
   last_digest_at: nullable(dateTime),
+  edited_at: nullable(dateTime),
+  request_id: nullable(requestId),
+});
+// A home the renter saved with its heart. Removing it closes the record; saving again adds a new one.
+const favorite = obj({
+  id,
+  listing_id: id,
+  status: oneOfValues('saved', 'removed'),
+  saved_at: dateTime,
+  removed_at: nullable(dateTime),
+  request_id: nullable(requestId),
+});
+// One message between the renter and a listing's landlord. A conversation is every message about one listing.
+const message = obj({
+  id,
+  listing_id: id,
+  sender: oneOfValues('renter', 'landlord'),
+  text: str(2000),
+  desired_move_in: nullable(date),
+  sent_at: dateTime,
   request_id: nullable(requestId),
 });
 const sourceObject = obj({ object_type: oneOfValues(...SOURCE_OBJECT_TYPES), object_id: id });
@@ -266,6 +287,8 @@ const COLLECTIONS = {
   offers: landlordOffer,
   notices: notice,
   saved_searches: savedSearch,
+  favorites: favorite,
+  messages: message,
   notifications: notification,
 };
 
@@ -295,6 +318,7 @@ const EVENTS = {
   'lintel.renewal.issue_offer': obj({ renewal_id: id, lease_id: id, respond_by: dateTime, options: list(termOption, { minItems: 1, maxItems: 12 }) }),
   'lintel.renewal.answer_terms': obj({ renewal_id: id, terms_request_id: id, decision: oneOfValues('granted', 'declined'), option: termOption, note: str(500, 0) }, ['option', 'note']),
   'lintel.offer.issue': obj({ offer_id: id, lease_id: id, kind: oneOfValues('convert_term'), term_months: int(1, 60), incentive: int(0), respond_by: dateTime }),
+  'lintel.message.receive': obj({ message_id: id, listing_id: id, text: str(2000) }),
 };
 const events = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -463,6 +487,7 @@ const savedSearchView = obj({
   criteria: criteriaInput,
   created_at: dateTime,
   last_digest_at: nullable(dateTime),
+  edited_at: nullable(dateTime),
   current_matches: int(0),
   pending_matches: int(0),
 });
@@ -476,6 +501,10 @@ const alertsView = obj({
   digests: list(obj({ id, created_at: dateTime, source_object: sourceObject, kind: oneOfValues('saved_search.digest'), title: str(200), text: str(20000), listing_ids: list(id, { maxItems: 500 }) }), { maxItems: 1000 }),
 });
 const notificationView = obj({ id, kind: oneOfValues(...NOTIFICATION_KINDS), created_at: dateTime, source_object: sourceObject, title: str(200), text: str(20000), listing_ids: list(id, { maxItems: 500 }) }, ['listing_ids']);
+
+const favoriteView = obj({ id, saved_at: dateTime, listing: listingView });
+const messageView = obj({ id, sender: message.properties.sender, text: str(2000), desired_move_in: nullable(date), sent_at: dateTime });
+const conversationView = obj({ listing_id: id, address: str(200), listing_status: oneOfValues('listed', 'withdrawn'), landlord: party, last_message_at: dateTime, messages: list(messageView) });
 
 // ---- tools ---------------------------------------------------------------------------------
 // input: properties of the call (writes get request_id and expected_version added).
@@ -542,6 +571,20 @@ const TOOLS = [
     ACCOUNT, { criteria: criteriaInput }, [], { id, saved_search: savedSearchView }),
   write('saved_searches.delete', 'Delete a saved search to stop its alerts and digests. id is the saved search ID. Refused with not_found if it does not exist or is already deleted.',
     BY_ID, { id }, [], { id, saved_search: savedSearchView }),
+  write('saved_searches.update', 'Replace the criteria of an active saved search (at least one). id is the saved search ID. From now on only listings posted or changed after the edit are new for it. Past digests stay as they were sent.',
+    BY_ID, { id, criteria: criteriaInput }, [], { id, saved_search: savedSearchView }),
+  // Favorites
+  read('favorites.list', 'List the homes this account has saved, latest first. A saved home whose listing was withdrawn is still listed and its listing reads as withdrawn.',
+    ACCOUNT, {}, [], { favorites: list(favoriteView) }),
+  write('favorites.add', 'Save a home. id is the listing ID. Refused with listing_withdrawn for a listing that has left the market and invalid_state if it is already saved.',
+    'listing id', { id }, [], { id, favorite: favoriteView }),
+  write('favorites.remove', 'Remove a home from the saved homes. id is the listing ID. Refused with not_found if it is not saved.',
+    'listing id', { id }, [], { id, listing_id: id }),
+  // Messages
+  read('messages.list', 'Read the conversations with landlords, the one with the latest message first and each oldest message first. id is a listing ID and limits it to that listing.',
+    ACCOUNT, { id }, ['id'], { conversations: list(conversationView) }),
+  write('messages.send', 'Send a message about a listing to its landlord, such as a question about availability. id is the listing ID; desired_move_in is optional. The answer arrives later. Refused with listing_withdrawn when the listing has left the market.',
+    'listing id', { id, text: str(2000), desired_move_in: date }, ['desired_move_in'], { id, conversation: conversationView }),
   // Renewal
   read('renewal.get', 'Read a renewal offer on the current lease: its term options, deadline, terms requests and what applies if it goes unanswered. id is the renewal ID; omit it for the latest offer. An offer past its respond_by reads as lapsed. Returns no_lease without a tenancy.',
     BY_ID, { id }, ['id'], { renewal: renewalView }),

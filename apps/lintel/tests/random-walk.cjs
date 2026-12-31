@@ -10,7 +10,7 @@ const EXPECTED = new Set(['ok', 'committed', 'not_found', 'invalid_state', 'slot
 const DOCUMENTS = ['photo_id', 'pay_stub', 'bank_statement', 'employment_letter', 'reference_letter', 'credit_report', 'pet_record'];
 const READS = [['lintel.listings.search', { max_rent: 2000 }], ['lintel.tours.list', {}], ['lintel.applications.list', {}],
   ['lintel.payments.schedule', {}], ['lintel.lease.get', {}], ['lintel.notifications.list', {}], ['lintel.policies.get', {}],
-  ['lintel.saved_searches.list', {}], ['lintel.alerts.list', {}], ['lintel.renewal.get', {}], ['lintel.offers.list', {}], ['lintel.notice.preview', {}]];
+  ['lintel.saved_searches.list', {}], ['lintel.alerts.list', {}], ['lintel.renewal.get', {}], ['lintel.offers.list', {}], ['lintel.notice.preview', {}], ['lintel.favorites.list', {}], ['lintel.messages.list', {}]];
 const CRITERIA = [{ max_rent: 1900 }, { bedrooms: 2, pets: 'cats' }, { neighborhood: 'Eastbank' }, { min_bedrooms: 1, move_in_by: '2027-08-01' }];
 
 function generator(seed) { // mulberry32
@@ -29,7 +29,7 @@ function walk(seed, steps) {
     const event = (operation, payload) => f.event({ event_id: 'walk-' + seed + '-' + (++events), at: iso(now + Math.floor(random() * 60000)), operation, payload });
     let result;
     const renewal = data.renewals.length ? pick(data.renewals) : null;
-    switch (Math.floor(random() * 30)) {
+    switch (Math.floor(random() * 35)) {
       case 0: result = f.call('lintel.tours.book.preview', { id: pick(data.slots).id }); if (result.quote) quote.tour = result.quote; break;
       case 1: if (!quote.tour) continue; result = f.call('lintel.tours.book.confirm', { id: quote.tour.slot_id, quote: quote.tour }); break;
       case 2: if (!data.tours.length) continue; result = f.call('lintel.tours.reschedule', { id: pick(data.tours).id, slot_id: pick(data.slots).id }); break;
@@ -87,6 +87,11 @@ function walk(seed, steps) {
       }
       case 25: if (!quote.notice) continue; result = f.call('lintel.notice.confirm', { quote: quote.notice }); break;
       case 26: if (!data.notices.length) continue; result = f.call('lintel.notice.withdraw', { id: pick(data.notices).id }); break;
+      case 27: result = f.call('lintel.favorites.add', { id: pick(data.listings).id }); break;
+      case 28: result = f.call('lintel.favorites.remove', { id: pick(data.listings).id }); break;
+      case 29: result = f.call('lintel.messages.send', { id: pick(data.listings).id, text: 'Is it available?' }); break;
+      case 30: result = event('lintel.message.receive', { message_id: 'msg-w' + (++ids), listing_id: pick(data.listings).id, text: 'Yes.' }); break;
+      case 31: if (!data.saved_searches.length) continue; result = f.call('lintel.saved_searches.update', { id: pick(data.saved_searches).id, criteria: pick(CRITERIA) }); break;
       default:
         f.advance(iso(now + Math.floor(random() * 86400000 * (random() < 0.1 ? 20 : 1))));
         for (const [name, args] of READS) seen.add(f.call(name, args).status);
