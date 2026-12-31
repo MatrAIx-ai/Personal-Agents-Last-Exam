@@ -181,7 +181,7 @@ export function filterRow(st, cat, {go, today = '', result = {}}) {
       el.value = value || '';
       return el;
     };
-    const lang = choice('Language', 'Any language', langs.map(o => [o.value, languageName(o.value), o.n]), (langs.find(o => o.value.toLowerCase() === st.lang.toLowerCase()) || {value: st.lang}).value);
+    const lang = choice('Languages spoken', 'Any language', langs.map(o => [o.value, languageName(o.value), o.n]), (langs.find(o => o.value.toLowerCase() === st.lang.toLowerCase()) || {value: st.lang}).value);
     const genders = [['female', 'Female'], ['male', 'Male']].map(([v, l]) => [v, l, countOf(fo.genders, v)]).filter(([v, , n]) => some(n, st.gender === v));
     const gender = choice('Doctor’s gender', 'Any gender', genders, st.gender);
     const hospital = (fo.hospitals || []).length || st.hospital ? choice('Hospital', 'Any hospital', (fo.hospitals || []).map(x => [x.id, x.name, x.count]), st.hospital) : null;

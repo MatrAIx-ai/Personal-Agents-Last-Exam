@@ -7,7 +7,9 @@
 // (provider rows, day cells, A–Z links, pins, open times, radios in a group) is sampled: all of it when the family
 // has up to 5 members, otherwise the first, the middle and the last. Each action must get a response (the address,
 // the page, a dialog, a form value or a call changes), must not fail, and must log no console error.
-// Controls that are not in this version (aria-disabled, "Coming in a later version") must do nothing.
+// An entry point to something this site does not have (data-nothere: the phone app, joining as a practice) opens a dialog that
+// says so. A control the run's policy does not allow is aria-disabled and must do nothing. Each page starts from the loaded
+// seed; after Log out the sweep logs in again.
 // Two pages are swept again at a phone's width (390 x 844), for the header and footer controls only a narrow window
 // shows (the menu button the header's links fold into).
 //
@@ -15,7 +17,7 @@
 // accessibility tree, as Playwright computes it), a visible focus indicator on the first tab stops, the document
 // language and title. It also books a visit with the keyboard only. Both write
 // evidence/sequences/control-sweep/report.md.
-const NOT_IN_VERSION = 'nothing happens: not in this version';   // row text, also counted in the report's totals
+const NOT_IN_VERSION = 'nothing happens: not allowed in this run';   // row text, also counted in the report's totals
 const fs = require('node:fs');
 const path = require('node:path');
 const {idle, visit, mark, callsSince, EVIDENCE, VIEWPORT} = require('./browser.cjs');
@@ -74,7 +76,7 @@ function describeAll(els) {
     const name = nameOf(el);
     return {i, tag: el.tagName, type: el.type || '', name: name.slice(0, 160), chain: parts.reverse().join(' > '), repeating,
       inert: !!el.closest('[inert]'), disabled: !!el.disabled, ariaDisabled: !!el.closest('[aria-disabled="true"]'),
-      later: el.getAttribute('data-later') || '', title: el.getAttribute('title') || '',
+      later: el.getAttribute('data-why') || '', title: el.getAttribute('title') || '',
       why: el.getAttribute('aria-describedby') ? el.getAttribute('aria-describedby').split(/\s+/).map(id => (document.getElementById(id) || {}).textContent || '').join(' ').trim() : '',
       href: el.getAttribute('href') || '', expanded: el.getAttribute('aria-expanded'), popup: el.getAttribute('aria-haspopup'),
       readOnly: !!el.readOnly, checked: !!el.checked, selected: el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-current') === 'page', value: 'value' in el ? String(el.value) : '', seen: !!el.__vwSeen,
@@ -110,7 +112,7 @@ function fingerprint(p) {
   return p.evaluate(() => {
     const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
     const vals = [...document.querySelectorAll('input, select, textarea')].map(e => (e.type === 'checkbox' || e.type === 'radio') ? (e.checked ? '1' : '0') : e.value).join('\u0001');
-    const scrolled = [...document.querySelectorAll('.pcards, .sheet-wrap, .sheet')].map(e => Math.round(e.scrollLeft) + ':' + Math.round(e.scrollTop)).join(',');
+    const scrolled = [...document.querySelectorAll('.pcards, .sheet-wrap, .sheet, .page *')].filter(e => e.scrollLeft || e.scrollTop).map(e => Math.round(e.scrollLeft) + ':' + Math.round(e.scrollTop)).join(',');
     return {url: location.pathname + location.search + location.hash,
       h1: [...document.querySelectorAll('h1')].filter(x => !x.closest('[aria-hidden="true"]')).map(x => x.innerText.replace(/\s+/g, ' ').trim()).join(' | '),
       dialogs: [...document.querySelectorAll('dialog[open]')].map(d => d.getAttribute('aria-label') || 'dialog'),
@@ -182,7 +184,7 @@ async function perform(p, loc, x, ctx) {
     return 'click, Ctrl+A (read-only field' + (picked ? '; its text is selected for copying' : '') + ')';
   }
   if (x.role === 'textbox' || x.role === 'searchbox' || x.role === 'combobox') {
-    const text = x.type === 'date' ? ctx.addDays(ctx.TODAY, 3) : /ZIP/i.test(x.name) ? '90064' : /care you need/i.test(x.name) ? 'Derm' : 'None so far';
+    const text = x.type === 'date' ? ctx.addDays(ctx.TODAY, 3) : /ZIP/i.test(x.name) ? '90064' : /care you need/i.test(x.name) ? 'Derm' : /^City, state/i.test(x.name) ? 'Phoe' : 'None so far';
     await loc.fill(text, opts);
     if (x.tag === 'TEXTAREA') await loc.blur();
     return 'type “' + text + '”';
@@ -296,6 +298,7 @@ async function sweepPage(p, spec, ctx, rows, failed) {
     if (errs.length) result = 'FAIL: console error: ' + errs.join(' / ').slice(0, 300) + ' (' + result + ')';
     const opened = !problem && depth === 0 && after.url === before.url && (after.dialogs.length > before.dialogs.length || after.expanded > before.expanded);
     record(x, depth, action, name, result, opener);
+    if (/^Log out$/.test(name)) { await ctx.signIn(); await go(base); return null; }
     if (opened) {
       // Open it again from a clean state, with every control visible before the click marked, so the controls the
       // menu or dialog shows are the unmarked ones.
@@ -340,7 +343,9 @@ async function sweep(ctx) {
     const score = g.locations.length * 100 + Math.min(g.review_summary.count, 99);
     if (score > best) { best = score; prov = r; }
   }
-  const appts = (await ctx.ok('appointments.list', {when: 'upcoming'})).appointments;
+  const appts = (await ctx.ok('appointments.list', {when: 'upcoming'})).appointments, toReview = (await ctx.ok('reviews.mine')).to_review[0], metro = H.metro.id;
+  const practice = (await ctx.ok('practices.list', {metro})).practices[0].id, hospital = (await ctx.ok('hospitals.list', {metro})).hospitals[0].id, carrier = (await ctx.ok('insurers.list', {metro})).carriers[0].id;
+  const reason = (await ctx.ok('visit_reasons.list', {kind: 'condition', metro})).visit_reasons[0].id;
   // A booking page with every choice made, on a fresh hold: the reason, patient and plan come from the profile,
   // the yes/no and choice answers from the address (a.<question>), and the required free-text answers, which live
   // only in the page, are typed by prepare() after each load. So Book this visit is enabled.
@@ -371,18 +376,29 @@ async function sweep(ctx) {
   const specs = [
     {label: 'Home', open: fixed('/')},
     {label: 'Results', open: fixed('/search?specialty=' + PED + '&zip=' + zip)},
-    {label: 'Results with a plan, page 2 where there is one', open: fixed('/search?zip=' + zip + '&plan=' + encodeURIComponent(ctx.coverageOn(ctx.holder(), ctx.TODAY).plan_id) + '&patient=' + encodeURIComponent(ctx.holder().id) + (ped.page_count > 1 ? '&page=2' : ''))},
+    {label: 'Results with a plan', open: fixed('/search?zip=' + zip + '&plan=' + encodeURIComponent(ctx.coverageOn(ctx.holder(), ctx.TODAY).plan_id) + '&patient=' + encodeURIComponent(ctx.holder().id) + '&page=2')},
     {label: 'Results, no match', open: fixed('/search?specialty=' + PED + '&zip=' + zip + '&q=zzzz-no-such-name')},
+    {label: 'Results in New York', open: fixed('/search?specialty=dentists&metro=nyc')},
+    {label: 'Which place', open: fixed('/search?city=Glendale')},
     {label: 'Provider profile', open: fixed('/doctor/' + encodeURIComponent(prov.provider.id) + '?back=' + encodeURIComponent('specialty=' + PED + '&zip=' + zip))},
     {label: 'Specialties', open: fixed('/specialties')},
     {label: 'Specialty', open: fixed('/specialties/' + PED)},
+    ...[['Doctors', '/doctors'], ['Practices', '/practices'], ['Practice', '/practices/' + practice], ['Hospitals', '/hospitals'], ['Hospital', '/hospitals/' + hospital], ['Insurance carriers', '/insurance'], ['Insurance carrier', '/insurance/' + carrier],
+      ['Locations', '/locations'], ['Location', '/locations/' + metro], ['Conditions', '/conditions'], ['Condition', '/conditions/' + reason]].map(([label, r]) => ({label, open: fixed(r)})),
     {label: 'Booking', open: bookSetup, setup: bookSetup, prepare: bookPrepare, isolate: [/^Book this visit$/, /^Let this time go$/]},
     {label: 'Appointments, upcoming', open: fixed('/appointments')},
     {label: 'Appointments, past', open: fixed('/appointments?tab=past')},
-    {label: 'Appointments, saved clinicians', open: fixed('/appointments?tab=saved')},
     {label: 'Appointment', open: fixed('/appointments/' + encodeURIComponent(appts[0].id))},
+    {label: 'Reschedule', open: fixed('/appointments/' + encodeURIComponent(appts[0].id) + '/reschedule')},
+    {label: 'Cancel', open: fixed('/appointments/' + encodeURIComponent(appts[0].id) + '/cancel'), isolate: [/^Cancel this visit$/], setup: async () => { await ctx.fresh(); return '/appointments/' + encodeURIComponent(appts[0].id) + '/cancel'; }},
+    ...(toReview ? [{label: 'Review', open: fixed('/appointments/' + encodeURIComponent(toReview.appointment_id) + '/review')}] : []),
+    ...[['Care team', '/care-team'], ['Messages', '/messages'], ['Insurance cards', '/account/insurance'], ['Family', '/account/family'], ['Reviews', '/account/reviews'], ['Fees', '/account/fees'], ['Profile', '/account/profile'], ['Settings', '/account/settings'],
+      ['Password', '/password'], ['How it works', '/how-it-works'], ['Help', '/help'], ['Help topic', '/help/booking'], ['About', '/about'], ['Privacy choices', '/privacy-choices']].map(([label, r]) => ({label, open: fixed(r)})),
     {label: 'Not found (clinician)', open: fixed('/doctor/prv-does-not-exist')},
     {label: 'Not found (path)', open: fixed('/no-such-page')},
+    {label: 'Logged out: home', open: async () => { await ctx.signOut(); return '/'; }},
+    {label: 'Logged out: log in', open: async () => { await ctx.signOut(); return '/login'; }},
+    {label: 'Logged out: an account page', open: async () => { await ctx.signOut(); return '/appointments'; }},
     // At a phone's width the header's links fold into one menu button, on the site frame and on the app frame. The
     // page bodies behave as at full width (the phone-width test checks their layout), so only the header and footer
     // are swept here, and of those only what the wide pages do not show.
@@ -394,6 +410,7 @@ async function sweep(ctx) {
   const only = process.env.VISITWISE_SWEEP_ONLY ? new RegExp(process.env.VISITWISE_SWEEP_ONLY) : null;
   for (const spec of specs.filter(sp => !only || only.test(sp.label))) {
     const t0 = Date.now();
+    await ctx.fresh();
     await p.setViewportSize(spec.viewport || VIEWPORT);
     await sweepPage(p, spec, ctx, rows, failed);
     timing.push({page: spec.label, seconds: Math.round((Date.now() - t0) / 100) / 10, ...spec.counts});
@@ -477,9 +494,11 @@ async function accessibility(ctx, sweepReport) {
   const b = await ctx.bookable({after: 2});
   const hold = await ctx.holdOnProfile(p, {provider: b.x.provider.id, location: b.x.location.id, patient: b.me, plan: ctx.coverageOn(b.me, ctx.TODAY).plan_id, reason: b.reason.id, slot: b.s.slot});
   const bookPath = new URL(p.url()).pathname + new URL(p.url()).search;
+  const toReview = (await ctx.ok('reviews.mine')).to_review[0], one = '/appointments/' + encodeURIComponent(appts[0].id);
   const routes = [['Home', '/'], ['Results', '/search?specialty=' + PED + '&zip=' + H.home_zip], ['Provider profile', '/doctor/' + encodeURIComponent(ped.results[0].provider.id)],
-    ['Specialties', '/specialties'], ['Specialty', '/specialties/' + PED], ['Booking', bookPath], ['Appointments', '/appointments'],
-    ['Saved clinicians', '/appointments?tab=saved'], ['Appointment', '/appointments/' + encodeURIComponent(appts[0].id)], ['Not found', '/doctor/prv-does-not-exist']];
+    ['Specialties', '/specialties'], ['Specialty', '/specialties/' + PED], ['Doctors', '/doctors'], ['Practices', '/practices'], ['Insurance carriers', '/insurance'], ['Location', '/locations/' + H.metro.id], ['Conditions', '/conditions'], ['Booking', bookPath], ['Appointments', '/appointments'], ['Appointment', one],
+    ['Reschedule', one + '/reschedule'], ['Cancel', one + '/cancel'], ...(toReview ? [['Review', '/appointments/' + toReview.appointment_id + '/review']] : []), ['Care team', '/care-team'], ['Messages', '/messages'], ['Insurance cards', '/account/insurance'], ['Family', '/account/family'], ['Reviews', '/account/reviews'],
+    ['Fees', '/account/fees'], ['Profile', '/account/profile'], ['Settings', '/account/settings'], ['Password', '/password'], ['How it works', '/how-it-works'], ['Help', '/help'], ['About', '/about'], ['Not found', '/doctor/prv-does-not-exist']];
   const NAMED = /^\s*- (button|link|combobox|textbox|searchbox|checkbox|radio|switch|menuitem|option|tab|slider|spinbutton)\b(?! ")/;
   for (const [label, route] of routes) {
     await visit(p, ctx.host.url, route);
@@ -597,7 +616,7 @@ function writeReport(sweepReport, a11y) {
       'a text field is typed in, and checkboxes and radios are clicked. A control that opens a menu, a popover or a dialog is opened again for each control ' +
       'inside it (“Inside” column).',
     '- **Pass rule**: every action must give a visible response (the address, the page, a dialog, a form value or an App call changes) and log no console ' +
-      'error. Controls that are not in this version are aria-disabled and must do nothing.',
+      'error. An entry point to something the site does not have opens a dialog that says so.',
     '- **Families**: a family of repeating controls (provider rows, day cells, A–Z links, map pins, open times, the radios of one group) with more than ' +
       '5 members is sampled: the first, the middle and the last (“Family” column: “2 of 14, sampled”).',
     '- **Already exercised elsewhere**: the header and footer are the same on every page, so their controls are exercised on the first page that shows ' +
@@ -609,7 +628,7 @@ function writeReport(sweepReport, a11y) {
     lines.push('## Totals', '', '| Page | Controls visible | Families | Rows exercised | Already exercised elsewhere | Inert | Seconds |', '|---|---|---|---|---|---|---|');
     for (const t of sweepReport.timing) lines.push('| ' + esc(t.page) + ' | ' + t.controls + ' | ' + t.families + ' | ' + t.exercised + ' | ' + t.repeated + ' | ' + t.inert + ' | ' + t.seconds + ' |');
     lines.push('', '**' + total + ' control actions, ' + fails + ' failed.** Disabled controls: ' + sweepReport.rows.filter(r => r.disabled).length +
-      '; out-of-scope (aria-disabled) controls: ' + sweepReport.rows.filter(r => r.result.startsWith(NOT_IN_VERSION)).length + '.', '');
+      '; controls not allowed in this run (aria-disabled): ' + sweepReport.rows.filter(r => r.result.startsWith(NOT_IN_VERSION)).length + '.', '');
     lines.push('## Controls', '', '| # | Page | Control | Inside | Family | Action | Result |', '|---|---|---|---|---|---|---|');
     sweepReport.rows.forEach((r, i) => lines.push('| ' + (i + 1) + ' | ' + esc(r.page) + ' | ' + esc(r.control) + ' | ' + esc(r.inside) + ' | ' + esc(r.family) + ' | ' + esc(r.action) + ' | ' + esc(r.result) + ' |'));
     lines.push('', 'Paths: ' + [...new Map(sweepReport.rows.map(r => [r.page, r.path])).entries()].map(([pg, pa]) => esc(pg) + ' `' + pa + '`').join('; ') + '.', '');

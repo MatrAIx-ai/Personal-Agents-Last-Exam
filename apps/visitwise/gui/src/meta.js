@@ -114,7 +114,7 @@ export const ERRORS = {
   hold_patient_mismatch: 'The new time is held for someone else in your household. Pick the time again for this patient.',
   patient_not_eligible: 'This reason does not fit the patient’s age. Choose another reason, or the patient the visit is for.',
   intake_closed: 'The office has closed its questions for this visit, so the answers cannot be changed here any more.',
-  plan_overlap: 'These dates overlap a plan of the same kind already on file. End that plan first, or choose “Replace”.',
+  plan_overlap: 'These dates overlap a plan of the same kind already on file. End that plan first, or use “Switch plans” on its card.',
   coverage_in_use: 'A visit was booked with this plan, so it stays on file. You can set the day it ended instead.',
   guardian_required: 'Choose the adult responsible for this child.',
   invalid_guardian: 'The responsible person must be an adult in your family.',

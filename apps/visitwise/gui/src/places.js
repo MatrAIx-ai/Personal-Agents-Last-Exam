@@ -60,8 +60,10 @@ export function suggestPlaces(text, metros, n = 8) {
 
 // The places of a city area for a page: New York's mailing places grouped under their borough (which the data gives as each
 // place's one neighborhood), and elsewhere each city with the neighborhoods inside it. A place named like its group is the
-// group itself. `items` come from locations.get ({name, provider_count}) or specialties.get ({city, count}).
-export function placeGroups(items, metroId) {
+// group itself. `items` come from locations.get ({name, provider_count}) or specialties.get ({city, count}); `totals` are the
+// App's own counts of the boroughs. Without them a borough of several places has no count (n is null): someone with offices in
+// two of them would count twice.
+export function placeGroups(items, metroId, totals = []) {
   const one = c => ({name: c.name || c.city, n: c.provider_count === undefined ? c.count : c.provider_count, zip: c.zip || ''});
   const rows = (items || []).map(c => ({...one(c), hoods: (c.neighborhoods || []).map(one)}));
   if (metroId !== 'nyc') return rows.map(r => ({...r, linked: true, places: r.hoods.filter(x => x.name !== r.name).map(x => ({...x, city: ''}))}));
@@ -70,8 +72,10 @@ export function placeGroups(items, metroId) {
     const name = r.hoods.length ? r.hoods[0].name : r.name;
     if (!groups.has(name)) groups.set(name, {name, n: 0, linked: true, places: []});
     const g = groups.get(name);
-    g.n += r.n;
+    g.n = g.places.length || g.n ? null : r.n;
     if (r.name !== name) g.places.push({name: r.name, n: r.n, zip: r.zip, city: r.name});
   }
-  return [...groups.values()].sort((a, b) => b.n - a.n);
+  for (const g of groups.values()) { const t = totals.find(x => x.name === g.name); if (t) g.n = t.provider_count; }
+  const size = g => (g.n === null ? g.places.reduce((a, x) => a + x.n, 0) : g.n);
+  return [...groups.values()].sort((a, b) => size(b) - size(a));
 }

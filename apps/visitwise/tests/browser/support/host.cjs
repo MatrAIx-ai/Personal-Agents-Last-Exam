@@ -137,9 +137,11 @@ async function startVisitwise({seed = 'auto', events = [], run = 'vw-web-' + Dat
   };
 }
 
-// An instant in Los Angeles local time with its offset ("2026-11-18T09:11:00-08:00"), as the App's clock reads.
+// An instant in the account's home zone with its offset ("2026-11-18T09:11:00-08:00"), as the App's clock reads.
+let clockZone = 'America/Los_Angeles';
+const setClockZone = tz => { clockZone = tz || clockZone; };
 function localInstant(date) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', hourCycle: 'h23',
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: clockZone, hourCycle: 'h23',
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'}).formatToParts(date).map(p => [p.type, p.value]));
   const wall = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
   const offset = Math.round((wall - date.getTime()) / 60000);
@@ -148,7 +150,7 @@ function localInstant(date) {
     sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
 }
 
-module.exports = {startVisitwise, connect, loadSeed, seedFile, allSeeds, localInstant, versionText, ROOT, APP_DIR, REGISTRY};
+module.exports = {startVisitwise, setClockZone, connect, loadSeed, seedFile, allSeeds, localInstant, versionText, ROOT, APP_DIR, REGISTRY};
 
 if (require.main === module) {
   const args = {};

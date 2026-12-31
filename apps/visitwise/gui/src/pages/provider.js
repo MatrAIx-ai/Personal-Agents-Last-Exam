@@ -68,17 +68,17 @@ export async function providerPage(ctx) {
   // A first day that is not on the calendar, or has passed, is today: the profile always has two weeks to show.
   const from = isDate(q.get('from')) && q.get('from') >= today ? q.get('from') : today;
   const to = addDays(from, DAYS - 1);
-  const rsort = REVIEW_SORTS.some(([v]) => v === q.get('rsort')) ? q.get('rsort') : 'newest';
+  const rsort = REVIEW_SORTS.some(([v]) => v === q.get('rsort')) ? q.get('rsort') : 'relevant';
   const rword = (q.get('rq') || '').trim();
   const rpage = Math.max(1, Number(q.get('rpage')) || 1);
   // The reads are sent together. The office's times are read with them when the link names the office (a search
   // result's does); otherwise, or if the name is not one of this clinician's offices, after the profile names it.
   const wantLoc = q.get('loc') || '';
-  const [got, early, reviews, newestRead] = await Promise.all([
+  const [got, early, reviews, firstRead] = await Promise.all([
     read('providers.get', {provider_id: id, ...(patientId ? {patient_id: patientId} : {})}),
     wantLoc ? read('providers.availability', {provider_id: id, location_id: wantLoc, date_from: from, date_to: to}).catch(() => null) : null,
     read('reviews.list', {provider_id: id, page: rpage, sort: rsort, ...(rword ? {query: rword} : {})}),
-    rpage === 1 && rsort === 'newest' && !rword ? null : read('reviews.list', {provider_id: id, page: 1, sort: 'newest'})
+    rpage === 1 && rsort === 'relevant' && !rword ? null : read('reviews.list', {provider_id: id, page: 1, sort: 'relevant'})
   ]);
   const prov = {...got.provider, practice: {...got.practice, size_band: got.practice.size_band || (got.provider.practice && got.provider.practice.size_band) || null}, locations: got.locations, accepted_plans: got.accepted_plans, visit_reasons: got.visit_reasons,
     review_summary: got.review_summary, saved: got.saved, patient_status: got.patient_status};
@@ -92,10 +92,9 @@ export async function providerPage(ctx) {
   const locId = locs.some(l => l.id === wantLoc) ? wantLoc : (locs[0] && locs[0].id);
   const avail = early && locId === wantLoc ? early
     : await read('providers.availability', {provider_id: id, ...(locId ? {location_id: locId} : {}), date_from: from, date_to: to});
-  // The quote in the rating box: a written review (some reviews are a rating only), a good one if the newest page
-  // has one. It comes from the newest first page whatever page of the list is shown, so paging leaves it alone.
-  const newest = newestRead || reviews;
-  const firstPage = (newest.reviews || []).filter(r => r.origin !== 'simulated');
+  // The quote in the rating box: a written review (some reviews are a rating only), a good one if the first page
+  // has one. It comes from the usual first page whatever page, order or word the list shows, so paging leaves it alone.
+  const firstPage = ((firstRead || reviews).reviews || []).filter(r => r.origin !== 'simulated');
   const quoteRev = firstPage.find(r => r.ratings.overall >= 4 && written(r)) || firstPage.find(written) || null;
 
   // State in the URL: every control below rewrites one key and re-renders.
@@ -451,7 +450,7 @@ export async function providerPage(ctx) {
   if (search) search.addEventListener('change', () => setQ({rq: search.value.trim(), rpage: ''}));
   const sorter = h('select', {class: 'select select-inline', 'aria-label': 'Sort reviews'}, REVIEW_SORTS.map(([v, l]) => h('option', {value: v}, l)));
   sorter.value = rsort;
-  sorter.addEventListener('change', () => setQ({rsort: sorter.value === 'newest' ? '' : sorter.value, rpage: ''}));
+  sorter.addEventListener('change', () => setQ({rsort: sorter.value === 'relevant' ? '' : sorter.value, rpage: ''}));
   const reviewsSec = h('section', {class: 'psec', id: 'reviews'}, h('h2', {class: 'psec-title'}, 'Patient reviews'),
     revSum.count ? [h('div', {class: 'reviews-top'}, part('Overall rating', revSum.overall), part('Wait time', revSum.wait), part('Bedside manner', revSum.bedside)),
       h('div', {class: 'trust'}, icon('trust'), h('p', {}, 'Doctors cannot pay to change or remove a review, and we leave out reviews with private health details. ', link('/about/verified-reviews', {class: 'ulink'}, 'How reviews work')))]
@@ -518,7 +517,7 @@ export async function providerPage(ctx) {
     }};
 }
 
-const REVIEW_SORTS = [['newest', 'Newest first'], ['highest', 'Highest rated'], ['lowest', 'Lowest rated']];
+const REVIEW_SORTS = [['relevant', 'Most relevant'], ['newest', 'Newest first'], ['highest', 'Highest rated'], ['lowest', 'Lowest rated']];
 // The address in full, to copy into a maps app: turn-by-turn directions are not part of this site.
 function directions(l, practice) {
   const m = modal({title: 'Directions to the office'}), text = addressText(l);

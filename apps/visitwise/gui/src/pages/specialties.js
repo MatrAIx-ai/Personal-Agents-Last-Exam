@@ -134,7 +134,7 @@ export async function specialtyPage(ctx) {
   const more = h('section', {class: 'city-section'}, h('div', {class: 'city-more'},
     h('div', {}, h('h2', {class: 'city-more-title'}, plural + (metro.id === 'nyc' ? ' by borough and neighborhood' : ' by city and neighborhood')),
       cities.length ? h('ul', {class: 'hood-list'}, placeGroups(cities, metro.id).flatMap(g => [
-        h('li', {class: 'hood-item'}, g.linked ? link(searchHref({specialty: id, city: g.name, metro: metro.id}), {class: 'ulink'}, g.name) : h('b', {}, g.name), ' (' + g.n + ')'),
+        h('li', {class: 'hood-item'}, g.linked ? link(searchHref({specialty: id, city: g.name, metro: metro.id}), {class: 'ulink'}, g.name) : h('b', {}, g.name), g.n === null ? null : ' (' + g.n + ')'),
         ...g.places.map(x => h('li', {class: 'hood-item is-inner'}, x.city ? link(searchHref({specialty: id, city: x.city, metro: metro.id}), {class: 'ulink'}, x.name) : x.name, ' (' + x.n + ')'))])) : h('p', {class: 'muted'}, 'No locations listed.')),
     h('div', {}, h('h2', {class: 'city-more-title'}, 'What people see them for'), h('div', {class: 'chip-list'}, reasons.slice(0, 40).map(r => link(searchHref({specialty: id, reason: r.id, ...where, plan: planId, patient: patientId}), {class: 'chip'}, r.label))))));
 

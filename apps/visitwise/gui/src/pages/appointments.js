@@ -163,7 +163,7 @@ function coverageCard(ctx, household, a, check) {
       check ? h('p', {class: 'np-note'}, check) : null],
     form() {
       let value = c.kind === 'self_pay' ? 'self' : c.coverage_id;
-      const opts = [...plans.map(x => [x.id, planText(x.carrier_name, x.plan_name), 'Member ID ' + x.member_id]), ['self', 'I’m paying for myself', 'The office bills you.']];
+      const opts = [...plans.map(x => [x.id, planText(x.carrier_name, x.plan_name), 'Member ID ' + x.member_id]), ['self', 'I’m paying for myself', 'Nothing is paid here.']];
       return {node: h('div', {class: 'choice-list choice-list-1'}, opts.map(([v, l, s]) => h('label', {class: 'choice'}, h('input', {type: 'radio', name: 'pay', value: v, checked: v === value, onchange: () => { value = v; }}), h('span', {class: 'choice-text'}, h('span', {class: 'choice-label'}, l), h('span', {class: 'choice-sub'}, s))))),
         send: () => ({appointment_id: a.id, ...(value === 'self' ? {self_pay: true} : {coverage_id: value})})};
     }});

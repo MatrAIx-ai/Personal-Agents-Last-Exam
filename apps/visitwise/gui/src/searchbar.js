@@ -14,7 +14,7 @@ import {navigate} from './router.js';
 
 // What the empty search box suggests first, in the order of the home page's tiles; the rest follow by size.
 const FIRST = ['primary-care-doctors', 'dentists', 'obgyns', 'dermatologists', 'psychiatrists', 'eye-doctors', 'pediatricians', 'internists'];
-const asked = s => (FIRST.indexOf(s.id) + 1 || 1000 - (s.provider_count || 0));
+const placeInList = s => (FIRST.indexOf(s.id) + 1 || 1000 - (s.provider_count || 0));
 
 // The search URL for a set of choices (empty values are dropped).
 const KEYS = ['specialty', 'reason', 'q', 'zip', 'city', 'metro', 'radius', 'plan', 'carrier', 'patient', 'type', 'lang', 'gender', 'new', 'early', 'late', 'days', 'children', 'hospital', 'practice', 'sort', 'from', 'to', 'page', 'view'];
@@ -154,7 +154,7 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
   const setCare = (patch, text) => { Object.assign(v, {specialty: '', reason: '', q: ''}, patch); care.value = text; };
   const careList = list(care, 'Care suggestions', value => {
     const t = norm(value);
-    const sp = specialties.filter(s => !t || norm(s.label + ' ' + s.plural).includes(t)).sort((a, b) => (norm(b.label).startsWith(t) ? 1 : 0) - (norm(a.label).startsWith(t) ? 1 : 0) || (t ? 0 : asked(a) - asked(b))).slice(0, t ? 5 : 8);
+    const sp = specialties.filter(s => !t || norm(s.label + ' ' + s.plural).includes(t)).sort((a, b) => (norm(b.label).startsWith(t) ? 1 : 0) - (norm(a.label).startsWith(t) ? 1 : 0) || (t ? 0 : placeInList(a) - placeInList(b))).slice(0, t ? 5 : 8);
     const rs = t ? reasons.filter(r => norm(r.label).includes(t)).slice(0, 5) : [];
     const found = t && names && names.query === t ? names : null;
     const go = href => () => navigate(href);

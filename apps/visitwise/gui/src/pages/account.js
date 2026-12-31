@@ -209,7 +209,7 @@ export async function settingsPage(ctx) {
   };
   const always = (label, line) => h('div', {class: 'switch-row'}, h('div', {}, h('p', {}, h('b', {}, label)), h('p', {class: 'muted small'}, line)), h('span', {class: 'always-on'}, 'Always on'));
   card.append(h('h2', {}, 'What we write to you about'), row('reminders_email', 'Visit reminders by email', 'Before each visit.'), row('reminders_text', 'Visit reminders by text', 'Your choice is kept, but this site cannot send text messages.'), row('review_requests_email', 'Asking for a review', 'After a visit.'), row('news_email', 'News from Visitwise', 'New cities and features.'),
-    always('Bookings and changes', 'When a visit is booked, moved or canceled.'), always('Insurance and fees', 'When a plan stops being in network, or an office records a fee.'), ui.conflictBox, ui.errorBox);
+    always('Bookings and changes', 'When a visit is booked, moved or canceled.'), always('Insurance and fees', 'When a plan stops being in network, or a fee is noted.'), ui.conflictBox, ui.errorBox);
   return accountPage(household, 'settings', {title: 'Settings', route: 'settings'}, h('div', {class: 'cards'}, card,
     h('section', {class: 'card'}, h('h2', {}, 'Logging in'), dl([['Email', a.email], ['Password', a.password_updated_at ? 'Last changed ' + instantLong(a.password_updated_at, tz) : 'Set']]), h('div', {class: 'btn-row'}, link('/password', {class: 'btn btn-outline btn-small'}, 'Change your password'), may('session.sign_out', btn('Log out', () => logOut())))),
     h('section', {class: 'card'}, h('h2', {}, 'Privacy'), h('p', {}, link('/privacy-choices', {class: 'ulink'}, 'Your privacy choices'), ' · ', link('/about/privacy', {class: 'ulink'}, 'How we handle your information')))));
