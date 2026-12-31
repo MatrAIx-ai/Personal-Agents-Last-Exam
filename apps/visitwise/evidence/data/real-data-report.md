@@ -12,16 +12,16 @@ Collected sources (dataset.json): zocdoc-pages (2026-12-18), cms-ndf-2026-12-04 
 | reviews | all | 0 | 50 | 0 | 0 | real+mixed 100% |
 | templates | all | 0 | 0 | 0 | 10646 | real+mixed 0% REVIEW |
 | exceptions | all | 0 | 0 | 0 | 19958 | private |
-| accounts | all | 0 | 0 | 0 | 5 | private |
-| patients | all | 0 | 0 | 0 | 12 | private |
-| appointments | all | 0 | 0 | 0 | 213 | private |
-| fees | all | 0 | 0 | 0 | 7 | private |
-| saved | all | 0 | 0 | 0 | 9 | private |
-| own_reviews | all | 0 | 0 | 0 | 10 | private |
-| notices | all | 0 | 0 | 0 | 599 | private |
-| password_resets | all | 0 | 0 | 0 | 0 | private |
-| provider_changes | all | 0 | 0 | 0 | 0 | private |
-| slot_overrides | all | 0 | 0 | 0 | 0 | private |
+| accounts | all | 0 | 0 | 0 | 101 | private |
+| patients | all | 0 | 0 | 0 | 206 | private |
+| appointments | all | 0 | 0 | 0 | 2875 | private |
+| fees | all | 0 | 0 | 0 | 89 | private |
+| saved | all | 0 | 0 | 0 | 208 | private |
+| own_reviews | all | 0 | 0 | 0 | 264 | private |
+| notices | all | 0 | 0 | 0 | 8067 | private |
+| password_resets | all | 0 | 0 | 0 | 1 | private |
+| provider_changes | all | 0 | 0 | 0 | 2 | private |
+| slot_overrides | all | 0 | 0 | 0 | 2 | private |
 
 ## Local collection against the seed
 
@@ -49,8 +49,8 @@ Collected sources (dataset.json): zocdoc-pages (2026-12-18), cms-ndf-2026-12-04 
 
 ## Examples: the saved page with personal data redacted beside the stored record
 
-- practices: prac-la-1356499396, prac-san-diego-1669331278
-- providers: prv-1477583235
+- providers: prv-1588463137, prv-1225535792
+- practices: prac-phoenix-1850724386
 
 ## Review notes (advisory)
 
@@ -64,4 +64,7 @@ Collected sources (dataset.json): zocdoc-pages (2026-12-18), cms-ndf-2026-12-04 
 
 ## Evidence checks
 
-PASS
+FAIL
+
+- providers: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prv-1588463137, prv-1225535792)
+- practices: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-phoenix-1850724386)

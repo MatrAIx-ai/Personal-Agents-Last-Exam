@@ -1,10 +1,10 @@
 'use strict';
-// Hand-authored text bank for the build: tools/catalog-synthetic.cjs and tools/seed-synthetic.cjs (build time only).
+// Text bank for the build: tools/catalog-synthetic.cjs (build time only).
 //
 // The words a v2 seed says that no page publishes: the practices' intake questions and the wording of the
 // household's notices. All of it was written for Visitwise; none of it is taken from the reference product or from
 // any listing or review. Placeholders such as {display} are filled from the record. Intake questions are keyed by
-// the v1 specialty ids; tools/seed-synthetic.cjs maps each Zocdoc specialty to them (tools/specialty-map.cjs) and
+// the v1 specialty ids; tools/catalog-synthetic.cjs maps each Zocdoc specialty to them (tools/specialty-map.cjs) and
 // stores the Zocdoc ids in the question's specialty_ids. (The v1 banks of invented names, streets, bios and reviews
 // went with the v1 generator: v2 shows the published names, addresses and reviews.)
 

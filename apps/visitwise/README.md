@@ -18,7 +18,7 @@ Node.js 18 or newer; nothing to install. From the repository root:
 
 ```sh
 node apps/visitwise/gui/serve.cjs                                        # the Lin household in Los Angeles
-node apps/visitwise/gui/serve.cjs --seed apps/visitwise/seeds/users/nyc/ines-valdovinos.json   # any other account
+node apps/visitwise/gui/serve.cjs --seed ines-valdovinos                  # any other account, by its id
 ```
 
 The command prints a link. The server listens on 127.0.0.1 only. [`seeds/index.json`](seeds/index.json) lists every account, with what is in it and which situations it starts with (a visit inside the cancellation window, a plan that ends before a visit, and so on).
@@ -66,7 +66,7 @@ Ten kinds of notice go to the account holder. A notice never names the visit rea
 | **Real** | 12,491 clinician-to-plan links | Medicare, two Medicaid lists, CMS's National Provider Directory, three insurers' public files, and 10 from the Zocdoc pages |
 | **Synthetic, marked** | 19,494 more clinician-to-plan links | the plans are named, the link is ours |
 | **Synthetic** | office hours, open times, closures, fees, cancellation windows, intake questions, "takes new patients" | ours; no practice published them |
-| **Synthetic** | TBD-ACCOUNTS accounts, TBD-VISITS visits, January 2025 to early 2027 | ours; at least ten accounts per city |
+| **Synthetic** | 101 accounts (ten per city, and the household the App opens with): 206 people, 2,875 visits, 3,483 records without the 8,067 notices about them, January 2025 to April 2027 | ours |
 
 Four things to know before relying on it:
 
@@ -108,7 +108,7 @@ The plan was approved on 2026-12-14 for one county with invented clinicians. The
 
 - Ten cities instead of Los Angeles County, each office on its own local time.
 - Real clinicians instead of about 140 invented ones per seed. The catalog is part of the package, so every run has all ten cities.
-- At least 100 accounts, ten per city, instead of three households.
+- 101 accounts, ten per city and the default household, instead of three households.
 - Browse pages for clinicians, practices, hospitals, insurers, locations, conditions, procedures and treatments; care team; messages; profile and settings; sign-up, log-in, log-out and password reset.
 - Zocdoc's colors and page order, with our own name, logo and drawings.
 

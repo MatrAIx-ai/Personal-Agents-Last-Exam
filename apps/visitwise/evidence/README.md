@@ -2,7 +2,7 @@
 
 This index follows the evidence template of the #832 draft (its check ids are kept) and answers the [review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7909494753) item by item.
 
-**State of this page.** Results that need the official run say "to be filled by the official run". Until then `sequences/`, `runs/`, `dependencies/`, `layout/` and `coverage/` hold version 2's files and prove nothing about 3.0.0. The data figures are final for the catalog; the accounts are still being added.
+**State of this page.** Results that need the official run say "to be filled by the official run". Until then `sequences/`, `runs/`, `dependencies/` and `layout/` hold version 2's files and prove nothing about 3.0.0. `coverage/` and `data/` are version 3's; the data check passes except for the pictures of its three drawn records, which are taken from the final pages.
 
 Verdicts: passed, failed, not run, not applicable.
 
@@ -51,7 +51,7 @@ Verdicts: passed, failed, not run, not applicable.
 | DATA.1 | Record kinds; real, mixed and synthetic apart; sources, terms, full dataset loads | [data report](data/record-kinds.md); [check output](data/real-data-report.md); `npm run check:data`, `check:leaks`, `check:coverage` | to be filled by the official run | Terms of the Zocdoc pages: open |
 | DATA.2 | Chronology of public data: 365 days, 300 dates | A directory states how things are now; it has no event dates | not applicable | Reviewer to confirm |
 | DATA.3 | Ten cities, at least 50 different real points each | section 4, table B | 259 to 589 per city in the shipped files; loading: to be filled by the official run |  |
-| DATA.4 | 2025 and 2026 covered by useful synthetic records | [visits by city and month](data/record-kinds.md#visits-by-city-and-month); `coverage/` | to be filled by the official run |  |
+| DATA.4 | 2025 and 2026 covered by useful synthetic records | 2,875 visits of 101 accounts: [by city and month](data/record-kinds.md#visits-by-city-and-month); all records: [coverage/accounts.md](coverage/accounts.md) | to be filled by the official run |  |
 | TEST.1 | The author started the App and used its pages, with errors and unavailable controls | section 5 | to be filled by the official run | Author |
 | TEST.2 | The reviewer used it | section 5 | not run | Reviewer |
 | TEST.3 | A person judged fidelity, media and realism | section 5 | not run | Reviewer |
@@ -87,7 +87,7 @@ Every control of the reference, with ours and its status: [functions.md](functio
 
 ## 4. Data coverage
 
-**A. Time.** Not applicable to the public records (DATA.2). The accounts are synthetic and run from January 2025: [visits by city and month](data/record-kinds.md#visits-by-city-and-month).
+**A. Time.** Not applicable to the public records (DATA.2). The accounts are synthetic and run from January 2025 to April 2027, with visits in every month: [visits by city and month](data/record-kinds.md#visits-by-city-and-month).
 
 **B. Places.** Record kind: offices. A point is the Census geocoder's exact match for the published address (18 Los Angeles offices have the point on their Zocdoc page). Several offices in one building are one point. Counted from `data/catalog/` by `tools/real-data.cjs`.
 
@@ -105,7 +105,7 @@ Every control of the reference, with ours and its status: [functions.md](functio
 | San Jose, CA | 259 | 0 | 484 | 638 | to be filled by the official run |
 | **All** | 3,981 | 0 | 6,062 | 6,966 | |
 
-**C. Sources, loading, readback.** Sources and terms: [data report](data/record-kinds.md#sources) and `contribution/dataset.json`. Loading each account through Core and reading it back: `coverage/`, to be filled by the official run.
+**C. Sources, loading, readback.** Sources and terms: [data report](data/record-kinds.md#sources) and `contribution/dataset.json`. Loading each of the 101 accounts through Core and reading it back: [coverage/accounts.md](coverage/accounts.md), to be filled by the official run.
 
 ## 5. Used by a person
 

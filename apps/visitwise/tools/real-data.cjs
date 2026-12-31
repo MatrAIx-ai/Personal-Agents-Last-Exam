@@ -218,6 +218,8 @@ const points = m => new Set(m.doc.locations.map(l => l.lat + ',' + l.lng)).size;
 // ---------------------------------------------------------------------------------------------------------------------
 // contribution/dataset.json
 function datasetDoc(input) {
+  const days = input.accounts.flatMap(a => a.data.appointments.map(v => v.start)).sort(), monthName = d => new Date(d.slice(0, 7) + '-15T12:00:00Z').toLocaleString('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+  const perCity = Object.values(tally(input.accounts.filter(a => a.id !== 'default'), a => a.city)), cities = 'the default household and ' + (new Set(perCity).size === 1 ? perCity[0] : 'at least ' + Math.min(...perCity)) + ' per city in ' + perCity.length + ' cities';
   const {report, zocdoc, accounts} = input, minimal = require('../plugin.cjs').records(readJson('fixtures/minimal.json')).length, t = report.totals, l = links(input), z = providersOf(input).filter(p => p.source === 'zocdoc').length;
   const syn = (source_id, description, tool, method = 'deterministic generator', parameters = {}) => ({source_id, kind: 'synthetic', description, uri: null, license: 'CC0-1.0', usage: 'permitted', collection: null, generation: {method, tool, tool_version: VERSION, seed: null, parameters}});
   const collected = Object.entries(COLLECTED).map(([source_id, [id, collected_at]]) => {
@@ -231,7 +233,7 @@ function datasetDoc(input) {
       'Revised scope (reviews of 2026-12-21 on PR #470 and of 2026-12-30 and 12-31 on comparable Apps; #633; the #832 draft): real clinicians of the ten standard cities at their real practice addresses, from open government data, with names, offices and phones as published; ' +
       z + ' Los Angeles providers keep what Zocdoc publishes about them, from five pages saved in the author\'s own browser session, and whether that source is acceptable is still open with the reviewer; no other clinician has a photo, rating, review or biography, and what no source has reads "Not listed" or "No reviews yet". ' +
       'Of the clinician-to-plan links, ' + fmt(l.published) + ' are published and ' + fmt(l.synthetic) + ' are synthetic and marked so; no office confirmed any of them. Office hours, open times, closures, fees, cancellation windows, intake questions and the "takes new patients" default are synthetic. ' +
-      'At least 100 invented accounts, ten per city, with visits from 2025 through 2026. Labels: evidence/data/labels.json. Report: evidence/data/record-kinds.md.',
+      'The accounts are ' + cities + ', with ' + fmt(days.length) + ' visits from ' + monthName(days[0]) + ' to ' + monthName(days[days.length - 1]) + '. Labels: evidence/data/labels.json. Report: evidence/data/record-kinds.md.',
     record_source_ids: ['fixture-authored'],
     sources: [
       {source_id: ZOCDOC, kind: 'collected',
@@ -348,12 +350,14 @@ function recordKinds(input, labels, man, x, verdict) {
     ['Ten standard cities, at least 50 different real points each', 'yes: offices', 'met: ' + fmt(Math.min(...cities.map(c => c.different_map_points))) + ' to ' + fmt(Math.max(...cities.map(c => c.different_map_points))) + ' per city, table above; no synthetic point. An office is counted at its own published address; several offices in one building are one point'],
     ['Chronology: one year and 300 different real dates', 'no', 'A directory states how things are now. The only dated public records are ' + x.reviews.filter(r => r.submitted_at).length + ' reviews of one clinician. Dates such as the graduation year describe a clinician, not an event'],
     ['Place and time together', 'no', 'No public record has both a place and an event date. Open times are generated, and generated availability does not count'],
-    ['Window 2025-01-01 to 2026-12-31', 'yes: the accounts, synthetic', 'next table; per account in [evidence/coverage/](../coverage/)']]), '');
+    ['Window 2025-01-01 to 2026-12-31', 'yes: the accounts, synthetic', 'next table; per account in [coverage/accounts.md](../coverage/accounts.md)']]), '');
 
   L.push('## Visits by city and month', '', 'Synthetic. Month of the visit on the office\'s own calendar.', '');
   const months = [...new Set(x.appointments.map(a => a.start.slice(0, 7)))].sort(), cityOf = new Map(accounts.map(a => [a.id, a.city])), cell = new Map();
   for (const a of x.appointments) { const k = cityOf.get(a.account) + a.start.slice(0, 7); cell.set(k, (cell.get(k) || 0) + 1); }
   L.push(...table(['Month', ...cities.map(c => c.name), 'All'], ['', ...cities.map(() => 'r'), 'r'], months.map(m => { const v = cities.map(c => cell.get(c.id + m) || 0); return [m, ...v, sum(v)]; })), '');
+  const gaps = months.filter(m => m <= '2026-12').flatMap(m => cities.filter(c => !cell.get(c.id + m)).map(c => c.name + ' in ' + m));
+  L.push('Months of 2025 and 2026 without a visit: ' + (gaps.join(', ') || 'none') + '. Fees, reviews and the other records by month: [coverage/accounts.md](../coverage/accounts.md).', '');
 
   L.push('## Sources', '', 'Addresses, sizes and SHA-256 values: [contribution/dataset.json](../../contribution/dataset.json).', '');
   L.push(...table(['Source', 'Date', 'Terms'], ['', '', ''], report.sources.filter(s => s.id !== 'zocdoc-2026-12-18').map(s => [s.name, s.date, s.terms])), '');

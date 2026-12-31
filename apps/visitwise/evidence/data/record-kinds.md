@@ -1,9 +1,9 @@
 # Data report: record kinds, sources and coverage
 
-Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-data-report.md](real-data-report.md) ([HTML](real-data-report.html)): **check_real_data: PASS**.
+Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-data-report.md](real-data-report.md) ([HTML](real-data-report.html)): **check_real_data: FAIL: providers: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prv-1588463137, prv-1225535792); practices: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-phoenix-1850724386)**.
 
 - **Public and real:** 6,966 clinicians and care sites in ten cities, 5,139 practices, 6,062 offices, from open government files.
-- **Private and invented:** 5 accounts with 213 visits.
+- **Private and invented:** 101 accounts with 2,875 visits.
 - **Collected in December 2026**, each file once. Every count below is recomputed from the shipped files.
 
 ## Record kinds
@@ -18,16 +18,16 @@ Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-d
 | published reviews (`reviews`) | yes | Zocdoc pages | 50 | 50 | 0 / 50 / 0 / 0 | the text is reworded |
 | weekly hours (`templates`) | yes | ours; Zocdoc pages (open-slot counts) | 213 | 10,646 | 0 / 0 / 0 / 10,646 | all: no source we may use publishes office hours. Collected: the open-slot counts per day on the saved Zocdoc pages |
 | closures, time off and extra sessions (`exceptions`) | no | ours |  | 19,958 | 0 / 0 / 0 / 19,958 | all: an office's calendar. The 17 public holidays per city are the real ones; that every office closes on them is our assumption |
-| accounts (`accounts`) | no | ours |  | 5 | 0 / 0 / 0 / 5 | all: contact details and home |
-| household people (`patients`) | no | ours |  | 12 | 0 / 0 / 0 / 12 | all: the households and their insurance plans |
-| visits (`appointments`) | no | ours |  | 213 | 0 / 0 / 0 / 213 | all: visits with clinicians of the catalog |
-| fees (`fees`) | no | ours |  | 7 | 0 / 0 / 0 / 7 | all: late-cancellation and missed-visit fees |
-| saved clinicians (`saved`) | no | ours |  | 9 | 0 / 0 / 0 / 9 | all |
-| the accounts' own reviews (`own_reviews`) | no | ours |  | 10 | 0 / 0 / 0 / 10 | all: reviews of completed visits. The pages show them as "Your review" and never count them |
-| notices (`notices`) | no | ours |  | 599 | 0 / 0 / 0 / 599 | all: confirmations, reminders and other notices the App wrote |
-| password resets (`password_resets`) | no | ours |  | 0 | 0 / 0 / 0 / 0 | all |
-| changes to a clinician (`provider_changes`) | no | ours |  | 0 | 0 / 0 / 0 / 0 | all: simulated, seen by one account only |
-| times opened or closed (`slot_overrides`) | no | ours |  | 0 | 0 / 0 / 0 / 0 | all: simulated, seen by one account only |
+| accounts (`accounts`) | no | ours |  | 101 | 0 / 0 / 0 / 101 | all: contact details and home |
+| household people (`patients`) | no | ours |  | 206 | 0 / 0 / 0 / 206 | all: the households and their insurance plans |
+| visits (`appointments`) | no | ours |  | 2,875 | 0 / 0 / 0 / 2,875 | all: visits with clinicians of the catalog |
+| fees (`fees`) | no | ours |  | 89 | 0 / 0 / 0 / 89 | all: late-cancellation and missed-visit fees |
+| saved clinicians (`saved`) | no | ours |  | 208 | 0 / 0 / 0 / 208 | all |
+| the accounts' own reviews (`own_reviews`) | no | ours |  | 264 | 0 / 0 / 0 / 264 | all: reviews of completed visits. The pages show them as "Your review" and never count them |
+| notices (`notices`) | no | ours |  | 8,067 | 0 / 0 / 0 / 8,067 | all: confirmations, reminders and other notices the App wrote |
+| password resets (`password_resets`) | no | ours |  | 1 | 0 / 0 / 0 / 1 | all |
+| changes to a clinician (`provider_changes`) | no | ours |  | 2 | 0 / 0 / 0 / 2 | all: simulated, seen by one account only |
+| times opened or closed (`slot_overrides`) | no | ours |  | 2 | 0 / 0 / 0 / 2 | all: simulated, seen by one account only |
 
 - **The share on the first line of the HTML report** is that low only because it counts the weekly hours as a public kind. Every other public kind is above 90% real or mixed.
 - **Private kinds** are the accounts' own records. No source publishes them, so all are invented; a visit names a real clinician, but no such visit took place.
@@ -41,17 +41,17 @@ Collected: clinicians and care sites whose practice address is in the city's ZIP
 
 | City | Collected, CMS | Collected, NPPES | Eligible | Shipped, CMS | Shipped, NPPES | Shipped, Zocdoc | Practices | Offices | Different map points | Accounts | Visits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York City, NY | 53,431 | 106,784 | 46,098 | 414 | 301 | 0 | 539 | 684 | 589 | 2 | 64 |
-| Los Angeles, CA | 20,095 | 48,423 | 23,421 | 386 | 324 | 25 | 603 | 670 | 477 | 1 | 77 |
-| Chicago, IL | 18,608 | 33,873 | 18,063 | 377 | 303 | 0 | 510 | 607 | 423 | 0 | 0 |
-| Houston, TX | 19,374 | 22,338 | 18,260 | 392 | 316 | 0 | 546 | 620 | 422 | 0 | 0 |
-| Phoenix, AZ | 11,251 | 14,284 | 11,821 | 370 | 334 | 0 | 542 | 649 | 400 | 2 | 72 |
-| Philadelphia, PA | 13,375 | 20,699 | 13,623 | 397 | 292 | 0 | 452 | 565 | 344 | 0 | 0 |
-| San Antonio, TX | 9,783 | 15,494 | 10,765 | 392 | 301 | 0 | 497 | 614 | 383 | 0 | 0 |
-| San Diego, CA | 11,274 | 23,780 | 13,465 | 362 | 335 | 0 | 479 | 551 | 335 | 0 | 0 |
-| Dallas, TX | 12,724 | 14,593 | 10,361 | 369 | 338 | 0 | 529 | 618 | 349 | 0 | 0 |
-| San Jose, CA | 3,699 | 8,762 | 4,176 | 351 | 287 | 0 | 442 | 484 | 259 | 0 | 0 |
-| **All** | 173,614 | 309,030 | 170,053 | 3,810 | 3,131 | 25 | 5,139 | 6,062 | 3,981 | 5 | 213 |
+| New York City, NY | 53,431 | 106,784 | 46,098 | 414 | 301 | 0 | 539 | 684 | 589 | 10 | 314 |
+| Los Angeles, CA | 20,095 | 48,423 | 23,421 | 386 | 324 | 25 | 603 | 670 | 477 | 11 | 358 |
+| Chicago, IL | 18,608 | 33,873 | 18,063 | 377 | 303 | 0 | 510 | 607 | 423 | 10 | 267 |
+| Houston, TX | 19,374 | 22,338 | 18,260 | 392 | 316 | 0 | 546 | 620 | 422 | 10 | 285 |
+| Phoenix, AZ | 11,251 | 14,284 | 11,821 | 370 | 334 | 0 | 542 | 649 | 400 | 10 | 295 |
+| Philadelphia, PA | 13,375 | 20,699 | 13,623 | 397 | 292 | 0 | 452 | 565 | 344 | 10 | 285 |
+| San Antonio, TX | 9,783 | 15,494 | 10,765 | 392 | 301 | 0 | 497 | 614 | 383 | 10 | 272 |
+| San Diego, CA | 11,274 | 23,780 | 13,465 | 362 | 335 | 0 | 479 | 551 | 335 | 10 | 265 |
+| Dallas, TX | 12,724 | 14,593 | 10,361 | 369 | 338 | 0 | 529 | 618 | 349 | 10 | 256 |
+| San Jose, CA | 3,699 | 8,762 | 4,176 | 351 | 287 | 0 | 442 | 484 | 259 | 10 | 278 |
+| **All** | 173,614 | 309,030 | 170,053 | 3,810 | 3,131 | 25 | 5,139 | 6,062 | 3,981 | 101 | 2,875 |
 
 The five Zocdoc pages list 40 providers; 25 are shipped, 11 have no office in the county, 3 are video-only without an address and 1 is a second listing of the same person. Counts per specialty and city: `specialties` in [catalog-report.json](../../data/catalog-report.json).
 
@@ -138,7 +138,7 @@ Nobody asked an office about any of these links. The directory was generated on 
 | Ten standard cities, at least 50 different real points each | yes: offices | met: 259 to 589 per city, table above; no synthetic point. An office is counted at its own published address; several offices in one building are one point |
 | Chronology: one year and 300 different real dates | no | A directory states how things are now. The only dated public records are 34 reviews of one clinician. Dates such as the graduation year describe a clinician, not an event |
 | Place and time together | no | No public record has both a place and an event date. Open times are generated, and generated availability does not count |
-| Window 2025-01-01 to 2026-12-31 | yes: the accounts, synthetic | next table; per account in [evidence/coverage/](../coverage/) |
+| Window 2025-01-01 to 2026-12-31 | yes: the accounts, synthetic | next table; per account in [coverage/accounts.md](../coverage/accounts.md) |
 
 ## Visits by city and month
 
@@ -146,32 +146,36 @@ Synthetic. Month of the visit on the office's own calendar.
 
 | Month | New York City | Los Angeles | Chicago | Houston | Phoenix | Philadelphia | San Antonio | San Diego | Dallas | San Jose | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| 2025-02 | 3 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 8 |
-| 2025-03 | 4 | 2 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 2025-04 | 3 | 3 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 12 |
-| 2025-05 | 3 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 2025-06 | 1 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 6 |
-| 2025-07 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 |
-| 2025-08 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| 2025-09 | 4 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 7 |
-| 2025-10 | 5 | 3 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 15 |
-| 2025-11 | 2 | 5 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 2025-12 | 2 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
-| 2026-01 | 2 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 7 |
-| 2026-02 | 4 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 9 |
-| 2026-03 | 3 | 4 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 12 |
-| 2026-04 | 3 | 5 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 14 |
-| 2026-05 | 2 | 2 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 9 |
-| 2026-06 | 1 | 3 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 8 |
-| 2026-07 | 4 | 5 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 2026-08 | 2 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
-| 2026-09 | 2 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 6 |
-| 2026-10 | 4 | 2 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 2026-11 | 2 | 6 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 11 |
-| 2026-12 | 2 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 7 |
-| 2027-01 | 2 | 3 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 9 |
-| 2027-02 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| 2025-01 | 4 | 1 | 3 | 2 | 3 | 3 | 2 | 1 | 2 | 0 | 21 |
+| 2025-02 | 15 | 6 | 5 | 8 | 6 | 6 | 7 | 10 | 10 | 9 | 82 |
+| 2025-03 | 17 | 11 | 10 | 15 | 9 | 9 | 17 | 12 | 8 | 9 | 117 |
+| 2025-04 | 11 | 15 | 11 | 7 | 17 | 9 | 15 | 6 | 11 | 12 | 114 |
+| 2025-05 | 8 | 16 | 8 | 12 | 7 | 9 | 9 | 3 | 9 | 12 | 93 |
+| 2025-06 | 10 | 17 | 16 | 13 | 10 | 9 | 10 | 11 | 11 | 15 | 122 |
+| 2025-07 | 7 | 11 | 12 | 8 | 13 | 11 | 13 | 8 | 13 | 10 | 106 |
+| 2025-08 | 5 | 9 | 11 | 12 | 8 | 8 | 9 | 7 | 10 | 11 | 90 |
+| 2025-09 | 14 | 10 | 7 | 14 | 15 | 13 | 18 | 17 | 10 | 9 | 127 |
+| 2025-10 | 19 | 22 | 18 | 18 | 25 | 18 | 22 | 22 | 12 | 16 | 192 |
+| 2025-11 | 13 | 22 | 5 | 7 | 13 | 17 | 12 | 9 | 14 | 11 | 123 |
+| 2025-12 | 6 | 15 | 6 | 9 | 10 | 8 | 6 | 9 | 7 | 7 | 83 |
+| 2026-01 | 9 | 18 | 7 | 13 | 13 | 9 | 11 | 8 | 8 | 13 | 109 |
+| 2026-02 | 15 | 14 | 11 | 8 | 11 | 20 | 11 | 16 | 11 | 13 | 130 |
+| 2026-03 | 21 | 20 | 14 | 18 | 13 | 18 | 11 | 16 | 14 | 12 | 157 |
+| 2026-04 | 17 | 15 | 12 | 15 | 17 | 13 | 14 | 14 | 9 | 14 | 140 |
+| 2026-05 | 8 | 11 | 13 | 7 | 14 | 14 | 13 | 8 | 10 | 14 | 112 |
+| 2026-06 | 14 | 15 | 6 | 20 | 16 | 13 | 8 | 12 | 13 | 11 | 128 |
+| 2026-07 | 12 | 17 | 10 | 9 | 6 | 12 | 10 | 7 | 5 | 14 | 102 |
+| 2026-08 | 14 | 12 | 18 | 11 | 6 | 7 | 6 | 7 | 11 | 10 | 102 |
+| 2026-09 | 14 | 12 | 13 | 10 | 12 | 15 | 12 | 9 | 11 | 11 | 119 |
+| 2026-10 | 19 | 18 | 17 | 18 | 13 | 11 | 11 | 14 | 17 | 19 | 157 |
+| 2026-11 | 13 | 21 | 12 | 10 | 14 | 9 | 10 | 15 | 11 | 8 | 123 |
+| 2026-12 | 13 | 10 | 8 | 8 | 9 | 6 | 2 | 11 | 8 | 3 | 78 |
+| 2027-01 | 13 | 16 | 9 | 9 | 11 | 15 | 10 | 11 | 8 | 10 | 112 |
+| 2027-02 | 3 | 4 | 3 | 3 | 3 | 1 | 3 | 1 | 3 | 4 | 28 |
+| 2027-03 | 0 | 0 | 2 | 1 | 0 | 2 | 0 | 0 | 0 | 1 | 6 |
+| 2027-04 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 |
+
+Months of 2025 and 2026 without a visit: San Jose in 2025-01. Fees, reviews and the other records by month: [coverage/accounts.md](../coverage/accounts.md).
 
 ## Sources
 

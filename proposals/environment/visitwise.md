@@ -125,7 +125,7 @@ Asked for by: the [review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-
 | Zocdoc's facts | none | 25 Los Angeles clinicians keep Zocdoc's photographs, ratings and reviews, from five pages saved from the author's own browser session; review and About texts are reworded. Whether this source is acceptable is open. Nothing else comes from Zocdoc, because its terms restrict scraping | 12-21 review |
 | Insurers and plans | 12 invented carriers | 33 real carriers and 68 plans. 12,491 links to clinicians are published by a government list, an insurer's file or, for 10, a saved Zocdoc page; 19,494 are synthetic and marked | 12-21 review; #64 |
 | Where the catalog lives | in each seed | in the package, the same in every run | one load is limited to 2 MiB |
-| Accounts | three households | at least 100 invented accounts, ten per city, one seed each, January 2025 to early 2027 | 12-30 and 12-31 reviews |
+| Accounts | three households | 101 invented accounts, ten per city and the default household, one seed each: 2,875 visits, January 2025 to April 2027 | 12-30 and 12-31 reviews |
 | Functions | six workflows | the same six, and browse pages for clinicians, practices, hospitals, insurers, locations, conditions, procedures and treatments; care team; messages; profile, settings and notification choices; sign-up, log-in, log-out and password reset; removing a person | "the functions of the whole site" |
 | Look | own look | Zocdoc's colors and page order, own name, logo and drawings | 12-31 reviews |
 
