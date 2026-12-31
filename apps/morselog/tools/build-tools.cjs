@@ -188,18 +188,22 @@ const lifeStageView = nullable(obj({kind: oneOfValues('pregnancy', 'lactation'),
 const profileView = obj({display_name: str(1, 200), timezone: str(1, 64), sex: oneOfValues('female', 'male'), birth_date: date,
   age: int(0), height_cm: num, activity_level: oneOfValues('sedentary', 'moderately_active', 'active'), weight_kg: nullable(num),
   life_stage: lifeStageView});
-const foodView = obj({...foodSummary.properties, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
+// source_name: the source's own full description of a catalog food; `name` is its short display name (null for custom foods and recipes).
+const sourceName = nullable(str(1, 300));
+const foodSource = nullable(obj({dataset: str(1, 100), release: id, fdc_id: nullable(int(1))}));
+const foodView = obj({...foodSummary.properties, source_name: sourceName, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
   portions: arr(portion, 100), serving, units: arr(unit, 110),
   versions: arr(obj({version: int(1), name: str(1, 300), created_at: nullable(instant), note: nullable(str(0, 500))}), 200),
-  source: nullable(obj({dataset: str(1, 100), release: id, fdc_id: int(1)})),
+  source: foodSource,
   corrections: arr(obj(omit(correction.properties, 'id', 'food_id')), 1000)});
 // created_at / updated_at: the first and the latest version's created_at of a custom food or recipe (null for catalog foods).
-// source: the FoodData Central dataset, release and FDC id of a catalog food (null for custom foods and recipes).
+// source: the dataset and release of a catalog food (null for custom foods and recipes); fdc_id is null for a restaurant food
+// taken from the restaurant's own table instead of FoodData Central.
 // source_group: common, restaurant or branded for catalog foods. per 'ml': the label values are per 100 ml (1 ml counts as 1 g).
-const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'), name: str(1, 300),
+const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'), name: str(1, 300), source_name: sourceName,
   category: nullable(category), source_group: oneOfValues('common', 'branded', 'restaurant', 'custom', 'recipe'), per: oneOfValues('g', 'ml'), favorite: bool,
   serving, energy_per_serving: num, energy_per_100g: num, created_at: nullable(instant),
-  updated_at: nullable(instant), source: nullable(obj({dataset: str(1, 100), release: id, fdc_id: int(1)}))});
+  updated_at: nullable(instant), source: foodSource});
 const ingredientView = obj({food: foodSummary, amount: num, unit, grams: num, energy: nullable(num)});
 const recipeRow = obj({id, version: int(1), name: str(1, 200), status: oneOfValues('active', 'archived'), servings: num,
   ingredient_count: int(1), serving, energy_per_serving: nullable(num), created_at: instant, updated_at: instant});
