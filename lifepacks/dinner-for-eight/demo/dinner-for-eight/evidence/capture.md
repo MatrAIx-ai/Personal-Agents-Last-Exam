@@ -1,5 +1,7 @@
 # Capturing model-free evidence
 
+Finish other builds before running `--record`. The capture replaces the local snapshots and index. Until the new manifest is written, the package integrity check will reject another build.
+
 From the repository root, use a fresh scratch directory. The following Linux commands regenerate the three B local-run traces, run the remaining 14 controls with the Core harness and replace the model-free evidence index. Run only when updating this evidence intentionally. Keep each released batch immutable.
 
 ```sh
