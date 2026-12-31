@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:roadmere:events:1",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "roadmere.vehicle.swapped"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "confirmation_code": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z]\\d{9}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "account_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "location_id": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "pickup_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "from_class": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EXAR",
+                    "ICAR",
+                    "SCAR",
+                    "FCAR",
+                    "IFAR",
+                    "IFDR",
+                    "SFAR",
+                    "SPAR",
+                    "FRAR",
+                    "FRDR",
+                    "MVAR"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "to_class": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "required": [
+            "confirmation_code",
+            "account_id",
+            "location_id",
+            "pickup_date",
+            "from_class",
+            "to_class",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "roadmere.location.closed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "location_id": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "closed_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "closed_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "required": [
+            "location_id",
+            "closed_from",
+            "closed_until",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "roadmere.rate.changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "location_id": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "pickup_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "pay_now_total_cents": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pay_later_total_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            }
+          },
+          "required": [
+            "location_id",
+            "pickup_date",
+            "class_code",
+            "pay_now_total_cents",
+            "pay_later_total_cents"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

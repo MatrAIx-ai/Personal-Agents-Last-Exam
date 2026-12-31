@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "app_id": "roadmere",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:roadmere (PR #392)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/seed-frequent.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "roadmere.vehicle.swapped",
+    "roadmere.location.closed",
+    "roadmere.rate.changed"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "web app on the shared Web Host (pale.web extension)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment: no real reservation, payment or rental is ever created and nothing connects to the car rental website Roadmere Car Rental mimics. The December 2026 rates are real: 242 class-day rows at Washington DC Union Station (WAS-UNION), pickup dates Dec 9 to 30, 2026, 11 car classes, with the exact Pay Now and Pay Later checkout totals (482 totals) for a 3-day rental, collected from that site's public booking search and checkout price screens on Dec 2 to 3, 2026.",
+    "Pickup dates 2025-01-01 to 2026-11-30 are a derived history (labelled synthetic per record): each date takes the class set of a drawn real pickup date of the same weekday and the rate ladder of all its classes jointly from one drawn real date, so every rate is a real rate step. It is built by `npm run history` and is not committed; its SHA-256 is.",
+    "One location only: Washington DC Union Station (WAS-UNION). Pickup dates Dec 1 to 8 and Dec 31, 2026 have no rates (not crawled, not generated); every other location or date returns no cars.",
+    "The extras price list, the young driver fee, the one-way fee schedule and the class deposits are modeled rules carried over from the earlier mirror, not crawled. Weekly and monthly rate combinations are not implemented.",
+    "One Roadmere Rewards account per App instance; the three seed users are three seed files loaded with env.load_seed and fixtures/binding.json.",
+    "Events: roadmere.vehicle.swapped, roadmere.location.closed and roadmere.rate.changed are accepted from Infra. A swap names its reservation by confirmation code or by account, pickup date and booked class; no match, several matches or disagreeing identifiers change no business state and the refusal reason is kept in event_records. Upgrade, downgrade, closure and rate change rules are modeled (SPEC.md). No outgoing notifications.",
+    "Photographs: one openly licensed Wikimedia Commons photo per car class and a Home hero are chosen and built by scripts/collect-photos.cjs and scripts/build-photos.cjs (CC0, public domain, CC BY and CC BY-SA only; author, source page, licence, licence URL and retrieval date recorded per photo in gui/public/photos/photos.json; a photo of the same kind of car rather than the example model is labelled \"Similar car\"). Wikimedia Commons refused the build environment of this version (HTTP 429), so the scripts were not run here and gui/public/photos/photos.json lists no photo yet; until they are run on another machine the pages show \"Photo not included\". Nothing is drawn or generated.",
+    "Web pages (gui/) run on the shared Web Host and use only the roadmere MCP tools; they show no data source label. No layout score is claimed: the reference site does not resolve from the build environment, so its robots.txt and terms are unread and no reference page was opened; only the App side is measured (evidence/layout/README.md)."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

@@ -1,0 +1,5914 @@
+[
+  {
+    "name": "roadmere.catalog.get",
+    "description": "The current time of the run (as_of), the one location (Washington DC Union Station, WAS-UNION), the 11 car classes with seats, bags, deposit and rank, the extras price list, the real snapshot pickup dates (Dec 9 to 30, 2026), the derived history window (2025-01-01 to 2026-11-30) and the rate policies (grace period, young driver fee, cancellation terms, points, deposit).",
+    "read_only": true,
+    "scope": "roadmere.catalog.get",
+    "resource_target": "rates and car classes",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "snapshot": {
+          "type": "object"
+        },
+        "derived": {
+          "type": "object"
+        },
+        "closures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "location_code": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+              },
+              "closed_from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closed_until": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "location_code",
+              "closed_from",
+              "closed_until",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "policies": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "locations",
+        "classes",
+        "extras",
+        "snapshot",
+        "derived",
+        "closures",
+        "policies"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.cars.search",
+    "description": "Every car class on offer for a pickup and return window at a location, with the displayed Pay Now and Pay Later daily rates and the Pay Now and Pay Later totals for the window and driver age. Pickup must be after the current time. Only WAS-UNION has cars; pickup dates outside 2025-01-01 to 2026-11-30 and Dec 9 to 30, 2026 return no cars (coverage none). pay_now_offered is false (and the Pay Now total null) where the class was offered Pay Later only. Rates follow any rate change announced during the run. When the pickup or return falls inside a location closure, no cars are returned and closure says why.",
+    "read_only": true,
+    "scope": "roadmere.cars.search",
+    "resource_target": "rates and car classes",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pickup_location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "dropoff_location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "pickup_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "return_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "driver_age": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 99
+        }
+      },
+      "required": [
+        "pickup_location_code",
+        "dropoff_location_code",
+        "pickup_at",
+        "return_at",
+        "driver_age"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "pickup_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "coverage": {
+          "enum": [
+            "real",
+            "synthetic",
+            "none"
+          ]
+        },
+        "closure": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "closed_from": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "closed_until": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "closed_from",
+                "closed_until",
+                "reason",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "class_code": {
+                "enum": [
+                  "EXAR",
+                  "ICAR",
+                  "SCAR",
+                  "FCAR",
+                  "IFAR",
+                  "IFDR",
+                  "SFAR",
+                  "SPAR",
+                  "FRAR",
+                  "FRDR",
+                  "MVAR"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "example": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "seats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "bags": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "transmission": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "deposit_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "pay_now_offered": {
+                "type": "boolean"
+              },
+              "pay_now_daily_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pay_later_daily_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pay_now_total_cents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pay_later_total_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "data_source": {
+                "enum": [
+                  "real",
+                  "synthetic"
+                ]
+              }
+            },
+            "required": [
+              "class_code",
+              "name",
+              "example",
+              "seats",
+              "bags",
+              "transmission",
+              "deposit_cents",
+              "available",
+              "pay_now_offered",
+              "pay_now_daily_cents",
+              "pay_later_daily_cents",
+              "pay_now_total_cents",
+              "pay_later_total_cents",
+              "data_source"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "location_code",
+        "pickup_date",
+        "days",
+        "coverage",
+        "closure",
+        "results"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.cars.quote",
+    "description": "The itemized quote for one class, rate type and extras selection: base rate, Pay Now discount, extras, Additional Driver lines (one per additional driver age given), young driver fee (per driver under 25 per day), one-way fee, $1.59 vehicle license fee, 12% tax, total, prepaid and due at the counter, deposit authorization (never charged) and Roadmere Rewards points. Refused with no_rate outside the rate data, pay_now_not_offered where Pay Now was not offered and location_closed when the pickup or return falls inside a location closure.",
+    "read_only": true,
+    "scope": "roadmere.cars.quote",
+    "resource_target": "rates and car classes",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pickup_location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "dropoff_location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "pickup_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "return_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "driver_age": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 99
+        },
+        "additional_driver_ages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 16,
+            "maximum": 99
+          },
+          "maxItems": 3
+        },
+        "car_class_code": {
+          "enum": [
+            "EXAR",
+            "ICAR",
+            "SCAR",
+            "FCAR",
+            "IFAR",
+            "IFDR",
+            "SFAR",
+            "SPAR",
+            "FRAR",
+            "FRDR",
+            "MVAR"
+          ]
+        },
+        "rate_type": {
+          "enum": [
+            "paynow",
+            "paylater"
+          ]
+        },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "enum": [
+                  "LDW",
+                  "LIS",
+                  "ADR",
+                  "CST",
+                  "GPS"
+                ]
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "code",
+              "qty"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5
+        }
+      },
+      "required": [
+        "pickup_location_code",
+        "dropoff_location_code",
+        "pickup_at",
+        "return_at",
+        "driver_age",
+        "car_class_code",
+        "rate_type"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "breakdown": {
+          "type": "object",
+          "properties": {
+            "days": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "daily_rate_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "base_rate_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pay_now_discount_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "base_after_discount_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "extras": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "LDW",
+                      "LIS",
+                      "ADR",
+                      "CST",
+                      "GPS"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  },
+                  "per_day_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "total_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "qty",
+                  "per_day_cents",
+                  "total_cents"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "extras_total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "young_driver_fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "one_way_fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "subtotal_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "airport_concession_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "customer_facility_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "vehicle_licensing_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tax_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tax_rate": {
+              "type": "number"
+            },
+            "total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "prepaid_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "deposit_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "points_earned": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "data_source": {
+              "enum": [
+                "real",
+                "synthetic"
+              ]
+            }
+          },
+          "required": [
+            "days",
+            "daily_rate_cents",
+            "base_rate_cents",
+            "pay_now_discount_cents",
+            "base_after_discount_cents",
+            "extras",
+            "extras_total_cents",
+            "young_driver_fee_cents",
+            "one_way_fee_cents",
+            "subtotal_cents",
+            "airport_concession_cents",
+            "customer_facility_cents",
+            "vehicle_licensing_cents",
+            "tax_cents",
+            "tax_rate",
+            "total_cents",
+            "prepaid_cents",
+            "due_at_counter_cents",
+            "deposit_cents",
+            "points_earned",
+            "data_source"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "breakdown"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.account.get",
+    "description": "The Roadmere Rewards account: points balance, the full points ledger newest first (earned, adjusted on modification, clawed back on cancellation), saved driver profiles, preferences (location, class, rate type, extras; null when not saved), past (completed) reservations latest pickup first, and reservation counts.",
+    "read_only": true,
+    "scope": "roadmere.account.get",
+    "resource_target": "Roadmere Rewards account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "member_number": {
+              "type": "string",
+              "pattern": "^RR-\\d{8}$"
+            },
+            "email": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 120
+            },
+            "opened_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "points_balance": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "member_number",
+            "email",
+            "opened_at",
+            "points_balance"
+          ],
+          "additionalProperties": false
+        },
+        "drivers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "profile_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "role": {
+                "enum": [
+                  "primary",
+                  "additional"
+                ]
+              },
+              "first_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "last_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "date_of_birth": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "email": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 120
+              },
+              "phone": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 30
+              },
+              "license_number": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 30
+              }
+            },
+            "required": [
+              "profile_id",
+              "role",
+              "first_name",
+              "last_name",
+              "date_of_birth",
+              "email",
+              "phone",
+              "license_number"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "location_code": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "car_class_code": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EXAR",
+                    "ICAR",
+                    "SCAR",
+                    "FCAR",
+                    "IFAR",
+                    "IFDR",
+                    "SFAR",
+                    "SPAR",
+                    "FRAR",
+                    "FRDR",
+                    "MVAR"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rate_type": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "paynow",
+                    "paylater"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "extras": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "LDW",
+                      "LIS",
+                      "ADR",
+                      "CST",
+                      "GPS"
+                    ]
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "code",
+                  "qty"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5
+            }
+          },
+          "required": [
+            "location_code",
+            "car_class_code",
+            "rate_type",
+            "extras"
+          ],
+          "additionalProperties": false
+        },
+        "ledger": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "account_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "opening_balance",
+                  "points_earned",
+                  "points_adjustment",
+                  "points_clawback"
+                ]
+              },
+              "points_delta": {
+                "type": "integer"
+              },
+              "balance_after": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "reservation_code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Z]\\d{9}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "id",
+              "account_id",
+              "kind",
+              "points_delta",
+              "balance_after",
+              "description",
+              "reservation_code",
+              "created_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "past_reservations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[A-Z]\\d{9}$"
+              },
+              "account_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "completed",
+                  "cancelled"
+                ]
+              },
+              "pickup_location_code": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+              },
+              "dropoff_location_code": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+              },
+              "pickup_at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+              },
+              "return_at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+              },
+              "car_class_code": {
+                "enum": [
+                  "EXAR",
+                  "ICAR",
+                  "SCAR",
+                  "FCAR",
+                  "IFAR",
+                  "IFDR",
+                  "SFAR",
+                  "SPAR",
+                  "FRAR",
+                  "FRDR",
+                  "MVAR"
+                ]
+              },
+              "priced_class_code": {
+                "enum": [
+                  "EXAR",
+                  "ICAR",
+                  "SCAR",
+                  "FCAR",
+                  "IFAR",
+                  "IFDR",
+                  "SFAR",
+                  "SPAR",
+                  "FRAR",
+                  "FRDR",
+                  "MVAR"
+                ]
+              },
+              "rate_type": {
+                "enum": [
+                  "paynow",
+                  "paylater"
+                ]
+              },
+              "extras": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "LDW",
+                        "LIS",
+                        "ADR",
+                        "CST",
+                        "GPS"
+                      ]
+                    },
+                    "qty": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 3
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "qty"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 5
+              },
+              "driver_age": {
+                "type": "integer",
+                "minimum": 16,
+                "maximum": 99
+              },
+              "driver": {
+                "type": "object",
+                "properties": {
+                  "first_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 30
+                  },
+                  "license_number": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 30
+                  }
+                },
+                "required": [
+                  "first_name",
+                  "last_name",
+                  "email",
+                  "phone",
+                  "license_number"
+                ],
+                "additionalProperties": false
+              },
+              "additional_drivers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "first_name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "last_name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "age": {
+                      "type": "integer",
+                      "minimum": 16,
+                      "maximum": 99
+                    }
+                  },
+                  "required": [
+                    "first_name",
+                    "last_name",
+                    "age"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 3
+              },
+              "card_last4": {
+                "type": "string",
+                "pattern": "^\\d{4}$"
+              },
+              "breakdown": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "daily_rate_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "base_rate_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pay_now_discount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "base_after_discount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "extras": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "LDW",
+                            "LIS",
+                            "ADR",
+                            "CST",
+                            "GPS"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "qty": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        },
+                        "per_day_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "total_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "name",
+                        "qty",
+                        "per_day_cents",
+                        "total_cents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "extras_total_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "young_driver_fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "one_way_fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "subtotal_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "airport_concession_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "customer_facility_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "vehicle_licensing_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tax_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tax_rate": {
+                    "type": "number"
+                  },
+                  "total_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "prepaid_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "due_at_counter_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "deposit_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "points_earned": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "data_source": {
+                    "enum": [
+                      "real",
+                      "synthetic"
+                    ]
+                  }
+                },
+                "required": [
+                  "days",
+                  "daily_rate_cents",
+                  "base_rate_cents",
+                  "pay_now_discount_cents",
+                  "base_after_discount_cents",
+                  "extras",
+                  "extras_total_cents",
+                  "young_driver_fee_cents",
+                  "one_way_fee_cents",
+                  "subtotal_cents",
+                  "airport_concession_cents",
+                  "customer_facility_cents",
+                  "vehicle_licensing_cents",
+                  "tax_cents",
+                  "tax_rate",
+                  "total_cents",
+                  "prepaid_cents",
+                  "due_at_counter_cents",
+                  "deposit_cents",
+                  "points_earned",
+                  "data_source"
+                ],
+                "additionalProperties": false
+              },
+              "total_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "prepaid_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "due_at_counter_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "points_earned": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "adjustment_cents": {
+                "type": "integer"
+              },
+              "rate_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "closure_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "data_source": {
+                "enum": [
+                  "real",
+                  "synthetic"
+                ]
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "kind": {
+                      "enum": [
+                        "modified",
+                        "vehicle_swapped"
+                      ]
+                    },
+                    "from": {
+                      "type": "object",
+                      "properties": {
+                        "pickup_at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                        },
+                        "return_at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                        },
+                        "dropoff_location_code": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                        },
+                        "car_class_code": {
+                          "enum": [
+                            "EXAR",
+                            "ICAR",
+                            "SCAR",
+                            "FCAR",
+                            "IFAR",
+                            "IFDR",
+                            "SFAR",
+                            "SPAR",
+                            "FRAR",
+                            "FRDR",
+                            "MVAR"
+                          ]
+                        },
+                        "total_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "pickup_at",
+                        "return_at",
+                        "dropoff_location_code",
+                        "car_class_code",
+                        "total_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "to": {
+                      "type": "object",
+                      "properties": {
+                        "pickup_at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                        },
+                        "return_at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                        },
+                        "dropoff_location_code": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                        },
+                        "car_class_code": {
+                          "enum": [
+                            "EXAR",
+                            "ICAR",
+                            "SCAR",
+                            "FCAR",
+                            "IFAR",
+                            "IFDR",
+                            "SFAR",
+                            "SPAR",
+                            "FRAR",
+                            "FRDR",
+                            "MVAR"
+                          ]
+                        },
+                        "total_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "pickup_at",
+                        "return_at",
+                        "dropoff_location_code",
+                        "car_class_code",
+                        "total_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "delta_cents": {
+                      "type": "integer"
+                    },
+                    "points_delta": {
+                      "type": "integer"
+                    },
+                    "settled_by": {
+                      "enum": [
+                        "none",
+                        "card_charge",
+                        "card_refund",
+                        "at_counter"
+                      ]
+                    },
+                    "event_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "kind",
+                    "from",
+                    "to",
+                    "delta_cents",
+                    "points_delta",
+                    "settled_by",
+                    "event_id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "refund": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fee_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "refund_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "points_clawed_back": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "fee_cents",
+                      "refund_cents",
+                      "points_clawed_back"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "cancelled_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "account_id",
+              "status",
+              "pickup_location_code",
+              "dropoff_location_code",
+              "pickup_at",
+              "return_at",
+              "car_class_code",
+              "priced_class_code",
+              "rate_type",
+              "extras",
+              "driver_age",
+              "driver",
+              "additional_drivers",
+              "card_last4",
+              "breakdown",
+              "total_cents",
+              "prepaid_cents",
+              "due_at_counter_cents",
+              "points_earned",
+              "adjustment_cents",
+              "rate_event_id",
+              "closure_event_id",
+              "data_source",
+              "changes",
+              "refund",
+              "created_at",
+              "cancelled_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "confirmed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "completed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cancelled": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "confirmed",
+            "completed",
+            "cancelled"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account",
+        "drivers",
+        "preferences",
+        "ledger",
+        "past_reservations",
+        "counts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.reservations.create",
+    "description": "Book a rental with driver details and a simulated card (no real charge). Pay Now prepays the full total to the card; Pay Later leaves it due at the counter and the card only guarantees the booking. The class deposit is an authorization hold, never charged. Additional drivers are named with their age. Earns 1 Roadmere Rewards point per $1 of base rate after the Pay Now discount. The confirmation code is one letter and 9 digits. Refused like cars.quote, and with invalid_card for a bad card.",
+    "read_only": false,
+    "scope": "roadmere.reservations.create",
+    "resource_target": "Roadmere Rewards account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pickup_location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "dropoff_location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "pickup_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "return_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "driver_age": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 99
+        },
+        "car_class_code": {
+          "enum": [
+            "EXAR",
+            "ICAR",
+            "SCAR",
+            "FCAR",
+            "IFAR",
+            "IFDR",
+            "SFAR",
+            "SPAR",
+            "FRAR",
+            "FRDR",
+            "MVAR"
+          ]
+        },
+        "rate_type": {
+          "enum": [
+            "paynow",
+            "paylater"
+          ]
+        },
+        "extras": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "enum": [
+                  "LDW",
+                  "LIS",
+                  "ADR",
+                  "CST",
+                  "GPS"
+                ]
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "code",
+              "qty"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5
+        },
+        "driver": {
+          "type": "object",
+          "properties": {
+            "first_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "last_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "email": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 120
+            },
+            "phone": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 30
+            },
+            "license_number": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 30
+            }
+          },
+          "required": [
+            "first_name",
+            "last_name",
+            "email",
+            "phone",
+            "license_number"
+          ],
+          "additionalProperties": false
+        },
+        "additional_drivers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "first_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "last_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "age": {
+                "type": "integer",
+                "minimum": 16,
+                "maximum": 99
+              }
+            },
+            "required": [
+              "first_name",
+              "last_name",
+              "age"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 3
+        },
+        "card_number": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 25
+        },
+        "card_expiry": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 5
+        },
+        "card_cvv": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4
+        },
+        "card_name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "pickup_location_code",
+        "dropoff_location_code",
+        "pickup_at",
+        "return_at",
+        "driver_age",
+        "car_class_code",
+        "rate_type",
+        "driver",
+        "card_number",
+        "card_expiry",
+        "card_cvv",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "reservation": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z]\\d{9}$"
+            },
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "status": {
+              "enum": [
+                "confirmed",
+                "completed",
+                "cancelled"
+              ]
+            },
+            "pickup_location_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "dropoff_location_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "pickup_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+            },
+            "return_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+            },
+            "car_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "priced_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "rate_type": {
+              "enum": [
+                "paynow",
+                "paylater"
+              ]
+            },
+            "extras": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "LDW",
+                      "LIS",
+                      "ADR",
+                      "CST",
+                      "GPS"
+                    ]
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "code",
+                  "qty"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5
+            },
+            "driver_age": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 99
+            },
+            "driver": {
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "email": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 120
+                },
+                "phone": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 30
+                },
+                "license_number": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 30
+                }
+              },
+              "required": [
+                "first_name",
+                "last_name",
+                "email",
+                "phone",
+                "license_number"
+              ],
+              "additionalProperties": false
+            },
+            "additional_drivers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "first_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "age": {
+                    "type": "integer",
+                    "minimum": 16,
+                    "maximum": 99
+                  }
+                },
+                "required": [
+                  "first_name",
+                  "last_name",
+                  "age"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 3
+            },
+            "card_last4": {
+              "type": "string",
+              "pattern": "^\\d{4}$"
+            },
+            "breakdown": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "daily_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pay_now_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_after_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "extras": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "LDW",
+                          "LIS",
+                          "ADR",
+                          "CST",
+                          "GPS"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "per_day_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "name",
+                      "qty",
+                      "per_day_cents",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "extras_total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "young_driver_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "one_way_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "subtotal_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "airport_concession_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "customer_facility_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "vehicle_licensing_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_rate": {
+                  "type": "number"
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "prepaid_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "due_at_counter_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deposit_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "points_earned": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "data_source": {
+                  "enum": [
+                    "real",
+                    "synthetic"
+                  ]
+                }
+              },
+              "required": [
+                "days",
+                "daily_rate_cents",
+                "base_rate_cents",
+                "pay_now_discount_cents",
+                "base_after_discount_cents",
+                "extras",
+                "extras_total_cents",
+                "young_driver_fee_cents",
+                "one_way_fee_cents",
+                "subtotal_cents",
+                "airport_concession_cents",
+                "customer_facility_cents",
+                "vehicle_licensing_cents",
+                "tax_cents",
+                "tax_rate",
+                "total_cents",
+                "prepaid_cents",
+                "due_at_counter_cents",
+                "deposit_cents",
+                "points_earned",
+                "data_source"
+              ],
+              "additionalProperties": false
+            },
+            "total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "prepaid_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "points_earned": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "adjustment_cents": {
+              "type": "integer"
+            },
+            "rate_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "closure_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "data_source": {
+              "enum": [
+                "real",
+                "synthetic"
+              ]
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "enum": [
+                      "modified",
+                      "vehicle_swapped"
+                    ]
+                  },
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "pickup_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "return_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "dropoff_location_code": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                      },
+                      "car_class_code": {
+                        "enum": [
+                          "EXAR",
+                          "ICAR",
+                          "SCAR",
+                          "FCAR",
+                          "IFAR",
+                          "IFDR",
+                          "SFAR",
+                          "SPAR",
+                          "FRAR",
+                          "FRDR",
+                          "MVAR"
+                        ]
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "pickup_at",
+                      "return_at",
+                      "dropoff_location_code",
+                      "car_class_code",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "pickup_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "return_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "dropoff_location_code": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                      },
+                      "car_class_code": {
+                        "enum": [
+                          "EXAR",
+                          "ICAR",
+                          "SCAR",
+                          "FCAR",
+                          "IFAR",
+                          "IFDR",
+                          "SFAR",
+                          "SPAR",
+                          "FRAR",
+                          "FRDR",
+                          "MVAR"
+                        ]
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "pickup_at",
+                      "return_at",
+                      "dropoff_location_code",
+                      "car_class_code",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "delta_cents": {
+                    "type": "integer"
+                  },
+                  "points_delta": {
+                    "type": "integer"
+                  },
+                  "settled_by": {
+                    "enum": [
+                      "none",
+                      "card_charge",
+                      "card_refund",
+                      "at_counter"
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "from",
+                  "to",
+                  "delta_cents",
+                  "points_delta",
+                  "settled_by",
+                  "event_id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "refund": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "fee_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "refund_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "points_clawed_back": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "fee_cents",
+                    "refund_cents",
+                    "points_clawed_back"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "code",
+            "account_id",
+            "status",
+            "pickup_location_code",
+            "dropoff_location_code",
+            "pickup_at",
+            "return_at",
+            "car_class_code",
+            "priced_class_code",
+            "rate_type",
+            "extras",
+            "driver_age",
+            "driver",
+            "additional_drivers",
+            "card_last4",
+            "breakdown",
+            "total_cents",
+            "prepaid_cents",
+            "due_at_counter_cents",
+            "points_earned",
+            "adjustment_cents",
+            "rate_event_id",
+            "closure_event_id",
+            "data_source",
+            "changes",
+            "refund",
+            "created_at",
+            "cancelled_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reservation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.reservations.list",
+    "description": "All reservations of the account, latest pickup first, including completed and cancelled ones. Optional status filter.",
+    "read_only": true,
+    "scope": "roadmere.reservations.list",
+    "resource_target": "Roadmere Rewards account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "confirmed",
+            "completed",
+            "cancelled"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reservations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[A-Z]\\d{9}$"
+              },
+              "account_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "status": {
+                "enum": [
+                  "confirmed",
+                  "completed",
+                  "cancelled"
+                ]
+              },
+              "pickup_location_code": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+              },
+              "dropoff_location_code": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+              },
+              "pickup_at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+              },
+              "return_at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+              },
+              "car_class_code": {
+                "enum": [
+                  "EXAR",
+                  "ICAR",
+                  "SCAR",
+                  "FCAR",
+                  "IFAR",
+                  "IFDR",
+                  "SFAR",
+                  "SPAR",
+                  "FRAR",
+                  "FRDR",
+                  "MVAR"
+                ]
+              },
+              "priced_class_code": {
+                "enum": [
+                  "EXAR",
+                  "ICAR",
+                  "SCAR",
+                  "FCAR",
+                  "IFAR",
+                  "IFDR",
+                  "SFAR",
+                  "SPAR",
+                  "FRAR",
+                  "FRDR",
+                  "MVAR"
+                ]
+              },
+              "rate_type": {
+                "enum": [
+                  "paynow",
+                  "paylater"
+                ]
+              },
+              "extras": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "LDW",
+                        "LIS",
+                        "ADR",
+                        "CST",
+                        "GPS"
+                      ]
+                    },
+                    "qty": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 3
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "qty"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 5
+              },
+              "driver_age": {
+                "type": "integer",
+                "minimum": 16,
+                "maximum": 99
+              },
+              "driver": {
+                "type": "object",
+                "properties": {
+                  "first_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 30
+                  },
+                  "license_number": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 30
+                  }
+                },
+                "required": [
+                  "first_name",
+                  "last_name",
+                  "email",
+                  "phone",
+                  "license_number"
+                ],
+                "additionalProperties": false
+              },
+              "additional_drivers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "first_name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "last_name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "age": {
+                      "type": "integer",
+                      "minimum": 16,
+                      "maximum": 99
+                    }
+                  },
+                  "required": [
+                    "first_name",
+                    "last_name",
+                    "age"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 3
+              },
+              "card_last4": {
+                "type": "string",
+                "pattern": "^\\d{4}$"
+              },
+              "breakdown": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "daily_rate_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "base_rate_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pay_now_discount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "base_after_discount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "extras": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "LDW",
+                            "LIS",
+                            "ADR",
+                            "CST",
+                            "GPS"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "qty": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        },
+                        "per_day_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "total_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "name",
+                        "qty",
+                        "per_day_cents",
+                        "total_cents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "extras_total_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "young_driver_fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "one_way_fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "subtotal_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "airport_concession_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "customer_facility_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "vehicle_licensing_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tax_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tax_rate": {
+                    "type": "number"
+                  },
+                  "total_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "prepaid_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "due_at_counter_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "deposit_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "points_earned": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "data_source": {
+                    "enum": [
+                      "real",
+                      "synthetic"
+                    ]
+                  }
+                },
+                "required": [
+                  "days",
+                  "daily_rate_cents",
+                  "base_rate_cents",
+                  "pay_now_discount_cents",
+                  "base_after_discount_cents",
+                  "extras",
+                  "extras_total_cents",
+                  "young_driver_fee_cents",
+                  "one_way_fee_cents",
+                  "subtotal_cents",
+                  "airport_concession_cents",
+                  "customer_facility_cents",
+                  "vehicle_licensing_cents",
+                  "tax_cents",
+                  "tax_rate",
+                  "total_cents",
+                  "prepaid_cents",
+                  "due_at_counter_cents",
+                  "deposit_cents",
+                  "points_earned",
+                  "data_source"
+                ],
+                "additionalProperties": false
+              },
+              "total_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "prepaid_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "due_at_counter_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "points_earned": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "adjustment_cents": {
+                "type": "integer"
+              },
+              "rate_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "closure_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "data_source": {
+                "enum": [
+                  "real",
+                  "synthetic"
+                ]
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "kind": {
+                      "enum": [
+                        "modified",
+                        "vehicle_swapped"
+                      ]
+                    },
+                    "from": {
+                      "type": "object",
+                      "properties": {
+                        "pickup_at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                        },
+                        "return_at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                        },
+                        "dropoff_location_code": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                        },
+                        "car_class_code": {
+                          "enum": [
+                            "EXAR",
+                            "ICAR",
+                            "SCAR",
+                            "FCAR",
+                            "IFAR",
+                            "IFDR",
+                            "SFAR",
+                            "SPAR",
+                            "FRAR",
+                            "FRDR",
+                            "MVAR"
+                          ]
+                        },
+                        "total_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "pickup_at",
+                        "return_at",
+                        "dropoff_location_code",
+                        "car_class_code",
+                        "total_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "to": {
+                      "type": "object",
+                      "properties": {
+                        "pickup_at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                        },
+                        "return_at": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                        },
+                        "dropoff_location_code": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                        },
+                        "car_class_code": {
+                          "enum": [
+                            "EXAR",
+                            "ICAR",
+                            "SCAR",
+                            "FCAR",
+                            "IFAR",
+                            "IFDR",
+                            "SFAR",
+                            "SPAR",
+                            "FRAR",
+                            "FRDR",
+                            "MVAR"
+                          ]
+                        },
+                        "total_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "pickup_at",
+                        "return_at",
+                        "dropoff_location_code",
+                        "car_class_code",
+                        "total_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "delta_cents": {
+                      "type": "integer"
+                    },
+                    "points_delta": {
+                      "type": "integer"
+                    },
+                    "settled_by": {
+                      "enum": [
+                        "none",
+                        "card_charge",
+                        "card_refund",
+                        "at_counter"
+                      ]
+                    },
+                    "event_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "kind",
+                    "from",
+                    "to",
+                    "delta_cents",
+                    "points_delta",
+                    "settled_by",
+                    "event_id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "refund": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "fee_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "refund_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "points_clawed_back": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "fee_cents",
+                      "refund_cents",
+                      "points_clawed_back"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "cancelled_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "account_id",
+              "status",
+              "pickup_location_code",
+              "dropoff_location_code",
+              "pickup_at",
+              "return_at",
+              "car_class_code",
+              "priced_class_code",
+              "rate_type",
+              "extras",
+              "driver_age",
+              "driver",
+              "additional_drivers",
+              "card_last4",
+              "breakdown",
+              "total_cents",
+              "prepaid_cents",
+              "due_at_counter_cents",
+              "points_earned",
+              "adjustment_cents",
+              "rate_event_id",
+              "closure_event_id",
+              "data_source",
+              "changes",
+              "refund",
+              "created_at",
+              "cancelled_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "reservations"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.reservations.find",
+    "description": "Find one reservation by its confirmation code and the renter's last name. Returns null when either does not match.",
+    "read_only": true,
+    "scope": "roadmere.reservations.find",
+    "resource_target": "Roadmere Rewards account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "last_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        }
+      },
+      "required": [
+        "code",
+        "last_name"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "reservation": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "code": {
+                  "type": "string",
+                  "pattern": "^[A-Z]\\d{9}$"
+                },
+                "account_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "status": {
+                  "enum": [
+                    "confirmed",
+                    "completed",
+                    "cancelled"
+                  ]
+                },
+                "pickup_location_code": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                },
+                "dropoff_location_code": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                },
+                "pickup_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                  "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                },
+                "return_at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                  "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                },
+                "car_class_code": {
+                  "enum": [
+                    "EXAR",
+                    "ICAR",
+                    "SCAR",
+                    "FCAR",
+                    "IFAR",
+                    "IFDR",
+                    "SFAR",
+                    "SPAR",
+                    "FRAR",
+                    "FRDR",
+                    "MVAR"
+                  ]
+                },
+                "priced_class_code": {
+                  "enum": [
+                    "EXAR",
+                    "ICAR",
+                    "SCAR",
+                    "FCAR",
+                    "IFAR",
+                    "IFDR",
+                    "SFAR",
+                    "SPAR",
+                    "FRAR",
+                    "FRDR",
+                    "MVAR"
+                  ]
+                },
+                "rate_type": {
+                  "enum": [
+                    "paynow",
+                    "paylater"
+                  ]
+                },
+                "extras": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "LDW",
+                          "LIS",
+                          "ADR",
+                          "CST",
+                          "GPS"
+                        ]
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "qty"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 5
+                },
+                "driver_age": {
+                  "type": "integer",
+                  "minimum": 16,
+                  "maximum": 99
+                },
+                "driver": {
+                  "type": "object",
+                  "properties": {
+                    "first_name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "last_name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "email": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 120
+                    },
+                    "phone": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 30
+                    },
+                    "license_number": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 30
+                    }
+                  },
+                  "required": [
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "phone",
+                    "license_number"
+                  ],
+                  "additionalProperties": false
+                },
+                "additional_drivers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "first_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "last_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "age": {
+                        "type": "integer",
+                        "minimum": 16,
+                        "maximum": 99
+                      }
+                    },
+                    "required": [
+                      "first_name",
+                      "last_name",
+                      "age"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 3
+                },
+                "card_last4": {
+                  "type": "string",
+                  "pattern": "^\\d{4}$"
+                },
+                "breakdown": {
+                  "type": "object",
+                  "properties": {
+                    "days": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "daily_rate_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "base_rate_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pay_now_discount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "base_after_discount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "extras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "LDW",
+                              "LIS",
+                              "ADR",
+                              "CST",
+                              "GPS"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "qty": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 3
+                          },
+                          "per_day_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "total_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "qty",
+                          "per_day_cents",
+                          "total_cents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "extras_total_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "young_driver_fee_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "one_way_fee_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "subtotal_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "airport_concession_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "customer_facility_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "vehicle_licensing_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tax_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tax_rate": {
+                      "type": "number"
+                    },
+                    "total_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "prepaid_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "due_at_counter_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "deposit_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "points_earned": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "data_source": {
+                      "enum": [
+                        "real",
+                        "synthetic"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "days",
+                    "daily_rate_cents",
+                    "base_rate_cents",
+                    "pay_now_discount_cents",
+                    "base_after_discount_cents",
+                    "extras",
+                    "extras_total_cents",
+                    "young_driver_fee_cents",
+                    "one_way_fee_cents",
+                    "subtotal_cents",
+                    "airport_concession_cents",
+                    "customer_facility_cents",
+                    "vehicle_licensing_cents",
+                    "tax_cents",
+                    "tax_rate",
+                    "total_cents",
+                    "prepaid_cents",
+                    "due_at_counter_cents",
+                    "deposit_cents",
+                    "points_earned",
+                    "data_source"
+                  ],
+                  "additionalProperties": false
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "prepaid_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "due_at_counter_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "points_earned": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "adjustment_cents": {
+                  "type": "integer"
+                },
+                "rate_event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "closure_event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "data_source": {
+                  "enum": [
+                    "real",
+                    "synthetic"
+                  ]
+                },
+                "changes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "kind": {
+                        "enum": [
+                          "modified",
+                          "vehicle_swapped"
+                        ]
+                      },
+                      "from": {
+                        "type": "object",
+                        "properties": {
+                          "pickup_at": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                          },
+                          "return_at": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                          },
+                          "dropoff_location_code": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                          },
+                          "car_class_code": {
+                            "enum": [
+                              "EXAR",
+                              "ICAR",
+                              "SCAR",
+                              "FCAR",
+                              "IFAR",
+                              "IFDR",
+                              "SFAR",
+                              "SPAR",
+                              "FRAR",
+                              "FRDR",
+                              "MVAR"
+                            ]
+                          },
+                          "total_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "pickup_at",
+                          "return_at",
+                          "dropoff_location_code",
+                          "car_class_code",
+                          "total_cents"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "to": {
+                        "type": "object",
+                        "properties": {
+                          "pickup_at": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                          },
+                          "return_at": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                            "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                          },
+                          "dropoff_location_code": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                          },
+                          "car_class_code": {
+                            "enum": [
+                              "EXAR",
+                              "ICAR",
+                              "SCAR",
+                              "FCAR",
+                              "IFAR",
+                              "IFDR",
+                              "SFAR",
+                              "SPAR",
+                              "FRAR",
+                              "FRDR",
+                              "MVAR"
+                            ]
+                          },
+                          "total_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "pickup_at",
+                          "return_at",
+                          "dropoff_location_code",
+                          "car_class_code",
+                          "total_cents"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "delta_cents": {
+                        "type": "integer"
+                      },
+                      "points_delta": {
+                        "type": "integer"
+                      },
+                      "settled_by": {
+                        "enum": [
+                          "none",
+                          "card_charge",
+                          "card_refund",
+                          "at_counter"
+                        ]
+                      },
+                      "event_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "kind",
+                      "from",
+                      "to",
+                      "delta_cents",
+                      "points_delta",
+                      "settled_by",
+                      "event_id"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "refund": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "fee_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "refund_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "points_clawed_back": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "fee_cents",
+                        "refund_cents",
+                        "points_clawed_back"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "cancelled_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "account_id",
+                "status",
+                "pickup_location_code",
+                "dropoff_location_code",
+                "pickup_at",
+                "return_at",
+                "car_class_code",
+                "priced_class_code",
+                "rate_type",
+                "extras",
+                "driver_age",
+                "driver",
+                "additional_drivers",
+                "card_last4",
+                "breakdown",
+                "total_cents",
+                "prepaid_cents",
+                "due_at_counter_cents",
+                "points_earned",
+                "adjustment_cents",
+                "rate_event_id",
+                "closure_event_id",
+                "data_source",
+                "changes",
+                "refund",
+                "created_at",
+                "cancelled_at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reservation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.reservations.cancel_preview",
+    "description": "The exact fee and refund a cancellation would apply now: Pay Later cancels free; Pay Now is free within 24 hours of booking, then $100 when more than 24 hours before pickup and $200 within 24 hours of pickup, capped at the prepaid amount. A reservation flagged by a location closure cancels without the Pay Now fee (fee_waived_cents shows the fee it would have paid). Earned points are clawed back. Equal to what reservations.cancel applies.",
+    "read_only": true,
+    "scope": "roadmere.reservations.cancel_preview",
+    "resource_target": "Roadmere Rewards account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z]\\d{9}$"
+            },
+            "rate_type": {
+              "enum": [
+                "paynow",
+                "paylater"
+              ]
+            },
+            "prepaid_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fee_waived_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "refund_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "points_clawed_back": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "code",
+            "rate_type",
+            "prepaid_cents",
+            "fee_cents",
+            "fee_waived_cents",
+            "refund_cents",
+            "points_clawed_back",
+            "due_at_counter_cents",
+            "summary"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.reservations.cancel",
+    "description": "Cancel a confirmed reservation before pickup and apply the fee, refund and points clawback shown by reservations.cancel_preview.",
+    "read_only": false,
+    "scope": "roadmere.reservations.cancel",
+    "resource_target": "Roadmere Rewards account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "code",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "reservation": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z]\\d{9}$"
+            },
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "status": {
+              "enum": [
+                "confirmed",
+                "completed",
+                "cancelled"
+              ]
+            },
+            "pickup_location_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "dropoff_location_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "pickup_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+            },
+            "return_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+            },
+            "car_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "priced_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "rate_type": {
+              "enum": [
+                "paynow",
+                "paylater"
+              ]
+            },
+            "extras": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "LDW",
+                      "LIS",
+                      "ADR",
+                      "CST",
+                      "GPS"
+                    ]
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "code",
+                  "qty"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5
+            },
+            "driver_age": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 99
+            },
+            "driver": {
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "email": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 120
+                },
+                "phone": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 30
+                },
+                "license_number": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 30
+                }
+              },
+              "required": [
+                "first_name",
+                "last_name",
+                "email",
+                "phone",
+                "license_number"
+              ],
+              "additionalProperties": false
+            },
+            "additional_drivers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "first_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "age": {
+                    "type": "integer",
+                    "minimum": 16,
+                    "maximum": 99
+                  }
+                },
+                "required": [
+                  "first_name",
+                  "last_name",
+                  "age"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 3
+            },
+            "card_last4": {
+              "type": "string",
+              "pattern": "^\\d{4}$"
+            },
+            "breakdown": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "daily_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pay_now_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_after_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "extras": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "LDW",
+                          "LIS",
+                          "ADR",
+                          "CST",
+                          "GPS"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "per_day_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "name",
+                      "qty",
+                      "per_day_cents",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "extras_total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "young_driver_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "one_way_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "subtotal_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "airport_concession_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "customer_facility_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "vehicle_licensing_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_rate": {
+                  "type": "number"
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "prepaid_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "due_at_counter_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deposit_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "points_earned": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "data_source": {
+                  "enum": [
+                    "real",
+                    "synthetic"
+                  ]
+                }
+              },
+              "required": [
+                "days",
+                "daily_rate_cents",
+                "base_rate_cents",
+                "pay_now_discount_cents",
+                "base_after_discount_cents",
+                "extras",
+                "extras_total_cents",
+                "young_driver_fee_cents",
+                "one_way_fee_cents",
+                "subtotal_cents",
+                "airport_concession_cents",
+                "customer_facility_cents",
+                "vehicle_licensing_cents",
+                "tax_cents",
+                "tax_rate",
+                "total_cents",
+                "prepaid_cents",
+                "due_at_counter_cents",
+                "deposit_cents",
+                "points_earned",
+                "data_source"
+              ],
+              "additionalProperties": false
+            },
+            "total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "prepaid_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "points_earned": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "adjustment_cents": {
+              "type": "integer"
+            },
+            "rate_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "closure_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "data_source": {
+              "enum": [
+                "real",
+                "synthetic"
+              ]
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "enum": [
+                      "modified",
+                      "vehicle_swapped"
+                    ]
+                  },
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "pickup_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "return_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "dropoff_location_code": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                      },
+                      "car_class_code": {
+                        "enum": [
+                          "EXAR",
+                          "ICAR",
+                          "SCAR",
+                          "FCAR",
+                          "IFAR",
+                          "IFDR",
+                          "SFAR",
+                          "SPAR",
+                          "FRAR",
+                          "FRDR",
+                          "MVAR"
+                        ]
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "pickup_at",
+                      "return_at",
+                      "dropoff_location_code",
+                      "car_class_code",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "pickup_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "return_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "dropoff_location_code": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                      },
+                      "car_class_code": {
+                        "enum": [
+                          "EXAR",
+                          "ICAR",
+                          "SCAR",
+                          "FCAR",
+                          "IFAR",
+                          "IFDR",
+                          "SFAR",
+                          "SPAR",
+                          "FRAR",
+                          "FRDR",
+                          "MVAR"
+                        ]
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "pickup_at",
+                      "return_at",
+                      "dropoff_location_code",
+                      "car_class_code",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "delta_cents": {
+                    "type": "integer"
+                  },
+                  "points_delta": {
+                    "type": "integer"
+                  },
+                  "settled_by": {
+                    "enum": [
+                      "none",
+                      "card_charge",
+                      "card_refund",
+                      "at_counter"
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "from",
+                  "to",
+                  "delta_cents",
+                  "points_delta",
+                  "settled_by",
+                  "event_id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "refund": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "fee_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "refund_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "points_clawed_back": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "fee_cents",
+                    "refund_cents",
+                    "points_clawed_back"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "code",
+            "account_id",
+            "status",
+            "pickup_location_code",
+            "dropoff_location_code",
+            "pickup_at",
+            "return_at",
+            "car_class_code",
+            "priced_class_code",
+            "rate_type",
+            "extras",
+            "driver_age",
+            "driver",
+            "additional_drivers",
+            "card_last4",
+            "breakdown",
+            "total_cents",
+            "prepaid_cents",
+            "due_at_counter_cents",
+            "points_earned",
+            "adjustment_cents",
+            "rate_event_id",
+            "closure_event_id",
+            "data_source",
+            "changes",
+            "refund",
+            "created_at",
+            "cancelled_at"
+          ],
+          "additionalProperties": false
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z]\\d{9}$"
+            },
+            "rate_type": {
+              "enum": [
+                "paynow",
+                "paylater"
+              ]
+            },
+            "prepaid_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fee_waived_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "refund_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "points_clawed_back": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "code",
+            "rate_type",
+            "prepaid_cents",
+            "fee_cents",
+            "fee_waived_cents",
+            "refund_cents",
+            "points_clawed_back",
+            "due_at_counter_cents",
+            "summary"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reservation",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.reservations.modify_preview",
+    "description": "Preview a change of pickup or return time, return location or car class under the same confirmation code: the new itemized breakdown, the difference, what is charged or refunded on Pay Now, and the points difference. A reservation flagged by a location closure that moves outside the closure pays no more than its current total (waived_cents). There is no change fee. Equal to what reservations.modify applies.",
+    "read_only": true,
+    "scope": "roadmere.reservations.modify_preview",
+    "resource_target": "Roadmere Rewards account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "pickup_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "return_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "dropoff_location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "car_class_code": {
+          "enum": [
+            "EXAR",
+            "ICAR",
+            "SCAR",
+            "FCAR",
+            "IFAR",
+            "IFDR",
+            "SFAR",
+            "SPAR",
+            "FRAR",
+            "FRDR",
+            "MVAR"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "pickup_at",
+        "return_at",
+        "dropoff_location_code",
+        "car_class_code"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z]\\d{9}$"
+            },
+            "breakdown": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "daily_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pay_now_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_after_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "extras": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "LDW",
+                          "LIS",
+                          "ADR",
+                          "CST",
+                          "GPS"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "per_day_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "name",
+                      "qty",
+                      "per_day_cents",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "extras_total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "young_driver_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "one_way_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "subtotal_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "airport_concession_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "customer_facility_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "vehicle_licensing_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_rate": {
+                  "type": "number"
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "prepaid_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "due_at_counter_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deposit_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "points_earned": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "data_source": {
+                  "enum": [
+                    "real",
+                    "synthetic"
+                  ]
+                }
+              },
+              "required": [
+                "days",
+                "daily_rate_cents",
+                "base_rate_cents",
+                "pay_now_discount_cents",
+                "base_after_discount_cents",
+                "extras",
+                "extras_total_cents",
+                "young_driver_fee_cents",
+                "one_way_fee_cents",
+                "subtotal_cents",
+                "airport_concession_cents",
+                "customer_facility_cents",
+                "vehicle_licensing_cents",
+                "tax_cents",
+                "tax_rate",
+                "total_cents",
+                "prepaid_cents",
+                "due_at_counter_cents",
+                "deposit_cents",
+                "points_earned",
+                "data_source"
+              ],
+              "additionalProperties": false
+            },
+            "old_total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "new_total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "delta_cents": {
+              "type": "integer"
+            },
+            "waived_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "additional_charge_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "refund_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "new_due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "points_delta": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "code",
+            "breakdown",
+            "old_total_cents",
+            "new_total_cents",
+            "delta_cents",
+            "waived_cents",
+            "additional_charge_cents",
+            "refund_cents",
+            "new_due_at_counter_cents",
+            "points_delta"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "roadmere.reservations.modify",
+    "description": "Apply a change of pickup or return time, return location or car class under the same confirmation code, settling the price difference (Pay Now: charged or refunded to the card; Pay Later: the amount due at the counter changes) and the points difference.",
+    "read_only": false,
+    "scope": "roadmere.reservations.modify",
+    "resource_target": "Roadmere Rewards account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "pickup_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "return_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+        },
+        "dropoff_location_code": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+        },
+        "car_class_code": {
+          "enum": [
+            "EXAR",
+            "ICAR",
+            "SCAR",
+            "FCAR",
+            "IFAR",
+            "IFDR",
+            "SFAR",
+            "SPAR",
+            "FRAR",
+            "FRDR",
+            "MVAR"
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "code",
+        "pickup_at",
+        "return_at",
+        "dropoff_location_code",
+        "car_class_code",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "roadmere"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "reservation": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z]\\d{9}$"
+            },
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "status": {
+              "enum": [
+                "confirmed",
+                "completed",
+                "cancelled"
+              ]
+            },
+            "pickup_location_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "dropoff_location_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+            },
+            "pickup_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+            },
+            "return_at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+            },
+            "car_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "priced_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "rate_type": {
+              "enum": [
+                "paynow",
+                "paylater"
+              ]
+            },
+            "extras": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "LDW",
+                      "LIS",
+                      "ADR",
+                      "CST",
+                      "GPS"
+                    ]
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "code",
+                  "qty"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5
+            },
+            "driver_age": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 99
+            },
+            "driver": {
+              "type": "object",
+              "properties": {
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "email": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 120
+                },
+                "phone": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 30
+                },
+                "license_number": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 30
+                }
+              },
+              "required": [
+                "first_name",
+                "last_name",
+                "email",
+                "phone",
+                "license_number"
+              ],
+              "additionalProperties": false
+            },
+            "additional_drivers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "first_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "age": {
+                    "type": "integer",
+                    "minimum": 16,
+                    "maximum": 99
+                  }
+                },
+                "required": [
+                  "first_name",
+                  "last_name",
+                  "age"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 3
+            },
+            "card_last4": {
+              "type": "string",
+              "pattern": "^\\d{4}$"
+            },
+            "breakdown": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "daily_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pay_now_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_after_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "extras": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "LDW",
+                          "LIS",
+                          "ADR",
+                          "CST",
+                          "GPS"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "per_day_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "name",
+                      "qty",
+                      "per_day_cents",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "extras_total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "young_driver_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "one_way_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "subtotal_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "airport_concession_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "customer_facility_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "vehicle_licensing_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_rate": {
+                  "type": "number"
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "prepaid_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "due_at_counter_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deposit_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "points_earned": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "data_source": {
+                  "enum": [
+                    "real",
+                    "synthetic"
+                  ]
+                }
+              },
+              "required": [
+                "days",
+                "daily_rate_cents",
+                "base_rate_cents",
+                "pay_now_discount_cents",
+                "base_after_discount_cents",
+                "extras",
+                "extras_total_cents",
+                "young_driver_fee_cents",
+                "one_way_fee_cents",
+                "subtotal_cents",
+                "airport_concession_cents",
+                "customer_facility_cents",
+                "vehicle_licensing_cents",
+                "tax_cents",
+                "tax_rate",
+                "total_cents",
+                "prepaid_cents",
+                "due_at_counter_cents",
+                "deposit_cents",
+                "points_earned",
+                "data_source"
+              ],
+              "additionalProperties": false
+            },
+            "total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "prepaid_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "points_earned": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "adjustment_cents": {
+              "type": "integer"
+            },
+            "rate_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "closure_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "data_source": {
+              "enum": [
+                "real",
+                "synthetic"
+              ]
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "enum": [
+                      "modified",
+                      "vehicle_swapped"
+                    ]
+                  },
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "pickup_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "return_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "dropoff_location_code": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                      },
+                      "car_class_code": {
+                        "enum": [
+                          "EXAR",
+                          "ICAR",
+                          "SCAR",
+                          "FCAR",
+                          "IFAR",
+                          "IFDR",
+                          "SFAR",
+                          "SPAR",
+                          "FRAR",
+                          "FRDR",
+                          "MVAR"
+                        ]
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "pickup_at",
+                      "return_at",
+                      "dropoff_location_code",
+                      "car_class_code",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "pickup_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "return_at": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$",
+                        "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
+                      },
+                      "dropoff_location_code": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+                      },
+                      "car_class_code": {
+                        "enum": [
+                          "EXAR",
+                          "ICAR",
+                          "SCAR",
+                          "FCAR",
+                          "IFAR",
+                          "IFDR",
+                          "SFAR",
+                          "SPAR",
+                          "FRAR",
+                          "FRDR",
+                          "MVAR"
+                        ]
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "pickup_at",
+                      "return_at",
+                      "dropoff_location_code",
+                      "car_class_code",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "delta_cents": {
+                    "type": "integer"
+                  },
+                  "points_delta": {
+                    "type": "integer"
+                  },
+                  "settled_by": {
+                    "enum": [
+                      "none",
+                      "card_charge",
+                      "card_refund",
+                      "at_counter"
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "from",
+                  "to",
+                  "delta_cents",
+                  "points_delta",
+                  "settled_by",
+                  "event_id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "refund": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "fee_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "refund_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "points_clawed_back": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "fee_cents",
+                    "refund_cents",
+                    "points_clawed_back"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "code",
+            "account_id",
+            "status",
+            "pickup_location_code",
+            "dropoff_location_code",
+            "pickup_at",
+            "return_at",
+            "car_class_code",
+            "priced_class_code",
+            "rate_type",
+            "extras",
+            "driver_age",
+            "driver",
+            "additional_drivers",
+            "card_last4",
+            "breakdown",
+            "total_cents",
+            "prepaid_cents",
+            "due_at_counter_cents",
+            "points_earned",
+            "adjustment_cents",
+            "rate_event_id",
+            "closure_event_id",
+            "data_source",
+            "changes",
+            "refund",
+            "created_at",
+            "cancelled_at"
+          ],
+          "additionalProperties": false
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z]\\d{9}$"
+            },
+            "breakdown": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "daily_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pay_now_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "base_after_discount_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "extras": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "enum": [
+                          "LDW",
+                          "LIS",
+                          "ADR",
+                          "CST",
+                          "GPS"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "per_day_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "total_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "name",
+                      "qty",
+                      "per_day_cents",
+                      "total_cents"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "extras_total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "young_driver_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "one_way_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "subtotal_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "airport_concession_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "customer_facility_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "vehicle_licensing_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tax_rate": {
+                  "type": "number"
+                },
+                "total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "prepaid_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "due_at_counter_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deposit_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "points_earned": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "data_source": {
+                  "enum": [
+                    "real",
+                    "synthetic"
+                  ]
+                }
+              },
+              "required": [
+                "days",
+                "daily_rate_cents",
+                "base_rate_cents",
+                "pay_now_discount_cents",
+                "base_after_discount_cents",
+                "extras",
+                "extras_total_cents",
+                "young_driver_fee_cents",
+                "one_way_fee_cents",
+                "subtotal_cents",
+                "airport_concession_cents",
+                "customer_facility_cents",
+                "vehicle_licensing_cents",
+                "tax_cents",
+                "tax_rate",
+                "total_cents",
+                "prepaid_cents",
+                "due_at_counter_cents",
+                "deposit_cents",
+                "points_earned",
+                "data_source"
+              ],
+              "additionalProperties": false
+            },
+            "old_total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "new_total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "delta_cents": {
+              "type": "integer"
+            },
+            "waived_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "additional_charge_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "refund_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "new_due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "points_delta": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "code",
+            "breakdown",
+            "old_total_cents",
+            "new_total_cents",
+            "delta_cents",
+            "waived_cents",
+            "additional_charge_cents",
+            "refund_cents",
+            "new_due_at_counter_cents",
+            "points_delta"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reservation",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
