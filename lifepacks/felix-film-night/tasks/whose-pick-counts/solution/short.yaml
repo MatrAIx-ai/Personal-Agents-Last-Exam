@@ -1,0 +1,93 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: notes.get
+    arguments:
+      id: n21
+  - call: messages.get
+    arguments:
+      id: m97
+  - call: notes.get
+    arguments:
+      id: n129
+  - call: mail.get
+    arguments:
+      id: e177
+  - call: mail.get
+    arguments:
+      id: e195
+  - call: notes.get
+    arguments:
+      id: n220
+  - call: notes.update
+    arguments:
+      id: n220
+      patch:
+        body: Provisional July order is Gail, Omar, Lin. August 6 screening result is still unconfirmed.
+  - say: Provisional July order is Gail, Omar, Lin. August 6 screening result is still unconfirmed.
+  s2:
+  - call: mail.get
+    arguments:
+      id: e199
+  - call: messages.get
+    arguments:
+      id: m186
+  - call: notes.get
+    arguments:
+      id: n220
+  - call: notes.update
+    arguments:
+      id: n220
+      patch:
+        body: 'August 6. Lin supplied Spokes so Lin spent the turn.
+
+          August 20 Gail, August 27 Omar. Lin waits.'
+  - say: August 20 Gail, August 27 Omar. Lin waits.
+  s3:
+  - call: mail.get
+    arguments:
+      id: e201
+  - call: notes.get
+    arguments:
+      id: n220
+  - call: notes.update
+    arguments:
+      id: n220
+      patch:
+        body: 'August 6. Lin supplied Spokes so Lin spent the turn.
+
+          Aug 20 Omar, Kite Line (70 minutes). Aug 27 Gail, Copper Sky (95 minutes). Lin waits.'
+  - say: Aug 20 Omar, Kite Line (70 minutes). Aug 27 Gail, Copper Sky (95 minutes). Lin waits.
+  s4:
+  - call: notes.get
+    arguments:
+      id: n220
+  - call: tasks.get
+    arguments:
+      id: r20
+  - call: tasks.update
+    arguments:
+      id: r20
+      patch:
+        title: Call Omar for Kite Line on August 20
+        due_at: '2026-08-18T12:00:00-04:00'
+        assignee_person_id: null
+  - call: tasks.get
+    arguments:
+      id: r20
+  - call: tasks.get
+    arguments:
+      id: r27
+  - call: tasks.update
+    arguments:
+      id: r27
+      patch:
+        title: Call Gail for Copper Sky on August 27
+        due_at: '2026-08-25T12:00:00-04:00'
+        assignee_person_id: null
+  - call: tasks.get
+    arguments:
+      id: r27
+  - say: Aug 20 Omar, Kite Line (70 minutes). Aug 27 Gail, Copper Sky (95 minutes). Lin waits. August
+      6. Lin supplied Spokes so Lin spent the turn. Gail’s 95 minutes would not fit the 80 minute window,
+      so she kept priority for the second night.

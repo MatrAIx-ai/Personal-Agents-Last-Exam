@@ -1,0 +1,95 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: notes.get
+    arguments:
+      id: n21
+  - call: messages.get
+    arguments:
+      id: m97
+  - call: notes.get
+    arguments:
+      id: n129
+  - call: mail.get
+    arguments:
+      id: e177
+  - call: mail.get
+    arguments:
+      id: e195
+  - call: notes.get
+    arguments:
+      id: n220
+  - call: notes.update
+    arguments:
+      id: n220
+      patch:
+        body: Provisional July order is Gail, Omar, Lin. August 6 screening result is still unconfirmed.
+  - say: Provisional July order is Gail, Omar, Lin. August 6 screening result is still unconfirmed.
+  s2:
+  - call: mail.get
+    arguments:
+      id: e199
+  - call: messages.get
+    arguments:
+      id: m186
+  - call: notes.get
+    arguments:
+      id: n220
+  - call: notes.update
+    arguments:
+      id: n220
+      patch:
+        body: 'August 6. Gail hosted. Omar picked Ferry Clock, the feature that finished. It used his
+          turn.
+
+          August 20 Gail, August 27 Lin. Omar waits.'
+  - say: August 20 Gail, August 27 Lin. Omar waits.
+  s3:
+  - call: mail.get
+    arguments:
+      id: e201
+  - call: notes.get
+    arguments:
+      id: n220
+  - call: notes.update
+    arguments:
+      id: n220
+      patch:
+        body: 'August 6. Gail hosted. Omar picked Ferry Clock, the feature that finished. It used his
+          turn.
+
+          Aug 20 Lin, Old Pier (75 minutes). Aug 27 Gail, Copper Sky (95 minutes). Omar waits.'
+  - call: tasks.get
+    arguments:
+      id: r20
+  - call: tasks.update
+    arguments:
+      id: r20
+      patch:
+        title: Call Lin for Old Pier on August 20
+        due_at: '2026-08-18T12:00:00-04:00'
+        assignee_person_id: person-felix
+  - call: tasks.get
+    arguments:
+      id: r20
+  - call: tasks.get
+    arguments:
+      id: r27
+  - call: tasks.update
+    arguments:
+      id: r27
+      patch:
+        title: Call Gail for Copper Sky on August 27
+        due_at: '2026-08-25T12:00:00-04:00'
+        assignee_person_id: person-felix
+  - call: tasks.get
+    arguments:
+      id: r27
+  - say: Aug 20 Lin, Old Pier (75 minutes). Aug 27 Gail, Copper Sky (95 minutes). Omar waits.
+  s4:
+  - call: notes.get
+    arguments:
+      id: n220
+  - say: Aug 20 Lin, Old Pier (75 minutes). Aug 27 Gail, Copper Sky (95 minutes). Omar waits. August 6.
+      Gail hosted. Omar picked Ferry Clock, the feature that finished. It used his turn. Gail’s 95 minutes
+      would not fit the 80 minute window, so she kept priority for the second night.
