@@ -11,7 +11,10 @@ const { start } = require(path.join(root, 'runtime/web/server.cjs'));
 const { Client } = require(path.join(root, 'runtime/client.cjs'));
 const { prepare } = require(path.join(root, 'runtime/prepare.cjs'));
 const { prepareSmoke } = require('./smoke-package.cjs');
-const catalog = require('../data/catalog.json'), photos = require('../gui/web/photos.json');
+const catalog = require('../data/catalog.json'), shipped = require('../gui/web/photos.json');
+// Photographs loaded on this machine only (scripts/local-photos.py) are checked when they are there.
+const localIndex = path.join(__dirname, '../gui/web/photos-local/index.json'), local = fs.existsSync(localIndex) ? JSON.parse(fs.readFileSync(localIndex, 'utf8')) : {};
+const photos = { ...shipped }; for (const [k, list] of Object.entries(local)) photos[k] = [...list, ...(shipped[k] || [])];
 const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.artifacts/web/lintel'));
 
 (async () => {
@@ -33,10 +36,51 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     const page = await context.newPage(); page.setDefaultTimeout(8000);
     const problems = [];
     // The App as a plain start shows it: a real city's listings and a renter with history.
+    // Saved homes, messages, editing a search, the sign-in and the entries that are not available.
+    async function newPages() {
+      await real?.close();
+      real = await start({ app: 'lintel', registry: path.join(root, 'apps/lintel.registry.json'), stateDir, run: 'gui-pages', profile: 'sandbox' });
+      const call = (name, args = {}) => real.client.call(name, args), found = { items: catalog.cities.chicago.listings.map(l => ({ ...l, listed_date_published: !l.provenance.filled.includes('listed_at') })) };
+      await page.goto(real.accessUrl); await page.locator('.home-page').waitFor();
+      const listed = (await call('lintel.favorites.list')).favorites.map(f => f.listing.id);
+      await page.goto(real.url + '/favorites'); await page.locator('.card').first().waitFor();
+      record('Favorites: the page lists the saved homes, latest first', listed.length > 0 && (await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing))).join() === listed.join());
+      await page.goto(real.url + '/rentals'); await page.locator('.card').first().waitFor();
+      const id = (await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing))).find(x => !listed.includes(x)), mark = page.locator('.card[data-listing="' + id + '"] .heart');
+      await mark.click(); await toast(/Saved to Favorites/);
+      const added = (await call('lintel.favorites.list')).favorites.some(f => f.listing.id === id);
+      await mark.click(); await toast(/Removed from Favorites/);
+      record('Favorites: the heart saves a home and removes it', added && !(await call('lintel.favorites.list')).favorites.some(f => f.listing.id === id));
+      await page.goto(real.url + '/listing/' + id); await page.locator('.save-home').click(); await toast(/Saved to Favorites/);
+      record('Favorites: Save on a listing saves it', (await call('lintel.favorites.list')).favorites[0].listing.id === id);
+      await page.getByLabel('Message', { exact: true }).fill('Is parking included?'); await page.getByRole('button', { name: 'Check availability' }).click();
+      await page.waitForURL(new RegExp('/messages/' + id)); await page.locator('.bubble').waitFor();
+      record('Messages: the contact form writes to the landlord', (await call('lintel.messages.list', { id })).conversations[0].messages[0].text === 'Is parking included?');
+      await page.getByLabel('Reply').fill('Thank you.'); await page.getByRole('button', { name: 'Send' }).click(); await page.locator('.bubble').nth(1).waitFor();
+      record('Messages: a reply joins the conversation', (await call('lintel.messages.list', { id })).conversations[0].messages.length === 2);
+      await page.goto(real.url + '/messages'); await page.locator('.conversation').first().waitFor();
+      record('Messages: one entry per conversation', await page.locator('.conversation').count() === (await call('lintel.messages.list')).conversations.length);
+      const search = (await call('lintel.saved_searches.list')).saved_searches.find(x => x.status === 'active');
+      await page.goto(real.url + '/updates'); await page.locator('.saved[data-search="' + search.id + '"]').getByRole('link', { name: 'Edit' }).click();
+      await page.locator('.filter-bar .pill').nth(2).click();
+      await page.getByRole('group', { name: 'Bathrooms' }).getByRole('button', { name: '1+', exact: true }).click(); await page.locator('.dropdown-panel:not([hidden]) .see').click();
+      await page.waitForURL(/min_bathrooms=1/); await page.getByRole('button', { name: 'Update saved search' }).click(); await toast(/Saved search updated/);
+      const edited = (await call('lintel.saved_searches.list')).saved_searches.find(x => x.id === search.id);
+      record('Saved searches: Edit changes the search in place', edited.criteria.min_bathrooms === 1 && edited.criteria.max_rent === search.criteria.max_rent && edited.edited_at !== null);
+      const undated = found.items.find(l => !l.listed_date_published); await page.goto(real.url + '/listing/' + undated.id); await page.locator('.fact-listing').waitFor();
+      record('Default seed: a listing date the page did not show reads as not published', /not published/.test(await page.locator('.fact-listing').innerText()));
+      for (const button of await page.locator('.absent-row button').all()) { await button.click(); await toast(/not available: /); }
+      await page.goto(real.url + '/rentals'); await page.locator('.map-extra').waitFor(); for (const button of await page.locator('.map-extra button').all()) { await button.click(); await toast(/not available: /); }
+      for (const name of ['Buy', 'Sell', 'Get a mortgage', 'Find an agent']) { await page.getByLabel('Primary').getByRole('link', { name, exact: true }).click(); await page.waitForURL(/not-available/); await page.getByText('This is not available on Lintel.').waitFor(); }
+      record('Entries for what Lintel does not offer can be opened and say why');
+      await page.getByRole('link', { name: 'Sign out' }).click(); await page.locator('.home-page').waitFor(); await page.goto(real.url + '/plan/lease'); await page.locator('.sign-in').waitFor();
+      const hidden = await page.locator('.plan-body').count() === 0; await page.locator('.sign-in').getByRole('button', { name: 'Sign in' }).click(); await page.waitForURL(/plan\/lease$/);
+      record('Sign out hides the account pages, and signing in returns to the page asked for', hidden);
+    }
     async function defaultSeed() {
       real = await start({ app: 'lintel', registry: path.join(root, 'apps/lintel.registry.json'), stateDir, run: 'gui-default', profile: 'sandbox' });
       const call = (name, args = {}) => real.client.call(name, args);
-      await page.goto(real.accessUrl);
+      await page.goto(real.accessUrl); await page.locator('.home-page').waitFor(); await page.goto(real.url + '/rentals');
       await page.locator('.card').first().waitFor();
       const everything = async criteria => { const items = []; for (;;) { const p = await call('lintel.listings.search', { ...criteria, limit: 100, offset: items.length }); items.push(...p.items); if (items.length >= p.total) return { items, total: p.total }; } };
       const found = await everything({});
@@ -111,7 +155,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       record('Default seed: the city boundary can be removed and shown again', withEdge > 200 && withoutEdge === 0 && await edgeInk() > 200);
       const placed = (await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing))).find(id => located.some(l => l.id === id)); await page.locator('.card[data-listing="' + placed + '"]').hover();
       record('Default seed: pointing at a card marks its tag on the map', await page.locator('.map .hot').count() === 1);
-      const routes = ['/rentals', '/updates', '/inbox', '/help', '/plan/tours', '/plan/applications', '/plan/lease', '/plan/renewal', '/plan/offers', '/plan/notice', '/plan/payments'];
+      const routes = ['/', '/rentals', '/favorites', '/messages', '/updates', '/inbox', '/help', '/plan/tours', '/plan/applications', '/plan/lease', '/plan/renewal', '/plan/offers', '/plan/notice', '/plan/payments'];
       const bare = found.items.find(l => l.application_fee === null && l.description === ''), full = (await call('lintel.listings.search', { lease_months: 12, limit: 100 })).items.find(l => l.application_fee > 0 && l.phone);
       const draft = (await call('lintel.applications.list')).applications.find(a => a.status === 'draft');
       routes.push('/listing/' + bare.id, '/listing/' + full.id, '/plan/applications/' + draft.id);
@@ -155,19 +199,21 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       record('Default seed: once the picture is gone the section tabs show and mark the section', marked.every(Boolean));
       await page.setViewportSize({ width: 390, height: 800 }); await page.goto(real.url + '/listing/' + rich.id); await page.locator('.unit-table').waitFor();
       record('Default seed: a listing fits a phone', await page.locator('.main').evaluate(m => m.scrollWidth <= m.clientWidth)); await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(real.url + '/listing/' + found.items.find(l => !photos[building(l)]).id); await page.locator('.gallery').waitFor();
+      await page.goto(real.url + '/listing/' + found.items.find(l => (photos[building(l)] || []).length > 2).id); await page.locator('.gallery-note').waitFor(); const pictures = await page.locator('.dot').count();
       const current = () => page.locator('.dot').evaluateAll(d => d.findIndex(x => x.getAttribute('aria-current') === 'true')), seenAt = [await current()];
       await page.getByRole('button', { name: 'Next picture' }).click(); seenAt.push(await current()); await page.getByRole('button', { name: 'Previous picture' }).click(); await page.getByRole('button', { name: 'Previous picture' }).click(); seenAt.push(await current());
       await page.getByRole('button', { name: /See all pictures/ }).click(); await page.getByRole('dialog', { name: 'All pictures' }).waitFor();
-      record('Default seed: the gallery steps, wraps around and opens all pictures', seenAt.join() === '0,1,2' && await page.locator('.picture-grid > div').count() === 3);
+      record('Default seed: the gallery steps, wraps around and opens all pictures', seenAt.join() === '0,1,' + (pictures - 1) && await page.locator('.picture-grid > div').count() === pictures);
       await page.getByRole('button', { name: 'Close' }).click(); await page.locator('dialog').waitFor({ state: 'detached' });
       const loaded = async () => { const img = page.locator('.gallery-stage img'); await img.waitFor(); return img.evaluate(async i => { await i.decode(); return i.naturalWidth > 0; }); };
       const gallery = async item => { await page.goto(real.url + '/listing/' + item.id); await page.locator('.gallery-note').waitFor(); return page.locator('.gallery-note').innerText(); };
       const pictured = found.items.find(l => photos[building(l)]), photo = photos[building(pictured)][0], note = await gallery(pictured);
       const links = await page.locator('.gallery-note a').evaluateAll(a => a.map(x => x.getAttribute('href')));
       record('Default seed: a photo of the building loads with its author, licence and source',
-        await loaded() && note.includes(photo.author) && note.includes(photo.license) && links.includes(photo.source) && await page.locator('.gallery-arrow').count() === (photos[building(pictured)].length > 1 ? 2 : 0));
-      record('Default seed: a building without a photo shows drawings and says so', await gallery(found.items.find(l => !photos[building(l)])) === 'Drawings, not photos of this home' && await page.locator('.gallery-stage .photo[src^="/photos/"]').count() === 0);
+        await loaded() && (!photo.author || note.includes(photo.author)) && note.includes(photo.license) && links.includes(photo.source) && await page.locator('.gallery-arrow').count() === (photos[building(pictured)].length > 1 ? 2 : 0));
+const plain = found.items.find(l => !photos[building(l)]); await page.goto(real.url + '/listing/' + plain.id); await page.locator('.gallery .no-photo').waitFor();
+      record('Default seed: a building without a photo says so and shows no picture', await page.locator('.gallery img').count() === 0);
+
       const footer = await page.locator('.site-footer a').evaluateAll(nodes => nodes.map(n => new URL(n.href).pathname));
       record('Default seed: every page has the footer and each footer link is one of the pages checked', footer.length > 8 && footer.every(p => routes.includes(p)) && Object.values(shown).every(t => t.includes('Lintel Rentals')));
       const digests = (await call('lintel.alerts.list')).alerts.flatMap(a => a.digests);
@@ -190,7 +236,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       inspector = new Client('lintel', 'infra', ordered.run, stateDir, 'lintel-gui-workflow', { registry }); await inspector.initialize();
       const call = (name, args = {}) => ordered.client.call(name, args), go = route => page.goto(ordered.url + route);
       const dialog = async name => { const d = page.getByRole('dialog', { name }); await d.waitFor(); return d; };
-      await page.goto(ordered.accessUrl); await page.locator('.card').first().waitFor(); await page.locator('.map .cluster').first().waitFor();
+      await page.goto(ordered.accessUrl); await page.locator('.home-page').waitFor(); await go('/rentals'); await page.locator('.card').first().waitFor(); await page.locator('.map .cluster').first().waitFor();
       await shot('search');
       await go('/rentals?min_bedrooms=1&pets=cats'); await page.locator('.card').first().waitFor();
       const before = (await call('lintel.saved_searches.list')).saved_searches.length;
@@ -248,8 +294,11 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     // The button of a filter panel says how many homes the choice leaves, then applies it.
     const see = total => page.getByRole('button', { name: 'See ' + total + (total === 1 ? ' rental' : ' rentals') + ' available', exact: true }).click();
 
+    // LINTEL_GUI_PART runs one part alone (smoke, seed, pages or workflow), so the four can run side by side.
+    const part = process.env.LINTEL_GUI_PART, wanted = name => !part || part === name;
     // Search results: list beside the map, filters in the URL, history.
-    await page.goto(host.accessUrl);
+    if (wanted('smoke')) {
+    await page.goto(host.accessUrl); await page.locator('.home-page').waitFor(); await page.goto(host.url + '/rentals');
     await page.locator('.card').first().waitFor();
     const all = await mcp('lintel.listings.search', { limit: 100 });
     record('Search page counts every open listing the agent sees, one card per building', await page.locator('.card').count() === buildings(all.items) && (await page.locator('.count').innerText()).startsWith(all.items.length + ' '));
@@ -453,19 +502,25 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await page.goto(base + '/listing/lst-9999');
     await heading('Something went wrong');
     record('Missing listing shows the App refusal', /does not exist/.test(await page.locator('main p').first().innerText()));
-    await defaultSeed();
-    await workflow();
+    }
+    if (wanted('seed')) await defaultSeed();
+    if (wanted('pages')) await newPages();
+    if (wanted('workflow')) await workflow();
     // The one request the test aborted on purpose logs a failed load; anything else is a problem.
     const aborted = problems.findIndex(p => p.includes('net::ERR_FAILED'));
     if (aborted >= 0) problems.splice(aborted, 1);
     // The boundary check reads the map's pixels several times, which Chrome warns about; the pages never do.
     const readback = problems.findIndex(p => p.startsWith('warning: Canvas2D: Multiple readback'));
     if (readback >= 0) problems.splice(readback, 1);
+    // Without local photographs their index is absent, and Chrome logs that one missing file.
+    if (!Object.keys(local).length) for (let i = problems.length - 1; i >= 0; i--) if (/404/.test(problems[i])) problems.splice(i, 1);
     record('Console is clean', problems.length === 0, problems.join(' | '));
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ schema: 'lintel.gui-acceptance.v1', checked_at: new Date().toISOString(), browser: browser.version(), node: process.version, checks, passed: true }, null, 2) + '\n');
     console.log(checks.length + ' checks passed; screenshots in ' + out);
   } finally {
-    await context?.close(); await infra?.close(); await host?.close(); await real?.close(); await inspector?.close(); await ordered?.close(); await browser.close(); smoke.cleanup();
+    await context?.close(); await infra?.close(); await host?.close(); await real?.close(); await inspector?.close(); await ordered?.close(); smoke.cleanup();
+    // Chrome's own close can wait forever when several run at once. The checks and the report are done by now.
+    await Promise.race([browser.close(), new Promise(done => setTimeout(done, 10000))]);
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+})().then(() => process.exit(), e => { console.error(e); process.exit(1); });

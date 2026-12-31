@@ -17,8 +17,10 @@ Window: 2025-01-01 to 2026-12-31. Counting timezone: America/New_York.
 | Renewal offers | no | no | | | 3 | 0 / 0 / 0 / 3 | A landlord's offer to one tenant |
 | Landlord offers | no | no | | | 12 | 0 / 0 / 0 / 12 | A landlord's offer to one tenant |
 | Notices to vacate | no | no | | | 3 | 0 / 0 / 0 / 3 | A tenant's own notice |
+| Saved homes (`favorites`) | no | no | | | 60 | 0 / 0 / 0 / 60 | A renter's own saved homes |
+| Messages | no | no | | | 36 | 0 / 0 / 0 / 36 | A renter's own conversation with a landlord |
 | Saved searches | no | no | | | 12 | 0 / 0 / 0 / 12 | A renter's own searches |
-| Notifications | no | no | | | 358 | 0 / 0 / 0 / 358 | Sent to one renter |
+| Notifications | no | no | | | 370 | 0 / 0 / 0 / 370 | Sent to one renter |
 
 The private counts are rows summed over the 12 seeds; they are checked in the four `real-data-accounts-*.json` manifests, one per renter story. Tour slots are public in Lintel but nothing was collected for them, so they are labelled `synthetic` with their reason in `labels.json` and are not in a real-data manifest. Landlord records only repeat a listing's building name, so they are labelled but not a manifest kind of their own.
 
@@ -26,11 +28,22 @@ Every collected listing is `mixed`, not `real`: Zillow does not show the documen
 
 Local collection, per record kind (written by `collect_stats.py` into `real-data.json`):
 
-- `listings`: 1,619 listings from 45 raw files, 334,945,201 bytes, all `zillow-rentals-pages`. A listing page gives one listing per unit row (268 on 30 pages); a results card gives one listing per bedroom count with a published starting rent, or per single home (1,351 on 15 pages). 58 are counted by the posting date a card showed, from October 2024 on; the other 1,561 in the collection month. SHA-256 of the sorted file list with sizes: `62da989b0e3bb4b5bccf301935bf99b0ccbfe9a22923e681dc202300a2168c30`.
+- `listings`: 2,009 listings from 54 raw files, 426,663,354 bytes, all `zillow-rentals-pages`. A listing page gives one listing per unit row (268 on 30 pages); a results card gives one listing per bedroom count with a published starting rent, or per single home (1,741 on 24 pages). 382 carry the posting date a card showed. SHA-256 of the sorted file list with sizes: `6d3dbda77b645ac05b48a0b31fd264652f920a1c40d8414fe4e41ea37e67cc4b`.
+
+What is on the collector's machine beside what the App carries:
+
+| City | Pages saved | Bytes | Listings collected | Listings in the App | With a published posting date |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chicago | 18 | 133,665,545 | 620 | 580 | 118 |
+| Austin | 18 | 153,067,390 | 788 | 632 | 77 |
+| Philadelphia | 18 | 139,930,419 | 601 | 559 | 113 |
+| Total | 54 | 426,663,354 | 2,009 | 1,771 | 308 |
+
+The other 1,463 listings read "Listing date: not published" in the App and sort after the dated ones. Their `listed_date_published` is false; `listed_at` still holds the time Lintel first saw them, because alerts for saved searches need one.
 
 I saved every page by hand as MHTML from my own browser: pages 1 to 5 of the rentals search in each city, each scrolled so all 41 cards loaded; 10 listing pages per city across the price range; and, on 22 December, the first page of houses, of townhomes and of homes with five or more bedrooms in each city. For 52 of the 54 pages a browser assistant (Claude in Chrome) opened, filtered and scrolled the page in my signed-in Chrome, one page at a time, and I then saved it; I opened the first results page of Chicago and of Austin myself. Earlier versions of this file said that no script requested a page, which left that out. No bot check appeared on 22 December, and none was bypassed. The raw pages and the parsed file stay on my machine.
 
-Public details: building names, addresses, map positions, phone numbers and page links are published business facts, so they are kept as published and declared in `public_fields`. No agent, resident or account detail was collected, so there are no non-public values to search for (`identifying_fields` is empty); the checker's built-in scan for emails, phones and links still covers every other field. Zillow's descriptions and photos are not used; the 268 listings from listing pages have a short description written from the facts, the others none.
+Public details: building names, addresses, map positions, phone numbers and page links are published business facts, so they are kept as published and declared in `public_fields`. No agent, resident or account detail was collected, so there are no non-public values to search for (`identifying_fields` is empty); the checker's built-in scan for emails, phones and links still covers every other field. Zillow's descriptions are not used. Its photographs load only on the collector's machine (`scripts/local-photos.py`) and none is committed; the 268 listings from listing pages have a short description written from the facts, the others none.
 
 Neighborhoods come from each city's public boundary file (`chicago-neighborhoods`, `austin-planning-areas`, `philadelphia-neighborhoods`): a card's map position is placed in a boundary, and a listing page's by its results card. For 7 listings the neighborhood is matched by building name, street or ZIP code. 47 cards, all from the Austin pages, lie outside every boundary (the planning areas do not cover the whole city) and are left out. Up to 0.6.0 the position single-home cards publish was missed: 29 listings now have theirs, 18 of them with a corrected neighborhood, and 28 homes left out before are in.
 
