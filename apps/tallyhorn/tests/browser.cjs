@@ -7,10 +7,13 @@
 // annotated sequence per workflow, screenshots (JPEG, quality 70) and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR] [--port-base PORT] [--channel chrome]
+// Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR] [--port-base PORT] [--channel chrome] [--only players|questions]
+// --only players runs one part alone, on its own Hosts: the Players table, the drop of a waiver claim and the favourite players
+// (sequences v1 to v4). --only questions runs another: Cancel or Escape on a question after an earlier request for the same
+// thing was lost, and changes made elsewhere under a resting mouse (q1 and q2). Give each an --out of its own.
 // --out defaults to .artifacts/tallyhorn-web; the committed evidence run writes into the package's evidence folder with
 // --out apps/tallyhorn/evidence (its screenshots and report.json; the folder's other files are left as they are).
-// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port); a run opens six Hosts (G2
+// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port); a run opens several Hosts (G2
 // restarts the fifth on its own port; G3 resets the sixth).
 // --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
 const assert = require('node:assert/strict');
@@ -27,6 +30,8 @@ const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/tallyhorn-web'));
 const portIndex = process.argv.indexOf('--port-base');
 let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
+const onlyIndex = process.argv.indexOf('--only'), only = onlyIndex > 0 ? process.argv[onlyIndex + 1] : null;
+if (only !== null && !['players', 'questions'].includes(only)) throw Error('--only takes: players, questions');
 const channelIndex = process.argv.indexOf('--channel'), channel = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 // The scenario's events (examples/events.json) and the league's real results after the clock (data/evaluation/league-events.json),
@@ -213,8 +218,8 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       }};
     return self;
   }
-  async function open(h, viewport = DESKTOP) {
-    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+  async function open(h, viewport = DESKTOP, more = {}) {
+    const context = await browser.newContext({viewport, timezoneId: TIMEZONE, ...more});
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
     page.expected = [];
@@ -319,7 +324,615 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     Object.fromEntries([...x.querySelectorAll('[data-col]')].map(c => [c.dataset.col, c.textContent.trim()]))])));
   const shownAccount = async h => { const {account} = await h.read('tallyhorn.account.get'); return JSON.stringify({spoilers: account.spoilers, seen: account.seen_game_ids, region: account.region}); };
 
+  // A bench player whom no pending claim drops: a claim with any other drop can be asked about first.
+  const safeDrop = async h => {
+    const taken = new Set((await h.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims.map(c => c.drop_player?.player_id));
+    const found = (await h.read('tallyhorn.fantasy.roster.get')).roster.players.filter(x => !x.slot && !taken.has(x.player_id)).at(-1);
+    assert.ok(found, 'a bench player whom no pending claim drops');
+    return found.player_id;
+  };
+  // The next n answers to a write are lost: after Tallyhorn has applied it, or (reached false) before it gets there.
+  const losing = async p => {
+    p.expected.push(/net::ERR_FAILED|Failed to load resource/);
+    const way = {n: 0, reached: true, sent: []};
+    await p.route('**/api/call', async x => {
+      const b = x.request().postDataJSON();
+      if (!('request_id' in (b.arguments || {}))) return x.fallback();
+      way.sent.push(b.arguments.request_id);
+      if (way.n <= 0) return x.fallback();
+      way.n--;
+      if (way.reached) await x.fetch();
+      return x.abort();
+    });
+    return (n, reached = true) => { Object.assign(way, {n, reached, sent: []}); return way; };
+  };
+  const until = async (p, done, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end;) { if (await done()) return true; await p.waitForTimeout(150); } return false; };
+  // ================= Run V: the Players table, the drop of a waiver claim, and the favourite players =================
+  // Runs with the others, or alone with --only players. Each size has a run of its own, and Noa's account has one.
+  async function playersPart() {
+    const WIDTHS = [...new Set([...Array.from({length: 29}, (_, i) => 320 + i * 40), 390, 621, 700, 701, 760, 761, 768, 850, 900, 901, 1024, 1060, 1061, 1100, 1121])].sort((x, y) => x - y);
+    for (const [size, vp, id] of [['1360×900', DESKTOP, 'v1'], ['390×844', PHONE, 'v2']]) {
+      sequence(id, 'Players in one table with a position and an order, the drop of a waiver claim, and favourite players at ' + size, REF.players);
+      const v = await host('browser-tallyhorn-players-' + vp.width), p = await open(v, vp), lose = await losing(p);
+      let writeNo = 0;
+      const assistant = async (name, args) => { const x = await v.agent.call('tallyhorn.' + name, {...args, expected_version: await v.version(), request_id: 'players-' + (++writeNo)}); assert.equal(x.status, 'committed', name + ': ' + JSON.stringify(x)); };
+      const names = () => p.$$eval('[data-available] tr[data-player]', xs => xs.map(x => x.dataset.player));
+      const everyone = async args => (await v.read('tallyhorn.players.search', {limit: 500, ...args})).players;
+      const claimFor = async name => (await v.read('tallyhorn.fantasy.claims.list')).claims.find(c => c.add_player.name === name && c.status === 'pending') || null;
+      const favourites = async () => (await v.read('tallyhorn.account.get')).account.favorite_players.map(x => x.name);
+      // Players on the bench whom no pending claim drops: a claim with one of them as its drop has no warning.
+      const roster = (await v.read('tallyhorn.fantasy.roster.get')).roster.players.filter(x => !x.slot && x.name !== 'Casimir Lund');
+
+      if (vp === DESKTOP) await step(p, 'At every width from 320 to 1440 px, open Players and My Team; scroll the players sideways to the end.', 'Each player\'s averages are in their own row, Add is inside the card, the name stays in view while the table scrolls, and every Move list is wide enough to read.', async () => {
+        const wrong = [];
+        for (const [hash, look] of [['#/players', () => {
+          const box = document.querySelector('[data-available]'), card = box.getBoundingClientRect(), rows = [...box.querySelectorAll('tr[data-player]')], out = [];
+          if (!rows.length || !rows.every(x => x.querySelectorAll('td[data-col]').length === 6)) out.push('figures not in the player\'s row');
+          if (rows.some(x => x.querySelector('[data-action=add]').getBoundingClientRect().right > card.right || x.querySelector('select').getBoundingClientRect().width < 96)) out.push('Add outside the card');
+          box.scrollLeft = 1e5;
+          if (rows.some(x => { const n = x.querySelector('.plink'), at = n.getBoundingClientRect(); return at.left < card.left || at.right > card.right || !n.contains(document.elementFromPoint(at.left + 4, at.top + 8)) && at.bottom < innerHeight && at.top > 0; })) out.push('name out of view');
+          box.scrollLeft = 0;
+          return out;
+        }], ['#/team', () => { const card = document.querySelector('[data-lineup]').getBoundingClientRect(), xs = [...document.querySelectorAll('select[name=move]')]; return xs.length && xs.every(x => x.getBoundingClientRect().width >= 96 && x.getBoundingClientRect().right <= card.right) ? [] : ['a Move list too narrow or outside the card']; }]]) {
+          await go(p, hash);
+          for (const width of WIDTHS) { await p.setViewportSize({width, height: 900}); for (const x of await p.evaluate(look)) wrong.push(hash + ' at ' + width + ' px: ' + x); }
+        }
+        await p.setViewportSize(vp);
+        check('V the figures, the name and Add belong together on Players, and Move lists can be read on My Team, at ' + WIDTHS.length + ' widths: ' + JSON.stringify(wrong.slice(0, 6)), wrong.length === 0);
+        return WIDTHS.length + ' widths, nothing out of place';
+      });
+
+      await step(p, 'At ' + size + ', open Players, type "zz" in the search box without searching, choose Centers, then click FPTS; go to page 2; reload the page; go Back.', 'Every free center is in order of fantasy points over all pages; the position, the order and the page survive the reload and Back, and the typed words stay in the box.', async () => {
+        const free = await everyone({fantasy_status: 'free_agent', position: 'C'}), want = [...free].sort((x, y) => (y.season.fantasy_points ?? -1) - (x.season.fantasy_points ?? -1)).map(x => x.name);
+        await go(p, '#/players'); await p.fill('input[name=query]', 'zz');
+        await click(p, '[data-position=C]'); await click(p, '[data-sort=fpts]');
+        const first = await names(), typed = await p.inputValue('input[name=query]'), focus = await p.evaluate(() => document.activeElement?.dataset.sort), hash = await p.evaluate(() => location.hash);
+        const inSight = await p.evaluate(() => { const a = document.querySelector('[data-sort=fpts]').getBoundingClientRect(), b = document.querySelector('[data-available]').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right + 1; });
+        const more = want.length > 50;
+        if (more) await click(p, '[data-pager] [data-page="2"]');
+        const second = more ? await names() : [], n = await renders(p);
+        await p.reload(); await p.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+        const again = await names(); void n;
+        if (more) { await act(p, () => p.goBack()); }
+        const back = await names();
+        check('V at ' + size + ' the position and the order cover all ' + want.length + ' free centers and survive a page link, a reload and Back (' + hash + ', ' + first[0] + ' first)', first.join() === want.slice(0, 50).join() && typed === 'zz' && focus === 'fpts' && inSight
+          && second.join() === want.slice(50, 100).join() && again.join() === (more ? second : first).join() && back.join() === first.join() && (await p.getAttribute('[data-sort=fpts]', 'aria-current')) === 'true');
+        return want.length + ' centers; first ' + first.slice(0, 3).join(', ');
+      });
+
+      await step(p, 'At ' + size + ', open each column in turn on All players, then addresses with an unknown position, an unknown column, and search words with a position and an order.', 'Each column puts every player in order; an address the page cannot use says so and shows the list; words, position and order work together.', async () => {
+        const all = await everyone({}), key = {gp: 'games_played', min: 'minutes', pts: 'points', reb: 'rebounds', ast: 'assists', fpts: 'fantasy_points'}, bad = [];
+        for (const [k, stat] of Object.entries(key)) {
+          await go(p, '#/players/all/1/-/all/' + k);
+          const want = [...all].sort((x, y) => (y.season[stat] ?? -1) - (x.season[stat] ?? -1)).slice(0, 50).map(x => x.name);
+          if ((await names()).join() !== want.join()) bad.push(k);
+        }
+        const notes = [];
+        for (const hash of ['#/players/all/1/-/X', '#/players/all/1/-/all/nope']) { await go(p, hash); notes.push(await text(p, '[data-address-note]')); }
+        await go(p, '#/players/all/1/an/G/pts');
+        const both = await names(), want = all.filter(x => x.positions.includes('G') && x.name.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w => w.normalize('NFD').startsWith('an'))).sort((x, y) => (y.season.points ?? -1) - (x.season.points ?? -1)).map(x => x.name);
+        check('V at ' + size + ' every column sorts all players, unknown choices are named, and words, position and order work together: ' + JSON.stringify([bad, notes, both.length]),
+          bad.length === 0 && /no such position/.test(notes[0]) && /no such column/.test(notes[1]) && both.length > 0 && both.join() === want.slice(0, 50).join());
+        return notes.join(' | ');
+      });
+
+      const row = 'tr[data-player="Joel Lawson"]', claimIt = async () => { await p.click(row + ' [data-action=claim]'); await p.waitForSelector('dialog[open]'); };
+      await step(p, 'At ' + size + ', with 12 of 12 players, open Players › On waivers and click Claim for Joel Lawson without a drop. Press Enter and Make claim with nothing chosen, then Cancel; then choose Drop nobody.', 'The page asks before the claim is made and names what is missing; Cancel makes no claim; a claim that drops nobody says that it fails if the roster is full.', async () => {
+        await go(p, '#/players/waivers'); await claimIt();
+        const asked = await text(p, 'dialog'); lose(0);
+        await p.focus('dialog select'); await p.keyboard.press('Enter');
+        const enter = await text(p, 'dialog [data-dialog-error]');
+        await p.click('dialog [data-action=dialog-ok]');
+        const still = await p.$eval('dialog', d => d.open);
+        await p.click('dialog [data-action=dialog-cancel]'); await p.waitForTimeout(400);
+        const none = await claimFor('Joel Lawson');
+        await p.waitForTimeout(1600); await claimIt(); await p.selectOption('dialog select', 'nobody'); await act(p, () => p.click('dialog [data-action=dialog-ok]'));
+        const said = await text(p, '#status'), made = await claimFor('Joel Lawson');
+        check('V at ' + size + ' a claim without a drop on a full roster is asked about first, Cancel makes none, and Drop nobody says what follows: ' + JSON.stringify([asked, enter, said]),
+          /12 of 12 players/.test(asked) && /a claim that drops nobody fails/.test(asked) && /Choose a player to drop/.test(enter) && still && none === null && made && made.drop_player === null && /fails if your roster is full then/.test(said));
+        return said;
+      });
+
+      const card = '[data-claim="Joel Lawson"]', drop = card + ' select[name=drop]', SAVE = card + ' [data-action=save-drop]', dropOf = async () => (await claimFor('Joel Lawson'))?.drop_player?.name ?? null;
+      const shownDrop = () => p.$eval(drop, x => x.selectedOptions[0].text);
+      await step(p, 'At ' + size + ', open Claims; choose a drop for Joel Lawson, click Move up before saving it, open Scores and come back; then save it, with every answer to the save lost.', 'The claim warns that it drops nobody. The drop chosen stays, not saved, over Move up and over leaving the page; the save is applied once, and the warning goes.', async () => {
+        await go(p, '#/claims');
+        const warned = await text(p, '[data-claim-warning="Joel Lawson"]');
+        await p.selectOption(drop, {label: 'Drop ' + roster[0].name});
+        await act(p, () => p.click(card + ' [data-action=claim-up]')); const moved = await shownDrop(), stored = await dropOf(), rank = (await claimFor('Joel Lawson')).rank;
+        await go(p, '#/scores'); await go(p, '#/claims'); const kept = await shownDrop(), line = await text(p, '#status');
+        const way = lose(3); await p.click(SAVE);
+        await until(p, async () => /applied once/.test(await text(p, '#status'))); await settled(p);
+        const saved = await dropOf(), said = await text(p, '#status'), ids = new Set(way.sent).size; lose(0);
+        check('V at ' + size + ' a drop is chosen on a pending claim, kept while it is not saved, and saved once although its answers are lost: ' + JSON.stringify([warned, moved, stored, rank, kept, line, saved, said, ids]),
+          /full \(12 of 12\)/.test(warned) && moved === 'Drop ' + roster[0].name && stored === null && rank === 1 && kept === moved && /still here/.test(line) && saved === roster[0].name && ids === 1 && (await count(p, '[data-claim-warning="Joel Lawson"]')) === 0);
+        return said;
+      });
+      await step(p, 'At ' + size + ', choose another drop while the assistant changes the claim: first its rank, then the rank again, then the drop itself.', 'Two saves are refused as out of date and keep the choice; when the drop itself was changed elsewhere, the page shows the new one and names it. Drop nobody can be saved too.', async () => {
+        const c = await claimFor('Joel Lawson'), seen = [];
+        await p.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+        await p.selectOption(drop, {label: 'Drop ' + roster[1].name});
+        for (const rank of [2, 1]) { await assistant('fantasy.claims.update', {id: c.claim_id, patch: {rank}}); await p.click(SAVE); await refused(p, 'stale_version'); seen.push(await shownDrop() + ' / ' + await dropOf()); }
+        await act(p, () => p.click(SAVE)); seen.push(await dropOf());
+        await p.selectOption(drop, {label: 'Drop ' + roster[2].name}); await assistant('fantasy.claims.update', {id: c.claim_id, patch: {drop_player_id: roster[3].player_id}});
+        await p.click(SAVE); await refused(p, 'stale_version'); const line = await text(p, '#status'); seen.push(await shownDrop() + ' / ' + await dropOf());
+        await p.selectOption(drop, ''); await act(p, () => p.click(SAVE)); seen.push(String(await dropOf()));
+        await p.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+        const keptText = 'Drop ' + roster[1].name + ' / ' + roster[0].name;
+        check('V at ' + size + ' a drop refused twice is kept, and one changed elsewhere is shown and named: ' + JSON.stringify([seen, line]), seen.join(' > ') === [keptText, keptText, roster[1].name, 'Drop ' + roster[3].name + ' / ' + roster[3].name, 'null'].join(' > ')
+          && line.includes('Player to drop for Joel Lawson') && line.includes('changed elsewhere'));
+        return line;
+      });
+      await step(p, 'At ' + size + ', cancel that claim; claim Joel Lawson again, choose a drop in the dialog, and let the waiver run take place.', 'The claim is stored with the drop chosen in the dialog and wins.', async () => {
+        await p.waitForTimeout(1600); await p.click(card + ' [data-action=cancel-claim]'); await act(p, () => p.click('dialog [data-action=dialog-ok]'));
+        await go(p, '#/players/waivers'); await claimIt(); await p.selectOption('dialog select', {label: 'Drop Hollis Brandvold'}); await act(p, () => p.click('dialog [data-action=dialog-ok]'));
+        const made = await claimFor('Joel Lawson'), {fantasy_league: fl} = await v.read('tallyhorn.fantasy.league.get');
+        await v.advance(made.run_at);
+        await v.apply({event_id: 'players-run', at: made.run_at, operation: 'tallyhorn.fantasy.waivers.process', payload: {fantasy_league_id: fl.fantasy_league_id, run_at: made.run_at, other_claims: []}});
+        const after = (await v.read('tallyhorn.fantasy.claims.list')).claims.find(c => c.claim_id === made.claim_id);
+        check('V at ' + size + ' a claim made with the drop chosen in the dialog wins at its waiver run', made.drop_player?.name === 'Hollis Brandvold' && after.status === 'won');
+        await go(p, '#/claims');
+        return await text(p, '[data-past-claim="Joel Lawson"]');
+      });
+
+      const pick = name => '[data-favorite-player="' + name + '"] input', FIND = 'input[name=favorite_find]', SET = '[data-action=save-settings]';
+      await step(p, 'At ' + size + ', open Settings, find "ashd" and tick Kian Ashdown, untick Dario Venn, open Scores and come back, reload the page; then save, with every answer lost.', 'The choices stay over the change of page and the reload; the save is applied once: Kian Ashdown is added and Dario Venn removed.', async () => {
+        await go(p, '#/settings'); const at0 = await favourites();
+        await p.uncheck(pick('Dario Venn')); await p.fill(FIND, 'ashd'); await p.check(pick('Kian Ashdown'));
+        const listed = await p.$$eval('[data-favorite-player]', xs => xs.filter(x => x.checkVisibility()).map(x => x.dataset.favoritePlayer));
+        await go(p, '#/scores'); await go(p, '#/settings'); const state = () => p.evaluate(() => [...document.querySelectorAll('input[name=favorite_player]:checked')].map(x => x.getAttribute('aria-label')).join() + '|' + document.querySelector('input[name=favorite_find]').value);
+        const back = await state();
+        await p.reload(); await p.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+        const again = await state(), before = await favourites();
+        lose(3); await p.click(SET); await until(p, async () => /applied once/.test(await text(p, '#status'))); await settled(p); lose(0);
+        const now = await favourites();
+        check('V at ' + size + ' favourite players are found, ticked and unticked, kept while not saved, and saved once: ' + JSON.stringify([at0, listed, back, again, before, now]),
+          at0.join() === 'Dario Venn' && listed.join() === 'Kian Ashdown' && back === 'Kian Ashdown|ashd' && again === back && before.join() === 'Dario Venn' && now.join() === 'Kian Ashdown');
+        return 'Favourite players: ' + now.join(', ');
+      });
+      await step(p, 'At ' + size + ', open Settings while the list of players cannot be read; change the time zone and save.', 'The page says that the list could not be read and shows the favourites; the save changes the time zone and leaves the favourites as they are.', async () => {
+        let failing = true;
+        await p.route('**/api/call', x => failing && x.request().postDataJSON().name === 'tallyhorn.players.search' ? x.abort() : x.fallback());
+        await go(p, '#/scores'); await assistant('alerts.create', {kind: 'close_game', team_id: 'tm-bos', margin: 4}); await go(p, '#/settings');
+        const said = await text(p, '[data-part-missing=favorite-players]'), shown = await text(p, '[data-settings]');
+        await p.selectOption('select[name=time_zone]', 'America/Denver'); await act(p, () => p.click(SET));
+        const one = [await favourites(), (await v.read('tallyhorn.account.get')).account.time_zone];
+        await act(p, () => p.click(SET)); const two = await favourites();   // nothing changed: Save sends every field it shows
+        failing = false; await reload(p);
+        check('V at ' + size + ' a failed read of the players leaves the favourites as they are on Save: ' + JSON.stringify([said, one, two]), /could not be read/.test(said) && /Kian Ashdown/.test(shown) && one[0].join() === 'Kian Ashdown' && one[1] === 'America/Denver' && two.join() === 'Kian Ashdown' && (await count(p, pick('Kian Ashdown') + ':checked')) === 1);
+        return said;
+      });
+      await p.context().close();
+    }
+    sequence('v3', 'Favourite players on an account that has none', REF.settings);
+    const n = await host('browser-tallyhorn-players-noa', {account: 'noa'}), np = await open(n);
+    const noaHas = async () => (await n.read('tallyhorn.account.get')).account.favorite_players.map(x => x.name);
+    await step(np, 'As Noa, open Settings, find and tick Dario Venn and save; then untick and save.', 'The player is added to the empty list and removed again.', async () => {
+      await go(np, '#/settings'); const seen = [await noaHas()];
+      await np.fill('input[name=favorite_find]', 'dario venn'); await np.check('[data-favorite-player="Dario Venn"] input'); await click(np, '[data-action=save-settings]'); seen.push(await noaHas());
+      await np.uncheck('[data-favorite-player="Dario Venn"] input'); await click(np, '[data-action=save-settings]'); seen.push(await noaHas());
+      check('V an account with no favourite players adds one and removes them: ' + JSON.stringify(seen), JSON.stringify(seen) === '[[],["Dario Venn"],[]]');
+      return JSON.stringify(seen);
+    });
+    await np.context().close();
+
+    sequence('v4', 'What makes a waiver claim fail, said before it is made and compared with real waiver runs', REF.claims);
+    const w = await host('browser-tallyhorn-claims-risk'), cp = await open(w), RISK = 'dialog [data-claim-risk]', dialogOpen = () => cp.$eval('dialog', d => d.open);
+    cp.expected.push(/net::ERR_FAILED|Failed to load resource|favicon\.svg net::ERR_ABORTED/);   // the failed reads planted below, and the icon a reload cancels
+    let failing = [], writes = 0;
+    await cp.route('**/api/call', x => failing.includes(x.request().postDataJSON().name) ? x.abort() : x.fallback());
+    const does = async (name, args) => { const x = await w.agent.call('tallyhorn.' + name, {...args, expected_version: await w.version(), request_id: 'risk-' + (++writes)}); assert.equal(x.status, 'committed', name + ': ' + JSON.stringify(x)); return x; };
+    const startOver = async () => { const x = await w.infra.call('env.reset', {expected_version: await w.version()}); assert.equal(x.status, 'ready', JSON.stringify(x)); };
+    const load = async hash => { await cp.evaluate(h => { location.hash = h; }, hash); await cp.reload(); await cp.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false'); await cp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; }); };
+    const claimList = async () => (await w.read('tallyhorn.fantasy.claims.list')).claims, pendingOf = async name => (await claimList()).find(c => c.status === 'pending' && c.add_player.name === name);
+    const league = (await w.read('tallyhorn.fantasy.league.get')).fantasy_league, team = async () => (await w.read('tallyhorn.fantasy.roster.get')).roster.players;
+    const runs = async at => { await w.advance(at); await w.apply({event_id: 'risk-run-' + (++writes), at, operation: 'tallyhorn.fantasy.waivers.process', payload: {fantasy_league_id: league.fantasy_league_id, run_at: at, other_claims: []}}); };
+    const press = async name => { await cp.click('tr[data-player="' + name + '"] [data-action=claim]'); await cp.waitForTimeout(250); };
+    const make = () => act(cp, () => cp.click('dialog [data-action=dialog-ok]'));
+    const warned = async name => (await count(cp, '[data-claim-warning="' + name + '"]')) ? text(cp, '[data-claim-warning="' + name + '"]') : '';
+    // A state in which one player on waivers can be claimed for the next run, with 12 of 12 on the roster.
+    const DEC2 = (await pendingOf('Kian Ashdown')).run_at, DEC9 = new Date(Date.parse(DEC2) + 7 * 864e5).toISOString();
+    const thisWeek = async () => { await startOver(); return ['Joel Lawson', DEC2]; };
+    const nextWeek = async () => {
+      await startOver(); await runs(DEC2); await w.advance('2026-12-03T20:00:00Z');
+      const free = (await w.read('tallyhorn.players.search', {fantasy_status: 'free_agent', limit: 1})).players[0];
+      await does('fantasy.roster.drop', {id: (await team()).find(x => x.name === 'Rafe Castellan').player_id}); await does('fantasy.roster.add', {player_id: free.player_id});
+      return ['Rafe Castellan', DEC9];
+    };
+    for (const [when, prepare] of [['on Monday, for the waiver run of the same week', thisWeek], ['on Thursday, for the waiver run of the next week', nextWeek]]) {
+      await step(cp, 'Open Players › On waivers ' + when + '. For each of the 12 players on the roster, choose the player to drop beside Claim and click Claim; where the page asks, click Make claim. Then let the waiver run take place.', 'The page warns before the claim is made, after it and on Claims exactly where the claim then fails, and says why; every other claim is made at once and wins.', async () => {
+        const [who] = await prepare(), names = (await team()).map(x => x.name), rows = [], bad = [];
+        assert.equal(names.length, 12);
+        await load('#/players/waivers'); await press(who);
+        const live = {};
+        for (const name of names) { await cp.selectOption('dialog select', {label: 'Drop ' + name}); live[name] = await text(cp, RISK); }
+        await cp.click('dialog [data-action=dialog-cancel]');
+        for (const name of names) {
+          const [player, run] = await prepare();
+          await load('#/players/waivers');
+          await cp.selectOption('tr[data-player="' + player + '"] select[name=drop]', {label: 'Drop ' + name});
+          const before = await renders(cp); await press(player);
+          const asked = await dialogOpen(), why = asked ? await text(cp, RISK) : '', none = !asked || !(await pendingOf(player));
+          if (asked) await make(); else await after(cp, before);
+          const said = await text(cp, '#status'), made = await pendingOf(player);
+          await go(cp, '#/claims'); const listed = await warned(player);
+          await runs(run);
+          const end = (await claimList()).find(c => c.claim_id === made.claim_id), fails = end.status !== 'won';
+          rows.push(name + ': ' + (asked ? 'warned' : 'not warned') + ', ' + end.status + (end.reason ? ' ' + end.reason : ''));
+          const reason = {drop_locked: /is a starter .*locks .*before the waiver run.*bench/, drop_not_on_roster: /also drops .* and comes first/}[end.reason] || /^$/;
+          if (made.drop_player?.name !== name || !none || asked !== fails || !!live[name] !== fails || live[name] !== why || !!listed !== fails || !reason.test(why) || (fails ? !said.includes(why) || listed !== why : !/^Claim made for .*\.$/.test(said) || /fails/.test(said))) bad.push(name + ' ' + JSON.stringify({asked, why, live: live[name], said, listed, end: end.status, reason: end.reason}));
+        }
+        const lost = rows.filter(x => !/won$/.test(x)).length;
+        check('V ' + when + ' the page warns of exactly the drops with which the claim fails at the run: ' + JSON.stringify(bad.length ? bad : rows), bad.length === 0 && lost > 0 && lost < 12);
+        return rows.join('; ');
+      }, {shot: false});
+    }
+    await step(cp, 'Claim Joel Lawson with Marek Sallis, a starter, to drop. The assistant then moves Marek Sallis to the bench. Open Claims, and let the waiver run take place.', 'The claim is warned about until Marek Sallis is on the bench; then the warning goes, and the claim wins.', async () => {
+      const [who, run] = await thisWeek(); await load('#/players/waivers'); await press(who);
+      await cp.selectOption('dialog select', {label: 'Drop Marek Sallis'}); await make(); await go(cp, '#/claims'); const one = await warned(who);
+      const slot = (await team()).find(x => x.name === 'Marek Sallis').slot, {lineup} = await w.read('tallyhorn.fantasy.lineup.get');
+      await does('fantasy.lineup.set', {id: lineup.lineup_id, patch: {[slot]: null}}); await reload(cp); const two = await warned(who);
+      await runs(run); const end = (await claimList()).find(c => c.add_player.name === who);
+      check('V a starter moved to the bench in time is no longer warned about, and the claim wins: ' + JSON.stringify([one, two, end.status]), /Marek Sallis is a starter/.test(one) && two === '' && end.status === 'won');
+      return one;
+    });
+    await step(cp, 'With 11 of 12 players and no pending claim that drops nobody, claim Joel Lawson with Dario Venn, a starter, chosen beside Claim; in the dialog choose "Drop nobody" and click Make claim; let the waiver run take place.', 'The dialog warns about Dario Venn only and does not speak of a full roster; the claim that drops nobody is made without a warning, and it wins.', async () => {
+      const [who, run] = await thisWeek(); await does('fantasy.roster.drop', {id: (await team()).find(x => x.name === 'Rafe Castellan').player_id});
+      await load('#/players/waivers'); await cp.selectOption('tr[data-player="' + who + '"] select[name=drop]', {label: 'Drop Dario Venn'}); await press(who);
+      const intro = await text(cp, 'dialog p'), why = await text(cp, RISK); await cp.selectOption('dialog select', 'nobody'); const none = await text(cp, RISK); await make();
+      const said = await text(cp, '#status'), made = await pendingOf(who); await go(cp, '#/claims'); const listed = await warned(who);
+      await runs(run); const end = (await claimList()).find(c => c.claim_id === made.claim_id);
+      check('V with room on the roster the dialog speaks of the chosen starter only, and a claim that drops nobody wins: ' + JSON.stringify([intro, why, said, end.status]), /^Your roster has 11 of 12 players\. The claim takes part in the waiver run of [^.]*\.$/.test(intro)
+        && /Dario Venn is a starter/.test(why) && none === '' && made.drop_player === null && /^Claim made for Joel Lawson\. It runs [^.]*\.$/.test(said) && listed === '' && end.status === 'won');
+      return intro;
+    });
+    await step(cp, 'Dario Venn is a starter; the first game of the week for Portland is postponed. Claim Joel Lawson with Dario Venn to drop, and let the waiver run take place.', 'The next game starts after the run, so the claim is made at once without a warning, and it wins.', async () => {
+      const [who, run] = await thisWeek(), game = (await team()).find(x => x.name === 'Dario Venn').week_games[0];
+      await w.apply({event_id: 'risk-postpone', at: await w.now(), operation: 'tallyhorn.game.postpone', payload: {game_id: game.game_id, reason: 'Arena problem.'}});
+      await load('#/players/waivers'); await cp.selectOption('tr[data-player="' + who + '"] select[name=drop]', {label: 'Drop Dario Venn'});
+      const before = await renders(cp); await press(who); const asked = await dialogOpen(); if (!asked) await after(cp, before);
+      const said = await text(cp, '#status'); await runs(run); const end = (await claimList()).find(c => c.add_player.name === who);
+      check('V a starter whose game before the run is postponed is not warned about, and the claim wins: ' + JSON.stringify([asked, said, end?.status]), !asked && /^Claim made for Joel Lawson\./.test(said) && !/fails/.test(said) && end.status === 'won');
+      return said;
+    });
+    await step(cp, 'Claim Joel Lawson with Casimir Lund to drop, whom the claim for Kian Ashdown drops too. On Claims, save Dario Venn as the drop, then Casimir Lund again; click Move up; let the waiver run take place.', 'Each save says what makes the claim fail. After Move up the warning is on the claim that now comes second, and that one fails at the run.', async () => {
+      const [who, run] = await thisWeek(), pick = '[data-claim="' + who + '"] select[name=drop]', save = '[data-claim="' + who + '"] [data-action=save-drop]', seen = [];
+      await load('#/players/waivers'); await press(who); await cp.selectOption('dialog select', {label: 'Drop Casimir Lund'}); await make(); await go(cp, '#/claims');
+      for (const name of ['Dario Venn', 'Rafe Castellan', 'Casimir Lund']) { await cp.selectOption(pick, {label: 'Drop ' + name}); await act(cp, () => cp.click(save)); seen.push(await text(cp, '#status')); }
+      const first = [await warned('Kian Ashdown'), await warned(who)];
+      await act(cp, () => cp.click('[data-claim="' + who + '"] [data-action=claim-up]')); const then = [await warned('Kian Ashdown'), await warned(who)];
+      await runs(run); const end = (await claimList()).filter(c => c.run_at === run).map(c => c.add_player.name + ' ' + c.status + ' ' + c.reason).sort();
+      check('V Save drop says what makes the claim fail, and Move up moves the warning to the claim that fails at the run: ' + JSON.stringify([seen, first, then, end]),
+        /Dario Venn is a starter and locks/.test(seen[0]) && seen[1] === 'Drop saved for your claim for Joel Lawson: Rafe Castellan.' && /Your claim for Kian Ashdown also drops Casimir Lund/.test(seen[2])
+        && first[0] === '' && /Kian Ashdown also drops/.test(first[1]) && /Joel Lawson also drops/.test(then[0]) && then[1] === '' && end.join() === 'Joel Lawson won null,Kian Ashdown invalid drop_not_on_roster');
+      return seen.join(' | ');
+    });
+    await step(cp, 'On Claims, choose another drop for Kian Ashdown, then "Drop nobody" in a second round; each time the waiver run takes place before Save drop is clicked.', 'The page says that the claim is no longer pending and that nothing was changed; it does not ask to try again.', async () => {
+      const seen = [];
+      for (const label of ['Drop Rafe Castellan', 'Drop nobody']) {
+        await thisWeek(); await load('#/claims'); await cp.selectOption('[data-claim="Kian Ashdown"] select[name=drop]', {label});
+        await runs(DEC2); await cp.click('[data-claim="Kian Ashdown"] [data-action=save-drop]'); await refused(cp, 'stale_version'); seen.push(await text(cp, '#status'));
+      }
+      check('V a drop saved after its claim was decided is refused in words that say so: ' + JSON.stringify(seen), seen.every(x => x === 'Your claim for Kian Ashdown is no longer pending, so nothing was changed. The page now shows the current state.') && (await count(cp, '[data-past-claim="Kian Ashdown"]')) === 1);
+      return seen[0];
+    });
+    await step(cp, 'With 11 of 12 players and a pending claim that drops nobody, open Players while the pending claims cannot be read and claim another player. Then, with 12 of 12, open Players and Claims for the next week\'s run while that week\'s lineup cannot be read.', 'The page asks before the claim is made and says what it could not read; Claims says so too.', async () => {
+      const seen = [], [who] = await thisWeek();
+      const kian = await pendingOf('Kian Ashdown'); await does('fantasy.claims.update', {id: kian.claim_id, patch: {drop_player_id: null}});
+      await does('fantasy.roster.drop', {id: (await team()).find(x => x.name === 'Rafe Castellan').player_id});
+      failing = ['tallyhorn.fantasy.claims.list']; await load('#/players/waivers'); await press(who); seen.push(await dialogOpen() ? await text(cp, 'dialog p') : 'no dialog');
+      await cp.selectOption('dialog select', {label: 'Drop Hollis Brandvold'}); seen.push(await text(cp, RISK)); await cp.click('dialog [data-action=dialog-cancel]');
+      failing = []; await load('#/players/waivers'); await press(who); seen.push(await dialogOpen() ? await text(cp, 'dialog p') : 'no dialog'); await cp.click('dialog [data-action=dialog-cancel]');
+      const [next] = await nextWeek(); failing = ['tallyhorn.fantasy.lineup.get'];
+      await load('#/players/waivers'); await cp.selectOption('tr[data-player="' + next + '"] select[name=drop]', {label: 'Drop Hollis Brandvold'}); await press(next); seen.push(await text(cp, RISK)); await make();
+      await go(cp, '#/claims'); seen.push(await text(cp, '[data-part-missing=lineup]')); failing = []; await reload(cp); const gone = await count(cp, '[data-part-missing]');
+      check('V what a warning needs and could not be read is said, on Players and on Claims: ' + JSON.stringify([seen, gone]), /11 of 12 players, and your pending claims, which can fill it, could not be read/.test(seen[0]) && /pending claims could not be read/.test(seen[1])
+        && /11 of 12 players, and your pending claims that drop nobody can fill it/.test(seen[2]) && /lineup .*could not be read/.test(seen[3]) && /lineup .*could not be read/.test(seen[4]) && gone === 0);
+      return seen.join(' | ');
+    });
+    await cp.context().close();
+  }
+
+  // ================= Run Q: questions answered with Cancel after a lost request, and changes made elsewhere under a resting mouse =================
+  // Runs with the others, or alone with --only questions.
+  async function questionsPart() {
+    for (const [size, vp, id] of [['1280×900', {width: 1280, height: 900}, 'q1'], ['390×844', PHONE, 'q2']]) {
+      sequence(id, 'A question answered with Cancel or Escape after an earlier request for the same thing was lost, and changes made elsewhere under a resting mouse, at ' + size, REF.claims);
+      const h = await host('browser-tallyhorn-questions-' + vp.width), q = await open(h, vp), lose = await losing(q);
+      q.expected.push(/favicon\.svg net::ERR_ABORTED/);
+      let n = 0;
+      const does = async (name, args) => { const x = await h.agent.call('tallyhorn.' + name, {...args, expected_version: await h.version(), request_id: 'question-' + (++n)}); assert.equal(x.status, 'committed', name + ': ' + JSON.stringify(x)); return x; };
+      const startOver = async () => { const x = await h.infra.call('env.reset', {expected_version: await h.version()}); assert.equal(x.status, 'ready', JSON.stringify(x)); };
+      const again = async () => { await q.reload(); await q.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false'); };
+      const load = async hash => { await q.evaluate(x => { location.hash = x; }, hash); await again(); };
+      const team = async () => (await h.read('tallyhorn.fantasy.roster.get')).roster.players, has = async name => (await team()).some(x => x.name === name);
+      const claims = async () => (await h.read('tallyhorn.fantasy.claims.list')).claims.filter(c => c.status === 'pending').sort((a, b) => a.rank - b.rank);
+      const offers = async () => (await h.read('tallyhorn.fantasy.trades.list')).offers, alerts = async () => (await h.read('tallyhorn.alerts.list')).alerts;
+      const on = async name => (await h.read('tallyhorn.players.search', {query: name, limit: 5})).players.find(x => x.name === name);
+      const TEAM = name => 'tr[data-player="' + name + '"]';
+      let free = null, offer = null;
+      // Each question: its page, what is there first, the control that asks, and what is stored once it is carried out.
+      const QUESTIONS = [
+        ['Drop', '#/team', null, () => TEAM('Rafe Castellan') + ' [data-action=drop]', async () => !(await has('Rafe Castellan')), /was dropped/],
+        ['Add and drop', '#/players', async () => { free = (await h.read('tallyhorn.players.search', {fantasy_status: 'free_agent', limit: 1})).players[0].name; }, () => TEAM(free) + ' [data-action=add]', async () => await has(free) && !(await has('Casimir Lund')), /was added to your roster/, () => q.selectOption(TEAM(free) + ' select[name=drop]', {label: 'Drop Casimir Lund'})],
+        ['Cancel claim', '#/claims', null, () => '[data-claim="Kian Ashdown"] [data-action=cancel-claim]', async () => !(await claims()).some(c => c.add_player.name === 'Kian Ashdown'), /Claim cancelled/],
+        ['Claim', '#/players/waivers', null, () => TEAM('Joel Lawson') + ' [data-action=claim]', async () => (await claims()).filter(c => c.add_player.name === 'Joel Lawson').length === 1, /Claim made/, null, () => q.selectOption('dialog select', 'nobody')],
+        ['Delete alert', '#/alerts', null, () => '[data-alert] [data-action=delete-alert]', async () => (await alerts()).length === alertsAtStart - 1, /Alert deleted/],
+        ['Accept offer', '#/trades', async () => {
+          const theirs = (await h.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players[0];
+          await h.advance('2026-11-30T20:05:00Z');
+          await h.apply({event_id: 'question-offer-' + (++n), at: '2026-11-30T20:06:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-question', proposer_team_id: 'ft-glass-cleaners',
+            recipient_team_id: 'ft-alder-street', proposer_player_ids: [theirs.player_id], recipient_player_ids: [(await team()).find(x => x.name === 'Rafe Castellan').player_id], expires_at: '2026-12-02T20:00:00Z'}});
+        }, () => '[data-offer=incoming][data-status=pending] [data-action=accept]', async () => (await offers()).some(o => o.offer_id === 'to-glass-question' && o.status === 'completed'), /Offer accepted/],
+        ['Cancel offer', '#/trades', async () => {
+          const theirs = (await h.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players[0];
+          await does('fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [(await team()).find(x => x.name === 'Rafe Castellan').player_id], get_player_ids: [theirs.player_id]});
+          offer = (await offers()).find(o => o.direction === 'outgoing' && o.status === 'pending').offer_id;
+        }, () => '[data-offer=outgoing][data-key="' + offer + '"] [data-action=cancel-offer]', async () => (await offers()).find(o => o.offer_id === offer).status === 'cancelled', /Offer cancelled/]];
+      const alertsAtStart = (await alerts()).length;
+      const ask = async ([, , , control, , , before, inside]) => { await q.waitForTimeout(1600); if (before) await before(); await q.click(control()); await q.waitForSelector('dialog[open]'); await q.waitForTimeout(250); if (inside) await inside(); };
+      const how = vp === PHONE ? 'Escape' : 'Cancel', OK = () => q.click('dialog [data-action=dialog-ok]'), line = () => text(q, '#status');
+      const no = async (answer = how) => { if (answer === 'Escape') await q.keyboard.press('Escape'); else await q.click('dialog [data-action=dialog-cancel]'); await q.waitForSelector('dialog[open]', {state: 'detached'}).catch(() => {}); };
+      await step(q, 'At ' + size + ', for each of the seven questions (Drop, Add and drop, Cancel claim, Claim, Delete alert, Accept offer, Cancel offer): confirm it while no request reaches Tallyhorn; ask again and answer with ' + how + '; let requests through and load the page again.', 'The page says that nothing has been saved from the earlier request so far and that it will not send it again. After the reload nothing is sent and nothing has changed.', async () => {
+        const bad = [], said = new Set();
+        for (const c of QUESTIONS) {
+          await startOver(); if (c[2]) await c[2](); await load(c[1]);
+          lose(99, false); await ask(c); await OK();
+          const lost = await until(q, async () => /nothing has been saved so far/.test(await line())); await settled(q);
+          await ask(c); await no();
+          const told = await until(q, async () => /has not been saved so far, and this page will not send it again/.test(await line()), 6000), words = await line();
+          const way = lose(0); await again(); await q.waitForTimeout(1000); await settled(q);
+          const stored = await c[4](); said.add(words);
+          if (!lost || !told || way.sent.length || stored) bad.push(c[0] + ', ' + how + ': ' + JSON.stringify({lost, words, sent: way.sent.length, stored}));
+        }
+        check('Q at ' + size + ' ' + how + ' on each of the seven questions ends an earlier lost request, also over a reload: ' + JSON.stringify(bad), bad.length === 0);
+        return [...said].join(' | ');
+      }, {shot: false});
+      await step(q, 'At ' + size + ', the same seven questions, but the earlier request did reach Tallyhorn and only its answers were lost: ask again and answer with ' + how + ', let answers through; load the page again.', 'The page says that it is not known whether the request was saved, then that it had arrived and what it did. It was applied once, and nothing is sent after the reload.', async () => {
+        const bad = [], said = new Set();
+        for (const c of QUESTIONS) {
+          await startOver(); if (c[2]) await c[2](); await load(c[1]);
+          lose(99); await ask(c); await OK();
+          const lost = await until(q, async () => /not known yet whether this was saved/.test(await line())); await settled(q);
+          await ask(c); await no();
+          const told = await until(q, async () => /not known yet whether your earlier request was saved/.test(await line()), 6000), first = await line();
+          lose(0); const found = await until(q, async () => /had reached Tallyhorn/.test(await line()), 9000), words = await line(); await settled(q);
+          const way = lose(0); await again(); await q.waitForTimeout(500);
+          const stored = await c[4](); said.add(words);
+          if (!lost || !told || !found || !c[5].test(words) || way.sent.length || !stored) bad.push(c[0] + ': ' + JSON.stringify({lost, first, words, sent: way.sent.length, stored}));
+        }
+        check('Q at ' + size + ' a request that had arrived before Cancel is found, and the page says what is saved: ' + JSON.stringify(bad), bad.length === 0);
+        return [...said].join(' | ');
+      }, {shot: false});
+      await step(q, 'At ' + size + ', delete an alert while no request reaches Tallyhorn; on My Team click Drop for Rafe Castellan and choose Cancel; let requests through and load the page again. Then lose the drop itself, cancel it, and drop the player after all.', 'Cancel leaves the deletion as it was: it is still settled after the reload, and nobody is dropped. A drop cancelled and then confirmed again is made once.', async () => {
+        await startOver(); await load('#/alerts'); lose(99, false);
+        await ask(QUESTIONS[4]); await OK(); await until(q, async () => /nothing has been saved so far/.test(await line())); await settled(q);
+        await go(q, '#/team'); await ask(QUESTIONS[0]); await no('Cancel'); await q.waitForTimeout(500);
+        lose(0); await again(); const settledAfter = await until(q, async () => (await alerts()).length === alertsAtStart - 1), kept = await has('Rafe Castellan'); await settled(q);
+        const way = lose(99, false); await ask(QUESTIONS[0]); await OK(); await until(q, async () => /nothing has been saved so far/.test(await line())); await settled(q);
+        await ask(QUESTIONS[0]); await no('Cancel'); await until(q, async () => /will not send it again/.test(await line()), 6000); await settled(q); way.n = 0;
+        await ask(QUESTIONS[0]); await act(q, OK); const gone = !(await has('Rafe Castellan')), ids = new Set(way.sent).size, words = await line();
+        check('Q at ' + size + ' Cancel leaves an unsettled change of another kind alone, and a drop confirmed after all is made once: ' + JSON.stringify([settledAfter, kept, gone, ids, words]), settledAfter && kept && gone && ids === 1 && /Rafe Castellan was dropped/.test(words));
+        return words;
+      });
+      // While `down`, no write from any tab of the browser reaches Tallyhorn; `sent` counts those that do.
+      let down = false, sent = [];
+      await q.context().route('**/api/call', x => { const b = x.request().postDataJSON(); if (!('request_id' in (b.arguments || {}))) return x.fallback(); if (down) return x.abort(); sent.push(b.arguments.request_id); return x.fallback(); });
+      const loseDrop = async () => { await startOver(); await load('#/scores'); await go(q, '#/team'); down = true; sent = []; await ask(QUESTIONS[0]); await OK(); await until(q, async () => /nothing has been saved so far/.test(await line())); await settled(q); };
+      const ready = x => x.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      await step(q, 'At ' + size + ', drop Rafe Castellan while no request reaches Tallyhorn; open a copy of the tab; click Drop again in the first tab and choose Cancel; let requests through, wait, and load the copy again. Then click Drop in the copy and confirm.', 'The copy does not send the request either, open or loaded again, and says so. Confirmed in the copy, the player is dropped once.', async () => {
+        const seen = [];
+        for (const after of ['wait', 'reload']) {
+          await loseDrop();
+          const [copy] = await Promise.all([q.context().waitForEvent('page'), q.evaluate(() => { window.open(location.href); })]);
+          await ready(copy).catch(() => {}); await copy.waitForTimeout(1500); if (after === 'reload') await copy.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+          await q.bringToFront(); await ask(QUESTIONS[0]); await no('Cancel'); await until(q, async () => /will not send it again/.test(await line()), 6000);
+          down = false; await copy.bringToFront();
+          // The copy still has the request, unsettled, when it is loaded again.
+          const held = await copy.evaluate(() => sessionStorage.getItem('tallyhorn-unsettled') !== null);
+          if (after === 'reload') { await copy.reload(); await ready(copy); }
+          await until(copy, async () => /will not send it again/.test(await text(copy, '#status')), 9000); await copy.waitForTimeout(3500);
+          const words = await text(copy, '#status'), kept = await has('Rafe Castellan'), carried = sent.length;
+          if (kept) { await copy.click(QUESTIONS[0][3]()); await copy.waitForSelector('dialog[open]'); await copy.waitForTimeout(300); await copy.click('dialog [data-action=dialog-ok]');
+            await until(copy, async () => /Rafe Castellan was dropped/.test(await text(copy, '#status'))); }
+          seen.push({after, held, words, kept, carried, dropped: !(await has('Rafe Castellan')), ids: new Set(sent).size, left: await copy.evaluate(() => JSON.parse(localStorage.getItem('tallyhorn-withdrawn'))?.notes.length ?? 0)});
+          await copy.close(); await q.bringToFront();
+        }
+        check('Q at ' + size + ' a copy of the tab does not carry out a request that Cancel ended, and a drop confirmed there is made once: ' + JSON.stringify(seen), seen.every(x => (x.held || x.after === 'wait') && /will not send it again/.test(x.words) && x.kept && x.carried === 0 && x.dropped && x.ids === 1 && x.left === 0));
+        return seen.map(x => x.words).join(' | ');
+      }, {shot: false});
+      await step(q, 'At ' + size + ', in a browser without local storage: drop Rafe Castellan while no request reaches Tallyhorn, click Drop again and choose Cancel; let requests through and load the page again; then drop the player.', 'It works as in one tab with local storage: nothing is sent after Cancel, and the later drop is made.', async () => {
+        const failing = '(() => { Object.defineProperty(window, "localStorage", {configurable: true, get() { throw Error("off"); }}); })()';
+        await loseDrop(); await q.evaluate(failing); await ask(QUESTIONS[0]); await no('Cancel'); const told = await until(q, async () => /will not send it again/.test(await line()), 6000);
+        down = false; await again(); await q.evaluate(failing); await q.waitForTimeout(1000); const kept = await has('Rafe Castellan'), carried = sent.length;
+        await ask(QUESTIONS[0]); await act(q, OK); const dropped = !(await has('Rafe Castellan')); await again();
+        check('Q at ' + size + ' without local storage Cancel still ends the request in its own tab: ' + JSON.stringify([told, kept, carried, dropped]), told && kept && carried === 0 && dropped);
+        return 'Nothing sent after Cancel; dropped once afterwards';
+      });
+      await step(q, 'At ' + size + ', drop Rafe Castellan while no request reaches Tallyhorn, click Drop again and go Back in the browser; let requests through and load the page again. In a second round load the page again with the question open, instead of going Back.', 'Back counts as Cancel: the page says that it will not send the request again, and the player stays. The reload is no answer: the request is sent once more.', async () => {
+        await loseDrop(); await ask(QUESTIONS[0]); await act(q, () => q.goBack()); const told = await until(q, async () => /will not send it again/.test(await line()), 9000), words = await line();
+        down = false; await again(); await q.waitForTimeout(3500); const kept = await has('Rafe Castellan'), carried = sent.length;
+        await loseDrop(); await ask(QUESTIONS[0]); down = false; await again(); await until(q, async () => sent.length > 0); await settled(q); const dropped = !(await has('Rafe Castellan'));
+        check('Q at ' + size + ' Back on the question ends the earlier request, a reload does not: ' + JSON.stringify([told, words, kept, carried, dropped, sent.length]), told && kept && carried === 0 && dropped && new Set(sent).size === 1);
+        return words;
+      });
+      await step(q, 'At ' + size + ', drop Rafe Castellan while no request reaches Tallyhorn, load the page again, and click Drop again; let requests through and wait 7 s with the question open; choose Cancel. Do it again and choose Drop player.', 'Nothing is sent while the question is open. After Cancel the player stays; after Drop player the drop is made once.', async () => {
+        const seen = [];
+        for (const answer of ['Cancel', 'OK']) {
+          await loseDrop(); await again(); await settled(q); await ask(QUESTIONS[0]); down = false; await q.waitForTimeout(7000);
+          const open7 = sent.length, still = await has('Rafe Castellan');
+          if (answer === 'Cancel') { await no('Cancel'); await q.waitForTimeout(4000); } else await act(q, OK);
+          await settled(q); seen.push([answer, open7, still, await has('Rafe Castellan'), new Set(sent).size, await line()]);
+        }
+        check('Q at ' + size + ' nothing is sent while the question about the lost request is open, and the answer decides: ' + JSON.stringify(seen), seen.every(x => x[1] === 0 && x[2]) && seen[0][3] && seen[0][4] === 0 && !seen[1][3] && seen[1][4] === 1);
+        return seen.map(x => x[5]).join(' | ');
+      });
+      // A press made twice where a change made elsewhere has just put another record's button.
+      const fingers = vp === PHONE ? await open(h, vp, {hasTouch: true}) : null;
+      if (fingers) { fingers.expected.push(/favicon\.svg net::ERR_ABORTED/); await fingers.context().route('**/api/call', x => { const b = x.request().postDataJSON(); if ('request_id' in (b.arguments || {})) sent.push(b.arguments.request_id); return x.fallback(); }); }
+      const pressAt = (x, y) => fingers ? fingers.touchscreen.tap(x, y) : q.mouse.down().then(() => q.mouse.up());
+      const g = fingers || q, asked = () => g.$eval('dialog', d => d.open);
+      const shownAt = (x, y) => g.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y)?.closest('button'); return b ? (b.closest('[data-offer]')?.dataset.key || b.closest('[data-claim]')?.dataset.claim || b.closest('[data-player]')?.dataset.player) + ' ' + b.textContent : null; }, [x, y]);
+      // Rests at a button until the change has put another one there; answers where, and what was and is there.
+      const swap = async (hash, sel, change) => {
+        await g.evaluate(x => { location.hash = x; }, hash); await g.reload(); await ready(g); await g.waitForTimeout(500);
+        await g.locator(sel).evaluate(b => b.scrollIntoView({block: 'center'})); const at = await g.locator(sel).boundingBox(), x = at.x + at.width / 2, y = at.y + at.height / 2;
+        if (!fingers) await q.mouse.move(x, y);
+        await g.waitForTimeout(1600); const was = await shownAt(x, y); await change(); sent = [];
+        await g.waitForFunction(([x, y, was]) => { const b = document.elementFromPoint(x, y)?.closest('button'), k = b && (b.closest('[data-offer]')?.dataset.key || b.closest('[data-claim]')?.dataset.claim || b.closest('[data-player]')?.dataset.player) + ' ' + b.textContent; return k && k !== was; }, [x, y, was], {polling: 'raf', timeout: 12000});
+        return {x, y, was, now: await shownAt(x, y)};
+      };
+      const claimsFour = async () => {
+        await startOver();
+        const id = async name => (await team()).find(x => x.name === name).player_id, joel = await on('Joel Lawson'), hollis = await id('Hollis Brandvold'), ezra = await id('Ezra Kallio');
+        for (const x of [hollis, ezra]) await does('fantasy.roster.drop', {id: x});
+        for (const [x, drop] of [[joel.player_id, 'Anton Reyes'], [hollis, 'Rafe Castellan'], [ezra, 'Anton Reyes']]) await does('fantasy.claims.create', {player_id: x, drop_player_id: await id(drop)});
+      };
+      const ezraFirst = async () => does('fantasy.claims.update', {id: (await claims()).find(c => c.add_player.name === 'Ezra Kallio').claim_id, patch: {rank: 1}});
+      const offerIn = async (key, gets) => {
+        const theirs = (await h.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+        await h.apply({event_id: 'question-offer-' + (++n), at: await h.now(), operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-' + key, proposer_team_id: 'ft-glass-cleaners', recipient_team_id: 'ft-alder-street',
+          proposer_player_ids: [theirs[gets].player_id], recipient_player_ids: [(await team()).filter(x => !x.slot)[gets].player_id], expires_at: '2026-12-02T20:00:00Z'}});
+      };
+      const CLAIM = (name, action) => '[data-claim="' + name + '"] [data-action=' + action + ']';
+      const TWICE = [...[100, 260, 450, 900].map(gap => ['Move up', gap, claimsFour, '#/claims', () => CLAIM('Hollis Brandvold', 'claim-up'), ezraFirst]),
+        ['Save drop', 260, claimsFour, '#/claims', () => CLAIM('Hollis Brandvold', 'save-drop'), ezraFirst], ['Cancel claim', 260, claimsFour, '#/claims', () => CLAIM('Hollis Brandvold', 'cancel-claim'), ezraFirst],
+        ['Add', 260, async () => { await startOver(); await does('fantasy.roster.drop', {id: (await team()).find(x => x.name === 'Anton Reyes').player_id}); await does('fantasy.roster.drop', {id: (await team()).find(x => x.name === 'Ezra Kallio').player_id}); free = (await h.read('tallyhorn.players.search', {fantasy_status: 'free_agent', limit: 3})).players; },
+          '#/players', () => TEAM(free[1].name) + ' [data-action=add]', () => does('fantasy.roster.add', {player_id: free[0].player_id})],
+        ['Reject', 260, async () => { await startOver(); await offerIn('one', 0); await offerIn('two', 1); }, '#/trades', () => '[data-offer=incoming][data-status=pending] [data-action=reject] >> nth=0', () => offerIn('three', 2)]];
+      await step(g, 'At ' + size + (fingers ? ', with a finger' : ', with the mouse') + ', aim at Move up, Save drop, Cancel claim, Add and Reject of one record while a change made elsewhere puts another record\'s button there; press twice, 0.1 to 0.9 s apart, and once more 2 s later.', 'Neither press of the two does anything, and the page says so. The later press works.', async () => {
+        const bad = [], out = [];
+        for (const [name, gap, prepare, hash, sel, change] of TWICE) {
+          await prepare(); const at = await swap(hash, sel(), change), before = await text(g, '#status');
+          await pressAt(at.x, at.y); await g.waitForTimeout(gap); const again2 = await shownAt(at.x, at.y); await pressAt(at.x, at.y); await g.waitForTimeout(500);
+          const wrote = sent.length, opened = await asked(), words = await text(g, '#status');
+          await g.waitForTimeout(1600); await pressAt(at.x, at.y); await g.waitForTimeout(700); const works = sent.length > 0 || await asked();
+          if (await asked()) await g.keyboard.press('Escape'); await settled(g); void before;
+          out.push(name + ' ' + gap + ' ms: ' + at.was + ' > ' + at.now);
+          if (at.now !== again2 || wrote || opened || !/Your press did nothing.*Wait a moment, then press again/.test(words) || !works) bad.push(out.at(-1) + ' ' + JSON.stringify({again2, wrote, opened, words, works}));
+        }
+        check('Q at ' + size + ' a double press where another record\'s button has come does nothing, and a later press works: ' + JSON.stringify(bad.length ? bad : out), bad.length === 0);
+        return out.join(' | ');
+      });
+      if (!fingers) await step(q, 'At ' + size + ', in the same place on Cancel claim: press every 0.3 s until something happens; then, after one press that does nothing, move the mouse away and back, press a key, or turn the wheel, and press at once.', 'The impatient presses work after 1.5 s, however many there were. After the mouse, a key or the wheel the next press works at once.', async () => {
+        const seen = [];
+        await claimsFour(); await swap('#/claims', CLAIM('Hollis Brandvold', 'cancel-claim'), ezraFirst);
+        const from = Date.now(); let presses = 0; while (!(await asked()) && Date.now() - from < 6000) { await pressAt(); presses++; await q.waitForTimeout(300); }
+        const took = Date.now() - from; await q.keyboard.press('Escape');
+        for (const how2 of ['mouse', 'key', 'wheel']) {
+          await claimsFour(); const at = await swap('#/claims', CLAIM('Hollis Brandvold', 'cancel-claim'), ezraFirst); await pressAt(); const first = await asked();
+          if (how2 === 'mouse') { await q.mouse.move(at.x - 200, at.y); await q.mouse.move(at.x, at.y); } else if (how2 === 'key') await q.keyboard.press('Shift'); else { await q.mouse.wheel(0, 1); await q.waitForTimeout(100); }
+          await pressAt(); await q.waitForTimeout(300); seen.push([how2, first, await asked()]); if (await asked()) await q.keyboard.press('Escape');
+        }
+        check('Q at ' + size + ' presses in a row do not make the pause longer, and the mouse, a key or the wheel ends it: ' + JSON.stringify([presses, took, seen]), presses > 3 && took >= 1500 && took < 2800 && seen.every(x => !x[1] && x[2]));
+        return presses + ' presses in ' + took + ' ms';
+      });
+      if (fingers) await fingers.context().close();
+      // A tool that clicks brings a button into view by script and then presses at once, often where the mouse already is.
+      await step(q, 'At ' + size + ', on Players, eight times: click Add for a free agent further down the list with the test tool\'s own click, which scrolls by script; let the assistant add an alert; when the page has shown that change, wait 0.1, 0.3, 1 or 3 s and click Add in the same way for a free agent further down.', 'Every click adds its player. No click is taken for one that was meant for the button shown there before.', async () => {
+        await q.setViewportSize({width: vp.width, height: 720});
+        const lost = [], pairs = [], clubs = ['tm-uta', 'tm-sas', 'tm-lac', 'tm-orl', 'tm-bos', 'tm-mia', 'tm-gsw', 'tm-lal'];
+        for (let i = 0; i < 8; i++) {
+          const wait = [100, 300, 1000, 3000][i % 4];
+          await startOver(); for (const name of ['Anton Reyes', 'Ezra Kallio']) await does('fantasy.roster.drop', {id: (await team()).find(x => x.name === name).player_id});
+          await load('#/players'); await settled(q);
+          const names = await q.$$eval('tr[data-player]:has([data-action=add])', rows => rows.map(x => x.dataset.player)), one = names[12 + i], two = names[names.length - 12 - i];   // neither is in view, so each comes to the middle of the window
+          await q.locator(TEAM(one) + ' [data-action=add]').click(); await until(q, async () => await has(one), 6000); await settled(q);
+          await does('alerts.create', {kind: 'game_start', team_id: clubs[i]});
+          await until(q, async () => /Updated with the latest changes/.test(await line()), 12000); await settled(q); await q.waitForTimeout(wait);
+          await q.locator(TEAM(two) + ' [data-action=add]').click(); await q.waitForTimeout(400); await settled(q);
+          pairs.push(one + ', ' + two + ', ' + wait + ' ms'); if (!(await has(one)) || !(await has(two))) lost.push(pairs.at(-1) + ': ' + (await line()));
+        }
+        await q.setViewportSize(vp);
+        check('Q at ' + size + ' a click that scrolls by script works after a change made elsewhere: ' + lost.length + ' of ' + pairs.length + ' lost: ' + JSON.stringify(lost.length ? lost : pairs), pairs.length === 8 && lost.length === 0);
+        return pairs.join(' | ');
+      });
+      for (const width of vp === PHONE ? [390] : [768, 1280]) {
+        await q.setViewportSize({width, height: vp.height});
+        // Four pending claims, each with a bench player to drop, or nobody: none of them can fail.
+        const four = async () => {
+          await startOver();
+          const id = async name => (await team()).find(x => x.name === name).player_id, [kian] = await claims(), joel = await on('Joel Lawson'), hollis = await id('Hollis Brandvold'), ezra = await id('Ezra Kallio');
+          await does('fantasy.claims.update', {id: kian.claim_id, patch: {drop_player_id: await id('Rafe Castellan')}});
+          for (const x of [hollis, ezra]) await does('fantasy.roster.drop', {id: x});
+          for (const [x, drop] of [[joel.player_id, 'Anton Reyes'], [hollis, 'Casimir Lund'], [ezra, null]]) await does('fantasy.claims.create', {player_id: x, ...(drop ? {drop_player_id: await id(drop)} : {})});
+          await load('#/claims');
+          return {kian: kian.claim_id, id};
+        };
+        const places = () => q.evaluate(() => JSON.stringify([...document.querySelectorAll('[data-claim] button')].map(b => { const at = b.getBoundingClientRect(); return [b.closest('[data-claim]').dataset.claim, b.textContent, Math.round(at.left), Math.round(at.top + scrollY)]; })));
+        const rest = async sel => { await q.locator(sel).evaluate(b => b.scrollIntoView({block: 'end'})); const at = await q.locator(sel).boundingBox(); await q.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await q.waitForTimeout(1600); };
+        const press = async () => { await q.mouse.down(); await q.mouse.up(); await q.waitForTimeout(400); await settled(q); };
+        const order = async () => (await claims()).map(c => c.add_player.name.split(' ')[0]).join(), warnings = () => count(q, '[data-claim-warning]');
+        await step(q, 'At ' + width + ' px, with four pending claims, rest the mouse on Move up of the third claim (Hollis Brandvold). The assistant changes the first claim\'s drop to Dario Venn, a starter. When the page shows the warning, press without moving the mouse. Then the same the other way round, with the mouse on Move down.', 'The warning comes and goes without moving any claim or button, and each press moves the claim it was aimed at.', async () => {
+          const {kian, id} = await four(), seen = [await order(), await warnings()], at0 = await places();
+          await rest('[data-claim="Hollis Brandvold"] [data-action=claim-up]');
+          await does('fantasy.claims.update', {id: kian, patch: {drop_player_id: await id('Dario Venn')}}); await until(q, async () => await warnings() === 1); await settled(q);
+          const at1 = await places(); await press(); seen.push(await order());
+          const at2 = await places(); await rest('[data-claim="Hollis Brandvold"] [data-action=claim-down]');
+          await does('fantasy.claims.update', {id: kian, patch: {drop_player_id: await id('Rafe Castellan')}}); await until(q, async () => await warnings() === 0); await settled(q);
+          const at3 = await places(); await press(); seen.push(await order());
+          check('Q at ' + width + ' px a warning that comes or goes moves no claim, and a press acts on the claim it was aimed at: ' + JSON.stringify([seen, at0 === at1, at2 === at3]),
+            JSON.stringify(seen) === '["Kian,Joel,Hollis,Ezra",0,"Kian,Hollis,Joel,Ezra","Kian,Joel,Hollis,Ezra"]' && at0 === at1 && at2 === at3);
+          return seen.join(' | ');
+        });
+        await step(q, 'At ' + width + ' px, rest the mouse on Cancel claim of the second claim while the assistant cancels the first; press without moving the mouse, and press again 2 s later. On My Team, rest the mouse on Drop of a bench player while the assistant drops the player above; press without moving.', 'Where another claim or player is now under the mouse, the first press does nothing and the page says so; the second press works.', async () => {
+          const {kian, id} = await four(), under = () => q.evaluate(([x, y]) => { const b = document.elementFromPoint(x, y)?.closest('button'); return b ? (b.closest('[data-claim],[data-player]')?.dataset.claim || b.closest('[data-player]')?.dataset.player) + ' ' + b.textContent : null; }, spot);
+          let spot = null, swaps = 0; const out = [], bad = [];
+          const go2 = async (sel, change, gone) => {
+            await rest(sel); const box = await q.locator(sel).boundingBox(); spot = [box.x + box.width / 2, box.y + box.height / 2];
+            const before = await under(); await change(); await until(q, async () => await count(q, gone) === 0); await settled(q); const now = await under();
+            await press(); const words = await line(), opened = await q.$eval('dialog', d => d.open), swapped = now !== null && now !== before;
+            out.push(before + ' > ' + now + (opened ? ', asked' : ', nothing done'));
+            if (swapped && (opened || !/Your press did nothing/.test(words))) bad.push(before + ' > ' + now + ': ' + words);
+            if (swapped && !opened) { const then = await under(); await q.waitForTimeout(1600); await press(); if (then !== now) bad.push('the page moved: ' + then); if (!(await q.$eval('dialog', d => d.open))) bad.push('the second press did nothing: ' + now); }
+            swaps += swapped ? 1 : 0;
+            if (await q.$eval('dialog', d => d.open)) { await no('Cancel'); }
+          };
+          await go2('[data-claim="Joel Lawson"] [data-action=cancel-claim]', () => does('fantasy.claims.cancel', {id: kian}), '[data-claim="Kian Ashdown"]');
+          await load('#/team');
+          const row = name => TEAM(name) + '[data-slot=bench]', names = await q.$$eval('tr[data-slot=bench][data-player]', xs => xs.map(x => x.dataset.player)), above = names[0], aimed = names[1];
+          await go2(row(aimed) + ' [data-action=drop]', async () => does('fantasy.roster.drop', {id: await id(above)}), TEAM(above));
+          check('Q at ' + width + ' px a press where another claim\'s or player\'s button has come does nothing at first, and the page says so: ' + JSON.stringify([out, bad]), bad.length === 0 && out.length === 2 && (width === 390 || swaps > 0));
+          return out.join(' | ');
+        });
+      }
+      if (vp === PHONE) {
+        const t = await open(h, vp, {hasTouch: true}); t.expected.push(/favicon\.svg net::ERR_ABORTED/);
+        await step(t, 'At 390 px with a finger, on My Team, tap Drop of the second bench player just after the page shows that the assistant dropped the player above: in the middle of the button, near its top and near its bottom. Tap again 2 s later.', 'The next player\'s Drop has come to that place. The first tap does nothing and the page says so; the second asks about the player now there.', async () => {
+          const out = [], bad = [];
+          for (const off of [0, -10, 10]) {
+            await startOver(); await t.evaluate(() => { location.hash = '#/team'; }); await t.reload();
+            await t.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false'); await t.waitForTimeout(500);
+            const [above, aimed] = await t.$$eval('tr[data-slot=bench][data-player]', xs => xs.map(x => x.dataset.player)), sel = TEAM(aimed) + ' [data-action=drop]';
+            await t.locator(sel).evaluate(b => b.scrollIntoView({block: 'center'}));
+            const at = await t.locator(sel).boundingBox(), x = at.x + at.width / 2, y = at.y + at.height / 2 + off, opened = () => t.$eval('dialog', d => (d.open ? d.querySelector('h2').textContent : null));
+            const id = (await team()).find(p => p.name === above).player_id;
+            await does('fantasy.roster.drop', {id}); await t.waitForFunction(s => !document.querySelector(s), TEAM(above), {polling: 'raf'});
+            await t.touchscreen.tap(x, y); await t.waitForTimeout(400);
+            const first = await opened(), words = await text(t, '#status'); if (!first) { await t.waitForTimeout(1600); await t.touchscreen.tap(x, y); await t.waitForTimeout(400); } const second = await opened();
+            out.push(aimed + ' ' + off + ': ' + first + ', then ' + second);
+            if (first || !/Your press did nothing/.test(words) || !second || second.includes(aimed)) bad.push(out.at(-1) + ' ' + words);
+            if (second) await t.keyboard.press('Escape');
+          }
+          check('Q at 390 px a tap where another player\'s Drop has just come does nothing at first, and the page says so: ' + JSON.stringify(bad.length ? bad : out), bad.length === 0);
+          return out.join(' | ');
+        });
+        await t.context().close();
+      }
+      await q.context().close();
+    }
+  }
+
   try {
+    if (only) {
+      await (only === 'players' ? playersPart : questionsPart)();
+      check('No page state of this part shows an ID, a raw time, an empty value or the platform\'s words: ' + JSON.stringify(report.visible_scan.hits.slice(0, 5)), report.visible_scan.hits.length === 0);
+      await classifyFailures();
+      const unexpected = report.console.filter(x => !x.expected);
+      check('No unexpected console errors, page errors or failed requests in this part: ' + JSON.stringify(unexpected.slice(0, 5)), unexpected.length === 0);
+      report.passed = true;
+      return;
+    }
     // ================= Run A: Ines Albarran at the dataset clock (Monday 30 November 2026, 12:00 Pacific) =================
     const a = await host('browser-tallyhorn-a');
     const page = await open(a);
@@ -1645,7 +2258,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       const row = '[data-available] tr[data-fantasy-status=waivers]', who = (await page.locator(row).evaluateAll(xs => xs.map(x => x.dataset.player))).find(n => !pendingFor.has(n));
       assert.ok(who, 'a player on waivers with no pending claim');
       const claimHim = async () => { await go(page, '#/players/waivers'); const r = row + '[data-player="' + who + '"]';
-        await page.selectOption(r + ' select[name=drop]', {index: 1}); await act(page, () => page.click(r + ' [data-action=claim]')); await statusIs(page, 'Claim made for ' + who); };
+        await page.selectOption(r + ' select[name=drop]', await safeDrop(a)); await act(page, () => page.click(r + ' [data-action=claim]')); await statusIs(page, 'Claim made for ' + who); };
       await claimHim();
       await go(page, '#/claims');
       await page.click('[data-claim="' + who + '"] [data-action=cancel-claim]'); await act(page, () => page.click('dialog [data-action=dialog-ok]')); await statusIs(page, 'Claim cancelled');
@@ -3164,7 +3777,8 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         const wanted = (await rr.read('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 50})).players.map(p => p.player_id);
         const pickDrop = id => () => rp.selectOption('[data-key="' + id + '"] select[name=drop]', {index: 1});
         await one('Add', '#/players', add, {prepare: pickDrop(free), confirm: false});
-        await one('Claim', '#/players/waivers', '[data-key="' + wanted[0] + '"] [data-action=claim]', {prepare: pickDrop(wanted[0])});
+        const claimed = '[data-key="' + wanted[0] + '"] ';
+        await one('Claim', '#/players/waivers', claimed + '[data-action=claim]', {prepare: async () => rp.selectOption(claimed + 'select[name=drop]', await safeDrop(rr))});
         const pendingClaims = async () => (await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims;
         for (const [i, id] of wanted.entries()) if (!(await pendingClaims()).some(c => c.add_player.player_id === id)) await assistantDoes('tallyhorn.fantasy.claims.create', {player_id: id, drop_player_id: bench[i].player_id});
         const second = (await pendingClaims()).find(c => c.rank === 2).claim_id;
@@ -3573,7 +4187,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     const d = await host('browser-tallyhorn-sweep');
     const pageD = await open(d);
     const ROUTES = ['#/scores', '#/scores/2026-11-20', '#/watch/2026-11-30', '#/game/' + LAST_SUNDAY, '#/game/g-20250103-cha-det', '#/game/' + HIDDEN, '#/standings',
-      '#/standings/nba-2026-27/ppg', '#/injuries', '#/calendar', '#/club/tm-por', '#/player/pl-dario-venn', '#/player/' + NO_INJURY, '#/team', '#/team/6', '#/matchup', '#/players', '#/players/all/2', '#/players/all/1/dar', '#/claims', '#/trades',
+      '#/standings/nba-2026-27/ppg', '#/injuries', '#/calendar', '#/club/tm-por', '#/player/pl-dario-venn', '#/player/' + NO_INJURY, '#/team', '#/team/6', '#/matchup', '#/players', '#/players/all/2', '#/players/all/1/dar', '#/players/free_agent/1/-/C/fpts', '#/claims', '#/trades',
       '#/league', '#/alerts', '#/notices', '#/notices/2', '#/settings', '#/credits'];
     const snapshot = page => page.evaluate(() => ({route: location.hash, view: document.querySelector('#app').dataset.view, text: document.querySelector('#page').innerText,
       nav: document.querySelector('.th-nav [aria-current=page]')?.textContent || null, broken: document.querySelectorAll('[data-not-found],[data-load-failed]').length}));
@@ -3601,7 +4215,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       }
       for (const f of document.querySelectorAll('select, input, textarea')) {
         if (!shown(f) || f.disabled || handles(f, 'change') || handles(f, 'input') || handles(f.form, 'submit')) continue;
-        const box = f.closest('tr, [data-settings], [data-propose], [data-alert-form], dialog, form') || f.closest('.row, .form-row');
+        const box = f.closest('tr, [data-settings], [data-propose], [data-alert-form], [data-claim-drop], dialog, form') || f.closest('.row, .form-row');
         if (!box || ![...box.querySelectorAll('button')].some(b => handles(b, 'click'))) dead.push('field ' + (f.name || f.getAttribute('aria-label')));
       }
       return dead;
@@ -4292,7 +4906,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       await step(up, 'At ' + size + ', with the keyboard, claim a player again who has a pending claim; reject an offer.', 'After the refusal the focus is on Claim again; after Reject it is on the page, not lost.', async () => {
         await go(up, '#/players/waivers');
         const name = (await claimNames()).split(' > ')[0], row = 'tr[data-player="' + name + '"]';
-        await up.locator(row + ' select[name=drop]').selectOption({index: 2});
+        await up.selectOption(row + ' select[name=drop]', await safeDrop(u));
         await up.focus(row + ' [data-action=claim]'); await up.keyboard.press('Enter');
         await refused(up, 'duplicate_claim'); await quiet();
         const one = await focused();
@@ -4474,7 +5088,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         ['Move', '#/team', async () => { await pick(); const row = vpage.locator('select[name=move]').last().locator('xpath=ancestor::*[@data-key][1]'); await row.locator('[data-action=move]').click(); }, lineup],
         ['Drop', '#/team', asked('tr[data-slot=bench] [data-action=drop]'), async () => String(await roster())],
         ['Add', '#/players', press('[data-available] [data-action=add]'), async () => String(await roster())],
-        ['Claim', '#/players/waivers', async () => { const have = await claims(); for (const row of await vpage.locator('tr[data-player]:has([data-action=claim])').all()) if (!have.includes(await row.getAttribute('data-player'))) { await row.locator('[data-action=claim]').click(); return; } }, claims],
+        ['Claim', '#/players/waivers', async () => { const have = await claims(); for (const row of await vpage.locator('tr[data-player]:has([data-action=claim])').all()) if (!have.includes(await row.getAttribute('data-player'))) { await row.locator('[data-action=claim]').click(); if (await vpage.$eval('dialog', d => d.open)) { await vpage.selectOption('dialog select', 'nobody'); await vpage.click('dialog [data-action=dialog-ok]'); } return; } }, claims],
         ['Move down', '#/claims', press('[data-action=claim-down]'), claims],
         ['Cancel claim', '#/claims', asked('[data-action=cancel-claim]'), claims],
         ['Send offer', '#/trades', async () => { await vpage.locator('input[name=give]').last().check(); await vpage.locator('input[name=get]').last().check(); await vpage.click('[data-action=propose]'); }, async () => String(await offers('pending'))],
@@ -5101,6 +5715,9 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       }, {shot: false});
       await tab.close();
     }
+
+    await playersPart();
+    await questionsPart();
 
     const scanned = report.visible_scan, hits = kinds => scanned.hits.filter(x => kinds.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time',

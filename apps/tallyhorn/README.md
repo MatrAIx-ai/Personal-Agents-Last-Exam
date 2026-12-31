@@ -388,7 +388,7 @@ The proposal's own examples of `tallyhorn.player.injury_update`, `tallyhorn.fant
 
 ## Evaluation dataset, 2025-01-01 to 2026-12-31
 
-`data/evaluation/` holds Ines's seed and, under `noa/`, Noa's. Each has `seed.json`, `binding.json`, `policies.json` (the fixtures' policies: the 18 reads in `scenario`, all 33 tools in `sandbox`), `clock.json`, `dataset.json` (the sources, the record count and the seed's SHA-256) and `league-events.json` (the league's real results after the clock, below). Ines's also has `waiver-runs.json`, the waiver runs' reference file described under the fantasy league below.
+`data/evaluation/` holds Ines's seed and, under `noa/`, Noa's. Each has `seed.json`, `binding.json`, `policies.json` (all 33 tools in `sandbox`; in `scenario`, the 18 reads for Ines, as in the fixtures, and all 33 tools for Noa, as in `examples/task-data/`), `clock.json`, `dataset.json` (the sources, the record count and the seed's SHA-256) and `league-events.json` (the league's real results after the clock, below). Ines's also has `waiver-runs.json`, the waiver runs' reference file described under the fantasy league below.
 
 ### Real data (revision of 2026-12-12)
 
@@ -534,7 +534,7 @@ Options:
 - `--account ines|noa` (default `ines`), or `--fixture` for the smoke fixture;
 - `--run` (default `web-demo`);
 - `--state-dir` (default a new folder);
-- `--profile sandbox|scenario`: `scenario` allows the 18 reads only;
+- `--profile sandbox|scenario` (default `sandbox`, all 33 tools): `scenario` allows the 18 reads only for Ines and with `--fixture`; Noa's run allows all 33 tools in both;
 - `--clock` (default the dataset clock, Monday 30 November 2026, 12:00 Pacific);
 - `--port` (default any free port).
 
@@ -547,9 +547,9 @@ The dataset is loaded once, through Infra's `env.load_seed`, when the run is new
 | The NBA app's broadcaster listing, and League Pass's blackout guide | Where to watch: available channels with the services that carry them and whether the account holds one, blacked-out channels with the reason, a verdict line and a region picker |
 | ESPN's NBA injuries page | Injuries: every player listed questionable, doubtful or out, by team, with position, expected return, status, note and update time, and the right rail |
 | ESPN's NBA standings and team schedule pages | Standings (with points per game for and against, their difference and the last ten, from the visible finals, and the same right rail), team page (record, a one-line-per-game schedule, roster) and player page (season averages, game log, injury report) |
-| The ESPN app's favourite-team and alert settings; the NBA app's hide-scores setting | Settings (region, time zone, services, favourites, spoiler mode per team with its time), Alerts (Add, Edit, Delete) and Notices |
-| ESPN Fantasy's My Team page and available players | My Team (slots, then bench, with games, locks, Move, Drop and a week picker), Matchup, and Players (Add or Claim) |
-| ESPN Fantasy's waiver claims and trade screens, and NFL Fantasy's trade offer screen | Claims (rank order, Move up, Move down, Cancel) and Trades (Accept, Reject, Cancel offer, Propose) |
+| The ESPN app's favourite-team and alert settings; the NBA app's hide-scores setting | Settings (region, time zone, services, favourite teams and players, spoiler mode per team with its time), Alerts (Add, Edit, Delete) and Notices |
+| ESPN Fantasy's My Team page and available players | My Team (slots, then bench, with games, locks, Move, Drop and a week picker), Matchup, and Players (one table with position tabs, a sort on every average, and Add or Claim) |
+| ESPN Fantasy's waiver claims and trade screens, and NFL Fantasy's trade offer screen | Claims (rank order, the player to drop, Move up, Move down, Cancel) and Trades (Accept, Reject, Cancel offer, Propose) |
 
 The page follows these references' information and placement only, under Tallyhorn's own name, wordmark and colours. Each club has a photograph of its home arena, each fantasy team its own picture, and every player and the account's people one default picture, all from Wikimedia Commons (see **Pictures** below). More detail is in `gui/README.md`.
 
@@ -577,6 +577,8 @@ It covers:
 - a lost response sent again by the page with the same request ID, and a stale save shown and then reloaded;
 - at 1360 and 390 px (U1 and U2): offers accepted with room on the roster; seven kinds of write whose three answers are lost, one whose result is not known at first and one that never arrives; a second press at the same spot; dates typed in full and in part; Back on five lists; success messages in view and the focus after writes, refusals and choices; unsent choices kept; the sorted column and the status badges on a phone; the reason of a refusal about a locked starter; and Show result after lost answers. U3 repeats a lost answer and Back on the second account, and Back on the read-only one;
 - at 1360 and 390 px (U4 and U5): a reload while the answer to a write is out, for fifteen kinds of write; values chosen while an earlier result is unknown; a finger's second tap; a second press after a slow page, and one that begins while the page is busy and is lifted when it is ready; fields left half filled; a kept choice that was changed elsewhere; a day picked in the calendar and the Go button; the records starting over; a planted 502 after a write was applied; an alert deleted elsewhere while changes to it wait; choices not sent over a reload; the list of players to drop coming into view; a value chosen after a lost save, with every request failing until the page is reloaded or left; a lost answer found while a field has the focus or a dialog is open, and a value chosen after that, also when it is the one from before the save; a reload that settles a lost save and names a value changed elsewhere; choices made while the page is reading a change, and choices still there after coming back to a page that did not load at first; the records starting over after a change that never arrived; another account's link opened in the same tab; and a write still on its way when that happens;
+- the Players table, the drop of a waiver claim and favourite players (V1 and V2 at 1360 and 390 px, V3 on the second account), with a run for each: every average in its player's row and Add inside its card on Players, and the Move lists wide enough on My Team, at widths from 320 to 1440 px; position and order over all pages, a reload and Back; a claim that drops nobody on a full roster, a drop changed on a pending claim over lost answers, two refusals and a change made elsewhere, and a claim that wins with its drop; for every player on the roster as the drop, the page's warning compared with the result of a real waiver run, in the same week and the next (V4); favourites kept over a reload, saved once after lost answers and left alone when the players cannot be read. `--only players` runs this part alone;
+- questions and changes made elsewhere (Q1 at 1280 and 768 px, Q2 at 390 px): each of the seven questions (Drop, Add and drop, Cancel claim, Claim, Delete alert, Accept offer, Cancel offer) answered with Cancel or Escape after an earlier request for the same thing was lost, once when it never reached Tallyhorn and once when only its answers were lost, with a reload each time; an unsettled change of another kind that Cancel leaves alone; a copy of the tab that does not send the request either, a drop confirmed there after all, a browser without local storage, Back and a reload on the question, and nothing sent while the question is open; double clicks and double taps, 0.1 to 0.9 s apart, where another record's Move up, Save drop, Cancel claim, Add or Reject has come; a claim's warning that comes and goes while the mouse rests on another claim's button; clicks on Add by the test tool itself, which scrolls by script, 0.1 to 3 s after a change made elsewhere; and a press, with the mouse or a finger, where another claim's or player's button has come. `--only questions` runs this part alone;
 - an Agent write made while the page is open, which appears without a click (the page re-reads every 3 s while idle);
 - the same pages rendered with the browser in two time zones;
 - not-found links and an off-season day with no games;
@@ -601,7 +603,7 @@ Every page state is scanned for UTC or raw times and for Tallyhorn IDs. It needs
 ```sh
 npm ci                                  # installs the pinned Playwright
 npx playwright install chromium         # its browser
-node apps/tallyhorn/tests/browser.cjs --out <directory> [--port-base <port>] [--channel chrome]
+node apps/tallyhorn/tests/browser.cjs --out <directory> [--port-base <port>] [--channel chrome] [--only players|questions]
 ```
 
 The committed run writes into this package's evidence folder with `--out apps/tallyhorn/evidence` (only its own screenshots and `report.json` are replaced).

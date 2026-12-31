@@ -87,6 +87,7 @@ h3{margin:12px 0 6px}
 .pad{padding:12px 14px}
 .cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
 @media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.cols.matchup{grid-template-columns:minmax(0,1fr)}}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .spread{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .badge{display:inline-block;white-space:nowrap;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;background:#e7eef2;color:var(--th-ink)}
@@ -110,9 +111,13 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--th-mu
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 [data-game-log] td:first-child{white-space:nowrap}
 .scroll{overflow-x:auto}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
-.split td,.split th{height:48px;padding-top:4px;padding-bottom:4px;box-sizing:border-box}
-.split .row{flex-wrap:nowrap}.split .row select{max-width:150px}
+/* A table wider than its card scrolls sideways; the column that names each row (stick) stays in view meanwhile. */
+.scroll .stick{position:sticky;left:0;z-index:1;background:var(--th-card)}
+[data-available] td,[data-available] th{height:48px;padding-top:4px;padding-bottom:4px;box-sizing:border-box}
+[data-available] .avail{display:flex;align-items:center;gap:10px}
+[data-available] .avail-status{flex:0 0 128px}
+[data-available] .avail .row{flex-wrap:nowrap}[data-available] .avail select{flex:none;width:150px}
+[data-available] .avail button{flex:none}
 .mark{flex:none;display:inline-block;vertical-align:middle;object-fit:cover;border-radius:8px;background:#dfe7eb}
 .face{border-radius:50%;flex:none;display:inline-block;vertical-align:middle;object-fit:cover;background:#e3e9ec;box-sizing:border-box}
 .face.team-pic{object-fit:contain;background:#f3f6f7;border:1px solid var(--th-line);padding:2px}
@@ -170,6 +175,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs a{padding:5px 10px;border-radius:999px;border:1px solid var(--th-line);text-decoration:none;color:var(--th-ink);background:#fff;font-size:14px}
 .tabs a[aria-current=page]{background:var(--th-ink);color:#fff;border-color:var(--th-ink)}
+.switch>button{flex:none;white-space:nowrap}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--th-line)}
 .offer{padding:12px 14px;margin-bottom:10px}
 .offer .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -179,6 +185,16 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .checks{display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto}
 .checks label{display:flex;flex-direction:row;justify-content:flex-start;gap:6px;align-items:center;font-size:14px;color:var(--th-ink);text-align:left;width:auto;margin:0}
 .checks input[type=checkbox]{width:auto;flex:none;margin:0}
+.pick-row{display:flex;align-items:center;gap:10px}
+.pick-row.off{display:none}
+.pick-row>a{color:var(--th-ink);font-size:14px}
+[data-player-positions]{margin-top:10px}
+@media (max-width:760px){[data-injury-team] .scroll td.stick{padding-right:12px}}
+.claim-drop{display:flex;align-items:center;gap:8px;margin-top:6px}.claim-drop select{width:240px;min-width:0}.claim-drop button{flex:none}
+form[role=search]{flex-wrap:nowrap}form[role=search] button{flex:none}form[role=search] input{min-width:0}
+.claim-warning{color:var(--th-warn);font-weight:600;font-size:13px;margin:6px 0 0;max-width:60ch}
+.claim-mark{color:var(--th-warn);font-weight:600;white-space:nowrap}.claim-mark.off{visibility:hidden}
+[data-claim-warnings]{padding-top:10px;border-top:1px solid var(--th-line)}
 dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:calc(100% - 32px);translate:0 var(--th-shift,0px)}
 dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 [data-drop-warnings]{display:flex;flex-direction:column;gap:6px;margin:10px 0 0}
@@ -241,6 +257,26 @@ th a.sort:hover,th a.sort[aria-current=true]{color:var(--th-ink);text-decoration
 .pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
 .pager a[aria-current=page]{background:var(--th-ink);color:#fff;border-color:var(--th-ink)}
 .showing{margin:6px 0 8px;font-size:13px}
+/* Tablets and small windows. Players: the drop list and Add or Claim stand under the status, beside the name. My Team: each
+   player takes two lines (up to 760 px the phone's stacked lines), so that the Move list keeps its width. Standings: rank and team stay in view. */
+@media (max-width:1060px){
+[data-available] .avail{flex-direction:column;align-items:flex-start;gap:4px}[data-available] .avail-status{flex:none}
+[data-standings] tr>*:nth-child(1){position:sticky;left:0;z-index:1;background:var(--th-card);box-sizing:border-box;width:32px;min-width:32px;max-width:32px}
+[data-standings] tr>*:nth-child(2){position:sticky;left:32px;z-index:1;background:var(--th-card)}
+}
+@media (max-width:1200px){[data-injury-team] td:last-child{min-width:104px}}
+@media (min-width:761px) and (max-width:1120px){
+[data-lineup] table,[data-lineup] tbody,[data-lineup] td{display:block}[data-lineup] thead{display:none}
+[data-lineup] tr{display:grid;grid-template-columns:44px 64px 74px minmax(76px,1fr) minmax(0,1.6fr) auto;gap:4px 10px;padding:8px;align-items:center;border-bottom:1px solid var(--th-line)}
+[data-lineup] tr.part{display:block;padding:0}[data-lineup] tr.part th{display:block}
+[data-lineup] td{border:0;padding:0}[data-lineup] td.num{text-align:left}
+[data-lineup] td:nth-child(1){grid-area:1/1/3/2}[data-lineup] td:nth-child(2){grid-area:1/2/2/5}[data-lineup] td:nth-child(3){grid-area:1/5/2/6}
+[data-lineup] td:nth-child(4){grid-area:2/2/3/3}[data-lineup] td:nth-child(5){grid-area:2/3/3/4}[data-lineup] td:nth-child(6){grid-area:2/4/3/5}
+[data-lineup] select[name=move]{width:112px}
+[data-lineup] td:nth-child(7){grid-area:2/5/3/6}[data-lineup] td:nth-child(8){grid-area:1/6/3/7}
+[data-lineup] td[data-week-games]::before{content:'Games: '}[data-lineup] td[data-avg]::before{content:'Avg: '}[data-lineup] td[data-week-points]::before{content:'Week: '}
+}
+[data-calendar-month] td:nth-child(2){min-width:150px}[data-calendar-month] td:nth-child(4){min-width:110px}
 /* Phones, as ESPN's phone pages: compact game rows (teams and score, the status and the game link at the right, the
    channels on a line below), full-width sections on the game page, and standings that scroll sideways under a fixed rank and team
    column (team abbreviations). */
@@ -255,11 +291,16 @@ th a.sort:hover,th a.sort[aria-current=true]{color:var(--th-ink);text-decoration
 [data-view=game] .page{padding-left:0;padding-right:0}[data-view=game] .crumbs{padding:0 10px}
 [data-view=game] .page .card{border-radius:0;border-left:0;border-right:0}
 [data-standings] .tname{display:none}[data-standings] .tabbr{display:inline}
-[data-standings] tr>*:nth-child(1){position:sticky;left:0;z-index:1;background:var(--th-card);box-sizing:border-box;width:32px;min-width:32px;max-width:32px}
-[data-standings] tr>*:nth-child(2){position:sticky;left:32px;z-index:1;background:var(--th-card);box-shadow:1px 0 0 var(--th-line)}
+[data-standings] tr>*:nth-child(2){box-shadow:1px 0 0 var(--th-line)}
 }
+@media (max-width:360px){.hero .side .mark{width:88px;height:88px}}
+@media (max-width:400px){[data-matchup-side]{padding:12px 8px}[data-matchup-side] td{padding-left:4px;padding-right:4px}[data-available] .avail .row{flex-wrap:wrap;gap:4px}[data-available] .avail select{width:130px}[data-lineup] td:last-child .row{flex-wrap:wrap}}
 @media (max-width:620px){[data-injury-team] .scroll th,[data-injury-team] .scroll td{padding-left:4px;padding-right:4px}[data-injury-team] .scroll .teamline{gap:5px}[data-injury-team] .scroll .face{width:24px;height:24px}
-.th-account small{display:none}.split{display:flex;overflow-x:auto}.split>.card{flex:none;min-width:520px}.page{padding:10px}.hide-sm{display:none}
+.th-account small{display:none}.page{padding:10px}
+[data-available] .stick .teamline{flex-wrap:wrap;gap:2px 8px;width:140px}[data-available] .stick .face{display:none}[data-available] .stick .teamline>span{min-width:0}
+.hide-sm{display:none}}
+@media (max-width:760px){
+[data-lineup] select[name=move]{min-width:112px}
 [data-lineup] table,[data-lineup] tbody,[data-lineup] td{display:block}[data-lineup] thead{display:none}
 [data-lineup] tr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 8px;padding:8px;border-bottom:1px solid var(--th-line)}
 [data-lineup] td{border:0;padding:0}[data-lineup] td.hide-sm{display:none}[data-lineup] td:nth-child(n+3){grid-column:2}
@@ -402,7 +443,7 @@ async function setSession(token) {
   const mark = digest ? [...new Uint8Array(digest).slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('') : crypto.randomUUID();
   if (session && mark !== session) {
     leaving = true; draftStore.drop();
-    if (dialog.open) dialog.close();
+    closeDialog();
     who.replaceChildren(); strip.replaceChildren(); document.title = 'Tallyhorn'; say('Loading…');
     page.replaceChildren(el('div', {class: 'loading', 'data-loading': 'session', role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading…'));
     history.replaceState(null, '', location.pathname + '#/scores');
@@ -416,10 +457,29 @@ async function setSession(token) {
 // lose it (see resume). Without storage the page works the same, except over a reload.
 const STORE = 'tallyhorn-unsettled';
 const store = {
-  put(p) { try { sessionStorage.setItem(STORE, JSON.stringify({session, account: account?.account_id, key: p.key, tool: p.tool, args: p.args, id: p.id, lost: p.lost, record: p.record, draft: p.draft, values: [...p.values], whole: [...p.whole],
-    done: typeof p.done === 'string' ? p.done : p.tool === T.setLineup ? 'Lineup saved.' : 'Saved.'})); } catch { /* no storage */ } },
+  put(p) { try { sessionStorage.setItem(STORE, JSON.stringify({session, account: account?.account_id, key: p.key, tool: p.tool, args: p.args, id: p.id, lost: p.lost, withdrawn: p.withdrawn, record: p.record, draft: p.draft, values: [...p.values], whole: [...p.whole],
+    done: typeof p.done === 'string' ? p.done : p.tool === T.setLineup ? 'Lineup saved.' : p.tool === T.claim ? 'Claim made.' : 'Saved.'})); } catch { /* no storage */ } },
   get() { try { return JSON.parse(sessionStorage.getItem(STORE)); } catch { return null; } },
   drop() { try { sessionStorage.removeItem(STORE); } catch { /* no storage */ } }
+};
+// A copy of the tab has a copy of the stored write. So the ID of a write the person has withdrawn (withdraw) is noted where every
+// tab of the session can read it, until it is settled or confirmed after all, and no tab carries out a write noted there.
+// Each is noted with its version and goes once Tallyhorn is past that version, because it can then no longer be applied. At most
+// 50 are kept, those of the current session only. Without that storage only the tab itself knows.
+const WITHDRAWN = 'tallyhorn-withdrawn';
+const withdrawn = {
+  all() { try { const x = JSON.parse(localStorage.getItem(WITHDRAWN)); return x?.session === session && x.account === account?.account_id && Array.isArray(x.notes) ? x.notes : []; } catch { return []; } },
+  has(id) { return withdrawn.all().some(x => x.id === id); },
+  // Keeps what `wanted` says, without those Tallyhorn is past.
+  keep(wanted, more = []) {
+    const past = v => v.epoch < pageVersion.epoch || (v.epoch === pageVersion.epoch && v.revision < pageVersion.revision);
+    try {
+      const notes = [...withdrawn.all().filter(x => wanted(x) && !past(x.version)), ...more].slice(-50);
+      if (notes.length) localStorage.setItem(WITHDRAWN, JSON.stringify({session, account: account.account_id, notes})); else localStorage.removeItem(WITHDRAWN);
+    } catch { /* no storage */ }
+  },
+  add(p) { withdrawn.keep(x => x.id !== p.id, [{id: p.id, version: p.args.expected_version}]); },
+  drop(id) { if (withdrawn.has(id)) withdrawn.keep(x => x.id !== id); }
 };
 // The choices not sent are written to the tab's session storage when the page is left (a reload), and read back once by the
 // first page load of the same session, account and epoch.
@@ -481,6 +541,9 @@ const MESSAGES = {
   gone: 'What this page showed no longer exists in Tallyhorn: it was removed elsewhere.',
   gone_not_saved: 'Nothing was saved: what this page showed no longer exists in Tallyhorn. It was removed elsewhere.',
   result_unknown: 'It is not known whether the last change you sent before you opened this link was saved. Check it here before you send it again.',
+  withdrawn: 'Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.',
+  withdrawn_not_known: 'Tallyhorn did not answer, so it is not known yet whether your earlier request was saved. This page will not carry it out again; it keeps checking and will show what is saved.',
+  withdrawn_not_saved: 'Your earlier request was not saved, and it can no longer be.',
   changed_elsewhere: 'Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes.'
 };
 // Refusals whose own message says more than the sentence above: who is locked, whose roster is full. Tallyhorn's messages can
@@ -543,8 +606,14 @@ async function retrying(go, read, name) {
     }
   }
 }
+// Looked up before every single send: a write noted as withdrawn does not leave the page, unless its version has passed, when
+// Tallyhorn can only answer it with the stored result or refuse it (askable).
+const askable = new Set();
 async function sendNow(name, args) {
-  const r = await retrying(() => request('/api/call', 'POST', {name, arguments: args}), READS.has(name) || name === T.account, name);
+  const r = await retrying(() => {
+    if (args.request_id && !askable.has(args.request_id) && withdrawn.has(args.request_id)) throw Object.assign(Error('withdrawn'), {code: 'withdrawn'});
+    return request('/api/call', 'POST', {name, arguments: args});
+  }, READS.has(name) || name === T.account, name);
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(reasonOf(r.status, r.message)), {code: r.status, detail: r.message});
   return r;
 }
@@ -597,7 +666,7 @@ const writable = () => [T.setLineup, T.createAlert, T.spoilers, T.markSeen].some
 // What each page takes after its name: the most parts, and the parts it cannot do without (the record a game, team or
 // player page shows; an offer after #/trades/offer). An empty last part counts as none (#/alerts/ is #/alerts).
 const ROUTE_ARGS = {scores: [1], watch: [1], game: [2, 1], standings: [2], injuries: [0], calendar: [0], club: [1, 1], player: [1, 1], settings: [0],
-  alerts: [1], notices: [1], credits: [0], team: [1], matchup: [1], players: [3], claims: [1], trades: [2], league: [0]};
+  alerts: [1], notices: [1], credits: [0], team: [1], matchup: [1], players: [5], claims: [1], trades: [2], league: [0]};
 function route() {
   // decodeURIComponent throws on a malformed escape (#/player/%E0%A4%A): that address is the not-found page, as is any
   // address with no page of its own (inherited names such as "constructor" included), one with more parts than its page
@@ -660,21 +729,23 @@ history.scrollRestoration = 'manual';
 const places = new Map();
 let entry = null, shownEntry = null, arrival = null, moving = null;
 const sectionName = d => (d.querySelector('summary')?.textContent || '').replace(/\s*\(\d+\)/, '');
-const placeNow = () => ({y: Math.round(window.scrollY), xs: [...page.querySelectorAll('.scroll, .split')].map(n => n.scrollLeft),
+const placeNow = () => ({y: Math.round(window.scrollY), xs: [...page.querySelectorAll('.scroll')].map(n => n.scrollLeft),
   open: [...page.querySelectorAll('details')].filter(d => d.open).map(sectionName)});
 let placed = null;           // {at, y}: the place put back, and where that left the page, until all its parts are drawn
 function putPlace(at, sections = true) {
   if (sections) for (const d of page.querySelectorAll('details')) d.open = at.open.includes(sectionName(d));
-  const wide = [...page.querySelectorAll('.scroll, .split')];
+  const wide = [...page.querySelectorAll('.scroll')];
   if (wide.length === at.xs.length) wide.forEach((n, i) => { if (at.xs[i]) n.scrollLeft = at.xs[i]; });
   if (Math.round(window.scrollY) !== at.y) window.scrollTo(0, at.y);
   placed = {at, y: Math.round(window.scrollY)};
 }
-// The column the standings are sorted by is in view beside the rank and team columns, which stay at the left.
+// The column a table is sorted by (the standings, the players) is in view beside the columns that stay at the left.
 function showSorted() {
-  const a = page.querySelector('[data-standings] a.sort[aria-current=true]'), box = a?.closest('.scroll');
+  const a = page.querySelector('.scroll a.sort[aria-current=true]'), box = a?.closest('.scroll'), head = a?.closest('th');
   if (!box || box.scrollWidth <= box.clientWidth) return;
-  const col = a.closest('th').getBoundingClientRect(), edge = box.getBoundingClientRect(), left = box.querySelectorAll('th')[1].getBoundingClientRect().right;
+  const stays = [...box.querySelectorAll('thead th')].filter(n => getComputedStyle(n).position === 'sticky');
+  if (stays.includes(head)) return;
+  const col = head.getBoundingClientRect(), edge = box.getBoundingClientRect(), left = Math.max(edge.left, ...stays.map(n => n.getBoundingClientRect().right));
   if (col.left < left) box.scrollLeft -= left - col.left; else if (col.right > edge.right) box.scrollLeft += col.right - edge.right;
 }
 // Called when the address is about to change, or has just changed, while the page still shows the old one.
@@ -699,8 +770,9 @@ function follow(hash) { following = location.hash !== hash; location.hash = hash
 // An access link pasted into the tab (#access=<token>) changes only the hash, as after a Host restart: it opens a new
 // session in place.
 window.addEventListener('hashchange', async () => {
-  if (dialog.open) dialog.close();
-  if (!following) press = null;
+  // Back is the person's own no to the question that was open; a change of address by the page, or an access link, is not.
+  closeDialog(!following && !new URLSearchParams(location.hash.slice(1)).has('access'));
+  if (!following) press = stopped = null;
   following = false;
   // Back from an alert's edit panel (#/alerts/<alert>) to the list closes the panel, and the focus goes back to that
   // alert's Edit button, as after Escape or Cancel.
@@ -716,8 +788,9 @@ function link(path, attrs, ...children) {
   return el('a', {href, ...attrs, onclick: e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    wordsStay = !!e.currentTarget.closest('[data-player-lists], [data-pager]');
-    moving = e.currentTarget.dataset.sort && location.hash !== href ? {focus: '[data-sort="' + e.currentTarget.dataset.sort + '"]'} : null;
+    const {sort, position} = e.currentTarget.dataset, stay = sort ? '[data-sort="' + sort + '"]' : position ? '[data-position="' + position + '"]' : null;
+    wordsStay = !!e.currentTarget.closest('[data-player-lists], [data-player-positions], [data-available] thead, [data-pager]');
+    moving = stay && location.hash !== href ? {focus: stay} : null;
     if (location.hash === href) refresh({keep: false}); else follow(href);
   }}, ...children);
 }
@@ -749,7 +822,7 @@ const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 // alert's form starts afresh. A change of page (a link, Back, another week) keeps nothing, except the page a write itself
 // opens next (Save on an alert's panel goes back to the list), a change of address on Alerts, where the address only
 // opens or closes an alert's edit panel over the same list, the words typed in the Players search box when a list
-// tab or a page link there is followed (they stay in the box, not searched), and the forms, which keep theirs as drafts
+// tab, a position, a column header or a page link there is followed (they stay in the box, not searched), and the forms, which keep theirs as drafts
 // (below); nor does a field with no record key.
 const touched = new Set();   // fields the user changed since the page was last drawn
 const touchedAt = new WeakMap();   // when each was last changed, as a count of changes, so a redraw can tell what changed while it was reading
@@ -758,7 +831,7 @@ let writeOpens = false;      // true only while a committed write's own follow-u
 let pressed = null;          // the control on the page last clicked: the one whose write, or whose dialog's, is being saved
 page.addEventListener('click', e => { pressed = e.target; }, true);
 for (const type of ['input', 'change']) page.addEventListener(type, e => { if (e.target.matches?.('input, select, textarea')) { touched.add(e.target); touchedAt.set(e.target, ++touches); } });
-let wordsStay = false;       // true from a click on a Players list tab or page link until the page load it starts
+let wordsStay = false;       // true from a click on a Players list tab, position, column header or page link until the page load it starts
 const drawnWith = new WeakMap();   // the value each field of a saved record (data-saved-fields) was drawn with; null for one drawn hidden (the margin of an alert that has none)
 let lastKept = [];           // the choices the last redraw was to put back, each with its outcome: 'kept', 'replaced', 'hidden' or none (it could not be put back)
 const replaced = new Set();  // the labels of the fields that lost a choice to a value saved elsewhere, until the status line names them
@@ -774,7 +847,7 @@ const isBox = f => f.type === 'checkbox' || f.type === 'radio';
 const fieldValue = f => (isBox(f) ? f.checked : f.value);
 // A choice in words, as the status line names it when the page no longer offers it.
 function choiceLabel(f) {
-  if (f.tagName !== 'SELECT' || FIELD_LABELS[f.name]) return FIELD_LABELS[f.name] || f.getAttribute('aria-label');
+  if (f.tagName !== 'SELECT' || FIELD_LABELS[f.name] || f.closest('[data-claim-drop]')) return FIELD_LABELS[f.name] || f.getAttribute('aria-label');
   const picked = f.selectedOptions[0]?.text || '', of = f.closest('[data-player]')?.dataset.player;
   return f.name === 'move' ? f.getAttribute('aria-label') + ' to ' + picked : picked + (of ? ' for ' + of : '');
 }
@@ -815,7 +888,7 @@ function startedOver() {
   if (!busy) unknown = null;
   return lost;
 }
-const DRAFTS_OF = {settings: /^settings$/, alerts: /^alert:/, trades: /^propose/};
+const DRAFTS_OF = {settings: /^settings$/, alerts: /^alert:/, trades: /^propose/, claims: /^claim-drop:/};
 function keepDrafts() {
   const left = collectDrafts(drafts);
   if (left) draftsLeft = {name: PAGE_NAMES[root.dataset.view], form: left};
@@ -851,7 +924,9 @@ function takeDrafts(have) {
 // Alerts deleted elsewhere that had changes not saved: the page says that the changes went with them, once on the status
 // line and at the alert's own address.
 const goneAlerts = new Map();        // alert ID -> whether the status line has said it
+let goneClaims = 0;                  // the same for a pending claim whose drop was being changed when it was decided or cancelled
 function sayGoneAlerts() {
+  if (goneClaims) { goneClaims = 0; return ' A claim whose drop you were changing is no longer pending, and that choice is gone with it.' + sayGoneAlerts(); }
   const n = [...goneAlerts.values()].filter(said => !said).length;
   for (const id of goneAlerts.keys()) goneAlerts.set(id, true);
   return !n ? '' : n === 1 ? ' The alert you were changing was deleted elsewhere, and your changes to it are gone with it.' : ' The alerts you were changing were deleted elsewhere, and your changes to them are gone with them.';
@@ -872,7 +947,7 @@ function endDraft(p) {
   for (const name of p.draft ? [p.draft, ...(p.draft.startsWith('propose:') ? [GIVING] : [])] : []) {
     const saved = k => savedBy(p, k.key);
     const rest = (drafts.get(name) || []).filter(k => saved(k) !== k.chosen).map(k => (k.drawn !== undefined && saved(k) !== undefined ? {...k, drawn: saved(k)} : k));
-    if (rest.length) { left = true; if (name === 'settings' || (name.startsWith('alert:') && name !== 'alert:new')) drafts.set(name, rest); } else { drafts.delete(name); if (draftsLeft?.form === name) draftsLeft = null; }
+    if (rest.length) { left = true; if (name === 'settings' || name.startsWith('claim-drop:') || (name.startsWith('alert:') && name !== 'alert:new')) drafts.set(name, rest); } else { drafts.delete(name); if (draftsLeft?.form === name) draftsLeft = null; }
   }
   return left;
 }
@@ -903,13 +978,18 @@ function putChoices(kept, node) {
 // Names, once, the fields whose choice gave way to a value saved elsewhere, and the choices the page no longer offers (''
 // when there are none). A panel closed by a change of address took its choices with it on purpose: they are not named.
 let replacedText = '';        // what it said last of values changed elsewhere: a write settled right after a reload says it again
+// The ID of the claim whose drop a field's key belongs to, when the page has read that the claim is no longer pending.
+const claimOver = key => { const id = /^claim-drop:([^|]+)\|/.exec(key || '')?.[1]; return id && claimsNow.names.has(id) && !claimsNow.open.has(id) ? id : null; };
 function sayNotKept() {
   const changed = [...replaced], unsaid = lastKept.filter(k => !k.moved && !k.said), lost = unsaid.filter(k => !k.outcome && k.chosen && !k.note);
   replaced.clear();
   for (const k of unsaid) k.said = true;
+  // A drop chosen for a claim that has been decided or cancelled went with the claim.
+  const over = unsaid.filter(k => !k.outcome && claimOver(k.key)), claimsOver = over.map(k => ' Your claim for ' + claimsNow.names.get(claimOver(k.key)) + ' is no longer pending, so the drop you chose for it was not kept.').join('');
+  for (const k of over) if (lost.includes(k)) lost.splice(lost.indexOf(k), 1);
   const sentence = (names, one, many) => { const xs = names.map(x => '“' + x + '”'), last = xs.pop(); return last ? ' ' + (xs.length ? xs.join(', ') + ' and ' + last + many : last + one) : ''; };
   replacedText = sentence(changed, ' was changed elsewhere and now shows the saved value, not your choice.', ' were changed elsewhere and now show the saved values, not your choices.');
-  return replacedText
+  return replacedText + claimsOver
     + (unsaid.some(k => k.outcome === 'hidden') ? ' “Margin” was not kept: the alert is no longer a close-game alert.' : '') + unsaid.map(k => k.note || '').join('')
     // When a part of the page could not be read, a missing choice may still be offered: the page only cannot show it.
     + (partsMissing ? sentence(lost.map(k => k.label), ' could not be shown just now and was not kept.', ' could not be shown just now and were not kept.')
@@ -958,6 +1038,7 @@ function renderNav(r) {
   navFor = location.hash;
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+  settling();
 }
 // Once the account is read: its tabs (without the fantasy group if it has no team) and its name.
 function renderHeader(r) {
@@ -1074,7 +1155,7 @@ function uncover() {
   const n = document.activeElement;
   if (!n || !page.contains(n) || dialog.open || getComputedStyle(status).position !== 'sticky') return;
   const at = n.getBoundingClientRect(), hidden = status.getBoundingClientRect().bottom - at.top;
-  if (hidden > 0 && at.bottom > 0) window.scrollBy(0, -hidden - 4);
+  if (hidden > 0 && at.bottom > 0) { window.scrollBy(0, -hidden - 4); settling(); }
 }
 // After a refusal the control that was used is in view, below the status line that says why.
 function showControl(was) {
@@ -1086,6 +1167,7 @@ function reveal(target) {
   const at = target.getBoundingClientRect(), line = status.getBoundingClientRect();
   // A table that scrolls sideways starts at its left edge again after a redraw, so the control is brought in sideways too.
   target.scrollIntoView({block: at.top < Math.max(0, line.bottom) || at.bottom > window.innerHeight ? 'center' : 'nearest', inline: 'nearest'});
+  settling();
 }
 // ---------- writes ----------
 // A write sends the version of the read that drew the page and a request ID. When the answer is lost (the connection
@@ -1103,24 +1185,32 @@ const sendAs = p => call(p.tool, {...p.args, request_id: p.id});
 // when nothing has been saved so far, or {} when it is not known yet.
 // A write found after a reload (p.reloaded) is sent again at once, also when nothing has been saved so far: its first
 // request may still be on its way.
+// One the person has withdrawn (withdraw) is never carried out by the page: the version is read first, also after a reload, and
+// only once it has moved is the request asked about by its ID, which can then only be answered or refused as stale.
 // The records started over while a write was unsettled: that write is gone, and nothing more is sent from the page that
 // still shows the old records (overSince), until it is drawn again.
 let overSince = false;
 const startedAgain = () => Object.assign(Error('The records started over since this page was loaded, so nothing was saved.' + SHOWS_CURRENT), {code: 'stale_version'});
+// A write withdrawn in another tab of the session is withdrawn here too.
+function heed(p) { if (!p.withdrawn && withdrawn.has(p.id)) { p.withdrawn = true; p.told = false; p.then = null; } }
 async function outcome(p) {
   try {
-    if (p.reloaded) return {result: await sendAs(p)};
+    heed(p);
+    if (p.reloaded && !p.withdrawn) return {result: await sendAs(p)};
     const {version} = await send(T.account, {});
     if (versionKey(version) === versionKey(p.args.expected_version)) return {unmoved: true};
     if (version.epoch !== p.args.expected_version.epoch) { overSince = true; return {stale: startedAgain()}; }
+    askable.add(p.id);
     return {result: await sendAs(p)};
   } catch (error) {
+    if (error.code === 'withdrawn') return outcome(p);   // withdrawn in another tab meanwhile
     if (ENDS_PAGE.includes(error.code)) throw error;
     return unsure(error) ? {} : {stale: error};
   }
 }
 const APPLIED_ONCE = ' (The first response was lost; the same request was sent again, so it was applied once.)';
 const APPLIED_RELOAD = ' (The page was loaded again before the answer came. The same request was sent again, so it was applied once.)';
+const TOO_LATE = ' (You had sent this before you decided against it, and it had reached Tallyhorn.)';
 const NOT_AFTER_RELOAD = 'What you sent just before this page was loaded again was not saved';
 function begin(text) { busy = true; writes++; loading(true); refreshButton.disabled = true; owed = null; say(text); clearBoxes(); }
 // The answer is known to be a success: the page is read again and says it. extra is said after the write's own words.
@@ -1157,9 +1247,9 @@ function endAnswered() {
   const mine = [...touched].filter(f => f.closest('[data-key]')?.dataset.key === answered.record);
   if (mine.every(f => answered.values.get(fieldKey(f)) === fieldValue(f))) for (const f of mine) touched.delete(f);
 }
-const doneText = (p, result, resent) => (typeof p.done === 'function' ? p.done(result) : p.done || 'Saved.') + (p.reloaded ? APPLIED_RELOAD : resent ? APPLIED_ONCE : '');
+const doneText = (p, result, resent) => (typeof p.done === 'function' ? p.done(result) : p.done || 'Saved.') + (p.withdrawn ? TOO_LATE : p.reloaded ? APPLIED_RELOAD : resent ? APPLIED_ONCE : '');
 async function committed(p, result, resent, extra = '') {
-  unknown = null;
+  unknown = null; withdrawn.drop(p.id);
   const newer = newerThan(p);
   versionReadAt = 0;   // the write moved the state version: the next page reads the account again
   // The redraw after the write (or the write's own follow-up, then) says whether the page was redrawn from a new read.
@@ -1186,25 +1276,35 @@ async function committed(p, result, resent, extra = '') {
 // (refusalText); when the page's own record has gone, the page is Not found
 // and the status line says nothing was saved because of that.
 async function refusedMoved(p, error) {
-  if (p.reloaded) error = Object.assign(Error(error.code === 'stale_version' ? NOT_AFTER_RELOAD + ': something else had changed first. Send it again if you still want it.' : NOT_AFTER_RELOAD + '. ' + error.message.replace(SHOWS_CURRENT, '')), {code: error.code, detail: error.detail});
-  if (p.replaced) error.message += p.replaced;
-  unknown = null;
+  if (p.withdrawn) error = Object.assign(Error(MESSAGES.withdrawn_not_saved + SHOWS_CURRENT.replace('; try again', '')), {code: error.code, detail: error.detail});
+  else if (p.reloaded) error = Object.assign(Error(error.code === 'stale_version' ? NOT_AFTER_RELOAD + ': something else had changed first. Send it again if you still want it.' : NOT_AFTER_RELOAD + '. ' + error.message.replace(SHOWS_CURRENT, '')), {code: error.code, detail: error.detail});
+  if (p.replaced && !p.withdrawn) error.message += p.replaced;
+  unknown = null; withdrawn.drop(p.id);
   versionReadAt = 0;
-  say('Not saved. Reading the current state…');
+  say(p.withdrawn ? 'Reading the current state…' : 'Not saved. Reading the current state…');
   // Only a redraw from the new read makes the refusal's words true ("The page now shows the current state"). When
   // that read fails, refresh() has already put its failure on the status line, and only that failure shows. When a
   // newer page load took over the re-read, that load says the refusal after its own redraw. The page stays busy
   // through the re-read, so the header's Refresh cannot start one meanwhile.
-  const refusal = () => { if (goneShown) refuse(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); else refuse(Object.assign(Error(refusalText(error)), {code: error.code, detail: error.detail}), p.box && p.box.isConnected ? p.box : null); };
+  // A change to a claim that a waiver run decided meanwhile, or that was cancelled elsewhere, cannot be tried again.
+  const decided = () => p.tool === T.updateClaim || p.tool === T.cancelClaim ? claimOver('claim-drop:' + p.args.id + '|') : null;
+  const refusal = () => { if (decided()) { for (const k of lastKept) if (claimOver(k.key) === p.args.id) k.said = true;
+    refuse(Object.assign(Error('Your claim for ' + claimsNow.names.get(p.args.id) + ' is no longer pending, so nothing was changed.' + sayNotKept() + ' The page now shows the current state.'), {code: error.code, detail: error.detail}), p.box && p.box.isConnected ? p.box : null);
+  } else if (goneShown) refuse(Object.assign(Error(MESSAGES.gone_not_saved), {code: 'gone'})); else if (p.withdrawn) sayDone(error.message, sayNotKept()); else refuse(Object.assign(Error(refusalText(error)), {code: error.code, detail: error.detail}), p.box && p.box.isConnected ? p.box : null); };
   const shown = await refresh({keepStatus: true});
   if (shown.superseded) { if (loadingTicket) { owed = refusal; return true; } refusal(); }
   else if (shown.redrawn) refusal();
   finishWrite();
-  if (!shown.superseded) { refocus(p.was, true); showControl(p.was); }
+  if (!shown.superseded) { refocus(p.was, true); if (!p.withdrawn) showControl(p.was); }
   return false;
 }
 // Says that the answer was lost: nothing saved so far (unmoved), or not known yet.
 function sayLost(p, unmoved, extra = '') {
+  if (p.withdrawn) {
+    p.told = true;
+    if (unmoved) { clearBoxes(); sayDone(MESSAGES.withdrawn + extra); } else fail(Object.assign(Error(MESSAGES.withdrawn_not_known + extra), {code: 'not_known'}));
+    return;
+  }
   const code = unmoved ? p.lost : 'not_known';
   fail(Object.assign(Error(MESSAGES[code === 'timed_out' ? 'write_timed_out' : code] + extra), {code}), p.box?.isConnected ? p.box : null);
 }
@@ -1245,11 +1345,13 @@ async function write(tool, args, {done, then, box} = {}) {
     if (overSince) throw startedAgain();
     let result, resent = 0;
     p.reloaded = again?.reloaded;
+    withdrawn.drop(p.id);   // confirmed after all
     store.put(p);
     for (;;) {
       try { result = await sendAs(p); break; }
       catch (error) {
-        if (LOST.includes(error.code) || (p.lost && unsure(error))) p.lost = LOST.includes(error.code) ? error.code : p.lost;
+        if (error.code === 'withdrawn') resent = 2;   // in another tab, since this press
+        else if (LOST.includes(error.code) || (p.lost && unsure(error))) p.lost = LOST.includes(error.code) ? error.code : p.lost;
         else throw error;
         if (resent < 2) { resent++; await pause(400); continue; }
         const was = await outcome(p);
@@ -1284,10 +1386,16 @@ async function write(tool, args, {done, then, box} = {}) {
 // it was applied, and says so.
 async function settle(version) {
   const p = unknown;
-  if (!p.reloaded && versionKey(version) === versionKey(p.args.expected_version)) { if (status.dataset.code === 'not_known') sayLost(p, true); return; }
+  heed(p);
+  if (version && (!p.reloaded || p.withdrawn) && versionKey(version) === versionKey(p.args.expected_version)) {
+    if (status.dataset.code === 'not_known' || (p.withdrawn && !p.told)) sayLost(p, true);
+    if (p.reloaded) store.drop();   // said once after a reload; this page goes on watching for it
+    return;
+  }
   let handedOff = false;
   p.was = focusKey(document.activeElement) || p.was;
-  begin('Checking whether your last change was saved…');
+  begin(p.withdrawn ? 'Checking whether your earlier request was saved…' : 'Checking whether your last change was saved…');
+  quietly = true;
   try {
     const was = await outcome(p);
     if (was.result) handedOff = await committed(p, was.result, 1);
@@ -1296,14 +1404,27 @@ async function settle(version) {
   } catch (error) {
     if (!ENDS_PAGE.includes(error.code)) throw error;
     unknown = null; endPage(error);
-  } finally { if (!handedOff && busy) { finishWrite(); refocus(p.was, true); } }
+  } finally { quietly = false; if (!handedOff && busy) { finishWrite(); refocus(p.was, true); } }
 }
+// Cancel or Escape on a question whose same action on the same record was sent before, with the answer lost: the person has
+// decided against it, so it is never carried out again, by this page, after a reload or by a copy of the tab (the stored request and the note for the other tabs say so). It may
+// have arrived all the same: the page reads what is saved and says it, and goes on checking as long as that is not known.
+// Choosing the action again and confirming it takes the request up again. A write of another kind, or of another record,
+// is left as it is.
+function withdraw(p) {
+  p.withdrawn = true; p.told = false; p.then = null;
+  store.put(p); withdrawn.add(p);
+  if (!busy && !loadingTicket) settle(null);
+}
+// The action a question is about: the tool, and the record (and answer) in its arguments.
+const sameAct = (p, [tool, {response, ...ids}]) => p.tool === tool && (!response || p.args.patch?.response === response) && Object.entries(ids).every(([k, v]) => p.args[k] === v);
 // After a reload, or a Host restart: a write that was still waiting for its answer is settled as soon as the first page is
 // drawn, before any control can be used, by sending the very same request once more. One of another account, another
 // session or an earlier state is never sent; when it was this account's, the page says that its result is not known.
 let resumed = false;
 function resume() {
   resumed = true;
+  withdrawn.keep(() => true);
   const p = store.get();
   if (!p?.args?.expected_version || unknown) return;
   if (p.session !== session || p.account !== account.account_id || p.args.expected_version.epoch !== pageVersion.epoch) {
@@ -1321,11 +1442,17 @@ function finishWrite() { if (!busy) return; busy = false; if (!unknown && !sessi
 // dialog stays open and says so, and nothing is sent. Enter on one of its choices runs the check and shows what it says,
 // and the dialog stays open: only its buttons answer it. The browser would otherwise answer with the form's first button,
 // Cancel, and close the dialog without the choices.
-function confirmDialog({title, text, ok, okClass = 'danger', dismiss = 'Cancel', body = null, check = null}) {
+// The page itself closes a dialog when its page goes. That is no answer to its question, unless the person left it (`left`:
+// Back, or an address typed), which counts as Cancel.
+let closedByPage = false;
+function closeDialog(left = false) { if (dialog.open) { closedByPage = !left; dialog.close(); } }
+let asking = null;   // what the open question is about
+// `act` names what the question is about (sameAct), so that saying no also ends an earlier request for it.
+function confirmDialog({act, title, text, ok, okClass = 'danger', dismiss = 'Cancel', body = null, check = null}) {
   return new Promise(resolve => {
     const why = el('p', {class: 'inline-error', role: 'alert', 'data-dialog-error': ''});
     // What is missing, in red, or (null, when nothing is) how to go ahead.
-    const tell = missing => { why.className = missing ? 'inline-error' : 'muted'; why.textContent = missing || 'Nothing has been sent yet. Choose ' + ok + ' to go ahead.'; };
+    const tell = missing => { why.className = missing ? 'inline-error' : 'muted'; why.textContent = missing || (unknown && sameAct(unknown, act) ? 'Nothing more has been sent yet. Choose ' : 'Nothing has been sent yet. Choose ') + ok + ' to go ahead.'; };
     const form = el('form', {method: 'dialog'},
       el('h2', {id: 'dialog-title'}, title), el('p', {}, text), body, why,
       el('div', {class: 'form-actions'},
@@ -1334,8 +1461,8 @@ function confirmDialog({title, text, ok, okClass = 'danger', dismiss = 'Cancel',
     if (check) handle(form, 'submit', e => { if (e.submitter?.value !== 'ok') return; const missing = check(); if (missing) { e.preventDefault(); tell(missing); } });
     handle(form, 'change', () => { why.textContent = ''; });   // what it said was about the earlier choices
     dialog.replaceChildren(form);
-    dialog.onclose = () => { stir(); resolve(dialog.returnValue === 'ok'); };
-    dialog.returnValue = '';
+    dialog.onclose = () => { const yes = dialog.returnValue === 'ok'; asking = null; stir(); resolve(yes); if (!yes && !closedByPage && unknown && sameAct(unknown, act)) withdraw(unknown); };
+    dialog.returnValue = ''; closedByPage = false; asking = act;
     // An earlier refusal is over: the dialog says its own words, over the page. A write that may have been made keeps its line.
     if (status.dataset.error && 'refusal' in status.dataset) { clearBoxes(); say('Nothing has been sent yet.'); }
     dialog.showModal();
@@ -1365,11 +1492,68 @@ function stepAside() {
 // if that could be pressed then: one that begins while the page is busy and is lifted when the controls are back does
 // nothing, and the page says so. With nothing changed, a press goes where the browser gives it (a finger's tap just beside
 // a small control goes to that control).
-const GUARD_MS = 1500, PRESSABLE = CONTROL + ', label';
-let press = null, stirred = -Infinity, unaimed = false, signDue = null;
+// A redraw that no press here caused (the background check) can put another record's control under a mouse that rests where it
+// was, or under a finger on its way down. What was at each spot before it is remembered (`seen`) until the mouse moves away,
+// a key is pressed, something is scrolled or a press is made: a press there on another control than the one shown before does
+// nothing, and the page says so. For 1.5 s from then on, so does any further press at that spot (`stopped`).
+const GUARD_MS = 1500, TAP_MS = 700, PRESSABLE = CONTROL + ', label';
+let press = null, stirred = -Infinity, unaimed = '', signDue = null;   // unaimed: why the press under way does not count
+let stopped = null;   // the last press stopped because what was under it had changed: where, what had been there, and until when a further press there is stopped too
+let mouse = null, seen = null, quietly = false;   // quietly: a redraw under way that the background check started
+const spotsNow = () => [...page.querySelectorAll(PRESSABLE)].filter(inView).map(n => ({aim: aimOf(pressable(n)), at: n.getBoundingClientRect()}));
+function lookBefore() {
+  if (seen && (seen.mouse || performance.now() - seen.at < TAP_MS)) return;   // nobody has pressed since an earlier redraw: what was aimed at is from before that one
+  seen = {spots: spotsNow(), mouse, at: Infinity};
+}
+const lookedAfter = () => { if (seen) seen.at = performance.now(); };
+const farMouse = e => !mouse || Math.hypot(mouse.x - e.clientX, mouse.y - e.clientY) > 6;
+function changedUnder(e, n) {
+  const was = seen; seen = null;
+  if (!was || !n || n.disabled || !page.contains(n) || !(e.pointerType === 'mouse' ? was.mouse && Math.hypot(was.mouse.x - e.clientX, was.mouse.y - e.clientY) <= 6 : performance.now() - was.at < TAP_MS)) return false;
+  // A finger's tap just beside a control goes to it: what counts is the control nearest to the tap, before and now.
+  const reach = e.pointerType === 'mouse' ? 0 : 24;
+  const nearest = spots => { let best = null; for (const x of spots) { const d = Math.hypot(Math.max(x.at.left - e.clientX, 0, e.clientX - x.at.right), Math.max(x.at.top - e.clientY, 0, e.clientY - x.at.bottom)); if (d <= reach && (!best || d <= best.d)) best = {d, aim: x.aim}; } return best?.aim ?? null; };
+  const before = nearest(was.spots);
+  if (before === null || before === aimOf(n) || before === nearest(spotsNow())) return false;
+  stopped = {x: e.clientX, y: e.clientY, aim: before, slack: e.pointerType === 'mouse' ? 6 : 24, until: performance.now() + GUARD_MS};
+  return true;
+}
+// The rest of a double press, or an impatient one: the person cannot have read yet what is there now. Such a press does not
+// make the time longer.
+const offStop = e => !!stopped && Math.hypot(stopped.x - e.clientX, stopped.y - e.clientY) > stopped.slack;
+function stillStopped(e, n) {
+  if (offStop(e) || performance.now() >= (stopped?.until ?? 0)) stopped = null;
+  return !!stopped && !!n && !n.disabled && page.contains(n) && aimOf(n) !== stopped.aim;
+}
 let began = null;   // the latest press: the control it went down on, if that could be pressed then, and where
-let movedTo = null;   // where the page itself has just scrolled to: from anywhere else, the person has scrolled since
-function stir() { stirred = performance.now(); }
+function stir() { stirred = performance.now(); settling(); }
+// A scroll the page did not make itself ends all this too: by a person, or by a script that brings a button into view and
+// then clicks it, which moves no mouse and turns no wheel. How far everything that scrolls has been scrolled, and its size,
+// is kept in `known`, and compared at each scroll and, because that is told late, at each press and before each redraw. It
+// is the page's own scroll when the size changed too (the browser keeps the place when something above it grows or shrinks),
+// or when it comes with something the page did or in the two frames after that (`easing`; see settling).
+const SCROLLERS = '.scroll, .checks, .drop-pick, .th-strip, .th-nav, dialog';
+let known = new Map(), easing = 0;
+function scrolled() {
+  const now = new Map();
+  let moved = false;
+  for (const n of [document.scrollingElement, ...document.querySelectorAll(SCROLLERS)]) {
+    const size = [n.scrollWidth, n.scrollHeight, n.clientWidth, n.clientHeight].join(), was = known.get(n) || {x: 0, y: 0, size};
+    const far = Math.abs(n.scrollLeft - was.x) > 1 || Math.abs(n.scrollTop - was.y) > 1;
+    if (far && !easing && size === was.size) moved = true;
+    now.set(n, far || size !== was.size ? {x: n.scrollLeft, y: n.scrollTop, size} : was);
+  }
+  known = now;
+  if (moved) press = seen = stopped = null;
+}
+// Called with every redraw and every scroll the page makes, and when the page's height has changed.
+function settling() {
+  easing++;
+  scrolled();
+  requestAnimationFrame(() => requestAnimationFrame(() => { scrolled(); easing--; }));
+}
+document.addEventListener('scroll', scrolled, {capture: true, passive: true});
+new ResizeObserver(settling).observe(document.body);
 const pressable = t => { const n = t?.closest?.(PRESSABLE); return n ? n.control || n : null; };
 // The next day, page or week is the same control as the one pressed before it, though its address differs.
 const STEPS = '.tabs:not(.daystrip), [data-pager], .pager, .datebar, .th-nav';
@@ -1378,9 +1562,10 @@ const farFrom = e => Math.hypot(press.x - e.clientX, press.y - e.clientY) > pres
 document.addEventListener('pointerdown', e => {
   const n = pressable(e.target), now = performance.now();
   began = {aim: n && !n.disabled ? aimOf(n) : null, at: now, node: e.target, top: e.target.getBoundingClientRect().top, x: e.clientX, y: e.clientY, lifted: Infinity};
-  if (press && (farFrom(e) || (movedTo !== null && Math.abs(window.scrollY - movedTo) > 1))) press = null;
-  movedTo = null;
-  unaimed = !!press && !!n && stirred >= press.at && now - stirred < GUARD_MS && !press.known.has(aimOf(n));
+  scrolled();
+  if (press && farFrom(e)) press = null;
+  unaimed = !!press && !!n && stirred >= press.at && now - stirred < GUARD_MS && !press.known.has(aimOf(n)) ? SECOND_PRESS : '';
+  if (changedUnder(e, n) || stillStopped(e, n)) unaimed ||= CHANGED_PRESS;
   if (unaimed) { e.stopImmediatePropagation(); return; }
   if (press && n?.disabled) return;
   const slack = e.pointerType === 'mouse' ? 6 : 24, known = new Set();
@@ -1395,28 +1580,45 @@ document.addEventListener('pointerup', e => {
   if (!began) return;
   began.lifted = performance.now();
   // A mouse press on a control that was replaced meanwhile makes no click, so it is answered here.
-  if (e.pointerType === 'mouse' && Math.hypot(began.x - e.clientX, began.y - e.clientY) <= 6 && strayed(pressable(document.elementFromPoint(e.clientX, e.clientY)))) sign(unaimed ? SECOND_PRESS : EARLY_PRESS);
+  if (e.pointerType === 'mouse' && Math.hypot(began.x - e.clientX, began.y - e.clientY) <= 6 && strayed(pressable(document.elementFromPoint(e.clientX, e.clientY)))) sign(unaimed || EARLY_PRESS);
 }, true);
 document.addEventListener('pointercancel', () => { began = null; }, true);
-document.addEventListener('pointermove', e => { if (press && e.pointerType === 'mouse' && farFrom(e)) press = null; }, true);
-document.addEventListener('touchmove', e => { if (press && farFrom(e.touches[0])) { press = null; unaimed = false; } }, {capture: true, passive: true});
-for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => { press = null; unaimed = false; }, {capture: true, passive: true});
+document.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') {
+    if (seen?.mouse && Math.hypot(seen.mouse.x - e.clientX, seen.mouse.y - e.clientY) > 6) seen = null;
+    if (farMouse(e)) mouse = {x: e.clientX, y: e.clientY};
+  }
+  if (press && e.pointerType === 'mouse' && farFrom(e)) press = null;
+  if (e.pointerType === 'mouse' && offStop(e)) stopped = null;
+}, true);
+document.addEventListener('touchmove', e => {
+  if (press && farFrom(e.touches[0])) { press = null; unaimed = ''; }
+  if (offStop(e.touches[0])) { stopped = null; unaimed = ''; }
+}, {capture: true, passive: true});
+for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => { press = seen = stopped = null; unaimed = ''; }, {capture: true, passive: true});
 // A choice made in another field since then is a new action too.
 for (const type of ['input', 'change']) document.addEventListener(type, e => { if (press && !restoring && e.target !== press.on) press = null; }, true);
 document.addEventListener('mousedown', e => { if (unaimed) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener('click', e => {
   const stray = strayed(pressable(e.target));
-  if ((unaimed || stray) && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); sign(unaimed ? SECOND_PRESS : EARLY_PRESS); }
-  unaimed = false;
+  if ((unaimed || stray) && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); sign(unaimed || EARLY_PRESS); }
+  unaimed = '';
 }, true);
 // A key held down presses a button once.
 document.addEventListener('keydown', e => { if (e.repeat && ['Enter', ' '].includes(e.key) && e.target.closest?.('button, a, summary')) e.preventDefault(); }, true);
 const SECOND_PRESS = 'Your second press did nothing, because what is under it had just changed. Press again if you want it.';
+const CHANGED_PRESS = 'Your press did nothing, because what is under it had just been updated. Wait a moment, then press again if you want it.';
 const EARLY_PRESS = 'Your press did nothing, because the page was changing under it. Press again if you want it.';
 function sign(words) {
   if (dialog.open) { const why = dialog.querySelector('[data-dialog-error]'); why.className = 'muted'; why.textContent = words; return; }
   if (busy || loadingTicket) { signDue = words; return; }
-  if (![SECOND_PRESS, EARLY_PRESS].some(w => status.textContent.includes(w))) { status.textContent += ' ' + words; status.dataset.note = ''; }
+  if (![SECOND_PRESS, EARLY_PRESS, CHANGED_PRESS].some(w => status.textContent.includes(w))) {
+    // The longer line must not move the page under the mouse: a second press there meets what the first one met.
+    const top = page.getBoundingClientRect().top;
+    status.textContent += ' ' + words; status.dataset.note = '';
+    if (words === CHANGED_PRESS) window.scrollBy(0, page.getBoundingClientRect().top - top);
+    settling();
+  }
 }
 // Opens an address the user asked for. The address already open is read again when a message is up, so the message goes.
 const openHash = (hash, focus) => { const was = location.hash; if (focus && hash !== was) moving = {focus}; follow(hash); if (location.hash === was && status.dataset.error) refresh(); };
@@ -1641,12 +1843,12 @@ function boxTable(team, side) {
   return el('section', {class: 'card pad', 'data-box-score': team.name},
     el('h3', {class: 'row'}, teamMark(team, 28), team.name),
     el('div', {class: 'scroll'}, el('table', {class: 'box'},
-      el('thead', {}, el('tr', {}, el('th', {}, 'Player'), ...BOX_COLS.map(([, t]) => el('th', {class: 'num'}, t)), el('th', {class: 'num'}, 'FG'), el('th', {class: 'num'}, '3PT'), el('th', {class: 'num'}, 'FT'))),
+      el('thead', {}, el('tr', {}, el('th', {class: 'stick'}, 'Player'), ...BOX_COLS.map(([, t]) => el('th', {class: 'num'}, t)), el('th', {class: 'num'}, 'FG'), el('th', {class: 'num'}, '3PT'), el('th', {class: 'num'}, 'FT'))),
       el('tbody', {}, ...side.lines.map(l => el('tr', {'data-box-line': l.name},
-        el('td', {}, link(['player', l.player_id], {class: 'plink'}, l.name), ' ', el('span', {class: 'muted'}, l.positions.join('/'))),
+        el('td', {class: 'stick'}, link(['player', l.player_id], {class: 'plink'}, l.name), ' ', el('span', {class: 'muted'}, l.positions.join('/'))),
         ...BOX_COLS.map(([k]) => el('td', {class: 'num'}, String(l[k]))), el('td', {class: 'num'}, shoot(l, 'fg_made', 'fg_attempted')),
         el('td', {class: 'num'}, shoot(l, 'three_made', 'three_attempted')), el('td', {class: 'num'}, shoot(l, 'ft_made', 'ft_attempted')))),
-        el('tr', {class: 'totals'}, el('th', {}, 'Team'), ...BOX_COLS.map(([k]) => el('th', {class: 'num'}, String(side.totals[k]))), el('th', {class: 'num'}, shoot(side.totals, 'fg_made', 'fg_attempted')),
+        el('tr', {class: 'totals'}, el('th', {class: 'stick'}, 'Team'), ...BOX_COLS.map(([k]) => el('th', {class: 'num'}, String(side.totals[k]))), el('th', {class: 'num'}, shoot(side.totals, 'fg_made', 'fg_attempted')),
           el('th', {class: 'num'}, shoot(side.totals, 'three_made', 'three_attempted')), el('th', {class: 'num'}, shoot(side.totals, 'ft_made', 'ft_attempted')))))));
 }
 async function watchPanel(g, asked) {
@@ -1675,8 +1877,8 @@ async function watchPanel(g, asked) {
 function lineScore(g) {
   const n = g.line_score.home.length;
   return el('section', {class: 'card pad', 'data-line-score': String(n)}, el('div', {class: 'scroll'}, el('table', {class: 'lines'},
-    el('thead', {}, el('tr', {}, el('th', {}, 'Team'), ...Array.from({length: n}, (_, i) => el('th', {class: 'num'}, periodName(i + 1))), el('th', {class: 'num'}, 'T'))),
-    el('tbody', {}, ...['away', 'home'].map(s => el('tr', {'data-line': s}, el('td', {}, teamLine(g[s + '_team'])), ...g.line_score[s].map(x => el('td', {class: 'num'}, String(x))),
+    el('thead', {}, el('tr', {}, el('th', {class: 'stick'}, 'Team'), ...Array.from({length: n}, (_, i) => el('th', {class: 'num'}, periodName(i + 1))), el('th', {class: 'num'}, 'T'))),
+    el('tbody', {}, ...['away', 'home'].map(s => el('tr', {'data-line': s}, el('td', {class: 'stick'}, teamLine(g[s + '_team'])), ...g.line_score[s].map(x => el('td', {class: 'num'}, String(x))),
       el('th', {class: 'num'}, String(g.score[s]))))))));
 }
 async function showGame(r) {
@@ -1787,7 +1989,7 @@ function scheduleRow(g, teamId, running) {
   const home = g.home_team.team_id === teamId, opp = home ? g.away_team : g.home_team, shown = g.score && !g.result_withheld;
   const res = shown && g.status === 'final' ? (g.winner_team_id === teamId ? 'W ' : 'L ') + (home ? g.score.home + '-' + g.score.away : g.score.away + '-' + g.score.home) : null;
   return el('tr', {'data-schedule-game': '', 'data-status': g.status}, el('td', {}, day(localDate(g.starts_at), {year: false})),
-    el('td', {}, el('span', {class: 'teamline'}, home ? 'vs' : '@', teamMark(opp, 20), link(['club', opp.team_id], {}, opp.name))),
+    el('td', {class: 'stick'}, el('span', {class: 'teamline'}, home ? 'vs' : '@', teamMark(opp, 20), link(['club', opp.team_id], {}, opp.name))),
     el('td', {}, res ? link(['game', g.game_id], {}, res) : g.result_withheld ? link(['game', g.game_id], {class: 'hidden-score', 'data-score-hidden': ''}, 'Score hidden') : g.status === 'postponed' ? statusBadge('postponed') : link(['game', g.game_id], {}, tipEl(g.starts_at))),
     el('td', {class: 'num'}, running || ''), tvCell(g.feeds.map(f => f.channel_name)));
 }
@@ -1813,12 +2015,12 @@ async function showClub(r) {
       rec.hidden_games_left_out ? el('div', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Record leaves out ' + plural(rec.hidden_games_left_out, 'game') + ' you have not seen.') : null)),
     el('div', {class: 'with-rail'},
       el('div', {}, el('h3', {}, 'Schedule'), el('div', {class: 'card scroll'}, el('table', {'data-team-schedule': '', class: 'sched'},
-        el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'Opponent'), el('th', {}, 'Result / Time'), el('th', {class: 'num'}, 'W-L'), el('th', {class: 'hide-sm'}, 'TV'))),
+        el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {class: 'stick'}, 'Opponent'), el('th', {}, 'Result / Time'), el('th', {class: 'num'}, 'W-L'), el('th', {class: 'hide-sm'}, 'TV'))),
         el('tbody', {}, played.length ? part('Results', played.length) : null, ...played.map(g => scheduleRow(g, team.team_id, running.get(g.game_id))),
           upcoming.length ? part('Upcoming', upcoming.length) : null, ...upcoming.map(g => scheduleRow(g, team.team_id, null))))),
         el('h3', {}, 'Roster'), el('div', {class: 'card scroll', 'data-roster': ''}, el('table', {},
-          el('thead', {}, el('tr', {}, el('th', {}, 'Player'), el('th', {class: 'num'}, 'No.'), el('th', {}, 'Pos'), el('th', {}, 'Status'))),
-          el('tbody', {}, ...team.players.map(p => el('tr', {'data-roster-player': p.name}, el('td', {}, el('span', {class: 'teamline'}, avatar(p, 32), playerLink(p))),
+          el('thead', {}, el('tr', {}, el('th', {class: 'stick'}, 'Player'), el('th', {class: 'num'}, 'No.'), el('th', {}, 'Pos'), el('th', {}, 'Status'))),
+          el('tbody', {}, ...team.players.map(p => el('tr', {'data-roster-player': p.name}, el('td', {class: 'stick'}, el('span', {class: 'teamline'}, avatar(p, 32), playerLink(p))),
             el('td', {class: 'num'}, String(p.jersey_number)), el('td', {}, p.positions.join('/')), el('td', {}, injury(p.injury_status) || el('span', {class: 'muted'}, 'Active')))))))),
       el('aside', {class: 'rail', 'aria-label': 'Injuries and standings'},
         el('section', {class: 'card rail-item', 'data-team-injuries': ''}, el('strong', {}, 'Injuries'), !reports ? unread('The injury reports') : reports.length ? reports.map(p => el('div', {class: 'notice'},
@@ -1845,8 +2047,8 @@ async function showPlayer(r) {
         s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
         s.games_played === 0 ? el('p', {class: 'muted', 'data-no-averages': ''}, 'No games with a box score in this season yet: Tallyhorn keeps box scores for the 2026–27 season only.') : null,
         el('h3', {}, 'Game log'), el('div', {class: 'card scroll'}, el('table', {'data-game-log': ''},
-          el('thead', {}, el('tr', {}, ...fpts(['Date', 'Opp', 'MIN', 'FG', '3PT', 'FT', 'REB', 'AST', 'BLK', 'STL', 'TO', 'PTS', 'FPTS']).map((t, i) => el('th', {class: i > 1 ? 'num' : ''}, t)))),
-          el('tbody', {}, ...[...p.game_log].reverse().map(l => el('tr', {}, el('td', {}, link(['game', l.game_id], {}, day(localDate(l.starts_at), {year: false}))),
+          el('thead', {}, el('tr', {}, ...fpts(['Date', 'Opp', 'MIN', 'FG', '3PT', 'FT', 'REB', 'AST', 'BLK', 'STL', 'TO', 'PTS', 'FPTS']).map((t, i) => el('th', {class: i > 1 ? 'num' : i ? '' : 'stick'}, t)))),
+          el('tbody', {}, ...[...p.game_log].reverse().map(l => el('tr', {}, el('td', {class: 'stick'}, link(['game', l.game_id], {}, day(localDate(l.starts_at), {year: false}))),
             el('td', {}, el('span', {class: 'teamline', 'data-opponent': l.opponent.abbreviation}, (l.home ? 'vs ' : '@ '), teamMark(l.opponent, 22), l.opponent.abbreviation)),
             ...(l.hidden ? [el('td', {class: 'hidden-score', colspan: f ? '11' : '10', 'data-score-hidden': ''}, 'Hidden by spoiler mode')]
               : fpts([l.line.minutes, shoot(l.line, 'fg_made', 'fg_attempted'), shoot(l.line, 'three_made', 'three_attempted'), shoot(l.line, 'ft_made', 'ft_attempted'),
@@ -1876,9 +2078,9 @@ async function showInjuries() {
     teams.length ? el('div', {class: 'stack'}, ...teams.map(({team, players}) => el('section', {class: 'card pad', 'data-injury-team': team.name},
       el('h3', {class: 'row'}, teamMark(team, 32), link(['club', team.team_id], {class: 'plink'}, team.name)),
       el('div', {class: 'scroll'}, el('table', {},
-        el('thead', {}, el('tr', {}, ...['Name', 'Pos', 'Est. return', 'Status', 'Comment', 'Updated'].map(x => el('th', {}, x)))),
+        el('thead', {}, el('tr', {}, ...['Name', 'Pos', 'Est. return', 'Status', 'Comment', 'Updated'].map((x, i) => el('th', {class: i ? '' : 'stick'}, x)))),
         el('tbody', {}, ...players.sort((a, b) => INJURY_ORDER[a.injury.status] - INJURY_ORDER[b.injury.status] || a.name.localeCompare(b.name)).map(p => el('tr', {'data-injury-player': p.name},
-          el('td', {}, el('span', {class: 'teamline'}, avatar(p, 32), playerLink(p))), el('td', {}, p.positions.join('/')),
+          el('td', {class: 'stick'}, el('span', {class: 'teamline'}, avatar(p, 32), playerLink(p))), el('td', {}, p.positions.join('/')),
           el('td', {}, p.injury.expected_return ? day(p.injury.expected_return, {year: false}) : '–'), el('td', {}, statusBadge(p.injury.status)),
           el('td', {class: 'note'}, p.injury.note || ''), el('td', {}, timeEl(p.injury.updated_at))))))))))
       : empty('No injuries', 'No player is listed questionable, doubtful or out.', {'data-no-injuries': ''})), side));
@@ -1899,9 +2101,9 @@ async function showCalendar() {
     dates.length ? el('div', {class: 'stack'}, ...[...months].map(([ym, list]) => el('section', {class: 'card pad', 'data-calendar-month': ym},
       el('h3', {}, monthName(ym)),
       el('div', {class: 'scroll'}, el('table', {},
-        el('thead', {}, el('tr', {}, ...['Date', 'Event', 'Kind', 'Place', 'Source'].map(x => el('th', {}, x)))),
+        el('thead', {}, el('tr', {}, ...['Date', 'Event', 'Kind', 'Place', 'Source'].map(x => el('th', {class: x === 'Event' ? 'stick' : ''}, x)))),
         el('tbody', {}, ...list.map(d => el('tr', {'data-calendar-date': d.date_id},
-          el('td', {}, day(d.date, {year: false})), el('td', {}, d.name), el('td', {}, el('span', {class: 'badge'}, DATE_KINDS[d.kind] || d.kind)),
+          el('td', {}, day(d.date, {year: false})), el('td', {class: 'stick'}, d.name), el('td', {}, el('span', {class: 'badge'}, DATE_KINDS[d.kind] || d.kind)),
           el('td', {}, d.place || '–'), el('td', {}, el('a', {href: d.source_url, target: '_blank', rel: 'noopener noreferrer', 'data-action': 'calendar-source'},
             new URL(d.source_url).hostname.replace(/^www\./, '') + ' ↗'))))))))))
       : empty('No events', 'The league calendar is empty.')), side));
@@ -1909,24 +2111,61 @@ async function showCalendar() {
 
 // ---------- Settings: region, services, time zone, favourites and spoiler mode ----------
 const ZONES = ['America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York', 'Europe/Lisbon', 'Europe/London', 'Europe/Berlin', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney'];
+// The favourite players of the Settings form: a box for every player, of which the page shows the favourites and the ones
+// ticked, or, while words are typed in the box above them, the players whose names match (by the start of each word, as
+// players.search matches). Each is a field of the form, so a tick not saved yet is kept as the form's other choices are. A
+// favourite the read does not hold is listed all the same, so Save never drops one the page did not show.
+const FAVORITE_PLAYERS_MAX = 100;   // the most account.update takes
+const wordsOf = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function favoritePlayers(read) {
+  const was = account.favorite_players.map(p => p.player_id), about = new Map(read.map(p => [p.player_id, p]));
+  const rows = [...account.favorite_players, ...read.filter(p => !was.includes(p.player_id))].map(p => {
+    const more = about.get(p.player_id), input = el('input', {type: 'checkbox', name: 'favorite_player', value: p.player_id, 'aria-label': p.name, checked: was.includes(p.player_id)});
+    return {input, words: wordsOf(p.name), node: el('div', {class: 'pick-row', 'data-favorite-player': p.name}, el('label', {}, input, avatar(p, 22), el('span', {}, p.name, more ? el('small', {class: 'muted'}, ' ' + more.positions.join('/') + ' · ' + more.team.abbreviation) : null)),
+      was.includes(p.player_id) ? link(['player', p.player_id], {'aria-label': 'Player page of ' + p.name}, 'Player page') : null)};
+  });
+  const find = el('input', {type: 'search', name: 'favorite_find', value: '', maxlength: String(QUERY_MAX), placeholder: 'Type a name to add a player', 'aria-label': 'Find a player to add to your favourites'});
+  const said = el('p', {class: 'muted', role: 'status', 'data-favorite-count': ''}), box = el('div', {class: 'checks', 'data-favorite-players': ''}, ...rows.map(x => x.node));
+  const chosen = () => rows.filter(x => x.input.checked).map(x => x.input.value);
+  const sync = () => {
+    const words = wordsOf(find.value), typed = !!find.value.trim();
+    let shown = 0;
+    for (const x of rows) {
+      const on = typed ? words.length > 0 && words.every(q => x.words.some(w => w.startsWith(q))) : x.input.checked || was.includes(x.input.value);
+      x.node.classList.toggle('off', !on);
+      if (on) shown++;
+    }
+    const n = chosen().length;
+    said.textContent = (typed ? (shown ? plural(shown, 'player') + (shown === 1 ? ' matches' : ' match') : 'No player matches') + ' ' + quoted(find.value.trim()) + '. ' : '') + (n ? plural(n, 'player') + ' ticked.' : 'No player ticked.');
+  };
+  const node = el('div', {}, find, said, box);
+  for (const type of ['input', 'change']) handle(node, type, sync);
+  sync();
+  return {node, chosen};
+}
 async function showSettings() {
   // The services and regions are the page's own read; the teams for the favourites come from league.get, a part of the
   // page: when it cannot be read, the rest stands, the favourites say so in place, and Save leaves them as they are.
-  const [{services, regions}, teamsRead] = await Promise.all([call(T.services), softPart(call(T.league).then(x => x.standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name))), () => null)]);
-  const teams = teamsRead || [], box = errorBox();
+  // The players to choose favourites from come from players.search, a part of the page in the same way.
   const ro = !can(T.updateAccount);
+  const [{services, regions}, teamsRead, playersRead] = await Promise.all([call(T.services), softPart(call(T.league).then(x => x.standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name))), () => null),
+    ro ? null : softPart(list(T.search, {}, 'players').then(x => x.items), () => null)]);
+  const teams = teamsRead || [], box = errorBox();
   const region = select('region_id', regions.map(x => [x.region_id, x.name]), account.region.region_id, {disabled: ro});
   const zone = select('time_zone', [...new Set([account.time_zone, ...ZONES])].map(z => [z, zoneName(z)]), account.time_zone, {disabled: ro});
   const held = new Set(account.services.map(s => s.service_id)), favs = new Set(account.favorite_teams.map(t => t.team_id));
   const serviceBoxes = services.map(s => el('label', {}, el('input', {type: 'checkbox', name: 'service', value: s.service_id, 'aria-label': s.name, checked: held.has(s.service_id) || false, disabled: ro}), s.name));
   const teamBoxes = teams.map(t => el('label', {}, el('input', {type: 'checkbox', name: 'favorite_team', value: t.team_id, 'aria-label': t.name, checked: favs.has(t.team_id) || false, disabled: ro}), teamMark(t, 18), t.name));
+  const players = ro || !playersRead ? null : favoritePlayers(playersRead);
   // Save sends the fields that differ from what the page was drawn with, never the drawn value of another (all of them when
   // none differs, so Save still answers).
   const ticked = boxes => boxes.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value), same = (ids, was) => ids.length === was.size && ids.every(id => was.has(id));
   const drawn = account;
   const save = () => {
-    const all = {region_id: region.value, time_zone: zone.value, service_ids: ticked(serviceBoxes), ...(teamsRead ? {favorite_team_ids: ticked(teamBoxes)} : {})};
-    const unchanged = {region_id: region.value === drawn.region.region_id, time_zone: zone.value === drawn.time_zone, service_ids: same(all.service_ids, held), favorite_team_ids: same(all.favorite_team_ids || [], favs)};
+    const all = {region_id: region.value, time_zone: zone.value, service_ids: ticked(serviceBoxes), ...(teamsRead ? {favorite_team_ids: ticked(teamBoxes)} : {}), ...(players ? {favorite_player_ids: players.chosen()} : {})};
+    if (players && all.favorite_player_ids.length > FAVORITE_PLAYERS_MAX) return stop('You can have at most ' + FAVORITE_PLAYERS_MAX + ' favourite players. Untick ' + plural(all.favorite_player_ids.length - FAVORITE_PLAYERS_MAX, 'player') + ' first.', 'too_many_players', box);
+    const unchanged = {region_id: region.value === drawn.region.region_id, time_zone: zone.value === drawn.time_zone, service_ids: same(all.service_ids, held), favorite_team_ids: same(all.favorite_team_ids || [], favs),
+      favorite_player_ids: same(all.favorite_player_ids || [], new Set(drawn.favorite_players.map(p => p.player_id)))};
     const patch = Object.fromEntries(Object.entries(all).filter(([k]) => !unchanged[k]));
     return write(T.updateAccount, {id: drawn.account_id, patch: Object.keys(patch).length ? patch : all}, {done: 'Settings saved.', box});
   };
@@ -1938,7 +2177,8 @@ async function showSettings() {
         el('h3', {}, 'Services you have'), el('div', {class: 'checks', 'data-services': ''}, ...serviceBoxes),
         el('h3', {}, 'Favourite teams'), teamsRead ? el('div', {class: 'checks', 'data-favorites': ''}, ...teamBoxes)
           : unread('The list of teams for your favourites', {'data-part-missing': 'favorite-teams'}),
-        el('h3', {}, 'Favourite players'), account.favorite_players.length ? el('div', {}, ...account.favorite_players.map(p => el('div', {class: 'row'}, avatar(p, 22), playerLink(p))))
+        el('h3', {}, 'Favourite players'), ro || playersRead ? null : unread('The list of players for your favourites', {'data-part-missing': 'favorite-players'}),
+        players ? players.node : account.favorite_players.length ? el('div', {}, ...account.favorite_players.map(p => el('div', {class: 'row'}, avatar(p, 22), playerLink(p))))
           : el('p', {class: 'muted'}, 'None.'),
         can(T.updateAccount) ? el('p', {}, button('Save settings', {class: 'primary', 'data-action': 'save-settings'}, save)) : null, box),
       el('section', {class: 'card pad', 'data-spoilers': ''}, el('h3', {}, 'Spoiler mode'),
@@ -2009,7 +2249,7 @@ async function showAlerts(r) {
     return el('div', {class: 'notice spread', 'data-alert': a.team.name + ' ' + a.kind, 'data-key': a.alert_id}, el('div', {}, text, el('div', {class: 'muted'}, 'Since ', timeEl(a.created_at))),
       el('div', {class: 'row'}, can(T.updateAlert) ? link(['alerts', a.alert_id], {class: 'btn', 'data-action': 'edit-alert', 'aria-expanded': 'false'}, 'Edit') : null,
         can(T.deleteAlert) ? button('Delete', {class: 'danger', 'data-action': 'delete-alert'}, async () => {
-          if (await confirmDialog({title: 'Delete this alert?', text: kindName + ' alerts for the ' + a.team.name + (within ? ' ' + within : '') + ' will stop.', ok: 'Delete'})) write(T.deleteAlert, {id: a.alert_id}, {done: 'Alert deleted.'});
+          if (await confirmDialog({act: [T.deleteAlert, {id: a.alert_id}], title: 'Delete this alert?', text: kindName + ' alerts for the ' + a.team.name + (within ? ' ' + within : '') + ' will stop.', ok: 'Delete'})) write(T.deleteAlert, {id: a.alert_id}, {done: 'Alert deleted.'});
         }) : null));
   };
   return paint(el('h2', {class: 'title'}, 'Alerts'), readOnlyNote(),
@@ -2104,6 +2344,56 @@ function dropWarnings(pending, p) {
     .filter(Boolean).map(([kind, text]) => el('p', {'data-drop-warning': kind}, text));
 }
 
+// ---------- Fantasy: what makes a waiver claim fail ----------
+// A waiver run takes the account's claims in run and rank order. As its rule goes (runWaivers in src/fantasy.cjs), a claim
+// fails when its player to drop has left the roster by then, also through an earlier claim that won; when that player is in
+// a starting slot of the week the run falls in and that week's first game of the player's team, postponed games aside, has
+// started; or when it drops nobody and the roster is full. The page follows the same steps with the roster, lineup and
+// claims as they stand, and names what it finds before a claim is made, after it, and on Claims.
+// The starters and their lock times in the week of each run: a map by run, or null when it could not be read. The roster
+// read holds them for the current week; a later week has a lineup of its own.
+const readLocks = (roster, runs) => softPart((async () => {
+  const out = new Map();
+  if (!runs.length) return out;
+  const {fantasy_league: fl} = await call(T.fantasy);
+  for (const run of new Set(runs)) {
+    const at = Date.parse(run), own = fl.weeks.find(w => Date.parse(w.starts_at) <= at && at < Date.parse(w.ends_at))?.week ?? null;
+    const week = own === null ? null : Math.max(own, roster.week ?? own);   // a run that is overdue takes place in the current week
+    const starters = week === null ? [] : week === roster.week ? roster.players.filter(p => p.slot) : (await call(T.lineup, {week})).lineup.slots.map(x => x.player).filter(Boolean);
+    out.set(run, {week, later: week !== roster.week, starters: new Map(starters.map(p => [p.player_id, p]))});
+  }
+  return out;
+})(), () => null);
+const byRun = (a, b) => Date.parse(a.run_at) - Date.parse(b.run_at) || a.rank - b.rank;
+// What makes each claim fail as things stand: a map from the claim to {kind, ...}, without the claims that can win.
+function claimRisks(claims, roster, locks) {
+  const held = new Set(roster.players.map(p => p.player_id)), taken = new Map(), risks = new Map();
+  let count = roster.roster_count;
+  for (const c of [...claims].sort(byRun)) {
+    const drop = c.drop_player, run = locks?.get(c.run_at), starter = drop && run?.starters.get(drop.player_id);
+    if (drop && !held.has(drop.player_id)) { risks.set(c, taken.has(drop.player_id) ? {kind: 'shared', by: taken.get(drop.player_id)} : {kind: 'gone'}); continue; }
+    if (starter && (starter.locked || (starter.lock_at && Date.parse(starter.lock_at) <= Date.parse(c.run_at)))) { risks.set(c, {kind: 'locked', starter, run}); continue; }
+    if (!drop && count >= roster.roster_max) { risks.set(c, {kind: roster.roster_count >= roster.roster_max ? 'full' : 'filled'}); continue; }
+    if (drop && !run) risks.set(c, {kind: 'unread'});
+    if (drop) { held.delete(drop.player_id); taken.set(drop.player_id, c); } else count++;
+  }
+  return risks;
+}
+// The same in words: why the claim fails, and what helps.
+function riskText(c, risk, roster) {
+  const name = c.drop_player?.name;
+  if (risk.kind === 'gone') return name + ' is no longer on your roster. Choose another drop, or this claim fails.';
+  if (risk.kind === 'shared') return 'Your claim for ' + risk.by.add_player.name + ' also drops ' + name + ' and comes first. If it wins, this claim fails. Choose another player to drop for one of the two.';
+  if (risk.kind === 'full') return 'Your roster is full (' + roster.roster_count + ' of ' + roster.roster_max + ') and this claim drops nobody. It fails if the roster is still full at its waiver run.';
+  if (risk.kind === 'filled') return 'This claim drops nobody, and the claims before it can fill your roster. It fails if the roster is full at its waiver run.';
+  if (risk.kind === 'unread') return 'Your lineup for the week of the waiver run could not be read just now, so this page cannot tell whether ' + name + ' is a locked starter then. A claim that drops a locked starter fails.';
+  if (risk.starter.locked) return name + ' is a starter and already locked for the week, so this claim fails. Choose another player to drop.';
+  return name + ' is a starter' + (risk.run.later ? ' in week ' + risk.run.week : '') + ' and locks ' + when(risk.starter.lock_at) + ', before the waiver run of ' + when(c.run_at) + '. A claim that drops a locked starter fails. Move '
+    + name + ' to the bench on My Team' + (risk.run.later ? ' (week ' + risk.run.week + ')' : '') + ' before that game, or choose another player to drop.';
+}
+// The claims as the Claims page last read them: every claim's player, the ones still pending, and what makes those fail.
+let claimsNow = {names: new Map(), open: new Set(), risks: new Map()};
+
 async function showTeam(r) {
   if (!account.fantasy_team) return noTeam();
   const {fantasy_league: fl} = await call(T.fantasy), {week, note} = await weekOf(r.args[0], fl, T.lineup);
@@ -2137,7 +2427,7 @@ async function showTeam(r) {
   let pending = null;
   const dropBtn = p => (dropping && !(p.locked && lineup.slots.some(s => s.player?.player_id === p.player_id))) ? button('Drop', {class: 'danger', 'data-action': 'drop'}, async () => {
     const warnings = dropWarnings(pending, p), body = warnings.length ? el('div', {'data-drop-warnings': ''}, ...warnings) : null;
-    if (await confirmDialog({title: 'Drop ' + p.name + '?', text: p.name + ' goes on waivers until the next run, and any team can claim him.', ok: 'Drop player', body})) write(T.drop, {id: p.player_id}, {box, done: p.name + ' was dropped.'});
+    if (await confirmDialog({act: [T.drop, {id: p.player_id}], title: 'Drop ' + p.name + '?', text: p.name + ' goes on waivers until the next run, and any team can claim him.', ok: 'Drop player', body})) write(T.drop, {id: p.player_id}, {box, done: p.name + ' was dropped.'});
   }) : null;
   const lockCell = p => p.locked ? el('span', {class: 'lock', 'data-locked': 'true'}, '🔒 Locked since ', timeEl(p.lock_at)) : p.lock_at ? el('span', {'data-locked': 'false'}, 'Locks ', timeEl(p.lock_at)) : el('span', {class: 'muted', 'data-locked': 'false'}, 'No game left this week');
   // A row's key names the lineup (its week) with the player, so a choice kept over a redraw (keepChoices) can only come
@@ -2189,13 +2479,19 @@ async function showMatchup(r) {
     el('div', {class: 'tabs'}, fl.weeks.some(w => w.week === m.week - 1) ? link(['matchup', m.week - 1], {}, '‹ Week ' + (m.week - 1)) : null,
       fl.weeks.some(w => w.week === m.week + 1) ? link(['matchup', m.week + 1], {}, 'Week ' + (m.week + 1) + ' ›') : null),
     el('p', {class: 'muted'}, label(m.week_status) + '. Points are the starters’ fantasy points from final games this week.'),
-    el('div', {class: 'cols'}, ...m.sides.map(side))));
+    el('div', {class: 'cols matchup'}, ...m.sides.map(side))));
 }
 
 // ---------- Fantasy: available players (add, claim) ----------
+// The positions players.search filters by, and the columns that sort, highest first, as on ESPN's Add Players page: the key in
+// the address, the header, the figure and what it is. Without a column the players are in the order of their names.
+const POSITIONS = {G: 'Guards', F: 'Forwards', C: 'Centers'}, NO_WORDS = '-';
+const PLAYER_SORTS = {gp: ['GP', p => p.season.games_played, 'games played'], min: ['MIN', p => p.season.minutes, 'minutes'], pts: ['PTS', p => p.season.points, 'points'],
+  reb: ['REB', p => p.season.rebounds, 'rebounds'], ast: ['AST', p => p.season.assists, 'assists'], fpts: ['FPTS', p => p.season.fantasy_points, 'fantasy points']};
 async function showPlayers(r) {
   if (!account.fantasy_team) return noTeam();
-  // #/players/<filter>/<page>/<search words>; the page number always comes before the words. Search words of spaces
+  // #/players/<filter>/<page>/<search words>/<position>/<column to sort by>; the page number always comes before the words.
+  // With a position or a column and no words, the words are "-" (NO_WORDS), which no search can be. Search words of spaces
   // alone are no search: the page shows the filter's whole list, as with no words.
   // A list name the page does not have shows the free agents; search words over the tool's limit are no search; a page
   // number past the end shows the last page; each with a sentence.
@@ -2203,21 +2499,42 @@ async function showPlayers(r) {
   if (!numbered && r.args.length > 2) throw notFound();
   // Search words match names by their letters and digits; words with neither (punctuation alone, "[" or "'") would match
   // every player, so they are no search either, with a sentence.
-  const asked = ((numbered ? r.args[2] : r.args[1]) || '').trim(), tooLong = asked.length > QUERY_MAX, bare = !!asked && !tooLong && !SEARCHABLE.test(asked);
+  const asked = r.args.length > 3 && r.args[2] === NO_WORDS ? '' : ((numbered ? r.args[2] : r.args[1]) || '').trim(), tooLong = asked.length > QUERY_MAX, bare = !!asked && !tooLong && !SEARCHABLE.test(asked);
   const query = tooLong || bare ? '' : asked;
-  const listArgs = q => ({...(filter === 'all' ? {} : {fantasy_status: filter}), ...(q ? {query: q} : {})});
+  const positionOk = !r.args[3] || r.args[3] === 'all' || Object.hasOwn(POSITIONS, r.args[3]), position = positionOk && r.args[3] !== 'all' ? r.args[3] || null : null;
+  const sortOk = !r.args[4] || Object.hasOwn(PLAYER_SORTS, r.args[4]), sort = sortOk ? r.args[4] || null : null;
+  // The address of this page with other choices: a new list, position, column or search starts at its first page.
+  const pathOf = (now = {}) => {
+    const x = {filter, page: 1, words: query, position, sort, ...now};
+    return ['players', x.filter, x.page, ...(x.position || x.sort ? [x.words || NO_WORDS, x.position || 'all', x.sort] : [x.words])];
+  };
+  const listArgs = q => ({...(filter === 'all' ? {} : {fantasy_status: filter}), ...(position ? {position} : {}), ...(q ? {query: q} : {})});
   let refused = false;
   // The players are the page's own read; the account's roster (its count, and the players to drop) is a part of it: when
   // it cannot be read, the list stands without Add and Claim, and says so in place of the roster line.
   // Add with a drop drops a player at once, so the pending offers and claims that count on him are read with it (dropWarnings).
   const [found, roster, open] = await Promise.all([list(T.search, listArgs(query), 'players').catch(e => { if (e.code !== 'invalid_arguments' || !query) throw e; refused = true; return list(T.search, listArgs(''), 'players'); }),
-    softPart(call(T.roster).then(x => x.roster), () => null), can(T.add) ? readPending() : null]);
+    softPart(call(T.roster).then(x => x.roster), () => null), can(T.add) || can(T.claim) ? readPending() : null]);
   const pending = open && !open.lost ? open : null;
+  // players.search answers in the order of the names, so the page sorts: every player that matches, before it takes the 50 it
+  // shows. A player with no games has no averages and comes last; equal figures stay in the order of the names.
+  if (sort) { const v = PLAYER_SORTS[sort][1]; found.items = [...found.items].sort((a, b) => (v(b) ?? -1) - (v(a) ?? -1)); }
   const at = numbered ? pageOf(r.args[1], found.items.length) : 1, from = (at - 1) * PAGE_SIZE, shown = found.items.slice(from, from + PAGE_SIZE);
   const box = errorBox(), full = !!roster && roster.roster_count >= roster.roster_max;
+  // A claim about to be made is checked with the pending ones before it, so the lineups of all their runs are read too.
+  const runs = roster && can(T.claim) ? shown.filter(p => p.fantasy.status === 'waivers').map(p => p.fantasy.waiver_run_at) : [];
+  const locks = runs.length ? await readLocks(roster, [...runs, ...(pending ? pending.claims.map(c => c.run_at) : [])]) : null;
+  // What to say of a claim for p that drops the player chosen (none: nobody): why it fails as things stand, and what could not be read.
+  const claimNotes = (p, id) => {
+    const drop = roster.players.find(x => x.player_id === id), mine = {add_player: p, drop_player: drop || null, run_at: p.fantasy.waiver_run_at, rank: Infinity};
+    const risk = claimRisks([...(pending ? pending.claims : []), mine], roster, locks).get(mine);
+    return [risk ? riskText(mine, risk, roster) : null, pending || risk?.kind === 'full' || risk?.kind === 'locked' ? null
+      : 'Your pending claims could not be read just now, so this page cannot tell whether one of them ' + (drop ? 'also drops ' + drop.name : 'takes the last place on your roster') + '. If one does and wins, this claim fails.'].filter(Boolean);
+  };
   const notes = [filterOk ? null : addressNote('There is no such player list, so this shows the free agents.'),
     tooLong ? addressNote('Search words can be at most ' + QUERY_MAX + ' characters, so this shows the list without them.') : bare ? addressNote(BARE_WORDS + ' This shows the list without them.')
       : refused ? addressNote('Tallyhorn could not search for those words, so this shows the list without them.') : null,
+    positionOk ? null : addressNote('There is no such position, so this shows every position.'), sortOk ? null : addressNote('The players have no such column to sort by, so they are in the order of their names.'),
     numbered ? pageNote(r.args[1], at, found.items.length, 'players') : null];
   const q = el('input', {type: 'search', name: 'query', value: query, maxlength: String(QUERY_MAX), placeholder: 'Search players by name', 'aria-label': 'Search players (at most ' + QUERY_MAX + ' characters)'});
   // Add drops at once, and a locked starter cannot be dropped this week, so Add does not offer him; a claim's drop waits
@@ -2230,41 +2547,57 @@ async function showPlayers(r) {
     const drop = dropPick(tool);
     return el('span', {class: 'row'}, drop, button(p.fantasy.status === 'waivers' ? 'Claim' : 'Add', {class: 'primary', 'data-action': p.fantasy.status === 'waivers' ? 'claim' : 'add'}, async () => {
       // Add with a drop drops that player at once: when a pending offer or claim counts on him, a dialog names each one first,
-      // as Drop on My Team does, and Add and drop goes ahead. A claim's drop waits for its run, so it asks nothing.
+      // as Drop on My Team does, and Add and drop goes ahead. A claim's drop waits for its run (claimNotes).
       const dropped = tool === T.add && drop.value ? roster.players.find(x => x.player_id === drop.value) : null, warnings = dropped ? dropWarnings(pending, dropped) : [];
-      if (warnings.length && !await confirmDialog({title: 'Add ' + p.name + ' and drop ' + dropped.name + '?', text: dropped.name + ' goes on waivers until the next run, and any team can claim him.',
+      if (warnings.length && !await confirmDialog({act: [T.add, {player_id: p.player_id}], title: 'Add ' + p.name + ' and drop ' + dropped.name + '?', text: dropped.name + ' goes on waivers until the next run, and any team can claim him.',
         ok: 'Add and drop', body: el('div', {'data-drop-warnings': ''}, ...warnings)})) return;
+      // A claim that fails at its waiver run as things stand, or that the page could not check, is asked about before it is
+      // made: the dialog says why, for the player chosen in it, and any of them can still be chosen.
+      const claiming = tool === T.claim, chosen = () => (claiming ? claimNotes(p, drop.value) : []);
+      if (chosen().length) {
+        const pick = select('claim-drop', [['', 'Choose a player to drop…'], ...roster.players.map(x => [x.player_id, 'Drop ' + x.name]), ['nobody', 'Drop nobody']], drop.value, {'aria-label': 'Player to drop'});
+        const why = el('p', {class: 'claim-warning', role: 'status', 'data-claim-risk': ''}), tell = () => { why.textContent = pick.value && pick.value !== 'nobody' ? claimNotes(p, pick.value).join(' ') : ''; };
+        handle(pick, 'change', tell); tell();
+        const text = 'Your roster has ' + roster.roster_count + ' of ' + roster.roster_max + ' players' + (full || !claimNotes(p, '').length ? '' : pending ? ', and your pending claims that drop nobody can fill it' : ', and your pending claims, which can fill it, could not be read just now')
+          + '. ' + (claimNotes(p, '').length ? 'If it is full at the waiver run of ' + when(p.fantasy.waiver_run_at) + ', a claim that drops nobody fails.' : 'The claim takes part in the waiver run of ' + when(p.fantasy.waiver_run_at) + '.');
+        if (!await confirmDialog({act: [T.claim, {player_id: p.player_id}], title: 'Claim ' + p.name + '?', text, ok: 'Make claim', okClass: 'primary', body: el('div', {}, field('Player to drop if the claim wins', pick), why), check: () => pick.value ? null : 'Choose a player to drop, or “Drop nobody”.'})) return;
+        // The choice moves to the list beside the button, where it stays if the claim is refused.
+        drop.value = pick.value === 'nobody' ? '' : pick.value; drop.dispatchEvent(new Event('change', {bubbles: true}));
+      }
+      const left = chosen(), unsafe = !left.length ? '' : drop.value ? ' ' + left.join(' ') + ' You can change the drop on Claims.' : ' It drops nobody, so it fails if your roster is full then. You can choose a drop on Claims.';
       write(tool, {player_id: p.player_id, ...(drop.value ? {drop_player_id: drop.value} : {})}, {box,
         // The run the claim was stored for, as Tallyhorn answers it (run_at), so the message, the Claims list and the record agree.
-        done: p.fantasy.status === 'waivers' ? res => 'Claim made for ' + p.name + '. It runs ' + when(res.run_at) + '.' : p.name + ' was added to your roster.'});
+        done: claiming ? res => 'Claim made for ' + p.name + '. It runs ' + when(res.run_at) + '.' + unsafe : p.name + ' was added to your roster.'});
     }));
   };
+  const head = (key, text, what, cls) => el('th', {class: cls, 'aria-sort': sort !== key ? 'none' : key ? 'descending' : 'ascending'},
+    link(pathOf({sort: key}), {class: 'sort', 'data-sort': key || 'name', 'aria-current': sort === key ? 'true' : false, title: 'Sort by ' + what}, text + (sort === key ? ' ▾' : '')));
   // The words that filter the list are said beside it: the box can hold others, typed and not searched yet.
   if (query) notes.push(el('p', {class: 'muted', 'data-searched': ''}, 'Players matching ' + quoted(query) + '.'));
   return paint(el('h2', {class: 'title'}, 'Players'), ...notes, readOnlyNote(),
-    el('div', {class: 'spread'}, el('div', {class: 'tabs', 'data-player-lists': ''}, ...[['free_agent', 'Free agents'], ['waivers', 'On waivers'], ['all', 'All players']].map(([k, t]) => link(['players', k, 1, query], {'aria-current': k === filter ? 'page' : false}, t))),
+    el('div', {class: 'spread'}, el('div', {class: 'tabs', 'data-player-lists': ''}, ...[['free_agent', 'Free agents'], ['waivers', 'On waivers'], ['all', 'All players']].map(([k, t]) => link(pathOf({filter: k}), {'aria-current': k === filter ? 'page' : false}, t))),
       el('form', {class: 'row', role: 'search', 'data-key': 'player-search', onsubmit: e => {
         e.preventDefault();
         if (q.value.trim().length > QUERY_MAX) return stop('Search words can be at most ' + QUERY_MAX + ' characters.', 'query_too_long', box, q);
         if (q.value.trim() && !SEARCHABLE.test(q.value)) return stop(BARE_WORDS, 'query_bare', box, q);
         touched.delete(q);   // the words are searched now, no longer waiting in the box
-        openHash(hashOf('players', filter, 1, q.value.trim()));
+        openHash(hashOf(...pathOf({words: q.value.trim()})));
       }}, q, el('button', {type: 'submit'}, 'Search'))),
+    el('div', {class: 'tabs', 'data-player-positions': '', role: 'group', 'aria-label': 'Position'}, ...[['all', 'All positions'], ...Object.entries(POSITIONS)].map(([k, t]) =>
+      link(pathOf({position: k === 'all' ? null : k}), {'data-position': k, 'aria-current': k === (position || 'all') ? 'page' : false}, t))),
     roster ? el('p', {class: 'muted'}, 'Your roster: ' + roster.roster_count + ' of ' + roster.roster_max + ' players.' + (full ? ' Adding or claiming a player needs a drop.' : ''))
       : unread('Your roster, which Add and Claim need,', {'data-part-missing': 'roster'}), open?.lost ? unread('Your pending trade offers and waiver claims, which Add with a drop checks,', {'data-part-missing': 'pending'}) : null, box,
-    // As on ESPN Fantasy, two tables side by side, with equal rows: the players with their status and action, then their season averages.
-    shown.length ? [showing(from + 1, from + shown.length, found.total, 'player'), el('div', {class: 'split', 'data-available': filter},
-      el('div', {class: 'card scroll'}, el('table', {},
-        el('thead', {}, el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'Status'), el('th', {}, ''))),
+    // One table: each player with their status and action, then their season averages in the same row. The name stays in view while
+    // the table scrolls sideways.
+    shown.length ? [showing(from + 1, from + shown.length, found.total, 'player'),
+      found.items.length < found.total ? el('p', {class: 'muted'}, 'The list and its order cover the first ' + found.items.length + ' by name.') : null,
+      el('div', {class: 'card scroll', 'data-available': filter}, el('table', {},
+        el('thead', {}, el('tr', {}, head(null, 'Player', 'name', 'stick'), el('th', {}, 'Status'), ...Object.entries(PLAYER_SORTS).map(([k, [t, , what]]) => head(k, t, what, 'num')))),
         el('tbody', {}, ...shown.map(p => el('tr', {'data-player': p.name, 'data-fantasy-status': p.fantasy.status, 'data-key': p.player_id},
-          el('td', {}, el('span', {class: 'teamline'}, avatar(p, 26), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
-          el('td', {}, p.fantasy.status === 'waivers' ? ['Waivers until ', timeEl(p.fantasy.waiver_run_at)] : label(p.fantasy.status)), el('td', {}, action(p))))))),
-      el('div', {class: 'card scroll'}, el('table', {'aria-label': 'Season averages'},
-        el('thead', {}, el('tr', {}, el('th', {class: 'num'}, 'GP'), el('th', {class: 'num'}, 'MIN'), el('th', {class: 'num'}, 'PTS'), el('th', {class: 'num'}, 'REB'), el('th', {class: 'num'}, 'AST'), el('th', {class: 'num'}, 'FPTS'))),
-        el('tbody', {}, ...shown.map(p => el('tr', {'data-player-stats': p.name},
-          el('td', {class: 'num'}, String(p.season.games_played)), el('td', {class: 'num'}, avg(p.season.minutes)), el('td', {class: 'num'}, avg(p.season.points)),
-          el('td', {class: 'num'}, avg(p.season.rebounds)), el('td', {class: 'num'}, avg(p.season.assists)), el('td', {class: 'num'}, avg(p.season.fantasy_points)))))))),
-      pager(n => ['players', filter, n, query], at, found.items.length)] : empty('No players', 'No player matches.'));
+          el('td', {class: 'stick'}, el('span', {class: 'teamline'}, avatar(p, 26), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
+          el('td', {}, el('div', {class: 'avail'}, el('span', {class: 'avail-status'}, p.fantasy.status === 'waivers' ? ['Waivers until ', timeEl(p.fantasy.waiver_run_at)] : label(p.fantasy.status)), action(p))),
+          ...Object.entries(PLAYER_SORTS).map(([k, [, value]]) => el('td', {class: 'num', 'data-col': k}, k === 'gp' ? String(value(p)) : avg(value(p))))))))),
+      pager(n => pathOf({page: n}), at, found.items.length)] : empty('No players', 'No player matches.'));
 }
 
 // ---------- Fantasy: waiver claims ----------
@@ -2272,24 +2605,54 @@ async function showPlayers(r) {
 const runsOf = claims => [...claims.reduce((m, c) => m.set(c.run_at, [...(m.get(c.run_at) || []), c]), new Map()).values()];
 async function showClaims(r) {
   if (!account.fantasy_team) return noTeam();
-  const {claims} = await call(T.claims, {}), box = errorBox();
+  // The account's roster gives the players a pending claim can drop; when it cannot be read, the claims stand without that choice.
+  const {claims} = await call(T.claims, {}), box = errorBox(), changing = can(T.updateClaim) && claims.some(c => c.status === 'pending');
+  const roster = changing ? await softPart(call(T.roster).then(x => x.roster), () => null) : null;
   const open = claims.filter(c => c.status === 'pending').sort((a, b) => a.run_at.localeCompare(b.run_at) || a.rank - b.rank), past = claims.filter(c => c.status !== 'pending');
   // #/claims/<claim> opens the page on that claim (from a notice): it is marked and scrolled into view.
   const focus = r.args[0] || null, focused = c => (c.claim_id === focus ? {'data-focus': '', tabindex: '-1'} : {});
   if (focus && !claims.some(c => c.claim_id === focus)) throw notFound('There is no such claim.', true);
-  const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank, 'data-key': c.claim_id, ...focused(c)},
+  for (const name of [...drafts.keys()]) if (name.startsWith('claim-drop:') && !open.some(c => 'claim-drop:' + c.claim_id === name)) { drafts.delete(name); goneClaims++; if (draftsLeft?.form === name) draftsLeft = null; }
+  // What makes a pending claim fail as things stand (claimRisks). A lineup that could not be read is said once, above the claims.
+  const onRoster = id => roster.players.some(p => p.player_id === id), locks = roster ? await readLocks(roster, open.map(c => c.run_at)) : null;
+  const risksOf = list => (roster ? claimRisks(list, roster, locks) : new Map()), risks = risksOf(open);
+  const warnings = new Map([...risks].filter(([, x]) => x.kind !== 'unread').map(([c, x]) => [c, riskText(c, x, roster)]));
+  claimsNow = {names: new Map(claims.map(c => [c.claim_id, c.add_player.name])), open: new Set(open.map(c => c.claim_id)), risks: new Map([...risks].map(([c, x]) => [c.claim_id, riskText(c, x, roster)]))};
+  // The drop of a pending claim is a form of its own, with its own key: Move up, Move down and Cancel claim neither send nor
+  // forget a drop chosen and not saved.
+  const dropForm = c => {
+    const gone = c.drop_player && !onRoster(c.drop_player.player_id) ? [[c.drop_player.player_id, 'Drop ' + c.drop_player.name + ' (no longer on your roster)']] : [];
+    const pick = select('drop', [['', 'Drop nobody'], ...gone, ...roster.players.map(p => [p.player_id, 'Drop ' + p.name])], c.drop_player?.player_id || '', {'aria-label': 'Player to drop for ' + c.add_player.name});
+    return el('div', {class: 'claim-drop', 'data-claim-drop': c.add_player.name, 'data-key': 'claim-drop:' + c.claim_id, 'data-draft': 'claim-drop:' + c.claim_id, 'data-saved-fields': ''}, pick,
+      button('Save drop', {'data-action': 'save-drop', 'aria-label': 'Save the drop for ' + c.add_player.name}, () => {
+        const name = roster.players.find(p => p.player_id === pick.value)?.name || c.drop_player?.name;
+        const seen = claimsNow, saved = {...c, drop_player: pick.value ? {player_id: pick.value, name} : null}, risk = risksOf(open.map(x => (x === c ? saved : x))).get(saved), expected = risk ? riskText(saved, risk, roster) : '';
+        // Once the page was read again after the save, that read says whether the claim is still pending and what makes it fail.
+        write(T.updateClaim, {id: c.claim_id, patch: {drop_player_id: pick.value || null}}, {box, done: () => {
+          const more = claimsNow === seen ? expected : claimsNow.open.has(c.claim_id) ? claimsNow.risks.get(c.claim_id) : 'That claim is no longer pending.';
+          return 'Drop saved for your claim for ' + c.add_player.name + ': ' + (pick.value ? name : 'nobody') + '.' + (more ? ' ' + more : '');
+        }});
+      }));
+  };
+  // What makes a claim fail stands below all the pending claims, and each claim has a mark whose room is always kept: a warning
+  // that comes or goes with a change made elsewhere moves no claim and none of its buttons.
+  const warned = open.filter(c => warnings.has(c));
+  const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank, ...focused(c)},
     el('div', {}, el('span', {class: 'teamline'}, el('strong', {}, '#' + c.rank), avatar(c.add_player, 28), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name)), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null,
-      el('div', {class: 'muted'}, 'Runs ', timeEl(c.run_at))),
-    el('div', {class: 'row'}, can(T.updateClaim) && i > 0 ? button('Move up', {'data-action': 'claim-up'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank - 1}}, {box, done: 'Claim moved up.'})) : null,
+      el('div', {class: 'muted'}, 'Runs ', timeEl(c.run_at), ' ', el('span', {class: 'claim-mark' + (warnings.has(c) ? '' : ' off'), 'data-claim-mark': '', 'aria-hidden': warnings.has(c) ? false : 'true'}, '⚠ Can fail')), roster ? dropForm(c) : null),
+    el('div', {class: 'row', 'data-key': c.claim_id}, can(T.updateClaim) && i > 0 ? button('Move up', {'data-action': 'claim-up'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank - 1}}, {box, done: 'Claim moved up.'})) : null,
       can(T.updateClaim) && i < list.length - 1 ? button('Move down', {'data-action': 'claim-down'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank + 1}}, {box, done: 'Claim moved down.'})) : null,
       can(T.cancelClaim) ? button('Cancel claim', {class: 'danger', 'data-action': 'cancel-claim'}, async () => {
-        if (await confirmDialog({title: 'Cancel this claim?', text: 'Your claim for ' + c.add_player.name + ' will not run.', ok: 'Cancel claim', dismiss: 'Keep claim'})) write(T.cancelClaim, {id: c.claim_id}, {box, done: 'Claim cancelled.'});
+        if (await confirmDialog({act: [T.cancelClaim, {id: c.claim_id}], title: 'Cancel this claim?', text: 'Your claim for ' + c.add_player.name + ' will not run.', ok: 'Cancel claim', dismiss: 'Keep claim'})) write(T.cancelClaim, {id: c.claim_id}, {box, done: 'Claim cancelled.'});
       }) : null));
-  return paint(el('h2', {class: 'title'}, 'Waiver claims'), readOnlyNote(), box,
+  return paint(el('h2', {class: 'title'}, 'Waiver claims'), readOnlyNote(), changing && !roster ? unread('Your roster, which a change of a claim’s drop needs and which shows whether a claim can fail,', {'data-part-missing': 'roster'})
+    : roster && !locks ? unread('Your lineup for the week of the waiver run, which shows whether a claim’s player to drop is a locked starter then,', {'data-part-missing': 'lineup'}) : null, box,
     // A claim's rank is its place among the claims for the same waiver run, so with claims for more than one run each run
     // is a group of its own, ranked from #1, and Move up and Move down stay inside it.
     el('section', {class: 'card pad', 'data-pending-claims': ''}, el('h3', {}, 'Pending, in rank order'), !open.length ? el('p', {class: 'muted', 'data-empty': ''}, 'No pending claims. Claim a player on waivers from Players.')
-      : runsOf(open).length === 1 ? open.map(card) : runsOf(open).flatMap(group => [el('h4', {'data-claim-run': group[0].run_at}, 'For the waiver run of ', timeEl(group[0].run_at)), ...group.map(card)])),
+      : runsOf(open).length === 1 ? open.map(card) : runsOf(open).flatMap(group => [el('h4', {'data-claim-run': group[0].run_at}, 'For the waiver run of ', timeEl(group[0].run_at)), ...group.map(card)]),
+      warned.length ? el('div', {'data-claim-warnings': ''}, el('strong', {}, 'Claims that can fail as things stand'),
+        ...warned.map(c => el('p', {class: 'claim-warning', id: 'claim-warning-' + (open.indexOf(c) + 1)}, 'Claim for ' + c.add_player.name + ': ', el('span', {'data-claim-warning': c.add_player.name}, warnings.get(c))))) : null),
     el('section', {class: 'card pad'}, el('h3', {}, 'Past claims'), past.length ? past.map(c => el('div', {class: 'notice spread', 'data-past-claim': c.add_player.name, ...focused(c)},
       el('span', {class: 'teamline'}, avatar(c.add_player, 28), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null),
       el('span', {class: 'row'}, statusBadge(c.status), c.reason ? el('small', {class: 'muted'}, REASON[c.reason] || label(c.reason)) : null, c.decided_at ? timeEl(c.decided_at) : null))) : el('p', {class: 'muted'}, 'None yet.')));
@@ -2370,7 +2733,7 @@ async function showTrades(r) {
         const body = choices ? el('div', {}, el('p', {'data-drop-need': String(need)}, 'Your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop.'),
           pending ? null : el('p', {'data-drop-warning': 'unread'}, PENDING_UNREAD), choices) : null;
         const check = () => extraDrops(need, chosen().length) || (need > chosen().length ? 'Choose ' + players(need - chosen().length) + (chosen().length ? ' more' : '') + ' to drop.' : null);
-        if (await confirmDialog({title: 'Accept the offer from ' + o.proposer.name + '?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary', body, check})) {
+        if (await confirmDialog({act: [T.respond, {id: o.offer_id, response: 'accept'}], title: 'Accept the offer from ' + o.proposer.name + '?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary', body, check})) {
           const drops = chosen();
           acceptDrops.set(o.offer_id, {from: o.proposer.name, players: offerPlayers(o), ticked: room ? room.players.filter(p => drops.includes(p.player_id)) : []});
           write(T.respond, {id: o.offer_id, patch: {response: 'accept', ...(drops.length ? {drop_player_ids: drops} : {})}}, {box, done: 'Offer accepted. The players have changed teams.',
@@ -2382,7 +2745,7 @@ async function showTrades(r) {
         } else acceptDrops.delete(o.offer_id);
       }), button('Reject', {class: 'danger', 'data-action': 'reject'}, () => write(T.respond, {id: o.offer_id, patch: {response: 'reject'}}, {box, done: 'Offer rejected.'}))] : null,
       o.direction === 'outgoing' && can(T.cancelTrade) ? button('Cancel offer', {class: 'danger', 'data-action': 'cancel-offer'}, async () => {
-        if (await confirmDialog({title: 'Cancel your offer?', text: 'Your offer to ' + o.recipient.name + ' will be withdrawn.', ok: 'Cancel offer'})) write(T.cancelTrade, {id: o.offer_id}, {box, done: 'Offer cancelled.'});
+        if (await confirmDialog({act: [T.cancelTrade, {id: o.offer_id}], title: 'Cancel your offer?', text: 'Your offer to ' + o.recipient.name + ' will be withdrawn.', ok: 'Cancel offer'})) write(T.cancelTrade, {id: o.offer_id}, {box, done: 'Offer cancelled.'});
       }) : null) : null);
   };
   let proposeForm = null;
@@ -2400,10 +2763,10 @@ async function showTrades(r) {
     const sideTable = (players, name, title, team) => {
       const rows = players.map(p => el('tr', {'data-trade-player': p.name},
         el('td', {}, el('input', {type: 'checkbox', name, value: p.player_id, 'aria-label': (name === 'give' ? 'Give ' : 'Get ') + p.name, onchange: total})),
-        el('td', {}, el('span', {class: 'teamline'}, avatar(p, 32), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
+        el('td', {class: 'stick'}, el('span', {class: 'teamline'}, avatar(p, 32), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
         ...[String(p.season.games_played), avg(p.season.points), avg(p.season.rebounds), avg(p.season.assists), avg(p.season.fantasy_points)].map(x => el('td', {class: 'num'}, x))));
       return el('div', {class: 'card scroll trade-side', 'data-trade-side': name}, el('h4', {class: 'teamline'}, team ? teamTile(team, 24) : null, title),
-        el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Player'), ...['GP', 'PTS', 'REB', 'AST', 'FPTS'].map(x => el('th', {class: 'num'}, x)))), el('tbody', {}, ...rows)), sums[name]);
+        el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {class: 'stick'}, 'Player'), ...['GP', 'PTS', 'REB', 'AST', 'FPTS'].map(x => el('th', {class: 'num'}, x)))), el('tbody', {}, ...rows)), sums[name]);
     };
     const checked = name => [...proposeForm.querySelectorAll('input[name=' + name + ']:checked')].map(i => i.value);
     const byId = new Map([...mine.items, ...theirs.items].map(p => [p.player_id, p]));
@@ -2431,7 +2794,7 @@ async function showTrades(r) {
         }
       }
       if (key) {
-        if (opened) requestAnimationFrame(() => { dropBox.scrollIntoView({block: 'nearest'}); stir(); movedTo = window.scrollY; });
+        if (opened) requestAnimationFrame(() => { dropBox.scrollIntoView({block: 'nearest'}); stir(); });
         const short = need - checked('propose-drop').length;
         dropNote.dataset.dropNeed = String(need);
         dropNote.textContent = 'With this trade your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop'
@@ -2667,7 +3030,10 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
       const f = document.activeElement;
       if (page.contains(f) && f.matches('input, select, textarea')) typing = {key: fieldKey(f), from: f.selectionStart ?? null, to: f.selectionEnd ?? null};
     }
+    scrolled();
+    if (before && (background || quietly)) lookBefore();
     page.replaceChildren(...content);
+    lookedAfter();
     stir();
     drawnVersion = pageVersion; redrawDue = overSince = false; foundQuietly = answered = null;
     // The page is drawn before its scores strip and the parts drawn after it: its own write controls stay disabled, as
@@ -2707,7 +3073,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // sections and the control that had the focus too.
     if (before) {
       if (background || busy) for (const d of page.querySelectorAll('details')) if (before.open.includes(sectionName(d))) d.open = true;
-      const wide = [...page.querySelectorAll('.scroll, .split')];
+      const wide = [...page.querySelectorAll('.scroll')];
       if (keep && wide.length === before.xs.length) wide.forEach((n, i) => { if (before.xs[i]) n.scrollLeft = before.xs[i]; });
       if (before.used && (document.activeElement === document.body || !document.activeElement)) { const n = byRef(before.used); if (n && !n.disabled && inView(n)) n.focus({preventScroll: true}); else refocus(before.was); }
     }
@@ -2779,14 +3145,15 @@ const underHand = () => { const a = document.activeElement; return dialog.open |
 async function settleQuietly() {
   const p = unknown, begun = writes, was = await outcome(p);
   if (unknown !== p || busy || writes !== begun || !(was.result || was.stale)) return;
-  unknown = null; store.drop(); versionReadAt = 0; redrawDue = true;
+  unknown = null; store.drop(); withdrawn.drop(p.id); versionReadAt = 0; redrawDue = true;
   if (was.result) {
     const v = was.result.version, own = p.args.expected_version;
     if (v && v.epoch === own.epoch && versionKey(drawnVersion) === versionKey(own)) drawnVersion = pageVersion = v;
     const whole = new Set(touched), newer = newerThan(p);
     if (p.tool === T.createAlert || p.tool === T.propose) { answered = p; for (const f of whole) touched.add(f); }
     foundQuietly = p; sayDone(doneText(p, was.result, 1) + newer);
-  } else refuse(Object.assign(Error(p.reloaded ? NOT_AFTER_RELOAD + '.' : was.stale.message.replace(SHOWS_CURRENT, '')), {code: was.stale.code, detail: was.stale.detail}));
+  } else if (p.withdrawn) sayDone(MESSAGES.withdrawn_not_saved);
+  else refuse(Object.assign(Error(p.reloaded ? NOT_AFTER_RELOAD + '.' : was.stale.message.replace(SHOWS_CURRENT, '')), {code: was.stale.code, detail: was.stale.detail}));
   const why = dialog.open && dialog.querySelector('[data-dialog-error]');
   if (why && !why.textContent) { why.className = 'muted'; why.textContent = status.textContent; }
 }
@@ -2808,6 +3175,7 @@ function holdsChoices() {
   const a = document.activeElement;
   return unsent || dialog.open || holdsTicks() || (!!a && page.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
 }
+const refreshQuietly = async () => { quietly = true; try { return await refresh({keepStatus: true}); } finally { quietly = false; } };
 async function checkForChanges() {
   // The check reads the account's state version only (the status line's need), never the tool list; it pauses while
   // the tab is hidden, and stops for good once the session has ended, until the page is reloaded.
@@ -2822,10 +3190,12 @@ async function checkForChanges() {
   try {
     const r = await send(T.account, {});
     if (busy || loadingTicket || writes !== sentAt.writes || versionKey(pageVersion) !== sentAt.version) return;
+    // While the question about that very write is open, nothing is sent for it: the answer decides.
+    if (unknown && dialog.open && asking && sameAct(unknown, asking)) return;
     if (unknown && underHand()) { await settleQuietly(); return; }
     if (unknown) { const p = unknown; await settle(r.version); if (p !== unknown || versionKey(r.version) !== versionKey(p.args.expected_version)) return; }
     if (redrawDue && !underHand()) {
-      const p = foundQuietly, words = status.textContent, shown = await refresh({keepStatus: true});
+      const p = foundQuietly, words = status.textContent, shown = await refreshQuietly();
       // What was chosen after the result was said is still not saved: now the page says so.
       if (p && shown.redrawn && status.textContent === words && status.dataset.done !== undefined && !/not saved yet|has not been sent/.test(words) && lastKept.some(k => k.key?.startsWith(p.record + '|') && !k.dialog && isKept(k)))
         sayDone(words + newerText(p, p.tool === T.createAlert || p.tool === T.propose), sayNotKept());
