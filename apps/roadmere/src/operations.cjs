@@ -155,7 +155,7 @@ function createReservation(ctx, data, args) {
   const extras = validateExtras(args.extras);
   const d = args.driver;
   if (!d.first_name.trim() || !d.last_name.trim() || !/^\S+@\S+\.\S+$/.test(d.email.trim())) fail('invalid_arguments', 'Enter the driver\'s first name, last name and a valid email address.');
-  const cardLast4 = validateCard(args);
+  const cardLast4 = validateCard(args, ctx.virtual_now);
   const { breakdown, rate_event_id } = quoteOrFail(data, { pickup, dropoff, pickupAt: args.pickup_at, returnAt: args.return_at, driverAges: ages, carClass, rateType: args.rate_type, extras });
   const code = makeUniqueCode(ctx, data);
   const reservation = {
@@ -221,8 +221,11 @@ function computeModification(ctx, data, reservation, args) {
   const ages = [reservation.driver_age, ...reservation.additional_drivers.map(d => d.age)];
   const carClass = resolveClass(args.car_class_code, ages);
   const { breakdown, rate_event_id } = quoteOrFail(data, { pickup, dropoff, pickupAt: args.pickup_at, returnAt: args.return_at, driverAges: ages, carClass, rateType: reservation.rate_type, extras: reservation.extras });
-  // A reservation flagged by a closure moves out of it without paying more than its current total.
-  const waived = reservation.closure_event_id ? Math.max(0, breakdown.total_cents - reservation.total_cents) : 0;
+  // A reservation flagged by a closure moves out of it without paying more for the
+  // move itself: the waiver is at most the price difference of moving the same
+  // rental (its priced class, the same length, extras and drivers) to the new
+  // pickup time. A change of class or length beyond that is priced as usual.
+  const waived = reservation.closure_event_id ? closureWaiver(data, reservation, pickup, dropoff, args, ages, breakdown) : 0;
   const fields = priceFields(reservation.rate_type, breakdown, waived);
   const deltaCents = fields.total_cents - reservation.total_cents;
   return {
@@ -233,6 +236,16 @@ function computeModification(ctx, data, reservation, args) {
     new_due_at_counter_cents: fields.due_at_counter_cents,
     points_delta: fields.points_earned - reservation.points_earned,
   };
+}
+
+function closureWaiver(data, r, pickup, dropoff, args, ages, breakdown) {
+  const length = K.parseLocal(r.return_at) - K.parseLocal(r.pickup_at);
+  const start = K.parseLocal(args.pickup_at);
+  const returnAt = new Date(start + length).toISOString().slice(0, 16);
+  if (L.closureFor(data, pickup.code, args.pickup_at, dropoff.code, returnAt)) return 0;
+  const { quote } = liveQuote(data, { pickup, dropoff, pickupAt: args.pickup_at, returnAt, driverAges: ages, carClass: K.classByCode(r.priced_class_code), rateType: r.rate_type, extras: r.extras });
+  if (!quote || quote.notOffered) return 0;
+  return Math.max(0, Math.min(breakdown.total_cents, quote.total_cents) - r.total_cents);
 }
 
 function modifyReservation(ctx, data, args, previewOnly) {
@@ -273,7 +286,24 @@ function getAccount(data) {
   };
 }
 
-function handleTool(ctx, data, name, args) {
+// A confirmed rental whose return time has passed is completed. Reads apply this
+// to a copy (they never change data); every write and event applies it to the
+// account first, so reads and writes agree. A rental between pickup and return
+// stays confirmed and is shown as picked up.
+function settle(data, now) {
+  const t = Date.parse(now);
+  for (const r of data.reservations) if (r.status === 'confirmed' && K.localInstant(r.return_at) <= t) r.status = 'completed';
+  return data;
+}
+const READS = new Set(['roadmere.catalog.get', 'roadmere.cars.search', 'roadmere.cars.quote', 'roadmere.account.get', 'roadmere.reservations.list',
+  'roadmere.reservations.find', 'roadmere.reservations.cancel_preview', 'roadmere.reservations.modify_preview']);
+
+function handleTool(ctx, input, name, args) {
+  const data = READS.has(name) ? settle(copy(input), ctx.virtual_now) : settle(input, ctx.virtual_now);
+  const out = route(ctx, data, name, args);
+  return { data: READS.has(name) ? input : data, result: out.result };
+}
+function route(ctx, data, name, args) {
   switch (name) {
     case 'roadmere.catalog.get': return { data, result: getCatalog(ctx, data) };
     case 'roadmere.cars.search': return { data, result: searchCars(ctx, data, args) };
@@ -298,4 +328,4 @@ function handleTool(ctx, data, name, args) {
   }
 }
 
-module.exports = { handleTool, computeCancelPreview, computeModification, liveQuote, priceFields, openReservation, checkOpen };
+module.exports = { handleTool, settle, computeCancelPreview, computeModification, liveQuote, priceFields, openReservation, checkOpen };

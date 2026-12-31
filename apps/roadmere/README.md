@@ -45,9 +45,11 @@ App id, package directory and tool prefix: `roadmere`.
   (`#/quote`), checkout (`#/checkout`), confirmation, My Reservations with
   lookup by confirmation number and last name (`#/manage`), modify with a
   preview (`#/manage/modify`), cancel with a preview (`#/manage/cancel`) and
-  the Roadmere Rewards account (`#/account`). See `gui/README.md`. No
-  photographs are included: each car class and the home page say "Photo not
-  included" where the photograph would be; only the logo and icon are
+  the Roadmere Rewards account (`#/account`). See `gui/README.md`. Car and
+  hero photographs come from Wikimedia Commons through
+  `scripts/collect-photos.cjs` and `scripts/build-photos.cjs` (see
+  `assets/README.md`); none is bundled yet, so the pages say "Photo not
+  included" where a photograph would be. Only the logo and icon are
   self-made.
 
 The precise rules, including what an upgrade and a downgrade are, are in
@@ -69,7 +71,7 @@ so every rate is a real rate step. Pickup dates Dec 1 to 8 and Dec 31, 2026
 have no rates. Details, parameters, the brand mapping and the notes for task
 authors are in `contribution/dataset.json`.
 
-No photographs are included (see `assets/README.md`).
+Photographs: see `assets/README.md`.
 
 ## Seeds
 
@@ -121,11 +123,12 @@ Run in this directory unless noted:
 
 ## Not in this version
 
-- Layout scores: no reference page could be opened from the build
-  environment, so only the App pages are measured and no score is claimed
-  (`evidence/layout/README.md`).
-- Photographs: no photograph with a recorded open license is in the
-  package.
+- Layout scores: the reference site does not resolve from the build
+  environment, so its robots.txt and terms are unread, no reference page was
+  opened and no score is claimed (`evidence/layout/README.md`).
+- Photographs: the photo scripts are ready but were not run here, because
+  Wikimedia Commons refused this environment (HTTP 429); the owner runs them
+  on another machine (`assets/README.md`).
 
 ## License
 

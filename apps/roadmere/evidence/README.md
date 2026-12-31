@@ -8,13 +8,16 @@ repository root.
 
 | Command | What it checks | Result |
 | --- | --- | --- |
-| `node --test apps/roadmere/tests/business.test.cjs` (after `node apps/roadmere/scripts/build-history.cjs`; `npm test` in the package does both) | History build and hash, byte-identical rebuild, derived history rules (same-weekday class sets, joint rate ladder from one real date, no repeated ladder for a weekday in a month), all 482 crawled totals, price structure, grace period, fees, seeds, booking, modify and cancel previews equal to the outcomes, refusals, the three events with the swap acceptance row and refusal records, the brand and dash check over the package, the coverage report, the web page declaration | 34 of 34 pass |
+| `node --test apps/roadmere/tests/business.test.cjs` (after `node apps/roadmere/scripts/build-history.cjs`; `npm test` in the package does both) | History build and hash, byte-identical rebuild, derived history rules (same-weekday class sets, joint rate ladder from one real date, no repeated ladder for a weekday in a month), all 482 crawled totals, price structure, grace period, fees, seeds, booking, modify and cancel previews equal to the outcomes, refusals, the three events with the swap acceptance row and refusal records, the brand and dash check over the package, the coverage report, the web page declaration; the review cases of Dec 30, 2026 (`tests/review.cases.cjs`: closure waiver, class rank label, completed status, expired card, swaps from the priced class, Managers Special text, class details) | 41 of 41 pass |
 | `node apps/roadmere/examples/run.cjs` | The frequent renter's usual car for Dec 18 to 21 (ICAR on Pay Later), booked, previewed and cancelled | ok (`final_status` cancelled) |
 | `node apps/roadmere/tests/browser.test.cjs` | The web pages in Google Chrome for Testing 158.0.8127.88 (Playwright 1.63.0) on the shared Web Host, every write checked in App state through a separate Infra connection | 77 of 77 checks pass (`browser/report.json`) |
+| `node apps/roadmere/tests/browser-review.test.cjs` | The points of the review of Dec 30, 2026 in the same browser at 1280 x 800 and 390 x 844: Home parts and result card details, errors in view, the modify review in view, typed values used or applied, a lost answer, the closure waiver, picked up and completed rentals, refusal after a stale page until Refresh, kept checkout text and choices, past and cancelled details, expired card | 58 of 58 checks pass (`browser/review-report.json`) |
 | `node apps/roadmere/scripts/coverage.cjs --check` | `coverage.json` is current | coverage ok |
 | `npm run app:verify -- --app apps/roadmere` | Package verification on a copy of the package | passed, 45 of 45 checks |
 | `npm run test:web` | Shared Web Host tests | 5 of 5 pass |
 | `npm test` | Repository test stages | 22 of 22 stages pass |
+
+`npm run test:browser` in the package runs both browser tests.
 
 `npm run seeds:check` and `npm run contracts:check` in the package report
 "Seeds are up to date." and "Contracts are up to date.".

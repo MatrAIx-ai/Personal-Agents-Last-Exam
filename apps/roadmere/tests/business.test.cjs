@@ -408,7 +408,7 @@ test('web pages: declared on the shared Web Host and calling only the App MCP to
   const names = new Set(require('../tools.json').map(t => t.name));
   assert.deepEqual(used.filter(n => !names.has(n)), []);
   assert.equal(used.length, names.size, 'every tool has a page');
-  assert.ok(!/fetch\((?!url)/.test(code) && !/https?:\/\//.test(code), 'no request other than the Host API');
+  assert.ok(!/fetch\((?!url|'\/photos\/photos\.json')/.test(code) && !/https?:\/\//.test(code), 'no request other than the Host API and the bundled photo manifest');
   assert.ok(!/provenance|data_source|synthetic|coverage/.test(code.replace(/^\s*\/\/.*$/gm, '')), 'no data source label on pages');
   assert.ok(code.includes("'Photo not included'"), 'missing photographs are stated');
   for (const r of gui.routes) assert.ok(r.path === '/#/' || code.includes("'#/" + r.path.slice(3)), r.path);
@@ -417,3 +417,4 @@ test('web pages: declared on the shared Web Host and calling only the App MCP to
 
 require('./writes.cases.cjs');
 require('./events.cases.cjs');
+require('./review.cases.cjs');

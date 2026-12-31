@@ -57,19 +57,25 @@ in `contribution/dataset.json`.
 The `roadmere.vehicle.swapped` event moves one reservation from its booked
 class (`from_class`) to another class (`to_class`).
 
-- Class rank, lowest to highest, is the order of the classes in the crawled
-  results list at WAS-UNION (the `rank` field of `dataset/classes.json`):
-  EXAR 1, ICAR 2, SCAR 3, FCAR 4, IFAR 5, IFDR 6, SFAR 7, SPAR 8, FRAR 9,
-  FRDR 10, MVAR 11.
-- **Upgrade**: `to_class` ranks higher than `from_class`. The customer pays
+- Class rank, lowest to highest, is this App's own rule (the `rank` field of
+  `dataset/classes.json`): EXAR 1, ICAR 2, SCAR 3, FCAR 4, IFAR 5, IFDR 6,
+  SFAR 7, SPAR 8, FRAR 9, FRDR 10, MVAR 11, roughly smallest car to largest.
+  It is not the order of the reference site's results list, which was sorted
+  differently (the Dec 9, 2026 capture starts with Midsize SUV 2WD, Medium
+  Sedan, Standard Pickup, Midsize SUV AWD).
+- **Upgrade**: `to_class` ranks higher than the car the reservation holds
+  now. The customer pays
   the quoted total unchanged: total, prepaid amount, amount due at the counter
   and points stay as booked.
-- **Downgrade**: `to_class` ranks lower. The total is lowered by the class
-  difference: the quote of `from_class` minus the quote of `to_class` for the
-  same window, rate type, extras and drivers, at the rates in effect when the
+- **Downgrade**: `to_class` ranks lower than the car the reservation holds
+  now. The total is lowered by the class difference, measured from the class
+  the reservation was priced on (`priced_class_code`, the booked class unless
+  an earlier downgrade repriced it): the quote of the priced class minus the
+  quote of `to_class` for the same window, rate type, extras and drivers, at the rates in effect when the
   swap arrives (zero when `to_class` quotes the same or more). On Pay Now the
   difference is refunded to the card; on Pay Later the amount due at the
-  counter is lower by it. Points follow the lowered base rate.
+  counter is lower by it. Points follow the lowered base rate. A swap back to
+  the priced class after a free upgrade therefore keeps the booked total.
 - A swap to the same class is refused.
 
 ## Events
@@ -93,8 +99,12 @@ business state.
   bookings and changes into the window are refused (`location_closed`).
   Confirmed reservations not yet picked up whose pickup or return falls
   inside are flagged: they may cancel without the Pay Now fee, and moving the
-  pickup outside the window costs no more than their current total (a higher
-  new quote is waived; a lower one is settled as usual). The data hold one
+  same rental outside the window costs no more than its current total. The
+  waiver is the price difference of moving the same rental (its priced class,
+  the same length, extras and drivers) to the new pickup time, and never more
+  than the rise of the new quote; any change of class or length beyond that is
+  priced as usual. A lower new quote is settled as usual. The new total, the
+  prepaid amount and the price details show one amount. The data hold one
   location, so there is no other location to move to. Refusals:
   `unknown_location`, `empty_window`, `window_ended`.
 - `roadmere.rate.changed` (*modeled*): new searches, quotes, bookings and

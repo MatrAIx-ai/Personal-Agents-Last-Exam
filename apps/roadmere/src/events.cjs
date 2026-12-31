@@ -16,7 +16,7 @@
 // with nothing written.
 const { fail, log, addLedger } = require('./common.cjs');
 const K = require('./catalog.cjs');
-const { liveQuote, priceFields } = require('./operations.cjs');
+const { liveQuote, priceFields, settle } = require('./operations.cjs');
 
 const EVENT_TYPES = ['roadmere.vehicle.swapped', 'roadmere.location.closed', 'roadmere.rate.changed'];
 const LOCATION = { type: 'string', pattern: '^[A-Z]{3}-[A-Z]{2,10}$' };
@@ -68,16 +68,21 @@ function matchSwap(data, p) {
 }
 
 // The swap outcome (also used by tests to show the preview equals the result).
+// Upgrade or downgrade follows the rank of the car the reservation holds now; a
+// downgrade's difference is measured from the class the reservation was priced
+// on (priced_class_code), so a swap back after a free upgrade never makes the
+// rental cheaper than the class that was booked.
 function swapOutcome(data, r, toClass) {
-  const fromClass = r.car_class_code;
+  const fromClass = r.car_class_code, pricedClass = r.priced_class_code;
   const upgrade = rankOf(toClass) > rankOf(fromClass);
   const base = { from_class: fromClass, to_class: toClass, kind: upgrade ? 'upgrade' : 'downgrade', difference_cents: 0, new_total_cents: r.total_cents };
   if (upgrade) return base;
   const pickup = K.locationByCode(r.pickup_location_code), dropoff = K.locationByCode(r.dropoff_location_code);
   const input = { pickup, dropoff, pickupAt: r.pickup_at, returnAt: r.return_at, driverAges: [r.driver_age, ...r.additional_drivers.map(d => d.age)], rateType: r.rate_type, extras: r.extras };
-  const from = liveQuote(data, { ...input, carClass: K.classByCode(fromClass) });
+  if (toClass === pricedClass) return base;
+  const from = liveQuote(data, { ...input, carClass: K.classByCode(pricedClass) });
   const to = liveQuote(data, { ...input, carClass: K.classByCode(toClass) });
-  if (!from.quote || !to.quote || from.quote.notOffered || to.quote.notOffered) return { ...base, refused: ['no_rate', `No ${r.rate_type === 'paynow' ? 'Pay Now' : 'Pay Later'} rate for ${fromClass} and ${toClass} on ${r.pickup_at.slice(0, 10)}, so the class difference cannot be priced.`] };
+  if (!from.quote || !to.quote || from.quote.notOffered || to.quote.notOffered) return { ...base, refused: ['no_rate', `No ${r.rate_type === 'paynow' ? 'Pay Now' : 'Pay Later'} rate for ${pricedClass} and ${toClass} on ${r.pickup_at.slice(0, 10)}, so the class difference cannot be priced.`] };
   const diff = Math.max(0, from.quote.total_cents - to.quote.total_cents);
   if (diff === 0) return base;
   return { ...base, difference_cents: diff, new_total_cents: r.total_cents - diff, breakdown: to.quote, rate_event_id: to.rate_event_id };
@@ -150,6 +155,7 @@ function stale(data, event, key) {
 function applyEvent(ctx, data, event) {
   if (!EVENT_TYPES.includes(event.operation)) fail('invalid_event', 'Roadmere Car Rental does not accept this event type.');
   if (data.event_records.some(r => r.event_id === event.event_id)) fail('invalid_event', 'This event was already recorded.');
+  settle(data, ctx.virtual_now);
   const record = { refused: null, target_key: null, affected_reservation_ids: [] };
   if (event.operation === 'roadmere.vehicle.swapped') applySwap(ctx, data, event, record);
   else if (event.operation === 'roadmere.location.closed') applyClosure(ctx, data, event, record);
