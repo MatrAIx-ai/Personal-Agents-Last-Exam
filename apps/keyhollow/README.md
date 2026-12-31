@@ -194,7 +194,7 @@ scripts/        minimal-fixture.cjs, public-records.cjs, dataset-sources.cjs wit
 | `src/app.js` | The route gate. On every route it reads `keyhollow.session.get`, which also gives the App's clock, and sends a signed-in route to the lock, two-step or log in page until the session is unlocked. |
 | `src/shell.js` | The signed-in frame of the Password Manager and the Admin Console: the side navigation, the product switcher, the account menu and the page header. |
 | `src/core/` | What every module uses: the bridge to the tools, the hash router, element helpers, the icons, the date and size formats, and the Appearance theme. |
-| `src/components/` | The shared controls, one kind to a module: buttons, dialogs and drawers, menus and popovers, toasts, form fields, the table, the filter chips, empty states, plan gates, the Premium nudge, the master password re-prompt, user verification, the strength meter, callouts, the access selector, the QR code, and the entry points for functions that are not available here. |
+| `src/components/` | The shared controls, one kind to a module: buttons, dialogs and drawers, menus and popovers, toasts, form fields, the table, the filter chips, empty states, plan gates, the Premium nudge, the master password re-prompt, user verification, the strength meter, callouts, the access selector, the QR code, the entry points for functions that are not available here, the pictures of the signed-out pages and two-step login providers, and the card brand logos. |
 | `src/pages/auth.js` | The signed-out pages, and `anonFrame()`, the frame that other public pages also use. |
 | `src/pages/signup.js` | Create account, the master password step that finishes it, the expired link page and the page that accepts an organization invitation. |
 | `src/pages/vault.js` | The vault pages, with the folder and shared folder dialogs. |
@@ -205,7 +205,7 @@ scripts/        minimal-fixture.cjs, public-records.cjs, dataset-sources.cjs wit
 | `src/pages/settings.js` | The Settings routes. It draws the smaller settings pages and gathers the larger ones, each in its own module: `account.js`, `security.js`, `emergency.js` and `subscription.js`. `settings-common.js` holds what they share. |
 | `src/pages/admin.js` | The Admin Console routes. Each area has its own `admin-` module, `admin-common.js` holds what they share, and `admin.css` holds their styles. |
 | `src/pages/later.js` | An empty route list, kept for a route whose page is not built yet. |
-| `public/` | The site icons, the breach logos and the report pictures, each folder with its sources. |
+| `public/` | The site icons, the breach logos, the report pictures, Keyhollow's drawings and the card brand logos, each folder with its sources. |
 
 ## License and sources
 
