@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "morselog-default",
-  "version": "2.0.0",
-  "description": "Morselog's delivered evaluation data (seeds/default.json, the seed every new run starts from): one synthetic account, Maya Chen, from the day it opens, 2025-01-02, to the clock, 2026-11-18T09:00:00-08:00. It holds her diary, custom foods, recipes, saved and repeating meals, targets, macro plans, a weight goal, readings, exercise, water, fasts, and her shares with a coach and a dietitian. The foods are real USDA FoodData Central foods that ship as package data (data/catalog.json: 18,770 foods, 94 nutrients), the activities are those of the 2024 Adult Compendium (data/met.json: 1,111), and the default targets come from the Dietary Guidelines for Americans and NIH ODS fact sheets (data/dri.json). fixtures/minimal.json is a small account for the App's own tests only. Not a benchmark task.",
+  "version": "3.0.0",
+  "description": "Morselog's delivered evaluation data. The default seed, seeds/default.json, is what every new run starts from: one synthetic account, Maya Chen of Los Angeles, from 2025-01-02 to the clock, 2026-11-18T09:00:00-08:00, with her diary, custom foods, recipes, meals, targets, goals, readings, exercise, water, fasts and shares. The whole dataset is 100 synthetic people, ten in each of ten US cities, listed in seeds/index.json (Maya is one of them). There is one account in a seed file, because one full diary nearly fills the 2 MiB that Core takes in one load; tools/load-seed.cjs --user <id> loads any of them. The foods are real and ship as package data: 31,797 foods with up to 94 nutrients from USDA FoodData Central and New York City's MenuStat (data/catalog.json). So do the 1,111 activities of the 2024 Adult Compendium (data/met.json) and the default targets from the Dietary Guidelines for Americans and NIH ODS fact sheets (data/dri.json). Revised scope, as the reviews of 2026-12-22 and 2026-12-31 on PR #468 asked: open sources stand in for Cronometer's food and exercise lists, which are not collected; foods have short names beside the source's own; restaurant foods are added; at least 100 people in the ten cities of PR #832 replace the four alternative seeds of the approved plan. expected_counts is for the default seed, which Core loads with this file. fixtures/minimal.json is a small account for the App's own tests only. Not a benchmark task.",
   "record_source_ids": [
     "seed-generator"
   ],
@@ -10,7 +10,7 @@
     {
       "source_id": "fdc-foundation-2026-10",
       "kind": "collected",
-      "description": "USDA FoodData Central, Foundation Foods CSV release of 2026-10-29: every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "description": "USDA FoodData Central, Foundation Foods, CSV release of 2026-10-29: 282 foods, every one that passes the rules. The source's own name is kept unchanged as source_name beside Morselog's short name; nutrient values are per 100 g, rounded to 4 significant digits; portion weights are as published, their labels reworded. In data/catalog.json (see data/PROVENANCE.md).",
       "uri": "https://fdc.nal.usda.gov/download-datasets",
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -23,7 +23,7 @@
     {
       "source_id": "fdc-sr-legacy-2018-04",
       "kind": "collected",
-      "description": "USDA FoodData Central, SR Legacy final release (April 2018): every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "description": "USDA FoodData Central, SR Legacy, final release (April 2018): 7,389 foods, every one that passes the rules. The source's own name is kept unchanged as source_name beside Morselog's short name; nutrient values are per 100 g, rounded to 4 significant digits; portion weights are as published, their labels reworded. In data/catalog.json (see data/PROVENANCE.md).",
       "uri": "https://fdc.nal.usda.gov/download-datasets",
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -36,7 +36,7 @@
     {
       "source_id": "fdc-survey-2024-10",
       "kind": "collected",
-      "description": "USDA FoodData Central, Survey Foods (FNDDS 2021-2023) CSV release of 2024-10-31: every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "description": "USDA FoodData Central, Survey Foods (FNDDS 2021-2023), CSV release of 2024-10-31: 5,104 foods, every one that passes the rules. The source's own name is kept unchanged as source_name beside Morselog's short name; nutrient values are per 100 g, rounded to 4 significant digits; portion weights are as published, their labels reworded. In data/catalog.json (see data/PROVENANCE.md).",
       "uri": "https://fdc.nal.usda.gov/download-datasets",
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -49,13 +49,39 @@
     {
       "source_id": "fdc-branded-2026-10",
       "kind": "collected",
-      "description": "USDA FoodData Central, Branded Foods CSV release of 2026-10-29: 5,995 products from 2,515 brands across 191 product categories (the widely sold products of tools/known-products.txt, then a sample by category and brand); label values per 100 g or 100 ml, brand and product names in title case, the label serving as the portion, in data/catalog.json (see data/PROVENANCE.md).",
+      "description": "USDA FoodData Central, Branded Foods, CSV release of 2026-10-29: 6,098 products, chosen from 180,856 usable ones: the widely sold products of tools/known-products.txt, a sample by category and brand, and the dishes and products of tools/added-products.txt. Values are those of the label, per 100 g or 100 ml. The source's own name is kept unchanged as source_name beside Morselog's short name; nutrient values are per 100 g, rounded to 4 significant digits; portion weights are as published, their labels reworded. In data/catalog.json (see data/PROVENANCE.md).",
       "uri": "https://fdc.nal.usda.gov/download-datasets",
       "license": "CC0-1.0",
       "usage": "permitted",
       "collection": {
         "method": "Official CSV download, selected and converted by tools/build-catalog.cjs at build time",
         "collected_at": "2026-12-22T21:38:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menustat-2018",
+      "kind": "collected",
+      "description": "DOHMH MenuStat (Historical), New York City: the nutrition values that US restaurant chains published in January 2018, collected by the city's health department. 11,221 items chosen from its 30,120 rows, a limited number for each of 96 chains. The table's own name is kept unchanged as source_name. Values are per 100 g or 100 ml where the table gives a believable weight or volume, else per serving, with no weight guessed. In data/catalog.json, IDs starting with rst- (see data/PROVENANCE.md and data/NOTICE-menustat.md).",
+      "uri": "https://data.cityofnewyork.us/d/qgc5-ecnb",
+      "license": "NYC Open Data: \"There are no restrictions on the use of Open Data.\" (https://www.nyc.gov/opendata/get-started/FAQs)",
+      "usage": "permitted",
+      "collection": {
+        "method": "All 65,219 rows of the dataset (both years) through its API, https://data.cityofnewyork.us/resource/qgc5-ecnb.csv, in two parts; selected and converted by tools/restaurant-foods.cjs and tools/build-catalog.cjs",
+        "collected_at": "2026-12-31T20:52:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "menustat-2017",
+      "kind": "collected",
+      "description": "DOHMH MenuStat (Historical), New York City: the nutrition values that US restaurant chains published in January 2017, collected by the city's health department. 1,703 items that the 2018 table no longer has, chosen from its 35,099 rows. The table's own name is kept unchanged as source_name. Values are per 100 g or 100 ml where the table gives a believable weight or volume, else per serving, with no weight guessed. In data/catalog.json, IDs starting with rst- (see data/PROVENANCE.md and data/NOTICE-menustat.md).",
+      "uri": "https://data.cityofnewyork.us/d/qgc5-ecnb",
+      "license": "NYC Open Data: \"There are no restrictions on the use of Open Data.\" (https://www.nyc.gov/opendata/get-started/FAQs)",
+      "usage": "permitted",
+      "collection": {
+        "method": "All 65,219 rows of the dataset (both years) through its API, https://data.cityofnewyork.us/resource/qgc5-ecnb.csv, in two parts; selected and converted by tools/restaurant-foods.cjs and tools/build-catalog.cjs",
+        "collected_at": "2026-12-31T20:52:00Z"
       },
       "generation": null
     },
@@ -101,7 +127,7 @@
     {
       "source_id": "seed-generator",
       "kind": "synthetic",
-      "description": "Deterministic generator for the default evaluation seed seeds/default.json (tools/generate-seeds.cjs and tools/seed-areas.cjs, mulberry32 PRNG, Node built-ins only): one synthetic account, Maya Chen, 2025-01-02 to the clock 2026-11-18T09:00:00-08:00. Every food she logs is a real catalog food (package data), one of her custom foods or one of her recipes, and every exercise a real Compendium activity or one she names herself; all person records are generated: profile, settings, days, entries, custom foods, recipes, saved meals, repeating items, favourites, target versions, weight goals, macro templates and schedules, day targets, custom measures, readings, exercise, water, fasts, shares, proposals and notices. Regenerate and check with: node tools/generate-seeds.cjs --seed default --check.",
+      "description": "Deterministic generators of the 100 synthetic accounts, Node built-ins only. tools/generate-seeds.cjs and tools/seed-areas.cjs write seeds/default.json (Maya Chen). tools/users/ writes the other 99, seeds/users/<city>/<user>.json, and seeds/index.json: each person's job, household, goal, condition, menus, habits and dated notes are written out in tools/users/people/<city>.cjs, and tools/users/person.cjs plays them forward day by day. Every food is a real catalog food (package data), a custom food or a recipe of that person; every exercise is a real Compendium activity or one they name. All records of the accounts are generated. Rebuild and check with: node tools/generate-seeds.cjs --seed default --check, and node tools/generate-seeds.cjs --users all --check.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -109,7 +135,7 @@
       "generation": {
         "method": "deterministic pseudo-random generation",
         "tool": "tools/generate-seeds.cjs",
-        "tool_version": "2.0.0",
+        "tool_version": "3.0.0",
         "seed": 20261118,
         "parameters": {
           "seed_name": "default",
@@ -142,15 +168,35 @@
             "proposals": 3,
             "notices": 10
           },
-          "catalog": "data/catalog.json (sha256 b3f4b6ec80dfb16e8a1bf9aa8bf8dc86e8bc614afee71f1665632e459ec40edd)"
+          "all_accounts": {
+            "index": "seeds/index.json",
+            "files": "seeds/default.json and seeds/users/<city>/<user>.json",
+            "seed_files": 100,
+            "cities": [
+              "New York City",
+              "Los Angeles",
+              "Chicago",
+              "Houston",
+              "Phoenix",
+              "Philadelphia",
+              "San Antonio",
+              "San Diego",
+              "Dallas",
+              "San Jose"
+            ],
+            "records": 201520,
+            "bytes": 35283489,
+            "full_diaries": 10
+          },
+          "catalog": "data/catalog.json (sha256 481b119e9236c1bf7cd424116d45f268e0e373a819f07d88bd6500ea273ea5f4)"
         }
       }
     }
   ],
   "transformations": [
-    "Catalog nutrients mapped from FDC nutrient ids to the 94-nutrient registry (data/nutrients.json), per 100 g, 4 significant digits; missing values stay absent (never 0). Omega-3 and omega-6 totals are summed from their reported fatty acids; vitamin D given only in IU is divided by 40.",
+    "Nutrients are mapped from the sources' own to the 94 of data/nutrients.json, per 100 g or 100 ml, 4 significant digits; missing values stay absent (never 0). Omega-3 and omega-6 totals are summed from their reported fatty acids; vitamin D given only in IU is divided by 40. A restaurant item without a published weight keeps its values per serving.",
     "Entries pin a food id and version and store no nutrient values; totals are computed when read.",
-    "Account dates are local dates in America/Los_Angeles; instants carry a UTC offset."
+    "Diary dates are local dates in each person's time zone (tools/users/calendar.cjs; America/Los_Angeles for the default account); instants carry a UTC offset."
   ],
   "expected_counts": {
     "records": 10473,
