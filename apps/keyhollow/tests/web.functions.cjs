@@ -176,6 +176,8 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await fillCard(method);
     await button('Save', method).click();
     await toast('Your payment method has been updated.');
+    // The page draws itself again after the save; the account menu is opened only after that.
+    await settled();
     data = await state();
     record('Payment details saves the account\'s own test card, last four digits only',
       data.accounts.at(-1).account.billing.payment_method.last4 === '0001' && !JSON.stringify(data).includes('9000000000000001'));
