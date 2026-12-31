@@ -54,7 +54,8 @@ function issueCredit(data, { amount, at, trip, travelerId, reason, src }) {
   const credit = {
     credit_id: nextId(data, 'credit', 'tc-'), amount_cents: amount, currency: data.policy.currency,
     issued_at: at, expires_at: catalog.tripTime(data, trip, expires), source_trip_id: trip ? trip.trip_id : null,
-    traveler_id: travelerId || null, reason, ...source(src),
+    // A removed traveler can never be booked again, so their later credit is usable by the account.
+    traveler_id: data.travelers.some((t) => t.traveler_id === travelerId) ? travelerId : null, reason, ...source(src),
   };
   data.credits.push(credit);
   return credit;
@@ -84,10 +85,18 @@ function issueBookingPayment(data, trip, at, src) {
 
 const sumCents = (list) => list.reduce((a, x) => a + x.amount_cents, 0);
 
-// Charges that pay for fares. Bag fees are not refundable, so no refund or
-// credit is ever based on them.
+// Charges that pay for fares. Bag fees and change fees are not refundable, so no
+// refund or credit is ever based on them.
 const FARE_CHARGES = new Set(['booking', 'change']);
 const fareCharges = (trip) => trip.charges.filter((c) => FARE_CHARGES.has(c.kind));
+const FEE_LINES = /^(Change fee|Late-change fee)\b/;
+// The fee part of a change charge, as its receipt lists it.
+function chargeFees(trip, charge) {
+  if (charge.kind !== 'change') return 0;
+  const receipt = trip.receipts.find((r) => r.receipt_id === charge.receipt_id);
+  return receipt ? sumLines(receipt.lines.filter((l) => FEE_LINES.test(l.label))) : 0;
+}
+const sumLines = (lines) => lines.reduce((a, l) => a + l.amount_cents, 0);
 const activeCreditUses = (trip) => trip.credit_uses.filter((u) => !u.voided_at);
 
 function cardPaid(trip) {
@@ -96,7 +105,7 @@ function cardPaid(trip) {
 
 // What the card paid for the trip's fares, less refunds already made.
 function fareCardPaid(trip) {
-  return sumCents(fareCharges(trip)) - sumCents(trip.refunds);
+  return fareCharges(trip).reduce((a, c) => a + c.amount_cents - chargeFees(trip, c), 0) - sumCents(trip.refunds);
 }
 
 // A refund "to the original payment" returns to the card at most what the card
@@ -148,13 +157,17 @@ const sourceOf = (record) => (record.event_id ? { event_id: record.event_id } : 
 // on the original booking: they are not refundable. The new trip gets a receipt
 // for the moved share.
 function moveFareShare(data, trip, child, moving, liveCount, at, src) {
-  const records = [...fareCharges(trip).map((r) => ({ r, charge: true })), ...activeCreditUses(trip).map((r) => ({ r, charge: false }))];
-  const target = Math.round(sumCents(records.map((x) => x.r)) * moving.length / liveCount);
-  for (const x of records) x.share = Math.floor(x.r.amount_cents * moving.length / liveCount);
+  // Fees stay with the booking that paid them, like bag fees.
+  const records = [
+    ...fareCharges(trip).map((r) => ({ r, charge: true, paid: r.amount_cents - chargeFees(trip, r) })),
+    ...activeCreditUses(trip).map((r) => ({ r, charge: false, paid: r.amount_cents })),
+  ];
+  const target = Math.round(records.reduce((a, x) => a + x.paid, 0) * moving.length / liveCount);
+  for (const x of records) x.share = Math.floor(x.paid * moving.length / liveCount);
   let left = target - records.reduce((a, x) => a + x.share, 0);
   for (const x of records) {
     if (left <= 0) break;
-    if (x.share < x.r.amount_cents) {
+    if (x.share < x.paid) {
       x.share += 1;
       left -= 1;
     }

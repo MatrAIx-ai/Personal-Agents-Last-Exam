@@ -357,7 +357,7 @@ const TOOLS = [
     { offer_id: OFFER_ID, refund: BOOL }, { offer: offerView, refund: nullable(refund), trip: tripDetail }, ['refund']),
   Wt('paleair.checkin.complete', 'Check in travelers (default: all) for one slice. The window opens 24 hours and closes 45 minutes before the first flight\'s current departure. Travelers without a seat are assigned one.',
     { trip_id: ID, slice_index: INT(0, 1), traveler_ids: arr(ID, 6, 1) },
-    { trip_id: ID, slice_index: INT(0, 1), checked_in: arr(obj({ traveler_id: ID, segment_ids: arr(ID, 2), seats: map(nullable(SEAT)) }), 6) }, ['traveler_ids']),
+    { trip_id: ID, slice_index: INT(0, 1), checked_in: arr(obj({ traveler_id: ID, segment_ids: arr(ID, MAX_LEGS), seats: map(nullable(SEAT)) }), 6) }, ['traveler_ids']),
   Wt('paleair.alerts.set', 'Turn the trip\'s delay and gate-change notices on or off.',
     { trip_id: ID, flight_delayed: BOOL, gate_changed: BOOL }, { trip_id: ID, alerts: obj({ flight_delayed: BOOL, gate_changed: BOOL }) }, ['flight_delayed', 'gate_changed']),
 ];

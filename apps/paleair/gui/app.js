@@ -1456,12 +1456,15 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
   }
 
   function bagsControl(t, x, settings) {
+    const canAdd = t.slices.some((s) => s.segments.some(segOpen));
+    const max = canAdd ? settings.max_checked : x.checked_bags;
     const draft = bagDraft.get(x.traveler_id);
     const fee = draft == null ? 0 : Math.max(0, bagFee(settings, draft) - bagFee(settings, x.checked_bags));
     const select = el('select', { 'aria-label': 'Checked bags for ' + x.name, disabled: acting, onchange: (e) => { const n = Number(e.target.value); if (n === x.checked_bags) bagDraft.delete(x.traveler_id); else bagDraft.set(x.traveler_id, n); notes.delete('bags:' + x.traveler_id); draw(); } },
-      ...Array.from({ length: settings.max_checked + 1 }, (_, n) => el('option', { value: n, selected: n === (draft ?? x.checked_bags) }, String(n))));
+      ...Array.from({ length: max + 1 }, (_, n) => el('option', { value: n, selected: n === (draft ?? x.checked_bags) }, String(n))));
     return el('div', { class: 'inline-edit' },
       el('label', {}, 'Checked bags ', select),
+      canAdd ? null : el('span', { class: 'panel-note' }, 'Bags cannot be added: no flight on this trip can still be flown.'),
       el('span', { class: 'panel-note' }, settings.checked_included ? 'Your fare includes ' + settings.checked_included + ' checked bag' + (settings.checked_included === 1 ? '' : 's') + ' per traveler.' : 'Your fare includes no checked bags.'),
       draft != null ? el('div', { class: 'confirm-row' },
         el('p', {}, draft > x.checked_bags
@@ -2515,7 +2518,7 @@ route(/^\/trips\/([^/]+)\/offer$/, async (id) => {
       what ? el('p', {}, what) : null,
       el('p', { class: 'panel-note' }, 'Respond by ' + inCity(o.expires_at, offerCity(o)) + '. Every option here is free of charge.'),
       el('div', { class: 'change-list', role: 'list', 'aria-label': 'Your options for ' + name },
-        o.reason === 'schedule_changed' ? choiceButton(o, 'keep', 'Keep the new time', seg ? 'Stay on ' + name + ', departing ' + inCity(seg.departs_at, seg.origin.code) + '.' : 'Stay on ' + name + '.', 'Keep the new time', 'No charge') : null,
+        o.reason === 'schedule_changed' && seg?.flight_status !== 'canceled' ? choiceButton(o, 'keep', 'Keep the new time', seg ? 'Stay on ' + name + ', departing ' + inCity(seg.departs_at, seg.origin.code) + '.' : 'Stay on ' + name + '.', 'Keep the new time', 'No charge') : null,
         o.reason === 'offered' ? choiceButton(o, 'decline', 'Keep my flight', 'Decline the offer and keep ' + name + ' as booked.', 'Keep my flight', 'No change') : null,
         o.refund_allowed ? choiceButton(o, 'refund', 'Cancel the trip for a refund', 'The unused flights are refunded to ' + trip.payment.display + '; any travel credit you used comes back as travel credit. The trip is canceled for every traveler.', 'Cancel the trip for a refund', 'Refund') : null),
       el('h3', {}, 'Move to another flight'),

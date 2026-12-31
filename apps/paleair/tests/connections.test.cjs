@@ -105,3 +105,11 @@ test('W3 #210: a change replaces all three flights with the other married itiner
   const done = app.call('paleair.changes.confirm', { preview_id: preview.preview_id });
   assert.deepEqual(done.trip.slices[0].segments.map((s) => s.listing_id), M2);
 });
+
+test('a three-flight slice checks in and reports all three flights', () => {
+  const app = fixture({ edit: twoConnections });
+  const t = app.book({ slices: [M1] });
+  app.advance('2027-02-24T00:00:00Z');
+  const r = app.call('paleair.checkin.complete', { trip_id: t.trip_id, slice_index: 0 });
+  assert.equal(r.checked_in[0].segment_ids.length, 3);
+});

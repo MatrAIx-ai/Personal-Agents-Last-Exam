@@ -357,3 +357,90 @@ test('review 16: a service whose flights departed cannot be canceled; one with a
   assert.equal(kept.status, 'requested');
   assert.deepEqual(kept.segment_ids, [seg(t)]);
 });
+
+// ---- release review ----------------------------------------------------------------
+
+const ALTERNATIVE = 'PA220-2027-02-23';
+
+test('release review: splitting after an offer expired does not reopen the cash refund', () => {
+  const app = fixture();
+  app.ev('paleair.flight.canceled', '2027-02-17T09:00:00-07:00', {
+    flight_id: 'op-PA218-2027-02-22', offer: { offer_id: 'of-exp', alternatives: [ALTERNATIVE], expires_at: '2027-02-18T09:00:00-07:00' },
+  });
+  app.advance('2027-02-18T10:00:00-07:00');
+  const before = app.call('paleair.cancel.preview', { trip_id: TRIPS.pnr }).preview;
+  assert.equal(before.refund_cents, 0);
+  const child = app.call('paleair.trips.split', { trip_id: TRIPS.pnr, traveler_ids: ['trv-2'] }).new_trip;
+  for (const id of [TRIPS.pnr, child.trip_id]) {
+    assert.equal(app.call('paleair.cancel.preview', { trip_id: id }).preview.refund_cents, 0, id);
+    assert.equal(app.trip(id).airline_refund_available, false, id);
+  }
+});
+
+test('release review: a refund of the credit-paid part goes back to the traveler whose credit paid', () => {
+  const app = fixture();
+  const t = app.book({ slices: [['PA216-2027-02-23']], travelers: ['trv-1', 'trv-4'], credits: ['tc-1'] });
+  app.ev('paleair.flight.canceled', '2027-02-17T09:00:00-07:00', { flight_id: 'op-PA216-2027-02-23' });
+  app.advance('2027-02-18T10:00:00-07:00');
+  const { r } = cancel(app, t.trip_id);
+  const issued = r.credits_issued.map((id) => credit(app, id));
+  assert.deepEqual(issued.map((c) => [c.traveler_id, c.amount_cents]), [['trv-1', 19985]]);
+  assert.equal(r.refund.amount_cents, t.paid_cents);
+});
+
+test('release review: a change fee is never refunded to the card', () => {
+  const app = fixture({ edit: (s) => {
+    s.fare_brands.find((b) => b.brand_id === 'standard').changes.fee_cents = 5000;
+    s.credits.find((c) => c.credit_id === 'tc-1').amount_cents = 80000;
+  } });
+  const t = app.book({ slices: [['PA216-2027-02-16']], credits: ['tc-1'] });
+  assert.equal(t.paid_cents, 0);
+  const change = app.call('paleair.changes.preview', { trip_id: t.trip_id, slice_index: 0, listing_ids: ['PA216-2027-02-23'] }).preview;
+  const changed = app.call('paleair.changes.confirm', { preview_id: change.preview_id });
+  assert.equal(changed.charged_cents, 5000 + Math.max(0, change.per_traveler.fare_difference_cents));
+  const cardFare = changed.charged_cents - 5000;
+  app.ev('paleair.flight.canceled', '2027-02-19T09:00:00-07:00', { flight_id: 'op-PA216-2027-02-23' });
+  const p = app.call('paleair.cancel.preview', { trip_id: t.trip_id }).preview;
+  assert.equal(p.mode, 'refund');
+  assert.equal(p.refund_cents, cardFare);
+});
+
+test('release review: no bag can be bought once PaleAir canceled the only flight', () => {
+  const app = fixture();
+  app.ev('paleair.flight.canceled', '2027-02-17T09:00:00-07:00', { flight_id: 'op-PA301-2027-02-22' });
+  app.rejects('flight_canceled', () => app.call('paleair.bags.set', { trip_id: TRIPS.cvl, traveler_id: 'trv-4', checked_bags: 1 }));
+});
+
+test('release review: credit issued after its traveler was removed stays usable', () => {
+  const app = fixture();
+  const t = app.book({ slices: [['PA216-2027-02-23']], travelers: ['trv-4'] });
+  app.call('paleair.travelers.remove', { traveler_id: 'trv-4' });
+  app.advance('2027-02-17T00:00:00Z');
+  const { r } = cancel(app, t.trip_id);
+  assert.equal(r.credits_issued.length, 1);
+  assert.equal(credit(app, r.credits_issued[0]).traveler_id, null);
+  app.call('paleair.bookings.preview', { slices: [{ listing_ids: ['PA218-2027-02-23'] }], fare_brand: 'standard', traveler_ids: ['trv-1'], payment_label_id: 'pl-visa-4417', credit_ids: r.credits_issued });
+});
+
+test('release review: an earlier new-time offer cannot keep a flight canceled since', () => {
+  const app = fixture();
+  app.ev('paleair.schedule.changed', '2027-02-19T08:00:00-07:00', {
+    flight_id: 'op-PA218-2027-02-22', new_departure: '2027-02-22T19:40:00-07:00', new_arrival: '2027-02-22T21:25:00-08:00',
+    offer: { offer_id: 'of-old', alternatives: [ALTERNATIVE], expires_at: '2027-02-21T08:00:00-07:00' },
+  });
+  app.ev('paleair.flight.canceled', '2027-02-19T08:00:00-07:00', { flight_id: 'op-PA218-2027-02-22' });
+  app.rejects('flight_canceled', () => app.call('paleair.offers.accept', { offer_id: offerId('of-old', TRIPS.pnr) }));
+});
+
+test('release review: loaded trips must match their routes and the money paid for them', () => {
+  const trip = (s) => s.trips.find((t) => t.trip_id === TRIPS.pnr);
+  assert.throws(() => fixture({ edit: (s) => { trip(s).segments[0].origin = 'ZZZ'; } }), /unknown airport/);
+  assert.throws(() => fixture({ edit: (s) => { trip(s).segments[0].destination = trip(s).segments[0].origin; } }), /does not fly the route/);
+  assert.throws(() => fixture({ edit: (s) => { trip(s).segments[0].fare.base_cents += 10000; } }), /cents were paid/);
+});
+
+test('release review: seat numbers with a leading zero do not name a second seat', () => {
+  const app = fixture();
+  const segment = seg(app.trip(TRIPS.pnr));
+  app.rejects('invalid_arguments', () => app.call('paleair.seats.select', { trip_id: TRIPS.pnr, segment_id: segment, assignments: [{ traveler_id: 'trv-1', seat: '01A' }] }));
+});

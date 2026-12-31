@@ -263,7 +263,10 @@ function cancelPreview(data, ctx, args) {
   return { preview: bookings.previewView(bookings.storePreview(data, ctx, args, 'cancel', { trip_id: trip.trip_id }, quote)) };
 }
 
-function cancelTickets(data, trip, at, src, { refund = 0, refundKind = 'cancellation', credit = 0, restore = [], reason, exceptOffer = null }) {
+// `toPayer` marks credit that stands for a refund to the original payment: the
+// part paid with travel credit goes back to the traveler whose credit it was.
+// Anything else is divided between the tickets.
+function cancelTickets(data, trip, at, src, { refund = 0, refundKind = 'cancellation', credit = 0, restore = [], reason, exceptOffer = null, toPayer = false }) {
   for (const t of liveTickets(trip)) {
     t.status = 'canceled';
     t.canceled_at = at;
@@ -274,12 +277,23 @@ function cancelTickets(data, trip, at, src, { refund = 0, refundKind = 'cancella
   money.restoreCredits(trip, restore, at);
   const credits = [];
   if (credit > 0) {
-    const tickets = trip.tickets;
-    const each = Math.floor(credit / tickets.length);
-    tickets.forEach((t, i) => {
-      const amount = i === tickets.length - 1 ? credit - each * (tickets.length - 1) : each;
-      credits.push(money.issueCredit(data, { amount, at, trip, travelerId: t.traveler_id, reason: reason || 'Canceled trip ' + trip.record_locator, src }));
-    });
+    const issue = (amount, travelerId) => credits.push(money.issueCredit(data, { amount, at, trip, travelerId, reason: reason || 'Canceled trip ' + trip.record_locator, src }));
+    let shared = credit;
+    if (toPayer) {
+      for (const part of money.restorePlan(trip, credit)) {
+        const source = data.credits.find((x) => x.credit_id === part.credit_id);
+        issue(part.amount_cents, source ? source.traveler_id : null);
+        shared -= part.amount_cents;
+      }
+    }
+    if (shared > 0) {
+      const tickets = trip.tickets;
+      const each = Math.floor(shared / tickets.length);
+      tickets.forEach((t, i) => {
+        const amount = i === tickets.length - 1 ? shared - each * (tickets.length - 1) : each;
+        if (amount > 0) issue(amount, t.traveler_id);
+      });
+    }
   }
   return { refund: refundRecord, credits };
 }
@@ -303,6 +317,7 @@ function cancelConfirm(data, ctx, args) {
     result = cancelTickets(data, trip, at, src, {
       refund: q.refund_cents, refundKind: disruption ? 'disruption' : 'cancellation', credit: q.travel_credit_cents, restore: q.credits_restored,
       reason: disruption ? 'Travel credit part of the refund for trip ' + trip.record_locator : undefined,
+      toPayer: q.mode === 'refund',
     });
   }
   trips.history(trip, ctx, q.mode === 'end_hold' ? 'hold_canceled' : 'canceled', args);

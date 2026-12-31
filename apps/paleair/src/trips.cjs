@@ -127,7 +127,7 @@ function selectSeats(data, ctx, args) {
   const chosen = new Set();
   for (const a of args.assignments) {
     const t = liveTicket(trip, a.traveler_id);
-    const m = a.seat.match(/^(\d{1,2})([A-Z])$/);
+    const m = a.seat.match(/^([1-9]\d?)([A-Z])$/);
     if (!m || +m[1] < 1 || +m[1] > map.rows || !map.letters.includes(m[2])) fail('invalid_arguments', 'Seat ' + a.seat + ' does not exist on this aircraft.');
     const holder = assigned.get(a.seat);
     const ownSeat = holder && holder.trip_id === trip.trip_id && holder.traveler_id === t.traveler_id;
@@ -151,6 +151,9 @@ function setBags(data, ctx, args) {
   const t = liveTicket(trip, args.traveler_id);
   const b = pricing.brand(data, trip.fare_brand);
   if (args.checked_bags > b.bags.max_checked) fail('fare_rule', 'At most ' + b.bags.max_checked + ' checked bags per traveler.');
+  if (args.checked_bags > t.checked_bags && !d.segments.some((s) => now < s.flight.departure_ms && !s.flight.canceled)) {
+    fail('flight_canceled', 'PaleAir canceled the remaining flights; bags can no longer be added.');
+  }
   const fee = Math.max(0, pricing.bagFee(b, args.checked_bags) - pricing.bagFee(b, t.checked_bags));
   t.checked_bags = args.checked_bags;
   let receipt = null;
@@ -265,17 +268,19 @@ function setAlerts(data, ctx, args) {
 
 // ---- split ---------------------------------------------------------------
 
-// The moving travelers keep their rights under PaleAir's open offers: each open
-// offer that covers a flight of the trip is copied to the new trip, with the
-// same terms and deadline, as <offer_id>/<new record locator>.
+// The moving travelers keep their rights under PaleAir's offers: each offer that
+// covers a flight of the trip is copied to the new trip, with the same terms,
+// deadline and answer, as <offer_id>/<new record locator>. An expired or
+// answered offer goes along too: without it the new trip's canceled flight would
+// read as one that never had an offer, and reopen the refund.
 function copyOffers(data, trip, child, idMap, now) {
-  for (const o of data.offers.filter((x) => x.trip_id === trip.trip_id && derive.offerState(x, now) === 'open')) {
+  for (const o of data.offers.filter((x) => x.trip_id === trip.trip_id)) {
     const segmentIds = o.segment_ids.filter((id) => idMap[id]).map((id) => idMap[id]);
     if (!segmentIds.length) continue;
     const offerId = o.base_offer_id + '/' + child.record_locator;
-    data.offers.push({ ...structuredClone(o), offer_id: offerId, trip_id: child.trip_id, segment_ids: segmentIds, status: 'open', resolution: null });
+    data.offers.push({ ...structuredClone(o), offer_id: offerId, trip_id: child.trip_id, segment_ids: segmentIds });
     const index = data.offer_index.find((x) => x.offer_id === o.base_offer_id);
-    if (index) index.reached.push(offerId);
+    if (index && derive.offerState(o, now) === 'open') index.reached.push(offerId);
   }
 }
 

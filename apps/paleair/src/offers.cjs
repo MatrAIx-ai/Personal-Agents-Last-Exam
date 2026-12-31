@@ -64,6 +64,8 @@ function accept(data, ctx, args) {
   if (!args.listing_id) {
     if (offer.reason === 'flight_canceled') fail('invalid_arguments', 'The flight is canceled: choose an alternative listing_id, or decline the offer for a refund.');
     if (offer.reason === 'offered') fail('invalid_arguments', 'This offer moves you to another flight: choose a listing_id, or decline the offer.');
+    const gone = affected.find((s) => s.flight.canceled);
+    if (gone) fail('flight_canceled', 'Flight ' + gone.segment.flight_number + ' has since been canceled: choose an alternative listing_id, or cancel the trip for a refund.');
     for (const s of affected) {
       s.segment.ics_sequence += 1;
     }
@@ -106,7 +108,7 @@ function decline(data, ctx, args) {
     const amount = open.reduce((a, s) => a + changes.segFare(s.segment), 0) * changes.liveTickets(trip).length;
     const split = require('./money.cjs').refundSplit(trip, amount);
     const money = require('./documents/render.cjs').money;
-    refund = changes.cancelTickets(data, trip, at, src, { refund: split.card, refundKind: 'disruption', credit: split.credit, reason: 'Travel credit part of the refund for trip ' + trip.record_locator, exceptOffer: offer.offer_id }).refund;
+    refund = changes.cancelTickets(data, trip, at, src, { refund: split.card, refundKind: 'disruption', credit: split.credit, reason: 'Travel credit part of the refund for trip ' + trip.record_locator, exceptOffer: offer.offer_id, toPayer: true }).refund;
     offer.resolution = { at, action: 'refund', listing_id: null, request_id: args.request_id };
     notices.canceled(data, trip, at, src, 'Trip ' + trip.record_locator + ' is canceled at your request after PaleAir ' + (offer.reason === 'flight_canceled' ? 'canceled' : 'changed') + ' your flight. ' + money(split.card) + ' will be refunded to your original payment' + (split.credit ? ' and ' + money(split.credit) + ' returns as travel credit.' : '.'));
   } else {

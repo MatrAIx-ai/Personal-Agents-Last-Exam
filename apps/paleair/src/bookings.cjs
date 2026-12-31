@@ -112,7 +112,7 @@ function recheck(p, recompute) {
   try {
     fresh = recompute();
   } catch (e) {
-    if (['sold_out', 'departed', 'flight_canceled', 'too_close_to_departure', 'fare_rule', 'credit_unusable', 'not_found', 'not_ticketed', 'invalid_state'].includes(e.code)) {
+    if (['sold_out', 'departed', 'flight_canceled', 'too_close_to_departure', 'fare_rule', 'credit_unusable', 'not_found', 'not_ticketed', 'invalid_state', 'invalid_itinerary'].includes(e.code)) {
       fail('preview_stale', 'The preview no longer matches current flights, prices or status (' + e.message + ') Preview again.');
     }
     throw e;

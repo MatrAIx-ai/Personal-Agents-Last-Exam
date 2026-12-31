@@ -4,6 +4,7 @@
 // The App never sends: after the commit that wrote a record, Infra builds the
 // message here and publishes it through Messaging (see tests/mail-delivery.cjs).
 // The same record always yields the same message, files and hashes.
+const { createHash } = require('node:crypto');
 const render = require('./documents/render.cjs');
 const ics = require('./documents/ics.cjs');
 
@@ -15,7 +16,11 @@ const MAX_FILES = 8;
 
 // One ID per notice and App epoch: Messaging deduplicates on (source, id), and a
 // reset starts the notice counter again in a new epoch.
-const eventId = (data, n, epoch) => data.account_id + '-e' + epoch + '-' + n.notification_id;
+// Mail copies the ID into a 100-character thread ID, so a longer one keeps a readable prefix and a digest.
+function eventId(data, n, epoch) {
+  const id = data.account_id + '-e' + epoch + '-' + n.notification_id;
+  return id.length <= 100 ? id : id.slice(0, 59) + '-' + createHash('sha256').update(id).digest('hex').slice(0, 40);
+}
 
 // Files are rendered from what the notice stored: the receipt it named, and the
 // flight times it announced, even if the flight changed later.

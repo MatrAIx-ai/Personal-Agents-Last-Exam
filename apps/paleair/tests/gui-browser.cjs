@@ -2565,3 +2565,30 @@ test('checkout history cannot confirm a reused preview ID after the run resets',
     noProblems(page);
   } finally { await ctx.close(); await run.close(); }
 });
+
+test('canceled flights: no new bags, and an earlier new-time offer no longer offers to keep the flight', T, async () => {
+  const run = await openRun('gui-canceled-controls');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    await run.advance('2027-02-18T09:00:00-07:00');
+    await run.event('paleair.flight.canceled', { flight_id: 'op-PA301-2027-02-22' });
+    await visit(page, run, '/trips/trip-QKTQNF');
+    const bags = page.getByRole('combobox', { name: /Checked bags for/ });
+    const chosen = await bags.inputValue();
+    assert.deepEqual(await bags.locator('option').evaluateAll((list) => list.map((o) => o.value)).then((v) => v.at(-1)), chosen);
+    await see(page, 'Bags cannot be added');
+
+    const trip = await run.trip('trip-SGRFJM');
+    const out = trip.slices[0].segments[0];
+    await run.event('paleair.schedule.changed', { flight_id: 'op-' + out.listing_id, new_departure: shiftIso(out.departs_at, 90), new_arrival: shiftIso(out.arrives_at, 90),
+      offer: { offer_id: 'of-gui-keep', alternatives: ['PA220-2027-02-23'], expires_at: '2027-02-21T08:00:00-07:00' } });
+    await visit(page, run, '/trips/trip-SGRFJM/offer');
+    await page.getByText('Keep the new time').first().waitFor();
+    await run.event('paleair.flight.canceled', { flight_id: 'op-' + out.listing_id });
+    await visit(page, run, '/trips/trip-SGRFJM/offer');
+    await see(page, 'is canceled');
+    assert.equal(await page.getByText('Keep the new time').count(), 0);
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});

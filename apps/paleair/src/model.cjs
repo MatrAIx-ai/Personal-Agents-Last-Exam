@@ -3,6 +3,7 @@
 // JSON schema first, then validateSeed, on every load, write and event.
 const catalog = require('./catalog.cjs');
 const clock = require('./clock.cjs');
+const money = require('./money.cjs');
 const { fail } = require('./domain-utils.cjs');
 
 const duplicates = (values) => values.length !== new Set(values).size;
@@ -73,7 +74,19 @@ function checkTrips(data) {
     for (const x of t.tickets) {
       for (const k of [...Object.keys(x.seats), ...Object.keys(x.checkins)]) if (!own.has(k)) fail('invalid_seed', 'Trip ' + t.trip_id + ' refers to segment ' + k + ' of another trip.');
     }
-    for (const s of t.segments) if (Date.parse(s.booked_arrives_at) <= Date.parse(s.booked_departs_at)) fail('invalid_seed', 'Segment ' + s.segment_id + ' arrives before it departs.');
+    for (const s of t.segments) {
+      if (Date.parse(s.booked_arrives_at) <= Date.parse(s.booked_departs_at)) fail('invalid_seed', 'Segment ' + s.segment_id + ' arrives before it departs.');
+      if (!catalog.airport(data, s.origin) || !catalog.airport(data, s.destination)) fail('invalid_seed', 'Segment ' + s.segment_id + ' uses an unknown airport.');
+      const flight = catalog.flightByListing(data, s.listing_id);
+      if (flight && (flight.origin !== s.origin || flight.destination !== s.destination)) fail('invalid_seed', 'Segment ' + s.segment_id + ' does not fly the route of ' + s.listing_id + '.');
+    }
+    // Refunds and credit are based on the stored fares, so they can never exceed what was paid for them.
+    const live = t.tickets.filter((x) => x.status !== 'canceled').length;
+    if (t.ticketed_at && live) {
+      const value = t.segments.filter((s) => s.status === 'active').reduce((a, s) => a + s.fare.base_cents + s.fare.tax_cents, 0) * live;
+      const paid = money.fareCardPaid(t) + money.activeCreditUses(t).reduce((a, u) => a + u.amount_cents, 0);
+      if (value > paid) fail('invalid_seed', 'Trip ' + t.trip_id + ' carries fares of ' + value + ' cents but only ' + paid + ' cents were paid for them.');
+    }
   }
   if (duplicates(data.credits.map((c) => c.credit_id))) fail('invalid_seed', 'Duplicate travel credit.');
   if (duplicates(data.offers.map((o) => o.offer_id))) fail('invalid_seed', 'Duplicate offer.');
