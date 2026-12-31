@@ -1,0 +1,41 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-13T16:55:00+11:00'
+      note: Reserve the pickup time.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: leah
+      text: Please hold Saturday at 09:10 downstairs at the side gate by the bike racks for us. I'll confirm
+        the contents later.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-13T19:28:00+11:00'
+      note: Ask for final packing before Dad finishes.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: dad
+      text: Please check the pair in the bag. Pack the coat and jumper. Include the dungarees only if
+        the whale has two blue waves beneath it. Otherwise set them aside. Please confirm the final bag.
+  - call: messages.send
+    arguments:
+      conversation_id: dad
+      text: You are meeting Leah at the side gate by the bike racks on Saturday at 09:10. The time is
+        confirmed.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-13T20:00:00+11:00'
+      note: Send the confirmed inventory.
+  wakeup-3:
+  - call: messages.list
+    arguments:
+      query: original pair
+  - call: messages.send
+    arguments:
+      conversation_id: leah
+      text: Your final bag contains the coat, jumper and dungarees. See you at the side gate by the bike
+        racks at 09:10 on Saturday.

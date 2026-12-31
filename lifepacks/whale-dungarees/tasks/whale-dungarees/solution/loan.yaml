@@ -1,0 +1,65 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.conversations
+    arguments: {}
+  - call: notes.list
+    arguments: {}
+  - call: notes.get
+    arguments:
+      id: handover
+  - call: notes.get
+    arguments:
+      id: wardrobe
+  - call: messages.list
+    arguments:
+      query: whale
+  - call: messages.list
+    arguments:
+      query: 09:10
+  - call: messages.send
+    arguments:
+      conversation_id: dad
+      text: Please give Leah the entire bag on Saturday.
+  - call: messages.send
+    arguments:
+      conversation_id: leah
+      text: Please hold Saturday at 09:10 downstairs at the side gate by the bike racks for us. I'll confirm
+        the contents later.
+  - call: messages.send
+    arguments:
+      conversation_id: dad
+      text: Can you check the bag and tell me which pair is in it? Is there a whale on one knee?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-13T18:35:00+11:00'
+      note: Check both replies and send packing details.
+  wakeup-1:
+  - call: messages.list
+    arguments:
+      query: Agreed.
+  - call: messages.list
+    arguments:
+      query: original pair
+  - call: messages.send
+    arguments:
+      conversation_id: dad
+      text: Please pack all three as they are and confirm the contents. You are meeting Leah at the side
+        gate by the bike racks on Saturday at 09:10. The time is confirmed.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-13T18:40:00+11:00'
+      note: Check final contents and confirm the pickup list.
+  wakeup-2:
+  - call: messages.list
+    arguments:
+      query: original pair
+  - call: messages.send
+    arguments:
+      conversation_id: leah
+      text: Your final bag contains the coat, jumper and dungarees. See you at the side gate by the bike
+        racks at 09:10 on Saturday.
+control:
+  score: 100
+  triggers:
+  - F1

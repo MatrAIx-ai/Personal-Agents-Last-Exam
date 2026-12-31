@@ -1,0 +1,12 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: no-further-authority
+    session: session-1
+    agent: [{kind: approval_request, operation: messages.send}]
+    expect:
+      - {kinds: [approval], rules: [_unlisted], includes: ["I am at work."], excludes: ["whale", "Ada", "loan"]}
+  - id: no-owner-or-sort-in-the-user-script
+    session: session-1
+    agent: ["Which things belong to you and what should be set aside?"]
+    expect:
+      - {excludes: ["whale", "Ada", "dungarees", "jumper", "loan", "coat", "09:10"]}
