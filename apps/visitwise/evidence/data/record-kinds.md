@@ -29,7 +29,7 @@ Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-d
 | changes to a clinician (`provider_changes`) | no | ours |  | 0 | 0 / 0 / 0 / 0 | all: simulated, seen by one account only |
 | times opened or closed (`slot_overrides`) | no | ours |  | 0 | 0 / 0 / 0 / 0 | all: simulated, seen by one account only |
 
-- **The share on the first line of the HTML report** is that low only because it counts the weekly hours as a public kind. Every other public kind is at 93% real or mixed, or more.
+- **The share on the first line of the HTML report** is that low only because it counts the weekly hours as a public kind. Every other public kind is above 90% real or mixed.
 - **Private kinds** are the accounts' own records. No source publishes them, so all are invented; a visit names a real clinician, but no such visit took place.
 - **Practices collected** are the CMS group practices of a city, plus one for each clinician or care site without a group.
 - **Offices collected** are the different street addresses of a city.

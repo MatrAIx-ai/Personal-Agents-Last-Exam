@@ -309,7 +309,7 @@ function recordKinds(input, labels, man, x, verdict) {
       templates: 'all: no source we may use publishes office hours. Collected: the open-slot counts per day on the saved Zocdoc pages'}[k.kind] || k.what;
     return [k.title + ' (`' + k.kind + '`)', k.public ? 'yes' : 'no', src(k.kind), lc[k.kind] ? fmt(lc[k.kind].records) : '', fmt(x[k.kind].length), [n.real, n.mixed, n.filled, n.synthetic].map(fmt).join(' / '), why];
   })), '');
-  L.push('- **The share on the first line of the HTML report** is that low only because it counts the weekly hours as a public kind. Every other public kind is at 93% real or mixed, or more.');
+  L.push('- **The share on the first line of the HTML report** is that low only because it counts the weekly hours as a public kind. Every other public kind is above 90% real or mixed.');
   L.push('- **Private kinds** are the accounts\' own records. No source publishes them, so all are invented; a visit names a real clinician, but no such visit took place.');
   L.push('- **Practices collected** are the CMS group practices of a city, plus one for each clinician or care site without a group.');
   L.push('- **Offices collected** are the different street addresses of a city.');
