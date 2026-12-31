@@ -1,17 +1,17 @@
 # Morselog package data: provenance
 
-Every file in `data/` comes from public U.S. government sources or from the approved proposal. No food data
-comes from Cronometer. The Cronometer captures were used only to choose which foods must be in the catalog:
+Every file in `data/` comes from public sources of the U.S. government and of New York City, or from the approved proposal.
+No food data comes from Cronometer. The Cronometer captures were used only to choose which foods must be in the catalog:
 the 14 diary foods, the recipe ingredients and an "apple" search. Those diary foods and amounts were made up by
 the author for the capture account, and the seed's 2026-11-16 repeats them with FoodData Central values. Raw downloads are kept outside the repository in
-a local `<raw>/` folder: `fdc/`, `ods/`, `dga/` and `compendium/`. All dates are 2026-12-18
-UTC unless stated; the Survey and Branded releases were downloaded on 2026-12-22.
+a local `<raw>/` folder: `fdc/`, `menustat/`, `ods/`, `dga/` and `compendium/`. All dates are 2026-12-18
+UTC unless stated; the Survey and Branded releases were downloaded on 2026-12-22, MenuStat on 2026-12-31.
 
 | File | What it is | Built by |
 | :--- | :--- | :--- |
-| `catalog.json` | 18,770 foods, 5,995 of them branded: nutrients per 100 g (or 100 ml), household portions, FDC IDs | `tools/build-catalog.cjs` |
+| `catalog.json` | 31,797 foods: 12,775 generic and 6,098 branded ones from USDA, 12,924 items of 96 restaurant chains. Nutrients per 100 g (or 100 ml, or per serving where no weight is published), household portions, a short display name and the source's own name | `tools/build-catalog.cjs`, `tools/short-names.cjs`, `tools/restaurant-foods.cjs` |
 | `nutrients.json` | The 94-nutrient registry (IDs, units, groups, FDC nutrient IDs) | `tools/build-catalog.cjs` |
-| `catalog-manifest.json` | Counts, exclusions, branded categories, foods per nutrient and must-include foods behind the catalog | `tools/build-catalog.cjs` |
+| `catalog-manifest.json` | Counts, exclusions, branded categories, restaurant chains, name lengths, foods per nutrient and must-include foods behind the catalog | `tools/build-catalog.cjs` |
 | `dri.json` | Default targets (minimums, maximums, percent ranges, energy, protein per kg) | `tools/build-dri.cjs` |
 | `dri-sources.json` | Transcription of the DGA and ODS tables, with page and table references | edited directly, checked by `tools/build-dri.cjs --raw` |
 | `met.json` | The 1,111 activities of the 2024 Adult Compendium of Physical Activities: code, description and MET value, unchanged | `tools/build-met.cjs` |
@@ -19,20 +19,24 @@ UTC unless stated; the Survey and Branded releases were downloaded on 2026-12-22
 | `macro-presets.json` | Common ways to split energy among the macros, as starting points | edited directly |
 | `fasting.json` | Common fasting patterns (hours of fasting and eating) | edited directly |
 | `plausibility.json` | Bounds for weight, blood pressure, glucose and exercise, copied from the proposal | edited directly |
-| `NOTICE-fdc.md`, `NOTICE-dga.md`, `NOTICE-compendium.md` | Attribution that the sources ask for | edited directly |
+| `NOTICE-fdc.md`, `NOTICE-menustat.md`, `NOTICE-dga.md`, `NOTICE-compendium.md` | Attribution that the sources ask for | edited directly |
 
 Rebuild and check, from `apps/morselog/` (Node 18+, no npm packages; `--raw` for DRI also needs Poppler's
 `pdftotext`):
 
 ```sh
-node tools/build-catalog.cjs --raw <raw>/fdc          # build + check
+node tools/build-catalog.cjs --raw <raw>/fdc          # build + check (also reads <raw>/menustat)
 node tools/build-catalog.cjs --check --raw <raw>/fdc  # rebuild in memory, require identical bytes
 node tools/build-catalog.cjs --check                                                    # check the committed files only
 node tools/build-dri.cjs --raw <raw>                  # verify the transcription, build + check
 node tools/build-dri.cjs --check [--raw <raw>]       # rebuild in memory, require identical bytes
 ```
 
-## 1. Food catalog: USDA FoodData Central (FDC)
+## 1. Food catalog: USDA FoodData Central (FDC) and MenuStat
+
+**How much was collected and how much is shipped.** The whole of each source was downloaded; the App ships a part, chosen by
+the rules below. The table is at the start of the generated block further down: 2,089,080 records and rows collected, 31,797
+foods shipped. Nearly all of the generic USDA foods are in; of label products and restaurant items, a selection.
 
 ### Sources
 
@@ -75,10 +79,47 @@ message was sent.)
 2026-12-18; the release's `food.csv` also has sub-sample and older rows that are not current Foundation foods).
 SR Legacy has 7,793 foods (its documentation, "Version Current: April 2018", and the API's `totalHits`).
 
+### MenuStat: what restaurant chains publish
+
+**DOHMH MenuStat (Historical)**, dataset `qgc5-ecnb` of NYC Open Data, https://data.cityofnewyork.us/d/qgc5-ecnb. New York City's
+Department of Health and Mental Hygiene collected the nutrition tables of large US chains each January. The public dataset
+has 65,219 rows: January 2017 (35,099) and January 2018 (30,120), 44,936 different items of 96 chains.
+
+| File | URL | Retrieved | Bytes | SHA-256 |
+| :--- | :--- | :--- | ---: | :--- |
+| `rows-0.csv` (50,000 rows) | https://data.cityofnewyork.us/resource/qgc5-ecnb.csv, ordered by row id | 2026-12-31 | 17,232,100 | `7c6a8358affd63d0704c5c894d2cda8a33ca0247bd0d48dabd928415b1e23ab6` |
+| `rows-1.csv` (15,219 rows) | same, offset 50,000 | 2026-12-31 | 5,156,588 | `9e9e0a8d23f04334b95aa2f03524acc5d682882bbcf6262afdd5d39f07cc75c3` |
+
+The `sha256` of the two MenuStat releases in `catalog.json` is that of the two files one after the other.
+
+**Terms** (pages saved 2026-12-31 in `raw/menustat/pages/`). The city's open data FAQ
+(https://www.nyc.gov/opendata/get-started/FAQs): "Open Data belongs to all New Yorkers. There are no restrictions on the use of
+Open Data." Local Law 11 of 2012, section 23-502 d, asks that public data sets be available without "restrictions on their use",
+and lets the city ask users to name the source, its version and any changes; `NOTICE-menustat.md` does so.
+
+**Newer years.** MenuStat's own site (menustat.org) has lapsed and leads to unrelated shops, so it was not used. A file with later
+years is on Harvard Dataverse (doi:10.7910/DVN/K4NYTR, CC0), which answered scripts with a bot check; it was left alone.
+So a restaurant item shows what the chain published in January 2018 or 2017, and says so. Menus change.
+
+**The chains' own sites.** The review asked for the restaurants' own tables. The terms of 13 chains were read, once each, on
+2026-12-31 (saved in `raw/chains/`); none allows it, or none could be read, so no nutrition page was opened.
+
+| Chain | Page | What it says, or what happened |
+| :--- | :--- | :--- |
+| Wendy's | https://www.wendys.com/terms-and-conditions | No "spiders, robots, screen scrapers, or offline readers, to access the Site or extract content from the Site" |
+| Chick-fil-A | https://www.chick-fil-a.com/legal/terms-conditions/chick-fil-a-inc-terms-conditions-of-use | No "page-scrape", robot "or any similar or equivalent manual process"; personal, noncommercial use only |
+| Shake Shack | https://shakeshack.com/terms-conditions | The same clause |
+| Sweetgreen | https://www.sweetgreen.com/terms | No "manual or automated software, devices or other processes" to "scrape" or download data |
+| Popeyes | https://www.popeyes.com/terms-of-service | No copying, publishing or entering "into a database" of any part of its content |
+| Chipotle | https://www.chipotle.com/terms-of-use | No copying or distributing "without Chipotle's prior written authorization" |
+| The Cheesecake Factory | https://www.thecheesecakefactory.com/corporate-information/terms-of-use | No copying, downloading or publishing "without the prior written consent" |
+| Panera, IHOP, Dairy Queen, McDonald's | their `robots.txt` | Answered 403 to scripts; stopped there |
+| Dunkin', Olive Garden | https://www.dunkindonuts.com/en/terms-of-use; olivegarden.com | No terms page could be found (home page; 404) |
+
 ### Selection rule
 
-`tools/build-catalog.cjs` reads the four archives directly (after checking their SHA-256), with Node built-ins
-only and no random numbers, so the same bytes always give the same catalog.
+`tools/build-catalog.cjs` reads the four USDA archives and the two MenuStat files directly (after checking their SHA-256),
+with Node built-ins only and no random numbers, so the same bytes always give the same catalog.
 
 1. Every Foundation, SR Legacy and Survey food that passes the rules below, in that order.
 2. Then 6,000 places for Branded Foods. A record qualifies when it is sold in the United States, is not discontinued, has
@@ -90,6 +131,10 @@ only and no random numbers, so the same bytes always give the same catalog.
    product words) written from general knowledge, not taken from any site. Each gets the label record that has all its
    words and the fewest others, then the newest. The list was added after the first food-lookup measurement
    (`evidence/lookup/`), which gives the result before and after.
+   On top of the 5,995 so chosen, 103 records are taken by id (`tools/added-products.txt`): everyday dishes that no other
+   release holds, well-known products with an older label or another brand on the record, and sausages and hot dogs. The
+   sample has none of the last, because its rule for non-food aisles ("dog") also leaves out "Sausages, Hotdogs & Brats";
+   changing the rule would have replaced foods already in use. The list says so.
 3. Rules, in this order (a food is counted under the first rule it fails):
    - **Baby food, formula or human milk:** left out, because the App's targets start at age 19.
    - **No food group:** the Survey category "Not included in a food category".
@@ -113,8 +158,34 @@ only and no random numbers, so the same bytes always give the same catalog.
    amount, a mass-only label (such as "1 oz") or a duplicate label. A branded food's portion is its label serving.
 6. Branded names are the brand and the product name in title case, with the brand said once and a flavour repeated at
    the end removed.
-7. Categories: 22 Morselog categories mapped from FDC food groups, Survey (WWEIA) categories and branded categories.
-   Each icon key equals its category ID.
+7. Categories: 22 Morselog categories mapped from FDC food groups, Survey (WWEIA) categories, branded categories and
+   MenuStat's. Each icon key equals its category ID.
+8. **Restaurant items** (`tools/restaurant-foods.cjs`). A row needs energy, fat, carbohydrate and protein as plain numbers that
+   can be true together. An item in both years is taken from January 2018; an item only in January 2017 when the 2018 table
+   has none of its name. Left out are parts and extras, build-your-own rows, combos, rows that give the filling only, and
+   drinks of other makers. The versions of one item (size, crust, bread, milk) are kept together: each item gets one version
+   first, the middle size and the usual crust or milk, then the others in turn. A chain gives at most 140 dishes, 20 drinks
+   (100 where most of its menu is drinks) and 10 sauces, sides and fillings (40 where the menu is a list of parts). Items on
+   the menu in both years come first, and of those the ones sold in most versions; items for children, for one region or for a
+   limited time come last. The limits keep the file under 12 MB and the search about as fast as before.
+   A weight is used only when it can be believed: not the "6 oz" of a steak's name, which is the raw cut, nor "122 fl oz" for a
+   cake. Items without one (8,612 of 12,924) keep their values per serving and have no weight anywhere in the App: they are
+   logged in servings and cannot be part of a recipe. No weight is estimated.
+
+### Names
+
+A food has two names: `name`, short and plain, which the App shows, and the source's own description, unchanged (`s` in the
+file, `source_name` in the tools), left out of the file where both are the same. "Bananas, raw" is shown as "Banana, fresh";
+"Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt" as
+"Oatmeal, regular or quick, cooked with water".
+
+`tools/short-names.cjs` makes the short name by fixed rules: it puts the food first, drops words that tell nothing apart, and keeps
+what does (form, fat, salt, skin, bone). When two foods would get one name, words come back until they differ, so names are
+unique in the whole catalog. `tools/short-names.tsv` holds the names written by hand: 17 that the rules got wrong and 70 of the foods
+that people log most, read by eye among the 300 most used in the hundred diaries. Restaurant items are "Chain, Item" with
+the chain's usual spelling. A random sample of 300 USDA names was read by eye and its faults repaired by rule, then another
+110; of the restaurant names 200 were read.
+Lengths before and after are in `catalog-manifest.json` under `names`.
 
 <!-- catalog-stats:start (written by tools/build-catalog.cjs) -->
 | Source | Collected on this machine | Pass the rules | Shipped in the catalog | Shipped of collected |
@@ -418,12 +489,12 @@ generic FDC food. All are present in `catalog.json`. The full rows, with names a
   `fdc-170108`, soy sauce `fdc-174277`, vegetable (soybean) oil `fdc-172370`, canola oil `fdc-172336`, carrots,
   raw `fdc-170393`, celery, raw `fdc-2346405`, onion, raw `fdc-170000`, onion, cooked `fdc-170001`, lentils,
   boiled `fdc-172421`, vegetable broth `fdc-171583`.
-- **"apple" search:** 18 further apple foods. In the catalog, 219 names have the word "apple" or "apples".
+- **"apple" search:** 18 further apple foods. In the catalog, 307 names have the word "apple" or "apples".
 
 ### Parsed records for env-real-data
 
 `build-catalog.cjs --raw` also writes `raw/fdc/parsed.jsonl` (kind `catalog_foods`, one line per catalog food,
-`source_id` = release ID, `page` = `<release dir>/<member root>food.csv`, plus the CSV row references), for
+`source_id` = release ID, `page` = `<release dir>/<member root>food.csv` or the MenuStat file, plus the row references), for
 `skills/env/skills/env-real-data/scripts/collect_stats.py`.
 
 ## 2. Default targets (`dri.json`)
