@@ -1,0 +1,125 @@
+# Every function of the reference, and where ours is
+
+From the five public Zocdoc pages saved from the author's own browser session on 2026-12-18 (home, search results, one profile, the specialty list, one specialty in a city), opened offline. Repeated rows (doctor cards, day cells, city links) are one line. No saved page shows what a signed-in account sees; those functions follow from what the public pages link to and from the reviews.
+
+86 rows: 78 work, in full or in part; 4 keep their place and say they are not available here; 4 are left out, each with its reason.
+
+**Status**
+- **Works**: it does the job, on the App's own data.
+- **Works, ours differs**: the function is there, in another form; the reason is given.
+- **Says so**: it stays where Zocdoc has it and answers with a sentence that it is not available here, and what to use instead.
+- **Left out**: not shown, with the reason.
+
+## Header, menus and footer (every page)
+| Zocdoc | Ours | Status | Note |
+|---|---|---|---|
+| Privacy strip, Manage your privacy choices, close | The strip at the top with the site's date and time, See your privacy choices, close | Works | `/privacy-choices`; there is nothing to choose, and the page says why |
+| Logo | Logo, `/` | Works | own mark |
+| Browse: 15 specialties, See all A–Z | Browse, left side | Works | the same 15 specialties |
+| Browse doctors, practices, hospitals, insurances, locations, conditions, procedures, treatments | Browse, right side | Works | nine directories, each for any of the ten cities |
+| How it works, Help | `/how-it-works`, `/help` | Works | Help has a search box and six topics |
+| List your practice on Zocdoc | `/about/practices` | Works, ours differs | a page that says what patients see; joining says so |
+| Log in (Patients / Doctors) | Log in menu | Works / Says so | patients log in; the doctors' log-in says so |
+| Sign up | `/signup` | Works | with an account already here it says so and offers to log in |
+| Bell and account menu (signed in, not saved) | Bell with the unread count; ten entries | Works | our own layout: no saved page shows it |
+| Phone menu: the same entries, contact details | The full-window menu | Works, ours differs | no phone number or address: we have none, Contact us says so |
+| Footer, five columns | the same columns and order | Works | each opens a page |
+| The Paper Gown, The Script, Tech Blog, Press, Careers | `/about/stories`, `practice-resources`, `tech-blog`, `press`, `careers` | Works, ours differs | one honest page each: there are no articles, posts or jobs |
+| Zo, the AI phone assistant; EHR partner; Developers; Health Systems | the same entries | Says so | services for practices, which cannot exist offline |
+| App Store, Google Play, QR code | the store buttons | Says so | no phone app; the site works on a phone. The QR code is left out: it would lead nowhere |
+| Terms, Privacy, Consumer Health, privacy choices | `/about/terms`, `/about/privacy`, `/about/consumer-health` | Works | our own text |
+| Site map | Site map menu, nine directories | Works | |
+| Social links | five icons | Says so | no accounts to link to |
+
+## Home
+| Zocdoc | Ours | Status | Note |
+|---|---|---|---|
+| AI Care Assistant / Classic search switch | the same switch | Says so / Works | no assistant offline |
+| Search: care, with suggestions | care field: specialties, conditions, clinicians, practices, hospitals, carriers | Works | |
+| Location | cities, boroughs, neighborhoods or ZIP | Works | a name several cities share ("Glendale") is asked, not guessed |
+| Insurance picker | plans on file, then carriers and plans, with search; paying for myself | Works | |
+| Find care | Find care | Works | |
+| In-network carriers, See all, Add your insurance coverage | the same row | Works | our own marks, not the carriers' logos |
+| Top-rated primary care doctors, Dentists with the shortest wait | Highly rated …; Dentists you can see soon | Works, ours differs | rated clinicians only where a rating was published; wait time is not published for most, so the second row is by the next open time |
+| Row arrows, See all, Book online | the same | Works | |
+| Top-searched specialties (6) | the same six | Works | |
+| See specialties, See providers, See availability | the same three cards | Works | |
+| Zocdoc for private practices / health systems | the same two sections | Works, ours differs / Says so | "Look up doctors by hospital" names real hospitals of the city instead of customer logos |
+| Find doctors by city (20 areas, 13 links each) | the ten cities of the catalog, opened in place | Works, ours differs | only specialties with someone in that city |
+| View job openings | `/about/careers` | Works, ours differs | says there are none |
+| Common visit reasons (4 lists) | the same four lists | Works | |
+
+## Search results
+| Zocdoc | Ours | Status | Note |
+|---|---|---|---|
+| Search bar in the header, Back to results | the same | Works | |
+| Date & time | first day, only this day, before 10 AM, after 5 PM, days of the week | Works | |
+| Visit reason, Specialty, Distance, In-person/video | the same chips | Works | only values that find someone, with their count |
+| More filters | new patients, sees children, gender, languages, hospital | Works | no saved page shows what Zocdoc's popup holds |
+| Sort (not saved) | soonest, distance, rating | Works | |
+| Dates earlier / later | the same arrows | Works | |
+| What type of care do you need? | What do you need help with? strip | Works | |
+| Doctor row: photo, name, rating, address, in-network line, tags | the same row | Works | without a photo an outline, without reviews "No reviews yet" |
+| Day cells, More, Next available | the same | Works | |
+| In-person / Video tabs over the days | one grid; the filter and the profile separate them | Works, ours differs | each open time says its kind on the profile |
+| Sponsored rows and badge tooltip, Top practices tag, Patient Choice badge | — | Left out | paid or editorial labels we cannot give truthfully |
+| Map: numbered pins, zoom, current location, Expand map | numbered pins, zoom, Re-center, Expand map | Works, ours differs | the base map is our own from Census data; Re-center goes back to the first view, since the site does not ask for the device's position |
+| Google's keyboard help, terms, report an error, open in Maps | — | Left out | they belong to Google Maps |
+| Pages | the same | Works | |
+
+## Doctor profile
+| Zocdoc | Ours | Status | Note |
+|---|---|---|---|
+| Sheet over the results, See more providers | the same | Works | |
+| Share, Save | copy the link; save to the care team | Works | Save asks to log in first when logged out |
+| Rating box with a quote, See all reviews | the same | Works | |
+| Tabs: Highlights, About, Insurances, Locations, Reviews, FAQs | the same six | Works | |
+| (200+) more in-network plans, View all | the same | Works | carriers a listing counts without naming are said to be unnamed |
+| Booking card: reason, insurance, new / existing patient, office, days | the same | Works | a time is held for ten minutes, then the booking page opens |
+| View more availability | every open time of the two weeks | Works | |
+| show more (bio) | the same | Works | without a published bio, one sentence from the record |
+| Check your network | carrier and plan | Works | |
+| Popular visit reasons, See more | the same | Works | |
+| Office map, arrows | the same | Works | |
+| Get directions | the address, with a button to copy it | Says so | no outside map is opened |
+| Education, languages, gender, NPI and so on | the same list | Works | a value we do not have reads "Not listed" |
+| Reviews: sort, search, words that come up often, Read more | the same | Works | words from the published reviews themselves |
+| FAQs | eight questions, answered from this record | Works | |
+| Back to top, Find doctors link farm (6 tabs) | the same | Works | |
+
+## Specialties, and a specialty in a city
+| Zocdoc | Ours | Status | Note |
+|---|---|---|---|
+| All specialties A–Z | 72 specialties, in four columns, with their count in the city | Works | |
+| Verified providers line, Learn more about Zocdoc search | Listed from public records, How our search works | Works, ours differs | we do not verify anyone, so we do not say it |
+| Rows with a week of days and the carriers accepted | the same | Works | |
+| Map, Search by location | the same | Works | |
+| By city and neighborhood | the same; New York by borough | Works | |
+| Common questions | four questions answered from this list | Works, ours differs | Zocdoc's medical text and its links to outside sites are not copied |
+| Find doctors link farm | the same four tabs | Works | |
+
+## Booking (not saved; from the profile's flow)
+| Function | Ours | Status |
+|---|---|---|
+| Hold a time for ten minutes, see when it ends, let it go, hold it again | `/book/<hold>` | Works |
+| Reason (fitting the patient's age first), patient, plan or self-pay, the practice's questions, a note | the same page | Works |
+| The time was taken: three other times; the plan is not taken: pay yourself | the same page | Works |
+
+## Account (not saved; built from Zocdoc's own components, no saved page shows them)
+| Function | Ours | Status |
+|---|---|---|
+| Upcoming and past visits, by person | `/appointments` | Works |
+| Visit page: details, answers, note, how it is paid, history, messages, map | `/appointments/<id>` | Works |
+| Reschedule, cancel (with the late fee named first), book again | `/reschedule`, `/cancel` | Works |
+| Add to calendar | an .ics file, one visit or all | Works |
+| Review a visit, edit the review | `/review`, `/account/reviews` | Works |
+| Care team: saved and seen clinicians, next and last visit | `/care-team` | Works |
+| Messages: topics, unread, mark as read | `/messages` | Works |
+| Insurance: add, edit, switch, end, remove | `/account/insurance` | Works |
+| Photo of the insurance card | — | Left out: the App keeps no files, and a card photo is sensitive |
+| Family: add, edit, remove, responsible adult | `/account/family` | Works |
+| Fees | `/account/fees` | Works: the terms are Visitwise's own, nothing is paid |
+| Profile: contact details, address, where searches start | `/account/profile` | Works |
+| Settings: reminders, review requests, news; password; log out | `/account/settings` | Works; text messages are kept as a choice and the page says they cannot be sent |
+| Log in, sign up, forgotten password | `/login`, `/signup`, `/password` | Works; a password is never sent to the App, and the pages say so |
+| Video visit room, message to the doctor, medical forms upload | — | Left out: they need the practice at the other end |

@@ -109,3 +109,35 @@ Illustrative downstream tasks:
   Dated facts about the reference product are recorded with source and date and are not reproduced as pages. Nothing is hosted externally; the App runs offline with no live third-party service at run time.
 
 After design approval, add implementation and reproducible validation evidence against these deliverables in the same PR. Return substantial scope changes for review.
+
+## 5. Revised scope (recorded during implementation)
+
+Sections 1 to 4 are the plan as approved on 2026-12-14 at `d7261b9`; not a word of them is changed. This section records what App 3.0.0 does differently and who asked for it (`docs/review/proposal-lifecycle.md`, "One plan approval per PR").
+
+Asked for by: the [review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7909494753); #633, which keeps public business facts as published; the reviews of comparable Apps on 2026-12-30 and 12-31 ([#14](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/14#issuecomment-8243927375), [#64](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/64#issuecomment-8239357992), [#40](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/40#issuecomment-8239836371)); and the draft standard in [#832](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/832). The reviewer has not yet reviewed this section.
+
+**Scope added**
+
+| Subject | Approved | Now | Why |
+| :--- | :--- | :--- | :--- |
+| Places | Los Angeles County | New York City, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas, San Jose; each office on its own local time | #832 |
+| Clinicians | about 140 invented ones per seed, no real names | 6,966 real clinicians and care sites, at least 638 in each city, with names, offices and phones as CMS publishes them. A clinician from these files is shown only at an address CMS publishes for them; it withholds residential ones | 12-21 review, items 1 and 2; #14 |
+| Zocdoc's facts | none | 25 Los Angeles clinicians keep Zocdoc's photographs, ratings and reviews, from five pages saved from the author's own browser session; review and About texts are reworded. Whether this source is acceptable is open. Nothing else comes from Zocdoc, because its terms restrict scraping | 12-21 review |
+| Insurers and plans | 12 invented carriers | 33 real carriers and 68 plans. 12,491 links to clinicians are published by a government list, an insurer's file or, for 10, a saved Zocdoc page; 19,494 are synthetic and marked | 12-21 review; #64 |
+| Where the catalog lives | in each seed | in the package, the same in every run | one load is limited to 2 MiB |
+| Accounts | three households | at least 100 invented accounts, ten per city, one seed each, January 2025 to early 2027 | 12-30 and 12-31 reviews |
+| Functions | six workflows | the same six, and browse pages for clinicians, practices, hospitals, insurers, locations, conditions, procedures and treatments; care team; messages; profile, settings and notification choices; sign-up, log-in, log-out and password reset; removing a person | "the functions of the whole site" |
+| Look | own look | Zocdoc's colors and page order, own name, logo and drawings | 12-31 reviews |
+
+**Still excluded:** clinical records, results, prescriptions, claims, payments, video rooms, staff tools, eligibility checks and live provider data. Still synthetic: office hours, open times, closures, fees, cancellation windows, intake questions and "takes new patients", because no source we may use publishes them.
+
+**Behavior that differs from sections 2 to 4**
+
+1. **A simulated review never changes a published count or average** (`visitwise.review.published`, §3). The plan recomputed them at read. The clinicians are now real, and their published ratings stay as published; the simulated review is shown and marked.
+2. **`visitwise.patients.add` is its own tool.** The plan had it inside `visitwise.patients.update` (§3, §4).
+3. **Rescheduling records no fee,** also inside the cancellation window, and stays within the practice; another practice is a new booking and a cancellation.
+4. **Signing in is page state.** No tool checks it, and no password is accepted or stored. A run has one account.
+5. **One account per seed file** (`seeds/default.json`, `seeds/users/<city>/`), not three seeds with a catalog each.
+6. **Taxonomy codes.** §4 left out the NUCC taxonomy because of its terms. The NPPES registry marks each person's specialty with a NUCC code. We read those codes, map 203 of them to our own labels, and ship no NUCC text.
+7. **The clock** is `2026-12-19T09:00:00-08:00`, the day after the Zocdoc pages were saved, not `2026-11-18`.
+8. **Addresses and registry.** Pages have path addresses, not hash routes; the registry is `visitwise.registry.json` at the repository root, because Core accepts only packages inside the registry's folder.

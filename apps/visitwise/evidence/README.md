@@ -1,131 +1,122 @@
-# Visitwise v2 delivery evidence
+# Visitwise 3.0.0: evidence index
 
-This is the delivery evidence index for Visitwise v2: milestone M1 of the [approved plan](../../../proposals/environment/visitwise.md) (PR [#470](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470), approved 2026-12-14 at `d7261b9`), revised after the [implementation review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7909494753). It follows [`docs/submission-evidence.md`](../../../docs/submission-evidence.md) and the four sections of [`docs/review/app-implementation-checklist.md`](../../../docs/review/app-implementation-checklist.md). Every result below was produced at one App code commit, `07aa2ad31a658afd2a69877d23eac0b3c2e95634`, from a clean clone or `git archive` of it. The evidence files under `evidence/sequences/`, `evidence/runs/`, `evidence/dependencies/` and `evidence/layout/`, and this index, were added afterwards in one commit that changes nothing outside `evidence/`.
+This index follows the evidence template of the #832 draft (its check ids are kept) and answers the [review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7909494753) item by item.
 
-**What changed since v1.** The data model now carries the public facts Zocdoc publishes, and the pages now follow the review's by-eye notes. Each item of the review maps to a row of the index below:
-- the language filter;
-- visit history in words;
-- 390 px;
-- the specialty rows' accepted plans and "Next available";
-- the 72-specialty directory;
-- the home page's lower sections and link footer;
-- the pager gap mark;
-- photographs;
-- full-page references.
+**State of this page.** Results that need the official run say "to be filled by the official run". Until then `sequences/`, `runs/`, `dependencies/`, `layout/` and `coverage/` hold version 2's files and prove nothing about 3.0.0. The data figures are final for the catalog; the accounts are still being added.
 
-This version runs on a dev seed built from the five pages saved on 2026-12-18. The county-wide region seeds wait for the reviewer's answer on the collection method ([App README, Remaining work](../README.md#remaining-work)).
+Verdicts: passed, failed, not run, not applicable.
 
-## Pinned revisions and environment
+## 0. What is reviewed
 
-| Item | Value |
+| | |
 | :--- | :--- |
-| App code | commit `07aa2ad31a658afd2a69877d23eac0b3c2e95634` (App 2.0.0, Core API 1.2.0, public runtime 1.6.0); package sha256 `e0f2c96db6d4a159c3dc9f82553002da58f09aed3d2fde6e911e8db86b081b57` from `app:verify` on both Nodes. `evidence/` is inside the package, so `app:verify` on the evidence commit gives a different hash; check out the code commit to reproduce this one |
-| Base runtime | `upstream/main` `2fab224d1a6fe66cf64ad4e5c1882ff47be5335a`, the merge base of this branch. Base compatibility is also checked against the current `upstream/main` `a5d737b532bbe3713d831ac755a0a163953011ff` |
-| Approved plan | `d7261b9` (approval 2026-12-14). The plan text is unchanged. The scope revised after the 12-21 review, with two departures not agreed yet, is recorded in the [App README](../README.md#deviations-from-the-approved-plan) and `contribution/dataset.json`. The collection method is still an open review decision |
-| Dependency | Mail 1.3.0 at `examples/apps/mail`, registered with Visitwise in [`visitwise.registry.json`](../../../visitwise.registry.json) |
-| Delivered seed | [`seeds/seed-1.json`](../seeds/seed-1.json), the dev seed: 365,095 B, sha256 `70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a`, clock `2026-12-19T09:00:00-08:00`, account `acct-patient-001` (the Lin household, synthetic), zone `America/Los_Angeles`, metro `la-county` |
-| Node | v22.24.0 on the host; v18.20.8 in `node:18-bookworm` |
-| Browser | Chromium 141.0.7390.37 (headless) with Playwright 1.56.1 in `mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a`; details in [`runs/README.md`](runs/README.md) |
-| Viewport | 1920 × 1080, 1280 × 800 and 390 × 844 for the layout pairs; 1600 × 1000 for the sequences; 390 × 844 for the phone-width test |
+| App and PR | Visitwise 3.0.0, `apps/visitwise`, PR [#470](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470) |
+| Candidate commit and package hash | to be filled by the official run |
+| Plan | approved 2026-12-14 at `d7261b9`; revised scope in section 5 of the [proposal](../../../proposals/environment/visitwise.md) and in the [README](../README.md#changes-since-the-approved-plan) |
+| Required modes | GUI and MCP |
+| Host and runtime | public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0; registry `visitwise.registry.json` |
+| Node and browser versions | to be filled by the official run |
+| Start it | `node apps/visitwise/gui/serve.cjs` from the repository root; prints a link on 127.0.0.1 |
+| Reference | https://www.zocdoc.com/, five public pages saved from the author's own browser session on 2026-12-18, not signed in |
+| Dataset | catalog 3.0.0 (`data/catalog/`), accounts in `seeds/index.json`; loaded with `env.load_seed` |
 
-## Results
+## 1. The review of 2026-12-21, item by item
 
-| Check | Command (from the repository root unless noted) | Result |
-| :--- | :--- | :--- |
-| App-only business tests | `cd apps/visitwise && npm test` | 76/76 pass on Node 22 and Node 18 ([`runs/npm-test-node22.log`](runs/npm-test-node22.log), [`node18`](runs/npm-test-node18.log)) |
-| Walkthrough | `cd apps/visitwise && npm run example` | passes; output byte-identical on Node 22 and Node 18 ([`runs/example-and-schemas.log`](runs/example-and-schemas.log)) |
-| Tools and schemas | `cd apps/visitwise && npm run check:tools`; `npm run contracts:check` | 19 tools and three generated schemas match; contract copies match (exit 0 on Node 22 and Node 18, [`runs/example-and-schemas.log`](runs/example-and-schemas.log)) |
-| Real Core verification | `npm run app:verify -- --app apps/visitwise --with examples/apps/mail --output <file>` | 53/53 checks pass on Node 22 and Node 18, app_version 2.0.0 ([`runs/verify-node22.json`](runs/verify-node22.json), [`runs/verify-node18.json`](runs/verify-node18.json)) |
-| Real MCP tests | `node --test apps/visitwise/tests/mcp/core.test.cjs apps/visitwise/tests/mcp/mail.test.cjs` | 13/13 pass on Node 22 and Node 18 ([`runs/mcp-test-node22.log`](runs/mcp-test-node22.log), [`node18`](runs/mcp-test-node18.log)) |
-| Mail delivery | `node apps/visitwise/examples/deliver-to-mail.cjs <case>` | all six cases behave as recorded (each exits 0 with its `DONE:` line; `privacy.in_message` is `[]` in all six and `privacy.in_mail_copy` `[]` in the two delivered ones; [`runs/ci-checks.log`](runs/ci-checks.log)): `allowed` committed with one Mail message; `plan_changed` delivers the plan-change notice after the `plan_dropped` event, with no visit reason in it; `no_grant` `recipient_not_authorized`, `mail_absent` `recipient_unavailable` and `incompatible_contract` rejected; `unknown_ack` `receiver_unconfirmed`. Mail is unchanged and the booking stays booked in every refusal ([`dependencies/mail-booking.md`](dependencies/mail-booking.md)) |
-| CI `public-runtime` equivalent | `node runtime/ci/select-apps.cjs . <base>`, then `node runtime/ci/verify-submissions.cjs . <out> <base>` | `select-apps` gives `{"full":false,"ids":["visitwise"]}` and `verify-submissions` gives `visitwise: PASS` on Node 22 and Node 18 with `<base>` = current `upstream/main` `a5d737b5`, and the same on Node 22 with the merge base `2fab224d` ([`runs/extra-checks.log`](runs/extra-checks.log)) ([`runs/ci-checks.log`](runs/ci-checks.log), [`runs/ci-node22/`](runs/ci-node22/), [`runs/ci-node18/`](runs/ci-node18/)) |
-| CI `base-runtime-compatibility` equivalent | `node <trusted-base>/runtime/ci/verify-submissions.cjs <candidate> <out> <base>` | `visitwise: PASS` with the validator from base `2fab224d` ([`runs/ci-base-runtime-merge-base/`](runs/ci-base-runtime-merge-base/)) and from current `upstream/main` `a5d737b532bbe3713d831ac755a0a163953011ff` ([`runs/ci-base-runtime/`](runs/ci-base-runtime/)) |
-| Browser acceptance | `node --test apps/visitwise/tests/browser/gui.test.cjs` in the browser image (see [`runs/README.md`](runs/README.md)) | 27 of 28 pass, 0 fail and 1 is `todo`, in each of two runs. The `todo` is "every seed", until the region seeds exist (README Remaining work); it is not a pass. 21 sequences, 187 steps and 147 screenshots, from run 2 ([`sequences/README.md`](sequences/README.md)). 0 accessibility failures. Pages are ready in 224–649 ms on a direct visit, measured with nothing else running ([`runs/page-load-seed-1.json`](runs/page-load-seed-1.json)) |
-| Control sweep | browser test `control sweep` | 529 actions, 0 failed; 9 disabled and 20 out-of-scope controls listed; no console errors; `env.*` through `/api/call` refused with 403 ([`sequences/control-sweep/report.md`](sequences/control-sweep/report.md)) |
-| Layout comparison | see [`layout/README.md`](layout/README.md) | 5 pairs at 1920 and 1280 and 4 at 390 (Zocdoc's saved profile lays out nothing below 1,024 px), on the dev seed; averages 0.89 / 0.89 / 0.87 at 1920 / 1280 / 390 against the 0.50 pass mark: pass |
-| Wording audit | `python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui [rendered.txt [seed.json]]` | Clean: no GUI string, and no line of the 220 rendered dev-seed pages (2,848 distinct lines), shares 4 or more consecutive words or a distinctive name with the Zocdoc captures. Public facts copied from the source are exempt by seed field, and dates are masked (rules in the audit's header) ([`layout/wording-audit.txt`](layout/wording-audit.txt)) |
-| Seed rebuild | `cd apps/visitwise && node tools/build-seeds.cjs --raw <raw> --dev --single --check` | The dev seed `seeds/seed-1.json` (365,095 B, sha256 `70373e9e…`), its events and provenance sidecar, `data/specialties.json`, `data/visit-reasons.json`, `data/regions.json` and the 25 photos rebuild byte for byte from the five saved pages and the CMS file, with no network. The clock in `data/clock.json` equals the seed's, the registry's and `fixtures/clock.json`'s. No rewrite shares more than 4 words in a row with its original, and all 18 offices lie on land on the county map. Needs the raw files, which stay on the contributor's machine. |
-| Coverage | `cd apps/visitwise && node tools/coverage.cjs --check` | 31/31 cross-checks; Core `loaded` 606 = seed records ([`coverage/seed-1.md`](coverage/seed-1.md)) |
-| Real-data report | `cd apps/visitwise && node tools/real-data.cjs --check` | `check_real_data: PASS`, nothing stale. Records: 24 `real`, 90 `mixed`, 492 `synthetic`. The three drawn examples are in [`data/examples/`](data/examples/). Advisory notes are explained in the report ([`data/real-data-report.md`](data/real-data-report.md), [HTML](data/real-data-report.html)). |
-| Data builds | `cd apps/visitwise && node tools/build-geo.cjs --census <raw>/census --check && node tools/build-cms.cjs --cms <raw>/cms --work <raw>/visitwise-work --check` | Identical bytes: the county map `gui/src/geo/la-county.js`, v1's `la-westside.js`, `data/zcta.json`, `data/slices.json` and the CMS working files in the raw folder. Needs the raw files, which stay on the contributor's machine ([`../data/PROVENANCE.md`](../data/PROVENANCE.md)). |
-| Leak check | `cd apps/visitwise && node tools/leak-check.cjs --raw <raw>` | 0 hits in the 256 text files of the code commit ([`runs/leak-check.txt`](runs/leak-check.txt)), and 0 in the 275 of the package with this evidence added. The household has no real person in it; no 8-word run of a saved review or About text appears; no session value or local path appears. Needs the raw files. |
-
-## Delivery evidence index
-
-| Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Search: specialty, ZIP, plan, language and one day, one result list feeding the list and the map; sort and paging (approved success case, with the dev seed's values picked by query: pediatricians near 90034, plan `aetna-ppo`, Farsi, Saturday 2026-12-26, giving the same providers soonest first by clicks and by `visitwise.search`) | Required (M1) | [`layout/shots-ref/home.jpg`](layout/shots-ref/home.jpg) and [`results.jpg`](layout/shots-ref/results.jpg), from `zocdoc.com/` and `zocdoc.com/search?…`, 2026-12-18; pairs `home` and `results` | [`sequences/search/`](sequences/search/steps.md): steps 1–9 the search flow; 10–13 the approved example by clicks, equal to an Agent `visitwise.search` | `tests/workflows/search.cjs` (the proposal example, list and map agree, plan dates on the visit date); coverage cross-check "proposal search example" on seed 1 | N/A (read) | [`coverage/seed-1.md`](coverage/seed-1.md) | **Pass on the dev seed.** The approved example finds 1 provider, because the seed is small. Layout at 1920 / 1280 / 390: `home` 1.00 / 1.00 / 0.99; `results` 0.98 / 0.95 / 0.72 |
-| Search refusals: a provider who stops taking the plan (Infra event `visitwise.provider.plan_dropped`, effective that day; Zocdoc publishes no plan dates) is absent and the household's later visit is flagged; an unknown plan is `not_found`; a range over 14 days is `invalid_date_range` (approved error cases) | Required (M1) | N/A (error states) | [`sequences/refusals/`](sequences/refusals/steps.md) steps 1–2 (unknown plan, 15-day range, by address); [`sequences/search/`](sequences/search/steps.md) steps 14–17 (the provider who drops the plan) | `tests/workflows/search.cjs`: the plan-drop and unknown-id tests in `tests/workflows/search.cjs` and `events.cjs`, "search: invalid_date_range for reversed or longer-than-14-day ranges; 14 days is allowed" | The refused searches write nothing; run version unchanged. The plan drop is an Infra event: it flags the visit and adds one notice | N/A | **Pass** |
-| Specialty directory and one specialty in the metro | Required (M1) | [`layout/shots-ref/specialties.jpg`](layout/shots-ref/specialties.jpg) and [`specialty-city.jpg`](layout/shots-ref/specialty-city.jpg), from `zocdoc.com/specialty` and `zocdoc.com/pediatricians/los-angeles-…`, 2026-12-18; pairs `specialties` and `specialty-city` | [`sequences/navigation/`](sequences/navigation/steps.md); control sweep | `tests/workflows/search.cjs` (`specialties.*`) | N/A (read) | Specialty counts in [`coverage/seed-1.md`](coverage/seed-1.md#specialties-with-a-provider) | **Pass on the dev seed.** Layout at 1920 / 1280 / 390: `specialties` 0.99 / 0.98 / 0.95; `specialty-city` 0.81 / 0.88 / 0.82 |
-| Provider profile and availability: the sheet over the results, locations, plans by date, reviews, a week of slots by location; a hold made 12 minutes earlier reads `open` again (approved success case) | Required (M1) | [`layout/shots-ref/provider.jpg`](layout/shots-ref/provider.jpg), from `zocdoc.com/doctor/<clinician-slug>`, 2026-12-18; pair `provider` | [`sequences/profile-availability/`](sequences/profile-availability/steps.md): steps 1–9 the profile; 10–13 a hold, Infra moves the clock 12 minutes, the time is open again and `holds.get` reads expired | `tests/workflows/availability.cjs` | N/A (read) | Reviews by month in [`coverage/seed-1.md`](coverage/seed-1.md) | **Pass on the dev seed.** Layout at 1920 / 1280: `provider` 0.67 / 0.65; no 390 pair. The pictures of steps 3 and 4 stop at the review summary: the test checks the sort on the App's reply, and [`layout/shots-app-full/provider.jpg`](layout/shots-app-full/provider.jpg) shows the review list, with names and texts covered |
-| Availability refusals: an unknown provider is `not_found`; a range over 14 days is `invalid_date_range`; nothing is written (approved error cases) | Required (M1) | N/A | [`sequences/refusals/`](sequences/refusals/steps.md) steps 3–4 (unknown clinician page; the profile keeps to 14 days). The MCP refusals are shown in step 5 and covered by tests only | `tests/workflows/availability.cjs`: "availability: not_found and invalid_date_range write nothing" | Nothing written; run version unchanged | N/A | **Pass.** `providers.availability` `not_found` and `invalid_date_range` are MCP and business tests only: a valid GUI link cannot produce them |
-| Hold and book for self and for a dependent (for self: the bookings for Hui in `slot-taken`, `hold-expired` and `stale-two-tabs`; for a dependent: Mia, booked by her guardian with her plan on the visit date and intake answers; one notice to the guardian, delivered to Mail (approved success case) | Required (M1) | N/A: Zocdoc's booking step needs a real request to a practice, so it was not captured | [`sequences/book-dependent/`](sequences/book-dependent/steps.md) | `tests/workflows/booking.cjs`, `tests/workflows/notices.cjs`; `tests/mcp/core.test.cjs`, `tests/mcp/mail.test.cjs` | Appointment, notice and Mail record: [`dependencies/mail-booking.md`](dependencies/mail-booking.md); sequence steps 8–12 (Infra reads the outbox, Router receipt, the Mail message) | N/A | **Pass.** Local commit, Router receipt and Mail record are reported separately |
-| Slot taken by a `slot.closed` event between hold and book: `slot_unavailable` with three alternatives, no appointment (approved error case) | Required (M1) | N/A | [`sequences/slot-taken/`](sequences/slot-taken/steps.md) | `tests/workflows/events.cjs`, `tests/mcp/core.test.cjs` | No appointment; the GUI's three times equal the App's `Alternatives`; the message and `holds.get` give `Reason: taken` | N/A | **Pass** (steps 1–6) |
-| Hold expired; out of network then self-pay; other booking refusals | Required (M1) | N/A | [`sequences/hold-expired/`](sequences/hold-expired/steps.md), [`sequences/out-of-network-self-pay/`](sequences/out-of-network-self-pay/steps.md), [`sequences/error-codes/`](sequences/error-codes/steps.md) | `tests/workflows/booking.cjs` | Receipts and hold states (`holds.get`) in each `steps.md` | N/A | **Pass.** In `error-codes`, step 1 shows the page keeping Book disabled; steps 2–4 are the App's real replies, sent through the page's bridge because no control can send those requests; steps 5–10 are replies injected by the test, to check only the page's wording. `not_accepting_new_patients` and `coverage_required` appear only as injected replies, because the seed has no such clinician or patient; business tests cover the App's own replies |
-| Stale form in a second tab, duplicate submit and a lost reply resent with the same `request_id` | Required (checklist) | N/A | [`sequences/stale-two-tabs/`](sequences/stale-two-tabs/steps.md), [`sequences/duplicate-retry/`](sequences/duplicate-retry/steps.md) | `tests/mcp/core.test.cjs` | `stale_version`, then the reloaded write; one appointment for repeated sends | N/A | **Pass** |
-| Independent changes while a page is open: Infra events and an Agent write | Required (checklist) | N/A | [`sequences/independent-update/`](sequences/independent-update/steps.md) | `tests/workflows/events.cjs` | Receipts per event | N/A | **Pass.** An Agent write shows on the next read (tab return or reload), not pushed to an open page |
-| Reload, back/forward and direct visits; unknown ids; the Mail deep link | Required (checklist) | N/A | [`sequences/navigation/`](sequences/navigation/steps.md) | browser tests | N/A | N/A | **Pass** (steps 1–19) |
-| Saved providers | Required (M1) | N/A | [`sequences/saved/`](sequences/saved/steps.md) | `tests/workflows/household.cjs` | Receipts in `steps.md` | N/A | **Pass** |
-| Denied requests: `env.*` through `/api/call`; Agent denied every management operation | Required (checklist) | N/A | browser test "no management access" | `tests/mcp/core.test.cjs` | Denied; version unchanged ([`sequences/control-sweep/denials.json`](sequences/control-sweep/denials.json); `app:verify`) | N/A | **Pass** |
-| Every control responds; no console errors; no stray `null`/`undefined`/`NaN`; accessibility basics | Required (checklist) | N/A | [`sequences/control-sweep/report.md`](sequences/control-sweep/report.md) | browser tests | N/A | N/A | **Pass.** 529 actions, 0 failed; 0 accessibility failures |
-| Review item 3: the language filter offers exactly the languages spoken in the seed, with counts; Farsi reaches its speakers | Required (12-21 review) | N/A | [`sequences/language-filter/`](sequences/language-filter/steps.md) | `tests/workflows/listing.cjs`; browser test "language filter" | N/A (read) | N/A | **Pass on the dev seed** (steps 1–3). Only 1 of its 25 clinicians has a saved profile, the only place languages are published, so each of the 3 options finds 1 clinician |
-| Review item 4: visit history in words, no raw codes | Required (12-21 review) | N/A | [`sequences/history-text/`](sequences/history-text/steps.md) | browser test "visit history in words" | N/A (read) | N/A | **Pass** (steps 1–6). The plan-change row is in `search` step 17 |
-| Every page at 390 px: laid out at the window's width, a Menu button, nothing cut off | Required (12-21 review) | [`layout/shots-ref/*-390.jpg`](layout/shots-ref/) | [`sequences/phone-width/`](sequences/phone-width/steps.md), [`runs/phone-width-seed-1.json`](runs/phone-width-seed-1.json) | browser test "phone width" | N/A | N/A | **Pass** (steps 1–14 the pages, 15–16 the Menu buttons). Zocdoc's saved profile lays out nothing below 1,024 px, so `provider` has no 390 pair |
-| Specialty page rows: "Accepts …, + N more" and "Next available <date>" to that day | Required (12-21 review) | [`layout/shots-ref/specialty-city.jpg`](layout/shots-ref/specialty-city.jpg) | [`sequences/specialty-rows/`](sequences/specialty-rows/steps.md) | `tests/workflows/listing.cjs`; browser test "specialty page rows" | N/A (read) | N/A | **Pass** (steps 1–3). Infra first closes one clinician's open times this week, so that a row shows the button |
-| The 72-specialty directory in four columns; the home page's lower sections and the link footer on every page | Required (12-21 review) | [`layout/shots-ref/specialties.jpg`](layout/shots-ref/specialties.jpg), [`home.jpg`](layout/shots-ref/home.jpg) | [`sequences/specialty-directory/`](sequences/specialty-directory/steps.md), [`sequences/link-footer/`](sequences/link-footer/steps.md) | browser tests "specialty directory", "link footer" | N/A | N/A | **Pass** (`specialty-directory` steps 1–4; `link-footer` steps 1–28: 17 links open a page, 10 say why they do nothing). The home page's lower sections are checked by the `home` layout pair, the control sweep and the footer links to them |
-| The pagers, with the gap mark | Required (12-21 review) | [`layout/shots-ref/results.jpg`](layout/shots-ref/results.jpg) | [`sequences/pager/`](sequences/pager/steps.md) | browser test "pagers"; business test "pager: page numbers carry a gap mark exactly where pages are skipped" | N/A | N/A | **Pass for the pager; no page shows the gap mark on this seed.** Its longest search is 3 pages ("1 2 3", steps 1–3), and a gap needs at least 5. The business test covers the page numbers with their gaps |
-| Photographs where Zocdoc shows them; the no-photo outline otherwise | Required (12-21 review) | [`layout/shots-ref/provider.jpg`](layout/shots-ref/provider.jpg) | [`sequences/photos/`](sequences/photos/steps.md) | browser test "photos" (src, size, served bytes, sha256, refused paths) | N/A | [`../gui/public/photos/NOTICE.md`](../gui/public/photos/NOTICE.md) | **Pass** (steps 1–4 the published photos; 5–6 the outline). Every clinician of the seed has a photo, so the outline is shown on the smoke fixture |
-| Visit reasons tied to an age refuse a patient outside it, at hold and at book | Added in v2 | N/A | N/A: no browser sequence shows it. [`../gui/README.md`](../gui/README.md) describes the page's wording | business test "eligibility: a visit reason that names an age refuses a patient outside it, at hold and at booking"; `tests/workflows/booking.cjs` (`patient_not_eligible`) | Nothing written | N/A | **Pass in business tests only.** No browser test causes this refusal |
-| The catalog split into region seeds | Required (revised scope) | N/A | N/A | browser test "every seed" (`todo` while one seed exists) | N/A | N/A | **Open.** Waits for the reviewer's answer on the collection method |
-| Dev seed coverage, 2025-01-01..2026-12-31, and real-data provenance | Required (M1) | N/A | N/A | `build-seeds.cjs --check`, `coverage.cjs --check`, `real-data.cjs --check`, `leak-check.cjs` | Seed sha256 `70373e9e…`; Core `loaded` 606 | [`coverage/seed-1.md`](coverage/seed-1.md), [`data/real-data-report.md`](data/real-data-report.md), [`../data/PROVENANCE.md`](../data/PROVENANCE.md) | **Pass on the dev seed, with an open review decision.** Coverage 31/31; `check_real_data` PASS; 0 leak hits. The county-wide region seeds wait for the reviewer's answer on the collection method (README Remaining work). |
-| Reschedule, cancellation and fees, practice-side events, reminders | Deferred (M2) | N/A | N/A | N/A | N/A | N/A | Not applicable in v2 |
-| Insurance and household changes, writing reviews, ICS export, seeds 2 and 3, the optional Calendar, Contacts and Files demonstrations | Deferred (M3) | N/A | N/A | N/A | N/A | N/A | Not applicable in v2 |
-
-## Layout pairs
-
-The approved plan names the pairs `home`, `results`, `provider` and `specialty`, plus `reviews` and `book-step` when they qualify. [`layout/README.md`](layout/README.md) has the scores, the commands, the facts compared and a by-eye note for each pair.
-
-| Pair | Status | Reason |
-| :--- | :--- | :--- |
-| `home`, `results`, `provider` | Scored | Public pages, captured signed out |
-| `specialty` | Scored as two pairs: `specialties` (the directory) and `specialty-city` (pediatricians in Los Angeles) | Zocdoc has both pages, and Visitwise has both |
-| `reviews` | N/A, reviewed within `provider` | Signed out, Zocdoc shows reviews inside the profile, with no page of its own |
-| `book-step` | N/A | Reaching it holds a real appointment at a real practice, which the plan rules out |
-| Confirmation, appointment list, intake, review writing, account and household | N/A | They need a real booking, a completed visit or a signed-in patient account (approved plan) |
-
-The workflows that have no reference page are listed in the index above with "N/A" in the reference column. Their implemented sequences are still recorded.
-
-## Reference captures
-
-The five reference pages are Zocdoc's public pages, saved signed out on 2026-12-18 between 01:24 and 01:52 PST as MHTML ("Save as, Webpage, Single File"). They were saved from the author's own Chrome session, as the plan's reference procedure allows.
-- One search was submitted, to reach the results page: a pediatrician for a pediatric consultation near ZIP 90034 with the Aetna PPO plan.
-- No slot, review or booking control was clicked, and nothing was sent to a practice.
-- A device check appeared on the home page and cleared on its own, without any input.
-- Since the 12-21 review, the dev seed's public facts come from these pages: the 25 providers' photographs, ratings, review counts, reviewer labels, carriers and profile details. Review and About texts are reworded. The pages are also used to measure layout and to check that no wording was copied.
-
-[`layout/README.md`](layout/README.md) gives each page's URL, capture time and hash.
-
-The MHTML files are not in this repository. They are kept on the author's machine and are available to reviewers on request.
-
-The repository holds full-page reference screenshots in [`layout/shots-ref/`](layout/shots-ref/), rendered offline at 1920, 1280 and 390 px. Redaction follows #633 (`docs/submission-evidence.md:43`; env-real-data rule 12). Business facts stay readable: clinicians' names, credentials and portraits, practices, addresses, phones, maps, ratings and counts, and plans. Reviewers' display names, the text patients wrote, and the location guessed for the saving browser are covered. The layout README gives the counts and the check that nothing covered is still readable. The screenshots are of zocdoc.com, © Zocdoc, Inc., included only as review evidence. They are not licensed for reuse and not under the package's licences, and we will remove them on request.
-
-## Integrations
-
-| Connection | Kind | Evidence | Result |
+| Item | What changed | Where to look | Verdict |
 | :--- | :--- | :--- | :--- |
-| Mail 1.3.0, `channel.email` through the Messaging Router | Required, delivered (M1); the plan-change notice added in v2 | [`dependencies/mail-booking.md`](dependencies/mail-booking.md), [`mail-booking.traces.json`](dependencies/mail-booking.traces.json); `tests/mcp/mail.test.cjs`; sequence `book-dependent` | Allowed delivery reaches the guardian's inbox and is read back by the Mail Agent; duplicate and conflict retries; `recipient_not_authorized`, `recipient_unavailable`, `incompatible_contract` and an unconfirmed acknowledgement each leave Mail unchanged and the booking booked |
-| Calendar, Contacts, Files | Optional (M3) | N/A | Not declared in v2 |
+| Hours and closures: the real ones | Not done. No source we may use publishes them, so both are synthetic and marked. The pages call fees and cancellation terms Visitwise's own | [data report, record kinds](data/record-kinds.md#record-kinds) | to be filled by the official run |
+| Accepted plans: the real ones | 12,491 links are published, 19,494 synthetic and marked. A link from the National Provider Directory is the practice's, not the clinician's by name, and nobody confirmed any with an office | [data report, insurance](data/record-kinds.md#insurance) | to be filled by the official run |
+| Ratings, counts and reviews: the real ones | For the 25 clinicians of the saved Zocdoc pages: as displayed, with the reviewer labels; the text is reworded. Nobody else has any | [data report, fields](data/record-kinds.md#which-fields-are-real) | to be filled by the official run |
+| Open times: generated and marked | Done, inside our own hours | [data report, record kinds](data/record-kinds.md#record-kinds) | to be filled by the official run |
+| `public_fields` and `identifying_fields` | Listed per record kind | [data report, fields](data/record-kinds.md#which-fields-are-real); `data/real-data.json` | to be filled by the official run |
+| 1. Public business facts were replaced | Real names, practices, addresses, map points and phones as published; no invented grouping and no 555 number for a practice | [data report](data/record-kinds.md); three records drawn by the check beside their source in [data/examples/](data/examples/) | to be filled by the official run |
+| 2. Scale: thousands | 6,966 clinicians and care sites, in ten cities instead of one county | [by city and source](data/record-kinds.md#collected-and-shipped-by-city-and-source) | to be filled by the official run |
+| 3. The language filter offered languages nobody speaks | Every filter offers only values that find someone, with the count. Few public records list languages, so the filter is short | browser test "filters"; `tests/workflows/filters.cjs` | to be filled by the official run |
+| 4. Raw codes in the visit history | Every row is a sentence | browser test "visit history in words" | to be filled by the official run |
+| By eye: photographs | The 25 Zocdoc-sourced clinicians have theirs. The other 6,941 have none, and their pages show an outline: no public record has a photograph | [README, Data](../README.md#data); browser test "photos". Open question | to be filled by the official run |
+| By eye: 390 px | Every page is laid out at the window's width | browser test "phone width" | to be filled by the official run |
+| By eye: rows of the specialty page | "Accepts …, + N more" and "Next available" | `tests/workflows/listing.cjs` | to be filled by the official run |
+| By eye: directory, home page, footer | 72 specialties in four columns; the home page's lower sections; the link footer with Zocdoc's five columns | [functions.md](functions.md); browser tests "header and footer", "home page" | to be filled by the official run |
+| By eye: the pager's gap | A gap shows as "…" | browser test "pagers" | to be filled by the official run |
+| By eye: full-page references | Pictures of the whole page at 1920, 1280 and 390 px. The profile has none at 390: the saved page draws nothing below 1,024 px | [layout/shots-ref/](layout/shots-ref/) | to be filled by the official run |
 
-## Out-of-scope controls in v2
+## 2. Checklist
 
-Controls for later milestones are visible but disabled, with `aria-disabled="true"` and the reason. [`../gui/README.md`](../gui/README.md) lists every one:
-- Reschedule and Cancel visit (M2);
-- Household and insurance (M3);
-- the link footer's entries for pages Visitwise doesn't have, shown with "Coming in a later version";
-- on the dev seed, paging past the collected reviews and "Show all N insurers" for a provider whose full plan list wasn't saved, each with its reason.
+| ID | Requirement | Evidence | Verdict | Gap and owner |
+| :--- | :--- | :--- | :--- | :--- |
+| UI.1 | Each reference page has an equivalent: layout, information, controls, states | [layout/README.md](layout/README.md): pairs at 1920, 1280 and 390 px with the remaining differences | to be filled by the official run | No saved page shows a signed-in account; those pages follow the public ones. Author |
+| UI.2 | Images, icons and maps: lawful, relevant, nothing broken | Own drawings; Census base maps with real points; [photo notice](../gui/public/photos/NOTICE.md) | to be filled by the official run | Whether Zocdoc's 25 photographs may stay: reviewer |
+| UI.3 | Required controls work end to end | section 3; `sequences/` | to be filled by the official run |  |
+| UI.4 | What is not available keeps its place and says so, and changes nothing | [functions.md](functions.md), status "Says so"; browser test "header and footer" | to be filled by the official run |  |
+| DATA.1 | Record kinds; real, mixed and synthetic apart; sources, terms, full dataset loads | [data report](data/record-kinds.md); [check output](data/real-data-report.md); `npm run check:data`, `check:leaks`, `check:coverage` | to be filled by the official run | Terms of the Zocdoc pages: open |
+| DATA.2 | Chronology of public data: 365 days, 300 dates | A directory states how things are now; it has no event dates | not applicable | Reviewer to confirm |
+| DATA.3 | Ten cities, at least 50 different real points each | section 4, table B | 259 to 589 per city in the shipped files; loading: to be filled by the official run |  |
+| DATA.4 | 2025 and 2026 covered by useful synthetic records | [visits by city and month](data/record-kinds.md#visits-by-city-and-month); `coverage/` | to be filled by the official run |  |
+| TEST.1 | The author started the App and used its pages, with errors and unavailable controls | section 5 | to be filled by the official run | Author |
+| TEST.2 | The reviewer used it | section 5 | not run | Reviewer |
+| TEST.3 | A person judged fidelity, media and realism | section 5 | not run | Reviewer |
+| Package | Tools, schemas, contracts and versions agree | `npm run check:tools`, `npm run contracts:check` | to be filled by the official run |  |
+| Business | Every workflow and refusal, without the runtime | `npm test` | to be filled by the official run |  |
+| Runtime | Real Core, permissions, reset, events, retries | `npm run test:mcp`; `npm run app:verify -- --app apps/visitwise --with examples/apps/mail` | to be filled by the official run |  |
+| Base | The base revision's validator accepts the package | `node runtime/ci/verify-submissions.cjs . <out> <base>`, with the candidate's and the base's own copy | to be filled by the official run |  |
+| Mail | Six delivery cases against the real Mail 1.3.0 | `examples/deliver-to-mail.cjs`; `dependencies/mail-booking.md` | to be filled by the official run |  |
+| Browser | The whole suite, the control sweep, accessibility | `tests/browser/`; `runs/README.md` | to be filled by the official run |  |
 
-Writing reviews, reminders, ICS export and practice-side events are not shown at all. The control sweep lists every disabled (9) and out-of-scope (20) control it met.
+## 3. Workflows
 
-## Remaining work
+Each has a sequence in `sequences/` (start, action, result, the App calls and a separate read by an Agent), a browser test and business tests. "N/A" for the reference means that reaching the page needs a real booking or a signed-in patient.
 
-See the App README's [Remaining work](../README.md#remaining-work).
+| Workflow | Reference | Browser test | Business tests | Other App | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Search, filters, sort, list and map | home, results | search; filters; places; other cities | `search.cjs`, `filters.cjs`, `places.cjs` |  | to be filled by the official run |
+| Specialties and the other directories | specialties, specialty in a city | directories; New York; pagers | `directory.cjs`, `listing.cjs` |  | to be filled by the official run |
+| Profile, open times, reviews | profile | profile and availability; a care site; a clinician from public records alone; photos | `availability.cjs`, `published.cjs` |  | to be filled by the official run |
+| Hold and book, for oneself or a dependent | N/A | book for a dependent | `booking.cjs`, `holds.cjs` | Mail: the notice arrives once | to be filled by the official run |
+| Refusals while booking: time taken, hold ended, out of network, stale form, sent twice | N/A | slot taken; hold expired; out of network; stale form; duplicate submit; error codes | `booking.cjs`, `events.cjs` |  | to be filled by the official run |
+| Reschedule, cancel free, cancel with a fee | N/A | reschedule; cancel free; cancel with a fee | `visits.cjs` |  | to be filled by the official run |
+| Change the plan, answers or note of a visit; calendar file | N/A | change a visit; calendar | `visits.cjs` |  | to be filled by the official run |
+| Practice-side changes and reminders | N/A | the office changes a visit; independent update | `practice-events.cjs`, `events.cjs` | Mail: plan change delivered, no visit reason | to be filled by the official run |
+| Review a visit, edit it | N/A | review | `household.cjs`, `family.cjs` |  | to be filled by the official run |
+| Insurance, family, care team, messages | N/A | insurance; family; care team; saved clinicians; messages | `family.cjs`, `notices.cjs` |  | to be filled by the official run |
+| Sign up, log in and out, password, profile, settings | N/A | log out and in; password; profile and settings | `account.cjs` |  | to be filled by the official run |
+| Reload, back, direct links, unknown addresses | N/A | navigation; links; unknown addresses; refusals |  |  | to be filled by the official run |
+| No management access from the page | N/A | the browser gets no management access | `tests/mcp/core.test.cjs` |  | to be filled by the official run |
+| Every account loads | N/A | every seed | `npm run check:seeds` |  | to be filled by the official run |
+
+Every control of the reference, with ours and its status: [functions.md](functions.md).
+
+## 4. Data coverage
+
+**A. Time.** Not applicable to the public records (DATA.2). The accounts are synthetic and run from January 2025: [visits by city and month](data/record-kinds.md#visits-by-city-and-month).
+
+**B. Places.** Record kind: offices. A point is the Census geocoder's exact match for the published address (18 Los Angeles offices have the point on their Zocdoc page). Several offices in one building are one point. Counted from `data/catalog/` by `tools/real-data.cjs`.
+
+| City | Different real points | Synthetic points | Offices | Clinicians and care sites | Search and map |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| New York City, NY | 589 | 0 | 684 | 715 | to be filled by the official run |
+| Los Angeles, CA | 477 | 0 | 670 | 735 | to be filled by the official run |
+| Chicago, IL | 423 | 0 | 607 | 680 | to be filled by the official run |
+| Houston, TX | 422 | 0 | 620 | 708 | to be filled by the official run |
+| Phoenix, AZ | 400 | 0 | 649 | 704 | to be filled by the official run |
+| Philadelphia, PA | 344 | 0 | 565 | 689 | to be filled by the official run |
+| San Antonio, TX | 383 | 0 | 614 | 693 | to be filled by the official run |
+| San Diego, CA | 335 | 0 | 551 | 697 | to be filled by the official run |
+| Dallas, TX | 349 | 0 | 618 | 707 | to be filled by the official run |
+| San Jose, CA | 259 | 0 | 484 | 638 | to be filled by the official run |
+| **All** | 3,981 | 0 | 6,062 | 6,966 | |
+
+**C. Sources, loading, readback.** Sources and terms: [data report](data/record-kinds.md#sources) and `contribution/dataset.json`. Loading each account through Core and reading it back: `coverage/`, to be filled by the official run.
+
+## 5. Used by a person
+
+| Who | Commit, account | What they did | What happened | Verdict |
+| :--- | :--- | :--- | :--- | :--- |
+| Author, side by side with Zocdoc | to be filled by the official run | to be filled by the official run | to be filled by the official run | to be filled by the official run |
+| Reviewer | | | | not run |
+
+## 6. Findings
+
+- **Failed or open:** to be filled by the official run.
+- **Open questions for the reviewer:** whether the 25 Zocdoc-sourced clinicians may stay; whether generated portraits are wanted for the others.
+- **Not applicable:** DATA.2; layout pairs for booking, visits and the account, because they need a real booking or a signed-in patient.
+- **Not done:** the optional demonstrations with Calendar, Contacts and Files; a reproduction by someone else.
