@@ -143,9 +143,13 @@ async function run({kind = 'allowed'} = {}) {
     const mailAgent = await connect('mail', 'agent', 'visitwise-demo-mail-reader');
     const mailBefore = await mailInfra.call('env.snapshot');
 
-    // Visitwise: the minimal fixture at the registry clock.
+    // Visitwise: the small household of fixtures/minimal.json, loaded over the delivered account a run starts from.
     const vwInfra = await connect('visitwise', 'infra', 'visitwise-demo-infra');
     const vwAgent = await connect('visitwise', 'agent', 'visitwise-demo-agent');
+    const started = await vwInfra.call('env.snapshot');
+    const fixture = await vwInfra.call('env.load_seed', {expected_version: started.version, request_id: 'visitwise-init', data: read(path.join(appDir, 'fixtures/minimal.json')),
+      binding: read(path.join(appDir, 'fixtures/binding.json')), policies: read(path.join(appDir, 'fixtures/policies.json'))});
+    if (fixture.status !== 'ready') throw new Error('Visitwise fixture failed: ' + JSON.stringify(fixture));
     const vw0 = await vwInfra.call('env.snapshot');
 
     // The Router for the fixed publisher identity (the drifted case runs the Router from a mirror with the edited copy).

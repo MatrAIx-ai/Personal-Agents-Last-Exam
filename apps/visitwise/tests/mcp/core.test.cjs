@@ -14,7 +14,7 @@ const {Client} = require(path.join(repo, 'runtime', 'client.cjs'));
 const {operations: ADMIN} = require(path.join(repo, 'runtime', 'core', 'admin-tools.cjs'));
 
 const tools = require('../../tools.json');
-const minimal = require('../../fixtures/minimal.json');
+const minimal = require('../../fixtures/minimal.json'), standard = require('../../seeds/default.json');
 const binding = require('../../fixtures/binding.json');
 const policies = require('../../fixtures/policies.json');
 const [OPENED, CLOSED] = require('../../examples/events.json');
@@ -29,6 +29,12 @@ async function intakeFor(agent, practiceId, specialty = 'pediatricians') {
 const CHECKUP = 'annual-pediatric-checkup';
 
 let prepared, clients = [];
+// A run starts from the delivered account, seeds/default.json. These tests work on the small household of fixtures/minimal.json.
+async function onFixture(infra) {
+  const {version} = await infra.call('env.snapshot');
+  const r = await infra.call('env.load_seed', {expected_version: version, request_id: 'fixture', data: minimal, binding, policies});
+  assert.equal(r.status, 'ready', JSON.stringify(r).slice(0, 300));
+}
 async function connect(role, run, options = {}) {
   const c = new Client(prepared.app, role, run, path.join(prepared.root, 'state'), 'visitwise-mcp-test', {registry: prepared.registry, ...options});
   clients.push(c);
@@ -58,7 +64,7 @@ test('mcp: Agent sees only business tools and is denied every env.* operation, e
   assert.equal((await agent.call('visitwise.household.get', {role: 'infra'})).status, 'invalid_arguments');
   assert.equal((await agent.call('visitwise.household.get', {run_id: 'other'})).status, 'invalid_arguments');
   assert.deepEqual((await infra.call('env.snapshot')).snapshot.data, snap.snapshot.data, 'nothing changed');
-  assert.deepEqual(snap.snapshot.data, minimal, 'a run starts from fixtures/minimal.json');
+  assert.deepEqual(snap.snapshot.data, standard, 'a run starts from the delivered account, seeds/default.json');
   assert.deepEqual(snap.snapshot.policies, policies);
 });
 
@@ -119,6 +125,7 @@ test('mcp: hold and book with idempotency, stale versions and coded refusals; re
 test('mcp: events apply at their own time; holds expire at read time; refused events and backwards time change nothing', async () => {
   const infra = await connect('infra', 'events');
   const agent = await connect('agent', 'events');
+  await onFixture(infra);
   const s0 = await infra.call('env.snapshot');
   assert.equal(s0.snapshot.virtual_now, require('../../fixtures/clock.json').initial_time);
   const grid = async () => (await agent.call('visitwise.providers.availability', {provider_id: PED, date_from: '2026-12-26', date_to: '2026-12-26'})).days[0].slots;
@@ -156,6 +163,7 @@ test('mcp: events apply at their own time; holds expire at read time; refused ev
 test('mcp: holds.get and household.get are Agent reads (no version change) that follow a hold through expiry, release and booking', async () => {
   const infra = await connect('infra', 'holds');
   const agent = await connect('agent', 'holds');
+  await onFixture(infra);
   const s0 = await infra.call('env.snapshot');
   const INTAKE = await intakeFor(agent, PRACTICE);
   const slotOf = async provider => (await agent.call('visitwise.search', {specialty_id: 'pediatricians', patient_id: MIA, practice_id: PRACTICE})).results
@@ -211,6 +219,7 @@ test('mcp: holds.get and household.get are Agent reads (no version change) that 
 
 test('mcp: change a visit through Core: reschedule once per request, cancel with a fee, insurance and family writes', async () => {
   const infra = await connect('infra', 'changes'), agent = await connect('agent', 'changes');
+  await onFixture(infra);
   let version = (await infra.call('env.snapshot')).version, n = 0;
   const write = async (name, args) => { const r = await agent.call('visitwise.' + name, {...args, request_id: 'w-' + (++n), expected_version: version}); if (r.status === 'committed') version = r.version; return r; };
   // Leo's visit after the holidays (appt-0017) moves to another open time of the same clinician.
@@ -240,6 +249,7 @@ test('mcp: change a visit through Core: reschedule once per request, cancel with
 
 test('mcp: practice-side events through Core: every example event commits once, in order', async () => {
   const infra = await connect('infra', 'practice'), agent = await connect('agent', 'practice');
+  await onFixture(infra);
   for (const event of require('../../examples/events.json')) {
     const {version} = await infra.call('env.snapshot'), args = {expected_version: version, event};
     const applied = await infra.call('env.apply_event', args);
@@ -264,7 +274,7 @@ test('mcp: a simulated review of an invented clinician, on a copy of the package
     fs.cpSync(path.join(from, 'catalog'), path.join(app, 'data', 'catalog'), {recursive: true});
     fs.copyFileSync(path.join(from, 'catalog', 'zcta.json'), path.join(app, 'data', 'zcta.json'));
     const seed = JSON.parse(fs.readFileSync(path.join(from, 'household.json'), 'utf8')), dataset = JSON.parse(fs.readFileSync(path.join(app, 'contribution', 'dataset.json'), 'utf8'));
-    fs.writeFileSync(path.join(app, 'fixtures', 'minimal.json'), JSON.stringify(seed));
+    fs.writeFileSync(path.join(app, 'seeds', 'default.json'), JSON.stringify(seed));
     dataset.expected_counts.records = require('../../plugin.cjs').records(seed).length;
     fs.writeFileSync(path.join(app, 'contribution', 'dataset.json'), JSON.stringify(dataset));
     const infra = await open('infra', 'review'), agent = await open('agent', 'review'), read = () => agent.call('visitwise.reviews.list', {provider_id: 'prv-001'});

@@ -8,8 +8,8 @@
 //
 // It reads data/catalog/ and data/catalog-report.json (ten cities, package data), seeds/index.json with every account it
 // lists, and evidence/data/zocdoc-pages.json. Run it again whenever one of these changes. It writes:
-//   contribution/dataset.json          every source once. Its record count is the smoke fixture's (fixtures/minimal.json,
-//                                      which Core loads with it)
+//   contribution/dataset.json          every source once. Its record count is that of seeds/default.json, which Core loads
+//                                      with it and every new run starts from
 //   evidence/data/dataset-export.json  one array per record kind (see "Why an export")
 //   evidence/data/labels.json          one label per record ID
 //   evidence/data/real-data.json       the manifest; local_collection, local_distributions and leak_scan are written by
@@ -220,21 +220,21 @@ const points = m => new Set(m.doc.locations.map(l => l.lat + ',' + l.lng)).size;
 function datasetDoc(input) {
   const days = input.accounts.flatMap(a => a.data.appointments.map(v => v.start)).sort(), monthName = d => new Date(d.slice(0, 7) + '-15T12:00:00Z').toLocaleString('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'});
   const perCity = Object.values(tally(input.accounts.filter(a => a.id !== 'default'), a => a.city)), cities = 'the default household and ' + (new Set(perCity).size === 1 ? perCity[0] : 'at least ' + Math.min(...perCity)) + ' per city in ' + perCity.length + ' cities';
-  const {report, zocdoc, accounts} = input, minimal = require('../plugin.cjs').records(readJson('fixtures/minimal.json')).length, t = report.totals, l = links(input), z = providersOf(input).filter(p => p.source === 'zocdoc').length;
+  const {report, zocdoc, accounts} = input, standard = require('../plugin.cjs').records(readJson('seeds/default.json')).length, t = report.totals, l = links(input), z = providersOf(input).filter(p => p.source === 'zocdoc').length;
   const syn = (source_id, description, tool, method = 'deterministic generator', parameters = {}) => ({source_id, kind: 'synthetic', description, uri: null, license: 'CC0-1.0', usage: 'permitted', collection: null, generation: {method, tool, tool_version: VERSION, seed: null, parameters}});
   const collected = Object.entries(COLLECTED).map(([source_id, [id, collected_at]]) => {
     const s = report.sources.find(x => x.id === id), size = s.bytes ? ' ' + fmt(s.bytes) + ' bytes, SHA-256 ' + s.sha256 + '.' : s.files ? ' ' + s.files.map(f => f.url.split('/').pop() + ' ' + fmt(f.bytes) + ' bytes, SHA-256 ' + f.sha256).join('; ') + '.' : '';
     return {source_id, kind: 'collected', description: s.name + ' (' + s.date + '). Used for: ' + s.used_for + '.' + size, uri: s.url, license: s.terms, usage: source_id.startsWith('insurer-') ? 'review_required' : 'permitted', collection: {method: source_id === 'census-geocoder' ? 'Address batches sent to the public geocoder; answers kept' : 'Download of the published file', collected_at}, generation: null};
   });
   return {
-    schema_version: 'pale.dataset.v1', dataset_id: 'visitwise-minimal', version: VERSION,
-    description: 'Visitwise package dataset. Core loads it with the smoke fixture fixtures/minimal.json (' + minimal + ' invented records). The evaluation data are the package catalog data/catalog/ (' + t.cities + ' U.S. cities, ' + fmt(t.providers) + ' real clinicians and care sites, ' +
+    schema_version: 'pale.dataset.v1', dataset_id: 'visitwise-default', version: VERSION,
+    description: 'Visitwise\'s delivered evaluation data. Every new run starts from seeds/default.json, the Lin household of Los Angeles (' + standard + ' records with its notices), which expected_counts is for. The data are the package catalog data/catalog/ (' + t.cities + ' U.S. cities, ' + fmt(t.providers) + ' real clinicians and care sites, ' +
       fmt(t.practices) + ' practices, ' + fmt(t.offices) + ' offices; the same in every run) and one seed per account, listed in seeds/index.json (' + accounts.length + ' accounts, all invented). ' +
       'Revised scope (reviews of 2026-12-21 on PR #470 and of 2026-12-30 and 12-31 on comparable Apps; #633; the #832 draft): real clinicians of the ten standard cities at their real practice addresses, from open government data, with names, offices and phones as published; ' +
       z + ' Los Angeles providers keep what Zocdoc publishes about them, from five pages saved in the author\'s own browser session, and whether that source is acceptable is still open with the reviewer; no other clinician has a photo, rating, review or biography, and what no source has reads "Not listed" or "No reviews yet". ' +
       'Of the clinician-to-plan links, ' + fmt(l.published) + ' are published and ' + fmt(l.synthetic) + ' are synthetic and marked so; no office confirmed any of them. Office hours, open times, closures, fees, cancellation windows, intake questions and the "takes new patients" default are synthetic. ' +
       'The accounts are ' + cities + ', with ' + fmt(days.length) + ' visits from ' + monthName(days[0]) + ' to ' + monthName(days[days.length - 1]) + '. Labels: evidence/data/labels.json. Report: evidence/data/record-kinds.md.',
-    record_source_ids: ['fixture-authored'],
+    record_source_ids: ['account-generator'],
     sources: [
       {source_id: ZOCDOC, kind: 'collected',
         description: 'Five Zocdoc pages saved as MHTML from the author\'s own browser session, not signed in: ' + zocdoc.pages.map(p => p.what).join(', ') + ' (evidence/data/zocdoc-pages.json has each file\'s SHA-256). They give ' + z + ' Los Angeles providers: names, practices, addresses, map points, ratings, review counts, ' +
@@ -248,7 +248,7 @@ function datasetDoc(input) {
       syn('account-generator', 'The accounts of seeds/: invented households played through the App\'s own tools and events, so statuses, fees, notices and histories agree. The visits name real clinicians of the catalog; no such visit took place.', 'apps/visitwise/tools/users/build.cjs', 'invented personas, replayed through the App', {accounts: accounts.length, virtual_now: input.clock}),
       syn('visitwise-authored', 'Our own wording: intake questions, notice texts, and the visit reasons of specialties that no saved page covers.', 'apps/visitwise/tools/seed-text.cjs, tools/build-reasons.cjs', 'written for this package'),
       syn('visitwise-rewrites', 'Review and About texts of the Zocdoc-sourced providers, reworded with the same meaning (text_policy rewritten). tools/leak-check.cjs checks that no run of eight words of a saved text is left in the package.', 'apps/visitwise/tools/leak-check.cjs (check)', 'reworded for this package'),
-      syn('fixture-authored', 'The smoke fixture fixtures/minimal.json: one invented household. No real person.', 'apps/visitwise/tests/support/make-minimal.cjs', 'replayed through the App')
+      syn('fixture-authored', 'fixtures/minimal.json: a small invented household for the App\'s own tests only. No real person.', 'apps/visitwise/tests/support/make-minimal.cjs', 'replayed through the App')
     ],
     transformations: [
       'tools/catalog-extract.cjs: the ten cities\' clinicians and care sites from the national files, into the raw folder.',
@@ -257,7 +257,7 @@ function datasetDoc(input) {
       'tools/users/build.cjs: the accounts and their binding.',
       'tools/leak-check.cjs: no invented person has a real clinician\'s name, private contacts are reserved numbers and domains, and no saved prose or session value is in the package.'
     ],
-    expected_counts: {records: minimal, assets: 0},
+    expected_counts: {records: standard, assets: 0},
     quality_policy: {duplicate_records: 'allow', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism, variation and reuse permissions.'}
   };

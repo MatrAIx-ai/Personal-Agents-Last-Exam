@@ -26,7 +26,6 @@ test('model: the minimal fixture matches the schema and the business rules on th
   validate(d, ctx, null);
   const records = plugin.records(d), objects = plugin.objects(d);
   assert.equal(records.length, 63);
-  assert.equal(records.length, read('contribution/dataset.json').expected_counts.records);
   for (const k of ['appointments', 'fees', 'notices', 'reviews', 'saved']) for (const r of d[k]) assert.ok(objects.includes(r.id), r.id);
   assert.ok(!JSON.stringify(Object.keys(d)).match(/providers|practices|templates|carriers/), 'no catalog in a seed');
   const bodies = records.map(({id, ...rest}) => JSON.stringify(rest));
@@ -36,6 +35,17 @@ test('model: the minimal fixture matches the schema and the business rules on th
   assert.deepEqual(plugin.references(d), []);
   assert.equal(d.virtual_now, clock);
   assert.equal(read('fixtures/clock.json').initial_time, '2026-12-19T09:00:00-08:00');
+});
+
+test('model: a standard run starts from the delivered default account, which is valid and as large as the dataset file says', () => {
+  const file = read('app.json').fixtures.seed, d = read(file), event = read('examples/scenario.json');
+  assert.equal(file, 'seeds/default.json');
+  assert.ok(seedValid(d));
+  validate(d, ctx, null);
+  assert.equal(plugin.records(d).length, read('contribution/dataset.json').expected_counts.records);
+  assert.equal(d.virtual_now, clock);
+  // The one event the public verifier applies is about a visit this account still has ahead of it.
+  assert.equal(d.appointments.find(a => a.id === event.payload.appointment_id).status, 'booked');
 });
 
 test('model: invalid seeds are refused with invalid_seed', () => {
