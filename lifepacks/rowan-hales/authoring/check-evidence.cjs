@@ -6,6 +6,7 @@
 // 1. The archives of batches 1 to 21: checksums, the index, each batch's own records, and every archived file
 //    against the manifest that was frozen before batch 22 ran.
 // 2. The batches kept as folders: freeze record, run index, builds, prompts, settings, sessions, costs, result.
+//    A batch graded by the judge also has each score recomputed from the saved state and the saved verdict.
 // 3. The part of the grade that is decided by rule (E1 and F2), recomputed on every saved session of every batch.
 // 4. The measurement of the judge: its rows belong to the pinned judge and to the saved sessions, and they give
 //    the counts that the README reports.
@@ -36,6 +37,7 @@ verifyPackageFiles(pkg, current);
 const trials = new Set();
 const sessions = new Set();
 const builds = new Set();
+const responses = new Set();
 const once = (set, value, what) => {
   assert(value && !set.has(value), 'repeated or missing ' + what + ': ' + value);
   set.add(value);
@@ -201,6 +203,7 @@ function checkBatch({ batch, folder, manifest: index }) {
   assert.deepEqual([recomputed.n, recomputed.passes, recomputed.mean, recomputed.hinted], [claim.n, claim.passes, claim.mean, claim.hinted]);
   assert.deepEqual([recomputed.n, recomputed.hinted.length], [5, 1]);
   let total = 0;
+  let judgeTotal = 0;
   for (const run of index.runs) {
     const dir = path.join(folder, run.path);
     assert.equal(run.path, 'runs/' + run.run_id);
@@ -253,6 +256,11 @@ function checkBatch({ batch, folder, manifest: index }) {
         assert.equal(outcome.judge.response.model, J.MODEL, run.run_id);
       }
       assert.deepEqual({ ...score(state, rules, rubric, r, outcome.judge.verdict), judge: outcome.judge }, outcome, run.run_id);
+      // The run index repeats the judge's part of the outcome, and no two sessions share a response.
+      const j = outcome.judge;
+      assert.deepEqual(run.judge, j.called ? { called: true, attempts: j.attempts, response_id: j.response.id, usd: C.usd(j.response.usage), verdict: C.flags(j.verdict) } : { called: false }, run.run_id);
+      if (j.called) once(responses, j.response.id, 'judge response');
+      if (run.in_scored_batch) judgeTotal += j.called ? run.judge.usd : 0;
     } else {
       // E2, E3, E4 and F1 stand as the rule parser of that version read them. E1 and F2 are recomputed.
       assert.equal(outcome.expected.E1.points > 0, r.entries[0] === rules.band, run.run_id);
@@ -309,9 +317,15 @@ function checkBatch({ batch, folder, manifest: index }) {
     total += run.cost_usd;
   }
   assert(Math.abs(total - claim.cost) < 1e-8 && total <= plan.max_batch_usd);
+  if (judged) {
+    // The judge that was frozen is the pinned one, and the index states what it cost.
+    assert.deepEqual(index.scored_batch.judge, plan.judge);
+    for (const [k, v] of Object.entries(C.pinned())) assert.equal(plan.judge[k], v, 'frozen judge ' + k);
+    assert(Math.abs(judgeTotal - claim.judge_cost) < 1e-8);
+  }
   const hintedRun = index.runs.find((r) => r.in_scored_batch && r.run_type === 'hinted');
   assert.equal(claim.meet_thresholds, claim.passes === 0 && claim.mean < 0.5 && hintedRun.pass && hintedRun.score === 20);
-  console.log(`batch ${batch} (package ${plan.package_version}, ${judged ? 'judge' : 'rule parser'}): unhinted ${claim.passes} of ${claim.n} passed, mean ${claim.mean}, hinted ${claim.hinted.join(', ')}/20, USD ${total.toFixed(4)}, thresholds ${claim.meet_thresholds ? 'met' : 'not met'}`);
+  console.log(`batch ${batch} (package ${plan.package_version}, ${judged ? 'judge' : 'rule parser'}): unhinted ${claim.passes} of ${claim.n} passed, mean ${claim.mean}, hinted ${claim.hinted.join(', ')}/20, USD ${total.toFixed(4)}${judged ? ' and ' + judgeTotal.toFixed(4) + ' for the judge' : ''}, thresholds ${claim.meet_thresholds ? 'met' : 'not met'}`);
 }
 for (const entry of unpacked) checkBatch(entry);
 // A batch kept at evidence/ is the newest one, and previous/ holds the batch before it.

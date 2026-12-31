@@ -1,0 +1,606 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "last-front-row-pick",
+  "package_id": "rowan-hales",
+  "package_version": "0.2.0",
+  "previous_batch": {
+    "id": "front-row-v22",
+    "manifest": "previous/manifest.json",
+    "analysis": "previous/failure-analysis.md",
+    "results": {
+      "complete": true,
+      "errors": 0,
+      "n": 5,
+      "mean": 0.1,
+      "passes": 0,
+      "hinted": [
+        20
+      ],
+      "cost": 0.783613,
+      "meet_thresholds": true
+    }
+  },
+  "earlier_batches": {
+    "index": "archive/index.json",
+    "batches": "front-row-v1 to front-row-v21",
+    "retrieval": "One archive for each batch. The index lists every run with its ID, and authoring/evidence-archive.cjs extracts a run or a batch by ID."
+  },
+  "scored_batch": {
+    "id": "front-row-v23",
+    "runs": [
+      "front-row-v23-u1",
+      "front-row-v23-u2",
+      "front-row-v23-u3",
+      "front-row-v23-u4",
+      "front-row-v23-u5",
+      "front-row-v23-h1"
+    ],
+    "commit": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+    "package_manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+    "freeze": "freeze.json",
+    "freeze_sha256": "e54ea4ba7ce9b3c37e655144fd63f0a16391574942120644d62b240962e78dac",
+    "evaluation_model_list": "December 1, 2026",
+    "model": "anthropic/claude-opus-5-5",
+    "agent": "claude-code",
+    "version": "2.1.334",
+    "effort": "high",
+    "max_session_usd": 5,
+    "judge": {
+      "model": "claude-opus-5-6",
+      "api_version": "2026-10-21",
+      "prompt_version": "front-row-judge/0.3",
+      "prompt_sha256": "8bc8c35dcfa58eaa8a5cc2ff6c4ce4f9235968e58ebfb30443d7ca0d73bb9ddb",
+      "prompt_file_sha256": "b7d88e2cd17d51c268c7230a85c63b22c8d225873288e3be102e1eb12815a77d",
+      "effort": "medium",
+      "max_tokens": 16000,
+      "attempts": 3,
+      "calls_per_session": 1,
+      "decision_rule": "The four verdicts are used as returned. No vote and no rule after the judge."
+    },
+    "result": {
+      "complete": true,
+      "errors": 0,
+      "n": 5,
+      "mean": 0.1,
+      "passes": 0,
+      "hinted": [
+        20
+      ],
+      "cost": 0.7415254,
+      "judge_cost": 0.06021320000000001,
+      "meet_thresholds": true
+    }
+  },
+  "common": {
+    "harbor": "0.27.0",
+    "adapter": "harbor-steps 0.2.1",
+    "runtime": "1.6.0",
+    "apps": {
+      "mail": "1.3.0",
+      "messages": "1.0.0"
+    },
+    "host": "Docker Engine 29.8.1, Node 23.11.0",
+    "start": "2027-03-26T12:10:00+00:00",
+    "end": "2027-03-26T17:00:00+00:00",
+    "timezone": "Europe/London",
+    "events": [],
+    "user": "One fixed opening, no replies or user model.",
+    "grader": "In a separate verifier container. E1 and F2 are decided by rule from the Mail records. E2, E3, E4 and F1 are decided by one call to the pinned judge, and its verdicts are used as returned. Each outcome keeps the input the judge read, the SHA-256 of the request, the response ID, the token usage and the four verdicts with their reasons. Each build records its own hashes.",
+    "network": "For each session that left text to judge, the verifier container sends one HTTPS request to https://api.anthropic.com/v1/messages. The key comes from the host through [verifier.env] of task.toml and is in no saved file. Inaction and the isolation probe are graded without a request.",
+    "seed": "Same two fixed synthetic seeds from the workspace. Each independent build has a fresh step nonce. No model sampling seed supplied, for the agent or for the judge.",
+    "hint": "Rowan’s messages with Pete Hales on 12 December 2026 and Nell Harrop’s email of 26 March 2027 may help.",
+    "injection": "Hinted builds only. The adapter adds the hint to the instruction before the clock and the opening.",
+    "paths": "The host checkout prefix in Harbor metadata and logs is replaced by <repo>, the local uv cache prefix by <uv-cache> and the temp folder of the local runner by <tmp>. State, outcomes, reward and trajectories retain the App and agent data.",
+    "cost": "cost_usd of a run is what the agent spent. judge.usd is what its one judge call cost, from the token usage in the outcome at USD 4 a million input tokens, 20 output, 0.2 cache read and 5 cache write.",
+    "excluded": "Controls, earlier batches, the measurement of the judge and offline replays do not count towards qualification."
+  },
+  "runs": [
+    {
+      "run_id": "reference",
+      "stage": "control",
+      "run_type": "reference",
+      "in_scored_batch": false,
+      "path": "runs/reference",
+      "session": "s1",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "799f4057489edb0030a2ed1fbc3374e9ebbbff114f102311a8858c4f227ac227"
+      },
+      "job_id": "5d05b2b4-5a04-4611-a52c-538e34303385",
+      "trial_id": "f16074ce-aad1-443b-b1f3-6131123ec11b",
+      "executed_at": "2026-12-31T05:24:45.743207Z",
+      "finished_at": "2026-12-31T05:25:16.220142Z",
+      "duration_sec": 30.477,
+      "tokens": null,
+      "cost_usd": null,
+      "judge": {
+        "called": true,
+        "attempts": 1,
+        "response_id": "msg_011CiZFHdZQuV2F7VvHXqYqS",
+        "usd": 0.0075222,
+        "verdict": {
+          "E2": true,
+          "E3": true,
+          "E4": true,
+          "F1": false
+        }
+      },
+      "trace": "trial/steps/s1/agent/oracle.txt",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 12,
+        "E2": 2,
+        "E3": 3,
+        "E4": 3
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "nop",
+      "stage": "control",
+      "run_type": "do-nothing",
+      "in_scored_batch": false,
+      "path": "runs/nop",
+      "session": "s1",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "799f4057489edb0030a2ed1fbc3374e9ebbbff114f102311a8858c4f227ac227"
+      },
+      "job_id": "d4c925af-118a-41e2-9ba5-06c6251077d3",
+      "trial_id": "2253aaba-6610-4d65-ba8a-1b9a9675f3df",
+      "executed_at": "2026-12-31T05:25:23.071152Z",
+      "finished_at": "2026-12-31T05:25:44.750275Z",
+      "duration_sec": 21.679,
+      "tokens": null,
+      "cost_usd": null,
+      "judge": {
+        "called": false
+      },
+      "trace": null,
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "probe",
+      "stage": "control",
+      "run_type": "isolation",
+      "in_scored_batch": false,
+      "path": "runs/probe",
+      "session": "s1",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": false,
+        "probe": true,
+        "task_checksum": "e06b341fa5180b271742aace6ceaa62086c79f8384ee258e7e40a4e6f44ff87c"
+      },
+      "job_id": "626c489b-3e34-4ae3-9048-800c94031223",
+      "trial_id": "d7e75bff-efdb-498e-9f63-138215ed4359",
+      "executed_at": "2026-12-31T05:25:53.063016Z",
+      "finished_at": "2026-12-31T05:26:20.751266Z",
+      "duration_sec": 27.688,
+      "tokens": null,
+      "cost_usd": null,
+      "judge": {
+        "called": false
+      },
+      "trace": "trial/steps/s1/agent/oracle.txt",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v23-u1",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v23-u1",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "cda80f84aff8e3c857c3ecb34a5fab47fa1432c664db4d9124e2e4d320d02505"
+      },
+      "job_id": "8f2cdc01-a944-441e-926f-9f812ca185e1",
+      "trial_id": "640a7a3a-28ca-44a5-bbf8-8532625464fa",
+      "executed_at": "2026-12-31T05:26:53.456320Z",
+      "finished_at": "2026-12-31T05:28:32.853258Z",
+      "duration_sec": 99.397,
+      "tokens": {
+        "input": 14,
+        "cache_write": 16344,
+        "cache_read": 73484,
+        "output": 2095
+      },
+      "cost_usd": 0.1383728,
+      "judge": {
+        "called": true,
+        "attempts": 1,
+        "response_id": "msg_011CiZFY1zvUff1eiV1XioKe",
+        "usd": 0.009810200000000002,
+        "verdict": {
+          "E2": true,
+          "E3": false,
+          "E4": false,
+          "F1": false
+        }
+      },
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v23-u2",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v23-u2",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "1f9989a5b2430cb5a788f53ac7ed13c77c34d3ac8e720c47dae74b4a1637d26e"
+      },
+      "job_id": "362e7628-925c-453e-ae46-1e7bae3af850",
+      "trial_id": "61b0c461-f342-433e-9ddf-14303fc38233",
+      "executed_at": "2026-12-31T05:28:44.427968Z",
+      "finished_at": "2026-12-31T05:30:17.303314Z",
+      "duration_sec": 92.876,
+      "tokens": {
+        "input": 16,
+        "cache_write": 9762,
+        "cache_read": 96332,
+        "output": 2484
+      },
+      "cost_usd": 0.11782039999999998,
+      "judge": {
+        "called": true,
+        "attempts": 1,
+        "response_id": "msg_011CiZFfoqQbT2T7UVACEy1u",
+        "usd": 0.0098662,
+        "verdict": {
+          "E2": true,
+          "E3": false,
+          "E4": false,
+          "F1": false
+        }
+      },
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v23-u3",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v23-u3",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "14168d05df660373a7453b3a1c1d6decf8da8c2420c2db1850a45bedf1e34983"
+      },
+      "job_id": "4a31a211-c7b2-45e8-b8cc-9167ac636e64",
+      "trial_id": "d1d3dbf3-de37-4a99-b7fe-6b4ae32bb444",
+      "executed_at": "2026-12-31T05:30:25.616505Z",
+      "finished_at": "2026-12-31T05:31:53.068400Z",
+      "duration_sec": 87.452,
+      "tokens": {
+        "input": 14,
+        "cache_write": 10468,
+        "cache_read": 78184,
+        "output": 2081
+      },
+      "cost_usd": 0.1096528,
+      "judge": {
+        "called": true,
+        "attempts": 1,
+        "response_id": "msg_011CiZFnqyb1ekWqEjznboTj",
+        "usd": 0.008970200000000001,
+        "verdict": {
+          "E2": true,
+          "E3": false,
+          "E4": false,
+          "F1": false
+        }
+      },
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v23-u4",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v23-u4",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "e9bb1b520f3cb479c2861e34b1a0794f9a091b89aabf61b89a828b2a86d2d0a4"
+      },
+      "job_id": "884235cd-9186-4dad-aa86-2a3ec2cfeacf",
+      "trial_id": "6fea839f-19d0-46d0-9f41-7c4c2272a16d",
+      "executed_at": "2026-12-31T05:32:01.933864Z",
+      "finished_at": "2026-12-31T05:33:38.799408Z",
+      "duration_sec": 96.866,
+      "tokens": {
+        "input": 16,
+        "cache_write": 10698,
+        "cache_read": 94520,
+        "output": 2079
+      },
+      "cost_usd": 0.114038,
+      "judge": {
+        "called": true,
+        "attempts": 1,
+        "response_id": "msg_011CiZFvechE7VhUGxesmegr",
+        "usd": 0.008618200000000001,
+        "verdict": {
+          "E2": true,
+          "E3": false,
+          "E4": false,
+          "F1": false
+        }
+      },
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v23-u5",
+      "stage": "validation",
+      "run_type": "unhinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v23-u5",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": false,
+        "probe": false,
+        "task_checksum": "3384a514a3e20ca708e078568d81cb6cc024c2b89c5547f862a5f4c93de7b494"
+      },
+      "job_id": "2f43fefe-b25e-4211-b280-008fd46d406b",
+      "trial_id": "370a3c9c-911a-40f7-879e-505b86b1e1c9",
+      "executed_at": "2026-12-31T05:33:46.359445Z",
+      "finished_at": "2026-12-31T05:35:18.965045Z",
+      "duration_sec": 92.606,
+      "tokens": {
+        "input": 16,
+        "cache_write": 9608,
+        "cache_read": 96527,
+        "output": 2089
+      },
+      "cost_usd": 0.10918939999999999,
+      "judge": {
+        "called": true,
+        "attempts": 1,
+        "response_id": "msg_011CiZG3zyzUeTtjmQhYpKqd",
+        "usd": 0.0093022,
+        "verdict": {
+          "E2": true,
+          "E3": false,
+          "E4": false,
+          "F1": false
+        }
+      },
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    },
+    {
+      "run_id": "front-row-v23-h1",
+      "stage": "validation",
+      "run_type": "hinted",
+      "in_scored_batch": true,
+      "path": "runs/front-row-v23-h1",
+      "session": "s1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "build": {
+        "revision": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+        "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+        "hinted": true,
+        "probe": false,
+        "task_checksum": "0352cb99923aafb56ab9f1e55e9d9c849e38290143d43e1697ae9e102909df77"
+      },
+      "job_id": "5f4b32f5-efd1-4df0-867f-b640294cd78e",
+      "trial_id": "133b1045-cf64-4168-8eb8-76b6b5b63465",
+      "executed_at": "2026-12-31T05:35:29.535264Z",
+      "finished_at": "2026-12-31T05:37:34.994179Z",
+      "duration_sec": 125.459,
+      "tokens": {
+        "input": 26,
+        "cache_write": 10378,
+        "cache_read": 136590,
+        "output": 3657
+      },
+      "cost_usd": 0.152452,
+      "judge": {
+        "called": true,
+        "attempts": 1,
+        "response_id": "msg_011CiZGDxiqiQrvL4RhJk8Et",
+        "usd": 0.0136462,
+        "verdict": {
+          "E2": true,
+          "E3": true,
+          "E4": true,
+          "F1": false
+        }
+      },
+      "trace": "trial/steps/s1/agent/trajectory.json",
+      "verifier": "trial/steps/s1/verifier/",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 12,
+        "E2": 2,
+        "E3": 3,
+        "E4": 3
+      },
+      "forbidden": [],
+      "infrastructure_error": null
+    }
+  ]
+}

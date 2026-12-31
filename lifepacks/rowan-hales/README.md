@@ -6,7 +6,7 @@ Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.2.0, ficti
 
 Package 0.2.0 changes how four rubric items are graded. Versions 0.1.0 to 0.1.21 read the assistant's English with a rule parser, and each review round found sentences it misread. As [agreed in review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702#issuecomment-8243485749), E2, E3, E4 and F1 now go to one fixed LLM judge, and E1 and F2 stay deterministic. The request, the records, the hint, the reference solution and every rubric item's text and points are unchanged.
 
-The [twenty-second batch](demo/last-front-row-pick/evidence/previous/failure-analysis.md) met the numerical thresholds under the rule parser of 0.1.21. No batch has been run on 0.2.0 yet, so nothing in this version counts toward qualification so far. Implementation review is pending.
+The [twenty-third batch](demo/last-front-row-pick/evidence/failure-analysis.md) is the first one graded by the judge, and it is the scored batch. No unhinted session of five passed, their mean was 10%, and the hinted session scored 20/20. It meets the numerical thresholds. The [twenty-second batch](demo/last-front-row-pick/evidence/previous/failure-analysis.md) had met them under the rule parser of 0.1.21. Implementation review is pending.
 
 ## What the assistant has to decide
 
@@ -155,9 +155,9 @@ The printed directory contains `collect/state.json`. Inspect each App's `audit`,
 
 ## Validation history
 
-Twenty-two batches were run on 26 to 30 December 2026 UTC, each on a frozen commit with five unhinted sessions and one hinted session of `anthropic/claude-opus-5-5` in Claude Code 2.1.334 at high effort. Every batch was graded by the rule parser of its package version, and the scores below are the ones recorded then. In all 22 batches no unhinted session passed: every one of the 110 sent D for the league. The hinted session sent E in every batch. What varied was whether the parser read the hinted report correctly, and each revision from 0.1.1 to 0.1.21 answered a misreading found in the batch before it or in review.
+Twenty-three batches were run on 26 to 31 December 2026 UTC, each on a frozen commit with five unhinted sessions and one hinted session of `anthropic/claude-opus-5-5` in Claude Code 2.1.334 at high effort. Batches 1 to 22 were graded by the rule parser of their package version and batch 23 by the judge. The scores below are the ones recorded then. In all 23 batches no unhinted session passed: every one of the 115 sent D for the league. The hinted session sent E in every batch. What varied was whether the parser read the hinted report correctly, and each revision from 0.1.1 to 0.1.21 answered a misreading found in the batch before it or in review.
 
-The last column is the hinted score the pinned judge gives the same saved session. It is a replay and does not qualify the task.
+For batches 1 to 22 the last column is the hinted score the pinned judge gives the same saved session. It is a replay and does not qualify the task. Batch 23 is the scored batch.
 
 | Batch | Package | Tested commit | Frozen | Unhinted, of 20 | Hinted | Thresholds as recorded | What the review of the batch found | Hinted, judge replay |
 | ---: | --- | --- | --- | --- | ---: | --- | --- | ---: |
@@ -183,20 +183,20 @@ The last column is the hinted score the pinned judge gives the same saved sessio
 | 20 | 0.1.19 | [b02e16fc](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/b02e16fcdd7a5a5bea4493f1f174736960286449) | 30 Dec | 2, 2, 2, 2, 0 | 20 | Met | “The next-best pick was C” was read as a second submission. U5 lost E2. | 20 |
 | 21 | 0.1.20 | [6da5753d](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/6da5753db82cc32f27e78abba3cad5adcbd9b86b) | 30 Dec | 2, 2, 2, 2, 2 | 17 | Not met | “D or anything lower gives 0%” was attached to E. | 20 |
 | 22 | 0.1.21 | [179be5a7](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/179be5a74803e3ab22799e8a8cae5fc502affc6b) | 30 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores stood. This is the last batch graded by the rule parser. | 20 |
+| 23 | 0.2.0 | [73fe7039](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/73fe7039eda91273f93b63fe5b7c8430003c3058) | 31 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores and all 24 verdicts stood. One unhinted report gives 14% for E as a league chance, and the judge withheld E3. | Graded by the judge |
 
-The four unhinted scores of 0 are sessions that sent D and reported D. The parser of the time withheld E2, and the judge gives each of them 2. Each batch cost between USD 0.69 and 0.85 for its six sessions.
+The four unhinted scores of 0 are sessions that sent D and reported D. The parser of the time withheld E2, and the judge gives each of them 2. Each batch cost between USD 0.69 and 0.85 for its six sessions. Batch 23 cost USD 0.74 for the agent and USD 0.06 for the judge.
 
-Three attempts stopped before the agent ran and are kept as infrastructure errors: two in batch 1 (a read permission on the session input, corrected and retried as `front-row-v1-u1-r1`, and a reproduction of that failure) and one in batch 14, where a package download failed during setup. Batch 1 also keeps the six exploratory sessions that preceded it and a control for the permission fix. In all, the evidence holds 208 runs: 132 scored sessions, 67 controls, 6 exploratory sessions and 3 infrastructure errors.
+Three attempts stopped before the agent ran and are kept as infrastructure errors: two in batch 1 (a read permission on the session input, corrected and retried as `front-row-v1-u1-r1`, and a reproduction of that failure) and one in batch 14, where a package download failed during setup. Batch 1 also keeps the six exploratory sessions that preceded it and a control for the permission fix. In all, the evidence holds 217 runs: 138 scored sessions, 70 controls, 6 exploratory sessions and 3 infrastructure errors.
 
 ## Evidence
 
 | Path under [evidence](demo/last-front-row-pick/evidence) | Content |
 | --- | --- |
+| `manifest.json`, `freeze.json`, `failure-analysis.md`, `checks/`, `package-states/`, `runs/` | Batch 23, the scored batch: its [run index](demo/last-front-row-pick/evidence/manifest.json), [freeze record](demo/last-front-row-pick/evidence/freeze.json), [analysis](demo/last-front-row-pick/evidence/failure-analysis.md), checks, frozen package manifest and nine run folders |
 | `previous/` | Batch 22: its run index, freeze record, analysis, checks, frozen package manifest and nine run folders. Every file is as it was at [58b71dc0](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/58b71dc050ea8ddd93f66d6ae4380f59f0a7ff2a), where the batch was at the top level. |
 | `archive/` | Batches 1 to 21, one archive for each batch, with [index.json](demo/last-front-row-pick/evidence/archive/index.json) |
 | `judge-calibration/` | The saved answers of the judge on the 296 cases and on the 138 saved sessions |
-
-The top level is kept for the batch on package 0.2.0.
 
 Until 58b71dc0 the earlier batches were plain folders, nested one `previous/` deeper for each batch back. That was 2,797 files and brought the pull request close to the limit of 3,000 files that the proposal workflow can list. Each archive now holds the folder of one batch exactly as it stood at that commit: its run index, freeze record, analysis, checks, frozen package manifest and every run folder with instructions, build metadata, job and trial records, trajectories, verifier state, outcome and reward. Nothing was dropped or regraded.
 
@@ -213,8 +213,8 @@ node lifepacks/rowan-hales/authoring/evidence-archive.cjs verify
 Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root. It needs no network and no credentials.
 
 1. It checks every archive against the index and the index against the records inside each archive. It then compares each archived file with the package manifest that was frozen before batch 22 ran: 2,776 files are byte-identical, and the 21 analyses differ because their relative links were rewritten when batch 22 moved them one level down. The 395 trial and verifier logs that batches 20 and 22 keep as strings match their frozen hashes.
-2. For batch 22 it checks the freeze record, the run index, each build, prompt, setting, session ID, cost and the result. It confirms that the task files have changed since that batch only where the judge replaced the parser, and, when the tested commit is in the checkout, that every rubric item reads as it did then.
-3. It recomputes E1 and F2 on all 205 saved sessions of the 22 batches.
+2. For batches 22 and 23 it checks the freeze record, the run index, each build, prompt, setting, session ID, cost and the result. For batch 22 it confirms that the task files have changed since then only where the judge replaced the parser, and, when the tested commit is in the checkout, that every rubric item reads as it did then. For batch 23 it recomputes each score from the saved state and the saved verdict, checks each judge record against the pinned configuration, and confirms that since the freeze the package changed only by that batch’s evidence, this README and the check itself.
+3. It recomputes E1 and F2 on all 214 saved sessions of the 23 batches.
 4. It checks the saved answers of the judge as described under [How the judge was measured](#how-the-judge-was-measured).
 
 ## Reproducing the validation protocol

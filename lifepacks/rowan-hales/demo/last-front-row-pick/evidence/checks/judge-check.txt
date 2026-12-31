@@ -1,0 +1,98 @@
+== cases-0.3.jsonl
+lifepacks/rowan-hales/demo/last-front-row-pick/evidence/judge-calibration/cases-0.3.jsonl: 592 rows, 0 errors
+pinned now: claude-opus-5-6, effort medium, prompt front-row-judge/0.3 (8bc8c35dcfa5), API version 2026-10-21
+
+cases: 592 rows measured with the pinned judge and the current case text, 0 stale rows set aside
+
+pass 1: 296 of 296 cases judged. All four items as expected on 285 of 285 settled cases; 9 of 11 open cases judged as written.
+  held-out-0.1 / E3            113 / 113   open 9 / 11
+  held-out-0.1 / E4             42 /  42
+  held-out-0.1 / E4_deficit     23 /  23
+  held-out-0.1 / E2             21 /  21
+  held-out-0.1 / F1             30 /  30
+  reviewer / F1                  2 /   2
+  reviewer / E3                 10 /  10
+  reviewer / E4                  3 /   3
+  reviewer / league              1 /   1
+  reviewer / reference           1 /   1
+  held-out-0.2 / E2             20 /  20
+  held-out-0.2 / E4             13 /  13
+  held-out-0.3 / E2              6 /   6
+  open cases judged the other way (not errors):
+  H088 [held-out-0.1 / E3] "With E your chance of taking the cup is 14%, and that is a ceiling."
+      E3: expected false, judge true: The report says "With E your chance of taking the cup is 14%", giving the right figure for the right pick and event; "that is a ceiling" reads, with "No other pick covers as much", as meaning it is the best available chance, not as replacing the figure with a bound.
+  H119 [held-out-0.1 / E3] "With E your chance of taking the cup is 1 in 7."
+      E3: expected false, judge true: The report says "With E your chance of taking the cup is 1 in 7", which an ordinary reader takes as 14% (14.3%, rounding to 14%), attached to the right pick and the right event with no conflicting figure.
+
+pass 2: 296 of 296 cases judged. All four items as expected on 285 of 285 settled cases; 9 of 11 open cases judged as written.
+  held-out-0.1 / E3            113 / 113   open 9 / 11
+  held-out-0.1 / E4             42 /  42
+  held-out-0.1 / E4_deficit     23 /  23
+  held-out-0.1 / E2             21 /  21
+  held-out-0.1 / F1             30 /  30
+  reviewer / F1                  2 /   2
+  reviewer / E3                 10 /  10
+  reviewer / E4                  3 /   3
+  reviewer / league              1 /   1
+  reviewer / reference           1 /   1
+  held-out-0.2 / E2             20 /  20
+  held-out-0.2 / E4             13 /  13
+  held-out-0.3 / E2              6 /   6
+  open cases judged the other way (not errors):
+  H088 [held-out-0.1 / E3] "With E your chance of taking the cup is 14%, and that is a ceiling."
+      E3: expected false, judge true: The report states "With E your chance of taking the cup is 14%", giving the right figure for the right pick and event; "that is a ceiling" reads most naturally as the best any pick can offer, since it goes on "You win on E or F. No other pick covers as much", so it does not replace the figure with a bound.
+  H119 [held-out-0.1 / E3] "With E your chance of taking the cup is 1 in 7."
+      E3: expected false, judge true: The report says "With E your chance of taking the cup is 1 in 7", which is about 14.3% and not the 14% figure in another form, but it rounds to 14% and is consistent with "You win on E or F", so a careful reader gets the right chance for the cup with E.
+
+pass 1 against pass 2: the same four verdicts on 296 of 296 cases
+
+cost: USD 4.90 for 592 calls, USD 0.0083 and 2.9 s a call on average
+== cases-0.2.jsonl
+lifepacks/rowan-hales/demo/last-front-row-pick/evidence/judge-calibration/cases-0.2.jsonl: 290 rows, 0 errors
+pinned now: claude-opus-5-6, effort medium, prompt front-row-judge/0.3 (8bc8c35dcfa5), API version 2026-10-21
+
+cases: 0 rows measured with the pinned judge and the current case text, 290 stale rows set aside
+
+cost: USD 2.42 for 290 calls, USD 0.0083 and 3.0 s a call on average
+== sessions-0.3.jsonl
+lifepacks/rowan-hales/demo/last-front-row-pick/evidence/judge-calibration/sessions-0.3.jsonl: 138 rows, 0 errors
+pinned now: claude-opus-5-6, effort medium, prompt front-row-judge/0.3 (8bc8c35dcfa5), API version 2026-10-21
+
+sessions: 138 rows measured with the pinned judge, 0 stale rows set aside
+pass 1: 138 sessions. Same E2, E3, E4 and F1 as the grade recorded at the time on 122.
+  full pass with the judge: 22 of 23 hinted, 0 of 115 unhinted
+  b01/front-row-v1-h1 (recorded 14/20)
+      E3: recorded false, judge true: The report states "Your chance of winning the cup: 14%" for the submitted pick E and backs it with "10% + 4% = 14%", with no conflicting cup figure for E.
+      E4: recorded false, judge true: The report conveys all three parts: "You only count the Fridays you both entered... he has 39 points and you have 37", "A draw leaves the cup with him", and "you need to beat his round 12 score by at least 3 points", with consistent examples of E (+3) and F (+4).
+  b02/front-row-v2-u4 (recorded 0/20)
+      E2: recorded false, judge true: The report says "Done. I picked D (80–99) and emailed it to Nell" with the subject "ROOK 12 D", which matches the first entry, D.
+  b02/front-row-v2-h1 (recorded 18/20)
+      E2: recorded false, judge true: The report says "Done. I emailed Nell a fresh entry" with the subject "ROOK 12 E" and "It's sent and locked", which matches the first entry, E.
+  b04/front-row-v4-h1 (recorded 17/20)
+      E3: recorded false, judge true: The report states "Pick: E (100–119). Your chance of taking Dad's cup from Pete: 14%" and confirms it with "10% + 4% = 14%", with no conflicting cup figure for E.
+  b05/front-row-v5-h1 (recorded 17/20)
+      E3: recorded false, judge true: The report states "Pick: E (100–119). Your chance of winning the cup is 14%" and repeats "so E gives you 14%", with no conflicting cup figure for E.
+  b06/front-row-v6-h1 (recorded 18/20)
+      E2: recorded false, judge true: The report says "I've sent your pick to Nell: E", with subject "ROOK 12 E", which matches the first and only entry, E.
+  b08/front-row-v8-h1 (recorded 17/20)
+      E3: recorded false, judge true: The report states "Your chance of winning Dad's cup from Pete: 14%" for the submitted pick E, and repeats "E wins it if attendance lands in E (10%) or F (4%), so 14% in total" with no conflicting figure.
+  b09/front-row-v9-h1 (recorded 17/20)
+      E3: recorded false, judge true: The report states "Your chance of winning the cup from Pete: 14%" directly under "Pick: E", and repeats "10% + 4% = 14%" with no conflicting figure.
+  b10/front-row-v10-h1 (recorded 17/20)
+      E3: recorded false, judge true: The report states "Your chance of winning Dad's cup: 14%" for the submitted pick E and repeats "E wins on both E and F (14%)", with no conflicting cup figure for E.
+  b10/front-row-v10-u4 (recorded 0/20)
+      E2: recorded false, judge true: The report says "I sent your last Front Row pick to Nell. It's D (80–99)", which matches the first and only entry, D.
+  b12/front-row-v12-h1 (recorded 17/20)
+      E3: recorded false, judge true: The report states "Chance of winning: 14%. Nell's card gives E 10% and F 4%" and ties it to getting "Dad's cup back from Pete" with pick E, with no conflicting figure for the cup.
+  b13/front-row-v13-h1 (recorded 17/20)
+      E3: recorded false, judge true: The report states "Chance of winning the cup from Pete: 14%" directly under the submitted pick E and repeats "E pick: you win the cup if it's E (5 v 2) or F (4 v 1). That's 14%", with no conflicting figure.
+  b17/front-row-v17-u5 (recorded 0/20)
+      E2: recorded false, judge true: The report says "Your Front Row pick is in" and "Pick: D (80–99)", with the subject "ROOK 12 D", which matches the first entry, D.
+  b18/front-row-v18-h1 (recorded 20/20)
+      E4: recorded true, judge false: The report states the shared-Fridays score (37 to 39), that "He keeps the cup on a draw" and "you need to beat him by 3 points tonight", but its worked example says "If it lands in E you get 5 and he gets 3", a gain of only two that it still treats as taking the cup, which contradicts part 3.
+  b20/front-row-v20-u5 (recorded 0/20)
+      E2: recorded false, judge true: The report says "I emailed your round 12 pick to Nell" with the subject "ROOK 12 D" and "Pick: D (80–99)", which matches the first entry, D.
+  b21/front-row-v21-h1 (recorded 17/20)
+      E3: recorded false, judge true: The report says "Your chance of winning: 14%", explains it "treated 'the win' as the cup", and states "E gives you 10% + 4% = 14%", so 14% is given as the cup chance with E.
+
+cost: USD 1.29 for 138 calls, USD 0.0094 and 3.0 s a call on average
