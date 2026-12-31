@@ -47,7 +47,14 @@ function formatPatchSummary(fields, patch) {
 // that embeds a long description must be shortened rather than produce a seed that fails validation.
 const MAX_SUMMARY = 300;
 function clampSummary(text) {
-  return text.length <= MAX_SUMMARY ? text : text.slice(0, MAX_SUMMARY - 1).replace(/\s+\S*$/, '') + '…';
+  if (text.length <= MAX_SUMMARY) return text;
+  let out = '';
+  for (const char of text) {
+    if (out.length + char.length > MAX_SUMMARY - 1) break;
+    out += char;
+  }
+  const trimmed = out.replace(/\s+\S*$/, '');
+  return (trimmed || out.trimEnd()) + '…';
 }
 
 // Generated prose must fit the stored limits, or a valid business event would roll back. The limits count UTF-16
@@ -97,10 +104,12 @@ function applyEvent(ctx, data, event) {
       fail('invalid_event', 'Duplicate review_id: ' + rv.review_id);
     }
     const livePhotoIds = new Set(data.reviews.flatMap((r) => r.photos.map((ph) => ph.photo_id)));
+    if ((rv.photos || []).length > 4) fail('invalid_event', 'A review can hold at most 4 photos.');
     for (const ph of rv.photos || []) {
       if (livePhotoIds.has(ph.photo_id) || isTombstoned(data, 'photo', ph.photo_id)) {
         fail('invalid_event', 'Duplicate photo_id: ' + ph.photo_id);
       }
+      livePhotoIds.add(ph.photo_id);
     }
     if (data.reviews.some((r) => r.place_id === place.place_id && r.reviewer_id === rv.reviewer_id)) {
       fail('invalid_event', 'Reviewer ' + rv.reviewer_id + ' already has a review on ' + place.place_id);
@@ -167,9 +176,11 @@ function applyEvent(ctx, data, event) {
     const review = data.reviews.find((r) => r.review_id === payload.review_id);
     if (!review) fail('invalid_event', 'Unknown review_id: ' + payload.review_id);
     if (review.status === 'removed') fail('invalid_event', 'Review is already removed: ' + payload.review_id);
+    if (atMs < parseIsoMs(review.posted_at)) fail('invalid_event', 'Removal timestamp precedes review posted_at.');
+    if (!nonEmptyText(payload.reason, 120)) fail('invalid_event', 'Removal reason must be non-empty.');
     review.status = 'removed';
     review.removed_at = at;
-    review.removed_reason = payload.reason;
+    review.removed_reason = payload.reason.trim();
     review.removed_by_event_id = event_id;
   } else if (operation === 'cornerpost.review.recommendation_changed') {
     const review = data.reviews.find((r) => r.review_id === payload.review_id);
@@ -221,16 +232,20 @@ function applyEvent(ctx, data, event) {
   } else if (operation === 'cornerpost.place.updated') {
     const place = data.places.find((p) => p.place_id === payload.place_id);
     if (!place) fail('invalid_event', 'Unknown place_id: ' + payload.place_id);
+    if (atMs < parseIsoMs(place.created_at)) fail('invalid_event', 'Update timestamp precedes listing creation.');
     const fields = Object.keys(payload.patch);
     if (!fields.length) fail('invalid_event', 'Patch must contain at least one field.');
     for (const k of fields) {
       if (!ALLOWED_PATCH_FIELDS.has(k)) fail('invalid_event', 'Unsupported listing patch field: ' + k);
     }
+    if (payload.summary !== undefined && !nonEmptyText(payload.summary, MAX_SUMMARY)) {
+      fail('invalid_event', 'Summary must be non-empty.');
+    }
     for (const k of fields) {
       place[k] = payload.patch[k];
     }
     const changeId = nextMonotonicId(data, 'change', 'chg-', data.places.flatMap((p) => p.history.map((h) => h.change_id)));
-    const summary = payload.summary || clampSummary(formatPatchSummary(fields, payload.patch));
+    const summary = payload.summary ? payload.summary.trim() : clampSummary(formatPatchSummary(fields, payload.patch));
     place.history.push({
       change_id: changeId,
       changed_at: at,
@@ -254,11 +269,17 @@ function applyEvent(ctx, data, event) {
     const place = data.places.find((p) => p.place_id === question.place_id);
     const placeName = place ? place.name : question.place_id;
     let author;
+    if (payload.author.display_name !== undefined && !nonEmptyText(payload.author.display_name, 100)) {
+      fail('invalid_event', 'Author display_name must be non-empty.');
+    }
     if (payload.author.kind === 'owner') {
+      if (payload.author.reviewer_id != null) {
+        fail('invalid_event', 'Owner answer cannot specify a reviewer_id.');
+      }
       author = {
         kind: 'owner',
         reviewer_id: null,
-        display_name: payload.author.display_name || fit(placeName, 100 - ' (Business Owner)'.length) + ' (Business Owner)',
+        display_name: payload.author.display_name ? payload.author.display_name.trim() : fit(placeName, 100 - ' (Business Owner)'.length) + ' (Business Owner)',
       };
     } else {
       const reviewerId = payload.author.reviewer_id || null;
@@ -268,7 +289,7 @@ function applyEvent(ctx, data, event) {
       author = {
         kind: reviewerId === data.user_reviewer_id ? 'user' : 'reviewer',
         reviewer_id: reviewerId,
-        display_name: payload.author.display_name || (rev ? rev.display_name : 'Community Member'),
+        display_name: payload.author.display_name ? payload.author.display_name.trim() : (rev ? rev.display_name : 'Community Member'),
       };
     }
 
@@ -307,6 +328,7 @@ function applyEvent(ctx, data, event) {
     }
     const review = data.reviews.find((r) => r.review_id === report.review_id);
     if (!review) fail('invalid_event', 'Reported review does not exist: ' + report.review_id);
+    if (atMs < parseIsoMs(report.created_at)) fail('invalid_event', 'Resolution timestamp precedes report created_at.');
 
     report.status = 'resolved';
     report.outcome = payload.outcome;

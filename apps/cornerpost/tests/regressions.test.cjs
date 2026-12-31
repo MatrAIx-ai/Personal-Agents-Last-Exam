@@ -244,3 +244,201 @@ test('Photo removal, 4-photo cap, no-op update rejection, moderation-removal pro
   const profileJson = JSON.stringify(env.call('cornerpost.reviewers.get', { reviewer_id: 'u-ana' }));
   assert.ok(!profileJson.includes('Car shipping shortlist') && !profileJson.includes('Lowest initial phone quote'));
 });
+
+test('Duplicate photo_id within a single review.added event and malformed sibling events return invalid_event, not invalid_seed', () => {
+  const env = fixture();
+  const reviewer = env.data.reviewers.find((u) => u.reviewer_id !== 'u-ana' && !env.data.reviews.some((r) => r.reviewer_id === u.reviewer_id && r.place_id === 'pl-02'));
+  const sampleAssetId = env.data.reviews.find((r) => r.photos.length).photos[0].asset_id;
+  const before = JSON.stringify(env.data);
+
+  // Two photos in one event sharing the same photo_id must fail with invalid_event (not slip into validateSeed as invalid_seed).
+  expectCode(() => env.event({
+    event_id: 'ev-dup-photo-same',
+    at: '2027-01-10T09:00:00-08:00',
+    operation: 'cornerpost.review.added',
+    payload: {
+      place_id: 'pl-02',
+      review: {
+        review_id: 'rv-ev-same-ph',
+        reviewer_id: reviewer.reviewer_id,
+        rating: 4,
+        text: 'Event carrying duplicate photo IDs.',
+        recommended: true,
+        photos: [
+          { photo_id: 'ph-same-1', asset_id: sampleAssetId, caption: 'First', credit: null },
+          { photo_id: 'ph-same-1', asset_id: sampleAssetId, caption: 'Second', credit: null },
+        ],
+      },
+    },
+  }), 'invalid_event');
+  assert.equal(JSON.stringify(env.data), before, 'Rejected event must not mutate state');
+
+  // Sibling event hygiene checks
+  expectCode(() => env.event({
+    event_id: 'ev-owner-revid',
+    at: '2027-01-10T09:10:00-08:00',
+    operation: 'cornerpost.question.answered',
+    payload: {
+      question_id: 'qn-01',
+      answer_id: 'an-owner-bad',
+      author: { kind: 'owner', reviewer_id: reviewer.reviewer_id },
+      text: 'Owner answers cannot carry a reviewer_id.',
+    },
+  }), 'invalid_event');
+
+  expectCode(() => env.event({
+    event_id: 'ev-blank-reason',
+    at: '2027-01-10T09:15:00-08:00',
+    operation: 'cornerpost.review.removed',
+    payload: { review_id: 'rv-ana-01', reason: '   ' },
+  }), 'invalid_event');
+
+  // 4-byte emoji listing description summary truncation must keep valid UTF-8 and <= 300 UTF-16 units
+  env.event({
+    event_id: 'ev-emoji-desc',
+    at: '2027-01-10T09:20:00-08:00',
+    operation: 'cornerpost.place.updated',
+    payload: { place_id: 'pl-01', patch: { description: '🚚'.repeat(200) } },
+  });
+  const summary = env.data.places.find((p) => p.place_id === 'pl-01').history.at(-1).summary;
+  assert.ok(summary.length <= 300);
+  assert.equal(Buffer.from(summary, 'utf8').toString('utf8'), summary, 'Summary must contain no lone surrogates');
+});
+
+test('Seed validation rejects inconsistent reports, reviews, notifications, history IDs, and lists', () => {
+  const reject = (mutate, pattern) => {
+    const env = fixture();
+    const data = env.data;
+    mutate(data);
+    assert.throws(() => plugin.validateSeed(env.ctx, data), (err) => {
+      assert.equal(err.code, 'invalid_seed', `Expected invalid_seed, got ${err.code}: ${err.message}`);
+      assert.match(err.message, pattern);
+      return true;
+    });
+  };
+
+  // Resolved report with outcome=removed on an active review
+  reject((d) => {
+    Object.assign(d.reports[0], { status: 'resolved', outcome: 'removed', resolved_at: '2026-12-16T10:00:00-08:00' });
+  }, /resolved as removed but review .* is still active/);
+
+  // Two open reports on the same review
+  reject((d) => {
+    d.reports.push({ ...structuredClone(d.reports[0]), report_id: 'rp-dup-open' });
+  }, /Multiple open reports/);
+
+  // Non-resolved report carrying a resolution_note
+  reject((d) => {
+    d.reports[0].resolution_note = 'Leftover moderator note';
+  }, /resolution_note while not resolved/);
+
+  // Notification pointing to another reviewer's question
+  reject((d) => {
+    const otherQ = d.questions.find((q) => q.question_id === 'qn-02');
+    d.notifications.push({
+      notification_id: 'ntf-other-q',
+      kind: 'question_answered',
+      object_type: 'question',
+      object_id: otherQ.question_id,
+      place_id: otherQ.place_id,
+      title: 'Answer',
+      text: 'Answer text',
+      created_at: '2026-12-16T10:00:00-08:00',
+      email_notices: true,
+      event_id: 'ev-ntf-1',
+    });
+  }, /another reviewer's question/);
+
+  // Notification pointing to another reviewer's review
+  reject((d) => {
+    const otherR = d.reviews.find((r) => r.review_id === 'rv-tie-a');
+    d.notifications.push({
+      notification_id: 'ntf-other-r',
+      kind: 'owner_reply',
+      object_type: 'review',
+      object_id: otherR.review_id,
+      place_id: otherR.place_id,
+      title: 'Reply',
+      text: 'Reply text',
+      created_at: '2026-12-16T10:00:00-08:00',
+      email_notices: true,
+      event_id: 'ev-ntf-2',
+    });
+  }, /another reviewer's review/);
+
+  // report_resolved notification pointing to an open report
+  reject((d) => {
+    const rp = d.reports[0];
+    const rev = d.reviews.find((r) => r.review_id === rp.review_id);
+    d.notifications.push({
+      notification_id: 'ntf-open-rp',
+      kind: 'report_resolved',
+      object_type: 'report',
+      object_id: rp.report_id,
+      place_id: rev.place_id,
+      title: 'Report update',
+      text: 'Resolved',
+      created_at: '2026-12-16T10:00:00-08:00',
+      email_notices: true,
+      event_id: 'ev-ntf-3',
+    });
+  }, /unresolved report/);
+
+  // Notification kind / object_type mismatch
+  reject((d) => {
+    const rev = d.reviews.find((r) => r.review_id === 'rv-ana-01');
+    d.notifications.push({
+      notification_id: 'ntf-kind-mismatch',
+      kind: 'question_answered',
+      object_type: 'review',
+      object_id: rev.review_id,
+      place_id: rev.place_id,
+      title: 'Mismatch',
+      text: 'Mismatch text',
+      created_at: '2026-12-16T10:00:00-08:00',
+      email_notices: true,
+      event_id: 'ev-ntf-4',
+    });
+  }, /does not match object_type/);
+
+  // Duplicate change_id across two different places
+  reject((d) => {
+    d.places[0].history[0].change_id = 'chg-999';
+    d.places[1].history[0].change_id = 'chg-999';
+  }, /Duplicate place history change_id/);
+
+  // Active review with non-null removed_at; removed review with null removed_at; edit_history without edited_at
+  reject((d) => {
+    d.reviews[0].removed_at = '2026-12-16T10:00:00-08:00';
+  }, /status does not match its removed_at/);
+  reject((d) => {
+    d.reviews[0].status = 'removed';
+    d.reviews[0].removed_reason = 'moderation_removed';
+  }, /status does not match its removed_at/);
+  reject((d) => {
+    d.reviews[0].edit_history.push({ rating: 4, text: 'Earlier', edited_at: d.reviews[0].posted_at });
+    d.reviews[0].edited_at = null;
+  }, /edit_history without edited_at/);
+
+  // Case-insensitive duplicate list names
+  reject((d) => {
+    d.lists[1].name = d.lists[0].name.toUpperCase();
+  }, /Duplicate list name/);
+
+  // List item note_updated_at earlier than added_at, and list updated_at earlier than created_at
+  reject((d) => {
+    d.lists[0].items[0].note_updated_at = '2026-12-05T09:19:00-08:00';
+  }, /note_updated_at precedes added_at/);
+  reject((d) => {
+    d.lists[0].updated_at = '2026-12-05T09:00:00-08:00';
+  }, /updated_at precedes created_at/);
+});
+
+test('assets/README.md decoded total KiB matches the committed review JPEG files', () => {
+  const assetDir = path.join(APP, 'assets');
+  const jpgs = fs.readdirSync(assetDir).filter((f) => f.endsWith('.jpg'));
+  const totalBytes = jpgs.reduce((sum, f) => sum + fs.statSync(path.join(assetDir, f)).size, 0);
+  const expectedKib = (totalBytes / 1024).toFixed(1);
+  const readme = fs.readFileSync(path.join(assetDir, 'README.md'), 'utf8');
+  assert.ok(readme.includes(`${expectedKib} KiB total decoded`), `Expected ${expectedKib} KiB total decoded in assets/README.md`);
+});

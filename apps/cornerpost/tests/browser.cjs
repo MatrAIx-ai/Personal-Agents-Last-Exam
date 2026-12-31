@@ -1082,3 +1082,162 @@ test('A note save checked against an older read cannot overwrite a newer note', 
     assert.equal(note, 'Written by the other session');
   });
 });
+
+test('Open edit forms (review update, private note, list rename) cannot commit epoch-1 drafts after env.reset', async () => {
+  await withSession(async ({ host, page, infra, agent }) => {
+    // 1. Edit existing review on /places/pl-03/review (rv-ana-01)
+    await page.goto(host.url + '/places/pl-03/review', { waitUntil: 'networkidle' });
+    const origReview = (await agent.call('cornerpost.reviews.get', { review_id: 'rv-ana-01' })).review;
+    await page.click('.cp-star-pick[data-star="2"]');
+    await page.fill('[data-testid="review-text-input"]', 'Epoch-1 edit leaked into epoch 2!');
+
+    let snap = await infra.call('env.snapshot');
+    let reset = await infra.call('env.reset', { expected_version: snap.version });
+    assert.equal(reset.version.epoch, 2);
+
+    await page.click('[data-testid="review-submit-btn"]');
+    await waitForBanner(page, /session was reset/i);
+    await page.waitForSelector('[data-testid="banner-refresh"]');
+    // Clicking Save again without refreshing must stay blocked
+    await page.click('[data-testid="review-submit-btn"]');
+    await waitForBanner(page, /session was reset/i);
+    const revAfter = await agent.call('cornerpost.reviews.get', { review_id: 'rv-ana-01' });
+    assert.deepEqual(revAfter.version, { epoch: 2, revision: 0 });
+    assert.equal(revAfter.review.rating, origReview.rating);
+    assert.equal(revAfter.review.text, origReview.text);
+
+    // 2. Edit private note on /lists/lst-1 without refreshing after reset
+    await page.goto(host.url + '/lists/lst-1', { waitUntil: 'networkidle' });
+    const origList = (await agent.call('cornerpost.lists.get', { list_id: 'lst-1' })).list;
+    const origNote = origList.items.find((x) => x.place.place_id === 'pl-01').note;
+    await page.fill('[data-testid="item-note-input-pl-01"]', 'Epoch-2 private note leaked into epoch 3!');
+    await page.fill('[data-testid="rename-list-input"]', 'Epoch-2 rename leaked into epoch 3');
+
+    snap = await infra.call('env.snapshot');
+    reset = await infra.call('env.reset', { expected_version: snap.version });
+    assert.equal(reset.version.epoch, 3);
+
+    await page.click('[data-testid="save-note-btn-pl-01"]');
+    await waitForBanner(page, /session was reset/i);
+    await page.waitForSelector('[data-testid="banner-refresh"]');
+
+    // 3. List rename on the same stale epoch-2 page must also be blocked with the reset banner intact
+    await page.click('[data-testid="save-list-meta-btn"]');
+    await waitForBanner(page, /session was reset/i);
+    await page.waitForSelector('[data-testid="banner-refresh"]');
+
+    const listAfter = await agent.call('cornerpost.lists.get', { list_id: 'lst-1' });
+    assert.deepEqual(listAfter.version, { epoch: 3, revision: 0 });
+    assert.equal(listAfter.list.name, origList.name);
+    assert.equal(listAfter.list.items.find((x) => x.place.place_id === 'pl-01').note, origNote);
+
+    // 4. Editing a review created in epoch 3 (absent after reset to epoch 4) also surfaces the reset banner
+    await page.goto(host.url + '/places/pl-02/review', { waitUntil: 'networkidle' });
+    await page.click('.cp-star-pick[data-star="5"]');
+    await page.fill('[data-testid="review-text-input"]', 'Created in epoch 3');
+    await page.click('[data-testid="review-submit-btn"]');
+    await page.waitForURL(/\/places\/pl-02$/);
+    await page.click('[data-testid="write-review-link"]');
+    await page.waitForSelector('[data-testid="review-text-input"]');
+    await page.fill('[data-testid="review-text-input"]', 'Edited in epoch 3 before reset');
+
+    snap = await infra.call('env.snapshot');
+    reset = await infra.call('env.reset', { expected_version: snap.version });
+    assert.equal(reset.version.epoch, 4);
+
+    await page.click('[data-testid="review-submit-btn"]');
+    await waitForBanner(page, /session was reset/i);
+    await page.waitForSelector('[data-testid="banner-refresh"]');
+    const pl02After = await agent.call('cornerpost.places.get', { place_id: 'pl-02' });
+    assert.deepEqual(pl02After.version, { epoch: 4, revision: 0 });
+    assert.equal(pl02After.place.my_review_id, null);
+  });
+});
+
+test('A lost acknowledgement on a review photo update does not duplicate the photo after two minutes', async () => {
+  await withSession(async ({ host, page, agent, consoleErrors }) => {
+    await page.goto(host.url + '/places/pl-03/review', { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="review-photo-file"]');
+    const before = (await agent.call('cornerpost.reviews.get', { review_id: 'rv-ana-01' })).review;
+    assert.equal(before.photos.length, 0);
+
+    let dropped = 0;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON();
+      if (dropped === 0 && body.name === 'cornerpost.reviews.update') {
+        dropped++;
+        await route.fetch();
+        await route.fulfill({ status: 400, json: { error: 'Request timed out' } });
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.setInputFiles('[data-testid="review-photo-file"]', path.join(APP, 'assets/review-mov-02.jpg'));
+    await page.fill('[data-testid="review-photo-caption"]', 'Uploaded driveway photo');
+    await page.click('[data-testid="review-submit-btn"]');
+    await page.waitForSelector('.cp-banner.error:not([hidden])');
+    assert.equal(dropped, 1);
+
+    // First attempt committed on Core (1 photo attached) despite the timeout response
+    const afterFirst = (await agent.call('cornerpost.reviews.get', { review_id: 'rv-ana-01' })).review;
+    assert.equal(afterFirst.photos.length, 1);
+
+    // Simulate >2 minutes elapsed AND an intervening write in another session
+    const vNow = (await agent.call('cornerpost.lists.list', {})).version;
+    await agent.call('cornerpost.lists.create', { name: 'Intervening List', request_id: 'photo-retry-other', expected_version: vNow });
+    await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 180 * 1000; });
+
+    await page.click('[data-testid="review-submit-btn"]');
+    await page.waitForURL(/\/places\/pl-03$/);
+    await waitForBanner(page, /already saved/i);
+
+    const afterRetry = (await agent.call('cornerpost.reviews.get', { review_id: 'rv-ana-01' })).review;
+    assert.equal(afterRetry.photos.length, 1, 'Retrying a lost-ack review photo update must not attach a duplicate photo');
+    consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((t) => !t.includes('400 (Bad Request)')));
+  });
+});
+
+test('Save to List "Or create a new list" rejects an existing list name instead of silently adding to it', async () => {
+  await withSession(async ({ host, page, agent }) => {
+    await page.goto(host.url + '/places/pl-03', { waitUntil: 'networkidle' });
+    await page.click('[data-testid="save-to-list-btn"]');
+    await page.waitForSelector('[data-testid="save-to-list-dialog"]');
+
+    // Exact existing name and case-variant existing name must both be rejected without mutating lst-1
+    for (const dupName of ['Car shipping shortlist', 'car shipping shortlist']) {
+      await page.fill('[data-testid="save-new-list-name"]', dupName);
+      await page.click('[data-testid="save-list-submit"]');
+      const errText = await page.textContent('[data-testid="save-to-list-dialog"] .cp-banner.error:not([hidden])');
+      assert.match(errText, /already exists/i);
+    }
+
+    const lst1 = (await agent.call('cornerpost.lists.get', { list_id: 'lst-1' })).list;
+    assert.equal(lst1.items.some((it) => it.place_id === 'pl-03'), false, 'Existing list must not gain pl-03');
+
+    // Neighboring case: a lost response on lists.create inside Save-to-List still replays cleanly on retry
+    let droppedCreate = 0;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON();
+      if (droppedCreate === 0 && body.name === 'cornerpost.lists.create' && body.arguments.name === 'Fresh Retry List') {
+        droppedCreate++;
+        await route.fetch();
+        await route.abort('aborted');
+        return;
+      }
+      await route.continue();
+    });
+    await page.fill('[data-testid="save-new-list-name"]', 'Fresh Retry List');
+    await page.click('[data-testid="save-list-submit"]');
+    await page.waitForSelector('[data-testid="save-to-list-dialog"] .cp-banner.error:not([hidden])');
+    assert.equal(droppedCreate, 1);
+
+    await page.click('[data-testid="save-list-submit"]');
+    await page.waitForSelector('[data-testid="save-to-list-dialog"]', { state: 'detached' });
+    await waitForBanner(page, /Saved Pacific Crest Moving Co\. to your list/);
+    const created = (await agent.call('cornerpost.lists.list', {})).lists.filter((l) => l.name === 'Fresh Retry List');
+    assert.equal(created.length, 1);
+    const createdDetail = (await agent.call('cornerpost.lists.get', { list_id: created[0].list_id })).list;
+    assert.deepEqual(createdDetail.items.map((it) => it.place_id), ['pl-03']);
+  });
+});

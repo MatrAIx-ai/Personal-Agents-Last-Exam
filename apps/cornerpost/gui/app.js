@@ -135,6 +135,7 @@ const ERROR_MESSAGES = {
   unsupported_capability: 'Photo uploads are not available in this session.',
 };
 function friendlyError(err) {
+  if (err?.reset) return 'This session was reset. Refresh to load the new session before trying again.';
   const code = String(err?.code || '');
   if (ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
   if (code.startsWith('http_')) return 'That action is not available in this session.';
@@ -203,10 +204,16 @@ const state = {
   activeDialogOpen: false,
   formDirty: false,
   pendingReqIds: new Map(),
-  unansweredAsks: new Map(),
+  unresolvedWrites: new Map(),
   createdLists: new Map(), // list name -> { id, at }: lists created by a Save to List whose add step has not finished
   renderSeq: 0,
 };
+
+function clearPendingWrites() {
+  state.pendingReqIds.clear();
+  state.unresolvedWrites.clear();
+  state.createdLists.clear();
+}
 
 function clearBlobs() {
   for (const u of state.activeBlobUrls) URL.revokeObjectURL(u);
@@ -263,6 +270,7 @@ async function callTool(name, args = {}, { syncVersion = true } = {}) {
   if (!['ok', 'committed', 'ready'].includes(out.status)) {
     const err = new Error(out.message || out.status);
     err.code = out.status;
+    err.version = out.version || null;
     err.current_version = out.current_version || null;
     throw err;
   }
@@ -281,13 +289,22 @@ async function callTool(name, args = {}, { syncVersion = true } = {}) {
 // recent write is kept: starting any different write drops the older entry, so a lost response can only be replayed
 // by retrying that same action right away, never after the user has gone on to something else.
 const PENDING_REQUEST_TTL_MS = 2 * 60 * 1000;
-// Posting a question is the one write the server cannot recognize as a repeat, so an unanswered one keeps its
-// request ID until it gets a definite answer, however long that takes and whatever else is saved meanwhile.
+// Writes the server cannot recognize as a repeat without their original request ID keep that ID until they get
+// a definite answer, however long that takes and whatever else is saved meanwhile: posting a question (duplicate
+// questions are allowed) and updating a review with a photo upload (each fresh request ID allocates a new photo).
+function keepsRequestIdUntilAnswered(name, args) {
+  return name === 'cornerpost.questions.ask' ||
+    (name === 'cornerpost.reviews.update' && Boolean(args?.photo));
+}
+function hasUnresolvedWrite(key, args) {
+  const existing = state.unresolvedWrites.get(key);
+  return Boolean(existing && existing.fingerprint === JSON.stringify(args));
+}
 function stableRequest(key, args, { name, version } = {}) {
   const fingerprint = JSON.stringify(args);
   const now = Date.now();
-  const unresolved = name === 'cornerpost.questions.ask';
-  const entries = unresolved ? state.unansweredAsks : state.pendingReqIds;
+  const unresolved = keepsRequestIdUntilAnswered(name, args);
+  const entries = unresolved ? state.unresolvedWrites : state.pendingReqIds;
   const existing = entries.get(key);
   // An entry older than the TTL is a stale lost-response record: replaying it could hide a newer, deliberate write.
   if (existing && existing.fingerprint === fingerprint && (unresolved || now - existing.created_at < PENDING_REQUEST_TTL_MS)) return existing;
@@ -299,7 +316,7 @@ function stableRequest(key, args, { name, version } = {}) {
 }
 // Only the attempt that owns the entry may clear it; a slower earlier attempt must not drop a newer one.
 function clearRequestId(key, owner) {
-  for (const entries of [state.pendingReqIds, state.unansweredAsks]) {
+  for (const entries of [state.pendingReqIds, state.unresolvedWrites]) {
     if (!owner || entries.get(key) === owner) entries.delete(key);
   }
 }
@@ -312,13 +329,13 @@ function outcomeUnknown(err) {
   return /^http_(5\d\d|408|400)$/.test(String(err.code));
 }
 
-async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch, version = null) {
+function ensureSameEpoch(expectedEpoch = state.renderedEpoch, version = null) {
   if ((expectedEpoch != null && state.renderedEpoch != null && state.renderedEpoch !== expectedEpoch) ||
       (state.version && expectedEpoch != null && state.version.epoch !== expectedEpoch) ||
-      (state.version && state.renderedEpoch != null && state.version.epoch !== state.renderedEpoch)) {
-    state.pendingReqIds.clear();
-    state.unansweredAsks.clear();
-    state.createdLists.clear();
+      (state.version && state.renderedEpoch != null && state.version.epoch !== state.renderedEpoch) ||
+      (version && expectedEpoch != null && version.epoch !== expectedEpoch) ||
+      (version && state.renderedEpoch != null && version.epoch !== state.renderedEpoch)) {
+    clearPendingWrites();
     state.banner = {
       kind: 'warn',
       text: 'This session was reset. Refresh to load the new session before trying again.',
@@ -327,10 +344,27 @@ async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch
     renderBannerOnly();
     const err = new Error('stale_version');
     err.code = 'stale_version';
+    err.reset = true;
     throw err;
   }
+}
+
+async function readForWrite(name, args, expectedEpoch = state.renderedEpoch) {
+  try {
+    const read = await callTool(name, args);
+    ensureSameEpoch(expectedEpoch, read.version);
+    return read;
+  } catch (err) {
+    if (err?.version) ensureSameEpoch(expectedEpoch, err.version);
+    throw err;
+  }
+}
+
+async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch, version = null) {
+  ensureSameEpoch(expectedEpoch, version);
   const key = reqKey || name + JSON.stringify(args);
   const pending = stableRequest(key, args, { name, version });
+  ensureSameEpoch(expectedEpoch, pending.version);
   const payload = { ...args, request_id: pending.id, expected_version: pending.version };
   try {
     const res = await callTool(name, payload);
@@ -342,9 +376,8 @@ async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch
     if (err.code === 'stale_version') {
       const epochChanged = Boolean(err.current_version && state.renderedEpoch != null && err.current_version.epoch !== state.renderedEpoch);
       if (epochChanged) {
-        state.pendingReqIds.clear();
-    state.unansweredAsks.clear();
-        state.createdLists.clear();
+        clearPendingWrites();
+        err.reset = true;
       }
       state.banner = {
         kind: 'warn',
@@ -930,24 +963,16 @@ function openSaveToListDialog(place, onDone) {
             if (remembered && Date.now() - remembered.at < PENDING_REQUEST_TTL_MS) {
               // An earlier attempt created this list; resume at the add step so its pending request is replayed,
               // but only if that list still exists under the same name.
-              await refreshListsSummary();
+              const refreshed = await refreshListsSummary();
+              ensureSameEpoch(formEpoch, refreshed?.version);
               const still = state.listsSummary.find((l) => l.list_id === remembered.id);
               if (still && still.name.toLowerCase() === freshName.toLowerCase()) resumeId = remembered.id;
             }
             if (resumeId) {
               targetListId = resumeId;
             } else {
-              try {
-                const created = await writeTool('cornerpost.lists.create', { name: freshName, description: '' }, 'create-list:' + freshName, formEpoch);
-                targetListId = created.list.list_id;
-              } catch (createErr) {
-                // The list may exist already because an earlier attempt committed and its response was lost.
-                if (createErr.code !== 'already_exists') throw createErr;
-                await refreshListsSummary();
-                const existing = state.listsSummary.find((l) => l.name.toLowerCase() === freshName.toLowerCase());
-                if (!existing) throw createErr;
-                targetListId = existing.list_id;
-              }
+              const created = await writeTool('cornerpost.lists.create', { name: freshName, description: '' }, 'create-list:' + freshName.toLowerCase(), formEpoch);
+              targetListId = created.list.list_id;
               state.createdLists.set(freshName.toLowerCase(), { id: targetListId, at: Date.now() });
             }
           }
@@ -1466,7 +1491,7 @@ async function renderPlaceDetail(placeId, params, formEpoch = state.renderedEpoc
       setBanner('ok', 'Report withdrawn.');
       await renderRoute();
     } catch (err) {
-      setBanner('error', friendlyError(err));
+      if (err.code !== 'stale_version') setBanner('error', friendlyError(err));
     }
   };
 
@@ -1516,7 +1541,7 @@ async function renderPlaceDetail(placeId, params, formEpoch = state.renderedEpoc
                         setBanner('ok', 'Question deleted.');
                         await renderRoute();
                       } catch (err) {
-                        setBanner('error', friendlyError(err));
+                        if (err.code !== 'stale_version') setBanner('error', friendlyError(err));
                       }
                     },
                   },
@@ -1712,7 +1737,7 @@ async function renderNotRecommended(placeId, params, formEpoch = state.renderedE
               setBanner('ok', 'Report withdrawn.');
               await renderRoute();
             } catch (err) {
-              setBanner('error', friendlyError(err));
+              if (err.code !== 'stale_version') setBanner('error', friendlyError(err));
             }
           },
         })
@@ -1931,28 +1956,37 @@ async function renderWriteReview(placeId, formEpoch = state.renderedEpoch) {
             photo = { ...enc, caption: captionInput.value.trim() };
           }
           if (existing) {
-            const read = await callTool('cornerpost.reviews.get', { review_id: existing.review_id });
+            const removeList = [...removedPhotoIds];
+            const payload = { review_id: existing.review_id, rating, text };
+            if (photo) payload.photo = photo;
+            if (removeList.length) payload.remove_photo_ids = removeList;
+            const reqKey = 'rev-upd:' + existing.review_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null, removeList });
+            const read = await readForWrite('cornerpost.reviews.get', { review_id: existing.review_id }, formEpoch);
             const saved = read.review;
-            if ((saved.text !== existing.text || saved.rating !== existing.rating) && (saved.text !== text || saved.rating !== rating)) {
-              if (!confirmAction(`This review was changed in another session. It now reads: ${saved.rating} stars, “${saved.text}”. Replace it with your version?`)) {
+            const pendingUnresolved = hasUnresolvedWrite(reqKey, payload);
+            const existingPhotoIds = existingPhotos.map((p) => p.photo_id).join(',');
+            const savedPhotoIds = (saved.photos || []).map((p) => p.photo_id).join(',');
+            const textOrRatingChangedElsewhere = (saved.text !== existing.text || saved.rating !== existing.rating) && (saved.text !== text || saved.rating !== rating);
+            const photosChangedElsewhere = !pendingUnresolved && savedPhotoIds !== existingPhotoIds;
+            if (textOrRatingChangedElsewhere || photosChangedElsewhere) {
+              const promptMsg = textOrRatingChangedElsewhere
+                ? `This review was changed in another session. It now reads: ${saved.rating} stars, “${saved.text}”. Replace it with your version?`
+                : `The photos on this review were changed in another session (now ${saved.photos.length} photo${saved.photos.length === 1 ? '' : 's'}). Save your changes anyway?`;
+              if (!confirmAction(promptMsg)) {
                 submitBtn.disabled = false;
                 errBox.textContent = 'Not saved. Your review was changed in another session; reload the page to see the newer version.';
                 errBox.hidden = false;
                 return;
               }
             }
-            const removeList = [...removedPhotoIds];
-            const payload = { review_id: existing.review_id, rating, text };
-            if (photo) payload.photo = photo;
-            if (removeList.length) payload.remove_photo_ids = removeList;
-            await writeTool(
+            const updated = await writeTool(
               'cornerpost.reviews.update',
               payload,
-              'rev-upd:' + existing.review_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null, removeList }),
+              reqKey,
               formEpoch,
               read.version
             );
-            setBanner('ok', 'Your review has been updated.');
+            setBanner('ok', updated.duplicate ? 'Your review update was already saved.' : 'Your review has been updated.');
           } else {
             const payload = { place_id: place.place_id, rating, text };
             if (photo) payload.photo = photo;
@@ -2076,7 +2110,7 @@ async function renderListsIndex(formEpoch = state.renderedEpoch) {
                     setBanner('ok', `Deleted list "${l.name}".`);
                     await renderRoute();
                   } catch (err) {
-                    setBanner('error', friendlyError(err));
+                    if (err.code !== 'stale_version') setBanner('error', friendlyError(err));
                   }
                 },
               },
@@ -2114,7 +2148,7 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
       onsubmit: async (e) => {
         e.preventDefault();
         try {
-          const read = await callTool('cornerpost.lists.get', { list_id: list.list_id });
+          const read = await readForWrite('cornerpost.lists.get', { list_id: list.list_id }, formEpoch);
           if (!confirmOverwrite([[renameInput, read.list.name], [descInput, read.list.description]])) return;
           await writeTool(
             'cornerpost.lists.update',
@@ -2128,7 +2162,7 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
           setBanner('ok', 'List details updated.');
           await renderRoute();
         } catch (err) {
-          setBanner('error', friendlyError(err));
+          if (err.code !== 'stale_version') setBanner('error', friendlyError(err));
         }
       },
     },
@@ -2161,7 +2195,7 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
               setBanner('ok', 'Added business to list.');
               await renderRoute();
             } catch (err) {
-              setBanner('error', friendlyError(err));
+              if (err.code !== 'stale_version') setBanner('error', friendlyError(err));
             }
           },
         },
@@ -2207,7 +2241,7 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
                     setBanner('ok', `Removed ${p.name} from list.`);
                     await renderRoute();
                   } catch (err) {
-                    setBanner('error', friendlyError(err));
+                    if (err.code !== 'stale_version') setBanner('error', friendlyError(err));
                   }
                 },
               },
@@ -2221,7 +2255,7 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
               onsubmit: async (e) => {
                 e.preventDefault();
                 try {
-                  const read = await callTool('cornerpost.lists.get', { list_id: list.list_id });
+                  const read = await readForWrite('cornerpost.lists.get', { list_id: list.list_id }, formEpoch);
                   const saved = read.list.items.find((x) => x.place.place_id === p.place_id);
                   if (saved && !confirmOverwrite([[noteArea, saved.note]])) return;
                   await writeTool(
@@ -2235,7 +2269,7 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
                   setBanner('ok', `Saved private note for ${p.name}.`);
                   await renderRoute();
                 } catch (err) {
-                  setBanner('error', friendlyError(err));
+                  if (err.code !== 'stale_version') setBanner('error', friendlyError(err));
                 }
               },
             },
@@ -2367,9 +2401,7 @@ async function renderRoute({ silent = false, scrollY = null } = {}) {
 
     if (epochChanged) {
       const hadEdits = hasUnsavedEdits();
-      state.pendingReqIds.clear();
-    state.unansweredAsks.clear();
-      state.createdLists.clear();
+      clearPendingWrites();
       state.formDirty = false;
       state.version = nextVersion;
       state.renderedEpoch = nextVersion.epoch;
@@ -2419,9 +2451,7 @@ async function renderRoute({ silent = false, scrollY = null } = {}) {
     closeOpenDialogs();
     if (summary?.version) {
       if (state.renderedEpoch != null && summary.version.epoch !== state.renderedEpoch) {
-        state.pendingReqIds.clear();
-    state.unansweredAsks.clear();
-        state.createdLists.clear();
+        clearPendingWrites();
         state.formDirty = false;
         state.knownCategories = new Set(Object.keys(CATEGORY_LABELS));
       }
