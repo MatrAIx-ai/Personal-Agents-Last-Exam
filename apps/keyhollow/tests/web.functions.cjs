@@ -133,10 +133,21 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await page.getByLabel(/^Master password\*?$/).fill('kh-meadow-ZR6JT3WK8B-glow');
     await page.getByLabel('Confirm master password').fill('kh-meadow-ZR6JT3WK8B-glow');
     await button('Create account').click();
-    const exposed = page.getByRole('alertdialog', {name:'Exposed master password'});
+    // One question, worded as the web vault words it: exposed only, then weak only.
+    const exposed = page.getByRole('alertdialog', {name:'Exposed Master Password', exact:true});
     await exposed.waitFor();
-    record('An exposed password asks first', await exposed.getByText('Password found in a data breach 3 times.').isVisible());
+    record('An exposed password asks once, in the web vault\'s words', await exposed.getByText(
+      'Password found in a data breach. Use a unique password to protect your account. Are you sure you want to use an exposed password?').isVisible());
     await button('No', exposed).click();
+    await page.getByLabel(/^Master password\*?$/).fill('niabrooks2027');
+    await page.getByLabel('Confirm master password').fill('niabrooks2027');
+    await button('Create account').click();
+    const weak = page.getByRole('alertdialog', {name:'Weak master password', exact:true});
+    await weak.waitFor();
+    record('A weak password that is not exposed asks only about its strength', await weak.getByText(
+      'Weak password identified. Use a strong password to protect your account. Are you sure you want to use a weak password?').isVisible() &&
+      await page.getByRole('alertdialog').count() === 1);
+    await button('No', weak).click();
     await page.getByLabel(/^Master password\*?$/).fill(NEW_PASSWORD);
     await page.getByLabel('Confirm master password').fill('kh-test-Harbor-Lamp-2028');
     await button('Create account').click();

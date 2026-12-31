@@ -11,8 +11,9 @@
  *     check() resolves to the rating of the current value, or null when it is empty.
  *   confirmWeak(rating)  shows the warning the rating carries ("Weak master password")
  *     and resolves to true when the save may go ahead.
- *   confirmNewPassword(rating, exposedCount)  asks as Change master password does when the
- *     password is weak, exposed or both, and resolves to true when the save may go ahead.
+ *   confirmNewPassword(rating, exposedCount)  asks once, as the web vault's master password
+ *     forms do, when the password is weak, exposed or both, and resolves to true when the
+ *     save may go ahead. Create account and Change master password use it.
  */
 import {h, cssVar} from '../core/dom.js';
 import {read} from '../core/api.js';
@@ -59,14 +60,15 @@ export async function confirmWeak(rating) {
   return confirm({title:rating.warning.title, text:rating.warning.text});
 }
 
-// One question covers both problems, as the web vault's password form asks only once.
+// One question covers both problems, as the web vault's password form asks only once. The
+// titles keep the web vault's own capitals.
 export async function confirmNewPassword(rating, exposedCount) {
   if (exposedCount > 0 && rating?.warning) {
-    return confirm({title:'Weak and exposed master password', type:'warning',
+    return confirm({title:'Weak and Exposed Master Password', type:'warning',
       text:'Weak password identified and found in a data breach. Use a strong and unique password to protect your account. Are you sure you want to use this password?'});
   }
   if (exposedCount > 0) {
-    return confirm({title:'Exposed master password', type:'warning',
+    return confirm({title:'Exposed Master Password', type:'warning',
       text:'Password found in a data breach. Use a unique password to protect your account. Are you sure you want to use an exposed password?'});
   }
   return confirmWeak(rating);

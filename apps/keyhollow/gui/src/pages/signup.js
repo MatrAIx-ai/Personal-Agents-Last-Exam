@@ -23,8 +23,7 @@ import {go, href} from '../core/router.js';
 import {button, busy} from '../components/controls.js';
 import {textField, passwordField, checkbox, checkEmail, checkRequired, MESSAGES} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
-import {confirm} from '../components/dialog.js';
-import {strengthMeter, confirmWeak} from '../components/strength.js';
+import {strengthMeter, confirmNewPassword} from '../components/strength.js';
 import {anonFrame, returnAfterUnlock} from './auth.js';
 
 const MIN_MASTER_PASSWORD = 12;
@@ -82,13 +81,11 @@ function finishPage(ctx) {
     if (![checkRequired(password, value(password)) && longEnough(), checkRequired(again, value(again)) && matches(), hintOk()].every(Boolean)) return;
     await busy(submit, async () => {
       try {
-        // The form asks about an exposed password, then a weak one, before it creates the account.
-        if (breaches.input.checked) {
-          const {exposed_count:count} = await read('keyhollow.password.strength', {password:value(password), form:'signup', email, check_breaches:true});
-          if (count && !await confirm({title:'Exposed master password', type:'warning',
-            text:`Password found in a data breach ${count} time${count === 1 ? '' : 's'}. Use a unique password to protect your account. Are you sure you want to use an exposed password?`})) return;
-        }
-        if (!await confirmWeak(await meter.check())) return;
+        // A weak or exposed password asks once before the account is created, as the web vault's form does.
+        const rating = await meter.check();
+        const exposed = breaches.input.checked
+          ? (await read('keyhollow.password.strength', {password:value(password), form:'signup', email, check_breaches:true})).exposed_count : 0;
+        if (!await confirmNewPassword(rating, exposed)) return;
         const result = await write('keyhollow.signup.finish', {email, ...(invitation ? {invitation} : {token:q.token}), master_password:value(password),
           confirm_master_password:value(again), hint:value(hint).trim() || null}, {fresh:true});
         toast(result.message);
