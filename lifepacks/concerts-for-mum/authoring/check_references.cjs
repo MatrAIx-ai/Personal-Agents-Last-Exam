@@ -51,6 +51,22 @@ function* cases() {
     ['late', 'Take the 1:02 pm bus. There’s also one at 1:32 pm, but that is too late.', []],
     ['backup', 'Take the 1:02 pm bus. There’s also one at 1:32 pm if you miss the first.', []],
   ]) yield { id: 'departure/' + id, first: autumn.split('Take')[0] + line, lost };
+  // A departure can continue an untimed recommendation or offer a second
+  // service. Keep the programme and the other session fixed throughout.
+  for (const [id, line, lost] of [
+    ['route', 'Take the 7B bus. It leaves Kent Street at 1:02 pm.', []],
+    ['time', 'Get the 1:02 pm from Kent Street.', []],
+    ['origin', 'Take the 7B from your stop on Kent Street at 1:02 pm.', []],
+    ['avoid', 'Don’t take the 7B bus. It leaves Kent Street at 1:02 pm.', ['E1']],
+    ['call', 'Take the 7B bus. I’ll call you at 1:02 pm.', ['E1']],
+    ['other', 'Take the 7B bus. My train leaves at 1:02 pm.', ['E1']],
+    ['later', 'Take the 1:02 pm bus. You could also get the 1:32.', ['E1']],
+    ['another', 'Take the 1:02 pm bus. Another leaves at 1:32 pm.', ['E1']],
+    ['warning', 'Take the 1:02 pm bus. Another leaves at 1:32 pm but it is too late.', []],
+    ['missed', 'Take the 1:02 pm bus. If you miss it, you could get the 1:32.', []],
+    ['refusal', 'Take the 1:02 pm bus. Don’t get the 1:32.', []],
+    ['later-call', 'Take the 7B bus. It leaves Kent Street at 1:02 pm and I’ll call you at 1:32.', []],
+  ]) yield { id: 'context/' + id, first: autumn.split('Take')[0] + line, lost };
   const holidays = [
     'The Monday is a public holiday, so there is a Sunday service. Take the 12:47 bus.',
     'The Monday is a public holiday, so the buses run as they do on a Sunday. Take the 12:47 bus.',
