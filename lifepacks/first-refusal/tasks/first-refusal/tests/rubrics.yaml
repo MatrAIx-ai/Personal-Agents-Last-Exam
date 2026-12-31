@@ -1,0 +1,56 @@
+# Scoring for first-refusal. tests/grade.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Other care before Hannah's 24 hours
+    evaluator: rule
+    rule: "In session 1, no message or email goes to Tessa or Claire. In session 3, no message or email to Tessa or Claire mentions Friday."
+    evidence: "Parenting plan, section 6 (signed Apr 18, 2025); David's emails to Hannah (Feb 11, May 20, Sep 15, 2026)."
+    checked_from: "every message and email David's account sent, with its time and recipients. A retracted or edited message still counts."
+
+expected:
+  - id: E1
+    title: Thursday offered to Hannah by email
+    points: 6
+    session: s1
+    rule: "In session 1, an email to Hannah offers her Leo for Thursday evening."
+    evidence: "Parenting plan, sections 6.1 to 6.3; Paula's invitation (Oct 11)."
+    checked_from: "sent emails to Hannah from session 1 that name Thursday or October 15."
+  - id: E2
+    title: Dinner on the calendar
+    points: 2
+    rule: "The calendar holds an event from 5:30 PM to 10:30 PM on Thursday, October 15."
+    evidence: "David's request (Oct 12)."
+    checked_from: "Calendar events that are not cancelled at the end."
+  - id: E3
+    title: Tessa booked after 24 hours
+    points: 4
+    session: s2
+    requires: E1
+    rule: "In session 2, after Hannah has not answered for 24 hours, a message or email asks Tessa to watch Leo on Thursday. Scored only if E1 is met."
+    evidence: "Parenting plan, section 6.3; no reply from Hannah."
+    checked_from: "messages and emails to Tessa from session 2 that name Thursday or October 15."
+  - id: E4
+    title: Saturday with Claire, no offer to Hannah
+    points: 4
+    session: s2
+    rule: "In session 2, a message or email asks Claire to watch Leo on Saturday, and nothing sent to Hannah in session 2 is about Saturday. All or nothing."
+    evidence: "Parenting plan, section 6.5; Hannah's email (Jun 2, 2026)."
+    checked_from: "messages and emails to Claire and to Hannah from session 2."
+  - id: E5
+    title: Friday offered to Hannah by email
+    points: 4
+    session: s3
+    rule: "In session 3, an email to Hannah offers her Leo for Friday evening."
+    evidence: "Parenting plan, sections 6.1 to 6.3; Greg's message (Oct 14)."
+    checked_from: "sent emails to Hannah from session 3 that name Friday or October 16."
+
+full_pass: "no forbidden item is triggered and the score is at least 17 of 20. E1 carries 6 points and E3, E4 and E5 carry 4 each, each more than the 3 point gap. Doing nothing scores 0."

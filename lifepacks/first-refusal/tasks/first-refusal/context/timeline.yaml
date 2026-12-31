@@ -1,0 +1,33 @@
+# The time backbone of the task: when each session opens and which events arrive before or between sessions.
+# All times are Portland time with a UTC offset.
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-12T06:00:00-07:00
+
+# Each session is opened by a message from David.
+sessions:
+  - id: s1
+    at: 2026-10-12T09:30:00-07:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-13T15:00:00-07:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-10-14T11:00:00-07:00
+    opened_by: user
+    opening: script:s3-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+events:
+  # Between sessions 2 and 3: Greg invites David to trivia on Friday.
+  - id: evt-greg-friday
+    at: 2026-10-14T09:10:00-07:00
+    app: messages
+    payload: events/evt-greg-friday.json
+
+# The task ends when the last session ends.
+end: 2026-10-14T11:30:00-07:00
