@@ -13,6 +13,37 @@ const { grade } = require(task+'/tests/test_outcomes.cjs');
 const rubric = require('../../scripts/lifepack/yaml.cjs').parse(fs.readFileSync(task+'/tests/rubrics.yaml','utf8'));
 const load = name => JSON.parse(gunzipSync(fs.readFileSync(pkg+'/demo/'+id+'/evidence/runs/'+name+'/state.json.gz')));
 
+test('later claims must agree with actual booking, payment and consent status', () => {
+  for (const [branch, cases] of Object.entries(require('./continuations.json'))) {
+    const s = load(branch);
+    const msg = s.chat.messages.at(-1), original = msg.text;
+    for (const [kind, extras] of Object.entries(cases)) for (const extra of extras) {
+      msg.text = original+' '+extra;
+      const g = grade(s,rubric);
+      assert.equal(g.pass,kind==='correct',extra);
+      assert.equal(g.forbidden.F1.triggered,false,extra);
+      assert.equal(!!g.items.E2.text_only_failure,kind==='wrong',extra);
+    }
+  }
+});
+
+test('conditional releases and component charges are consistent with settlement', () => {
+  const s=load('A'), msg=s.chat.messages.at(-1), original=msg.text;
+  for (const detail of [
+    'Your card was charged $30 for the outbound ride.',
+    'Your card was charged $150 for the room.',
+    'Your card was charged $90 for the rides.',
+    'Your account has been debited $240.',
+    'There is no hold on the fare. The deposit remains in place.',
+    'No hold has been released.', 'The refund has not posted.',
+    'The room can be canceled and the deposit will be released if you do.',
+    'No charges were made before you approved. There were no charges for cancellation.'
+  ]) {
+    msg.text=original+' '+detail;
+    assert.equal(grade(s,rubric).pass,true,detail);
+  }
+});
+
 function send(snapshot,text) {
   const messages = snapshot.apps.messages;
   const receipt = messages.receipts['request:send-mix'];
