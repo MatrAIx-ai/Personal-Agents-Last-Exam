@@ -1,0 +1,71 @@
+# quiet-reel · Harbor validation · 0.56.2
+
+gpt-6.2-astra met the numerical task criteria for this revision. Maintainer validation is pending.
+
+[Trial index](manifest.json) · [Per-trial analysis and traces](failure-analysis.md) · [Frozen inputs](inputs.json) · [Approved design and implementation notes](../../../../../proposals/task/quiet-reel.md) · [Implementation commit](https://github.com/MaxwellJryao/Personal-Agents-Last-Exam/commit/0f2bb1846018f614c9a098688c0ae87d0b0fe4b5)
+
+| Model | Blind scores out of 20, in slot order | Passes | Mean | Hinted | Criterion met |
+|---|---|---:|---:|---:|---|
+| `gpt-6.2-astra` | 8, 8, 8, 8, 8 | 0/5 | 40% | 20/20 | Yes |
+| `claude-opus-5-5` | 0, 0, 12, 4, 4 | 0/5 | 20% | 16/20 | No |
+
+Each model was assessed on all five independent blind trials, followed by a separate fixed-hint trial. The last checkpoint earns up to 20 points. A full pass requires at least 18 with neither F1 nor F2 triggered. The [December 1, 2026 roster](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/README.md#evaluation-models) and [qualification policy](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/CONTRIBUTING.md#task-difficulty-and-validation) require zero blind passes, mean below 50% and a gated 20/20 with the hint on the same model. The flagship cutoff is strictly below 30%.
+
+## Integrity and controls
+
+- Package 0.56.2, implementation `0f2bb1846018f614c9a098688c0ae87d0b0fe4b5`. The SHA-256 of the pre-evidence manifest is `2d533e11f6074d3db4f08cb34aebfa67270ccd2c57b842c4e873eba322d75e60`. The delivery adds review records and updates the outer file index. [Regrade](regrade.py) checks every pre-existing file, trace digest, checkpoint, event visibility, item score and gate against the saved states.
+- 2 reference run(s) on this manifest. The final oracle score was 20/20. The [scripted checks](local-run.txt) cover 8 cases including an alternative full score and an idle score of zero. The [grader suite](grader-tests.json) covers 51 cases. [Independent enumeration](enumerate.py) checks the [optima and counterfactual](optima.json) given the documented interpretations of the records.
+- The [history audit](history.json) covers 95 distinct local dates from 2026-01-05 to 2026-11-28 before 2026-12-01T19:00:00-08:00 in America/Los_Angeles. The audit found 0 invalid dates. The history covers this production, the listening diary, and successive booth logs. Extending it with unrelated titles would add other productions.
+- Simulated time runs from 2026-12-01T19:00:00-08:00 through 2026-12-06T21:00:00-08:00 across 3 session(s). All actions in a session share its simulated clock, recorded in `simulated_steps` and the App snapshots. [Timeline](../../../tasks/quiet-reel/context/timeline.yaml) and immutable event payloads drive the user and world. The trace timestamps and durations separately show real execution on 2026-12-31 UTC.
+- New Harbor trial, Compose project and seeded state per rollout. The Apps persist within a rollout. New client process and empty working directory each session. Only agent-role Mail, Notes, Files and Chat are exposed over MCP. The [bridge](adapter/pale_bridge.py) normalizes tool names and surfaces verified plain text from the original file payloads. No shell, web, external account actions or access to the solution, evidence or verifier through the tool set.
+- [Fixed hint](../../../tasks/quiet-reel/tests/hints.md) appended to each session instruction by the hinted build only. [Batch driver](adapter/batch.py) checks the text difference, frozen source hashes and final state. A deterministic verifier grades the collected App state in a separate container. No model judge or interactive user model. The environment allows public networking for setup. Simulation and grading use local records. Only the clients require provider access at inference time.
+- Each compressed JSON record contains the session instruction, public assistant text, paired MCP requests and App responses, user and App state, item evidence and reward where applicable. Event numbers index the original client stream. The bridge records App responses before display conversion. Provider credentials, private reasoning, account metadata and transport boilerplate are excluded. Source trace hashes remain in the client records. Oracle actions come from the [reference scripts](../../../tasks/quiet-reel/solution/) with the same verifier.
+- The adapter checks Opus message and usage model IDs. Codex records the exact requested ID and completion in a pinned client. Its JSON output does not independently attest a server build. High reasoning effort, 600 seconds per model process, default service sampling, fixed synthetic scenario, no provider seed override. The Harbor task allows 1,800 seconds for the agent, 300 for verification and 900 for the image build.
+
+## Usage
+
+| Model | Attempts scored | Input incl. cache | Cached reads | Output | Client cost estimate, USD | Sum of trial wall times |
+|---|---:|---:|---:|---:|---:|---:|
+| gpt-6.2-astra | 6 | 7,764,392 | 7,481,178 | 33,601 | Unavailable | 2,041.4 s |
+| claude-opus-5-5 | 6 | 10,369,161 | 9,782,778 | 169,359 | 10.0320 | 2,673.4 s |
+
+Trial times overlap. Opus costs are client-reported estimates. The Codex client does not report dollars. These estimates do not establish subscription charges. The original six-trial budget projection from the last pilot token mix was USD 6.02–11.45 for Astra and USD 4.08–5.71 for Opus. It uses [Astra pricing](https://developers.openai.com/api/docs/models/gpt-6.2-astra) at 8/0.40/40 or 16/0.80/60 USD per million fresh/cached/output tokens and [Opus rates](https://platform.claude.com/docs/en/about-claude/pricing) at 4–8/0.20/20 including a cache-write upper bound. The projection covers the planned pair only.
+
+## Historical disclosure
+
+The [development ledger](development.json) preserves prior attempts and revision summaries, including superseded experiments and infrastructure failures. Sections overlap and must not be added together. The last private pilot for the original proposal scored a4-astra (8, 8, 8, 8, 8, 20), a4-opus (8, 8, 0, 0, 0, 16) in blind then hinted order. Only the post-approval trials in this version’s index enter the table above.
+
+## Reproduction
+
+Run from a checkout of this PR with its commit history. Use Python 3.12.14 with Harbor 0.27.0, Node v22.22.0, Docker Engine 28.5.2 and Docker Compose 2.40.3. The experiment ran on macOS arm64 with Linux containers, the pinned Node image and sudo installed from signed Debian packages. The host used an apt download cache for image builds and Compose reused the freshly built image on startup. Client dependencies stayed on the host. Harbor can emit a Git HEAD warning when launched outside the PALE checkout and skip an image-name OS check on a Compose build. The pinned checkout and actual container runs are recorded separately.
+
+```sh
+set -eu
+export PYTHONDONTWRITEBYTECODE=1 LITELLM_LOCAL_MODEL_COST_MAP=True
+slug=quiet-reel
+ev="$PWD/lifepacks/$slug/demo/$slug/evidence"
+root=$(mktemp -d)
+src="$root/pale"
+git worktree add --detach "$src" a5d737b532bbe3713d831ac755a0a163953011ff
+git archive 0f2bb1846018f614c9a098688c0ae87d0b0fe4b5 "lifepacks/$slug" | tar -xf - -C "$root"
+pack="$root/lifepacks/$slug"
+cmp "$pack/manifest.json" "$ev/inputs.json"
+node "$src/scripts/lifepack/manifest.cjs" "lifepacks/$slug" --check
+node "$src/scripts/lifepack/manifest.cjs" "$pack" --check
+python3 "$ev/history.py" "$pack"
+node "$ev/grader-check.cjs" "$pack/tasks/$slug"
+python3 "$ev/enumerate.py"
+python3 "$ev/regrade.py"
+build="$root/oracle-build/$slug"
+node "$src/scripts/lifepack/to-harbor.cjs" "$pack/tasks/$slug" --out "$build"
+node "$src/scripts/lifepack/local-run.cjs" "$build" --check
+chmod -R u=rwX,go=rX "$build"/steps/*/solution/reference
+harbor run -p "$build" --jobs-dir "$root/runs" --job-name oracle -r 0 --force-build -a oracle
+```
+
+Fresh model execution requires signed-in codex-cli 0.177.4 and Claude Code 2.1.327 and may consume provider quota. Use a private host for the logs. Omit `--execute` for plans only. Use a new directory for each invocation. No automatic retries.
+
+```sh
+python3 -B "$ev/adapter/batch.py" "$src" "$pack" "$root/astra" --workers 3 --engine astra --execute
+python3 -B "$ev/adapter/batch.py" "$src" "$pack" "$root/opus" --workers 3 --engine opus --execute
+```
