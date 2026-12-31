@@ -25,7 +25,14 @@ export function preview(food, grams, ids = PREVIEW) {
 export function aboutFood(food) {
   if (food.kind === 'custom') return 'Custom food · ' + categoryName(food.category) + (food.version > 1 ? ' · version ' + food.version : '');
   if (food.kind === 'recipe') return 'Recipe · ' + food.serving.label + ' of ' + num(food.serving.grams, 1) + ' g';
-  return 'USDA FoodData Central · ' + (food.source ? food.source.dataset : 'catalog') + ' · ' + categoryName(food.category);
+  return [fromUsda(food) ? 'USDA FoodData Central' : null, food.source ? food.source.dataset : null, categoryName(food.category)].filter(Boolean).join(' · ');
+}
+// A food with an FDC id comes from USDA; a restaurant's own item comes from the table its source names.
+const fromUsda = food => !!food.source && food.source.fdc_id !== null;
+// The name the source itself gives a catalog food, when it is not the short one shown above it.
+export function sourceNameLine(food) {
+  if (!food.source_name || foodName(food.source_name) === foodName(food.name)) return null;
+  return h('p', {class: 'fd-src fd-source-name'}, (fromUsda(food) ? 'USDA name: ' : 'Name in ' + food.source.dataset + ': ') + food.source_name);
 }
 // What a label value per 100 ml means for the grams shown.
 export const volumeNote = per => (per === 'ml' ? h('p', {class: 'fd-missing'}, 'The label gives this product’s values by volume. Morselog counts 1 ml as 1 g.') : null);
@@ -46,7 +53,7 @@ export function amountForm({food, item = {}, between, amount: startAmount, unit:
   };
   for (const [el, ev] of [[amount, 'input'], [unit, 'change'], [details, 'toggle']]) el.addEventListener(ev, update);
   const node = h('div', {class: 'fd'},
-    h('div', {class: 'fd-head'}, icon(foodIcon(food), 'food-icon-lg'), h('div', {class: 'fd-titles'}, h('h3', {class: 'fd-name'}, foodName(food.name)), h('p', {class: 'fd-src'}, aboutFood(food))),
+    h('div', {class: 'fd-head'}, icon(foodIcon(food), 'food-icon-lg'), h('div', {class: 'fd-titles'}, h('h3', {class: 'fd-name'}, foodName(food.name)), h('p', {class: 'fd-src'}, aboutFood(food)), sourceNameLine(food)),
       star === false ? null : starButton({id: food.id, name: foodName(food.name), favorite: item.favorite, write: star, onchange: onStar})),
     h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), fields, grams), box, between, details, volumeNote(item.per),
     food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of ' + NUTRIENTS.length + ' nutrients are not reported for ' + (food.kind === 'recipe' ? 'every ingredient' : 'this food') + ' and show as n/a.' +

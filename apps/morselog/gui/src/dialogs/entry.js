@@ -5,7 +5,7 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field, select, confirm} from '../dialog.js';
 import {MEALS, ERRORS, foodIcon, mealName, categoryName} from '../meta.js';
 import {num, foodName, instant, dateMedium} from '../format.js';
-import {unitOptions, gramsOf, preview} from './add-food.js';
+import {unitOptions, gramsOf, preview, aboutFood, sourceNameLine} from './add-food.js';
 import {openRepeat} from './repeat.js';
 
 function historyLines(entry) {
@@ -59,8 +59,8 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
   clear(m.body,
     h('div', {class: 'fd-head'}, icon(foodIcon(entry.food), 'food-icon-lg'), h('div', {},
       h('h3', {class: 'fd-name'}, foodName(food.name)),
-      h('p', {class: 'fd-src'}, (food.kind === 'catalog' ? 'USDA FoodData Central · ' : food.kind === 'custom' ? 'Custom food · ' : 'Recipe · ') +
-        (food.category ? categoryName(food.category) + ' · ' : '') + 'data version ' + food.version + (food.latest_version > food.version ? ' of ' + food.latest_version : '')))),
+      h('p', {class: 'fd-src'}, (food.kind === 'catalog' ? aboutFood(food) : (food.kind === 'custom' ? 'Custom food' : 'Recipe') + (food.category ? ' · ' + categoryName(food.category) : '')) +
+        ' · data version ' + food.version + (food.latest_version > food.version ? ' of ' + food.latest_version : '')), sourceNameLine(food))),
     entry.catalog_corrected ? h('p', {class: 'banner banner-info'}, icon('corrected', 'icon inline-icon'),
       'This food’s published data was corrected after you logged it. This entry keeps the values it was logged with (version ' + food.version + ').') : null,
     reopen ? h('div', {class: 'banner banner-done'}, icon('lock', 'icon inline-icon'), h('span', {}, 'This day is marked complete. Reopen it to change this entry.'),

@@ -147,7 +147,7 @@ export function foodSearch({tabs = TABS, state, remember = () => {}, onPick, onM
       if (fNut.value) args.filters = [{nutrient: fNut.value, op: fOp.value, value: Number(fVal.value), per: fPer.value}];
       const r = await read('foods.search', args);
       if (my !== seq) return;
-      clear(tbody, r.items.map(item => row(item.id, foodName(item.name), item.name, foodIcon(item), sourceLabel(item), tr => onPick(item, tr), item.favorite)));
+      clear(tbody, r.items.map(item => row(item.id, foodName(item.name), item.source_name || item.name, foodIcon(item), sourceLabel(item), tr => onPick(item, tr), item.favorite)));
       const shown = 'Showing ' + r.items.length + ' of ' + r.total + (r.total === 1 ? ' match' : ' matches');
       status.textContent = !r.total ? (state.scope === 'favorites' && !state.query && !args.filters && !args.category ? 'No favorites yet. Choose a food and press its star to keep it here.' : 'No foods match this search.')
         : r.total > r.items.length && limit === MOST ? shown + '. Only the first ' + r.items.length + ' are listed; type more of the name to narrow the list.' : shown;
