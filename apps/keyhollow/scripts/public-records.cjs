@@ -6,9 +6,18 @@
 const {GLOBAL_TYPES} = require('../src/domains.cjs');
 const {breachRecord} = require('../src/areas/reference.cjs');
 
-// A site from sites/sites.json. The check log stays in the raw folder.
-const site = s => ({id:s.id, source_id:'sites-philadelphia', name:s.name, category:s.category, local:s.local,
-  domain:s.domain, login_url:s.login_url, other_domains:s.other_domains});
+// The two collections of sites and their source IDs. The first holds sites a Philadelphia
+// household signs in to; the second adds sites used across the United States, most of
+// them national services, so that many households need not keep the same ones.
+const SITE_SOURCES = {'sites/sites.json':'sites-philadelphia', 'sites/sites-2.json':'sites-united-states'};
+
+// A site as the file it was read from lists it, named by that file's collection. The
+// check log stays in the raw folder.
+function site(s, file = 'sites/sites.json') {
+  if (!SITE_SOURCES[file]) throw Error('No site collection is read from ' + file + '.');
+  return {id:s.id, source_id:SITE_SOURCES[file], name:s.name, category:s.category, local:s.local,
+    domain:s.domain, login_url:s.login_url, other_domains:s.other_domains};
+}
 
 // A Have I Been Pwned breach, every field in the order its API publishes them.
 const breach = published => breachRecord(published);
@@ -77,4 +86,4 @@ function plans(personalHtml, businessHtml) {
     plan('teams', 'Teams', teams.monthly * 12, 'per_user', null, null, 7, teamsFeatures),
     plan('enterprise', 'Enterprise', enterprise.monthly * 12, 'per_user', null, null, 7, enterpriseFeatures)];
 }
-module.exports = {site, breach, twoFactor, equivalentDomains, plans, pageLines};
+module.exports = {SITE_SOURCES, site, breach, twoFactor, equivalentDomains, plans, pageLines};

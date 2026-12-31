@@ -35,9 +35,10 @@ function find(id) {
 function original({kind, record}) {
   const f = sources.files;
   if (kind === 'site') {
-    const entry = JSON.parse(readRaw(f.sites.path)).find(s => s.id === record.id), host = new URL(entry.login_url).hostname;
+    // Each site is read from the collection that holds it, as the source selection recorded.
+    const file = sources.site_checks[record.id].file, entry = JSON.parse(readRaw(file)).find(s => s.id === record.id), host = new URL(entry.login_url).hostname;
     const icon = path.join(raw, 'site-icons', host + '.png');
-    return {title:'As collected in ' + f.sites.path + ', checked ' + entry.checked_at, note:'The entry with its check log, and the icon Bitwarden\'s icon service serves for ' + host + '.',
+    return {title:'As collected in ' + file + ', checked ' + entry.checked_at, note:'The entry with its check log, and the icon Bitwarden\'s icon service serves for ' + host + '.',
       body:(fs.existsSync(icon) ? '<p><img class="icon" src="data:image/png;base64,' + fs.readFileSync(icon).toString('base64') + '"></p>' : '') + pre(entry)};
   }
   if (kind === 'two-step directory entry') {

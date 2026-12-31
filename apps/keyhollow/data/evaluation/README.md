@@ -14,7 +14,7 @@ These are the three evaluation datasets. Each is a seed with its binding, clock 
 
 The public records are real and kept as published, and `scripts/dataset-sources.json` holds them as chosen from the author's raw folder:
 
-- the sites the households' logins belong to, from a list of 300 sites a Philadelphia household signs in to. Each login saves its site's real sign-in address as its website, and the site icons come from Bitwarden's icon service;
+- the sites the households' logins belong to, from two lists: 300 sites a Philadelphia household signs in to, and 259 more used across the United States, most of them national services. Each login saves its site's real sign-in address as its website, and the site icons come from Bitwarden's icon service;
 - the Have I Been Pwned breaches of those sites, of sites that share a Bitwarden equivalent domain group with them, and of other services the households' invented addresses are linked to, every field as published (CC BY 4.0, with attribution to [Have I Been Pwned](https://haveibeenpwned.com/));
 - all 22 of Bitwarden's global equivalent domain groups, the 2fa.directory entries the Inactive two-step login report finds for the households' sites, and Bitwarden's five plans with their prices and features.
 

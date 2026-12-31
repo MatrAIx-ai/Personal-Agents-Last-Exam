@@ -1,10 +1,15 @@
 {
-  "description": "The real public records the evaluation datasets carry, chosen from the author's raw folder by scripts/dataset-sources.cjs. Breaches keep Have I Been Pwned's published form, which the keyhollow.breach.reported event takes; every other record is in the seed's form.",
+  "description": "The real public records the evaluation datasets carry, chosen from the author's raw folder by scripts/dataset-sources.cjs. Breaches keep Have I Been Pwned's published form, which the keyhollow.breach.reported event takes; every other record is in the seed's form. Sites come from two collections, sites/sites.json (sites-philadelphia) and sites/sites-2.json (sites-united-states); site_checks gives, for each site, the file it was read from and its check as recorded there: a live request to its sign-in address, or, where the site refused automated requests or its robots.txt disallowed them, the Wayback Machine capture or other public source that confirms the address.",
   "files": {
     "sites": {
       "path": "sites/sites.json",
       "sha256": "5b6f8bc14078b361a746628c497a0c1293d1eee15d07677846b8f87866491c14",
       "bytes": 114850
+    },
+    "sites_2": {
+      "path": "sites/sites-2.json",
+      "sha256": "fdbde790ea8cac8c53c5c814ca67b54e5cce06b712343e7ad4b242bc5746c85c",
+      "bytes": 112264
     },
     "breaches": {
       "path": "hibp-list/breaches.json",
@@ -34,6 +39,7 @@
   },
   "collected": {
     "sites-philadelphia": "2026-12-27T21:52:29Z",
+    "sites-united-states": "2026-12-31T04:40:03Z",
     "hibp-breaches": "2026-12-14T16:54:22Z",
     "2fa-directory": "2026-12-27T20:48:49Z",
     "bitwarden-server": "2026-12-27T20:48:39Z",
@@ -41,6 +47,7 @@
   },
   "collection": {
     "sites": 300,
+    "sites_2": 259,
     "breaches": 1062,
     "two_factor_directory": 1295,
     "equivalent_domains": 22,
@@ -823,6 +830,900 @@
     "webex": "2026-12-27T21:13:21Z",
     "wm": "2026-12-27T21:13:05Z",
     "wsj": "2026-12-27T21:13:24Z"
+  },
+  "site_checks": {
+    "aa": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.aa.com/loyalty/login 403), address from the newest Wayback Machine capture of https://www.aa.com/loyalty/login (2026-12-24, status 302) and its newest capture with status 200 (2024-12-05)"
+    },
+    "acme": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.acmemarkets.com/account/sign-in.html 200"
+    },
+    "adobe": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://account.adobe.com/ 200"
+    },
+    "adt": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.myadt.com/ 200, redirected to https://myadt.com/"
+    },
+    "airbnb": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.airbnb.com/login 200"
+    },
+    "allstate": {
+      "file": "sites/sites.json",
+      "check": "GET https://myaccountrwd.allstate.com/anon/account/login 200"
+    },
+    "ally": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://secure.ally.com/ 403), address from the newest Wayback Machine capture of https://secure.ally.com/ (2026-12-27, status 200)"
+    },
+    "amazon": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.amazon.com/gp/sign-in.html 200, redirected to https://www.amazon.com/ap/signin"
+    },
+    "amex": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.americanexpress.com/en-us/account/login 200"
+    },
+    "amtrak": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.amtrak.com/guestrewards 403), address from Amtrak's Guest Rewards page at https://www.amtrak.com/guestrewards (web search), which carries the Sign in link for members"
+    },
+    "angi": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.angi.com/auth/login 200"
+    },
+    "audible": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.audible.com/sign-in 200, redirected to https://www.amazon.com/ap/signin"
+    },
+    "bestbuy": {
+      "file": "sites/sites.json",
+      "check": "blocked (GET https://www.bestbuy.com/identity/global/signin: no response within 20 seconds), address from the newest Wayback Machine capture of https://www.bestbuy.com/identity/global/signin (2026-12-15, status 302)"
+    },
+    "betterment": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.betterment.com/app/login 200, redirected to https://wwws.betterment.com/app/login"
+    },
+    "booking": {
+      "file": "sites/sites.json",
+      "check": "GET https://account.booking.com/sign-in 200"
+    },
+    "brightwheel": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://schools.mybrightwheel.com/sign-in 200"
+    },
+    "canva": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.canva.com/login 403), address from the newest Wayback Machine capture of https://www.canva.com/login/ (2026-12-24, status 403) and its newest capture with status 200 (2026-12-17)"
+    },
+    "canvas": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://canvas.instructure.com/login/canvas 503), address from the newest Wayback Machine capture of https://canvas.instructure.com/login/canvas (2026-11-12, status -) and its newest capture with status 200 (2026-10-01)"
+    },
+    "care": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.care.com/vis/auth/login 200, redirected to https://www.care.com/vis/lcp/login"
+    },
+    "caremark": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.caremark.com/signin 200"
+    },
+    "chase": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://secure.chase.com/web/auth/dashboard 200"
+    },
+    "chewy": {
+      "file": "sites/sites.json",
+      "check": "blocked (GET https://www.chewy.com/app/login 429, redirected to https://www.chewy.com/auth/realms/chewy-user/protocol/openid-connect/auth), address from the newest Wayback Machine capture of https://www.chewy.com/app/login (2026-11-24, status 301) and its newest capture with status 200 (2023-08-22)"
+    },
+    "chop": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://mychop.chop.edu/mychart/Authentication/Login 200"
+    },
+    "classdojo": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://home.classdojo.com/ 200"
+    },
+    "costco": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.costco.com/LogonForm 200, redirected to https://signin.costco.com/e0714dd4-784d-46d6-a278-3e29553483eb/B2C_1A_SSO_WCS_signup_signin_221/oauth2/v2.0/authorize"
+    },
+    "creditkarma": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.creditkarma.com/auth/logon 200, redirected to https://www.creditkarma.com/Error_Credit_Karma.htm, an error page), address from the newest Wayback Machine capture of https://www.creditkarma.com/auth/logon (2026-12-25, status 200)"
+    },
+    "crunchyroll": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://sso.crunchyroll.com/login 200"
+    },
+    "cvs": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.cvs.com/account/login 403), address from the newest Wayback Machine capture of https://www.cvs.com/account/login (2026-12-08, status 403) and its newest capture with status 200 (2026-08-19)"
+    },
+    "discover": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.discover.com/login/ 200"
+    },
+    "disneyplus": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.disneyplus.com/identity/login 200"
+    },
+    "docusign": {
+      "file": "sites/sites.json",
+      "check": "GET https://account.docusign.com/ 200"
+    },
+    "doordash": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.doordash.com/consumer/login/ 403), address from the newest Wayback Machine capture of https://www.doordash.com/consumer/login/ (2026-10-23, status 302) and its newest capture with status 200 (2021-12-05)"
+    },
+    "dropbox": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.dropbox.com/login 200"
+    },
+    "duolingo": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.duolingo.com/log-in 200"
+    },
+    "epicgames": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.epicgames.com/id/login 403), address from Epic Games' help article What is Epic Games Account sign-in? (https://www.epicgames.com/help/en-US/epic-accounts-c5719348850459/epic-account-services-c5719379571611/what-is-epic-account-sign-in-a5720396648347, found by web search)"
+    },
+    "etsy": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.etsy.com/signin 403), address from the newest Wayback Machine capture of https://www.etsy.com/signin (2026-12-24, status 200)"
+    },
+    "experian": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://usa.experian.com/login/index 200"
+    },
+    "facebook": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.facebook.com/login/ 200"
+    },
+    "fidelity": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://digital.fidelity.com/prgw/digital/login/full-page 200"
+    },
+    "freelibrary": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.freelibrary.org/ 403), address from the newest Wayback Machine capture of https://www.freelibrary.org/ (2026-12-26, status 204) and its newest capture with status 200 (2026-12-16); the Free Library's blog pages, which show Log In in the freelibrary.org header (web search)"
+    },
+    "gmail": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://mail.google.com/ 200, redirected to https://accounts.google.com/v3/signin/identifier"
+    },
+    "hbomax": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.hbomax.com/auth/login 200"
+    },
+    "hulu": {
+      "file": "sites/sites.json",
+      "check": "GET https://auth.hulu.com/web/login 200"
+    },
+    "ibx": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.ibx.com/login 200"
+    },
+    "icloud": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.icloud.com/ 200"
+    },
+    "ikea": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.ikea.com/us/en/profile/login/ 200"
+    },
+    "inquirer": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.inquirer.com/subscribe/login/ 200"
+    },
+    "instacart": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.instacart.com/login 200"
+    },
+    "instagram": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.instagram.com/accounts/login/ 200"
+    },
+    "irs": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://sa.www4.irs.gov/ola/ 403), address from the Sign in or create account link on https://www.irs.gov/payments/online-account-for-individuals (read with a web fetch tool on 2026-12-27), and the newest Wayback Machine capture of https://sa.www4.irs.gov/ola (2026-12-20, status 403)"
+    },
+    "khanacademy": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.khanacademy.org/login 200"
+    },
+    "linkedin": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.linkedin.com/login 200"
+    },
+    "lyft": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://account.lyft.com/auth 200"
+    },
+    "marriott": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.marriott.com/sign-in.mi 200"
+    },
+    "medicare": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.medicare.gov/account/login 200"
+    },
+    "microsoft365": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.microsoft365.com/login 200, redirected to https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+    },
+    "minecraft": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.minecraft.net/en-us/login 200"
+    },
+    "myfitnesspal": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.myfitnesspal.com/account/login 200"
+    },
+    "mypath": {
+      "file": "sites/sites.json",
+      "check": "GET https://mypath.pa.gov/_/ 200"
+    },
+    "netflix": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.netflix.com/login 200"
+    },
+    "nextdoor": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://nextdoor.com/login/ 200"
+    },
+    "nike": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.nike.com/login 200"
+    },
+    "nintendo": {
+      "file": "sites/sites.json",
+      "check": "blocked (GET https://accounts.nintendo.com/login: no response within 20 seconds), address from the newest Wayback Machine capture of https://accounts.nintendo.com/login (2026-12-22, status 200)"
+    },
+    "nyt": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://myaccount.nytimes.com/auth/login 403), address from the newest Wayback Machine capture of https://myaccount.nytimes.com/auth/login (2026-12-08, status 403) and its newest capture with status 200 (2019-04-01)"
+    },
+    "oldnavy": {
+      "file": "sites/sites.json",
+      "check": "GET https://oldnavy.gap.com/my-account/sign-in 200, redirected to https://secure-oldnavy.gap.com/my-account/sign-in"
+    },
+    "pa529": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.pa529.com/login 200"
+    },
+    "parkmobile": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://app.parkmobile.io/login 200, redirected to https://app.parkmobile.io/v2/auth/us/login"
+    },
+    "passport": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://opr.travel.state.gov/ 403), address from the newest Wayback Machine capture of https://opr.travel.state.gov/ (2026-12-07, status 403)"
+    },
+    "paypal": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.paypal.com/signin 200"
+    },
+    "peacock": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.peacocktv.com/signin 200"
+    },
+    "peco": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://secure.peco.com/accounts/login 200"
+    },
+    "pennmedicine": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.mypennmedicine.org/ 200"
+    },
+    "pffcu": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.pffcu.org/login 200"
+    },
+    "pgw": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://myaccount.pgworks.com/ 200"
+    },
+    "philasd": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.philasd.org/login 200, redirected to https://sso.philasd.org/login"
+    },
+    "philataxcenter": {
+      "file": "sites/sites.json",
+      "check": "GET https://tax-services.phila.gov/_/ 200"
+    },
+    "phillies": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.mlb.com/phillies/login 200"
+    },
+    "phlwater": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://secure8.i-doxs.net/CityOfPhiladelphiaWRB/SignIn.aspx 200"
+    },
+    "pinterest": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.pinterest.com/login/ 200"
+    },
+    "planetfitness": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.planetfitness.com/login 403), address from the newest Wayback Machine capture of https://www.planetfitness.com/login (2026-12-22, status 200)"
+    },
+    "playstation": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://my.account.sony.com/central/signin/ 200"
+    },
+    "psecu": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://digital.psecu.com/apps/psecuolb/ 200"
+    },
+    "quest": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://myquest.questdiagnostics.com/ 403), address from the newest Wayback Machine capture of https://myquest.questdiagnostics.com/ (2026-12-24, status 403) and its newest capture with status 200 (2026-12-20)"
+    },
+    "ring": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://ring.com/users/sign_in 200"
+    },
+    "roblox": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.roblox.com/login 200"
+    },
+    "rocketmortgage": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://dashboard.rocketmortgage.com/ 403), address from the newest Wayback Machine capture of https://dashboard.rocketmortgage.com/ (2026-05-05, status 200)"
+    },
+    "schoology": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://app.schoology.com/login 200"
+    },
+    "seesaw": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://app.seesaw.me/ 200"
+    },
+    "septakey": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.septakey.org/account/login 200"
+    },
+    "signupgenius": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.signupgenius.com/login 200"
+    },
+    "sittercity": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.sittercity.com/login 200, redirected to https://auth.sittercity.com/authenticate/openid"
+    },
+    "slack": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://slack.com/signin 403), address from the newest Wayback Machine capture of https://slack.com/signin (2026-12-23, status 403) and its newest capture with status 200 (2026-12-22)"
+    },
+    "snapchat": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://accounts.snapchat.com/v2/login 200"
+    },
+    "soundcloud": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://soundcloud.com/signin 200"
+    },
+    "southwest": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.southwest.com/loyalty/myaccount/ 200"
+    },
+    "spotify": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://accounts.spotify.com/en/login 200"
+    },
+    "ssa": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://secure.ssa.gov/RIL/SiView.action 200"
+    },
+    "starbucks": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.starbucks.com/account/signin 200"
+    },
+    "statefarm": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://proofing.statefarm.com/login-ui/login 503), address from the newest Wayback Machine capture of https://proofing.statefarm.com/login-ui/login (2025-07-26, status 302) and its newest capture with status 200 (2025-06-14)"
+    },
+    "strava": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.strava.com/login 200"
+    },
+    "substack": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://substack.com/sign-in 200"
+    },
+    "target": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.target.com/login 200"
+    },
+    "teamsnap": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://go.teamsnap.com/login/signin 403), address from the newest Wayback Machine capture of https://go.teamsnap.com/login/signin (2026-12-15, status 403) and its newest capture with status 200 (2026-09-05)"
+    },
+    "thumbtack": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.thumbtack.com/login 200"
+    },
+    "ticketmaster": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.ticketmaster.com/member 401 (the sign-in server asks for credentials), redirected to https://auth.ticketmaster.com/as/authorization.oauth2"
+    },
+    "tiktok": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.tiktok.com/login 200"
+    },
+    "trello": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://trello.com/login 202, redirected to https://id.atlassian.com/login"
+    },
+    "ttp": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://ttp.cbp.dhs.gov/ 200"
+    },
+    "turbotax": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://myturbotax.intuit.com/ 200"
+    },
+    "uber": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://auth.uber.com/v2/ 403), address from the newest Wayback Machine capture of https://auth.uber.com/v2/ (2026-12-08, status 200)"
+    },
+    "ubereats": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.ubereats.com/login-redirect/ 403, redirected to https://auth.uber.com/v2/), address from the newest Wayback Machine capture of https://www.ubereats.com/login-redirect/ (2026-12-20, status -)"
+    },
+    "upenn": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://path.at.upenn.edu/ 200"
+    },
+    "usps": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://verified.usps.com/login/ 200"
+    },
+    "vanguard": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://logon.vanguard.com/logon 200"
+    },
+    "venmo": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://id.venmo.com/signin 200"
+    },
+    "verizon": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://secure.verizon.com/signin 200"
+    },
+    "wawa": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.wawarewards.com/ 200"
+    },
+    "wayfair": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.wayfair.com/v/account/authentication/login 429), address from the newest Wayback Machine capture of https://www.wayfair.com/v/account/authentication/login (2026-04-23, status 200)"
+    },
+    "whyy": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://whyy.org/portal 200, redirected to https://support.whyy.org/page/51581/hub/1"
+    },
+    "xfinity": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://login.xfinity.com/login 403), address from the newest Wayback Machine capture of https://login.xfinity.com/login (2026-12-22, status 200)"
+    },
+    "yahoomail": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://login.yahoo.com/ 200"
+    },
+    "yelp": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.yelp.com/login 403), address from Yelp's Wikipedia article (https://en.wikipedia.org/wiki/Yelp) for the organization and domain, and a list of cited addresses in a U.S. Supreme Court filing (https://www.supremecourt.gov/opinions/URLs_Cited/OT2023/22-277/22-277-13.pdf, found by web search) that includes yelp.com/login"
+    },
+    "youtube": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.youtube.com/account 200, redirected to https://accounts.google.com/v3/signin/identifier"
+    },
+    "zillow": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.zillow.com/user/acct/login/ 403), address from the newest Wayback Machine capture of https://www.zillow.com/user/acct/login/ (2026-12-07, status 403) and its newest capture with status 200 (2025-12-22)"
+    },
+    "zocdoc": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.zocdoc.com/signin 403), address from the newest Wayback Machine capture of https://www.zocdoc.com/signin (2026-12-20, status 200)"
+    },
+    "zoom": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://zoom.us/signin 200"
+    },
+    "asana": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://app.asana.com/-/login 400), address from Asana's Create Account page (https://asana.com/create-account-mobile.md, found by web search), which links to this address as Log in"
+    },
+    "astound": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://my.astound.com/login 200"
+    },
+    "bluesky": {
+      "file": "sites/sites.json",
+      "check": "GET https://bsky.app/ 200"
+    },
+    "capitalone": {
+      "file": "sites/sites.json",
+      "check": "GET https://verified.capitalone.com/auth/signin 200"
+    },
+    "cashapp": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://cash.app/login 200"
+    },
+    "chatgpt": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://chatgpt.com/auth/login 200"
+    },
+    "chipotle": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.chipotle.com/order/sign-in 200"
+    },
+    "citizens": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.citizensbankonline.com/efs/servlet/efs/login.jsp 403), address from the newest Wayback Machine capture of https://www4.citizensbankonline.com/efs/servlet/efs/login.jsp (2025-08-31, status 403) and its newest capture with status 200 (2022-08-31)"
+    },
+    "classpass": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://classpass.com/login 403), address from the newest Wayback Machine capture of https://classpass.com/login (2026-12-17, status 200)"
+    },
+    "discord": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://discord.com/login 200"
+    },
+    "ebay": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://signin.ebay.com/signin/ 403), address from the newest Wayback Machine capture of https://signin.ebay.com/signin/ (2026-12-06, status 403) and its newest capture with status 200 (2026-12-06)"
+    },
+    "equifax": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://my.equifax.com/membercenter/ 200"
+    },
+    "expedia": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.expedia.com/login 429), address from the newest Wayback Machine capture of https://www.expedia.com/login (2026-08-15, status 200)"
+    },
+    "freetaxusa": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.freetaxusa.com/ 403), address from FreeTaxUSA's help article https://www.freetaxusa.com/answer/2766/How-do-I-sign-in-to-my-account/ (web search), which says to use the Sign In link at the top right of the home page"
+    },
+    "freshgrocer": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.thefreshgrocer.com/ 200"
+    },
+    "frontier": {
+      "file": "sites/sites.json",
+      "check": "GET https://booking.flyfrontier.com/Member/Login 200"
+    },
+    "github": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://github.com/login 200"
+    },
+    "gopuff": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.gopuff.com/login 203"
+    },
+    "grubhub": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.grubhub.com/login 200"
+    },
+    "gusto": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://app.gusto.com/login 403), address from the newest Wayback Machine capture of https://app.gusto.com/login (2026-12-15, status 403) and its newest capture with status 200 (2025-07-12)"
+    },
+    "hellofresh": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.hellofresh.com/login 200"
+    },
+    "idme": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://account.id.me/ 200, redirected to https://wallet.id.me/"
+    },
+    "indeed": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://secure.indeed.com/auth 200"
+    },
+    "indego": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.rideindego.com/ 403), address from the newest Wayback Machine capture of https://www.rideindego.com/ (2026-12-21, status 200); Indego's site menu lists My Account and Log in (web search)"
+    },
+    "jefferson": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://my.jeffersonhealth.org/mychart/Authentication/Login 200"
+    },
+    "jetblue": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.jetblue.com/signin 200"
+    },
+    "labcorp": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://patient.labcorp.com/ 200"
+    },
+    "lemonade": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.lemonade.com/login 200"
+    },
+    "logingov": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://secure.login.gov/ 200"
+    },
+    "misfits": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.misfitsmarket.com/login 200"
+    },
+    "njtransit": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.njtransit.com/users/login 200"
+    },
+    "notion": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.notion.com/login 200, redirected to https://app.notion.com/login"
+    },
+    "paramountplus": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.paramountplus.com/account/signin/ 200"
+    },
+    "pfcu": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.pfcu.com/ 403), address from PFCU's page Getting Started with Online Banking (https://www.pfcu.com/personal/digital-services/online-banking/getting-started-with-online-banking, found by web search), which places the login button on the pfcu.com home page"
+    },
+    "protonmail": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://account.proton.me/login 200"
+    },
+    "reddit": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.reddit.com/login/ 403), address from the newest Wayback Machine capture of https://www.reddit.com/login/ (2026-12-24, status 200)"
+    },
+    "robinhood": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://robinhood.com/login 200"
+    },
+    "schwab": {
+      "file": "sites/sites.json",
+      "check": "GET https://client.schwab.com/Areas/Access/Login 200"
+    },
+    "sephora": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.sephora.com/login 200"
+    },
+    "steam": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://store.steampowered.com/login/ 200"
+    },
+    "studentaid": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://studentaid.gov/fsa-id/sign-in/landing 200"
+    },
+    "teladoc": {
+      "file": "sites/sites.json",
+      "check": "GET https://member.teladoc.com/signin 200"
+    },
+    "temple": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://tuportal.temple.edu/ 200, redirected to https://tuportal6.temple.edu/"
+    },
+    "temu": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.temu.com/login.html 200"
+    },
+    "threads": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.threads.com/login 200"
+    },
+    "transunion": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://service.transunion.com/dss/login.page 403), address from the newest Wayback Machine capture of https://service.transunion.com/dss/login.page (2026-12-11, status 200)"
+    },
+    "twitch": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.twitch.tv/login 200"
+    },
+    "uhc": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.myuhc.com/ 403, redirected to https://member.uhc.com/myuhc), address from the newest Wayback Machine capture of https://www.myuhc.com/ (2026-12-21, status 301) and its newest capture with status 200 (2024-05-11)"
+    },
+    "urbanoutfitters": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.urbanoutfitters.com/sign-in 403), address from Urban Outfitters' help page https://www.urbanoutfitters.com/help/account-sign-in (web search), which describes signing in on urbanoutfitters.com"
+    },
+    "walgreens": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.walgreens.com/login.jsp 200"
+    },
+    "wapo": {
+      "file": "sites/sites.json",
+      "check": "blocked (GET https://www.washingtonpost.com/subscribe/signin/: no response within 20 seconds), address from the newest Wayback Machine capture of https://www.washingtonpost.com/subscribe/signin (2026-10-13, status 403) and its newest capture with status 200 (2026-06-15)"
+    },
+    "wholefoods": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.wholefoodsmarket.com/login 200, redirected to https://www.amazon.com/ap/signin"
+    },
+    "x": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://x.com/i/flow/login 200"
+    },
+    "xbox": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.xbox.com/en-US/auth/msa?action=logIn 200"
+    },
+    "zipcar": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://my.zipcar.com/login 200"
+    },
+    "adp": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://my.adp.com/ 200, redirected to https://online.adp.com/olp/olplanding.html"
+    },
+    "aetna": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://health.aetna.com/login 200"
+    },
+    "airtable": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://airtable.com/login 200"
+    },
+    "americanheritage": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://onlineteller.amhfcu.org/AHFCU/SignIn.aspx 403), address from the redirect from https://www.americanheritagecu.org/login seen in the first check, and its newest capture with status 200 (2024-10-12)"
+    },
+    "atlassian": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://id.atlassian.com/login 202"
+    },
+    "box": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://account.box.com/login 200"
+    },
+    "calendly": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://calendly.com/login 200"
+    },
+    "delta": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.delta.com/login/loginPage 444), address from the newest Wayback Machine capture of https://www.delta.com/login/loginPage (2026-12-22, status 301) and its newest capture with status 200 (2025-08-08)"
+    },
+    "dominos": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.dominos.com/en/pages/customer/#!/customer/login/ 200"
+    },
+    "eclipse": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://eclipse.phila.gov/phillylmsprod/pub/lms/Login.aspx 200, redirected to https://eclipse.phila.gov/phillylmsprod/pub/webui/"
+    },
+    "expressscripts": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.express-scripts.com/login 200"
+    },
+    "figma": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.figma.com/login 200"
+    },
+    "garmin": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://connect.garmin.com/signin/ 200"
+    },
+    "geico": {
+      "file": "sites/sites.json",
+      "check": "GET https://ecams.geico.com/login 200"
+    },
+    "grammarly": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.grammarly.com/signin 200"
+    },
+    "hertz": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.hertz.com/rentacar/member/login 403), address from the newest Wayback Machine capture of https://www.hertz.com/rentacar/member/login (2026-03-27, status 301) and its newest capture with status 200 (2025-09-04)"
+    },
+    "hilton": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.hilton.com/en/hilton-honors/login/ 403), address from the newest Wayback Machine capture of https://www.hilton.com/en/hilton-honors/login/ (2026-12-24, status 200)"
+    },
+    "homedepot": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.homedepot.com/auth/view/signin 200"
+    },
+    "hyatt": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.hyatt.com/en-US/member/sign-in 403), address from a web search result titled World of Hyatt for https://www.hyatt.com/en-US/member/sign-in, with regional copies of the same page"
+    },
+    "kanopy": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.kanopy.com/en/login 200"
+    },
+    "libertymutual": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.libertymutual.com/log-in 200"
+    },
+    "lowes": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.lowes.com/u/login 200, redirected to https://www.lowes.com/a/login/oauth2/authorize"
+    },
+    "macys": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.macys.com/account/signin 403), address from the newest Wayback Machine capture of https://www.macys.com/account/signin (2026-12-25, status 200)"
+    },
+    "mainlinehealth": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://my.mainlinehealth.org/MyChart/Authentication/Login 200"
+    },
+    "optumrx": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://new.optumrx.com/login?type=direct 200, redirected to https://identity.healthsafe-id.com/app/error.html, an error page), address from the Sign in link on https://www.optumrx.com/en/ (read with a web fetch tool on 2026-12-27), which points to this address"
+    },
+    "outlook": {
+      "file": "sites/sites.json",
+      "check": "GET https://login.live.com/ 200"
+    },
+    "patco": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.patcofreedomcard.org/ 200"
+    },
+    "peloton": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://members.onepeloton.com/login 200"
+    },
+    "pnc": {
+      "file": "sites/sites.json",
+      "check": "blocked (GET https://www.pnc.com/: no response within 20 seconds), address from PNC's Online Banking page (https://www.pnc.com/en/personal-banking/banking/online-and-mobile-banking/online-banking.html, found by web search), which sends customers to the Sign On form on pnc.com; the newest Wayback Machine capture of https://www.pnc.com/ is dated 2026-12-23 (status 302)"
+    },
+    "primevideo": {
+      "file": "sites/sites.json",
+      "check": "GET https://www.primevideo.com/auth-redirect 200, redirected to https://www.amazon.com/ap/signin"
+    },
+    "rover": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.rover.com/ 403), address from Rover's help article https://support.rover.com/hc/en-us/articles/203063440-How-do-I-sign-in-to-my-account (web search), which says to choose Sign In at the top right of rover.com"
+    },
+    "simplisafe": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://webapp.simplisafe.com/ 200"
+    },
+    "synchrony": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://consumercenter.mysynchrony.com/consumercenter/login/ 403), address from the newest Wayback Machine capture of https://consumercenter.mysynchrony.com/consumercenter/login/ (2026-07-21, status 200)"
+    },
+    "tiaa": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://auth.tiaa.org/public/authentication/login 200"
+    },
+    "tidal": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://login.tidal.com/ 403), address from the newest Wayback Machine capture of https://login.tidal.com/ (2026-12-02, status 403) and its newest capture with status 200 (2021-02-28)"
+    },
+    "tmobile": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://account.t-mobile.com/signin 200"
+    },
+    "treasurydirect": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.treasurydirect.gov/log-in/ 200"
+    },
+    "trumark": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://www.trumarkonlinebanking.org/dbank/live/app/login/consumer 403), address from the Online Banking Sign In link on https://www.trumark.com/ (read with a web fetch tool on 2026-12-27) and the newest Wayback Machine capture of https://www.trumarkonlinebanking.org/dbank/live/app/login/consumer (2026-12-06, status 403) and its newest capture with status 200 (2025-10-17)"
+    },
+    "united": {
+      "file": "sites/sites.json",
+      "check": "blocked (GET https://www.united.com/en/us/myunited: no response within 20 seconds), address from the newest Wayback Machine capture of https://www.united.com/en/us/myunited (2026-12-24, status 200)"
+    },
+    "webex": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://signin.webex.com/ 200, redirected to https://signin.webex.com/launch"
+    },
+    "wm": {
+      "file": "sites/sites.json",
+      "check": "HEAD https://www.wm.com/us/en/user/login 200"
+    },
+    "wsj": {
+      "file": "sites/sites.json",
+      "check": "blocked (HEAD https://accounts.wsj.com/login 412, redirected to https://sso.accounts.dowjones.com/authorize), address from the newest Wayback Machine capture of https://accounts.wsj.com/login (2026-02-10, status 302)"
+    }
   },
   "sites": [
     {
